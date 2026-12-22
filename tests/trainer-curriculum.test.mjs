@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { skills as musicMap } from '../assets/js/music-curriculum.mjs';
-import { GRADES, GRADE_FOCUS, STRANDS, PLACEMENT_STRANDS, skills, ordered, skillsIn, rungs, evidence, status, isMet, nextSteps,
+import { GRADES, GRADE_FOCUS, STRANDS, PLACEMENT_STRANDS, TRACKS, trackSkills, skills, ordered, skillsIn, rungs, evidence, status, isMet, nextSteps,
   profile, createPlacement, roundsKey, roundsNeeded } from '../assets/js/lessons/trainer-curriculum.mjs';
 
 const all = Object.values(skills);
@@ -22,7 +22,7 @@ function loadTrainer(search = '') {
   window.matchMedia = () => ({ matches: false });
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; };
-  for (const f of ['music-notation','lessons/sheet-music-trainer','lessons/trainer-worksheets','practice-settings','lessons/sight-reading','lessons/bell-games','lessons/bell-room','lessons/notation-gen','lessons/notation-practice','lessons/rhythm-gen','lessons/rhythm-practice','lessons/fake-book-pitch','lessons/ear-gen','lessons/ear-room']) {
+  for (const f of ['music-notation','lessons/sheet-music-trainer','lessons/trainer-worksheets','practice-settings','lessons/sight-gen','lessons/sight-reading','lessons/bell-games','lessons/bell-room','lessons/notation-gen','lessons/notation-practice','lessons/rhythm-gen','lessons/rhythm-practice','lessons/fake-book-pitch','lessons/ear-gen','lessons/ear-room','lessons/saxophone-fingerings','lessons/inst-gen','lessons/inst-room']) {
     window.eval(readFileSync('assets/js/' + f + '.js', 'utf8'));
   }
   return window;
@@ -318,5 +318,77 @@ test('the ear room opens from the path and scores the first check', () => {
     q.target.slice(1).forEach(put);
     $('Check').click();
     assert.deepEqual(rounds(4), [[7 + q.target.length, 7 + q.target.length]]);
+  } finally { w.close(); }
+});
+
+test('an instrument adds its own steps, and only its own', () => {
+  for (const [id, track] of Object.entries(TRACKS)) {
+    const steps = trackSkills(id);
+    assert.ok(steps.length >= 4, id);
+    for (const s of track.also) assert.ok(skills[s] && !skills[s].track, id + ' points at ' + s);
+    for (const s of steps) for (const r of ancestors(s.id)) assert.ok(!skills[r].track || skills[r].track === id, s.id + ' needs another instrument: ' + r);
+    // The whole path can be finished with this instrument chosen, and it does include every step.
+    const ctx = { grade: 0, instrument: id, stats: {}, ratings: {} };
+    for (let i = 0; i <= all.length; i++) {
+      const [step] = nextSteps(ctx);
+      if (!step) break;
+      assert.ok(!step.skill.track || step.skill.track === id);
+      const p = step.skill.practice;
+      if (p.kind === 'self') ctx.ratings[step.skill.id] = 'independent';
+      else if (p.kind === 'drill') ctx.stats['skill:' + step.skill.id] = right(8);
+      else ctx.stats[roundsKey(p)] = Array(roundsNeeded(p)).fill([4, 4]);
+    }
+    assert.ok(steps.every(s => isMet(s, ctx)), id);
+  }
+  assert.ok(nextSteps({ grade: 0 }, 999).every(s => !s.skill.track));
+  // A twelfth-grader who picks up a saxophone starts at the beginning of it.
+  assert.equal(status(skills['sax-first'], { grade: 13, instrument: 'sax' }), 'new');
+  assert.ok(nextSteps({ grade: 13, instrument: 'sax' }, 99).some(s => s.skill.id === 'sax'));
+});
+
+test('the instrument room opens from the path and counts first tries', () => {
+  const w = loadTrainer(), $ = id => w.document.getElementById('in' + id);
+  try {
+    const G = w.InstrumentGen, make = G.make; let p;
+    G.make = (...a) => (p = make(...a));
+    for (const s of all.filter(s => s.practice.kind === 'inst')) {
+      assert.equal(G.SETS[s.practice.set]?.inst, s.track, s.id);
+      assert.equal(s.practice.need, G.SETS[s.practice.set].surface === 'pick' ? 8 : 3, s.id);
+      w.InstrumentRoom.open(s.practice.set);
+      assert.equal(+$('Set').value, s.practice.set);
+      assert.equal($('Kind').value, s.track);
+      assert.ok($('Prompt').textContent && $('Board').querySelector('button'), s.id);
+    }
+    assert.equal(new Set(all.filter(s => s.practice.kind === 'inst').map(s => s.practice.set)).size, G.SETS.length, 'every exercise is on a pathway');
+    const rounds = set => JSON.parse(w.localStorage.getItem('stb-stats-v1'))['round:inst:' + set];
+    const fret = ([s, f]) => $('Board').querySelectorAll('.in-neck button')[s * 5 + f].click();
+    // Guitar: one wrong fret on the second note, then a hint on the third.
+    w.InstrumentRoom.open(4);
+    p.columns.forEach((c, i) => {
+      const [s, f] = G.places(G.SETS[4], c.sound)[0];
+      if (i === 1) { fret([s, f ? 0 : 1]); assert.match($('Result').textContent, /^You played/); }
+      if (i === 2) $('Hint').click();
+      fret([s, f]);
+    });
+    assert.match($('Result').textContent, /^6 of 8/);
+    assert.deepEqual(rounds(4), [[6, 8]]);
+    // Saxophone: keys latch, and any listed fingering counts.
+    w.InstrumentRoom.open(14);
+    p.columns.forEach(c => {
+      const want = G.fingering(c).variants.at(-1).keys;
+      for (const b of $('Board').querySelectorAll('[data-key]')) if ((b.getAttribute('aria-pressed') === 'true') !== want.includes(b.dataset.key)) b.click();
+      $('Check').click();
+    });
+    assert.deepEqual(rounds(14), [[8, 8]]);
+    // Drums: every note on the stem, in any order.
+    w.InstrumentRoom.open(20);
+    p.columns.forEach(c => [...c.hits].reverse().forEach(h => $('Board').querySelector('[data-drum="' + h + '"]').click()));
+    assert.deepEqual(rounds(20), [[8, 8]]);
+    // Choices: only the first press is recorded.
+    w.InstrumentRoom.open(16);
+    const press = ok => [...$('Board').children].find(b => (b.dataset.answer === p.correct) === ok).click();
+    press(false); press(true);
+    assert.match($('Result').textContent, /^Correct/);
+    assert.deepEqual(rounds(16), [[0, 1]]);
   } finally { w.close(); }
 });

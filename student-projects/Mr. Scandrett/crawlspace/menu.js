@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------------
- * Crawlspace: the one panel that opens over the game. It is the start screen,
+ * Crawlspace: the panel that stops the game. It is the start screen,
  * the pause menu and the end of a run, because all three ask the same thing:
  * carry on, or go down again?
  * ---------------------------------------------------------------------- */
@@ -10,6 +10,22 @@ const COPY = {
   pause: ["Paused", "The dungeon waits. Nothing moves until you do."],
   fall: ["You fall", ""],
 };
+
+// Walking round a panel's buttons with a controller.
+export function focusWithin(dialog) {
+  const focusable = () =>
+    [...dialog.querySelectorAll("button, input, summary")].filter((el) => el.offsetParent !== null);
+  return {
+    moveFocus(direction) {
+      const all = focusable();
+      const at = all.indexOf(document.activeElement);
+      all[(at + (direction > 0 ? 1 : -1) + all.length) % all.length].focus();
+    },
+    press() {
+      if (dialog.contains(document.activeElement)) document.activeElement.click();
+    },
+  };
+}
 
 export function createMenu({ game, onNew, onClose, onOpen }) {
   const $ = (id) => document.getElementById(id);
@@ -66,28 +82,18 @@ export function createMenu({ game, onNew, onClose, onOpen }) {
     dismiss();
   });
 
-  const focusable = () =>
-    [...dialog.querySelectorAll("button, input, summary")].filter((el) => el.offsetParent !== null);
-
   return {
     open,
     dismiss,
     isOpen: () => dialog.open,
     setNote: (text) => { $("saveNote").textContent = text; },
+    ...focusWithin(dialog),
     // R goes straight back down after a fall, as it always has.
     handleKey(e) {
       if (!dialog.open || state !== "fall" || e.target === seedBox || e.key.toLowerCase() !== "r") return false;
       e.preventDefault();
       begin("");
       return true;
-    },
-    moveFocus(direction) {
-      const all = focusable();
-      const at = all.indexOf(document.activeElement);
-      all[(at + (direction > 0 ? 1 : -1) + all.length) % all.length].focus();
-    },
-    press() {
-      if (dialog.contains(document.activeElement)) document.activeElement.click();
     },
   };
 }

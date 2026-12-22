@@ -702,7 +702,7 @@ a beat and a four-bar loop. The piano's version is its First sound keyboard (`in
 `lessons/music/theory/sheet-music-trainer.html#path` ("Your path") sits on top of the trainer's drills, rhythm room and
 sight-reading. `assets/js/lessons/trainer-curriculum.mjs` is the whole curriculum (pure): each skill has a grade, one of six
 strands (`STRANDS`: pitch, rhythm, aural, harmony, performance, creative), prerequisites and one `practice`.
-`trainer-path.mjs` only draws it. Phases 1 (path), 2 (early childhood), 3 (rhythm), 4 (notation) and 5 (ear training) of a larger roadmap are built; new exercises should arrive as skills here.
+`trainer-path.mjs` only draws it. Phases 1 (path), 2 (early childhood), 3 (rhythm), 4 (notation), 5 (ear training), 6 (sight-reading) and 7 (instruments) of a larger roadmap are built; new exercises should arrive as skills here.
 
 - `drill(id, level, set)` practises a trainer drill with that level's `LEVELS` entry narrowed by `set` (`{ clefs: ['bass'], accProb: 0 }`);
   `rhythm(set, mode, bars)` and `sight(level)` open those rooms; `map(id)` / `self(page, task, check)` are self-checks. A `map` skill
@@ -728,7 +728,16 @@ strands (`STRANDS`: pitch, rhythm, aural, harmony, performance, creative), prere
   curriculum: `hear(set, need)`; evidence is `round:hear:<set>`, the first check only. Tunes are steps from movable Do (minor is La-based);
   `name(piece, step, system)` gives movable, fixed or letter names. Rhythms are compared by sound, so two spellings of one silence match.
   `listenFor()` grades the first steady note, in any octave, from `fake-book-pitch.js`; never let it listen while a sound plays. Append to `SETS`; never reorder.
-- Tests: `node --test tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node scripts/check-trainer-interactions.cjs`.
+- **Sight-reading room:** `sight-gen.js` (`window.SightGen`, no DOM) composes and draws; `sight-reading.js` plays, listens and marks. Room levels 0 to 7 are
+  the older fixed pieces; `LEVELS[0]` is level 8 (`FIRST`), saved as `round:sight:8`. A phrase is a chord plan, a rhythm that comes back, chord notes on the beat and
+  steps between; `hands` is `steady`, `turns` or `canon`. Time is in quarter notes, but in 6/8 and 9/8 BPM counts dotted quarters (`quarter()`). Every level is drawn by
+  `svg()`, the older ones through `finish()`. Wait mode records notes found first try, not whole clean passes. Append to `LEVELS`; never reorder.
+- **Instrument room:** `inst-gen.js` (`window.InstrumentGen`, no DOM) and `inst-room.js`: read a line and answer on piano keys, a guitar / ukulele / violin neck,
+  saxophone keys, a drum kit or word buttons, plus one-question sets (chord diagrams, transposing). Pitches are written pitch; `sound` is what is heard. In the
+  curriculum: `play(set, need)`; evidence is `round:inst:<set>`. Strings are listed thinnest first, as tab prints them. Append to `SETS`; never reorder.
+- **Instrument pathways:** `TRACKS` in the curriculum. A skill with a `track` joins the path only when the learner picks that instrument (`instrument` in the saved plan),
+  and is never assumed known from a school grade. A track may need main-path skills, never another track's; the test also requires every room set to be on a track.
+- Tests: `node --test tests/inst-gen.test.mjs tests/sight-gen.test.mjs tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node scripts/check-trainer-interactions.cjs`.
 
 ## Shared sim helpers
 
@@ -925,7 +934,7 @@ tables or "do this in Godot/Blender" steps by hand:
 
 ## Game Studio 3D (Rosetta 3D)
 
-`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–5 of the 3D companion to Rosetta 2D: play a character in a
+`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–7 of the 3D companion to Rosetta 2D: play a character in a
 level (Play), or build one (Build; `?build`, `?level=village` open it that way). **Playtest in 3D** in the Character Studio sends a humanoid-rigged GLB there through `handoff.mjs`.
 Pure or nearly pure modules in `assets/js/rosetta3d/`:
 
@@ -941,6 +950,18 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
   diagonal in the collision and in `land-view.mjs`; change both or feet sink. Swap land with `setLand()` in scene-edit.mjs, which
   carries whatever stands on it. `land-tools.mjs` is the brush and panel: a stroke keeps its own unrounded heights and starts from
   the level as it was. The Wilderness level is grown from `SimKit.noise` when first opened, so it is a getter in `LEVELS`.
+- `physics.mjs` (pure): loose objects (`object.physics: { weight, bounce, grip }`, boxes and balls) and `scene.joints` (hinge, weld, rope,
+  spring). Our own soft-step solver, not a library: contacts found once per step, six substeps, sleeping groups. `createWorld()` makes one only
+  when a level has loose objects and rewrites their collision boxes in place, so rays and the character meet them where they are. The tests
+  compare it with textbook answers (free fall, sliding, rolling, pendulum and spring periods, floating depth); keep them passing if you touch
+  it. Joint points are world positions at the start of the level, so every edit that moves an object must move them (`carryJoints`) and every
+  edit that removes one must call `mend()`. A goal with `by: <object id>` waits for that object, not the player. `world.reset()` puts it all back.
+- `lighting.mjs` (pure): `scene.sky` (`time, turn, fog, fill, day`) and lamps. A lamp is any object with a `light`, so it moves, copies, falls and
+  is carried like the rest. `skyAt()` gives every colour and strength at one moment and must stay smooth through a whole day (a test steps
+  through it minute by minute); no `sky` means the light follows the site's day or night theme. Flames stay slow and shallow (flash safety).
+- `light-view.mjs` draws it: sky dome, sun or moon, fog, and a fixed set of Three.js lights that the nearest lamps take turns in (`createSlots`
+  fades them). Never add a Three.js light per lamp: changing how many there are rebuilds every material. Whatever swaps a level must call
+  `lights.sync(level)` beside `levelView.sync(level)`. `lights.update()` is the only place that sets the sun, fog and background.
 - `controller.mjs`: the capsule character controller. The capsule floats at knee height and down-rays find the floor, which
   is what climbs stairs; faces steeper than `maxSlope` push sideways only. Settings are heights and speeds, never raw forces.
   Objects with `motion` carry riders: call `world.step(dt)` before `player.step(dt)`. Nothing handles being crushed, so
@@ -954,7 +975,7 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
   Missing walk/run/jump clips are made only for rigs whose bones carry `userData.canonical`.
 
 `node --test tests/rosetta3d.test.mjs` steers a character through every station, so run it after moving a block or touching
-the controller; a new station or starter-level goal needs a route there. Later phases: joints, visual scripting, engine export.
+the controller; a new station or starter-level goal needs a route there. Later phases: visual scripting, engine export.
 
 ## Formula explainer and its lab
 

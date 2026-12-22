@@ -1661,7 +1661,7 @@
   var activityNames = {
     reading: 'Sight-reading · clean passes', timed: 'Sight-reading · timed pitches',
     tap: 'Rhythm · on-time taps', ear: 'Rhythm · dictation', fill: 'Rhythm · finish the bar',
-    read: 'Notation · notes read in a line', mark: 'Notation · signs in context', bell: 'Bell games', hear: 'Ear training'
+    read: 'Notation · notes read in a line', mark: 'Notation · signs in context', bell: 'Bell games', hear: 'Ear training', inst: 'Instrument reading'
   };
   function activitySummary() {
     return Object.keys(activityNames).map(function (key) {

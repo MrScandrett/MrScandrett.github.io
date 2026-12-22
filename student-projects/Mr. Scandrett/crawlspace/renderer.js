@@ -25,15 +25,18 @@ import {
   createLighting,
   createMonster,
   createPlate,
+  createPlinth,
   createPotion,
   createPushBlock,
   createShield,
   createSpear,
   createStairs,
+  createThing,
   createThreatMarks,
   createTileLayer,
   createTorch,
   disposeLevel,
+  dress,
   flicker,
   seededRandom,
 } from "./assets.js";
@@ -129,7 +132,7 @@ export function createRenderer(canvas, game) {
   // Rendered positions, kept apart from logical ones so models walk between
   // cells instead of teleporting. The simulation never reads any of this.
   const bodies = new Map(); // entity object -> render state
-  const playerBody = { x: 0, y: 0, facing: 0, lunge: 0, lungeX: 0, lungeY: 0, hurt: 0, hp: 0, guard: 0, sick: false };
+  const playerBody = { x: 0, y: 0, facing: 0, lunge: 0, lungeX: 0, lungeY: 0, hurt: 0, hp: 0, guard: 0, sick: false, weapon: null, armour: null };
   const props = new Map(); // doors, braziers, blocks: whatever is built into the floor
   let lastPaintedTurn = -1;
   let cameraX = 0;
@@ -370,6 +373,7 @@ export function createRenderer(canvas, game) {
       if (entity.kind === "gold") model = createGold(entity.x * 31 + entity.y);
       else if (entity.kind === "potion") model = createPotion();
       else if (entity.kind === "key") model = createKey();
+      else if (entity.kind === "thing") model = createThing(entity.id);
       else model = castsShadow(createMonster(entity.ch));
       model.position.set(worldX(entity.x), worldY(entity.y), 0);
       const bar = entity.kind ? null : createHealthBar(model);
@@ -396,6 +400,7 @@ export function createRenderer(canvas, game) {
     block: createPushBlock,
     plate: createPlate,
     crack: createCrack,
+    plinth: (f) => createPlinth(f.gear),
   };
   const TURNS = { n: 0, w: Math.PI / 2, s: Math.PI, e: -Math.PI / 2 };
 
@@ -430,6 +435,12 @@ export function createRenderer(canvas, game) {
         const f = fixture.lit ? flicker(time, fixture.x) * (game.visible[fixture.y][fixture.x] ? 1 : 0.5) : 0;
         model.userData.core.scale.setScalar(0.001 + f * 0.75);
         model.userData.halo.scale.setScalar(0.001 + f * 1.6);
+      }
+      const { gear, halo } = model.userData;
+      if (fixture.kind === "plinth" && gear) {
+        gear.visible = halo.visible = Boolean(fixture.gear);
+        gear.position.z = 0.6 + (calm.matches ? 0 : Math.sin(time * 0.002 + fixture.x) * 0.05);
+        gear.rotation.z = calm.matches ? 0 : Math.sin(time * 0.0009 + fixture.x) * 0.25;
       }
       if (fixture.kind === "crack") model.userData.draught.material.opacity = 0.16 + Math.sin(time * 0.002) * 0.08;
     }
@@ -508,6 +519,12 @@ export function createRenderer(canvas, game) {
     playerBody.lunge = Math.max(0, playerBody.lunge - dt * 4);
     playerBody.guard = Math.max(0, playerBody.guard - dt);
     shield.visible = playerBody.guard > 0;
+    const { weapon = null, armour = null } = game.player.worn ?? {};
+    if (weapon !== playerBody.weapon || armour !== playerBody.armour) {
+      Object.assign(playerBody, { weapon, armour });
+      dress(adventurer, { weapon, armour });
+      shield.scale.setScalar(armour === "tower" ? 1.5 : 1);
+    }
     const sick = Boolean(game.player.poison);
     if (sick !== playerBody.sick) {
       playerBody.sick = sick;
@@ -762,7 +779,7 @@ export function createRenderer(canvas, game) {
     if (!calm.matches && (x !== stoodX || y !== stoodY)) site.uniforms.uStep.value.set(worldX(x), worldY(y), site.uniforms.uTime.value + 0.08);
     stoodX = x;
     stoodY = y;
-    for (const { type, monster, to } of events) {
+    for (const { type, monster, to, thrown } of events) {
       const body = bodies.get(monster);
       if ((type === "open" || type === "reveal") && !calm.matches) shake = 0.1; // stone moving, somewhere
       if (SWINGS.has(type) && body) body.lunge = 1;
@@ -772,11 +789,14 @@ export function createRenderer(canvas, game) {
         const foe = nearestFoe();
         if (foe) playerBody.facing = Math.atan2(game.player.y - foe.y, foe.x - game.player.x);
       }
+      if (thrown) throwSpear(playerBody, monster);
+      if (type === "flash" && !calm.matches) shake = 0.08;
       if (type === "hit") {
         const dx = monster.x - game.player.x, dy = game.player.y - monster.y;
         playerBody.lunge = 1;
-        playerBody.lungeX = dx;
-        playerBody.lungeY = dy;
+        const far = Math.max(1, Math.abs(dx), Math.abs(dy)); // a thrust or a throw is no leap
+        playerBody.lungeX = dx / far;
+        playerBody.lungeY = dy / far;
         playerBody.facing = Math.atan2(dy, dx);
       }
     }

@@ -283,7 +283,7 @@ const PROJECT_EXTRA_SKIP_DIRS = {
 const PROJECT_EXTRA_SKIP_FILES = {
   thomas: new Set(["server.py"]),
   asteroids: new Set(["assets.js"]),
-  crawlspace: new Set(["assets.js", "engine.js", "expedition.js", "renderer.js", "scenery.js", "stone.js", "tactics.js", "hud.js", "input.js", "menu.js", "save.js"]),
+  crawlspace: new Set(["assets.js", "engine.js", "expedition.js", "renderer.js", "scenery.js", "stone.js", "tactics.js", "satchel.js", "pack-panel.js", "hud.js", "input.js", "menu.js", "save.js"]),
   "gaia-earth": new Set(["sim.mjs", "render.mjs", "script.js", "style.css"]),
 };
 

@@ -16,11 +16,13 @@
  *   engine.js    the game: grid, turns, dice, saving. No page, no picture.
  *   expedition.js  the other dungeon: regions, locks, puzzles, secrets.
  *   tactics.js   how monsters fight down there: habits, warnings, venom.
+ *   satchel.js   what you can find to wear, carry and use against them.
  *   renderer.js  the game drawn in stone, using the models in assets.js, the
  *                textures in stone.js and the plants and water in scenery.js.
  *   hud.js       the numbers, the messages and the parchment map.
  *   input.js     keyboard, touch, mouse and controller, all as one language.
  *   menu.js      the start screen, the pause menu and the end of a run.
+ *   pack-panel.js  the satchel, opened up.
  *   save.js      one run, kept in this browser.
  *   script.js    this file: the clock, and who talks to whom.
  * ---------------------------------------------------------------------- */
@@ -29,6 +31,7 @@ import { createRenderer } from "./renderer.js";
 import { createHud } from "./hud.js";
 import { createInput } from "./input.js";
 import { createMenu } from "./menu.js";
+import { createPackPanel } from "./pack-panel.js";
 import { createSaveSlot } from "./save.js";
 import { createUiFeedback } from "./ui-feedback.js";
 
@@ -63,8 +66,13 @@ const menu = createMenu({
     canvas.focus({ preventScroll: true });
   },
 });
+const satchel = createPackPanel({
+  game, play,
+  onOpen: () => feedback.play("gate-open"),
+  onClose: () => canvas.focus({ preventScroll: true }),
+});
 const input = createInput({
-  game, renderer, menu, play,
+  game, renderer, menu, satchel, play,
   stage: canvas,
   pads: [document.getElementById("dirs"), document.getElementById("acts")],
 });
@@ -84,6 +92,7 @@ function play(command) {
   if (game.gameOver) return;
   game.act(command);
   save();
+  if (game.events.some((e) => e.type === "home")) renderer.settle();
   renderer.react(game.events);
   hud.react(game.events);
   const struck = game.events.filter((e) => e.type === "strike");
@@ -97,6 +106,7 @@ function play(command) {
 }
 
 document.getElementById("menuBtn").addEventListener("click", input.pause);
+for (const id of ["satchelBtn", "satchelPad"]) document.getElementById(id).addEventListener("click", satchel.open);
 
 renderer.settle();
 if (slot) {

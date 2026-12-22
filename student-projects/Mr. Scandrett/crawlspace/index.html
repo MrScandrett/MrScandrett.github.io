@@ -22,6 +22,7 @@
         <div class="stat extra"><span class="label">Turns</span><span class="value" id="stat-turn">0</span></div>
         <div class="stat extra"><span class="label">Seed</span><span class="value" id="stat-seed">&mdash;</span></div>
       </div>
+      <button type="button" id="satchelBtn" hidden>Satchel</button>
       <button type="button" id="menuBtn">Menu</button>
     </header>
 
@@ -43,7 +44,7 @@
       <button type="button" data-command="n" aria-label="Up">&#8593;</button>
       <button type="button" data-command="ne" aria-label="Up and right">&#8599;</button>
       <button type="button" data-command="w" aria-label="Left">&#8592;</button>
-      <span></span>
+      <span><button type="button" id="satchelPad" aria-label="Open your satchel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V5c0-3 8-3 8 0v3M4 8h16l1 13H3zM4 12c4 4 12 4 16 0M12 14v3" /></svg></button></span>
       <button type="button" data-command="e" aria-label="Right">&#8594;</button>
       <button type="button" data-command="sw" aria-label="Down and left">&#8601;</button>
       <button type="button" data-command="s" aria-label="Down">&#8595;</button>
@@ -70,7 +71,7 @@
       <fieldset class="kinds">
         <legend>Which dungeon?</legend>
         <label class="kind"><input type="radio" name="kind" id="kindClassic" checked /> <span><strong>Classic</strong> Nine rooms, all open, as Rogue laid them out in 1980.</span></label>
-        <label class="kind"><input type="radio" name="kind" id="kindExpedition" /> <span><strong>Expedition</strong> Locked gates, puzzles, secret rooms, and monsters that each fight their own way.</span></label>
+        <label class="kind"><input type="radio" name="kind" id="kindExpedition" /> <span><strong>Expedition</strong> Locked gates, puzzles, secret rooms, gear to choose, and monsters that each fight their own way.</span></label>
       </fieldset>
       <label for="seedBox">Name a dungeon
         <input type="text" id="seedBox" maxlength="40" autocomplete="off" spellcheck="false" placeholder="any word or number" aria-describedby="seedHelp" />
@@ -88,13 +89,24 @@
         <li><strong>On an Expedition</strong>, walk into things to try them: a gate says what it wants, a cold brazier lights, a loose block slides. If a wall has a draught, walk into the crack.</li>
         <li><strong>Fighting on an Expedition:</strong> before a heavy blow lands, the squares it will hit are marked in red. Step off them, or guard: that halves the damage. If an axe or a sweep misses you, or meets your guard, the monster staggers: it loses a turn, and your next hit counts double.</li>
         <li><strong>Who does what:</strong> rats bite harder in packs, so meet them in a passage. Snakes wait, then poison you. Goblins throw spears in straight lines. Orcs chop the square you were on. Trolls are slow, heal, and hit every square around them. They will also hit each other.</li>
-        <li><strong>Keyboard:</strong> arrows, WASD, or <kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd> with <kbd>y</kbd><kbd>u</kbd><kbd>b</kbd><kbd>n</kbd> for diagonals. <kbd>&gt;</kbd> descend, <kbd>q</kbd> drink, <kbd>f</kbd> guard, <kbd>Esc</kbd> menu.</li>
-        <li><strong>Touch or mouse:</strong> press the dungeon to step that way, and hold to keep walking. Press yourself to guard.</li>
-        <li><strong>Controller:</strong> stick or D-pad to walk, <kbd>A</kbd> descend, <kbd>X</kbd> drink, <kbd>B</kbd> guard, <kbd>Start</kbd> menu.</li>
+        <li><strong>Gear:</strong> each floor of an Expedition has three plinths. Walk into one to hear what it holds, and again to take it, but you only get one of the three. Changing what you wear, or using something from your satchel, takes a turn.</li>
+        <li><strong>Keyboard:</strong> arrows, WASD, or <kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd> with <kbd>y</kbd><kbd>u</kbd><kbd>b</kbd><kbd>n</kbd> for diagonals. <kbd>&gt;</kbd> descend, <kbd>q</kbd> drink, <kbd>f</kbd> guard, <kbd>i</kbd> satchel, <kbd>1</kbd> to <kbd>6</kbd> use what is in it, <kbd>Esc</kbd> menu.</li>
+        <li><strong>Touch or mouse:</strong> press the dungeon to step that way, and hold to keep walking. Press yourself to guard. The bag in the middle of the arrows is your satchel.</li>
+        <li><strong>Controller:</strong> stick or D-pad to walk, <kbd>A</kbd> descend, <kbd>X</kbd> drink, <kbd>B</kbd> guard, <kbd>Y</kbd> satchel, <kbd>Start</kbd> menu.</li>
       </ul>
     </details>
     <p class="save-note" id="saveNote" role="status"></p>
     <p class="credit">A tribute to 1980's Rogue. Every stone, flame and creature is built from simple shapes when the page loads.</p>
+  </dialog>
+
+  <dialog id="satchel" aria-labelledby="satchelTitle">
+    <h2 id="satchelTitle">Satchel</h2>
+    <p class="menu-lede">Changing or using something takes a turn.</p>
+    <h3>Carrying <span id="satchelCount"></span></h3>
+    <ul class="things" id="satchelCarried"></ul>
+    <h3>Wearing</h3>
+    <ul class="things" id="satchelWorn"></ul>
+    <div class="menu-actions"><button type="button" class="primary" id="satchelClose">Close</button></div>
   </dialog>
 
   <script type="module" src="script.js"></script>

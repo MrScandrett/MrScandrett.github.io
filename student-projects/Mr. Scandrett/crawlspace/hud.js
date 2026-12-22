@@ -17,6 +17,7 @@ export function createHud(game) {
   const descendBtn = document.getElementById("descendBtn");
   const drinkBtn = document.getElementById("drinkBtn");
   const guardBtn = document.getElementById("guardBtn");
+  const satchelBtns = [document.getElementById("satchelBtn"), document.getElementById("satchelPad")];
   const notesEl = document.getElementById("notes");
   let shownText = null;
   let shownNotes = "";
@@ -36,7 +37,7 @@ export function createHud(game) {
   mapCanvas.width = MAP_COLS * MAP_SCALE;
   mapCanvas.height = MAP_ROWS * MAP_SCALE;
 
-  const ITEM_INKS = { gold: "#71470d", potion: "#175b42", key: "#614209" };
+  const ITEM_INKS = { gold: "#71470d", potion: "#175b42", key: "#614209", thing: "#4d2f63" };
   // Rogue drew its doors as +. A crack is left off: the map only shows what you
   // are sure of, and that still looks like wall.
   const FIXTURE_MARKS = {
@@ -44,6 +45,7 @@ export function createHud(game) {
     brazier: { ch: "*", ink: "#5a422a" },
     block: { ch: "0", ink: "#38404a" },
     plate: { ch: "_", ink: "#38404a" },
+    plinth: { ch: "&", ink: "#4d2f63" },
   };
 
   function drawMinimap() {
@@ -68,17 +70,17 @@ export function createHud(game) {
     }
     for (const f of game.fixtures) {
       const mark = FIXTURE_MARKS[f.kind];
-      if (!mark || f.open || !game.seen[f.y][f.x]) continue;
+      if (!mark || f.open || (f.kind === "plinth" && !f.gear) || !(game.seen[f.y][f.x] || (f.gear && game.dowsing))) continue;
       mapCtx.fillStyle = f.lit ? "#843516" : mark.ink;
       mapCtx.fillText(mark.ch, f.x * MAP_SCALE, f.y * MAP_SCALE - 2);
     }
     for (const m of game.monsters) {
-      if (!game.visible[m.y][m.x]) continue;
+      if (!game.visible[m.y][m.x] && !game.dowsing) continue;
       mapCtx.fillStyle = "#8e2024";
       mapCtx.fillText(m.ch, m.x * MAP_SCALE, m.y * MAP_SCALE - 2);
     }
     for (const item of game.items) {
-      if (!game.visible[item.y][item.x]) continue;
+      if (!game.visible[item.y][item.x] && !game.dowsing) continue;
       mapCtx.fillStyle = ITEM_INKS[item.kind];
       mapCtx.fillText(item.ch, item.x * MAP_SCALE, item.y * MAP_SCALE - 2);
     }
@@ -138,6 +140,8 @@ export function createHud(game) {
     descendBtn.classList.toggle("ready", game.tiles[player.y][player.x] === ">");
     drinkBtn.textContent = `Drink (${player.potions})`;
     guardBtn.hidden = !game.tactical;
+    guardBtn.classList.toggle("spent", player.worn?.weapon === "maul");
+    for (const button of satchelBtns) button.hidden = !game.tactical;
     healthVessel.classList.toggle("poisoned", Boolean(player.poison));
   }
 
@@ -205,6 +209,12 @@ export function createHud(game) {
         float(e.damage, "dealt", spot, order);
         if (e.killed) float(`+${e.gold} gold`, "coin", spot, order + 2);
       }
+      if (e.type === "burn") {
+        const spot = { col: e.monster.x, row: e.monster.y };
+        float(e.damage, "dealt", spot, order);
+        if (e.killed) float(`+${e.gold} gold`, "coin", spot, order + 2);
+      }
+      if (e.type === "mend" || (e.type === "mercy" && e.amount)) float(`+${e.amount}`, "healed", you, order++);
       if (e.type === "stagger") float("staggers", "coin", { col: e.monster.x, row: e.monster.y }, order);
       if (e.type === "block") float("blocked", "healed", you, order++);
       if (e.type === "poison") float(`-${e.damage}`, "venom", you, order++);

@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------------
  * Crawlspace: every way of telling the adventurer what to do.
  *
- * Keyboard, touch, mouse and controller all end up as the same eleven commands,
+ * Keyboard, touch, mouse and controller all end up as the same few commands,
  * so the game cannot tell which one you are using. The top half is plain logic
  * with no page in it; the bottom half listens to the devices.
  * ---------------------------------------------------------------------- */
@@ -27,7 +27,7 @@ export function headingOf(dx, dy) {
 function aimsAtFixture(game, heading) {
   const [x, y] = MOVES[heading];
   const fixture = game.fixtureAt?.(game.player.x + x, game.player.y + y);
-  if (!fixture || fixture.lit) return false;
+  if (!fixture || fixture.lit || fixture.gear === null) return false;
   if (fixture.kind === "crack") return fixture.felt; // do not give away one nobody has noticed
   return fixture.kind !== "block" || heading.length === 1;
 }
@@ -89,7 +89,7 @@ export function createRepeater({ settle = 0, delay = 280, every = 140 } = {}) {
 /* --- The devices themselves ---------------------------------------------- */
 
 const DEAD_ZONE = 0.45;
-const BUTTON = { A: 0, B: 1, X: 2, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const BUTTON = { A: 0, B: 1, X: 2, Y: 3, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 
 // A headset's laser reads as a mouse, but there is no keyboard to hand.
 function wantsPad() {
@@ -102,7 +102,9 @@ function wantsPad() {
   }
 }
 
-export function createInput({ game, renderer, menu, stage, pads, play }) {
+export function createInput({ game, renderer, menu, satchel, stage, pads, play }) {
+  // Whichever panel is open over the game, if either is.
+  const panel = () => [menu, satchel].find((p) => p.isOpen());
   let device = "";
   function using(name) {
     if (device === name) return;
@@ -124,18 +126,32 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
   }
 
   /* Keyboard */
+  // 1 to 6 use that thing in the satchel without opening it.
+  const quickUse = (key) => {
+    const entry = /^[1-9]$/.test(key) && game.tactical && game.player.pack[key - 1];
+    return entry ? `use:${entry.id}` : undefined;
+  };
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || menu.handleKey(e) || menu.isOpen()) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || panel()?.handleKey(e) || panel()) return;
     if (e.key === "Escape") {
       e.preventDefault(); // or the same press would close the menu it opened
       pause();
       return;
     }
+    if (e.key.toLowerCase() === "i") {
+      e.preventDefault(); // as above
+      using("keys");
+      satchel.open();
+      return;
+    }
     // Capitals too, so Caps Lock does not quietly kill the controls.
-    const command = KEYS[e.key] ?? KEYS[e.key.toLowerCase()];
+    const command = KEYS[e.key] ?? KEYS[e.key.toLowerCase()] ?? quickUse(e.key);
     if (!command) return;
     e.preventDefault();
     using("keys");
+    // A held key stops at anything that answered back. A plinth takes the second
+    // push for a yes, and that has to be meant.
+    if (e.repeat && game.events[0]?.type === "refused") return;
     play(command);
   });
 
@@ -144,7 +160,7 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
   let press = null;
 
   stage.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || press || menu.isOpen()) return;
+    if (e.button !== 0 || press || panel()) return;
     // A click that only brings this window or frame to life is not a move.
     if (e.pointerType === "mouse" && !document.hasFocus()) return;
     if (e.pointerType === "touch") using("touch");
@@ -158,7 +174,7 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
   for (const pad of pads) {
     pad.addEventListener("pointerdown", (e) => {
       const button = e.target.closest("button[data-command]");
-      if (!button || e.button !== 0 || press || menu.isOpen()) return;
+      if (!button || e.button !== 0 || press || panel()) return;
       if (e.pointerType === "touch") using("touch");
       button.classList.add("down");
       press = { id: e.pointerId, command: button.dataset.command, button };
@@ -167,7 +183,7 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
     // Pointer presses are handled above; this is Enter, Space or a screen reader.
     pad.addEventListener("click", (e) => {
       const button = e.target.closest("button[data-command]");
-      if (button && e.detail === 0 && !menu.isOpen()) play(button.dataset.command);
+      if (button && e.detail === 0 && !panel()) play(button.dataset.command);
     });
     pad.addEventListener("contextmenu", (e) => e.preventDefault());
   }
@@ -187,7 +203,7 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
 
   function takePress() {
     press.taken = true;
-    if (menu.isOpen()) return;
+    if (panel()) return;
     if (press.command) {
       walk(press.command, pressRepeater);
       if (!MOVES[press.command]) pressRepeater.halt();
@@ -237,17 +253,19 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
     const moving = Boolean(dx || dy);
     if (moving || down.some(Boolean)) using("pad");
 
-    if (menu.isOpen()) {
+    const open = panel();
+    if (open) {
       stickRepeater.halt(); // the push that chose a button should not also walk
-      if (menuRepeater.update(moving, now)) menu.moveFocus(dy || dx);
-      if (pressed(BUTTON.A)) menu.press();
-      else if (pressed(BUTTON.B) || pressed(BUTTON.START)) menu.dismiss();
+      if (menuRepeater.update(moving, now)) open.moveFocus(dy || dx);
+      if (pressed(BUTTON.A)) open.press();
+      else if (pressed(BUTTON.B) || pressed(BUTTON.START) || (open === satchel && pressed(BUTTON.Y))) open.dismiss();
     } else {
       menuRepeater.update(false, now);
       if (pressed(BUTTON.START)) pause();
       else if (pressed(BUTTON.A)) play("descend");
       else if (pressed(BUTTON.X)) play("drink");
       else if (pressed(BUTTON.B)) play("guard");
+      else if (pressed(BUTTON.Y)) satchel.open();
       else if (stickRepeater.update(moving, now)) walk(stepToward(game, dx, dy), stickRepeater);
     }
     wasDown = down;
@@ -257,7 +275,7 @@ export function createInput({ game, renderer, menu, stage, pads, play }) {
     pause,
     get device() { return device; },
     update(now) {
-      if (menu.isOpen()) release();
+      if (panel()) release();
       if (pressRepeater.update(Boolean(press), now)) takePress();
       pollPad(now);
     },

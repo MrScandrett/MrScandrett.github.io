@@ -3,23 +3,29 @@
  * A scene is plain JSON, so later phases can edit it, save it and translate it for Godot, Unity or Unreal:
  *
  *   { format: 'classroomos-scene3d', version: 1, name, units: 'm', up: 'Y', bounds, spawn: { pos, yaw },
- *     objects: [{ id, type: 'box', pos: [x,y,z], size: [w,h,d], rot: [x,y,z], color, solid, motion?, name?, group? }],
- *     zones:   [{ id, label, pos, size, hint, group? }],
+ *     objects: [{ id, type: 'box', pos: [x,y,z], size: [w,h,d], rot: [x,y,z], color, solid, motion?, physics?, light?, name?, group? }],
+ *     zones:   [{ id, label, pos, size, hint, group?, by? }],
+ *     joints?: [{ id, type: 'hinge'|'weld'|'rope'|'spring', a, b?, … }],     see physics.mjs
+ *     sky?: { time, turn, fog, fill, day },                       time of day and lamps: see lighting.mjs
  *     terrain?, water?: { level }, plants? }                      sculpted land: see terrain.mjs
  *
  * Conventions match glTF: metres, Y up, a character with yaw 0 faces +Z. `pos` is an object's centre,
  * `rot` is in degrees, applied X then Y then Z in the object's own axes (Three.js Euler order 'XYZ').
  * `motion: { by: [x,y,z], period }` slides an object from `pos` to `pos + by` and back every `period` seconds.
+ * `type` is 'box' or 'ball' (its size is the same three times). `physics: { weight, bounce, grip }` lets an object fall and roll.
  * Things that share a `group` (its name) are selected and moved together in the editor; games may ignore it.
- * A zone is an upright box that notices the player and stops nothing.
+ * A zone is an upright box that notices the player, or the object whose id is in `by`, and stops nothing.
  */
 
+import { MAX_LAMPS, checkLight, checkSky } from './lighting.mjs';
 import { checkPlants, checkTerrain } from './terrain.mjs';
 
 export const FORMAT = 'classroomos-scene3d';
 const MAX_OBJECTS = 2000;
 
 const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+export const MAX_LOOSE = 150, MAX_JOINTS = 200;
+export const JOINTS = ['hinge', 'weld', 'rope', 'spring'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 
 /* Returns a clean copy, or throws an Error a student can act on. Unknown fields are dropped. */
@@ -41,19 +47,31 @@ export function validateScene(input) {
   };
   const objects = input.objects.map((o) => {
     const out = place(o, 'object');
-    if (o.type !== 'box') throw new Error(`"${out.id}" has the unknown type "${o.type}".`);
+    if (o.type !== 'box' && o.type !== 'ball') throw new Error(`"${out.id}" has the unknown type "${o.type}".`);
     if (o.rot !== undefined && !isVec(o.rot)) throw new Error(`"${out.id}" needs a rot of three angles.`);
     if (o.color !== undefined && !COLOR.test(o.color)) throw new Error(`"${out.id}" needs a color like #88aacc.`);
     if (o.name) out.name = String(o.name).slice(0, 60);
     const m = o.motion;
     if (m !== undefined && (!isVec(m?.by) || !(m.period >= 1 && m.period <= 600))) throw new Error(`"${out.id}" needs a motion with a "by" of three numbers and a period of 1 to 600 seconds.`);
     if (m) out.motion = { by: [...m.by], period: m.period };
-    return { ...out, type: 'box', rot: o.rot ? [...o.rot] : [0, 0, 0], color: o.color || '#9aa7b4', solid: o.solid !== false };
+    if (o.type === 'ball') out.size = [out.size[0], out.size[0], out.size[0]];
+    const p = o.physics;
+    if (p && !m) {
+      if (!(p.weight >= 0.1 && p.weight <= 100000)) throw new Error(`"${out.id}" needs a weight from 0.1 to 100,000 kg.`);
+      out.physics = { weight: p.weight, bounce: within(p.bounce, 0, 1, 0.1), grip: within(p.grip, 0, 2, 0.6) };
+    }
+    if (o.light) out.light = checkLight(o.light, out.id);
+    return { ...out, type: o.type, rot: o.rot ? [...o.rot] : [0, 0, 0], color: o.color || '#9aa7b4', solid: o.solid !== false || !!out.physics };
   });
-  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200) }));
+  const loose = new Set(objects.filter((o) => o.physics).map((o) => o.id)), solid = new Set(objects.filter((o) => o.solid).map((o) => o.id));
+  if (loose.size > MAX_LOOSE) throw new Error(`A level holds ${MAX_LOOSE} loose objects.`);
+  if (objects.filter((o) => o.light).length > MAX_LAMPS) throw new Error(`A level holds ${MAX_LAMPS} lamps.`);
+  const joints = checkJoints(input.joints, loose, solid);
+  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200), ...(z.by && loose.has(z.by) && { by: z.by }) }));
   if (!isVec(input.spawn?.pos)) throw new Error('A scene needs a spawn position.');
   const bounds = Number(input.bounds);
   const land = {};
+  if (input.sky) land.sky = checkSky(input.sky);
   if (input.terrain) land.terrain = checkTerrain(input.terrain);
   if (input.water) { const level = Number(input.water.level); if (!(Math.abs(level) <= 100)) throw new Error('The water needs a level in metres.'); land.water = { level }; }
   if (input.plants?.length) land.plants = checkPlants(input.plants);
@@ -61,8 +79,37 @@ export function validateScene(input) {
     format: FORMAT, version: 1, name: String(input.name || 'Untitled scene').slice(0, 60), units: 'm', up: 'Y',
     bounds: bounds > 0 ? bounds : 100,
     spawn: { pos: [...input.spawn.pos], yaw: Number(input.spawn.yaw) || 0 },
-    objects, zones, ...land,
+    objects, zones, ...(joints.length && { joints }), ...land,
   };
+}
+
+const within = (v, lo, hi, usual) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : usual);
+/* A joint whose objects are gone, or no longer loose, is dropped; one with bad numbers is an error. */
+function checkJoints(list, loose, solid) {
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > MAX_JOINTS) throw new Error(`A level holds ${MAX_JOINTS} joints.`);
+  const ids = new Set();
+  return list.map((j) => {
+    const id = String(j?.id ?? '');
+    if (!id || ids.has(id)) throw new Error(`Every joint needs its own id (problem: "${id}").`);
+    ids.add(id);
+    const bad = (what) => new Error(`The joint "${id}" needs ${what}.`), spot = (v) => { if (!isVec(v)) throw bad('a place of three numbers'); return [...v]; };
+    if (!JOINTS.includes(j.type)) throw bad(`a type: ${JOINTS.join(', ')}`);
+    if (!loose.has(j.a) || (j.b && (!solid.has(j.b) || j.b === j.a))) return null;
+    const out = { id, type: j.type, a: j.a, ...(j.b && { b: j.b }) };
+    if (j.type === 'rope' || j.type === 'spring') {
+      Object.assign(out, { from: spot(j.from), to: spot(j.to), length: within(j.length, 0.05, 200, 1) });
+      if (j.type === 'spring') out.strength = within(j.strength, 1, 1e6, 500);
+      return out;
+    }
+    out.at = spot(j.at);
+    if (j.type === 'hinge') {
+      out.axis = spot(j.axis); if (Math.hypot(...out.axis) < 0.01) throw bad('an axis');
+      if (Number.isFinite(j.limit)) out.limit = within(j.limit, 1, 175);
+      if (Number.isFinite(j.motor) && j.motor) out.motor = within(j.motor, -720, 720);
+    }
+    return out;
+  }).filter(Boolean);
 }
 
 /* Column vectors of the box's own axes: the same matrix as Three.js Euler 'XYZ'. */

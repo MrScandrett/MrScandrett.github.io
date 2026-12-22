@@ -330,6 +330,7 @@ export function createAdventurer() {
   arm.add(bail);
   group.add(arm);
 
+  group.userData.cloak = cloak;
   group.userData.arm = arm;
   group.userData.wick = wick;
   group.userData.body = body;
@@ -776,4 +777,89 @@ export function createDaze() {
     group.add(spark);
   }
   return group;
+}
+
+// --- Expedition: things to wear and carry ------------------------------------
+// Seen from nearly overhead, a sword stood on end is a dot. So everything is cut
+// out flat, about one unit across, and laid where the lantern can find it: each
+// piece is a colour and an outline, back to front.
+const STEEL = "#c9d2dc", WOOD = "#8f6a40", BRASS = "#d0a552", LEATHER = "#7b4f33";
+const CUTOUTS = {
+  spear: [[WOOD, -0.03, -0.5, 0.03, -0.5, 0.03, 0.3, -0.03, 0.3], [STEEL, -0.09, 0.26, 0, 0.56, 0.09, 0.26, 0, 0.2]],
+  maul: [[WOOD, -0.04, -0.5, 0.04, -0.5, 0.04, 0.3, -0.04, 0.3], ["#a39e94", -0.3, 0.12, 0.3, 0.12, 0.34, 0.27, 0.3, 0.44, -0.3, 0.44, -0.34, 0.27]],
+  dagger: [[LEATHER, -0.045, -0.42, 0.045, -0.42, 0.045, -0.12, -0.045, -0.12], [BRASS, -0.19, -0.14, 0.19, -0.14, 0.19, -0.06, -0.19, -0.06], [STEEL, -0.08, -0.06, 0.08, -0.06, 0.06, 0.26, 0, 0.44, -0.06, 0.26]],
+  axe: [[WOOD, -0.04, -0.5, 0.04, -0.5, 0.04, 0.46, -0.04, 0.46], [STEEL, 0.03, 0.12, 0.3, -0.02, 0.4, 0.2, 0.32, 0.46, 0.03, 0.38], [STEEL, -0.03, 0.16, -0.2, 0.2, -0.2, 0.32, -0.03, 0.36]],
+  snakeskin: [["#5d8f4a", -0.24, -0.44, 0.24, -0.44, 0.22, 0.1, 0.44, 0.02, 0.48, 0.2, 0.2, 0.42, -0.2, 0.42, -0.48, 0.2, -0.44, 0.02, -0.22, 0.1], ["#b9cf7d", 0, -0.36, 0.1, -0.2, 0, -0.04, -0.1, -0.2], ["#b9cf7d", 0, 0.02, 0.1, 0.17, 0, 0.32, -0.1, 0.17]],
+  cloak: [["#40365e", -0.42, -0.46, 0, -0.38, 0.42, -0.46, 0.2, 0.2, 0.14, 0.46, -0.14, 0.46, -0.2, 0.2], ["#16121f", -0.09, 0.14, 0.09, 0.14, 0.09, 0.36, 0, 0.42, -0.09, 0.36]],
+  plate: [["#9aa5b3", -0.24, -0.4, 0.24, -0.4, 0.28, 0.08, 0.46, 0.14, 0.4, 0.4, 0.14, 0.34, -0.14, 0.34, -0.4, 0.4, -0.46, 0.14, -0.28, 0.08], ["#dfe6ee", -0.025, -0.38, 0.025, -0.38, 0.025, 0.3, -0.025, 0.3], ["#dfe6ee", -0.24, -0.12, 0.24, -0.12, 0.24, -0.06, -0.24, -0.06]],
+  tower: [[BRASS, -0.34, 0.44, -0.34, -0.12, 0, -0.5, 0.34, -0.12, 0.34, 0.44], ["#7c2f2c", -0.27, 0.37, -0.27, -0.09, 0, -0.39, 0.27, -0.09, 0.27, 0.37], [BRASS, -0.08, 0.1, 0, 0.2, 0.08, 0.1, 0, 0]],
+  ruby: [[BRASS, -0.3, 0.1, -0.16, 0.3, 0.16, 0.3, 0.3, 0.1, 0, -0.34], ["#e02d4b", -0.22, 0.09, -0.13, 0.23, 0.13, 0.23, 0.22, 0.09, 0, -0.24]],
+  ember: [["#5b2418", -0.28, -0.1, -0.14, 0.24, 0.02, 0.34, 0.24, 0.16, 0.3, -0.12, 0.08, -0.32, -0.16, -0.28], ["#ff8a3a", -0.16, -0.08, -0.04, 0.2, 0.05, 0.06, 0.16, 0.08, 0.17, -0.12, 0, -0.22]],
+  tooth: [[BRASS, -0.16, 0.2, 0.16, 0.2, 0.16, 0.34, -0.16, 0.34], ["#efe6cf", -0.15, 0.21, 0.15, 0.21, 0.14, -0.08, -0.08, -0.38, -0.04, -0.04]],
+  hourglass: [["#e9d9a4", -0.18, 0.3, 0.18, 0.3, 0.02, 0, 0.18, -0.3, -0.18, -0.3, -0.02, 0], [BRASS, -0.24, 0.28, 0.24, 0.28, 0.24, 0.38, -0.24, 0.38], [BRASS, -0.24, -0.38, 0.24, -0.38, 0.24, -0.28, -0.24, -0.28]],
+  dowser: [["#cfd8dc", -0.05, 0, 0.05, 0, 0.03, 0.42, -0.03, 0.42], ["#4fb6c9", 0, -0.36, 0.17, -0.12, 0, 0.12, -0.17, -0.12]],
+  knife: [[LEATHER, -0.05, -0.34, 0.05, -0.34, 0.05, -0.08, -0.05, -0.08], [STEEL, -0.08, -0.08, 0.08, -0.08, 0, 0.36]],
+  powder: [["#e8e2cf", -0.2, -0.3, 0.2, -0.3, 0.24, 0, 0.09, 0.2, -0.09, 0.2, -0.24, 0], ["#c9463a", -0.11, 0.16, 0.11, 0.16, 0.11, 0.24, -0.11, 0.24], ["#fff3b0", 0, -0.2, 0.09, -0.06, 0, 0.08, -0.09, -0.06]],
+  chalk: [["#f3f0e6", -0.1, -0.3, 0.1, -0.3, 0.1, 0.3, -0.1, 0.3], ["#6fa8d8", -0.1, -0.12, 0.1, -0.12, 0.1, 0.02, -0.1, 0.02]],
+};
+const SHINES = new Set(["ruby", "ember", "dowser", "powder", "chalk"]);
+
+export function createGear(id) {
+  const group = new THREE.Group();
+  CUTOUTS[id].forEach(([color, ...xy], i) => {
+    const outline = new THREE.Shape();
+    for (let n = 0; n < xy.length; n += 2) outline[n ? "lineTo" : "moveTo"](xy[n], xy[n + 1]);
+    const geometry = new THREE.ExtrudeGeometry(outline, { depth: 0.08, bevelEnabled: false });
+    const lit = SHINES.has(id) ? 0.55 : 0.12; // enough to find it by
+    const piece = new THREE.Mesh(geometry, hewnMaterial(color, { roughness: 0.5, emissive: color, emissiveIntensity: lit }));
+    piece.position.z = i * 0.035;
+    group.add(piece);
+  });
+  return group;
+}
+
+// Left on the floor, a little askew.
+export function createThing(id) {
+  const group = new THREE.Group();
+  const gear = createGear(id);
+  gear.scale.setScalar(0.72);
+  gear.rotation.z = -0.6;
+  gear.position.z = 0.06;
+  group.add(gear, glowSprite("#d9c2ff", 0.9, 0.16));
+  return group;
+}
+
+export function createPlinth(id) {
+  const group = new THREE.Group();
+  const stone = hewnMaterial("#8d8794");
+  group.add(block(0.8, 0.8, 0.12, stone), block(0.58, 0.58, 0.3, stone, 0, 0, 0.1), block(0.74, 0.74, 0.1, hewnMaterial("#b3acbb"), 0, 0, 0.38));
+  if (id) {
+    const gear = createGear(id);
+    gear.scale.setScalar(0.74);
+    const halo = glowSprite("#d9c2ff", 1.5, 0.3);
+    halo.position.z = 0.56;
+    group.add(gear, halo);
+    Object.assign(group.userData, { gear, halo });
+  }
+  return group;
+}
+
+// What the adventurer looks like with it on.
+const COATS = { snakeskin: "#4c7a3c", cloak: "#2f2847", plate: "#8b97a6" };
+export function dress(adventurer, { weapon, armour }) {
+  const { cloak, held } = adventurer.userData;
+  cloak.color.set(COATS[armour] ?? PALETTE.cloak);
+  if (held) {
+    adventurer.remove(held);
+    disposeLevel(held);
+  }
+  adventurer.userData.held = null;
+  if (!weapon) return;
+  const made = createGear(weapon);
+  made.traverse((part) => { if (part.isMesh) part.castShadow = true; });
+  made.position.set(-0.32, -0.16, 0.5);
+  made.rotation.set(0.35, 0, Math.PI + 0.25); // forward, and a little up
+  made.scale.setScalar(weapon === "spear" ? 1.1 : 0.8);
+  adventurer.add(made);
+  adventurer.userData.held = made;
 }

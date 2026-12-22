@@ -16,11 +16,13 @@
  *   4. Dig winding passages that never touch each other by accident: here you
  *      can step diagonally, so two that brushed corners would be a way round.
  *   5. Add loops, dead ends, and doors barred from the far side.
+ *   6. Set out three plinths. You may leave with what is on one of them.
  *
  * The top half builds floors and is pure: a seed and a depth in, a floor out.
  * The bottom half is what the doors, braziers, blocks and cracks do.
  * ---------------------------------------------------------------------- */
 import RogueDungeon from "../../../assets/js/rogue-dungeon.js";
+import { GEAR, isGear, offerOn } from "./satchel.js";
 import { seasoned } from "./tactics.js";
 
 const RULES = RogueDungeon.CRAWLSPACE;
@@ -46,7 +48,7 @@ export function generateExpedition(seed, depth) {
   // Mixed with a word of its own, so this is not a rearranged classic floor.
   const random = RogueDungeon.mulberry32(RogueDungeon.levelSeed(`expedition ${seed}`, depth));
   for (let tries = 1; tries <= MAX_TRIES; tries++) {
-    const floor = tryFloor(random, depth);
+    const floor = tryFloor(random, depth, offerOn(seed, depth));
     if (floor) return { ...floor, depth, tries };
   }
   throw new Error(`No Expedition floor for "${seed}" at depth ${depth}.`);
@@ -54,7 +56,7 @@ export function generateExpedition(seed, depth) {
 
 // One attempt. Returns null the moment something does not fit: starting over
 // is simpler than repairing, and quick.
-function tryFloor(random, depth) {
+function tryFloor(random, depth, offer) {
   const rnd = (min, max) => Math.floor(random() * (max - min + 1)) + min;
   const pick = (list) => list[rnd(0, list.length - 1)];
   const shuffle = (list) => {
@@ -397,6 +399,38 @@ function tryFloor(random, depth) {
   }
 
   const names = shuffle(REGION_NAMES);
+
+  // These come last, so that adding them moved nothing that was already there.
+  const goods = (room) => {
+    const spot = room && claim(cellsOf(room));
+    if (!spot) return;
+    const id = pick(["knife", "knife", "powder", "chalk"]);
+    items.push({ ch: "?", kind: "thing", id, n: id === "knife" ? 2 : 1, ...spot });
+  };
+  setOutPlinths(shuffle(plain.filter((r) => r !== stairRoom)).concat(stairRoom));
+  goods(pick(plain));
+  goods(rooms.find((r) => r.secret));
+
+  // In a row if they fit, two apart, and never where they would cut a room in
+  // half. They are solid, so nobody takes one by walking past.
+  function setOutPlinths(choices) {
+    for (const room of choices) {
+      const cells = cellsOf(room);
+      const free = cells.filter((c) => !threshold(c) && tiles[c[1]][c[0]] === "." && !taken.has(cellKey(...c)) &&
+        !fixtures.some((f) => f.x === c[0] && f.y === c[1]));
+      const isFree = (x, y) => free.some((c) => c[0] === x && c[1] === y);
+      const rows = shuffle(free).map(([x, y]) => [[x, y], [x + 2, y], [x + 4, y]]).filter((row) => row.every((c) => isFree(...c)));
+      const loose = Array.from({ length: 30 }, () => shuffle(free).slice(0, 3))
+        .filter((t) => t.length === 3 && t.every((a, m) => t.every((b, n) => m === n || Math.abs(a[0] - b[0]) >= 2)));
+      const three = [...rows, ...loose].find((spots) => stillConnected(cells, spots));
+      if (!three) continue;
+      three.forEach(([x, y], i) => {
+        taken.add(cellKey(x, y));
+        fixtures.push({ kind: "plinth", x, y, gear: offer[i], felt: false, asked: false });
+      });
+      return;
+    }
+  }
   return {
     tiles, start, stairs, monsters, items, fixtures,
     rooms: rooms.map(({ x, y, w, h, region, secret }) => ({ x, y, w, h, region, secret })),
@@ -429,7 +463,7 @@ function stillConnected(cells, solid) {
  * What the doors, braziers, blocks and cracks do.
  *
  * `world` is what engine.js lets them see: fixtures, player, tiles, rooms,
- * and roomAt / monsterAt / itemAt. An outcome is { type, text }: with a type,
+ * roomAt / monsterAt / itemAt, and take(id) for the satchel. An outcome is { type, text }: with a type,
  * something happened and it took a turn; without one, it is only an answer.
  * ---------------------------------------------------------------------- */
 
@@ -439,12 +473,13 @@ const doorWith = (fixtures, lock) => fixtures.find((f) => f.kind === "door" && f
 
 // A crack counts as solid too, but it stands in a wall that already is.
 export const isSolid = (f) =>
-  (f.kind === "door" && !f.open) || f.kind === "brazier" || f.kind === "block" || f.kind === "crack";
+  (f.kind === "door" && !f.open) || f.kind === "brazier" || f.kind === "block" || f.kind === "crack" || f.kind === "plinth";
 
 export function useFixture(world, f, dx, dy) {
   if (f.kind === "door") return useDoor(f, dx, dy);
   if (f.kind === "brazier") return lightBrazier(world, f);
   if (f.kind === "block") return pushBlock(world, f, dx, dy);
+  if (f.kind === "plinth") return askPlinth(world, f);
   return { type: "reveal", text: "The cracked wall gives way. There is a passage behind it." };
 }
 
@@ -486,6 +521,21 @@ function lightBrazier({ fixtures }, brazier) {
   return open(door, `${which} catches. Somewhere the ember gate grinds open.`);
 }
 
+// Once to be told what it is, and again to take it. The others go to dust.
+function askPlinth({ fixtures, take }, plinth) {
+  if (!plinth.gear) return { text: "An empty plinth, and a little dust." };
+  const { name, deal } = GEAR[plinth.gear];
+  const all = fixtures.filter((f) => f.kind === "plinth");
+  if (!plinth.asked) {
+    all.forEach((f) => { f.asked = f === plinth; });
+    return { text: `${cap(name)}. ${deal} Push again to take it.` };
+  }
+  const answer = take(plinth.gear);
+  if (!answer.taken) return { text: answer.text };
+  all.forEach((f) => { f.gear = null; f.asked = false; });
+  return { type: "take", text: `${answer.text} The others go to dust.` };
+}
+
 function pushBlock({ fixtures, tiles, roomAt, monsterAt, itemAt }, block, dx, dy) {
   if (block.set) return { text: "The block has settled into the plate for good." };
   if (dx && dy) return { text: "You cannot get behind the block from a corner. Push it straight." };
@@ -513,6 +563,7 @@ export function lookAround({ fixtures, regions, player, roomAt, monsterAt }) {
     Object.assign(f, f.home);
     noticed.push({ type: "reset", text: "Behind you, the block grinds back to where it started." });
   }
+  for (const f of fixtures) if (f.asked) f.asked = false; // walked off to think about it
   if (!room) return noticed;
 
   const region = regions[room.region];
@@ -525,6 +576,10 @@ export function lookAround({ fixtures, regions, player, roomAt, monsterAt }) {
     f.felt = true;
     if (f.kind === "crack") noticed.push({ type: "draught", text: `A draught comes through the ${SIDE_NAMES[f.facing]} wall.` });
     if (f.kind === "block") noticed.push({ type: "puzzle", text: "There is a loose block here, and a plate set in the floor." });
+    if (f.kind === "plinth") {
+      fixtures.forEach((g) => { if (g.kind === "plinth") g.felt = true; });
+      noticed.push({ type: "plinths", text: "Three plinths, and a carving: take one, and leave the rest." });
+    }
     if (f.kind === "brazier") {
       fixtures.forEach((g) => { if (g.kind === "brazier") g.felt = true; });
       noticed.push({ type: "puzzle", text: `Three cold braziers. The notches on them, west to east: ${notchesWestToEast(fixtures)}.` });
@@ -562,6 +617,7 @@ export function fieldNotes({ fixtures, seen, player, roomAt }) {
     else if (f.lock === "plate") notes.push("Stone gate: a block belongs on a plate");
     else notes.push(`${cap(f.name)}: opens from the other side`);
   }
+  if (fixtures.some((f) => f.kind === "plinth" && f.felt && f.gear)) notes.push("Plinths: walk into one to see what it is");
   return notes;
 }
 
@@ -584,6 +640,7 @@ export function areFixtures(list, items, onMap) {
     if (f.kind === "crack") return Object.hasOwn(SIDES, f.facing) && isFlag(f.felt);
     if (f.kind === "brazier") return [1, 2, 3].includes(f.notches) && isFlag(f.lit) && isFlag(f.felt);
     if (f.kind === "block") return onMap(f.home) && isFlag(f.set) && isFlag(f.felt);
+    if (f.kind === "plinth") return (f.gear === null || isGear(f.gear)) && isFlag(f.felt) && isFlag(f.asked);
     return f.kind === "plate";
   });
   return sound &&

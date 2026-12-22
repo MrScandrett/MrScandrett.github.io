@@ -195,6 +195,20 @@ export async function loadCharacter(kit, bytes, { slots = {}, settings = { ...AN
     arms.upper.forEach((b, k) => put(b, -1.25 + (k ? 0.45 : -0.45) * s)); arms.lower.forEach((b, k) => put(b, -0.45 + (k ? 0.35 : -0.35) * c));
   }
 
+  /* Carrying: whatever the clip does, point both upper arms forward and down and both forearms ahead. */
+  let laden = 0;
+  const from = new THREE.Vector3(), aim = new THREE.Vector3(), tip = new THREE.Vector3(), noTurn = new THREE.Quaternion();
+  function hold(dt, on) {
+    laden += ((on ? 1 : 0) - laden) * (1 - Math.exp(-12 * dt)); if (laden < 0.01) return;
+    const point = (bone, end, down) => {
+      if (!bone || !end) return;
+      root.updateMatrixWorld(true); bone.getWorldPosition(from); end.getWorldPosition(tip).sub(from); if (tip.lengthSq() < 1e-8) return;
+      aim.set(0, -down, 1).normalize().applyQuaternion(root.getWorldQuaternion(qRoot));
+      keep(bone); turnWorld(THREE, bone, qBend.setFromUnitVectors(tip.normalize(), aim).slerp(noTurn, 1 - laden));
+    };
+    arms.upper.forEach((b, k) => point(b, arms.lower[k], 0.9)); arms.lower.forEach((b) => point(b, b.children.find((o) => o.isBone), 0.05));
+  }
+
   /* Foot planting: each leg reaches for the ground under its own foot, so standing across a stair or a slope looks right. */
   const under = (child, parent) => { for (let o = child.parent; o; o = o.parent) if (o === parent) return true; return false; };
   const limbs = legs.thighs.map((thigh) => {
@@ -305,6 +319,7 @@ export async function loadCharacter(kit, bytes, { slots = {}, settings = { ...AN
       turn.position.y = Math.abs(Math.sin(hop)) * height * 0.05 - Math.max(0, lifted);
       turn.rotation.z = Math.sin(hop) * 0.06;
       swim(dt, player.state === 'swim' && !actions.swim, player.speed);
+      hold(dt, !!player.carrying);
       if (ground) plant(dt, ground, settings.plant && player.grounded);
     },
     dispose() {

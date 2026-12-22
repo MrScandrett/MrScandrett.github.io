@@ -21,6 +21,12 @@ function gridTexture(THREE) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+const shapeOf = (THREE, o) => (o.type === 'ball' ? metreBall(THREE, o.size[0]) : metreBox(THREE, o.size));
+function metreBall(THREE, across) {   // the squares go round it, so you can see it roll
+  const geometry = new THREE.SphereGeometry(across / 2, 32, 20), uv = geometry.attributes.uv, n = Math.max(1, Math.round(across));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * n * 6, uv.getY(i) * n * 3);
+  return geometry;
+}
 function metreBox(THREE, [w, h, d]) {
   const geometry = new THREE.BoxGeometry(w, h, d), uv = geometry.attributes.uv, faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let i = 0; i < uv.count; i++) { const [u, v] = faces[Math.floor(i / 4)]; uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v); }
@@ -67,13 +73,14 @@ export function createLevelView(THREE, stage, { isDone }) {
     for (const o of level.objects) {
       let e = meshes.get(o.id);
       if (!e) {
-        const mesh = new THREE.Mesh(metreBox(THREE, o.size), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
+        const mesh = new THREE.Mesh(shapeOf(THREE, o), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
         mesh.userData.id = o.id; mesh.receiveShadow = true; root.add(mesh); meshes.set(o.id, e = { mesh });
-      } else if (e.o === o) { if (o.motion) e.mesh.position.set(...o.pos); continue; } else if (e.o.size.some((n, i) => n !== o.size[i])) { e.mesh.geometry.dispose(); e.mesh.geometry = metreBox(THREE, o.size); }
+      } else if (e.o === o) { if (o.motion || o.physics) { e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map((r) => r * RAD)); } continue; } else if (e.o.size.some((n, i) => n !== o.size[i])) { e.mesh.geometry.dispose(); e.mesh.geometry = shapeOf(THREE, o); }
       e.o = o;
       e.mesh.material.color.set(o.color);
       if (e.mesh.material.transparent === o.solid) { Object.assign(e.mesh.material, { transparent: !o.solid, opacity: o.solid ? 1 : 0.55 }); e.mesh.material.needsUpdate = true; }
-      e.mesh.castShadow = o.id !== FLOOR && o.solid;
+      e.mesh.castShadow = o.id !== FLOOR && o.solid && !o.light;   // the light is inside a lamp, so its own shadow would black it out
+      if (!o.light) e.mesh.material.emissive.set(0);
       e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map((r) => r * RAD));
     }
     for (const z of level.zones) {
@@ -92,6 +99,36 @@ export function createLevelView(THREE, stage, { isDone }) {
     }
     start.position.set(...level.spawn.pos); start.rotation.y = level.spawn.yaw * RAD;
     outlineChosen();
+  }
+
+  /* Ropes, springs and axles: one batch of thin rods, laid along each joint every frame. */
+  const RODS = 4000, rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshStandardMaterial({ roughness: 0.7 }), RODS);
+  rods.count = 0; rods.frustumCulled = false; rods.castShadow = true; root.add(rods);
+  const rope = new THREE.Color('#c9a86a'), steel = new THREE.Color('#aab4bd'), pin = new THREE.Color('#ffb000'), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(), other = new THREE.Vector3(), spin = new THREE.Quaternion(), place = new THREE.Matrix4();
+  function rod(p, q, thick, color) {
+    if (rods.count >= RODS) return;
+    way.subVectors(q, p); const l = way.length(); if (l < 1e-5) return;
+    place.compose(side.addVectors(p, q).multiplyScalar(0.5), spin.setFromUnitVectors(up, way.divideScalar(l)), size.set(thick, l * 1.02, thick));
+    rods.setMatrixAt(rods.count, place); rods.setColorAt(rods.count++, color);
+  }
+  function drawJoints(physics) {
+    rods.count = 0;
+    for (const j of physics?.joints || []) {
+      const [p, q] = physics.ends(j);
+      if (j.type === 'hinge') { if (!editing) continue; const a = physics.axis(j); rod(from.set(...p.map((v, i) => v - a[i] * 0.45)), to.set(...p.map((v, i) => v + a[i] * 0.45)), 0.035, pin); continue; }
+      if (j.type === 'weld') { if (editing) for (const k of [0, 1, 2]) rod(from.set(...p.map((v, i) => v - (i === k ? 0.12 : 0))), to.set(...p.map((v, i) => v + (i === k ? 0.12 : 0))), 0.03, pin); continue; }
+      const far = Math.hypot(...p.map((v, i) => v - q[i]));
+      if (j.type === 'rope') {   // a slack rope hangs in a curve about as deep as its spare length allows
+        const spare = Math.max(0, j.length - far), sag = Math.min(spare / 2 + 0.6 * Math.sqrt(far * spare), j.length / 2), n = sag > 0.01 ? 12 : 1;
+        const at = (t, v) => v.set(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (q[2] - p[2]) * t);
+        for (let i = 0; i < n; i++) rod(at(i / n, from), at((i + 1) / n, to), 0.03, rope);
+      } else {
+        const d = q.map((v, i) => (v - p[i]) / (far || 1)), u = Math.abs(d[1]) < 0.9 ? [d[2], 0, -d[0]] : [0, -d[2], d[1]], l = Math.hypot(...u), e = u.map((v) => v / l), f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], turns = Math.max(4, Math.min(12, Math.round(j.length * 6))), n = turns * 10;
+        const at = (t, v) => { const a = t * turns * Math.PI * 2, r = 0.09 * Math.min(1, t * 12, (1 - t) * 12); return v.set(...[0, 1, 2].map((i) => p[i] + (q[i] - p[i]) * t + (e[i] * Math.cos(a) + f[i] * Math.sin(a)) * r)); };
+        for (let i = 0; i < n; i++) rod(at(i / n, from), at((i + 1) / n, to), 0.014, steel);
+      }
+    }
+    rods.instanceMatrix.needsUpdate = true; if (rods.instanceColor) rods.instanceColor.needsUpdate = true;
   }
 
   function outlineChosen() {
@@ -120,6 +157,12 @@ export function createLevelView(THREE, stage, { isDone }) {
     select(ids) { chosen = ids; outlineChosen(); },
     /* Moving platforms: `a` is how far we are between two physics steps. */
     moveMovers(movers, a) { for (const b of movers) meshes.get(b.id)?.mesh.position.set(...b.pos.map((v, i) => b.prev[i] + (v - b.prev[i]) * a)); },
+    drawJoints, meshOf: (id) => meshes.get(id)?.mesh,
+    /* Loose objects, drawn between the last two physics steps. */
+    moveLoose(physics, a) {
+      for (const b of physics?.bodies || []) { const mesh = meshes.get(b.id)?.mesh; if (!mesh || (!b.awake && mesh.userData.still === b)) continue; mesh.position.set(...b.p.map((v, i) => b.prevP[i] + (v - b.prevP[i]) * a)); mesh.quaternion.set(...b.prevQ).slerp(spin.set(...b.q), a); mesh.userData.still = b.awake ? null : b; }
+      drawJoints(physics);
+    },
     /* The nearest thing under a ray: { id, point }. Sculpted land answers as the floor. A goal is see-through, so anything solid in or behind it wins only if nearer. */
     pick(raycaster) {
       const hits = raycaster.intersectObjects([...[...meshes.values()].map((e) => e.mesh), ...[...zones.values()].map((e) => e.box), grab], false);

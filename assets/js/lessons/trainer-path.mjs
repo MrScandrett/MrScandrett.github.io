@@ -1,5 +1,5 @@
 // "Your path" on the Sheet Music Trainer: draws trainer-curriculum.mjs and sends students into the practice rooms.
-import { GRADES, GRADE_FOCUS, STRANDS, gradeName, skills, skillsIn, evidence, status, isMet, nextSteps, profile,
+import { GRADES, GRADE_FOCUS, STRANDS, gradeName, TRACKS, skills, skillsIn, trackSkills, evidence, status, isMet, nextSteps, profile,
   createPlacement } from './trainer-curriculum.mjs';
 
 const STORE = 'classroomos:music-path:v1';
@@ -22,7 +22,7 @@ function loadPlan() {
   const valid = g => Number.isInteger(g) && g >= 0 && g < GRADES.length;
   const starts = {};
   for (const id of Object.keys(STRANDS)) if (valid(saved?.starts?.[id])) starts[id] = saved.starts[id];
-  return { grade: valid(saved?.grade) ? saved.grade : 0, starts };
+  return { grade: valid(saved?.grade) ? saved.grade : 0, starts, instrument: Object.hasOwn(TRACKS, saved?.instrument) ? saved.instrument : '' };
 }
 let plan = loadPlan();
 let shown = plan.grade;
@@ -37,7 +37,7 @@ function el(tag, props = {}, ...children) {
 }
 const STATUS = { ready: 'Shown', placed: 'Starting point is higher', assumed: 'Below your start', practicing: 'Practicing',
   weak: 'Needs another look', new: 'Not started' };
-const WHERE = { drill: 'Practice', rhythm: 'Open rhythm', notation: 'Open notation', bells: 'Play', ear: 'Open ear training', sight: 'Open sight-reading', self: 'How to practice' };
+const WHERE = { drill: 'Practice', rhythm: 'Open rhythm', notation: 'Open notation', bells: 'Play', ear: 'Open ear training', sight: 'Open sight-reading', inst: 'Open instrument reading', self: 'How to practice' };
 
 function hrefFor(skill) {
   if (skill.practice.kind !== 'self') return '?skill=' + skill.id + '#trainer';
@@ -52,14 +52,16 @@ function open(skill) {
   else if (p.kind === 'notation') window.NotationPractice.open(p.set);
   else if (p.kind === 'bells') window.BellRoom.open(p.set);
   else if (p.kind === 'ear') window.EarRoom.open(p.set);
+  else if (p.kind === 'inst') window.InstrumentRoom.open(p.set);
   else if (p.kind === 'sight') window.SightReading.open(p.level);
   else reveal(skill);
 }
 // Show a skill in the grade list; self-checked ones open their instructions.
 function reveal(skill) {
-  shown = skill.grade;
+  if (!skill.track) shown = skill.grade;
+  else if (plan.instrument !== skill.track) { plan.instrument = skill.track; savePlan(); }
   render();
-  const row = $('tpSkills').querySelector('[data-skill="' + skill.id + '"]');
+  const row = $(skill.track ? 'tpTrack' : 'tpSkills').querySelector('[data-skill="' + skill.id + '"]');
   const more = row.querySelector('details');
   if (more) more.open = true;
   row.scrollIntoView({ block: 'center' });
@@ -117,31 +119,44 @@ function selfCheck(skill) {
     el('div', { className: 'tp-self' }, el('a', { className: 'stb-btn', href: hrefFor(skill), textContent: 'Go to the lesson' }),
       el('label', { htmlFor: id, textContent: 'How did it go?' }), rating));
 }
+function skillRow(skill, ctx) {
+  const state = status(skill, ctx), detail = evidence(skill, ctx).text;
+  const missing = skill.requires.map(id => skills[id]).filter(s => !isMet(s, ctx));
+  const row = el('li', {},
+    el('div', {}, el('small', { textContent: skill.track ? gradeName(skill.grade) : STRANDS[skill.strand] }), el('strong', { textContent: skill.title }),
+      missing.length ? el('span', { className: 'tp-first' }, 'Try first: ', ...missing.flatMap((s, i) => [i ? ', ' : null,
+        el('button', { type: 'button', textContent: s.title, onclick: () => reveal(s) })])) : null),
+    el('span', { className: 'tp-status is-' + state, textContent: STATUS[state] + (detail && detail !== STATUS[state] ? ' · ' + detail : '') }),
+    skill.practice.kind === 'self' ? selfCheck(skill) : practiceLink(skill, 'stb-btn'));
+  row.dataset.skill = skill.id;
+  return row;
+}
+// Redraw a list without closing the instructions someone has open.
+function fill(list, rows) {
+  const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.closest('li').dataset.skill));
+  list.replaceChildren(...rows);
+  for (const row of rows) if (open.has(row.dataset.skill)) row.querySelector('details').open = true;
+}
+function renderTrack(ctx) {
+  const track = TRACKS[plan.instrument];
+  $('tpInstrument').value = plan.instrument;
+  $('tpTrackNote').replaceChildren(...(track ? ['Your ' + track.name.toLowerCase() + ' steps, from first sounds to performing. These main-path skills help most: ',
+    ...track.also.flatMap((id, i) => [i ? ', ' : null, el('button', { type: 'button', className: 'tp-link', textContent: skills[id].title, onclick: () => reveal(skills[id]) })]).filter(Boolean), '.'] :
+    ['Choose an instrument, or voice, to add its own reading steps to your path.']));
+  fill($('tpTrack'), trackSkills(plan.instrument || null).map(s => skillRow(s, ctx)));
+}
 function renderSkills(ctx) {
-  const openRows = new Set([...$('tpSkills').querySelectorAll('details[open]')].map(d => d.closest('li').dataset.skill));
   $('tpGradeTitle').textContent = gradeName(shown) + ' skills';
   $('tpGradeFocus').textContent = GRADE_FOCUS[shown] + '.';
   $('tpShow').value = String(shown);
-  $('tpSkills').replaceChildren(...skillsIn(shown).map(skill => {
-    const state = status(skill, ctx), detail = evidence(skill, ctx).text;
-    const missing = skill.requires.map(id => skills[id]).filter(s => !isMet(s, ctx));
-    const row = el('li', {},
-      el('div', {}, el('small', { textContent: STRANDS[skill.strand] }), el('strong', { textContent: skill.title }),
-        missing.length ? el('span', { className: 'tp-first' }, 'Try first: ', ...missing.flatMap((s, i) => [i ? ', ' : null,
-          el('button', { type: 'button', textContent: s.title, onclick: () => reveal(s) })])) : null),
-      el('span', { className: 'tp-status is-' + state, textContent: STATUS[state] + (detail && detail !== STATUS[state] ? ' · ' + detail : '') }),
-      skill.practice.kind === 'self' ? selfCheck(skill) : practiceLink(skill, 'stb-btn'));
-    row.dataset.skill = skill.id;
-    if (openRows.has(skill.id)) row.querySelector('details').open = true;
-    return row;
-  }));
+  fill($('tpSkills'), skillsIn(shown).map(s => skillRow(s, ctx)));
 }
 function render() {
   const ctx = context(), steps = nextSteps(ctx);
   $('tpGrade').value = String(plan.grade);
   const measured = Object.entries(plan.starts);
   $('tpStartNote').textContent = measured.length ? 'Your check set: ' + measured.map(([id, g]) => STRANDS[id] + ', ' + gradeName(g)).join(' · ') + '.' : '';
-  renderNow(ctx, steps); renderSteps(steps); renderStrands(ctx); renderSkills(ctx);
+  renderNow(ctx, steps); renderSteps(steps); renderStrands(ctx); renderTrack(ctx); renderSkills(ctx);
 }
 
 /* ---------- Placement ---------- */
@@ -190,7 +205,10 @@ function placeDone() {
 /* ---------- Wiring ---------- */
 if (trainer && $('path')) {
   GRADES.forEach((_, g) => { $('tpGrade').add(new Option(gradeName(g), g)); $('tpShow').add(new Option(gradeName(g), g)); });
-  $('tpGrade').onchange = () => { plan = { grade: +$('tpGrade').value, starts: {} }; shown = plan.grade; savePlan(); render(); };
+  $('tpInstrument').add(new Option('No instrument yet', ''));
+  for (const [id, t] of Object.entries(TRACKS)) $('tpInstrument').add(new Option(t.name, id));
+  $('tpInstrument').onchange = () => { plan.instrument = $('tpInstrument').value; savePlan(); render(); };
+  $('tpGrade').onchange = () => { plan = { ...plan, grade: +$('tpGrade').value, starts: {} }; shown = plan.grade; savePlan(); render(); };
   $('tpShow').onchange = () => { shown = +$('tpShow').value; render(); };
   $('tpPlaceOpen').onclick = () => { placeIntro(); $('tpPlace').showModal(); };
   $('tpPlaceClose').onclick = () => $('tpPlace').close();
@@ -199,7 +217,7 @@ if (trainer && $('path')) {
     if (button.dataset.confirm) {
       delete button.dataset.confirm;
       button.textContent = 'Start my path over';
-      plan = { grade: 0, starts: {} }; shown = 0;
+      plan = { ...plan, grade: 0, starts: {} }; shown = 0;
       savePlan();
       trainer.clearSkills();
       return;

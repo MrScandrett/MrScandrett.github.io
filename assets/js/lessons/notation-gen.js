@@ -307,5 +307,5 @@ window.NotationGen = (() => {
     return svg({ kind: 'mark', notes }, { sign: id }).replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"');
   }
 
-  return { SETS, LANDMARKS, DYNAMICS, ARTICULATION, LENGTH, make, answer, answers, clue, sounding, keyOf, performance, svg, signSvg, midi, letter };
+  return { SETS, LANDMARKS, DYNAMICS, ARTICULATION, LENGTH, dynamic, make, answer, answers, clue, sounding, keyOf, performance, svg, signSvg, midi, letter };
 })();

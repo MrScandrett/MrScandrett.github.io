@@ -46,7 +46,7 @@ export function createCamera(world) {
     const at = (p, d, k) => p.map((v, i) => v + d[i] * k);
     if (cam.mode === 'first') { snap = false; const eye = [feet[0], feet[1] + tall * 0.93, feet[2]]; return { eye, look: at(eye, dir, 1), hide: true }; }
     let target = [feet[0], feet[1] + tall * 0.8, feet[2]];
-    const free = (from, d, length) => { const hit = world.raycast(from, d, length + SKIN); return hit ? Math.max(0, hit.t - SKIN) : length; };
+    const free = (from, d, length) => { const hit = world.raycast(from, d, length + SKIN, true); return hit ? Math.max(0, hit.t - SKIN) : length; };
     if (m.side) {
       const right = [-Math.cos(cam.yaw), 0, Math.sin(cam.yaw)];
       target = at(target, right, free(target, right, m.side * height / 1.7));

@@ -62,13 +62,14 @@
           <div class="gs-touch">
             <div class="gs-stick" id="gs-stick" aria-hidden="true"><span id="gs-stick-knob"></span></div>
             <button type="button" class="gs-crouch" id="gs-crouch" aria-pressed="false">Crouch</button>
+            <button type="button" class="gs-grab" id="gs-grab" aria-pressed="false" hidden>Grab</button>
             <button type="button" class="gs-act" id="gs-act" hidden>Action</button>
             <button type="button" class="gs-jump" id="gs-jump">Jump</button>
           </div>
         </div>
         <p class="gs-keys gs-keys-land"><span class="gs-for-keys">Drag to use the brush, <kbd>Shift</kbd> swaps raise and lower · right-drag to look, scroll to zoom · <kbd>[</kbd><kbd>]</kbd> brush size · arrows move the brush, <kbd>Space</kbd> uses it · <kbd>W</kbd> back to moving things · <kbd>P</kbd> play</span><span class="gs-for-touch">One finger uses the brush · two fingers look around and zoom</span></p>
         <p class="gs-keys gs-keys-build"><span class="gs-for-keys">Click to select, <kbd>Shift</kbd> adds · drag a selected thing to slide it · drag empty space to look, right-drag to pan, scroll to zoom · <kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> move, turn, size · <kbd>T</kbd> land · arrows nudge, <kbd>PgUp</kbd><kbd>PgDn</kbd> up and down · <kbd>Q</kbd> quarter turn · <kbd>P</kbd> play</span><span class="gs-for-touch">Tap to select, then drag it to slide it · drag empty space to look · two fingers to pan and zoom</span></p>
-        <p class="gs-keys gs-keys-play" id="gs-keys"><span class="gs-for-keys">Click the scene, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>F</kbd> action · <kbd>V</kbd> camera · drag or <kbd>Q</kbd><kbd>E</kbd> look · scroll zoom · <kbd>R</kbd> restart · <kbd>B</kbd> build</span><span class="gs-for-touch">Stick moves; push it all the way to run · drag the scene to look · pinch to zoom</span></p>
+        <p class="gs-keys gs-keys-play" id="gs-keys"><span class="gs-for-keys">Click the scene, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>G</kbd> pick up · <kbd>F</kbd> action or throw · <kbd>V</kbd> camera · drag or <kbd>Q</kbd><kbd>E</kbd> look · scroll zoom · <kbd>R</kbd> restart · <kbd>B</kbd> build</span><span class="gs-for-touch">Stick moves; push it all the way to run · drag the scene to look · pinch to zoom</span></p>
       </section>
 
       <aside class="gs-panel gs-panel-build" aria-label="Build settings">
@@ -76,6 +77,25 @@
           <h2 id="gs-h-add">Add a piece</h2>
           <div class="gs-pieces" id="gs-pieces"></div>
           <p class="gs-help">It lands near the middle of your view. The grid squares are one metre.</p>
+          <h3 class="gs-sub" id="gs-h-loose">Physics pieces</h3>
+          <div class="gs-pieces" id="gs-physics-pieces" role="group" aria-labelledby="gs-h-loose"></div>
+          <h3 class="gs-sub" id="gs-h-lamps">Lamps</h3>
+          <div class="gs-pieces" id="gs-light-pieces" role="group" aria-labelledby="gs-h-lamps"></div>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-sky">
+          <h2 id="gs-h-sky">Sky and light</h2>
+          <label class="gs-check"><input type="checkbox" id="gs-sky" /> <span>Give this level its own sky</span></label>
+          <p class="gs-help">Without one, the light matches the site’s day or night theme.</p>
+          <div id="gs-sky-set" class="gs-sky-set" hidden>
+            <div class="gs-pieces" id="gs-skies" role="group" aria-label="Ready-made skies"></div>
+            <div class="gs-field"><div class="gs-field-top"><label for="gs-sky-time">Time of day</label><output id="gs-sky-time-out" for="gs-sky-time"></output></div><input type="range" id="gs-sky-time" min="0" max="23.75" step="0.25" value="10" /></div>
+            <div class="gs-field"><div class="gs-field-top"><label for="gs-sky-turn">Turn the sun</label><output id="gs-sky-turn-out" for="gs-sky-turn"></output></div><input type="range" id="gs-sky-turn" min="0" max="355" step="5" value="0" /></div>
+            <div class="gs-field"><div class="gs-field-top"><label for="gs-sky-fog">How far you can see</label><output id="gs-sky-fog-out" for="gs-sky-fog"></output></div><input type="range" id="gs-sky-fog" min="8" max="180" step="2" value="90" /></div>
+            <div class="gs-field"><div class="gs-field-top"><label for="gs-sky-fill">Light in the shade</label><output id="gs-sky-fill-out" for="gs-sky-fill"></output></div><input type="range" id="gs-sky-fill" min="0.1" max="2" step="0.05" value="1" /></div>
+            <label class="gs-word"><span>The sun</span><select id="gs-sky-day"><option value="0">Stands still</option><option value="60">1 minute a day</option><option value="180">3 minutes a day</option><option value="600">10 minutes a day</option><option value="1200">20 minutes a day</option></select></label>
+          </div>
+          <label class="gs-check"><input type="checkbox" id="gs-work-light" /> <span>Work light: bright while building only</span></label>
         </section>
 
         <section class="gs-section" aria-labelledby="gs-h-land">
@@ -97,6 +117,13 @@
           <div class="gs-fields" id="gs-fields"></div>
           <div class="gs-row gs-small"><button type="button" data-edit="left">Turn ↺ 90°</button><button type="button" data-edit="right">Turn ↻ 90°</button><button type="button" data-edit="drop" title="Lower it until it rests on something (End)">Drop</button><button type="button" data-edit="group" title="Ctrl or ⌘ G">Group</button><button type="button" data-edit="ungroup" title="Ctrl or ⌘ Shift G">Ungroup</button></div>
           <label class="gs-word"><span>Snap to</span><select id="gs-snap"><option value="0">Nothing</option><option value="0.1">10 cm</option><option value="0.25">25 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option></select></label>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-join">
+          <h2 id="gs-h-join">Join</h2>
+          <p class="gs-help">Select two things, one of them loose. A hinge, rope or spring also works on one thing, fixed to a point in the air.</p>
+          <div class="gs-row gs-small"><button type="button" data-join="hinge">Hinge</button><button type="button" data-join="rope">Rope</button><button type="button" data-join="spring">Spring</button><button type="button" data-join="weld">Glue</button></div>
+          <div class="gs-fields" id="gs-joints"></div>
         </section>
 
         <section class="gs-section" aria-labelledby="gs-h-check">

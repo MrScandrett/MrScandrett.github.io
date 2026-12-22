@@ -1,6 +1,7 @@
 // A careful player for Crawlspace's Expedition floors. It knows the rules but gets
 // no favours: everything it does goes through game.act(), so if it can finish a
 // floor, a person can. `step(game)` returns the next command, or null when stuck.
+import { GEAR, ROOM } from '../../student-projects/Mr. Scandrett/crawlspace/satchel.js';
 import { MAP_COLS, MAP_ROWS, MOVES } from '../../student-projects/Mr. Scandrett/crawlspace/engine.js';
 
 const DIRS = Object.entries(MOVES);
@@ -73,7 +74,7 @@ export function step(game, { secrets = false } = {}) {
       const move = bump(game, cells, crack, [SIDES[crack.facing]]);
       if (move) return move;
     }
-    const loot = game.items.map((i) => cells.get(i.x, i.y)).filter(Boolean).sort((a, b) => a.steps - b.steps)[0];
+    const loot = game.items.filter((i) => game.canCarry(i) && (i.x !== game.player.x || i.y !== game.player.y)).map((i) => cells.get(i.x, i.y)).filter(Boolean).sort((a, b) => a.steps - b.steps)[0];
     if (loot) return loot.first;
   }
   const stairs = stairsOf(game);
@@ -132,6 +133,9 @@ export function fight(game) {
   const beside = (x, y) => foes.filter((m) => Math.abs(m.x - x) <= 1 && Math.abs(m.y - y) <= 1);
   const blow = (m) => DIRS.find(([, [dx, dy]]) => m.x === player.x + dx && m.y === player.y + dy)[0];
   const near = beside(player.x, player.y).sort((a, b) => (b.stagger ?? 0) - (a.stagger ?? 0) || a.hp - b.hp);
+  // Dodge toward a goblin, not away: backing off only gives it another throw.
+  const thrower = foes.find((m) => m.intent?.kind === 'throw');
+  const toThrower = (x, y) => (thrower ? Math.max(Math.abs(thrower.x - x), Math.abs(thrower.y - y)) : 0);
   if (danger.has(`${player.x},${player.y}`)) {
     // Sometimes the best way out of a blow is to land yours first.
     const last = near.find((m) => m.intent && m.hp <= 1);
@@ -139,8 +143,56 @@ export function fight(game) {
     const safe = DIRS.filter(([, d]) => {
       const [x, y] = at(...d);
       return game.isWalkable(x, y) && !game.monsterAt(x, y) && !danger.has(`${x},${y}`);
-    }).sort(([, a], [, b]) => beside(...at(...a)).length - beside(...at(...b)).length)[0];
-    return safe ? safe[0] : 'guard';
+    }).sort(([, a], [, b]) => beside(...at(...a)).length - beside(...at(...b)).length || toThrower(...at(...a)) - toThrower(...at(...b)))[0];
+    if (safe) return safe[0];
+    return player.worn?.weapon === 'maul' && near.length ? blow(near[0]) : 'guard';
+  }
+  // Get off the line before it is drawn, and in close.
+  const goblin = !near.length && foes.find((m) => m.ch === 'g');
+  if (goblin) {
+    const closer = reach(game).get(...(DIRS.map(([, [dx, dy]]) => [goblin.x + dx, goblin.y + dy]).find(([x, y]) => game.isWalkable(x, y) && reach(game).has(x, y)) ?? [player.x, player.y]));
+    if (closer?.first) return closer.first;
+  }
+  if (player.worn?.weapon === 'spear' && !near.length) {
+    const thrust = DIRS.find(([, [dx, dy]]) => game.isWalkable(...at(dx, dy)) && foes.some((m) => m.x === player.x + dx * 2 && m.y === player.y + dy * 2));
+    if (thrust) return thrust[0];
   }
   return near.length ? blow(near[0]) : null;
+}
+
+// What to wear. `wanted` is a list of gear, best first: go to the plinths for the
+// one that is wanted most, and put on anything better than what is worn. Things
+// not on the list are left alone. Null when there is nothing to do about it.
+export function outfit(game, wanted) {
+  const { player } = game;
+  const rank = (id) => (wanted.includes(id) ? wanted.indexOf(id) : Infinity);
+  const better = player.pack.find((e) => GEAR[e.id] && rank(e.id) < rank(player.worn[GEAR[e.id].slot]));
+  if (better) return `use:${better.id}`;
+  const [plinth] = game.fixtures
+    .filter((f) => f.kind === 'plinth' && f.gear && rank(f.gear) < rank(player.worn[GEAR[f.gear].slot]))
+    .sort((a, b) => rank(a.gear) - rank(b.gear));
+  if (!plinth) return null;
+  if (plinth.asked && player.pack.length === ROOM && player.worn[GEAR[plinth.gear].slot] && !player.pack.some((e) => e.id === plinth.gear)) {
+    // Make room by leaving behind whatever is wanted least, if there is floor for it.
+    const spare = player.pack.filter((e) => GEAR[e.id]).sort((a, b) => rank(b.id) - rank(a.id))[0];
+    const clear = !game.itemAt(player.x, player.y) && game.tiles[player.y][player.x] !== '>';
+    if (!spare || !clear) return null;
+    return `drop:${spare.id}`;
+  }
+  return bump(game, reach(game), plinth);
+}
+
+// When to reach into the satchel in the middle of a fight.
+export function reachIn(game) {
+  const { player } = game;
+  const has = (id) => player.pack?.some((e) => e.id === id);
+  const far = (m) => Math.max(Math.abs(m.x - player.x), Math.abs(m.y - player.y));
+  const foes = game.monsters.filter((m) => game.visible[m.y][m.x]);
+  if (!foes.length) return null;
+  const beside = foes.filter((m) => far(m) === 1);
+  const weak = player.hp < player.maxHp * 0.35;
+  if (has('powder') && !foes.some((m) => m.stagger) && (beside.length > 1 || (weak && beside.length))) return 'use:powder';
+  if (has('chalk') && weak && !player.potions && beside.length) return 'use:chalk';
+  if (has('knife') && !beside.length) return 'use:knife';
+  return null;
 }

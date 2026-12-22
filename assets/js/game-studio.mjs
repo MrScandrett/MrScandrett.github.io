@@ -9,6 +9,7 @@ import { inZone } from './rosetta3d/scene.mjs';
 import { emptyScene, fromFile, toFile } from './rosetta3d/scene-edit.mjs';
 import { LEVELS } from './rosetta3d/starter-levels.mjs';
 import { createLevelView } from './rosetta3d/level-view.mjs';
+import { createLightView } from './rosetta3d/light-view.mjs';
 import { MAX_LEVELS, deleteLevel, listLevels, loadLevel, newLevelId, saveLevel } from './rosetta3d/level-store.mjs';
 import { clipWords, loadCharacter } from './rosetta3d/character.mjs';
 import { clearCharacter, loadSavedCharacter, saveCharacter } from './rosetta3d/character-store.mjs';
@@ -85,12 +86,14 @@ function showStations() {
 }
 $('gs-reset-stations').addEventListener('click', () => { done.clear(); showStations(); persist(); refreshSigns(); });
 function checkStations() {
+  for (const z of level.zones) if (z.by && !done.has(z.id)) { const b = world.physics?.bodies.find((o) => o.id === z.by); if (b && b !== world.physics.held && inZone(z, b.p)) reached(z); }
   if (!player.grounded && !player.sliding) return;
   const at = [player.pos[0], player.pos[1] + 0.5, player.pos[2]];
-  for (const z of level.zones) if (!done.has(z.id) && inZone(z, at)) {
+  for (const z of level.zones) if (!z.by && !done.has(z.id) && inZone(z, at)) reached(z);
+}
+function reached(z) {
     done.add(z.id); showStations(); persist(); refreshSigns();
     say(done.size === level.zones.length ? (levelId === DEFAULT_LEVEL ? 'Every station tested. Now change one setting and see which station breaks.' : `Level complete! That is every goal in ${level.name}.`) : `✓ ${z.label}`);
-  }
 }
 
 let sayTimer;
@@ -110,6 +113,7 @@ canvas.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') { restart(); return; }
   if (e.code === 'KeyB') { setBuilding(true); return; }
   if (e.code === 'KeyF') { if (!e.repeat) act(); return; }
+  if (e.code === 'KeyG') { if (!e.repeat) grab(); return; }
   if (e.code === 'KeyV' && !e.repeat) { cam.cycle(); showCamera(true); return; }
   const name = KEYS[e.code];
   if (!name) return;
@@ -125,7 +129,7 @@ const isHeld = (name) => [...held].some((code) => KEYS[code] === name);
 
 const cam = createCamera(world);
 cam.yaw = player.yaw;
-const restart = () => { player.respawn(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
+const restart = () => { daytime = 0; lights?.cut(); if (world.physics) world.reset(); player.respawn(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
 let snap = true;
 const drags = new Map();
 canvas.addEventListener('pointerdown', (e) => {
@@ -179,12 +183,13 @@ function readPad(dt) {
   cam.turn(dead(p.axes[2]) * 2.6 * dt, dead(p.axes[3]) * 1.8 * dt);
   if (hit(0)) jumpPressed = true;
   if (hit(2)) act();
+  if (hit(4)) grab();
   if (hit(3)) { cam.cycle(); showCamera(true); }
   if (hit(9)) restart();
   padWas = p.buttons.map((b) => b.pressed);
   return { x: dead(p.axes[0]), y: -dead(p.axes[1]), crouch: on(1), run: on(7) || on(5) };
 }
-window.addEventListener('gamepadconnected', (e) => say(e.gamepad.mapping === 'standard' ? 'Gamepad ready: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ is the action, right trigger runs.' : 'That gamepad uses a layout this page does not know.', 7000));
+window.addEventListener('gamepadconnected', (e) => say(e.gamepad.mapping === 'standard' ? 'Gamepad ready: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ is the action, left bumper picks up, right trigger runs.' : 'That gamepad uses a layout this page does not know.', 7000));
 
 /* ── Camera settings ──────────────────────────────────────────────── */
 let fov = 55;
@@ -231,23 +236,10 @@ function readInput(dt) {
 }
 
 /* ── Three.js view ────────────────────────────────────────────────── */
-let kit, view, levelView = null, model = null, sun, capsule, loop;
+let kit, view, levelView = null, lights = null, model = null, capsule, loop, daytime = 0;
 const refreshSigns = () => levelView?.repaintSigns();
 
-function light() {
-  const night = document.documentElement.dataset.lighting === 'night', { THREE } = kit;
-  const sky = new THREE.Color(night ? '#26364d' : '#bcd9ee');
-  view.scene.background = sky; view.scene.fog = new THREE.Fog(sky, 35, 90); dived = false;
-  view.hemi.intensity = night ? 1.5 : 1.9; sun.intensity = night ? 1.5 : 2.6; sun.color.set(night ? '#c4d4ff' : '#fff2dd');
-}
-/* With the camera under water everything turns blue and close. */
-let dived = false;
-const DEEP = '#1d5a78';
-function dive(under) {
-  if (under === dived) return;
-  if (!under) { light(); return; }
-  dived = true; view.scene.background = new kit.THREE.Color(DEEP); view.scene.fog = new kit.THREE.Fog(DEEP, 1, 22);
-}
+let under = false;
 let capsuleTall = 0;
 function sizeCapsule() {
   if (!capsule) return;
@@ -265,7 +257,7 @@ function placeCamera(dt) {
   if (snap) cam.cut();
   const v = cam.view(seen, { height: cfg.height, tall: eyeTall }, dt);
   view.camera.position.set(...v.eye); view.camera.lookAt(...v.look);
-  dive(v.eye[1] < world.water); levelView.animate(dt);
+  under = v.eye[1] < world.water; levelView.animate(dt);   // with the camera under water everything turns blue and close
   if (model) model.root.visible = !v.hide;
   if (skeleton) skeleton.visible = !v.hide;
   capsule.visible = $('gs-show-capsule').checked && cam.mode !== 'first';
@@ -283,7 +275,7 @@ function frame(dt) {
     const respawns = player.respawns;
     world.step(STEP);
     player.step(STEP, input); input.jump = false; lag -= STEP;
-    if (player.respawns !== respawns) { restart(); setCrouch(false); }
+    if (player.respawns !== respawns) { snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; setCrouch(false); }
     checkStations();
   }
   if (input.jump) jumpPressed = true;   // no physics step ran this frame: keep the press
@@ -294,12 +286,12 @@ function frame(dt) {
   const y = last[1] + (player.pos[1] - last[1]) * a;
   seen[1] = snap || !player.grounded ? y : seen[1] + (y - seen[1]) * (1 - Math.exp(-22 * dt));
   if (model) { model.root.position.set(...seen); model.root.rotation.y = player.yaw; model.update(dt * slow, player, { ground: groundUnder }); showMix(); }
-  levelView.moveMovers(world.movers, a);
+  levelView.moveMovers(world.movers, a); levelView.moveLoose(world.physics, a); showGrab();
   if (capsuleTall !== player.tall) sizeCapsule();
   capsule.position.set(seen[0], seen[1] + player.tall / 2, seen[2]);
   placeCamera(dt);
   snap = false;
-  sun.position.set(seen[0] + 9, seen[1] + 16, seen[2] + 7); sun.target.position.set(...seen);
+  daytime += dt * slow; lights.update(dt, { focus: seen, seconds: daytime, under });
   view.syncSize();
   view.renderer.render(view.scene, view.camera);
   hud();
@@ -307,19 +299,19 @@ function frame(dt) {
 /* Building: the character waits at the start and the level stands still. */
 const WAITING = { state: 'idle', speed: 0, vel: [0, 0, 0], grounded: true, crouched: false, landings: 0, config: cfg };
 function buildFrame(dt) {
-  editor.tick(dt); dive(false); levelView.animate(dt);
+  editor.tick(dt); levelView.animate(dt); levelView.drawJoints(world.physics);
   const at = world.scene.spawn;   // follows a drag before it is let go
   if (model) { model.root.visible = true; model.root.position.set(...at.pos); model.root.rotation.y = at.yaw * Math.PI / 180; model.update(dt, WAITING); showMix(); }
   capsule.visible = false;
   const { target } = editor.orbit;
-  sun.position.set(target.x + 9, target.y + 16, target.z + 7); sun.target.position.copy(target);
+  lights.update(dt, { focus: target.toArray(), editing: true });
   view.syncSize();
   view.renderer.render(view.scene, view.camera);
 }
 const STATES = { idle: 'Standing', walk: 'Walking', run: 'Running', jump: 'Jumping', fall: 'Falling', slide: 'Sliding: too steep', swim: 'Swimming' };
 let hudText = '';
 function hud() {
-  const pose = player.crouched && player.grounded ? 'Crouching' : player.riding && player.state === 'idle' ? 'Riding' : STATES[player.state];
+  const pose = player.crouched && player.grounded ? 'Crouching' : player.riding && player.state === 'idle' ? 'Riding' : world.physics?.held ? `${STATES[player.state]}, carrying` : STATES[player.state];
   const text = `${player.blocked && player.grounded && player.speed < 0.3 ? 'Blocked' : pose}|${player.speed.toFixed(1)} m/s|${Math.max(0, player.pos[1]).toFixed(1)} m up`;
   if (text === hudText) return;
   hudText = text;
@@ -408,7 +400,24 @@ function showSkeleton() {
 }
 $('gs-skeleton').addEventListener('change', showSkeleton);
 $('gs-act').addEventListener('click', () => act());
-const act = () => { if (model?.clips.action) model.graph.act(); else if (model) say('No action clip. Pick one under Animation → Choose clips.'); };
+const act = () => { const threw = player.throwIt(); if (threw) showGrab(); if (model?.clips.action) model.graph.act(); else if (model && !threw) say('No action clip. Pick one under Animation → Choose clips.'); };
+
+/* Picking up, putting down and (with the action) throwing. */
+const nameThing = (id) => (level.objects.find((o) => o.id === id)?.name || 'it').replace(/ \d+$/, '').toLowerCase();
+function grab() {
+  const r = player.grab();
+  if (!r.ok) say(r.why === 'heavy' ? 'That is too heavy to pick up, or tied to something. Try pushing it.' : 'Nothing here to pick up. Stand close to something loose and face it.', 2600);
+  else if (r.held) say(`Carrying the ${nameThing(r.held)}. ${matchMedia('(pointer: coarse)').matches ? 'Drop puts it down, Throw throws it.' : 'G puts it down, F throws it.'}`, 2600);
+  showGrab();
+}
+let handsWere = '';
+function showGrab() {
+  const can = !!world.physics, held = !!world.physics?.held, now = `${can}${held}${!!model?.clips.action}`;
+  if (now === handsWere) return;
+  handsWere = now; $('gs-grab').hidden = !can; $('gs-grab').textContent = held ? 'Drop' : 'Grab'; $('gs-grab').setAttribute('aria-pressed', String(held));
+  $('gs-act').textContent = held ? 'Throw' : 'Action'; $('gs-act').hidden = !held && !model?.clips.action;
+}
+$('gs-grab').addEventListener('click', grab);
 
 /* The floor under one foot. Walls and steep faces are not something to stand on. */
 function groundUnder(x, y, z, reachDown) {
@@ -431,7 +440,7 @@ function describe() {
   label();
 }
 function label() {
-  canvas.setAttribute('aria-label', building ? `Building ${level.name}. Click a thing to select it; arrow keys move it, W E R switch between move, turn and size, and P plays the level.` : `3D level with ${$('gs-name').textContent}. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch and F for an action.`);
+  canvas.setAttribute('aria-label', building ? `Building ${level.name}. Click a thing to select it; arrow keys move it, W E R switch between move, turn and size, and P plays the level.` : `3D level with ${$('gs-name').textContent}. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch, G to pick things up and F for an action or to throw.`);
 }
 
 /* Loads first, swaps second: a bad file leaves the current character playing. */
@@ -500,7 +509,7 @@ function showLevels() {
 function openLevel(id, scene) {
   flushSave();
   persist(); levelId = id; level = scene; recallDone();
-  world.load(level); levelView?.sync(level); refreshSigns(); restart(); setCrouch(false);
+  world.load(level); levelView?.sync(level); lights?.sync(level); refreshSigns(); restart(); setCrouch(false);
   showLevels(); showStations(); persist();
   if (editor) { editor.open(level); if (building) { editor.leave(); editor.open(level); editor.enter(); } }
 }
@@ -538,7 +547,7 @@ async function setBuilding(on) {
     $('gs-status').textContent = 'Opening the editor…'; $('gs-status').hidden = false;
     try {
       const { createEditor } = await import('./rosetta3d/editor.mjs');
-      editor = await createEditor({ kit, view, canvas, levelView, world, say, onChange: levelChanged, onPlay: () => setBuilding(false) });
+      editor = await createEditor({ kit, view, canvas, levelView, lights, world, say, onChange: levelChanged, onPlay: () => setBuilding(false) });
       editor.open(level);
     } catch (error) { console.error(error); say('The editor did not load. Check the connection and try again.'); return; } finally { opening = false; $('gs-status').hidden = true; }
   }
@@ -548,7 +557,7 @@ async function setBuilding(on) {
   if (skeleton) skeleton.visible = !on;
   if (on) editor.enter(); else {
     editor.leave(); flushSave();
-    world.load(level); levelView.sync(level); refreshSigns(); showStations(); setCrouch(false); restart(); showCamera(); persist();
+    world.load(level); levelView.sync(level); lights?.sync(level); refreshSigns(); showStations(); setCrouch(false); restart(); showCamera(); persist();
     lag = 0;
   }
   label();
@@ -604,17 +613,10 @@ async function start() {
     for (const id of ['gs-open', 'gs-dummy', 'gs-turn', 'gs-restart', 'gs-build', 'gs-play']) $(id).disabled = true;
     return;
   }
-  const { THREE } = kit, { scene, renderer } = view;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  view.hemi = new THREE.HemisphereLight('#eaf4ff', '#6d7a64', 1.9);
-  sun = new THREE.DirectionalLight('#fff2dd', 2.6);
-  sun.castShadow = true; sun.shadow.mapSize.set(view.constrained ? 1024 : 2048, view.constrained ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
-  sun.shadow.normalBias = 0.03;
+  const { THREE } = kit, { scene } = view;
   capsule = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ff3d7f', wireframe: true, transparent: true, opacity: 0.6 }));
-  scene.add(view.hemi, sun, sun.target, capsule);
-  levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id) }); levelView.sync(level); light(); sizeCapsule();
-  new MutationObserver(light).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lighting', 'data-theme'] });
+  scene.add(capsule);
+  levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id) }); levelView.sync(level); lights = createLightView(THREE, view, levelView); lights.sync(level); sizeCapsule();
   loop = window.SimKit.loop(frame, { el: canvas, maxDt: 0.1 });
 
   let sent = null;
@@ -627,4 +629,4 @@ async function start() {
 start();
 
 /* For tests and the console: read the player, or drive it without a keyboard. */
-window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get done() { return [...done]; }, get loop() { return loop; } };
+window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get lights() { return lights; }, get daytime() { return daytime; }, set daytime(v) { daytime = v; }, get done() { return [...done]; }, get loop() { return loop; } };

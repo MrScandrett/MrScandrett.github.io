@@ -5,14 +5,16 @@
  *
  * Every change goes through commit(), so undo, autosave and the drawing can never disagree. `onChange(scene)` saves it.
  */
-import { FLOOR, MAX_THINGS, PIECES, START, addPiece, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, group, groundAt, isZone, move, nameOf, patch, remove, resize, review, setFloor, slide, turn, ungroup } from './scene-edit.mjs';
+import { FLOOR, MAX_THINGS, PHYSICS_PIECES, PIECES, START, addPiece, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, floats, group, groundAt, guessWeight, isZone, join, LIGHT_PIECES, move, nameOf, patch, patchJoint, remove, resize, review, setFloor, setSky, slide, turn, ungroup, unjoin } from './scene-edit.mjs';
+import { LIFT } from './controller.mjs';
+import { LIGHT, SKIES, SKY, clock } from './lighting.mjs';
 import { createLandTools } from './land-tools.mjs';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const DEG = 180 / Math.PI;
 
-export async function createEditor({ kit, view, canvas, levelView, world, say, onChange, onPlay }) {
+export async function createEditor({ kit, view, canvas, levelView, lights, world, say, onChange, onPlay }) {
   const { THREE, OrbitControls } = kit, { TransformControls } = await import('../../vendor/three-extras.min.js');
   let log = null, chosen = [], active = false, snap = 0.5, tool = 'translate', drag = null, press = null;
   const scene = () => log.now;
@@ -54,7 +56,7 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
 
   /* ── Changing ──────────────────────────────────────────────────── */
   /* Shows a scene without recording it (mid-drag); commit() records it. */
-  function preview(next) { world.load(next); levelView.sync(next); }
+  function preview(next) { world.load(next); levelView.sync(next); lights.sync(next); }
   function commit(next, key) {
     if (next === scene()) return;
     log.commit(next, key); chosen = chosen.filter((id) => find(next, id));
@@ -201,7 +203,7 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
   });
 
   /* ── The panel ─────────────────────────────────────────────────── */
-  $('gs-pieces').replaceChildren(...Object.entries(PIECES).map(([id, p]) => {
+  for (const [box, list] of [['gs-pieces', PIECES], ['gs-physics-pieces', PHYSICS_PIECES], ['gs-light-pieces', LIGHT_PIECES]]) $(box).replaceChildren(...Object.entries(list).map(([id, p]) => {
     const b = el('button', { type: 'button' }, el('span', { textContent: p.icon, ariaHidden: 'true' }), p.label);
     b.addEventListener('click', () => attempt(() => {
       if (tool === 'land') setTool('translate');
@@ -211,6 +213,45 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
     }));
     return b;
   }));
+
+  for (const b of document.querySelectorAll('[data-join]')) b.addEventListener('click', need(() => {
+    const made = join(scene(), b.dataset.join, chosen); commit(made.scene); say({ hinge: 'Hinged. Set which way it turns below.', weld: 'Glued together.', rope: 'Tied. Set its length below.', spring: 'Sprung. Set its strength below.' }[b.dataset.join]);
+  }));
+  const WAYS = { 'Left to right (X)': [1, 0, 0], 'Upright, like a door (Y)': [0, 1, 0], 'Front to back (Z)': [0, 0, 1] };
+  /* The joints of whatever is selected, each with its own settings. */
+  function showJoints(s) {
+    const mine = (s.joints || []).filter((j) => chosen.includes(j.a) || chosen.includes(j.b)), kinds = { hinge: 'Hinge', weld: 'Glue', rope: 'Rope', spring: 'Spring' }, some = mine.slice(0, 6);
+    const rows = some.map((j) => {
+      const set = (fields) => commit(patchJoint(scene(), j.id, fields)), row = line(`${kinds[j.type]}: ${nameOf(s, j.a)} to ${j.b ? nameOf(s, j.b) : 'the air'}`);
+      if (j.type === 'hinge') {
+        const names = Object.keys(WAYS), at = names.findIndex((n) => Math.abs(WAYS[n].reduce((t, v, i) => t + v * j.axis[i], 0)) > 0.99), pick = el('select'); pick.append(...names.map((n, i) => new Option(n, i, i === at, i === at))); if (at < 0) pick.prepend(new Option('Tilted', -1, true, true));
+        pick.addEventListener('change', () => { if (Number(pick.value) >= 0) set({ axis: WAYS[names[pick.value]] }); });
+        row.append(el('label', { className: 'gs-num gs-wide' }, el('span', { textContent: 'Turns' }), pick), number('Limit (°)', j.limit ?? 0, (v) => set({ limit: v || undefined }), { min: 0, max: 175, step: 5 }), number('Motor (°/s)', j.motor ?? 0, (v) => set({ motor: v || undefined }), { min: -720, max: 720, step: 15 }));
+      }
+      if (j.length !== undefined) row.append(number('Length (m)', j.length, (v) => set({ length: v }), { min: 0.05, max: 200 }));
+      if (j.type === 'spring') row.append(number('Strength (N/m)', j.strength, (v) => set({ strength: v }), { min: 1, max: 1e6, step: 50 }));
+      const cut = el('button', { type: 'button', textContent: 'Remove' }); cut.addEventListener('click', () => commit(unjoin(scene(), j.id))); row.append(cut); return row;
+    });
+    if (mine.length > some.length) rows.push(el('p', { className: 'gs-help', textContent: `And ${mine.length - some.length} more. Ungroup to see one part’s joints.` }));
+    $('gs-joints').replaceChildren(...rows);
+  }
+
+  /* The sky. Sliders show their effect while they move; one drag is one step of undo. */
+  const hours = [['time', (v) => clock(v)], ['turn', (v) => `${v}°`], ['fog', (v) => `${v} m`], ['fill', (v) => `${Math.round(v * 100)}%`]];
+  $('gs-skies').replaceChildren(...Object.entries(SKIES).map(([id, k]) => {
+    const b = el('button', { type: 'button' }, el('span', { textContent: k.icon, ariaHidden: 'true' }), k.label); b.dataset.sky = id;
+    b.addEventListener('click', () => commit(setSky(scene(), { time: k.time, fog: k.fog, fill: 1 }))); return b;
+  }));
+  $('gs-sky').addEventListener('change', () => commit(setSky(scene(), $('gs-sky').checked ? {} : null)));
+  for (const [key] of hours) $(`gs-sky-${key}`).addEventListener('input', (e) => { const next = setSky(scene(), { [key]: Number(e.target.value) }); log.commit(next, `sky ${key}`); preview(next); onChange(next); showSky(); showReview(); });
+  $('gs-sky-day').addEventListener('change', () => commit(setSky(scene(), { day: Number($('gs-sky-day').value) })));
+  $('gs-work-light').addEventListener('change', () => { lights.work = $('gs-work-light').checked; });
+  function showSky() {
+    const sky = scene().sky, now = sky || SKY; $('gs-sky').checked = !!sky; $('gs-sky-set').hidden = !sky;
+    for (const b of document.querySelectorAll('[data-sky]')) { const k = SKIES[b.dataset.sky]; b.setAttribute('aria-pressed', String(!!sky && Math.abs(sky.time - k.time) < 0.01 && sky.fog === k.fog)); }
+    for (const [key, words] of hours) { const input = $(`gs-sky-${key}`), v = now[key]; if (document.activeElement !== input || Number(input.value) !== v) { input.setAttribute('value', v); input.value = v; } $(`gs-sky-${key}-out`).textContent = words(v); input.setAttribute('aria-valuetext', words(v)); }
+    const day = $('gs-sky-day'), own = String(now.day); if (![...day.options].some((o) => o.value === own)) day.add(new Option(`${own} seconds a day`, own)); day.value = own;
+  }
 
   // A change fires before Tab reaches the next field, so let it arrive before the fields are redrawn.
   const later = (fn) => setTimeout(() => { if (active) attempt(fn); }, 0);
@@ -232,7 +273,11 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
   };
   const axes = (values, apply, names, limits) => names.map((n, i) => number(n, values[i], (v) => apply(values.map((old, k) => (k === i ? v : old))), limits));
 
+  /* Who has to get to a goal: the player, or a loose object such as a ball. */
+  const who = (s, z, apply) => { const pick = el('select'); pick.append(new Option('The player', ''), ...s.objects.filter((o) => o.physics).map((o) => new Option(nameOf(s, o.id), o.id))); pick.value = z.by || ''; pick.addEventListener('change', () => apply(pick.value)); return el('label', { className: 'gs-word' }, el('span', { textContent: 'For' }), pick); };
+
   function showFields(s = scene()) {
+    showJoints(s);
     const box = $('gs-fields'), t = chosen.length === 1 ? find(s, chosen[0]) : null, solids = chosen.filter((id) => find(s, id)?.rot), out = [];
     const set = (fields, key) => commit(patch(scene(), chosen, fields), key);
     if (!chosen.length) { box.replaceChildren(el('p', { className: 'gs-help', textContent: 'Nothing selected. Click something in the scene or in the list below. Shift-click adds more.' })); return; }
@@ -241,10 +286,11 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
     if (shared) out.push(words('Group name', shared, (v) => { if (v) commit(group(scene(), chosen, v)); else refresh(); }));
     if (t && t.id === START) out.push(el('p', { className: 'gs-name', textContent: 'Start' }), el('p', { className: 'gs-help', textContent: 'Players begin here, facing the arrow.' }));
     if (t?.rot) out.push(words('Name', nameOf(s, t.id), (v) => set({ name: v || undefined })));
-    if (t && isZone(s, t.id)) out.push(words('Goal', t.label, (v) => set({ label: v || 'Reach this spot' }), 80), words('Hint', t.hint, (v) => set({ hint: v }), 200));
+    if (t && isZone(s, t.id)) out.push(words('Goal', t.label, (v) => set({ label: v || 'Reach this spot' }), 80), words('Hint', t.hint, (v) => set({ hint: v }), 200), who(s, t, (v) => set({ by: v || undefined })));
     if (t) {
       out.push(line('Position (m)', ...axes(t.pos, (v) => set({ pos: v }), ['X', 'Y up', 'Z'])));
-      if (t.size) out.push(line('Size (m)', ...axes(t.size, (v) => commit(resize(scene(), t.id, v)), ['Wide', 'High', 'Deep'], { min: 0.05, max: 200 })));
+      if (t.type === 'ball') out.push(line('Size (m)', number('Across', t.size[0], (v) => commit(resize(scene(), t.id, [v, v, v])), { min: 0.05, max: 200 })));
+      else if (t.size) out.push(line('Size (m)', ...axes(t.size, (v) => commit(resize(scene(), t.id, v)), ['Wide', 'High', 'Deep'], { min: 0.05, max: 200 })));
       if (t.rot) out.push(line('Turn (°)', ...axes(t.rot, (v) => set({ rot: v }), ['X', 'Y', 'Z'], { min: -360, max: 360, step: 5 })));
       if (t.id === START) out.push(line('Facing (°)', number('Turn', t.yaw, (v) => set({ yaw: v }), { min: -360, max: 360, step: 15 })));
     }
@@ -252,8 +298,23 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
       const first = find(s, solids[0]), paint = (fields, key) => commit(patch(scene(), solids, fields), key);
       const color = el('input', { type: 'color', value: first.color }); color.addEventListener('input', () => { const next = patch(scene(), solids, { color: color.value }); log.commit(next, 'color'); preview(next); onChange(next); });
       out.push(el('label', { className: 'gs-word' }, el('span', { textContent: 'Colour' }), color));
-      out.push(tick('Solid (off: players walk through it)', solids.every((id) => find(s, id).solid), (on) => paint({ solid: on })));
-      out.push(tick('Moves back and forth', !!first.motion, (on) => paint({ motion: on ? { by: [0, 0, -4], period: 8 } : undefined })));
+      const free = solids.every((id) => find(s, id).physics);
+      out.push(tick('Falls and rolls (loose)', free, (on) => { let next = scene(); for (const id of solids) next = patch(next, [id], on ? { physics: find(next, id).physics || { weight: guessWeight(find(next, id)), bounce: 0.1, grip: 0.6 }, motion: undefined, solid: true } : { physics: undefined }); commit(next); }));
+      if (free) {
+        const p = first.physics, tune = (fields) => { let next = scene(); for (const id of solids) next = patch(next, [id], { physics: { ...find(next, id).physics, ...fields } }); commit(next); };
+        out.push(line('Physics', number('Weight (kg)', p.weight, (v) => tune({ weight: v }), { min: 0.1, max: 100000, step: 1 }), number('Bounce 0–1', p.bounce, (v) => tune({ bounce: v }), { min: 0, max: 1 }), number('Grip 0–2', p.grip, (v) => tune({ grip: v }), { min: 0, max: 2 })));
+        if (t) out.push(el('p', { className: 'gs-help', textContent: `${floats(t) ? 'Lighter than water, so it floats.' : 'Heavier than water, so it sinks.'} ${p.weight <= LIFT ? 'Light enough to pick up.' : 'Too heavy to pick up.'}` }));
+      } else out.push(tick('Solid (off: players walk through it)', solids.every((id) => find(s, id).solid), (on) => paint({ solid: on })));
+      if (!free) out.push(tick('Moves back and forth', !!first.motion, (on) => paint({ motion: on ? { by: [0, 0, -4], period: 8 } : undefined })));
+      out.push(tick('Gives light', !!first.light, (on) => paint({ light: on ? first.light || { ...LIGHT } : undefined })));
+      if (first.light) {
+        const lit = solids.filter((id) => find(s, id).light), shine = (fields) => { let next = scene(); for (const id of lit) next = patch(next, [id], { light: { ...find(next, id).light, ...fields } }); commit(next); }, l = first.light;
+        const kind = el('select'); kind.append(new Option('All round', 'glow', false, l.kind === 'glow'), new Option('Down in a beam', 'spot', false, l.kind === 'spot')); kind.addEventListener('change', () => shine(kind.value === 'spot' ? { kind: 'spot', cone: l.cone || 60 } : { kind: 'glow', cone: undefined }));
+        const tone = el('input', { type: 'color', value: l.color }); tone.addEventListener('change', () => shine({ color: tone.value }));
+        out.push(line('Light', el('label', { className: 'gs-num gs-wide' }, el('span', { textContent: 'Shines' }), kind), number('Brightness', l.power, (v) => shine({ power: v }), { min: 0, max: 200, step: 2 }), number('Reach (m)', l.reach, (v) => shine({ reach: v }), { min: 0.5, max: 40, step: 1 }), ...(l.kind === 'spot' ? [number('Beam (°)', l.cone, (v) => shine({ cone: v }), { min: 10, max: 150, step: 5 })] : []), el('label', { className: 'gs-num' }, el('span', { textContent: 'Light colour' }), tone)),
+          tick('Flickers like a flame', !!l.flicker, (on) => shine({ flicker: on || undefined })));
+        if (l.kind === 'spot') out.push(el('p', { className: 'gs-help', textContent: 'Turn the object to aim the beam.' }));
+      }
       if (first.motion) out.push(line('Moves by (m)', ...axes(first.motion.by, (v) => paint({ motion: { ...first.motion, by: v } }), ['X', 'Y up', 'Z'])), line('Round trip (s)', number('Time', first.motion.period, (v) => paint({ motion: { ...first.motion, period: v } }), { min: 1, max: 600, step: 1 })));
     }
     // Rebuilding a field someone is typing in would throw them out of it, so put the cursor back.
@@ -272,7 +333,7 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
     row('🧍', 'Start', [START]);
     for (const t of [...s.zones, ...s.objects]) {
       if (t.id === FLOOR || seen.has(t.group)) continue;
-      if (t.group) { seen.add(t.group); const ids = [...s.objects, ...s.zones].filter((o) => o.group === t.group).map((o) => o.id); row('🗂️', `${t.group} (${ids.length})`, ids); } else row(t.rot ? (t.motion ? '↔️' : '⬛') : '⭐', nameOf(s, t.id), [t.id]);
+      if (t.group) { seen.add(t.group); const ids = [...s.objects, ...s.zones].filter((o) => o.group === t.group).map((o) => o.id); row('🗂️', `${t.group} (${ids.length})`, ids); } else row(t.rot ? (t.light ? '💡' : t.motion ? '↔️' : t.type === 'ball' ? '🔴' : t.physics ? '📦' : '⬛') : '⭐', nameOf(s, t.id), [t.id]);
     }
     const list = $('gs-things'), at = [...list.querySelectorAll('button')].indexOf(document.activeElement), top = list.scrollTop;
     list.replaceChildren(...rows); list.scrollTop = top;
@@ -294,7 +355,7 @@ export async function createEditor({ kit, view, canvas, levelView, world, say, o
   function refresh() {
     if (!active) return;
     levelView.select(chosen); placeHandles(); showFields(); showList(); showReview();
-    land.refresh();
+    land.refresh(); showSky();
     const floor = find(scene(), FLOOR);
     $('gs-floor').checked = !!floor; $('gs-floor-size').disabled = $('gs-floor-color').disabled = !floor;
     if (floor) { $('gs-floor-size').value = floor.size[0]; $('gs-floor-color').value = floor.color; }

@@ -23,22 +23,22 @@
  * `fight` is what engine.js lets this file see and do:
  *   player, monsters, gameOver, guarding, isWalkable, monsterAt, rnd
  *   sees(x, y)                      can the player see this square?
+ *   notice, venomproof              what the player is wearing changes these
  *   tell(type, text, details)       say that something happened
- *   wound(monster, damage, text)    hurt the player
+ *   wound(monster, damage, text, heavy)   hurt the player
  *   bruise(monster, other, damage)  hurt another monster by mistake
  * ---------------------------------------------------------------------- */
 
 const AROUND = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const SPEAR_RANGE = 5;
-const NOTICE = 9; // steps away, as in the classic dungeon
 const SNAKE_WAKES = 3;
 const VENOM = 3; // turns
 
 // Deeper down you meet older and meaner ones of the same five kinds. Without
-// this you outgrow the whole dungeon by about the seventh floor.
+// this you, and what you find to wear, outgrow the dungeon by the seventh floor.
 export function seasoned(type, depth) {
   const years = Math.max(0, depth - type.minDepth);
-  return { ...type, hp: Math.round(type.hp * (1 + years * 0.2)), atk: type.atk + Math.floor(years / 2.5) };
+  return { ...type, hp: Math.round(type.hp * (1 + years * 0.3)), atk: type.atk + Math.floor(years / 1.75) };
 }
 
 const beside = (a, b) => Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
@@ -50,7 +50,7 @@ export function monstersAct(fight) {
     if (fight.gameOver) return;
     if (m.hp <= 0) continue; // something else got it first
     if (m.stagger) {
-      m.stagger = 0;
+      m.stagger--;
       continue;
     }
     if (m.intent) {
@@ -59,7 +59,7 @@ export function monstersAct(fight) {
       BLOWS[intent.kind](fight, m, intent);
       continue;
     }
-    if (Math.abs(m.x - fight.player.x) + Math.abs(m.y - fight.player.y) > NOTICE) continue;
+    if (Math.abs(m.x - fight.player.x) + Math.abs(m.y - fight.player.y) > fight.notice) continue;
     HABITS[m.ch](fight, m);
   }
 }
@@ -77,7 +77,7 @@ const HABITS = {
     if (beside(m, player)) {
       m.tired = !m.tired;
       if (!m.tired) return;
-      if (fight.wound(m, fight.rnd(1, m.atk), "The snake bites you") && !fight.gameOver) {
+      if (fight.wound(m, fight.rnd(1, m.atk), "The snake bites you") && !fight.gameOver && !fight.venomproof) {
         player.poison = VENOM;
         fight.tell("venom", "Its venom is in you.", { monster: m });
       }
@@ -86,7 +86,9 @@ const HABITS = {
 
   g(fight, m) {
     if (beside(m, fight.player)) return fight.wound(m, fight.rnd(1, m.atk), "The goblin stabs you");
-    const line = lineTo(fight, m);
+    // It only has the one spear, and has to go after it.
+    const line = !m.tired && lineTo(fight, m);
+    m.tired = false;
     if (!line) return approach(fight, m);
     m.intent = { kind: "throw", ...line };
     fight.tell("windup", "The goblin draws back its spear.", { monster: m });
@@ -116,6 +118,7 @@ const HABITS = {
 
 const BLOWS = {
   throw(fight, m, intent) {
+    m.tired = true;
     const path = squaresOf(fight, m, intent);
     const at = path.findIndex((c) => isPlayer(fight, c) || fight.monsterAt(c.x, c.y));
     const end = path[at < 0 ? path.length - 1 : at];
@@ -141,7 +144,7 @@ const isPlayer = ({ player }, c) => c.x === player.x && c.y === player.y;
 // Whoever is standing there gets it.
 function land(fight, m, spot, damage, text) {
   if (isPlayer(fight, spot)) {
-    fight.wound(m, damage, text);
+    fight.wound(m, damage, text, true);
     return fight.guarding ? "guarded" : "hit";
   }
   const other = fight.monsterAt(spot.x, spot.y);
@@ -217,15 +220,19 @@ export function fightNotes({ player, monsters, visible }) {
 // the same turn several ways, longest first, for the page to take the first one
 // that fits. Your own blow, and anything that is not a fight, is never dropped;
 // the marks, the notes and your health still show whatever is.
-const MATTERS = { stagger: 1, venom: 2, clash: 3, windup: 4, block: 5, throw: 6, guard: 7 };
+const MATTERS = { stagger: 1, venom: 2, burn: 3, clash: 3, windup: 4, mend: 5, block: 5, throw: 6, guard: 7 };
 export function tellings(events) {
   const full = events.map((e) => e.text).join(" ");
   const hurts = events.filter((e) => e.type === "strike" || e.type === "poison");
   const lost = hurts.reduce((sum, e) => sum + e.damage, 0);
+  const swept = events.filter((e) => e.swept);
+  const slain = swept.filter((e) => e.killed).length;
   const told = [];
   for (const e of events) {
     if (hurts.includes(e)) {
       if (e === hurts[0]) told.push({ rank: 0, text: hurts.length > 1 ? `You are hurt ${hurts.length} times, for ${lost}.` : e.text });
+    } else if (e.swept) {
+      if (e === swept[0]) told.push({ rank: 0, text: `The axe catches ${swept.length} more${slain ? `, and slays ${slain}` : ""}.` });
     } else if (!told.some((t) => t.text === e.text)) told.push({ rank: MATTERS[e.type] ?? 0, text: e.text });
   }
   const shorter = [];
@@ -242,7 +249,7 @@ const isStep = (v) => v === -1 || v === 0 || v === 1;
 const isMaybeFlag = (v) => v === undefined || typeof v === "boolean";
 export function isTemper(m, onMap) {
   const i = m.intent;
-  return isMaybeFlag(m.sore) && isMaybeFlag(m.tired) && [undefined, 0, 1].includes(m.stagger) &&
+  return isMaybeFlag(m.sore) && isMaybeFlag(m.tired) && [undefined, 0, 1, 2].includes(m.stagger) &&
     (i === undefined || i === null || i.kind === "sweep" || (i.kind === "chop" && onMap(i)) ||
       (i.kind === "throw" && isStep(i.dx) && isStep(i.dy) && Boolean(i.dx || i.dy)));
 }

@@ -145,7 +145,7 @@ test('falling out of the world puts the character back at the start', () => {
 function play(waypoints, options, level = TESTING_GROUNDS) {
   const c = enter(level, options), seen = new Set();
   run(c, 0.2);
-  const look = () => level.zones.forEach((zn) => { if (inZone(zn, [c.pos[0], c.pos[1] + 0.5, c.pos[2]])) seen.add(zn.id); });
+  const look = () => level.zones.forEach((zn) => { if (zn.by) { const b = c.world.physics.bodies.find((o) => o.id === zn.by); if (b !== c.world.physics.held && inZone(zn, b.p)) seen.add(zn.id); } else if (inZone(zn, [c.pos[0], c.pos[1] + 0.5, c.pos[2]])) seen.add(zn.id); });
   const mover = (id) => c.world.boxes.find((b) => b.id === id);
   for (const [x, z, opts = {}] of waypoints) {
     // Wait (up to 20 s) for a platform the way a student does: by watching where it is.
@@ -160,6 +160,7 @@ function play(waypoints, options, level = TESTING_GROUNDS) {
       c.step(DT, { x: (x - c.pos[0]) / d * ease, z: (z - c.pos[2]) / d * ease, run: opts.run, crouch: opts.crouch, jump });
       look();
     }
+    if (opts.grab) assert.ok(c.grab().ok, 'something to pick up');
   }
   return { c, seen };
 }
@@ -384,6 +385,8 @@ test('every goal in the starter levels can be reached', async () => {
     dungeon: [[0, 10], [0, 2], [-6, 2], [-13, 2, { crouch: true }], [-6, 2, { crouch: true }], [6, 2], [8, 2], [10, 1, { when: (m) => m('lift-1').pos[1] < -1.49 }], [14.5, 1, { when: (m) => m('lift-1').pos[1] > 1.4 }]],
     sky: [[0, 4.2], [0, 0.6, { run: true, jumpAt: 3.75 }], [0, 0.2], [1.3, -3.8, { run: true, jumpAt: -0.7 }], [1, -4.2], [0, -8.8, { run: true, jumpAt: -5.2 }],
       [0, -11.6, { when: (m) => m('moving-block-1').pos[2] > -11.65 }], [0, -23, { when: (m) => m('moving-block-1').pos[2] < -19.55, jumpAt: -20.5 }], [0.6, -23.4], [4.8, -23.6, { run: true, jumpWhen: (p) => p[0] > 1.7 }], [11, -23.6]],
+    physics: [[0, 15], [0, 8], [-8, 13.4], [-8, 10.6], [-8, 13], [0, 8], [-6, 3], [-8, 3], [-8, -4, { run: true }], [-8, 0], [0, 0], [2, 9], [8, 10.5], [8, 6.2], [8, 8.5], [8, 5.4, { jumpAt: 6.9 }], [8, 3.4, { jumpAt: 5.6 }], [5, 3.2], [5, -2], [9, -1.5], ...[1, 2, 3, 4].flatMap(() => [[9, -4.6, { run: true }], [9, -1.5]]), [5, -2.6], [0, -1.5], [0, -13.8]],
+    lantern: [[0, 13.1, { grab: true }], [0, 6], [0, 2], [-3.4, 1.8], [-3.5, -3.2], [1.6, -3.4, { grab: true }], [1.2, -3.4], [-3.5, -3.2], [-3.4, 1.8], [0, 2], [0, 5.5], [-7.4, 7], [-8.8, 0], [-8, -8.8], [0, -8.8], [0, -14.2]],
     wilderness: [[2, 18], [10, 15], [22, 14], [26, 14], [22, 14], [10, 15], [2, 18], [6, 2, { run: true }], [14, -26, { run: true }], [6, 2, { run: true }], [2, 18, { run: true }], [-6, 10], [-12, 7, { run: true }], [-18, 4, { run: true }]],
   };
   assert.deepEqual(Object.keys(routes), Object.keys(levels).filter((k) => k !== 'testing-grounds'));
@@ -609,4 +612,186 @@ test('every ready-made landscape has a dry, gentle place to start', () => {
     assert.ok(y > (T.SHAPE_WATER[kind] ?? -99) + 0.2, `${kind} ${cells} ${seed} starts under water`);
     assert.ok(T.normalAt(land, x, z)[1] > 0.8, `${kind} ${cells} ${seed} starts on a cliff`);
   }
+});
+
+/* ── Physics ────────────────────────────────────────────────────────── */
+const G9 = 9.81;
+const thing = (id, pos, size, weight, more = {}) => { const { rot = [0, 0, 0], type = 'box', ...p } = more; return { id, type, pos, size: Array.isArray(size) ? size : [size, size, size], rot, color: '#888888', physics: weight ? { weight, bounce: 0, grip: 0.6, ...p } : undefined }; };
+const lab = (objects, more = {}) => { const s = blank('Lab', 60); return check({ ...s, ...more, spawn: { pos: [25, 0, 25], yaw: 0 }, objects: [...s.objects, ...objects] }); };
+const simulate = (scene, seconds, each) => { const w = landWorld(scene); for (let i = 0; i < seconds * 60; i++) { w.step(1 / 60); each?.(w, (i + 1) / 60); } return w; };
+const body = (w, id) => w.physics.bodies.find((b) => b.id === id);
+const close = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, expected ${b} ± ${by}`);
+
+test('things fall as fast as they should, on Earth and on the Moon', () => {
+  const s = lab([thing('a', [0, 20, 0], 1, 5), thing('b', [4, 20, 0], 1, 500, { type: 'ball' })]);
+  for (const g of [G9, 1.62]) { const w = landWorld(s); w.gravity = g; for (let i = 0; i < 90; i++) w.step(1 / 60); for (const id of 'ab') close(20 - body(w, id).p[1], g * 1.5 ** 2 / 2, g * 0.03, `${id} at ${g}`); }
+});
+
+test('a stack of ten crates stands still and falls asleep', () => {
+  const w = simulate(lab(Array.from({ length: 10 }, (_, i) => thing(`c${i}`, [0, 0.4 + i * 0.8, 0], 0.8, 20))), 6);
+  for (let i = 0; i < 10; i++) { const b = body(w, `c${i}`); close(b.p[1], 0.4 + i * 0.8, 0.03, `crate ${i}`); close(Math.hypot(b.p[0], b.p[2]), 0, 0.02, `crate ${i} drift`); }
+  assert.ok(w.physics.asleep);
+});
+
+test('friction holds a crate on a gentle ramp and lets it slide on a steep one', () => {
+  const on = (angle, grip) => { const a = angle * Math.PI / 180, up = [0, Math.cos(a), Math.sin(a)]; const ramp = { ...thing('ramp', [0, 5, 0], [6, 1, 20], 0), rot: [angle, 0, 0] };
+    const s = lab([ramp, thing('c', up.map((v, i) => v * 0.9 + (i === 1 ? 5 : 0)), 0.8, 20, { rot: [angle, 0, 0], grip })]), w = simulate(s, 1.5); return Math.hypot(...body(w, 'c').p.map((v, i) => v - s.objects.at(-1).pos[i])); };
+  assert.ok(on(20, 0.6) < 0.03, 'tan 20° is less than the friction');
+  const g = Math.sqrt(0.6 * 0.3), a = 30 * Math.PI / 180;   // two materials share the geometric mean
+  close(on(30, 0.3), 0.5 * G9 * (Math.sin(a) - g * Math.cos(a)) * 1.5 ** 2, 0.12, 'slides at g(sin a − µ cos a)');
+});
+
+test('a ball rolls down a ramp at five sevenths of the sliding speed, then stops on the flat', () => {
+  const a = 10 * Math.PI / 180, ramp = { ...thing('ramp', [0, 5, 0], [6, 1, 30], 0), rot: [10, 0, 0] }, s = lab([ramp, thing('b', [0, 5 + Math.cos(a), Math.sin(a)], 1, 10, { type: 'ball', grip: 1 })]);
+  const w = simulate(s, 2), d = Math.hypot(...body(w, 'b').p.map((v, i) => v - s.objects.at(-1).pos[i]));
+  close(d, 5 / 7 * G9 * Math.sin(a) * 2, 0.25, 'distance');
+  const flat = landWorld(lab([thing('b', [0, 0.25, 0], 0.5, 5, { type: 'ball' })])); flat.physics.push(body(flat, 'b'), [10, 0, 0], [0, 0.25, 0]); for (let i = 0; i < 60 * 25; i++) flat.step(1 / 60);
+  assert.ok(flat.physics.asleep && body(flat, 'b').p[0] > 4, `rolled ${body(flat, 'b').p[0]}`);
+});
+
+test('a bounce keeps the share of speed it is told to', () => {
+  let top = 0, hit = false; simulate(lab([thing('b', [0, 3.25, 0], 0.5, 1, { type: 'ball', bounce: 0.8 })]), 1.8, (w) => { const b = body(w, 'b'); if (b.v[1] > 1) hit = true; if (hit) top = Math.max(top, b.p[1] - 0.25); });
+  close(top, 3 * 0.64, 0.12, 'rebound height is e² of the drop');
+});
+
+test('a collision keeps the total momentum', () => {
+  const w = landWorld(lab([thing('a', [-2, 10, 0], 0.5, 3, { type: 'ball', bounce: 1 }), thing('b', [0, 10, 0], 0.5, 1, { type: 'ball', bounce: 1 })])); w.gravity = 0; w.physics.push(body(w, 'a'), [12, 0, 0], [-2, 10, 0]);
+  for (let i = 0; i < 90; i++) w.step(1 / 60);
+  close(body(w, 'a').v[0], 2, 0.1, 'heavy ball'); close(body(w, 'b').v[0], 6, 0.15, 'light ball');
+});
+
+test('pendulums and springs keep the time physics gives them', () => {
+  const beat = (scene, id, axis, seconds) => { const zero = []; let was = null; simulate(scene, seconds, (w, t) => { const v = body(w, id).v[axis]; if (was !== null && was < 0 && v >= 0) zero.push(t); was = v; }); return (zero.at(-1) - zero[0]) / (zero.length - 1); };
+  const L = 4, swing = lab([thing('b', [L * Math.sin(0.15), 10 - L * Math.cos(0.15), 0], 0.4, 20, { type: 'ball' })], { joints: [{ id: 'r', type: 'rope', a: 'b', from: [L * Math.sin(0.15), 10 - L * Math.cos(0.15), 0], to: [0, 10, 0], length: L }] });
+  close(beat(swing, 'b', 0, 16), 2 * Math.PI * Math.sqrt(L / G9), 0.12, 'pendulum period');
+  const spring = lab([thing('b', [0, 8, 0], 0.5, 10)], { joints: [{ id: 's', type: 'spring', a: 'b', from: [0, 8, 0], to: [0, 10, 0], length: 2, strength: 200 }] });
+  close(beat(spring, 'b', 1, 12), 2 * Math.PI * Math.sqrt(10 / 200), 0.05, 'spring period');
+  close(body(simulate(spring, 60), 'b').p[1], 8 - 10 * G9 / 200, 0.03, 'stretch is weight ÷ strength');
+});
+
+test('joints hold together under load', () => {
+  const planks = Array.from({ length: 8 }, (_, i) => thing(`p${i}`, [0, 5, i * 0.8 - 2.8], [2, 0.12, 0.76], 12)), joints = [];
+  for (let i = 0; i <= 8; i++) joints.push({ id: `h${i}`, type: 'hinge', a: `p${Math.min(i, 7)}`, ...(i && i < 8 && { b: `p${i - 1}` }), at: [0, 5, i * 0.8 - 3.2], axis: [1, 0, 0] });
+  const s = lab(planks, { joints }); let worst = 0;
+  const w = landWorld(s), c = landWalker(w); c.pos = [0, 5.2, 0]; c.vel = [0, 0, 0];
+  for (let i = 0; i < 360; i++) { w.step(1 / 60); c.step(1 / 60, {}); for (const j of w.physics.joints) { const [p, q] = w.physics.ends(j); worst = Math.max(worst, Math.hypot(...p.map((v, k) => v - q[k]))); } }
+  assert.ok(worst < 0.06, `a hinge opened ${worst} m`);
+  assert.ok(c.grounded && c.pos[1] > 3.5, `standing on the bridge at ${c.pos}`);
+  const door = lab([thing('d', [0.5, 1.1, 0], [1, 2, 0.1], 15)], { joints: [{ id: 'h', type: 'hinge', a: 'd', at: [0, 1.1, 0], axis: [0, 1, 0], limit: 60, motor: 90 }] }), dw = simulate(door, 4), [x, , z] = body(dw, 'd').p;
+  close(Math.abs(Math.atan2(z, x)) * 180 / Math.PI, 60, 3, 'a door stops at its limit'); assert.ok(z < 0, 'a motor turns anticlockwise seen from above');
+  const weld = lab([thing('a', [0, 3, 0], 1, 10), thing('b', [1.5, 3, 0], 0.5, 10)], { joints: [{ id: 'w', type: 'weld', a: 'a', b: 'b', at: [0.75, 3, 0] }] }), ww = simulate(weld, 3);
+  close(Math.hypot(...body(ww, 'a').p.map((v, i) => v - body(ww, 'b').p[i])), 1.5, 0.03, 'welded pair');
+});
+
+test('wood floats at the depth its density gives, and stone sinks', () => {
+  const s = { ...setLand(blank('Pond'), landFrom(() => -4)), water: { level: 0 } }; s.objects = [thing('wood', [6, 1, 0], [2, 0.5, 2], 1000), thing('stone', [-6, 1, 0], 1, 2500)];
+  const w = simulate(check(s), 14);
+  close(body(w, 'wood').p[1], 0, 0.05, 'half the density: half under'); close(body(w, 'stone').p[1], -3.5, 0.05, 'on the bottom');
+});
+
+test('loose things rest on sculpted land and never fall through it', () => {
+  const s = setLand(blank('Rough'), T.makeShape('mountains', { cells: 64, seed: 4, noise })), land = T.readLand(s.terrain); s.objects = [];
+  for (let i = 0; i < 24; i++) { const x = (i % 6) * 6 - 15, z = Math.floor(i / 6) * 8 - 12; s.objects.push(thing(`t${i}`, [x, T.heightAt(land, x, z) + 2, z], 0.8, 20, { type: i % 2 ? 'ball' : 'box' })); }
+  simulate(check(s), 10, (w) => { for (const b of w.physics.bodies) if (Math.abs(b.p[0]) < land.half && Math.abs(b.p[2]) < land.half) assert.ok(b.p[1] > T.heightAt(land, b.p[0], b.p[2]) - 0.05, `${b.id} under the ground`); });
+});
+
+test('the character pushes light things, not heavy ones, and can carry and throw', () => {
+  const shove = (weight) => { const s = lab([thing('c', [0, 0.45, 0], 0.9, weight)]); s.spawn = { pos: [0, 0, 3], yaw: 180 }; const { w, c } = walkOn(s, { x: 0, z: -1 }, 5); return { moved: -body(w, 'c').p[2], c, w }; };
+  const light = shove(20), heavy = shove(400);
+  assert.ok(light.moved > 1.5, `pushed ${light.moved}`); assert.ok(Math.abs(heavy.moved) < 0.02 && heavy.c.pos[2] > 0.5, `heavy moved ${heavy.moved}`);
+  const s = lab([thing('b', [0, 0.25, 0], 0.5, 6), thing('big', [5, 0.5, 0], 1, 200)]); s.spawn = { pos: [0, 0, 1.2], yaw: 180 };
+  const w = landWorld(s), c = landWalker(w), go = (n, input) => { for (let i = 0; i < n; i++) { w.step(1 / 60); c.step(1 / 60, input); } }; go(10);
+  assert.deepEqual(c.grab(), { ok: true, held: 'b' }); go(60, { x: 1, z: 0 }); assert.ok(body(w, 'b').p[1] > 0.6 && Math.hypot(body(w, 'b').p[0] - c.pos[0], body(w, 'b').p[2] - c.pos[2]) < 1.2, 'it comes along');
+  const from = c.pos[0]; assert.ok(c.throwIt()); go(90); assert.ok(body(w, 'b').p[0] > from + 3, 'thrown the way the character faces');
+  c.pos = [5, 0, 1.2]; c.yaw = Math.PI; assert.equal(c.grab().why, 'heavy');
+});
+
+test('a crate rides a moving platform, and a person can stand on loose things', () => {
+  const s = lab([{ ...thing('m', [0, 0.5, 0], [4, 1, 4], 0), motion: { by: [8, 0, 0], period: 12 } }, thing('c', [0, 1.4, 0], 0.8, 20)]); let gap = 0;
+  simulate(s, 12, (w) => { gap = Math.max(gap, Math.abs(body(w, 'c').p[0] - w.movers[0].pos[0])); }); assert.ok(gap < 0.1, `slid ${gap}`);
+  const t = lab([thing('c', [0, 0.5, 0], 1, 30)]); t.spawn = { pos: [0, 1.5, 0], yaw: 0 }; const { c, w } = walkOn(t, {}, 3); close(c.pos[1], 1, 0.03, 'on top'); close(body(w, 'c').p[1], 0.5, 0.02, 'crate');
+});
+
+test('physics gives the same answer twice, and a full level is quick enough', () => {
+  const pile = lab(Array.from({ length: 120 }, (_, i) => thing(`t${i}`, [(i % 5) * 0.9 - 2, 0.5 + Math.floor(i / 25) * 1.1, (Math.floor(i / 5) % 5) * 0.9 - 2], 0.7, 15, { type: i % 3 ? 'box' : 'ball', bounce: 0.2 }))), at = (w) => JSON.stringify(w.physics.bodies.map((b) => [b.id, b.p]).sort());
+  const t0 = performance.now(), a = simulate(pile, 3), ms = (performance.now() - t0) / 180; assert.equal(at(a), at(simulate(pile, 3)));
+  assert.ok(ms < 25, `${ms} ms a step`); console.log(`# 120 loose things: ${ms.toFixed(2)} ms a step`);
+});
+
+test('joints go where their objects go, and leave with them', () => {
+  const E = { put, seek }, make = put(blank('Bridge'), 'bridge', [0, 0, 0]);
+  return import('../assets/js/rosetta3d/scene-edit.mjs').then((X) => {
+    const span = (s) => { const w = landWorld(s); return Math.max(...w.physics.joints.map((j) => Math.hypot(...w.physics.ends(j)[0].map((v, i) => v - w.physics.ends(j)[1][i])))); };
+    for (const piece of Object.keys(X.PHYSICS_PIECES)) {
+      const { scene, ids } = X.addPiece(blank(piece), piece, [3, 0, -2], 90), ropes = (s) => (s.joints || []).map((j) => [j.type, j.length]);
+      assert.deepEqual(check(JSON.parse(JSON.stringify(scene))), scene, `${piece} survives saving`);
+      const moved = X.turn(X.move(scene, ids, [4, 1, 2]), ids, 30), copy = X.duplicate(moved, ids, [9, 0, 0]);
+      assert.deepEqual(ropes(moved), ropes(scene)); assert.equal(copy.scene.joints?.length || 0, 2 * (scene.joints?.length || 0));
+      const w = landWorld(copy.scene); for (const j of w.physics.joints) { const [p, q] = w.physics.ends(j), d = Math.hypot(...p.map((v, i) => v - q[i])); if (j.length === undefined) assert.ok(d < 0.01, `${piece} hinge open by ${d}`); else assert.ok(Math.abs(d - Math.hypot(...scene.joints.find((k) => k.type === j.type).from.map((v, i) => v - scene.joints.find((k) => k.type === j.type).to[i]))) < 0.01, `${piece} rope`); }
+      assert.equal(X.remove(scene, ids).joints, undefined); assert.equal(X.patch(scene, scene.objects.filter((o) => o.physics).map((o) => o.id), { physics: undefined }).joints, undefined);
+      assert.deepEqual(X.review(scene).filter((r) => /overlap/.test(r.text)), [], piece);
+    }
+    assert.ok(span(make.scene) < 0.01);
+    let s = X.addPiece(blank('J'), 'block', [0, 0, 0]); const a = s.ids[0]; s = X.addPiece(s.scene, 'loose', [1.5, 0, 0]); const b = s.ids[0];
+    const hinge = X.join(s.scene, 'hinge', [a, b]).scene.joints[0]; assert.deepEqual([hinge.a, hinge.b, hinge.axis], [b, a, [0, 1, 0]]); assert.ok(Math.abs(hinge.at[0] - 1.05) < 0.02);
+    assert.throws(() => X.join(s.scene, 'rope', [a]), /loose/); assert.throws(() => X.join(s.scene, 'weld', [b]), /two things/);
+    assert.equal(X.join(s.scene, 'rope', [b]).scene.joints[0].length, 3);
+    const goal = X.addPiece(s.scene, 'goal', [5, 0, 0]), aimed = X.patch(goal.scene, goal.ids, { by: b }); assert.equal(X.remove(aimed, [b]).zones[0].by, undefined);
+    assert.match(X.review(X.addPiece(s.scene, 'loose', [1.5, 0.3, 0]).scene).map((r) => r.text).join(), /overlap/);
+    assert.ok(E.put);
+  });
+});
+
+test('every physics piece settles down or keeps moving as it should', async () => {
+  const { PHYSICS_PIECES } = await import('../assets/js/rosetta3d/scene-edit.mjs');
+  for (const piece of Object.keys(PHYSICS_PIECES)) {
+    const { scene, ids } = put(blank(piece), piece, [0, 0, 0]), w = simulate(check(scene), 12); let worst = 0;
+    for (const b of w.physics.bodies) { const from = scene.objects.find((o) => o.id === b.id).pos; worst = Math.max(worst, Math.hypot(...b.p.map((v, i) => v - from[i]))); }
+    if (piece === 'spinner') assert.ok(Math.abs(body(w, ids[1]).w[1] - Math.PI / 3) < 0.05, 'turns at 60°/s'); else { assert.ok(worst < 0.45, `${piece} wandered ${worst} m`); assert.ok(w.physics.asleep, `${piece} never settled`); }
+  }
+});
+
+/* ── Light ──────────────────────────────────────────────────────────── */
+const lit = () => import('../assets/js/rosetta3d/lighting.mjs');
+
+test('the sun rises in the east, stands high in the south at noon, and the moon takes over', async () => {
+  const L = await lit(), way = (h) => L.sunAt(h).map((v) => Math.round(v * 1000) / 1000);
+  assert.deepEqual(way(6), [1, 0, 0]); assert.deepEqual(way(18).map((v) => v + 0), [-1, 0, 0]);
+  const noon = L.sunAt(12); close(Math.asin(noon[1]) * 180 / Math.PI, 90 - 35, 1e-9, 'noon height at 35° north'); assert.ok(noon[2] > 0 && Math.abs(noon[0]) < 1e-9);
+  for (let h = 0; h < 24; h += 0.5) close(Math.hypot(...L.sunAt(h, 77)), 1, 1e-9, 'a direction');
+  L.sunAt(6, 90).forEach((v, i) => close(v, [0, 0, -1][i], 1e-9, 'turned'));
+  assert.ok(L.skyAt({ ...L.SKY, time: 0 }).key.dir[1] > 0.5, 'moonlight comes from above'); assert.equal(L.skyAt({ ...L.SKY, time: 12 }).stars, 0); assert.ok(L.skyAt({ ...L.SKY, time: 0 }).stars > 0.99);
+  assert.deepEqual([0, 6.5, 12, 23.999].map(L.clock), ['12:00 am', '6:30 am', '12:00 pm', '12:00 am']);
+});
+
+test('a whole day passes without a jump, and it is never pitch black', async () => {
+  const L = await lit(), sky = { ...L.SKY, time: 3, day: 1440 }; let was = null, biggest = 0, dark = 9;
+  for (let t = 0; t <= 1440; t++) {   // one minute of the day at a time
+    const s = L.skyAt(sky, t), now = [...s.overhead, ...s.horizon, ...s.fill.sky, ...s.fill.ground, s.fill.power / 3, s.key.power / 3, s.stars / 4, ...s.key.color.map((v) => v * s.key.power / 3)];
+    assert.ok(now.every((v) => v >= 0 && Number.isFinite(v)));
+    if (was) biggest = Math.max(biggest, ...now.map((v, i) => Math.abs(v - was[i]))); was = now; dark = Math.min(dark, s.fill.power);
+  }
+  assert.ok(biggest < 0.02, `jumped by ${biggest}`); assert.ok(dark >= 0.5); close(L.hourAt(sky, 720), 15, 1e-9, 'half a day on');
+});
+
+test('lamps take turns without popping, and flames never flash', async () => {
+  const L = await lit(), set = L.createSlots(2), offer = (...s) => s.map(([id, score]) => ({ id, score })), gains = () => Object.fromEntries(set.slots.filter((s) => s.id).map((s) => [s.id, s.gain]));
+  set.update(offer(['a', 9], ['b', 5], ['c', 1], ['d', 0]), 0, true); assert.deepEqual(gains(), { a: 1, b: 1 });
+  let was = gains(); for (let i = 0; i < 90; i++) { set.update(offer(['a', 9], ['b', 2], ['c', 5]), 1 / 60); const now = gains(); for (const id of 'abc') assert.ok(Math.abs((now[id] || 0) - (was[id] || 0)) < 0.06); was = now; }
+  assert.deepEqual(gains(), { a: 1, c: 1 });
+  set.update(offer(['a', 9], ['b', 5.5], ['c', 5]), 1 / 60); assert.deepEqual(gains(), { a: 1, c: 1 }, 'a close call changes nothing');
+  for (let i = 0; i < 60; i++) set.update([], 1 / 60); assert.deepEqual(gains(), {});
+  let lo = 9, hi = 0, jump = 0; for (let i = 0; i < 6000; i++) { const v = L.flicker(i / 60, 3); lo = Math.min(lo, v); hi = Math.max(hi, v); jump = Math.max(jump, Math.abs(v - L.flicker((i + 1) / 60, 3))); }
+  assert.ok(lo > 0.8 && hi < 1.2 && jump < 0.02);
+});
+
+test('skies and lamps are saved, checked and edited like the rest', async () => {
+  const L = await lit(), E = await import('../assets/js/rosetta3d/scene-edit.mjs');
+  for (const piece of Object.keys(E.LIGHT_PIECES)) { const { scene, ids } = put(blank(piece), piece, [2, 0, 2]); assert.deepEqual(check(JSON.parse(JSON.stringify(scene))), scene, piece); assert.ok(ids.some((id) => E.find(scene, id).light)); assert.deepEqual(E.review(scene).filter((r) => r.kind === 'problem'), []); }
+  let s = E.setSky(blank('S'), { time: 24 }); assert.deepEqual(s.sky, { ...L.SKY, time: 0 }); s = E.setSky(s, { turn: -90, fog: 1, day: 4 }); assert.deepEqual(s.sky, { time: 0, turn: 270, fog: 8, fill: 1, day: 30 }); assert.equal(E.setSky(s, null).sky, undefined);
+  assert.deepEqual(check(s).sky, s.sky); assert.equal(E.move(s, [E.START], [1, 0, 0]).sky, s.sky, 'other edits leave it alone');
+  assert.throws(() => check({ ...s, objects: [{ ...thing('a', [0, 1, 0], 1), light: { kind: 'laser' } }] }), /glow or a spot/); assert.throws(() => check({ ...s, objects: [{ ...thing('a', [0, 1, 0], 1), light: { kind: 'glow', color: 'red' } }] }), /color/);
+  assert.match(E.review(E.setSky(blank('Dark'), { time: 0, fill: 0.3 })).map((r) => r.text).join(), /very dark at the start/);
+  let many = blank('Many'); for (let i = 0; i < 8; i++) many = put(many, 'crystal', [i * 0.8, 0, -3]).scene; assert.match(E.review(many).map((r) => r.text).join(), /8 lamps are close together/);
+  assert.throws(() => { for (let i = 0; i < 60; i++) many = put(many, 'crystal', [0, 0, 0]).scene; }, /60 lamps/);
 });

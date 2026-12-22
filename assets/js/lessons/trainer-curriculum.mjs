@@ -50,6 +50,8 @@ const mark = set => ({ kind: 'notation', mode: 'mark', set });
 const bells = (set, need = 5) => ({ kind: 'bells', mode: 'bell', set, need });
 // `set` is an index into SETS in ear-gen.js. `need`: 8 single questions, or fewer when each round is several notes, beats or chords.
 const hear = (set, need = 8) => ({ kind: 'ear', mode: 'hear', set, need });
+// `set` is an index into SETS in inst-gen.js: a line answered on the instrument, or (need 8) single questions.
+const play = (set, need = 3) => ({ kind: 'inst', mode: 'inst', set, need });
 const sight = level => ({ kind: 'sight', level });
 const map = id => ({ kind: 'self', page: musicMap[id].page, task: musicMap[id].task, check: musicMap[id].check, map: true });
 const self = (page, task, check) => ({ kind: 'self', page, task, check });
@@ -137,6 +139,7 @@ add('dictate-five','4','aural','Write a tune from Do to Sol',['dictate-three'],h
 add('sing-back','4','aural','Sing a short tune back',['sing-note','dictate-three'],hear(19,3));
 add('major-minor-ear','4','aural','Hear major and minor chords',['first-chords','major-minor-scale'],hear(8));
 add('sight-songs','4','performance','Play children’s songs at sight',['sight-four-bars'],sight(3));
+add('sight-phrases','4','performance','Read a new phrase in 2/4, 3/4 or 4/4',['sight-four-bars','treble-line'],sight(8));
 add('melody-write','4','creative','Write a four-bar melody',['sight-four-bars','rhythm-invent'],self('music-lab.html',
   'Write four bars that start and end on C. Move mostly by step and use exactly one skip larger than a third.',
   'I can sing my melody and point to the skip.'));
@@ -167,6 +170,7 @@ add('triplets-tap','6','rhythm','Tap triplets',['dots-ties-tap'],rhythm(5,'tap')
 add('barline-ties','6','rhythm','Hold ties across the barline',['dots-ties-tap'],rhythm(8,'tap'));
 add('quality','6','aural','Hear chord color',['interval'],map('quality'));
 add('two-dos','6','aural','Use movable and fixed Do',['dictate-five','major-keys'],hear(17));
+add('sight-steady','6','performance','Play a tune over a steady bass',['sight-grand','grand-line'],sight(13));
 add('dictate-scale','6','aural','Write a tune across the scale',['dictate-five','interval-ear'],hear(2,3));
 add('sing-inside','6','aural','Sing a note before you hear it',['sing-back'],hear(20,3));
 add('variation','6','creative','Write an answering phrase',['song','rests','melody-write'],map('variation'));
@@ -182,6 +186,8 @@ add('dictation','7','aural','Rebuild a melody',['match','melody'],map('dictation
 add('dictate-minor','7','aural','Write a minor tune by ear',['dictate-scale','minor-keys'],hear(3,3));
 add('rhythm-write-3','7','aural','Write dots and syncopation by ear',['rhythm-write-2','syncopation-ear'],hear(7,3));
 add('sight-classical','7','performance','Play classical excerpts at sight',['sight-songs','dots-ties-tap'],sight(6));
+add('sight-minor','7','performance','Read new phrases in minor',['sight-phrases','minor-forms'],sight(9));
+add('sight-expressive','7','performance','Read notes and expression together',['sight-phrases','articulation','dots-ties-tap'],sight(10));
 
 /* Grade 8 */
 add('interval-write','8','harmony','Build intervals by quality',['interval-quality'],drill('interval-build',3));
@@ -192,6 +198,7 @@ add('chord-colors','8','aural','Hear four chord colors',['major-minor-ear','qual
 add('chord-dictation','8','harmony','Write I, IV and V by ear',['home-away','progression'],hear(12,3));
 add('interval-ear-all','8','aural','Name every interval by ear',['interval-ear','interval-quality'],hear(16,10));
 add('cadence','8','harmony','Hear the pull toward home',['progression','pulse'],map('cadence'));
+add('sight-turns','8','performance','Pass the tune between the hands',['sight-steady','sight-expressive'],sight(14));
 add('transpose','8','harmony','Move a progression to a new key',['cadence','major-keys'],map('transpose'));
 add('sixteenths-tap','8','rhythm','Tap sixteenths',['syncopation-tap'],rhythm(6,'tap'));
 
@@ -203,6 +210,7 @@ add('missing','9','aural','Hear a silent note',['dictation','tap'],map('missing'
 add('dictate-rhythm','9','aural','Write a tune and its rhythm',['dictate-scale','rhythm-write-2'],hear(4,3));
 add('cadence-ear','9','harmony','Name four cadences by ear',['chord-dictation','cadence'],hear(14));
 add('sight-voices','9','performance','Play two independent voices',['sight-grand','sight-classical'],sight(5));
+add('sight-compound','9','performance','Read new music in 6/8 and 9/8',['sight-phrases','compound-tap'],sight(11));
 add('polyrhythm','9','rhythm','Tap three against two',['triplets-tap','compound-tap'],rhythm(12,'tap'));
 add('compound-long','9','rhythm','Feel 9/8 and 12/8',['compound-tap'],rhythm(9,'tap'));
 add('harmonize','9','creative','Harmonize a melody',['variation','cadence'],self('lessons/music/theory/fake-book.html',
@@ -220,6 +228,8 @@ add('sixteenths-fill','10','rhythm','Complete bars with sixteenths',['sixteenths
 add('hemiola','10','rhythm','Switch between 3/4 and 6/8',['compound-long','changing-meters'],rhythm(11,'tap'));
 add('odd-meters','10','rhythm','Tap 5/8, 7/8 and 5/4',['compound-long','changing-meters'],rhythm(10,'tap'));
 add('sight-syncopated','10','performance','Play syncopation over a moving bass',['sight-voices','syncopation-tap'],sight(7));
+add('sight-meters','11','performance','Read odd and changing meters',['sight-compound','sight-expressive','odd-meters'],sight(12));
+add('sight-canon','11','performance','Play a tune against itself',['sight-turns','sight-voices'],sight(15));
 
 /* Grade 11 */
 add('alto-clef','11','pitch','Read alto clef',['three-ledgers'],drill('note-id',5,{ clefs:['alto'], accProb:0, dbl:false }));
@@ -247,14 +257,88 @@ add('compose','12','creative','Compose a piece that changes key',['arrange','voi
   'Write 16 bars in two sections. Move to a related key in the second section and return home with a cadence.',
   'A listener heard the change of key and the return.'));
 
+/* ---------- Instrument pathways ----------
+   A learner picks one instrument (or none). Its skills join the path in their grades; the others stay out of sight.
+   `also` names main-path skills that matter most to that player. */
+export const TRACKS = {
+  piano: { name: 'Piano', also: ['sight-grand','sight-steady','sight-turns','sight-canon'] },
+  guitar: { name: 'Guitar', also: ['sight-phrases','syncopation-tap','chord-dictation'] },
+  ukulele: { name: 'Ukulele', also: ['sight-songs','home-away','chord-dictation'] },
+  violin: { name: 'Violin', also: ['articulation','match','sight-expressive'] },
+  sax: { name: 'Saxophone', also: ['articulation','sight-phrases','sight-expressive'] },
+  drums: { name: 'Drums', also: ['dots-ties-tap','triplets-tap','sixteenths-tap','polyrhythm','odd-meters'] },
+  voice: { name: 'Voice', also: ['sing-note','sing-back','two-dos','sing-inside'] }
+};
+let track = '';
+const own = (id, grade, title, requires, practice) => { add(id, grade, 'performance', title, requires, practice); skills[id].track = track; };
+
+track = 'piano';
+own('piano','1','Control your touch',['pulse'],map('piano'));
+own('piano-keys','1','Find a written note on the keys',['piano','treble-names'],play(0));
+own('piano-hands','5','Read for both hands on the keys',['piano-keys','both-clefs'],play(1));
+own('piano-black','5','Play sharps, flats and key signatures',['piano-hands','accidental-rules'],play(2));
+own('piano-piece','5','Perform on the piano',['piano-hands','song'],map('piano-piece'));
+
+track = 'guitar';
+own('guitar','3','Control your picking',['pulse'],map('guitar'));
+own('guitar-three','3','Read notes on the top three strings',['guitar','treble-fluent'],play(3));
+own('guitar-tab','4','Read guitar tab',['guitar-three'],play(5));
+own('guitar-chords','4','Read chord diagrams',['guitar','first-chords'],play(6,8));
+own('guitar-six','5','Read notes on all six strings',['guitar-three','accidentals','key-count'],play(4));
+own('guitar-piece','5','Perform on the guitar',['guitar-chords','song'],map('guitar-piece'));
+own('guitar-fifth','8','Read in fifth position',['guitar-six','two-ledgers'],play(7));
+
+track = 'ukulele';
+own('ukulele','2','Change chords in time',['pulse'],map('ukulele'));
+own('ukulele-chords','2','Read ukulele chord diagrams',['ukulele','first-chords'],play(10,8));
+own('ukulele-tab','3','Read ukulele tab',['ukulele','treble-names'],play(9));
+own('ukulele-notes','5','Read notes on the ukulele',['ukulele-tab','treble-fluent','key-count'],play(8));
+own('ukulele-piece','4','Perform on the ukulele',['ukulele-chords','song'],map('ukulele-piece'));
+
+track = 'violin';
+own('violin','3','Bow one string at a time',['pulse'],map('violin'));
+own('violin-two','5','Read notes on the D and A strings',['violin','treble-fluent','key-count'],play(11));
+own('violin-piece','5','Perform on the violin',['violin-two','song'],map('violin-piece'));
+own('violin-four','6','Read notes on all four strings',['violin-two'],play(12));
+own('violin-third','8','Read in third position',['violin-four','two-ledgers'],play(13));
+
+track = 'sax';
+own('sax','4','Play an even tone',['pulse'],map('sax'));
+own('sax-first','4','Finger your first notes',['sax','treble-fluent'],play(14));
+own('sax-full','6','Use the octave key, sharps and flats',['sax-first','accidentals','key-count'],play(15));
+own('sax-piece','6','Perform on the saxophone',['sax-first','song'],map('sax-piece'));
+own('sax-concert','7','Turn alto notes into concert pitch',['sax-full','interval-quality'],play(16,8));
+own('transposing-notes','8','Transpose for a whole wind section',['sax-concert'],play(17,8));
+own('transposing-keys','9','Choose the key each player reads',['transposing-notes','major-keys'],play(18,8));
+
+track = 'drums';
+own('drums','3','Play a steady backbeat',['pulse'],map('drums'));
+own('drum-staff','3','Read the drum staff',['drums'],play(19));
+own('drum-groove','4','Read a groove',['drum-staff','eighths-tap'],play(20));
+own('drums-piece','5','Perform on the drums',['drum-groove','song'],map('drums-piece'));
+
+track = 'voice';
+own('voice-range','2','Know your own range',['melody'],self('lessons/music/instruments/piano.html',
+  'Hum down from a comfortable note until your voice stops being easy, and find that lowest note on the keyboard. Do the same going up. Never push.',
+  'I know the lowest and highest notes I can sing without strain, and I warmed up first.'));
+own('voice-syllables','5','Read a line in movable Do',['voice-range','treble-fluent','bass-names','key-count'],play(21));
+own('voice-part','6','Follow one voice in a choir score',['voice-syllables','both-clefs'],play(22));
+own('voice-harmony','8','Hold your part against another',['voice-part','sing-inside'],self('lessons/music/theory/fake-book.html',
+  'Pick a tune you know. Sing its first phrase while someone else sings or plays a different part. Then swap parts.',
+  'I stayed on my part to the end of the phrase, and finished on the right note.'));
+
 export const ordered = Object.values(skills).sort((a, b) => a.grade - b.grade);
-export const skillsIn = grade => ordered.filter(s => s.grade === grade);
+// Skills on this learner's path: the main path, and their own instrument's.
+export const mine = (skill, ctx = {}) => !skill.track || skill.track === ctx.instrument;
+export const skillsIn = (grade, ctx) => ordered.filter(s => s.grade === grade && mine(s, ctx));
+export const trackSkills = id => ordered.filter(s => s.track === id);
 
 /* ---------- Evidence ----------
    ctx = {
      grade,            where the learner starts (index into GRADES)
      starts,           per-strand starting grades measured by placement: { pitch: 5, … }
      stats,            the trainer's saved record (localStorage stb-stats-v1)
+     instrument,       the chosen pathway: a key of TRACKS, or nothing
      ratings,          self-checks by skill id: 'trying' | 'help' | 'independent'
    } */
 const percent = list => list.length ? Math.round(100 * list.reduce((a, b) => a + b, 0) / list.length) : 0;
@@ -295,7 +379,8 @@ export function status(skill, ctx) {
   const e = evidence(skill, ctx);
   if (e.ready) return 'ready';
   if (e.weak) return 'weak';
-  if (skill.grade < startOf(skill, ctx)) {
+  // A school grade says nothing about whether someone has ever held the instrument.
+  if (!skill.track && skill.grade < startOf(skill, ctx)) {
     if (ctx.starts?.[skill.strand] !== undefined) return 'placed';
     if (skill.requires.every(id => isMet(skills[id], ctx))) return 'assumed';
   }
@@ -308,7 +393,7 @@ export function nextSteps(ctx, count = 3) {
   const found = new Map();
   const offer = (skill, reason) => { if (!found.has(skill.id)) found.set(skill.id, { skill, reason }); };
   for (const skill of ordered) {
-    if (isMet(skill, ctx) || !skill.requires.every(id => isMet(skills[id], ctx))) continue;
+    if (!mine(skill, ctx) || isMet(skill, ctx) || !skill.requires.every(id => isMet(skills[id], ctx))) continue;
     const state = status(skill, ctx);
     // A struggling skill usually means the one underneath was never really checked. Go there first.
     const under = state === 'weak' && skill.requires.map(id => skills[id]).find(s => status(s, ctx) !== 'ready');
@@ -324,7 +409,7 @@ export function nextSteps(ctx, count = 3) {
 
 export function profile(ctx) {
   return Object.keys(STRANDS).map(id => {
-    const list = ordered.filter(s => s.strand === id), next = list.find(s => !isMet(s, ctx));
+    const list = ordered.filter(s => s.strand === id && mine(s, ctx)), next = list.find(s => !isMet(s, ctx));
     return { id, name: STRANDS[id], total: list.length, shown: list.filter(s => status(s, ctx) === 'ready').length,
       grade: next ? next.grade : null };
   });
@@ -338,7 +423,7 @@ export function rungs(strand) {
   const byGrade = new Map();
   for (const s of ordered) {
     const p = s.practice, asks = p.kind === 'rhythm' || (p.kind === 'notation' && !p.pace) || (p.kind === 'drill' && p.level > 0 && p.drill.endsWith('-id'));
-    if (s.strand === strand && asks) byGrade.set(s.grade, [...(byGrade.get(s.grade) || []), s]);
+    if (s.strand === strand && !s.track && asks) byGrade.set(s.grade, [...(byGrade.get(s.grade) || []), s]);
   }
   return [...byGrade].map(([grade, list]) => ({ grade, skills: list }));
 }
