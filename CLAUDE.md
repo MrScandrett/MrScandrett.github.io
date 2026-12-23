@@ -1356,6 +1356,34 @@ Three pure modules, used when **I play** names an instrument and the sheet is wr
 - A student's picked fingering is saved per chart (`fingerKey()`); saxophone picks keep their old key.
 - Tests: `node --test tests/fake-book-instruments.test.mjs` (method-book fingerings, every library tune on every instrument at every level).
 
+## Fake Book: the band together
+
+Three modules make the band play as one group. `playBand()` in `src/fake-book/ensemble-lineup.mjs` (pure) is the only way to get band notes: patterns, humanizing, fills, empty
+chairs, room, then note lengths. `ensemble-space.mjs` (pure) keeps players out of each other's way. `ensemble-panel.mjs` draws **Who plays where** in the Band tab.
+
+- `makeRoom()` picks one route over every chord hit. The band may play the diagram's shape, that shape an octave away, or fewer of its notes, never a new note, so sheet and sound agree.
+  A chord keeps its 3rd unless the tune is on it. `CROWD` holds what it weighs; judge a change by the library-wide limits in the test, not by one tune.
+- A dropped note says why (`room.left`: `over`, `rub`, `same`, `low`, `steady`). The panel shows only those reasons, so give a new one a true sentence in `REASON`.
+- `sitOut` lists empty chairs. The others cover (`cover` on the event: left-hand roots for the bass, the bass adds 3rds for the chords) unless `mine` says the student has that part.
+- **Piano and guitar** (`compTone: 'both'`) splits the job: one keeps time, the other plays less. Never let both play the full pattern.
+- The band's bass goes no higher than E3 and the chords start at G3. `lowerBass()` drops whole bars when the tune itself is low.
+- With Responsive band off, everyone plays the plain pattern and nobody makes room or covers.
+- Changing the band while it plays goes through `bandChanged()`, which swaps only band notes not yet scheduled. Never restart the tune for it.
+- Tests: `node --test tests/fake-book-band.test.mjs` (every tune in four piano styles; every style, meter and line-up).
+
+## Fake Book: engraving
+
+`src/fake-book/engrave.mjs` (pure) makes the spacing decisions and `renderSheet()` in `index.mjs` draws them. Fix spacing there, never for one tune.
+
+- A bar is `cols` (one for every moment something starts, on any staff or in the chord row) plus `spans`. A word or chord name is a span, so a long one opens its bar and never slides off
+  its note. Anything new above or below the staff gets room the same way.
+- `setLine()` gives a whole line one spacing. `breakLines()` weighs every way to break the tune: phrases and sections start lines, and no bar is left alone if that can be helped. Phones get two bars a line at most.
+- `pulseOf(meter)` is the beat (a dotted quarter in 6/8). `decompose()` writes rhythms by it and `markBeams()` sets `pc.beam`, which every staff uses; never group beams by hand.
+- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither.
+- Print uses the same drawing. `buildPrintRoot()` picks the biggest size that adds no page; `fitLabels()` is only a safety net now.
+- `npm run audit:lead-sheets` draws every tune on phone, tablet, laptop, projector and paper and counts overlaps (about 80 s; `--match=`, `--views=`, `--show=head/sign`, `--shots=DIR`, and
+  `--set='{"names":true}'` for other settings; `-- --check` compares with `docs/lead-sheet-baseline.json`). Tests: `node --test tests/fake-book-engraving.test.mjs`.
+
 ## Fake Book: arranging two staves for one instrument
 
 Both modules are pure and work on an imported score's melody and bass line; `src/fake-book/index.mjs` only draws them.

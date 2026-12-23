@@ -5,7 +5,7 @@ function bassPitch(chord, previous) {
   const pc = mod(NAT[note.l] + note.a, 12);
   let pitch = pc + 12 * Math.round((previous - pc) / 12);
   if (pitch < 35) pitch += 12;
-  if (pitch > 55) pitch -= 12;
+  if (pitch > 52) pitch -= 12;
   return pitch;
 }
 
@@ -53,7 +53,7 @@ export function arrange(events, {style, meter, from, to, bars, loop, pass, secti
     if (!final && (jazz || style==='rock') && notes.length && notes.at(-1) <= end-1.5 && !transition) {
       const reply = end-(pass%2 ? .5 : 1);
       if (reply >= landing && !row.some(e=>e.kind==='pno' && e.t<=reply+EPS && e.t+e.dur>reply-.1)) {
-        row.push({kind:'pno',ci,ms:voicings[ci],t:reply,dur:.38,vel:.42});
+        row.push({kind:'pno',ci,ms:voicings[ci],t:reply,dur:.38,vel:.42,reply:true});
       }
     }
 
@@ -68,7 +68,7 @@ export function arrange(events, {style, meter, from, to, bars, loop, pass, secti
           const direction = (bass.at(-2)?.m ?? root) > target ? 1 : -1;
           const step = jazz || style==='twobeat' ? 1 : 2;
           const approach = target+direction*step;
-          if (approach>=33 && approach<=56) {
+          if (approach>=33 && approach<=53) {
             const at = Math.max(tail.t,end-(jazz?1:.5));
             if (near(at,tail.t)) row = row.filter(e=>e!==tail);
             else row = row.map(e=>e===tail ? {...e,dur:Math.min(e.dur,(at-e.t)*.94)} : e);
@@ -83,7 +83,7 @@ export function arrange(events, {style, meter, from, to, bars, loop, pass, secti
         fill.forEach((name,i)=>{
           const t=end-(fill.length-i)*(style==='rock'?.25:.5);
           if (!row.some(e=>e.kind==='drum' && e.name===name && near(e.t,t)))
-            row.push({kind:'drum',name,t,vel:.24+i*.11});
+            row.push({kind:'drum',name,t,vel:.24+i*.11,fill:true});
         });
       }
     }

@@ -70,7 +70,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   search.dispatchEvent(new w.Event('input',{bubbles:true}));
   get('.fb-library-wrap').open=false;
   const sheet=get('[data-fb-sheet]');
-  for (const [width,limit] of [[340,1],[680,2],[820,3]]) {
+  for (const [width,limit] of [[340,2],[680,4],[820,4]]) {
     Object.defineProperty(sheet,'clientWidth',{configurable:true,value:width});
     get('[data-fb-view="lead"]').click();
     assert.equal(sheet.querySelectorAll('.fb-bar').length,12);

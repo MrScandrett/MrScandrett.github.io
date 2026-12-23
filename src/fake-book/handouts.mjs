@@ -37,8 +37,10 @@ export function fitLabels(svg,width) {
       row.sort((a,b)=>a.x-b.x);
       row.forEach(({text,box,x},i)=>{
         const centered=text.getAttribute('text-anchor')==='middle';
-        const left=i?(row[i-1].x+x)/2:0;
-        const right=row[i+1]?(centered?(row[i+1].x+x)/2:row[i+1].x):width;
+        // Two words share the room between them by their widths, so only words that would really touch are squeezed.
+        const share=(a,b)=>a.x+(b.x-a.x)*a.box.width/((a.box.width+b.box.width)||1);
+        const left=i?(centered?share(row[i-1],row[i]):row[i-1].x):0;
+        const right=row[i+1]?(centered?share(row[i],row[i+1]):row[i+1].x):width;
         const space=Math.max(1,(centered?2*Math.min(x-left,right-x):right-x)-3);
         if(box.width>space){
           if(space<box.width*.84) crowded=true;

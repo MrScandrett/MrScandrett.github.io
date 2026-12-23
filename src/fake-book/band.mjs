@@ -155,9 +155,10 @@ var COMP = {
   swing: [[0, 0.9], [1.5, 0.4]], twobeat: [[1, 0.45], [3, 0.45]], rock: [[0, 0.8], [1, 0.8], [2, 0.8], [3, 0.8]],
   jig: [[1.5, 1.2]], waltz: [[1, 0.6], [2, 0.6]], jazzwaltz: [[0, 0.8], [1.5, 0.4]]
 };
+// The bass goes no higher than E3, so it never climbs into the chords, which start at G3.
 function nearestBass(pc, prev) {
   var best = null;
-  for (var m = 36; m <= 55; m++) if (mod(m, 12) === pc && (best === null || Math.abs(m - prev) < Math.abs(best - prev))) best = m;
+  for (var m = 36; m <= 52; m++) if (mod(m, 12) === pc && (best === null || Math.abs(m - prev) < Math.abs(best - prev))) best = m;
   return best;
 }
 function bandBars(style, chords, voicings, M, fromBar, toBar) {

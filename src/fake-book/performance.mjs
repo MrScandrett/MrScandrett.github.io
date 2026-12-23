@@ -46,7 +46,7 @@ export function articulate(events, amount, style, instrument) {
   const next = new Map(), strokes = new Map();
   const result = events.map(e=>({...e})).sort((a,b)=>a.t-b.t);
   for (const e of result) {
-    if (e.kind==='pno' && instrument==='guitar') {
+    if (e.kind==='pno' && (e.player || instrument)==='guitar') {
       e.guitar=true;
       e.upstroke=e.t%1>=.5;
       e.muted=e.dur<=.45 || (style==='rock' && e.upstroke && e.vel<.7);
@@ -60,7 +60,8 @@ export function articulate(events, amount, style, instrument) {
       e.vel*=1+.045*e.stroke;
     }
     if (e.kind!=='bass' && e.kind!=='pno') continue;
-    const prev=next.get(e.kind);
+    const voice=e.kind+(e.player||'')+(e.hand||'')+(e.cover||'');      // piano, guitar and a left hand each keep their own line
+    const prev=next.get(voice);
     if (prev && prev.t<e.t) {
       const gap=e.t-prev.t;
       // Lift before a repeated bass pitch or chord change. A ballad pedal
@@ -74,7 +75,7 @@ export function articulate(events, amount, style, instrument) {
         prev.dur=Math.min(prev.dur,gap*(1-depth*.08));
       }
     }
-    next.set(e.kind,e);
+    next.set(voice,e);
   }
   return result;
 }

@@ -162,7 +162,8 @@ body .fb-sheet-head :is(h2, h3) { margin: 0; overflow-wrap: anywhere; font-famil
 .fb-svg .fb-chord-fn, .fb-svg .fb-chord .fb-fn { font-family: "DM Sans", sans-serif; font-weight: 700; }
 .fb-svg .fb-chord .fb-fn { fill: #0f5d63; }
 .fb-svg .fb-timesig, .fb-drum-svg .fb-drum-timesig { font-family: "Fraunces", serif; font-weight: 700; fill: currentColor; text-anchor: middle; }
-.fb-svg .fb-barnum, .fb-drum-svg .fb-drum-barnum { fill: #8a7c66; font-family: "Realbook", "JetBrains Mono", monospace; font-size: 12px; }
+.fb-svg .fb-barnum, .fb-drum-svg .fb-drum-barnum { fill: #6d604c; font-family: "Realbook", "JetBrains Mono", monospace; font-size: 12px; }
+.fb-svg .fb-barnum { font-family: "DM Sans", sans-serif; font-weight: 600; }
 .fb-svg .fb-beat-count, .fb-drum-svg .fb-beat-count { fill: #6b5a43; font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 700; }
 .fb-svg .fb-lead-count { font-size: 9px; }
 .fb-svg .fb-count-tie { fill: none; stroke: #6b5a43; stroke-width: 1.25px; stroke-linecap: round; }
@@ -1080,6 +1081,13 @@ details.fb-voices label:has(:checked) { font-weight: 750; }
   .fb-print-what { grid-column: 1; font-weight: 700; }
   .fb-print-key { grid-column: 1; }
   .fb-print-tempo { grid-column: 2; grid-row: 3 / span 2; text-align: right; font-weight: 700; font-size: 11pt !important; color: #111 !important; }
+  /* The site's own lettering is set with !important; a printed page is easier to read in a book face. */
+  .fb-print-page h1 { font-family: Fraunces, Georgia, serif !important; }
+  .fb-print-page :is(p, span, strong) { font-family: "DM Sans", sans-serif !important; }
+  .fb-print-score .fb-svg :is(.fb-chord, .fb-chord .fb-fn, .fb-sec-txt, .fb-lyric, .fb-lyric-hyph, .fb-lyric-num) { fill: #111; }
+  .fb-print-score .fb-svg .fb-barnum { fill: #444; }
+  .fb-print-score .fb-svg .fb-lyric-ext { stroke: #111; }
+  .fb-print-score .fb-svg .fb-sec-bg { fill: #fff; stroke: #111; }
   .fb-print-pg { grid-column: 2; grid-row: 1; font-size: 9pt; color: #444; text-align: right; }
   .fb-print-run { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 3px; margin-bottom: 8px; border-bottom: 1px solid #999; font-size: 9.5pt; color: #333; }
   /* lesson-print.css caps svg at 5.9in tall, which shrinks a full-page slice and centres it.
@@ -3641,6 +3649,28 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   #fbTools .fb-reharm-list .fb-reharm-keep { min-height:28px; padding:0; border:0; background:none; box-shadow:none; color:var(--fb-teal); font-size:.8rem; font-weight:600; text-decoration:underline; cursor:pointer; }
   #fbTools .fb-reharm-more { margin-top:.6rem; }
 
+  /* Who plays where: a row for each player on one keyboard-wide track, then what the band does about crowding. */
+  #fbTools .fb-ensemble { margin:.7rem 0; padding:.6rem .7rem .7rem; border:1.5px solid var(--fb-line); border-radius:10px; }
+  #fbTools .fb-ensemble h3 { margin:0 0 .4rem; font-size:.95rem; font-weight:650; color:var(--fb-ink); }
+  #fbTools .fb-ens-players { display:flex; flex-wrap:wrap; gap:.3rem .9rem; margin-bottom:.5rem; }
+  #fbTools .fb-ens-map { margin:.7rem 0 .5rem; }
+  #fbTools :is(.fb-ens-map,.fb-ens-notes) ul { display:grid; gap:.4rem; margin:0; padding:0; list-style:none; }
+  #fbTools .fb-ens-map li { --fb-part:var(--fb-teal); display:grid; grid-template-columns:4.6rem minmax(0,1fr) 5.4rem; align-items:center; gap:.5rem; font-size:.8rem; }
+  #fbTools .fb-ens-map li[data-part="tune"] { --fb-part:var(--fb-now); }
+  #fbTools .fb-ens-map li[data-part="bass"] { --fb-part:var(--fb-brass); }
+  #fbTools .fb-ens-map li[data-part="guitar"], #fbTools .fb-ens-map li[data-part="voices"] { --fb-part:var(--fb-muted); }
+  #fbTools .fb-ens-map :is(b,small) { color:var(--fb-ink); font-size:.8rem; line-height:1.2; }
+  #fbTools .fb-ens-map b { font-weight:650; }
+  #fbTools .fb-ens-track { position:relative; height:1rem; border-radius:4px; background:color-mix(in srgb, var(--fb-ink) 9%, transparent); }
+  #fbTools .fb-ens-track i { position:absolute; top:.2rem; bottom:.2rem; border-radius:3px; background:var(--fb-part); }
+  #fbTools .fb-ens-track .is-all { opacity:.35; }
+  #fbTools .fb-ens-time { grid-column:2 / -1; color:var(--fb-muted); }
+  #fbTools .fb-ens-scale { position:relative; height:1.1rem; margin:.2rem 5.9rem 0 5.1rem; color:var(--fb-muted); font-size:.68rem; }
+  #fbTools .fb-ens-scale span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  #fbTools .fb-ens-notes ul { display:block; }
+  #fbTools .fb-ens-notes :is(li,p) { margin:0 0 .4rem; font-size:.82rem; line-height:1.4; color:var(--fb-ink); }
+  #fbTools .fb-ens-notes .fb-ens-bar { min-height:24px; padding:0; border:0; background:none; box-shadow:none; color:var(--fb-teal); font-size:.82rem; font-weight:600; text-decoration:underline; cursor:pointer; }
+
   /* Chords: the editor, the explorer, then the whole chart. */
   #fbTools .fb-drawer-body .fb-chord-editor { display:grid; grid-template-columns:4.6rem minmax(0,1fr); gap:.2rem .5rem; }
   #fbTools .fb-chord-editor > :not(.fb-field) { grid-column:1/-1; }
@@ -3694,7 +3724,8 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   @media (pointer:coarse) {
     #fbTools .fb-drawer-body :is(.fb-btn,.fb-instr-tab,.fb-step-btn,select,.fb-check) { min-height:44px; }
     #fbTools .fb-drawer-body .fb-theory-row label, #fbTools .fb-theory-row > button { min-height:44px; }
-    #fbTools .fb-reharm-list :is(.fb-reharm-bar,.fb-reharm-keep) { min-height:44px; }
+    #fbTools .fb-reharm-list :is(.fb-reharm-bar,.fb-reharm-keep), #fbTools .fb-ens-notes .fb-ens-bar { min-height:44px; }
+    #fbTools .fb-ens-map li { grid-template-columns:4.2rem minmax(0,1fr); } #fbTools .fb-ens-map small { grid-column:2; } #fbTools .fb-ens-scale { margin:.2rem 0 0 4.7rem; }
     #fbTools .fb-theory-row { grid-template-columns:minmax(0,1fr) 44px; }
   }
 }

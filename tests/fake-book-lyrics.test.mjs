@@ -2,6 +2,7 @@ import * as tabDisplay from "../src/fake-book/tab-display.mjs";
 import * as pitches from "../src/fake-book/pitches.mjs";
 import * as chords from "../src/fake-book/chords.mjs";
 import * as measures from "../src/fake-book/measures.mjs";
+import * as engrave from "../src/fake-book/engrave.mjs";
 import * as melody from "../src/fake-book/melody.mjs";
 import * as band from "../src/fake-book/band.mjs";
 import * as voicing from "../src/fake-book/voicing.mjs";
@@ -230,7 +231,7 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
   ctx.MN = win.MusicNotation;
 
   // Load fake-book helpers and renderSheet into our VM context
-  Object.assign(ctx, tabDisplay, pitches, chords, measures, melody, band, voicing, { NAME_COLORS: ctx.MN.namedHeadColors });
+  Object.assign(ctx, tabDisplay, pitches, chords, measures, engrave, melody, band, voicing, { NAME_COLORS: ctx.MN.namedHeadColors });
   const engraving = fbSource.slice(fbSource.indexOf('  var sheetEl'), fbSource.indexOf('  /* ================================================================ print notation */'));
   ctx.root = fakeRoot;
   ctx.el = () => null;

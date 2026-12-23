@@ -55,15 +55,19 @@ export function arrangeVocals(view,opts){
 }
 
 const arrangements=new WeakMap();
-export function singGroup(ctx,lane,start,seconds,view,idx,lyrics,opts,track,schedule,phrase){
-  const group=opts.singerGroup || 'solo';
-  const key=[group,opts.singerDirection,opts.singerVoice,opts.singerOctave].join('/');
+// What each singer sings under every note of the tune, worked out once for each arrangement.
+export function vocalLines(view,opts){
+  const key=[opts.singerGroup || 'solo',opts.singerDirection,opts.singerVoice,opts.singerOctave].join('/');
   let cached=arrangements.get(view);
   if(cached?.key!==key){
     cached={key,lines:arrangeVocals(view,opts)};
     arrangements.set(view,cached);
   }
-  const {src}=view.concert[idx], line=cached.lines[idx];
+  return cached.lines;
+}
+export function singGroup(ctx,lane,start,seconds,view,idx,lyrics,opts,track,schedule,phrase){
+  const group=opts.singerGroup || 'solo';
+  const lines=vocalLines(view,opts), {src}=view.concert[idx], line=lines[idx];
   if(!line || !lyrics[src]) return false;
   const voices=[opts.singerVoice,group==='duet'?opts.singerPartner:'alto','tenor','bass'];
   const focus=group==='satb' && view.concertChords.length ? Number(opts.singerFocus ?? -1) : -1;
@@ -84,7 +88,7 @@ export function singGroup(ctx,lane,start,seconds,view,idx,lyrics,opts,track,sche
       singerVowel:part && group==='backing'?opts.singerBacking:null
     };
     const played=sing(ctx,lane,start,seconds,midi,lyrics,src,settings,track,0,
-      cached.lines[idx-1]?.[part],schedule,phrase);
+      lines[idx-1]?.[part],schedule,phrase);
     handled=handled || played;
   }
   return handled;

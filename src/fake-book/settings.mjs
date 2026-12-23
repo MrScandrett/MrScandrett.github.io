@@ -11,6 +11,7 @@ import { LEVELS, TAKES } from './reharm-plan.mjs';
 import { VOICING } from './voicing.mjs';
 import { MELODY, RHYTHM } from './melody.mjs';
 import { STYLES } from './band.mjs';
+import { SHAPES } from './ensemble-lineup.mjs';
 import { INSTR, PLAYERS, MAJOR_KEYS, MINOR_KEYS } from './pitches.mjs';
 
 export const DEFAULTS = {
@@ -34,7 +35,7 @@ export const DEFAULTS = {
   singerSpeed:5.4, singerGlide:0, singerDiction:50, singerArticulation:50, singerHumanize:0,
   singer: false, singerLevel: 70, singerTone: 50, singerVibrato: 35, singerRoom: 25,
   venue: "club", roomMix: 30, stageWidth: 55, vocalClarity: 55,
-  adaptiveBand: true, humanize: 55, compTone:'piano', bassTone: 'auto', kitTone: 'auto', lead: 'reed', from: 1, to: 0,
+  adaptiveBand: true, humanize: 55, compTone:'piano', sitOut: [], bandShape: 'steady', bassTone: 'auto', kitTone: 'auto', lead: 'reed', from: 1, to: 0,
   vol: { melody: 80, piano: 55, bass: 75, drums: 65, click: 60 },
   sheetView: 'lead', showTrebleChords: false, chordSymbols:true, lastBeats:'quarter', beatCounts: 'off', chordLabels: 'letters',
   vStyle:'melody', vPos:'auto', vOpen:'auto', vBoard:true, vColors:true, vFingers:true, vSize:1, vPaper:'student',
@@ -89,7 +90,7 @@ const NAMES = {
   guitarForm: 'Guitar form', guitarVoice: 'Guitar shape changes', guitarMelodyTop: 'Chord melody grips', guitarArea: 'Where on the neck', gripFingers: 'Finger numbers on guitar shapes', tabSound: 'Play uses the tab', lowBass: 'Bass note on low strings',
   triadInv: 'Triad inversion', triadSet: 'Triad strings', scaleType: 'Scale',
   venue: 'Room', roomMix: 'Room', stageWidth: 'Room', vocalClarity: 'Room', adaptiveBand: 'Band listens to the melody', humanize: 'Human feel',
-  compTone: 'Chord sound', bassTone: 'Bass sound', kitTone: 'Drum sound', lead: 'Melody sound', bassLine: 'Bass line', vol: 'Volume',
+  compTone: 'Chord player', sitOut: 'Who is in the band', bandShape: 'How the band grows', bassTone: 'Bass sound', kitTone: 'Drum sound', lead: 'Melody sound', bassLine: 'Bass line', vol: 'Volume',
 };
 export function settingName(key) {
   return NAMES[key] || (/^singer/.test(key) ? 'Singer' : /^tab/.test(key) ? 'Tab options' : /^v[A-Z]/.test(key) ? 'Violin options' : key);
@@ -98,6 +99,8 @@ const VALUES = {
   chordLabels: { letters: 'Letter names', roman: 'Roman numerals', nashville: 'Nashville numbers', 'letters+roman': 'Letters + Roman numerals', 'letters+nashville': 'Letters + Nashville numbers' },
   theoryInterval: { thirds: 'Melody in 3rds', sixths: 'Melody in 6ths' },
   reharm: { off: 'Reharmonize off', gentle: 'Reharmonize: gentle', colorful: 'Reharmonize: colorful', bold: 'Reharmonize: bold' },
+  bandShape: { build: 'Band builds up', steady: 'Band stays steady' },
+  compTone: { piano: 'Chords on piano', guitar: 'Chords on guitar', both: 'Chords on piano and guitar' },
   sheetView: { lead: 'Lead sheet view', drums: 'Drum view', arrangement: 'Full score view' },
 };
 const LABELLED = { voicing: VOICING, melody: MELODY, rhythm: RHYTHM, style: STYLES, instr: INSTR };
@@ -119,6 +122,7 @@ const ALLOWED = {
   player: ['', ...Object.keys(PLAYERS)], style: [null, ...Object.keys(STYLES)], key: [null, ...MAJOR_KEYS, ...MINOR_KEYS],
   sheetView: ['lead', 'drums', 'arrangement'], theoryInterval: ['off', 'thirds', 'sixths'],
   reharm: Object.keys(LEVELS), reharmTake: [...Array(TAKES).keys()],
+  bandShape: Object.keys(SHAPES), compTone: ['piano', 'guitar', 'both'],
   mode: ['score', 'changes', 'all', 'band', 'trade', 'melody', 'click'],
 };
 /* Saved settings that this version can't use (an old name, a damaged file) fall back to their default one at a
