@@ -17,7 +17,7 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, ...v]
 const engine = args.browser || 'chromium', jobs = Number(args.jobs) || 3, sweeps = args.sweep ? String(args.sweep).split(',') : ['parts', 'sizes', 'looks', 'play'];
 const MODES = ['original', 'piano', 'melody', 'violin', 'alto', 'tenor', 'guitar', 'guitar-solo', 'bass'];
 const catalog = JSON.parse(fs.readFileSync(path.join(REPO, 'data/composer-workspaces.json')));
-const work = Object.entries(catalog).map(([composer, entry]) => ({ composer, scores: entry.scores.filter(id => !args.match || composer.includes(args.match) || id.includes(args.match)) })).filter(w => w.scores.length);
+const work = Object.entries(catalog).map(([composer, entry]) => ({ composer, scores: entry.scores.filter(id => !args.match || composer.includes(args.match) || String(args.match).split(',').some(m => id.includes(m))) })).filter(w => w.scores.length);
 if (!work.length) { console.error('Nothing matches.'); process.exit(2); }
 
 const server = await serveStatic(path.resolve(REPO, args.root || '.'));
@@ -85,9 +85,22 @@ function faint() {
   if (bg) { const s = getComputedStyle(ink), f = ink.localName === 'use' ? s.color : s.fill; if (f !== 'none') { const r = ratio(over(parse(f), bg), bg); if (r < 4.5) out.set('notes', r.toFixed(2)); } }
   return [...out];
 }
+// The contrast guard repaints a moment after a change: read until nothing is faint twice running, or give it 4 seconds and believe what is left.
+async function settledFaint(page) {
+  let clean = 0, last = [];
+  for (const end = Date.now() + 4000; clean < 2 && Date.now() < end;) { await page.waitForTimeout(300); last = await page.evaluate(faint); clean = last.length ? 0 : clean + 1; }
+  return last;
+}
 const openPanels = page => page.evaluate(() => document.querySelectorAll('#bv-score details, .bv-settings').forEach(d => { d.open = true; }));
 // The map's blocks are to scale, and a press anywhere on their row counts, so a narrow one isn't a small target.
-const layout = async (page, size) => (await page.evaluate(measureLayout, { touch: !!size.touch, laptop: false, width: size.width })).filter(i => !/small-target/.test(i.rule) || !/se-map-block/.test(i.el)).filter(i => i.rule === 'page-scroll' || (i.rule !== 'pinned' && /\b(se|bv|sn)-|#(composer|bv)/.test(i.el + ' ' + i.note)));   // the rest of the page belongs to audit:layout
+const measured = async (page, size) => (await page.evaluate(measureLayout, { touch: !!size.touch, laptop: false, width: size.width })).filter(i => !/small-target/.test(i.rule) || !/se-map-block/.test(i.el)).filter(i => i.rule === 'page-scroll' || (i.rule !== 'pinned' && /\b(se|bv|sn)-|#(composer|bv)/.test(i.el + ' ' + i.note)));   // the rest of the page belongs to audit:layout
+
+// Labels, the header and the notation refit a moment after a resize: a fault counts only if it is still there 3 seconds later.
+async function layout(page, size) {
+  let found = await measured(page, size);
+  for (const end = Date.now() + 3000; found.length && Date.now() < end;) { await page.waitForTimeout(400); found = await measured(page, size); }
+  return found;
+}
 
 const SWEEPS = {
   async parts({ composer, scores }) {
@@ -130,17 +143,18 @@ const SWEEPS = {
       await panels(page); await openPanels(page);
       const themes = await page.evaluate(() => window.ClassroomOSThemeRegistry.IDS);
       for (const theme of themes) {
-        await page.evaluate(t => window.ClassroomOSThemeLighting.setTheme(t), theme); await page.waitForTimeout(1500);
-        for (const [el, note] of await page.evaluate(faint)) add('looks', `${composer} ${theme}`, 'faint', el + ' ' + note);
+        await page.evaluate(t => window.ClassroomOSThemeLighting.setTheme(t), theme);
+        if (!await page.waitForFunction(t => document.documentElement.dataset.theme === t, theme, { timeout: 10000 }).then(() => true, () => false)) add('looks', `${composer} ${theme}`, 'theme', 'page shows ' + await page.evaluate(() => document.documentElement.dataset.theme));
+        for (const [el, note] of await settledFaint(page)) add('looks', `${composer} ${theme}`, 'faint', el + ' ' + note);
         checked++;
       }
       for (const theme of ['day', 'night']) {
         await page.evaluate(t => window.ClassroomOSThemeLighting.setTheme(t), theme);
         await page.evaluate(async () => { if (!window.ClassroomOSSkins) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/assets/js/skin-registry.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); });
         for (const skin of await page.evaluate(() => window.ClassroomOSSkins.IDS)) {
-          await page.evaluate(id => { const k = window.ClassroomOSSkins; k.set(id); }, skin); await page.waitForTimeout(900);
+          await page.evaluate(id => { const k = window.ClassroomOSSkins; k.set(id); }, skin);
           const worn = await page.waitForFunction(id => document.documentElement.dataset.skin === id && (id === 'glass' || document.querySelector('link[data-classroomos-skin]')?.sheet), skin, { timeout: 20000 }).then(() => true, () => false); if (!worn) add('looks', `${composer} ${skin}`, 'skin', 'never put on');
-          for (const [el, note] of await page.evaluate(faint)) add('looks', `${composer} ${theme}+${skin}`, 'faint', el + ' ' + note);
+          for (const [el, note] of await settledFaint(page)) add('looks', `${composer} ${theme}+${skin}`, 'faint', el + ' ' + note);
           for (const name of theme === 'day' ? ['phone-390', 'tablet-768'] : []) { const size = SIZES.find(s => s.name === name); await page.setViewportSize({ width: size.width, height: size.height }); await page.waitForTimeout(250); for (const i of await layout(page, size)) add('looks', `${composer} ${skin}@${name}`, i.rule, `${i.el} ${i.note}`); }
           checked++;
         }

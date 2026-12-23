@@ -605,11 +605,16 @@
   var printThemeRestore = null;
   var printColorRestore = [];
 
+  // Chrome reports a color-mix() result as color(srgb 0.1 0.2 0.3 / 0.5), channels 0 to 1.
+  var CSS_COLORS = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g;
+
   function parseColor(value) {
-    var m = String(value).match(/rgba?\(([^)]+)\)/);
+    var m = String(value).match(/(rgba?|color)\((?:srgb )?([^)]+)\)/);
     if (!m) return null;
-    var parts = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
-    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    var parts = m[2].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    if (parts.slice(0, 3).some(isNaN)) return null;
+    var scale = m[1] === 'color' ? 255 : 1;
+    return { r: parts[0] * scale, g: parts[1] * scale, b: parts[2] * scale, a: parts.length > 3 ? parts[3] : 1 };
   }
 
   function luminance(c) {
@@ -622,7 +627,7 @@
     var bg = parseColor(style.backgroundColor);
     if (bg && bg.a >= 0.5 && luminance(bg) < limit) return true;
     if (style.backgroundImage.indexOf('gradient') === -1) return false;
-    var stops = style.backgroundImage.match(/rgba?\([^)]+\)/g) || [];
+    var stops = style.backgroundImage.match(CSS_COLORS) || [];
     var opaque = stops.map(parseColor).filter(function (c) { return c && c.a >= 0.5; });
     if (!opaque.length) return false;
     return opaque.reduce(function (sum, c) { return sum + luminance(c); }, 0) / opaque.length < limit;
@@ -686,7 +691,7 @@
     var bg = parseColor(style.backgroundColor);
     if (bg && bg.a >= 0.08 && luminance(bg) < 0.95) return bg;
     if (style.backgroundImage.indexOf('gradient') === -1) return null;
-    var stops = (style.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parseColor)
+    var stops = (style.backgroundImage.match(CSS_COLORS) || []).map(parseColor)
       .filter(function (c) { return c && c.a >= 0.08 && luminance(c) < 0.95; });
     return stops[0] || null;
   }

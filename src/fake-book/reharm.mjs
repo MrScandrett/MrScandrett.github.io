@@ -1,56 +1,12 @@
-import { NAT, EPS, mod, spellAt, keyPc } from "./pitches.mjs";
-import { chordTones, mapQuality, formatDisplayQuality, plainRoot } from "./chords.mjs";
+import { EPS, mod, keyPc } from "./pitches.mjs";
+import { chordTones } from "./chords.mjs";
 import { permuteChords } from "./voicing.mjs";
+import { pcOf, isMinor, isDominant, isMajor, sameRoot, melodyUnder, beatUnit, clashes, fits, recolor, rootAbove, build } from "./harmony-fit.mjs";
+import { planReharm } from "./reharm-plan.mjs";
 
 /* ================================================================ jazz reharmonization
    The "More jazz color" toggles. Every rule listens to the tune (permuteChords through `fits`): a new chord is used
    only when no held or accented melody note sits a half step above one of its tones. Source chords are never changed in place. */
-const pcOf = c => mod(NAT[c.root.l] + c.root.a, 12);
-const isMinor = q => /^m(?!aj)/.test(q);
-const isDominant = q => /^(7|9|13)/.test(q) && !/sus/.test(q);
-const isMajor = q => ['', '6', 'maj7', 'maj9', '6add9'].includes(q);
-const sameRoot = (a, b) => pcOf(a) === pcOf(b);
-
-// Melody pitch classes sounding under a chord for at least `least` beats in all (repeated notes add up).
-function melodyUnder(c, events, least) {
-  const beats = new Map();
-  events.forEach(e => {
-    const overlap = e.p ? Math.min(e.start + e.dur, c.start + c.dur) - Math.max(e.start, c.start) : 0;
-    if (overlap > EPS) beats.set(mod(e.p.midi, 12), (beats.get(mod(e.p.midi, 12)) || 0) + overlap);
-  });
-  return [...beats].filter(([, n]) => n >= least - EPS).map(([pc]) => pc);
-}
-// Shorter notes that still count: on the beat, or off it without stepping on to the next note as a passing note does.
-function accentsUnder(c, events, unit) {
-  return events.filter((e, i) => {
-    if (!e.p || Math.min(e.start + e.dur, c.start + c.dur) - Math.max(e.start, c.start) < unit / 2 - EPS) return false;
-    const onBeat = Math.abs(e.start / unit - Math.round(e.start / unit)) < EPS, next = events[i + 1];
-    const step = next && next.p ? Math.abs(next.p.midi - e.p.midi) : 0;
-    return onBeat || step < 1 || step > 2;
-  }).map(e => mod(e.p.midi, 12));
-}
-const beatUnit = t => t.meter[1] === 8 ? 1.5 : 1;
-// Melody pitch classes a half step above a tone of the chord, without being chord tones themselves.
-function clashes(c, events, unit = 1) {
-  const tones = chordTones(c).map(t => t.pc);
-  if (c.bass) tones.push(mod(NAT[c.bass.l]+c.bass.a,12));
-  return [...melodyUnder(c, events, 1), ...accentsUnder(c, events, unit)]
-    .filter(m => !tones.includes(m) && tones.includes(mod(m - 1, 12)));
-}
-function fits(c, events, unit = 1) {
-  return chordTones(c).every(t => Math.abs(t.a) <= 2) &&       // else no readable spelling
-    !clashes(c, events, unit).length;
-}
-function recolor(c, rawQ) {
-  return { ...c, q: mapQuality(rawQ), display: formatDisplayQuality(rawQ) };
-}
-// A chord whose root is `semis` above `from`, spelled `letters` letter names higher.
-function rootAbove(from, letters, semis) {
-  const strict = from.was || from;
-  return plainRoot(spellAt(strict.l + letters, NAT[strict.l] + strict.a + 12 + semis));   // B𝄫9 reads better as A9
-}
-function build(c, root, q, start, dur) { return { ...recolor(c, q), root, bass: null, start, dur }; }
-
 // A bar (or two) of plain I becomes I–ii7 (| iii7–VI7♭9).
 function walkUp(chords, t, events) {
   if (t.key.minor || t.scoreBars) return chords;
@@ -127,9 +83,11 @@ function color(chords, t, events, settings) {
   });
 }
 
-function harmonize(t, settings) {
+// `around.locked` holds the bars the student wrote ({ bar: chords in the tune's key }) and `around.bass` a written bass line;
+// the whole-tune plan works around both. The toggles then work on whatever chords the plan chose.
+function harmonize(t, settings, around = {}) {
   const events = t.events || [];
-  let out = t.chords;
+  let out = planReharm(t, settings, around).chords;
   if (settings.theoryWalk) out = walkUp(out, t, events);
   out = permuteChords(out, t.key, settings, (c, was) => {
     if (fits(c, events, beatUnit(t))) return true;

@@ -7,6 +7,7 @@
    - TUNE settings (key, tempo, loop…) mean something only on the tune they were set on.
    - Everything else is a control. */
 import { HARMONY_FLAGS } from './reharm.mjs';
+import { LEVELS, TAKES } from './reharm-plan.mjs';
 import { VOICING } from './voicing.mjs';
 import { MELODY, RHYTHM } from './melody.mjs';
 import { STYLES } from './band.mjs';
@@ -19,6 +20,7 @@ export const DEFAULTS = {
   melody: 'original', rhythm: 'written', voicing: 'smooth',
   theorySevenths: false, theoryNinths: false, theoryApproach: false, theoryTritone: false, theoryInterval: 'off',
   theorySecondary: false, theoryBorrow: false, theoryColor: false, theoryFlatNine: false, theoryWalk: false, theoryPassing: false, theorySlide: false,
+  reharm: 'off', reharmTake: 0,
   style: null, feel: null, tempo: null, mode: 'all', click: 'all', loop: true,
   singerMorph:50, singerConsonants:65, singerBank:'auto', singerStrength:50, singerSupport:65, singerSample:35, singerNatural:75, singerDeEss:70, singerStyle:'neutral', singerStyleAmount:75,
   singerGroup:'solo', singerPartner:'tenor', singerDirection:'below',
@@ -54,7 +56,7 @@ export const DEFAULTS = {
 
 export const WORK = ['pitchEdits', 'diagramEdits', 'chordEdits', 'chordShapes', 'pianoShapes', 'saxShapes', 'tabPlan', 'tabPins'];
 export const TUNE = ['key', 'tempo', 'style', 'feel', 'mode', 'sheetView', 'from', 'to'];
-const HARMONY = [...HARMONY_FLAGS, 'theoryInterval'];
+const HARMONY = [...HARMONY_FLAGS, 'theoryInterval', 'reharm', 'reharmTake'];
 // Never part of undo or a reset: which tune is open, and what the page keeps for itself.
 const APART = ['tune', 'recent', 'libView', 'readingProfiles'];
 // A reset leaves these alone: the instrument someone plays, and contrast they may need in order to read.
@@ -76,7 +78,7 @@ const NAMES = {
   theorySevenths: 'Seventh chords', theoryNinths: 'Dominant ninths', theoryColor: 'Rich extensions', theoryFlatNine: 'Flat-nine dominants',
   theoryApproach: 'ii–V approaches', theorySecondary: 'Secondary dominants', theoryTritone: 'Tritone substitutions',
   theoryBorrow: 'Borrowed minor iv', theoryWalk: 'Walk-up', theoryPassing: 'Passing diminished', theorySlide: 'Half-step slides',
-  theoryInterval: 'Melody harmony',
+  theoryInterval: 'Melody harmony', reharm: 'Reharmonize', reharmTake: 'Reharmonize: another version',
   names: 'Note names', nameStyle: 'Name style', solfege: 'Movable Do', beatCounts: 'Beat numbers', lastBeats: 'Beat numbers', chordLabels: 'Chord labels',
   chordSymbols: 'Chord symbols', chordScale: 'Chord symbol size', lyricScale: 'Lyric size', zoom: 'Music size', highContrast: 'High contrast',
   showLyrics: 'Lyrics', showTrebleChords: 'Treble chords', showBass: 'Bass clef', bassFor: 'Bass for my instrument', showAnalysis: 'Scales and note degrees',
@@ -95,6 +97,7 @@ export function settingName(key) {
 const VALUES = {
   chordLabels: { letters: 'Letter names', roman: 'Roman numerals', nashville: 'Nashville numbers', 'letters+roman': 'Letters + Roman numerals', 'letters+nashville': 'Letters + Nashville numbers' },
   theoryInterval: { thirds: 'Melody in 3rds', sixths: 'Melody in 6ths' },
+  reharm: { off: 'Reharmonize off', gentle: 'Reharmonize: gentle', colorful: 'Reharmonize: colorful', bold: 'Reharmonize: bold' },
   sheetView: { lead: 'Lead sheet view', drums: 'Drum view', arrangement: 'Full score view' },
 };
 const LABELLED = { voicing: VOICING, melody: MELODY, rhythm: RHYTHM, style: STYLES, instr: INSTR };
@@ -115,6 +118,7 @@ const ALLOWED = {
   melody: Object.keys(MELODY), rhythm: Object.keys(RHYTHM), voicing: Object.keys(VOICING), instr: Object.keys(INSTR),
   player: ['', ...Object.keys(PLAYERS)], style: [null, ...Object.keys(STYLES)], key: [null, ...MAJOR_KEYS, ...MINOR_KEYS],
   sheetView: ['lead', 'drums', 'arrangement'], theoryInterval: ['off', 'thirds', 'sixths'],
+  reharm: Object.keys(LEVELS), reharmTake: [...Array(TAKES).keys()],
   mode: ['score', 'changes', 'all', 'band', 'trade', 'melody', 'click'],
 };
 /* Saved settings that this version can't use (an old name, a damaged file) fall back to their default one at a
@@ -190,7 +194,7 @@ export function originalArrangement(opts, raw, bars) {
 
 /* What differs from the starting point, one row per name: [{ label, keys }].
    Only settings a person can see: the chip's keys all go back together. */
-const UNSEEN = ['preset', 'engineInst', 'engineMode', 'scaleType', 'triadInv', 'triadSet', 'tabPosKey', 'tabPinScope', 'tabPick', 'lastBeats', 'barClick',
+const UNSEEN = ['preset', 'reharmTake', 'engineInst', 'engineMode', 'scaleType', 'triadInv', 'triadSet', 'tabPosKey', 'tabPinScope', 'tabPick', 'lastBeats', 'barClick',
   ...PERSONAL];
 export function changesFrom(opts, base) {
   const rows = new Map();

@@ -38,7 +38,7 @@ export function theoryChange(flag,{tune,opts,view}){
   if(!view || !tune)return null;
   function bars(on){
     const result=new Map();
-    for(const c of harmonize(tune,{...opts,[flag]:on})){
+    for(const c of harmonize(tune,{...opts,[flag]:on},view.around)){
       if(view.editedBars.has(c.bar))continue;
       if(!result.has(c.bar))result.set(c.bar,[]);
       result.get(c.bar).push(chordName(shiftChord(c,tune.key,view.writtenKey)));
@@ -93,7 +93,7 @@ export function installTheoryGuide(root,state){
     if(text)node.textContent=text;
     parent.append(node);return node;
   }
-  for(const input of panel.querySelectorAll('[data-fb-theory]')){
+  for(const input of panel.querySelectorAll('[data-fb-theory]:not([data-fb-theory="reharm"])')){   // reharm-panel.mjs draws that one
     const flag=input.dataset.fbTheory;
     const label=input.closest('label'),name=(input.type==='checkbox'?label.textContent:label.firstChild.textContent).trim();
     const row=doc.createElement('div');

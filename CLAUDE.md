@@ -747,6 +747,12 @@ the composer page), it finds which repeats were played and whether the recording
 over a few bars at a time; a bar the three passes disagree on is `unsure` and never used. Wikimedia refuses unidentified scripts, so don't fetch from it in a loop.
 Tests: `node --test tests/score-performances.test.mjs`.
 
+Checking every selection: `npm run audit:composers -- --sweep=parts|sizes|looks|play` opens the real composer pages and expects **no faults**, so there is no baseline.
+`parts` is every selection in all nine instrument versions, `sizes` 320px to 4K with the panels open, `looks` every theme and skin (contrast and layout), `play` that each one plays,
+moves and stops. Run one sweep at a time, and only what you touched while working (`--match=<composer or piece>`; a full sweep takes 2 to 17 minutes); `--browser=webkit` is Safari's engine. A "stopped" fault on
+a busy computer is usually the computer: run that piece again alone. A staff or voice that rests throughout can't be picked in the workspace, and every single-line part is moved by octaves
+into its instrument's written range (`tests/composer-every-part.test.mjs`). An arrangement that replaces the staves must drop `tune`, which names staves by number.
+
 ## Instrument lessons open with a sandbox
 
 The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
@@ -1296,6 +1302,19 @@ top, sitting above or rubbing against the melody, and the seam between choruses.
 - The G3 floor keeps chords clear of every bass note. Tunes that sit low are therefore sometimes under the chords; that part can't be tuned away.
 - Judge a change to `COST` by the library-wide limits in `tests/fake-book-voice-leading.test.mjs`, not by one tune.
 - The Chord explorer's "How it moves to…" row is `describeMoves()`, from `voiceMoves()` and `tendencies()`, for piano and guitar.
+
+## Fake Book: reharmonization
+
+**Reharmonize the tune** (Harmony tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
+the changed bars, and `harmony-fit.mjs` holds the melody check it shares with the older harmony toggles in `reharm.mjs`.
+
+- `candidates()` is the only list of ideas. A new one is an `add()` or `link()` there, a name in `KIND`, a sentence in `whyChange()` and a hand-written case in the test.
+- An idea that leads somewhere carries an `aim`, and is used only when that chord really follows. `LEVELS` says how deep each level goes and the most bars it may change (`share`).
+- `planReharm()` picks one route through the whole tune and is cached per tune. The student's own bars never change it: `settle()` drops the plan there and takes back only a chord that was
+  aimed at one. So "Keep the original here" is an ordinary chord edit, and Undo works.
+- The toggles run after the plan, on whatever chords it chose. Pass `view.around` (the student's bars and a written bass line) to every `harmonize()` call, or the cards disagree with the sheet.
+- `suggest()` gives the same ideas for one chord, in the bar window and under a chord diagram.
+- Judge a change by the library-wide limits in `tests/fake-book-reharmonize.test.mjs`, not by one tune.
 
 ## Fake Book: piano arrangements
 

@@ -81,6 +81,8 @@ export const GUIDE = [
     ['follow', '[data-fb-follow]', 'Scroll the sheet with the music', 'Turns the page for you while the music plays.', 'follow autoscroll page turn', { simple: S, key: 'follow' }],
   ]),
   ...list('harmony', [
+    ['reharm', '[data-fb-theory="reharm"]', 'Reharmonize the tune', 'Finds new chords for the whole tune that still fit the melody, and says why each one works.', 'reharmonization reharm substitution substitute borrowed modal new chords arrange jazz different harmony', { simple: S, quiet: true, key: 'reharm', box: '.fb-reharm' }],
+    ['reharm-take', '[data-fb-reharm-next]', 'Another version', 'Finds a different set of new chords for the same tune.', 'reharmonize again different shuffle variation', { simple: S, key: 'reharmTake', quiet: true, needs: 'Reharmonize the tune is on' }],
     chord('theorySevenths', 'Seventh chords', '7th maj7 jazz richer', { simple: S }),
     chord('theoryNinths', 'Dominant ninths', '9th g9 jazz extension'),
     chord('theoryColor', 'Rich extensions', '6/9 maj9 13 eleventh color jazz tension'),

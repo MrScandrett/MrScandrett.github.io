@@ -12,6 +12,8 @@ import {articulate, chordAttacks, perform, swingBeat, readyForAttack} from './pe
 import {upright, percussion, prepareRhythm, rhythmVoice, vocalBank} from './rhythm-sounds.mjs';
 import {leadBank, requestsFor} from './recordings.mjs';
 import {installTheoryGuide} from './theory-guide.mjs';
+import {installReharmPanel} from './reharm-panel.mjs';
+import { planReharm, suggest, whyChange, TAKES } from './reharm-plan.mjs';
 import {chartEntry} from './charts.mjs';
 import {phrasePicture} from './setting-pictures.mjs';
 import {identify,interval,strings,sounding,pc as pitchClass} from './diagram-voices.mjs';
@@ -362,7 +364,12 @@ import {
         edits[bar] = { key: parseKey(edit.key, t.key.minor), chords: parseChordBar(edit.text, t, Number(bar)) };
       } catch (err) { /* A library update may change measure lengths. */ }
     });
-    var baseChords = harmonize(t, opts).filter(function (c) {
+    // The whole-tune plan works around the student's own bars and a written bass line that will be heard.
+    var around = { locked: {}, bass: t.staves.bass && opts.bassLine !== 'band' ? t.staves.bass.events.map(function (e) {
+      return { start: e.start, dur: e.dur, pcs: e.ps.map(function (p) { return mod(p.midi, 12); }) };
+    }) : null };
+    Object.keys(edits).forEach(function (bar) { around.locked[bar] = edits[bar].chords.map(function (c) { return shiftChord(c, edits[bar].key, t.key); }); });
+    var baseChords = harmonize(t, opts, around).filter(function (c) {
       return !edits[c.bar];
     });
     function moveChords(key) {
@@ -374,7 +381,7 @@ import {
       return chords.sort(function (a, b) { return a.start - b.start; });
     }
     view = {
-      baseNotes,pitchKeys,concertKey: concertKey, writtenKey: writtenKey, editedBars: new Set(Object.keys(edits).map(Number)),
+      baseNotes,pitchKeys,around,reharm: planReharm(t, opts, around).changes,concertKey: concertKey, writtenKey: writtenKey, editedBars: new Set(Object.keys(edits).map(Number)),
       concert: cOut,
       written: wOut,
       octaveLimited: octaveLimited, octaveOut: octaveOut, notesMoved: notesMoved,
@@ -4344,11 +4351,11 @@ import {
     }).join('');
   }
   // The melody and rhythm cards and the harmony examples show this tune, so redraw them while settings are open.
-  var updateTheory = null;
+  var updateTheory = null, updateReharm = null;
   function settingPictures() {
     var dock = el('#fbTools');
     if (!dock || dock.hidden || !view) return;
-    if (!el('#fbPane-harmony').hidden && updateTheory) updateTheory();
+    if (!el('#fbPane-harmony').hidden && updateTheory) { updateTheory(); updateReharm(); }
     if (el('#fbPane-melody').hidden) return;
     var beats = tune.M * 2;
     [['fb-melody', MELODY], ['fb-rhythm', RHYTHM]].forEach(function (pair) {
@@ -5966,22 +5973,39 @@ import {
     // Chords that hold the melody note come first; they sound right under the tune.
     return out.sort(function (x, y) { return (y.hasMelody ? 1 : 0) - (x.hasMelody ? 1 : 0); });
   }
+  // Real reharmonizations for chord ci, as a list in the same form: other chords, or two in its place, each leading on.
+  function reharmIdeas(ci) {
+    var c = view.concertChords[ci];
+    if (!c || c.bar < 1) return [];
+    var line = opts.bassLine !== 'band' && view.scoreBass ? view.scoreBass.map(function (e) { return { start: e.start, dur: e.dur, pcs: [mod(e.ps[0].midi, 12)] }; }) : [];
+    return suggest({ key: view.concertKey, meter: tune.meter, M: tune.M, events: view.concert }, view.concertChords, ci, { bass: line }).map(function (x) {
+      return {
+        name: x.parts.map(chordName).join(' '), why: whyChange(x, view.concertKey),
+        text: x.parts.map(function (p) { return chordEditText(chordName(shiftChord(p, view.concertKey, view.writtenKey))) + ':' + Number(p.dur.toFixed(8)); }).join(' ')
+      };
+    });
+  }
   // Swap chord ci for an alternative through the normal per-bar chord edit, so Undo and Restore work.
   function applyAlternative(ci, text) {
     var c = view.concertChords[ci];
     if (!c || c.bar < 1) return;
     var chords = view.writtenChords.filter(function (x) { return x.bar === c.bar; });
-    var even = chords.every(function (x) { return near(x.dur, chords[0].dur); });
+    var timed = text.indexOf(':') > 0;            // a reharmonization brings its own beats, and may be two chords
+    var even = !timed && chords.every(function (x) { return near(x.dur, chords[0].dur); });
     var bar = chords.map(function (x) {
-      return (x === view.writtenChords[ci] ? text : chordEditText(chordName(x))) + (even ? '' : ':' + Number(x.dur.toFixed(8)));
+      return x === view.writtenChords[ci] && timed ? text : (x === view.writtenChords[ci] ? text : chordEditText(chordName(x))) + (even ? '' : ':' + Number(x.dur.toFixed(8)));
     }).join(' ');
-    syncChordEditor(c.bar);
-    el('[data-fb-edit-symbols]').value = bar;
-    saveChordEdit(false);
+    if (timed && chords.length === 1 && text.split(' ').length === 1) bar = text.split(':')[0];
+    writeBar(c.bar, bar);
     chordSel = ci;
     renderBarPop();
+  }
+  function writeBar(bar, text) {
+    syncChordEditor(bar);
+    el('[data-fb-edit-symbols]').value = text;
+    saveChordEdit(false);
     var live = el('[data-fb-live]');
-    if (live) live.textContent = 'Bar ' + c.bar + ' now ' + bar + '. Undo puts it back.';
+    if (live) live.textContent = 'Bar ' + bar + ' now ' + text.replace(/:[\d.]+/g, '') + '. Undo puts it back.';
   }
   function renderBarPop() {
     var pop = el('[data-fb-barpop]');
@@ -6009,16 +6033,19 @@ import {
   function altRow(ci) {
     var c = view.concertChords[ci];
     if (!c || c.bar < 1) return '';
-    var alts = chordAlternatives(ci);
-    if (!alts.length) return '';
+    var alts = chordAlternatives(ci), ideas = reharmIdeas(ci);
+    if (!alts.length && !ideas.length) return '';
     var melody = melodyUnder(c), guitar = opts.posInst === 'guitar';
-    return '<div class="fb-alt-row"><p class="fb-alt-head">Other chords that fit' + (melody != null ? ' <span>(melody ' + MN.escape(noteName(respell(melody, keySig(view.concertKey) < 0))) + ')</span>' : '') + '</p>' +
+    return (ideas.length ? '<div class="fb-alt-row"><p class="fb-alt-head">Reharmonize this chord</p><div class="fb-alt-list">' + ideas.map(function (a) {
+      return '<button type="button" class="fb-alt fb-alt-idea has-melody" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="Use ' + MN.escape(a.name) + ' here (Undo puts it back)">' +
+        '<strong>' + MN.escape(a.name) + '</strong><small>' + MN.escape(a.why) + '</small></button>';
+    }).join('') + '</div></div>' : '') + (alts.length ? '<div class="fb-alt-row"><p class="fb-alt-head">Other chords that fit' + (melody != null ? ' <span>(melody ' + MN.escape(noteName(respell(melody, keySig(view.concertKey) < 0))) + ')</span>' : '') + '</p>' +
       '<div class="fb-alt-list">' + alts.map(function (a) {
         var grip = guitar && a.grip ? miniGuitar(a.rootPC, a.type, ci, a.grip) : '';
         var tag = melody == null ? '' : a.hasMelody ? (melodyTopOn() && a.grip && !a.grip.melodyMissed ? 'melody on top' : 'holds the melody') : 'melody not in this chord';
         return '<button type="button" class="fb-alt' + (a.hasMelody ? ' has-melody' : '') + '" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="Use ' + MN.escape(a.name) + ' here (Undo puts it back)">' +
           '<strong>' + MN.escape(a.name) + '</strong>' + grip + '<small>' + MN.escape(a.why) + '</small>' + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div></div>' : '');
   }
   function showBarPop(b, barEl) {
     var pop = el('[data-fb-barpop]'), card = root.querySelector('.fb-sheet-card');
@@ -6953,6 +6980,19 @@ import {
       openHandouts(opts.sheetView);
     });
     updateTheory=installTheoryGuide(root,()=>({tune,opts,view}));
+    updateReharm=installReharmPanel(root,()=>({tune,opts,view}),{
+      // The next version that really is different; some short tunes only have one.
+      another(){
+        const chart=take=>planReharm(tune,{...opts,reharmTake:take},view.around).chords.map(c=>chordName(c)+c.start).join(), now=chart(opts.reharmTake);
+        let take=opts.reharmTake;
+        do take=(take+1)%TAKES; while(take!==opts.reharmTake && chart(take)===now);
+        if(take===opts.reharmTake)return false;
+        opts.reharmTake=take;
+        refresh();respin();
+        return true;
+      },
+      keep:(bar,chords)=>writeBar(bar,chords.map(c=>chordEditText(chordName(c))+':'+Number(c.dur.toFixed(8))).join(' ')),
+    });
     root.addEventListener('fakebook:tab',()=>settingPictures());
     openHandouts=installHandouts(root,settings=>{
       if(settings.chart) return chartEntry(document,settings,{
@@ -7154,7 +7194,7 @@ import {
       else if (t.matches('[data-fb-guitar-area]')) { opts.guitarArea = t.value === 'auto' ? 'auto' : Number(t.value); refresh(); syncControls(); renderBarPop(); save(); }
       else if (t.matches('[data-fb-grip-fingers]')) { opts.gripFingers = t.checked; renderSheet(); showChord(false); renderBarPop(); save(); }
       else if (n === 'fb-pin-scope') { setPinScope(t.value); }
-      else if (t.matches('[data-fb-bassline]')) { opts.bassLine = t.value; save(); respin(); }
+      else if (t.matches('[data-fb-bassline]')) { opts.bassLine = t.value; if (opts.reharm !== 'off') refresh(); save(); respin(); }
       else if (t.matches('[data-fb-style]')) { opts.style = t.value; opts.feel = STYLES[opts.style].feel; el('[data-fb-feel]').value = opts.feel; tips(); save(); respin(); }
       else if (t.matches('[data-fb-feel]')) { reanchor(function () { opts.feel = t.value; }); save(); }
       else if (t.matches('[data-fb-mode], [data-fb-quick-mode]')) { opts.mode = t.value; syncControls(); refresh(); paintLoop(); save(); respin(); }
@@ -7600,13 +7640,15 @@ import {
     function zoomAlternatives(shape) {
       var ci = shape.hasAttribute('data-fb-shape-ci') ? Number(shape.getAttribute('data-fb-shape-ci')) : -1;
       if (ci < 0 || !view || !view.concertChords[ci] || view.concertChords[ci].bar < 1) return '';
-      var alts = chordAlternatives(ci);
-      if (!alts.length) return '';
-      return '<div class="fb-zoom-alts"><p>Try another chord here</p>' + alts.map(function (a) {
+      var alts = chordAlternatives(ci), ideas = reharmIdeas(ci).slice(0, 4);
+      if (!alts.length && !ideas.length) return '';
+      return (ideas.length ? '<div class="fb-zoom-alts"><p>Reharmonize it</p>' + ideas.map(function (a) {
+        return '<button type="button" class="fb-zoom-alt has-melody" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="' + MN.escape(a.why) + '">' + MN.escape(a.name) + '</button>';
+      }).join('') + '</div>' : '') + (!alts.length ? '' : '<div class="fb-zoom-alts"><p>Try another chord here</p>' + alts.map(function (a) {
         var tag = a.hasMelody ? (melodyTopOn() && a.grip && !a.grip.melodyMissed ? '♪ on top' : '♪ fits') : '';
         return '<button type="button" class="fb-zoom-alt' + (a.hasMelody ? ' has-melody' : '') + '" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="' + MN.escape(a.why + (a.hasMelody ? '; holds the melody note' : '; does not hold the melody note')) + '">' +
           MN.escape(a.name) + (tag ? ' <em>' + tag + '</em>' : '') + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>');
     }
     function stepProjectedShape(dir) {
       if (!zoomTarget) return;
