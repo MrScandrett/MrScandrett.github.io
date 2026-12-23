@@ -14,7 +14,7 @@ let midi = JSON.parse(readFileSync(midiFile, 'utf8'));
 const midiEnd0 = Math.max(...midi.map((n) => n.start + n.dur));
 const unfolded = Math.abs(midiEnd0 - model.perfTotal) <= Math.abs(midiEnd0 - model.total);
 const asWritten = { ...model, order: model.barStart.map((_, i) => i), perfStart: model.barStart, perfTotal: model.total };
-const ours = E.playList(unfolded ? model : asWritten).filter((n) => !n.grace);
+const ours = E.playList(unfolded ? model : asWritten, false, true).filter((n) => !n.grace);
 if (!unfolded) console.log('(MIDI follows the written order, not the repeats)');
 const offset = +(opt.offset || 0);
 midi = midi.map((n) => ({ ...n, start: n.start - offset }));

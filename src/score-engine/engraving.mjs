@@ -1,3 +1,7 @@
+import { ORNAMENTS } from "./ornaments.mjs";
+import { isPiano } from "./phrasing.mjs";
+import { chordShifts, spaceVoices, placeAccidentals, breakLines } from "./spacing.mjs";
+import { createSkyline, separation } from "./skyline.mjs";
 import { root, EPS, tiesFrom, barIndexOf, barNumber, keyAlters } from "./model.mjs";
 
 // ── Engraving ─────────────────────────────────────────────────────────────
@@ -20,8 +24,8 @@ function beamGroups(bar, ts) {
     }
   });
   if (cur) groups.push(cur);
-  // In 4/4, four plain eighths across beats 1–2 or 3–4 share a beam.
-  if (ts.num === 4 && ts.den === 4) {
+  // In 4/4 (and cut time), four plain eighths across beats 1–2 or 3–4 share a beam.
+  if ((ts.num === 4 && ts.den === 4) || ts.den === 2) {
     for (var i = 0; i < groups.length - 1; i++) {
       var a = groups[i], b = groups[i + 1];
       var plain = a.events.concat(b.events).every(function (e) { return e.base === 0.5 && !e.dots; });
@@ -38,25 +42,36 @@ function beamGroups(bar, ts) {
 // head (a quarter rest over a dotted-half bass note), the stem of a note that starts with it,
 // or a beam running across it. Pick the nearest clear height, trying the rest's own side
 // first, so a crowded passage tucks it into a gap instead of sending it far off the staff.
-// Stem ends sit 7 steps past the head, as in extents(). Obstacles are kept on rest.clearOf
+// Stem ends sit 7 steps past the head, as in measure(). Obstacles are kept on rest.clearOf
 // so tests can check the result.
 function placeRests(bar) {
-  bar.events.forEach(function (rest) {
-    if (rest.kind !== 'rest' || rest.hidden || rest.whole) return;
+  var rests = bar.events.filter(function (ev) { return ev.kind === 'rest' && !ev.hidden; });
+  // Two voices resting together need only one rest, in the middle of the staff if nothing else is there.
+  rests.forEach(function (rest, i) {
+    rest.doubled = rests.slice(0, i).some(function (o) { return !o.doubled && o.voice !== rest.voice && Math.abs(o.start - rest.start) < EPS && Math.abs(o.dur - rest.dur) < EPS; });
+    if (rest.doubled) rests.slice(0, i).forEach(function (o) { if (!o.doubled && Math.abs(o.start - rest.start) < EPS && Math.abs(o.dur - rest.dur) < EPS) o.restStep = 4; });
+  });
+  rests.forEach(function (rest, ri) {
+    if (rest.doubled) return;
+    var isWhole = rest.whole || rest.base >= 4;
+    if (isWhole) rest.restStep = 6;
     var home = rest.restStep, up = home >= 4;
     // Half-height of the glyph in steps: half rest 1.5, quarter 3, eighth 2, shorter 3.
     var hh = rest.base >= 2 ? 1.5 : rest.base >= 1 ? 3 : rest.base >= 0.5 ? 2 : 3;
-    var end = rest.start + rest.dur, obstacles = [], heads = [];
+    var end = rest.start + rest.dur, obstacles = [], heads = [], ahead = [];
     bar.events.forEach(function (n) {
       if (n.kind !== 'note' || n.grace || n.voice === rest.voice) return;
-      if (n.start < end - EPS && n.start + n.dur > rest.start + EPS) { obstacles.push([n.lo - 1, n.hi + 1]); heads.push([n.lo - 1, n.hi + 1]); }
+      if (n.start < end - EPS && n.start + n.dur > rest.start + EPS) {
+        var together = Math.abs(n.start - rest.start) < EPS, mark = together && n.orn ? 2.5 : 0;
+        obstacles.push([n.lo - 1 - (n.up ? mark : 0), n.hi + 1 + (n.up ? 0 : mark)]); heads.push([n.lo - 1, n.hi + 1]);
+      }
       if (n.base < 4 && Math.abs(n.start - rest.start) < EPS && !n.beam) obstacles.push(n.up ? [n.hi, n.hi + 7] : [n.lo - 7, n.lo]);
     });
     bar.beams.forEach(function (g) {
       if (g.events[0].voice === rest.voice) {
         // The run this rest leads into: keep clear of where its beam starts.
         var f = g.events[0];
-        if (Math.abs(f.start - end) < EPS) { var e0 = g.up ? f.hi + 7 : f.lo - 7; obstacles.push([Math.min(e0, f.lo) - 1, Math.max(e0, f.hi) + 1]); }
+        if (Math.abs(f.start - end) < EPS) { var e0 = g.up ? f.hi + 7 : f.lo - 7; ahead.push([Math.min(e0, f.lo) - 1, Math.max(e0, f.hi) + 1]); }
         return;
       }
       var first = g.events[0].start, last = g.events[g.events.length - 1].start;
@@ -66,8 +81,12 @@ function placeRests(bar) {
       var a = Math.min.apply(null, ends.concat(heads)), z = Math.max.apply(null, ends.concat(heads));
       obstacles.push([a - 1, z + 1]);
     });
-    rest.clearOf = obstacles;
-    if (!obstacles.length) return;
+    rests.slice(0, ri).forEach(function (o) {
+      if (!o.doubled && o.voice !== rest.voice && Math.abs(o.start - rest.start) < EPS) { var span = [o.restStep - (o.restHalf || 1.5), o.restStep + (o.restHalf || 1.5)]; obstacles.push(span); heads.push(span); }
+    });
+    rest.restHalf = hh;
+    rest.clearOf = obstacles.concat(ahead);
+    if (!rest.clearOf.length) return;
     function search(list, reach) {
       for (var d = 0; d <= reach; d++) {
         var tries = up ? [home + d, home - d] : [home - d, home + d];
@@ -79,10 +98,14 @@ function placeRests(bar) {
     }
     // Stems and beams are avoided only when a clear gap is close by; a noteheads-only
     // clearance is the fallback, so a rest never strays far from its voice for a stem.
-    var spot = search(obstacles, 8);
+    var spot = search(rest.clearOf, 4);
+    if (spot === undefined) { spot = search(obstacles, 8); rest.clearOf = obstacles; }
     if (spot === undefined) { spot = search(heads, 30); rest.clearOf = heads; }
     if (spot !== undefined) rest.restStep = spot;
     rest.restHalf = hh;
+  });
+  rests.forEach(function (rest) {
+    if (rest.doubled) rest.restStep = rests.find(function (o) { return !o.doubled && Math.abs(o.start - rest.start) < EPS && Math.abs(o.dur - rest.dur) < EPS; }).restStep;
   });
 }
 
@@ -120,9 +143,9 @@ function decideStems(model) {
 function gapFor(d) { return (2.6 + 2.9 * Math.pow(Math.max(d, 0.125), 0.6)) * 0.82; }
 
 // Named heads are wider than engraving glyphs. Separate simultaneous
-// voices as well as seconds within a chord, and share accidental columns.
+// voices as well as seconds within a chord.
 function spaceNamedHeads(column) {
-  var occupied = [], left = 0, right = 1.84, accidentals = {}, maxAcc = 0;
+  var occupied = [], left = 0, right = 1.84;
   column.events.forEach(function (ev) {
     ev.namedOffset = 0;
     if (ev.kind !== 'note' || ev.hidden) return;
@@ -145,19 +168,8 @@ function spaceNamedHeads(column) {
       var x = offset + (shift[k] || 0);
       left = Math.min(left, x); right = Math.max(right, x + w);
       occupied.push({ staff: ev.staff, step: p.diatonic, midi: p.midi, center: x + w / 2, width: w });
-      if (p.showAcc !== null) (accidentals[ev.staff] = accidentals[ev.staff] || []).push(p);
     });
   });
-  Object.keys(accidentals).forEach(function (staff) {
-    var cols = [];
-    accidentals[staff].sort(function (a, b) { return b.diatonic - a.diatonic; }).forEach(function (p) {
-      var col = 0;
-      while (cols[col] && cols[col].some(function (s) { return Math.abs(s - p.diatonic) < 6; })) col++;
-      (cols[col] = cols[col] || []).push(p.diatonic); p.namedAccColumn = col;
-    });
-    maxAcc = Math.max(maxAcc, cols.length);
-  });
-  column.acc = maxAcc;
   column.namedLeft = -left; column.namedExtra = right - 1.84;
 }
 
@@ -167,7 +179,12 @@ function keyChangeUnits(from, to, readableSize) {
   return (cancel * (readableSize ? 1.25 : 0.9) + Math.abs(to) * (readableSize ? 1.3 : 1.05)) + 0.8;
 }
 function graceUnits(ev) {
-  return (ev.graces || []).reduce(function (w, g) { return w + 1.15 + (g.pitches.some(function (p) { return p.showAcc !== null; }) ? 0.85 : 0); }, 0);
+  if (!ev.graces) return 0;
+  // The last flag of a lone grace note reaches toward the main note.
+  return ev.graces.reduce(function (w, g) { return w + 1.15 + (g.pitches.some(function (p) { return p.showAcc !== null; }) ? 0.85 : 0); }, gracesBeamed(ev) ? 0.25 : 0.55);
+}
+function gracesBeamed(ev) {
+  return ev.graces.length > 1 && ev.graces.every(function (g) { return g.base <= 0.5; });
 }
 
 // Reader layout preferences, shared by every score on the page (and by print): notation size, note
@@ -210,33 +227,29 @@ function layoutBars(model, S, readableSize) {
     if (bi > 0 && model.staves.some(function (st) { return st.bars[bi].clefStart && st.bars[bi].clefStart !== st.clefAt[bi - 1]; })) lead += 2.6;
     model.staves.forEach(function (st) {
       st.bars[bi].events.forEach(function (ev) {
-        var c = times[ev.start.toFixed(4)] = times[ev.start.toFixed(4)] || { t: ev.start, acc: 0, seconds: false, events: [], whole: false, grace: 0, clef: false };
+        var c = times[ev.start.toFixed(4)] = times[ev.start.toFixed(4)] || { t: ev.start, events: [], whole: false, grace: 0, clef: false };
         c.events.push(ev);
         if (ev.whole && !ev.hidden) c.whole = true;
         if (ev.clefChange) c.clef = true;
         if (ev.kind === 'note') {
-          var n = ev.pitches.filter(function (p) { return p.showAcc !== null; }).length;
-          c.acc = Math.max(c.acc, n ? Math.min(3, n) : 0);
           c.grace = Math.max(c.grace, graceUnits(ev));
-          for (var i = 1; i < ev.pitches.length; i++) {
-            if (ev.pitches[i].diatonic - ev.pitches[i - 1].diatonic === 1) c.seconds = true;
-          }
         }
       });
     });
     var cols = Object.keys(times).map(function (k) { return times[k]; }).sort(function (a, b) { return a.t - b.t; });
     var x = 1.4 + lead, widths = [];
     cols.forEach(function (c, i) {
-      if (root.MusicNotation.preferences.pitchNames) spaceNamedHeads(c);
-      else c.events.forEach(function (ev) { ev.namedOffset = 0; });
+      if (root.MusicNotation.preferences.pitchNames) { spaceNamedHeads(c); c.left = c.namedLeft; c.right = 1.84 + c.namedExtra; c.events.forEach(function (ev) { ev.voiceOffset = 0; ev.dotRight = null; ev.crowded = false; }); }
+      else { c.events.forEach(function (ev) { ev.namedOffset = 0; }); spaceVoices(c); }
+      placeAccidentals(c, readableSize ? 1.3 : 1);
       if (c.clef) x += 2.2;
       x += c.grace;
-      c.accW = c.acc ? (readableSize ? 1.5 : 1.15) * c.acc + 0.2 : 0;
       x += c.accW;
-      x += c.namedLeft || 0;
+      x += c.left;
       c.x = x;
       var next = i + 1 < cols.length ? cols[i + 1].t : len;
-      var w = gapFor(next - c.t) * layoutPrefs.hgap + (c.seconds ? 1.1 : 0) + (c.namedExtra || 0);
+      // Whatever sticks out to the right of an ordinary head (a second, a moved voice, a flag, dots) gets its own room.
+      var w = Math.max(gapFor(next - c.t) * layoutPrefs.hgap + (c.namedExtra || Math.max(0, Math.min(c.right - 1.18, 1.3))), c.right + 0.35);
       widths.push(w);
       x += w;
     });
@@ -249,11 +262,22 @@ function layoutBars(model, S, readableSize) {
 
 function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) {
   var M = root.MusicNotation;
+  // 'page' keeps the paper's width: a bar too long for a line (a cadenza) is drawn smaller on its own line,
+  // as printed editions do, instead of making every line of the piece longer.
+  var fixedWidth = readingLayout === 'page';
+  if (fixedWidth) readingLayout = false;
   var S = (width < 520 ? 7.5 : width < 820 ? 8.5 : 9.5) * (readableSize ? 1.45 : 1) * layoutPrefs.scale;
   var vg = layoutPrefs.vgap;
   var h = S / 2;
   decideStems(model);
   var bars = layoutBars(model, S, readableSize);
+  // On a phone, let the staff shrink a little (never under the size of printed music) so most bars fit the
+  // screen without scrolling sideways. The reader's own size setting still multiplies it.
+  if (readingLayout && width < 520) {
+    var units = bars.map(function (b, bi) { return b.width / S + 6.6 + Math.abs(model.barMeta[bi].key) * (readableSize ? 1.3 : 1.05) + (model.staves.length > 1 ? 1.4 : 0); }).sort(function (a, b) { return a - b; });
+    var fits = width / units[Math.floor((units.length - 1) * 0.9)], floor = 7.8 * layoutPrefs.scale;
+    if (fits < S) { S = Math.max(Math.min(S, floor), fits); h = S / 2; bars = layoutBars(model, S, readableSize); }
+  }
   var tabConfig = model.score.tablature;
   var tabBars = tabConfig && root.GuitarTablature ? (model.guitarTabBars || (model.guitarTabBars = root.GuitarTablature.finger(model, tabConfig.tuning, tabConfig.pitchShift || 0, tabConfig))) : null;
   function keyW(k) { return Math.abs(k) * (readableSize ? 1.3 : k > 0 ? 1.05 : 0.95) * S; }
@@ -280,7 +304,7 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
   function headerW(bi) { return 3.6 * S + keyW(model.barMeta[bi].key) + (bi === 0 ? timeW : 0) + 0.6 * S; }
   // In reading view only the system containing a dense bar needs to be wider.
   // Print and Fit use one width for the whole score.
-  if (!readingLayout) width = Math.max(width, Math.ceil(left + headerW(0) + Math.max.apply(null, bars.map(function (bar) { return bar.width; })) + 2 * S));
+  if (!readingLayout && !fixedWidth) width = Math.max(width, Math.ceil(left + headerW(0) + Math.max.apply(null, bars.map(function (bar) { return bar.width; })) + 2 * S));
   var lineWidth = width;
 
   // Sections by bar index (score.sections use printed bar numbers).
@@ -290,56 +314,202 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     if (bi >= 0) sectionAt[bi] = sec;
   });
 
-  // Break into systems. A new section prefers a fresh line when the current one is well filled.
-  var systems = [], cur = null, avail;
-  bars.forEach(function (b, bi) {
-    var hw = headerW(bi);
-    var full = cur && cur.used + b.width > cur.avail + 0.5;
-    var sectionBreak = cur && sectionAt[bi] && cur.used > cur.avail * 0.72;
-    if (!cur || full || sectionBreak) {
-      avail = lineWidth - left - hw - 2 * S;
-      if (readingLayout) {
-        avail = Math.max(avail, b.width);
-        width = Math.max(width, Math.ceil(left + hw + avail + 2 * S));
-      }
-      cur = { bars: [], used: 0, avail: avail, header: hw, first: bi };
-      systems.push(cur);
+  var systems = [];
+  function room(bi) { return lineWidth - left - headerW(bi) - 2 * S; }
+  var starts = breakLines(bars.map(function (b) { return b.width; }), room, function (bi) { return !!sectionAt[bi]; });
+  starts.forEach(function (first, k) {
+    var sys = { bars: [], used: 0, avail: room(first), header: headerW(first), first: first };
+    for (var bi = first; bi < (k + 1 < starts.length ? starts[k + 1] : bars.length); bi++) { sys.bars.push(bi); sys.used += bars[bi].width; }
+    sys.small = 1;
+    if (fixedWidth && sys.used > sys.avail) {
+      sys.small = (width - left) / (sys.header + sys.used + 2 * S);
+      sys.header *= sys.small; sys.used *= sys.small; sys.avail = sys.used;
+      sys.bars.forEach(function (bi) { bars[bi].width *= sys.small; });
     }
-    cur.bars.push(bi); cur.used += b.width;
+    if (readingLayout) {
+      sys.avail = Math.max(sys.avail, sys.used);
+      width = Math.max(width, Math.ceil(left + sys.header + sys.avail + 2 * S));
+    }
+    systems.push(sys);
   });
 
-  // Vertical extents per staff per system, in steps above the bottom line.
-  function extents(sys, si) {
-    var st = model.staves[si], hi = 8, lo = 0, dyn = false, violin = false;
-    sys.bars.forEach(function (bi) {
-      st.bars[bi].events.forEach(function (ev) {
-        if (ev.dyn) dyn = true;
-        if (model.violinFingerings?.has(ev)) violin = true;
-        if (ev.hidden) return;
-        if (ev.kind !== 'note') {
-          hi = Math.max(hi, ev.restStep + 3);
-          lo = Math.min(lo, ev.restStep - 3);
-          return;
-        }
-        var orn = ev.orn && ev.orn.some(function (o) { return o === 'tr' || o === 'mord' || o === 'turn'; }) ? 3 : 0;
-        hi = Math.max(hi, ev.hi + (ev.up ? 7 : 1) + (ev.fermata ? 4 : 0) + orn + (ev.tupletStart ? 3 : 0));
-        lo = Math.min(lo, ev.lo - (ev.up ? 1 : 7) - (ev.tupletStart && !ev.up ? 3 : 0));
+  // Slurs by staff and bar, each on the side away from its stems (or the outside, where two voices share a staff).
+  var slurBars = model.staves.map(function () { return {}; });
+  (model.slurs || []).forEach(function (slur) {
+    var events = [], voices = {};
+    for (var bi = slur.from.bar; bi <= slur.to.bar; bi++) {
+      (slurBars[slur.staff][bi] = slurBars[slur.staff][bi] || []).push(slur);
+      model.staves[slur.staff].bars[bi].events.forEach(function (ev) {
+        if (ev.kind !== 'note' || ev.hidden || ev.abs < slur.from.abs - EPS || ev.abs > slur.to.abs + EPS) return;
+        voices[ev.voice] = true;
+        if (ev.voice === slur.voice || ev === slur.to) events.push(ev);
       });
+    }
+    slur.events = events;
+    slur.below = slur.side ? slur.side === 'below' : Object.keys(voices).length > 1 ? slur.voice % 2 === 1 : events.every(function (ev) { return ev.up; });
+  });
+  function slursIn(sys, si) {
+    var found = [];
+    sys.bars.forEach(function (bi) { (slurBars[si][bi] || []).forEach(function (slur) { if (found.indexOf(slur) < 0) found.push(slur); }); });
+    return found;
+  }
+  function slurNotes(slur, barList) { return slur.events.filter(function (ev) { return barList.indexOf(ev.bar) >= 0; }); }
+  var pedalStaff = -1;
+  if (model.pedal && model.pedal.length) model.staves.forEach(function (_, si) { if (!hid(si) && isPiano(model, si)) pedalStaff = si; });
+
+  // Everything drawn on one staff of one line, measured from that staff's bottom line before the staves are
+  // placed: the skyline of the notes, then the marks set against it in turn (tuplets, slurs, fingering,
+  // dynamics, pedal), each adding its own ink for the next.
+  function measure(sys, sIndex, stretch, x1) {
+    var bx0 = left + sys.header;
+    var cols = [];
+    sys.bars.forEach(function (bi) {
+      var bar = bars[bi], bw = bar.width * stretch;
+      bar.x0 = bx0;
+      bar.cols.forEach(function (c) { c.px = bx0 + (bar.whole ? bw * 0.5 - 0.9 * S : c.x * S * stretch); cols.push({ t: model.barStart[bi] + c.t, x: c.px }); });
+      model.staves.forEach(function (st) {
+        st.bars[bi].events.forEach(function (ev) {
+          var col = bar.cols.find(function (c) { return Math.abs(c.t - ev.start) < EPS; });
+          ev.x = ev.whole ? bx0 + bw / 2 - 0.7 * S : col.px + ((ev.namedOffset || 0) + (ev.voiceOffset || 0)) * S;
+          ev.accAnchor = col ? col.px - col.left * S : ev.x;
+          ev.dotAt = col && ev.dotRight != null ? col.px + ev.dotRight * S : null;
+          ev.accW = col ? col.accW + col.left + (ev.voiceOffset || 0) : 0;
+          ev.accScale = readableSize ? 1.3 : 1;
+          ev.headW = headW(ev, S); ev.bottom = 0; ev.sys = sIndex;
+        });
+      });
+      bx0 += bw;
+      cols.push({ t: model.barStart[bi] + model.staves[0].bars[bi].length, x: bx0 - 0.6 * S, barEnd: true });
     });
-    // Leave room for optional fingering outside beams and tuplet labels.
-    var fingers = (suggestedFingers && (/hand/i.test(st.label || '') || st.instrument === 'piano')) ||
-      sys.bars.some(function (bi) { return st.bars[bi].events.some(function (ev) { return !!ev.fingering; }); });
-    // Teaching fingerings sit above the right hand and below the left hand.
-    // Reserving both sides of both staves needlessly separates the grand staff.
-    var rightHand = rightHandStaff(st);
-    var slurs = (expressions.slurs || []).filter(function (span) { return covers(span, sys, si); });
-    if (slurs.some(function (span) { return span.side === 'below'; })) lo -= 6;
-    if (slurs.some(function (span) { return span.side !== 'below'; })) hi += 6;
-    var directionLo = lo;
-    var hasDirections = (expressions.directions || []).some(function (d) { return (d.staff || 0) === si && sys.bars.indexOf(d.bar - 1) >= 0; }) ||
-      (expressions.hairpins || []).some(function (span) { return covers(span, sys, si); });
-    var hasText = (expressions.directions || []).some(function (d) { return d.text && (d.staff || 0) === si && sys.bars.indexOf(d.bar - 1) >= 0; });
-    return { hi: hi + 1 + (violin ? 3 : 0) + (fingers && rightHand ? 6 : 0), violinHi: hi, lo: lo - 1 - (hasText ? 9 : dyn || hasDirections ? 6 : 0) - (fingers && !rightHand ? 6 : 0), directionLo: directionLo };
+    // Where a beat falls. A mark that starts on a barline belongs to the note after it, one that ends there to the bar before.
+    function beatX(t, ending) {
+      if (t <= cols[0].t) return cols[0].x;
+      for (var i = 1; i < cols.length; i++) {
+        var a = cols[i - 1], z = cols[i];
+        if (Math.abs(t - z.t) < EPS && z.barEnd && !ending && cols[i + 1]) return cols[i + 1].x;
+        if (t <= z.t + EPS && z.t > a.t) return a.x + (z.x - a.x) * (t - a.t) / (z.t - a.t);
+      }
+      return x1 - S;
+    }
+    sys.beatX = beatX;
+    function timeX(point, ending) { return beatX(model.barStart[point.bar - 1] + (point.beat || 0), ending); }
+    var lastBar = sys.bars[sys.bars.length - 1];
+    return model.staves.map(function (st, si) {
+      var sky = createSkyline(S), marks = [], slurs = [], result = { sky: sky, marks: marks, slurs: slurs };
+      if (hid(si)) return result;
+      var note = function (ev) { return ev.kind === 'note' && !ev.hidden; };
+      sys.bars.forEach(function (bi) {
+        var barModel = st.bars[bi], tuplets = [];
+        barModel.beams.forEach(function (g) { placeBeam(g, st.clef, 0, S, h); clearBeam(g, barModel.events, S, h); });
+        barModel.events.forEach(function (ev) {
+          if (ev.tupletStart) tuplets.push(ev.tupletStart);
+          if (ev.hidden || ev.doubled) return;
+          if (!note(ev)) { sky.add(ev.x, ev.x + 1.2 * S, -(ev.restStep + (ev.restHalf || 1.5)) * h, -(ev.restStep - (ev.restHalf || 1.5)) * h); return; }
+          var shifts = chordShifts(ev), xs = Object.keys(shifts).map(function (k) { return shifts[k] * ev.headW; }).concat(0);
+          sky.add(ev.x + Math.min.apply(null, xs), ev.x + ev.headW + Math.max.apply(null, xs), -(ev.hi + 1) * h, -(ev.lo - 1) * h);
+          var sx = stemX(ev, S);
+          if (ev.base < 4) {
+            ev.tipY = ev.beam ? ev.beam.at(sx) : stemTip(ev, 0, S, h);
+            sky.add(sx - 0.05 * S, sx + 0.05 * S, ev.up ? ev.tipY : -ev.hi * h, ev.up ? -ev.lo * h : ev.tipY);
+            if (!ev.beam && ev.base <= 0.5) sky.add(sx, sx + S, ev.tipY, ev.tipY + (ev.up ? 2.6 : -2.6) * S);
+          } else ev.tipY = null;
+          ev.pitches.forEach(function (p) {
+            if (p.accX == null || p.showAcc === null) return;
+            var ay = -stepOf(p, ev.clef || st.clef) * h, tall = (readableSize ? 1.3 : 1) * S, ax = ev.accAnchor - p.accX * S;
+            sky.add(ax, ax + 0.9 * tall, ay - (p.showAcc < 0 ? 1.75 : 1.4) * tall, ay + (p.showAcc < 0 ? 0.7 : 1.4) * tall);
+          });
+          if (ev.graces) {
+            var steps = [].concat.apply([], ev.graces.map(function (g) { return g.pitches.map(function (p) { return stepOf(p, ev.clef || st.clef); }); }));
+            sky.add(ev.x - (ev.accW + graceUnits(ev)) * S, ev.x - ev.accW * S, -Math.max.apply(null, steps) * h - 2.6 * S, -Math.min.apply(null, steps) * h + 0.5 * S);
+          }
+        });
+        barModel.beams.forEach(function (g) {
+          for (var i = 1; i < g.events.length; i++) {
+            var xa = stemX(g.events[i - 1], S), xb = stemX(g.events[i], S), ya = g.at(xa), yb = g.at(xb), thick = (g.up ? 1 : -1) * (0.5 + (g.levels - 1) * 0.75) * S;
+            sky.add(xa, xb, Math.min(ya, yb, ya + thick), Math.max(ya, yb, ya + thick));
+          }
+        });
+        barModel.events.forEach(function (ev) {
+          if (ev.hidden || ev.doubled || (!ev.orn && !ev.fermata)) return;
+          if (ev.fermata) {
+            // One fermata serves every voice on the staff at that moment, clear of the highest of them.
+            ev.fermataHidden = barModel.events.some(function (o) { return o !== ev && o.fermata && !o.hidden && !o.doubled && o.voice < ev.voice && Math.abs(o.start - ev.start) < EPS; });
+          }
+          if (ev.fermata && !ev.fermataHidden) { var fy = ev.fermataAt = Math.min(fermataY(ev, 0, S, h), sky.reach(ev.x - 0.6 * S, ev.x + 1.8 * S, true) - 0.5 * S); sky.add(ev.x - 0.7 * S, ev.x + 1.9 * S, fy - 1.4 * S, fy + 0.2 * S); }
+          if (ev.orn) { var o = drawOrnaments(ev, 0, S, h); if (o.top <= o.bottom) { sky.add(ev.x - 0.2 * S, ev.x + 1.4 * S, o.top, o.bottom); ev.ornReach = o; } }
+        });
+        tuplets.forEach(function (tp) {
+          var at = tupletPlace(tp, S, h);
+          if (at) sky.add(at.x - 0.6 * S, at.x + 0.6 * S, at.y - 0.95 * S, at.y);
+        });
+      });
+      slursIn(sys, si).forEach(function (slur) {
+        var shape = slurShape(slur, slurNotes(slur, sys.bars), left + sys.header, x1, S, h, sky);
+        if (!shape) return;
+        slurs.push(shape);
+        for (var k = 0; k < 8; k++) {
+          var a = k / 8, z = (k + 1) / 8, ya = shape.y(a), yz = shape.y(z);
+          sky.add(shape.xa + (shape.xz - shape.xa) * a, shape.xa + (shape.xz - shape.xa) * z, Math.min(ya, yz) - 0.1 * S, Math.max(ya, yz) + 0.1 * S);
+        }
+      });
+      // Printed fingering: above the right hand, below the left.
+      var above = rightHandStaff(st);
+      sys.bars.forEach(function (bi) {
+        st.bars[bi].events.forEach(function (ev) {
+          if (!ev.fingering) return;
+          var cx = ev.x + ev.headW / 2, half = Math.max(0.5, String(ev.fingering).length * 0.3) * S, edge = sky.reach(cx - half, cx + half, above);
+          ev.fingerY = above ? edge - 0.45 * S : edge + 1.2 * S;
+          sky.add(cx - half, cx + half, ev.fingerY - 0.75 * S, ev.fingerY);
+        });
+      });
+      // Dynamics and hairpins. Neighbours share one height, so a swell reads as one line.
+      var items = [], text = [];
+      function dynamicWidth(d) { return (/[^pmf]/.test(d) ? d.length * 0.95 : d.length * 1.36) * S; }
+      function putDynamic(x, d) { if (!items.some(function (o) { return o.dynamic === d && Math.abs(o.x0 - x) < 0.5 * S; })) items.push({ x0: x, x1: x + dynamicWidth(d), dynamic: d }); }
+      sys.bars.forEach(function (bi) { st.bars[bi].events.forEach(function (ev) { if (ev.dyn) putDynamic(Math.min(ev.x - 0.2 * S, x1 - dynamicWidth(ev.dyn)), ev.dyn); }); });
+      model.directions.forEach(function (d) {
+        if ((d.staff || 0) !== si || sys.bars.indexOf(d.bar - 1) < 0) return;
+        if (d.dynamic) putDynamic(Math.min(timeX(d) - 0.2 * S, x1 - dynamicWidth(d.dynamic)), d.dynamic); else text.push({ x0: timeX(d), x1: timeX(d) + d.text.length * 0.62 * S, text: d.text });
+      });
+      items.sort(function (a, b) { return a.x0 - b.x0; });
+      items.forEach(function (o, i) { if (i) { var over = items[i - 1].x1 + 0.3 * S - o.x0; if (over > 0) { o.x0 += over; o.x1 += over; } } });
+      var signs = items.slice();
+      model.hairpins.forEach(function (span) {
+        if (!covers(span, sys, si)) return;
+        var starts = span.from.bar >= sys.first + 1, ends = span.to.bar <= lastBar + 1;
+        var a = starts ? timeX(span.from) : left + sys.header - 0.6 * S, z = ends ? timeX(span.to, true) : x1 - 0.3 * S;
+        signs.forEach(function (o) { if (o.x0 <= a + 0.8 * S && o.x1 > a - 0.2 * S) a = o.x1 + 0.5 * S; });
+        if (span.word) { if (starts) items.push({ x0: a, x1: a + span.word.length * 0.66 * S, word: span.word }); return; }
+        z = Math.max(z - 0.3 * S, a + 0.9 * S);
+        // An f leans back past its own starting point.
+        signs.forEach(function (o) { var lean = (o.dynamic.charAt(0) === 'f' ? 0.85 : 0.6) * S; if (o.x0 > a && o.x0 < z + lean) z = o.x0 - lean; });
+        if (z - a < 0.7 * S) return;
+        items.push({ x0: a, x1: z, hairpin: true, cresc: span.type === 'crescendo', starts: starts, ends: ends });
+      });
+      items.sort(function (a, b) { return a.x0 - b.x0; });
+      for (var i = 0; i < items.length;) {
+        var j = i, end = items[i].x1, low = 0;
+        while (j + 1 < items.length && items[j + 1].x0 - end < 2.5 * S) { j++; end = Math.max(end, items[j].x1); }
+        for (var k = i; k <= j; k++) low = Math.max(low, sky.reach(items[k].x0 - 0.6 * S, items[k].x1 + 0.2 * S, false));
+        var tall = items.slice(i, j + 1).some(function (o) { return /f/.test(o.dynamic || ''); }) ? 2.05 : 1.6;
+        for (; i <= j; i++) { items[i].y = low + tall * S; marks.push(items[i]); }
+      }
+      marks.forEach(function (o) { sky.add(o.x0 - (/^f/.test(o.dynamic || '') ? 0.56 : 0.2) * S, o.x1, o.y - (/f/.test(o.dynamic || '') ? 1.8 : 1.1) * S, o.y + 0.6 * S); });
+      text.forEach(function (o) { o.y = sky.reach(o.x0, o.x1, false) + 1.5 * S; sky.add(o.x0, o.x1, o.y - S, o.y + 0.3 * S); marks.push(o); });
+      return result;
+    });
+  }
+  function drawMark(o, b) {
+    var yy = b + o.y;
+    if (o.hairpin) {
+      var open = 0.5 * S, mid = yy - 0.4 * S;
+      // A continuation keeps its mouth a little open where the hairpin crosses a line.
+      var ha = o.cresc ? (o.starts ? 0 : open * 0.4) : open, hz = o.cresc ? open : (o.ends ? 0 : open * 0.4);
+      return '<path class="se-hairpin" d="M' + o.x0 + ' ' + (mid - ha) + ' L' + o.x1 + ' ' + (mid - hz) + ' M' + o.x0 + ' ' + (mid + ha) + ' L' + o.x1 + ' ' + (mid + hz) + '" fill="none" stroke="currentColor" stroke-width="' + 0.13 * S + '"/>';
+    }
+    if (o.word) return '<text class="se-pedal" x="' + o.x0 + '" y="' + yy + '" font-size="' + (1.3 * S) + '">' + M.escape(o.word) + '</text>';
+    return '<g class="se-direction">' + (o.dynamic ? dynamicGlyphs(o.dynamic, o.x0, yy, S) :
+      '<text x="' + o.x0 + '" y="' + yy + '" font-size="' + (1.2 * S) + '" font-style="italic">' + M.escape(o.text) + '</text>') + '</g>';
   }
 
   var out = [], hl = [], y = 0, evIndex = 0;
@@ -404,7 +574,9 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     }).join('');
   }
 
+  var fullSize = S, fullLine = lineW;
   systems.forEach(function (sys, sIndex) {
+    S = fullSize * sys.small; h = S / 2; lineW = fullLine * sys.small;
     // Page view: paginate() moved this system to its place on a page.
     if (pagePlan && pagePlan.startY[sIndex] != null) y = pagePlan.startY[sIndex];
     var stretch = sys.avail / sys.used;
@@ -412,29 +584,37 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     // A ragged last line, unless it is a cut that filled a full line (score.justifyLast).
     if (last && stretch > 1.45 && !model.score.justifyLast) stretch = 1;
     if (stretch < 1) stretch = 1;
-    var ext = model.staves.map(function (_, si) { return extents(sys, si); });
+    var x0 = left, x1 = left + sys.header + sys.used * stretch;
+    if (!last || stretch > 1) x1 = Math.min(x1, width - 1.5 * S);
+    var measured = measure(sys, sIndex, stretch, x1);
+    var sysFrom = model.barStart[sys.first], sysBar = sys.bars[sys.bars.length - 1], sysTo = model.barStart[sysBar] + model.staves[0].bars[sysBar].length;
+    var pedals = pedalStaff < 0 ? [] : model.pedal.filter(function (p) { return p.on < sysTo - EPS && p.off > sysFrom + EPS; });
+    // A row for the pedal under the left hand, at one height across the line.
+    var pedalY = 0;
+    if (pedals.length) {
+      pedalY = measured[pedalStaff].sky.reach(sys.beatX(pedals[0].on) - 0.3 * S, x1, false) + 1.5 * S;
+      measured[pedalStaff].sky.add(x0, x1, pedalY - S, pedalY + 0.5 * S);
+    }
+    // Teaching fingerings are added later, above the right hand and below the left: leave them room.
+    var ext = model.staves.map(function (st, si) {
+      var sky = measured[si].sky, e = { hi: Math.max(8, -sky.top / h) + 1, lo: Math.min(0, -sky.bottom / h) - 1 };
+      e.violinHi = e.hi - 1;
+      if (sys.bars.some(function (bi) { return st.bars[bi].events.some(function (ev) { return model.violinFingerings?.has(ev); }); })) e.hi += 3;
+      if (suggestedFingers && (/hand/i.test(st.label || '') || st.instrument === 'piano')) { if (rightHandStaff(st)) { e.hi += 5; e.over = 5 * h; } else { e.lo -= 5; e.under = 5 * h; } }
+      return e;
+    });
     var hasAbove = sys.bars.some(function (bi) { var mt = model.barMeta[bi]; return mt.volta || mt.fine || mt.dc || sectionAt[bi]; });
+    var marks = (model.tempoMarks || []).filter(function (m) { return m.text && sys.bars.indexOf(m.bar) >= 0; });
     var bottoms = [];
-    var top = y + (sIndex === 0 && model.score.tempoText ? 3.4 * S : 0.6 * S) + (hasAbove ? 3.6 * S : 0);
+    var top = y + (sIndex === 0 && model.score.tempoText ? 3.4 * S : 0.6 * S) + (hasAbove ? 3.6 * S : 0) + (marks.length ? 2.8 * S : 0);
     model.staves.forEach(function (st, si) {
       if (hid(si)) { bottoms.push(null); return; }
-      var above = Math.max(8, ext[si].hi) * h;
-      var below = Math.max(0, -ext[si].lo) * h;
-      var gapAbove = si === 0 ? above : Math.max(above, 2.5 * S);
-      var bottom = top + gapAbove;
-      if (grand && si > 0) {
-        // Compare the two hands measure by measure. Combining the lowest
-        // RH note in one measure with the highest LH stem in another adds
-        // empty space that no actual pair of notes needs.
-        var separation = Math.max.apply(null, sys.bars.map(function (bi) {
-          var one = { bars: [bi], first: bi }, upper = extents(one, si - 1), lower = extents(one, si);
-          return (Math.max(0, -upper.lo) + Math.max(8, lower.hi)) * h + 1.2 * S * vg;
-        }));
-        bottom = bottoms[si - 1] + separation;
-      }
-      bottoms.push(bottom);
+      var bottom = top + Math.max(8, ext[si].hi) * h;
+      var before = shownIdx[shownIdx.indexOf(si) - 1];
+      // Staves sit as close as the ink between them allows, compared place by place along the line.
       // Piano staves sit close; ensemble staves need clear air between parts.
-      top = bottom + below + (si < model.staves.length - 1 ? (grand ? 1.2 : 2.6) * S * vg : 0);
+      if (before != null) bottom = bottoms[before] + Math.max((grand ? 7.6 : 8.4) * S, separation(measured[before].sky, measured[si].sky, S, (grand ? 0.9 : 1.4) * S * vg) + (ext[before].under || 0) + (ext[si].over || 0) + (ext[si].hi - ext[si].violinHi > 3 && !ext[si].over ? 3 * h : 0));
+      bottoms.push(bottom);
     });
     bottoms = bottoms.map(function (b) { return b == null ? bottoms[firstShown] : b; });
     var shownBottoms = shownIdx.map(function (i) { return bottoms[i]; });
@@ -443,8 +623,6 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     var tabTop = staffInkBottom + 4.2 * S, tabGap = 1.65 * S;
     if (tabBars) sysBottom = tabTop + (tabConfig.tuning.length - 1) * tabGap;
     var aboveY = sysTop - Math.max(0, ext[firstShown].hi - 9) * h - 1.4 * S;
-    var x0 = left, x1 = left + sys.header + sys.bars.reduce(function (s, bi) { return s + bars[bi].width * stretch; }, 0);
-    if (!last || stretch > 1) x1 = Math.min(x1, width - 1.5 * S);
     var sysKey = model.barMeta[sys.first].key;
     var barRanges = grand ? [[sysTop, sysBottom]] : shownBottoms.map(function (bb) { return [bb - 8 * h, bb]; });
 
@@ -471,7 +649,7 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     }
     out.push('<line x1="' + x0 + '" x2="' + x0 + '" y1="' + sysTop + '" y2="' + sysBottom + '" stroke="' + ink + '" stroke-width="' + lineW + '"/>');
     if (sIndex === 0 && model.score.tempoText) {
-      out.push('<text class="se-tempo" x="' + (x0 + 3.6 * S) + '" y="' + (aboveY - (hasAbove ? 3.7 * S : 0)) + '" font-size="' + (2.1 * S) + '">' + M.escape(model.score.tempoText) + '</text>');
+      out.push('<text class="se-tempo" x="' + (x0 + 3.6 * S) + '" y="' + (aboveY - (hasAbove ? 3.7 * S : 0) - (marks.length ? 2.8 * S : 0)) + '" font-size="' + (2.1 * S) + '">' + M.escape(model.score.tempoText) + '</text>');
     }
     if (tabBars) {
       out.push('<g class="se-tablature" aria-label="' + (tabConfig.tuning.length === 4 ? 'Bass tablature' : 'Guitar tablature') + '">');
@@ -530,16 +708,18 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
       if (meta.fine || meta.dc) {
         out.push('<text class="se-volta se-jump" x="' + (bx0 + bw - 0.4 * S) + '" y="' + (aboveY + 1.4 * S) + '" font-size="' + (1.15 * S) + '" text-anchor="end">' + (meta.dc ? 'D.C. al Fine' : 'Fine') + '</text>');
       }
-      var sx = function (u) { return bx0 + (bar.whole ? bw * 0.5 - 0.9 * S : u * S * stretch); };
-      bar.cols.forEach(function (c) { c.px = sx(c.x); sysCols.push({ t: model.barStart[bi] + c.t, x: c.px, sys: sIndex }); });
+      bar.cols.forEach(function (c) { sysCols.push({ t: model.barStart[bi] + c.t, x: c.px, sys: sIndex }); });
+      // Tempo changes sit in their own row above the staff, over the beat where they start.
+      marks.forEach(function (m) {
+        if (m.bar !== bi) return;
+        var over = m.beat < EPS ? null : bar.cols.find(function (c) { return c.t >= m.beat - EPS; }), size = 1.7 * S;
+        var mx = Math.max(x0, Math.min(over ? over.px : bx0 + 0.2 * S, x1 - m.text.length * size * 0.6));
+        out.push('<text class="se-tempo se-tempo-change" x="' + mx + '" y="' + (aboveY - (hasAbove ? 3.7 * S : 0)) + '" font-size="' + size + '">' + M.escape(m.text) + '</text>');
+      });
       model.staves.forEach(function (st, si) {
         var b = bottoms[si];
         var barModel = st.bars[bi];
         barModel.events.forEach(function (ev) {
-          var col = bar.cols.find(function (c) { return Math.abs(c.t - ev.start) < EPS; });
-          ev.x = ev.whole ? bx0 + bw / 2 - 0.7 * S : col.px + (ev.namedOffset || 0) * S;
-          ev.namedAccAnchor = col ? col.px - (col.namedLeft || 0) * S : ev.x;
-          ev.accW = col ? col.accW : 0;
           ev.bottom = b; ev.hiddenStaff = hid(si); ev.sys = sIndex; ev.sysEnd = x1; ev.sysStart = bx0;
           ev.i = evIndex++;
           if (model.violinFingerings?.has(ev)) ev.violinY = b - ext[si].violinHi * h - 0.8 * S;
@@ -548,7 +728,7 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
           barEvents.push(ev);
         });
         // Beams first, so stems know where to stop.
-        if (!hid(si)) barModel.beams.forEach(function (g) { placeBeam(g, st.clef, b, S, h); });
+        if (!hid(si)) barModel.beams.forEach(function (g) { var clear = g.clear || 0; placeBeam(g, st.clef, b, S, h); if (clear) moveBeam(g, clear); });
       });
       var crossBeams = [];
       (expressions.crossBeams || []).forEach(function (spec) {
@@ -572,15 +752,6 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
       model.staves.forEach(function (st, si) {
         if (hid(si)) return;
         var b = bottoms[si], barModel = st.bars[bi];
-        // A dynamic goes under the lowest note sounding with it, whichever voice
-        // carries the mark: under its own note it can land on a lower voice's head.
-        var columnLow = {};
-        barModel.events.forEach(function (ev) {
-          if (ev.kind !== 'note' || ev.hidden) return;
-          var k = ev.start.toFixed(6), y = b - ev.lo * h + (ev.up ? 2.2 : 4.6) * S;
-          columnLow[k] = Math.max(columnLow[k] || -Infinity, y);
-        });
-        barModel.events.forEach(function (ev) { if (ev.dyn) ev.dynLow = columnLow[ev.start.toFixed(6)]; });
         barModel.events.forEach(function (ev) { out.push(drawEvent(ev, ev.clef || st.clef, b, S, h, model, readableSize)); });
         barModel.beams.forEach(function (g) { out.push(drawBeam(g, S)); });
         barModel.events.forEach(function (ev) { if (ev.tupletStart && !(ev.beam && ev.beam.crossStaff)) tupletDraws.push(ev.tupletStart); });
@@ -624,61 +795,38 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
       sysCols.push({ t: model.barStart[bi] + model.staves[0].bars[bi].length, x: xe - 0.6 * S, sys: sIndex, barEnd: true });
       bx0 = xe;
     });
-    // Expression marks belong to each system so screen and paginated print
-    // share the same notation. Continue spans at system boundaries.
-    function timeX(point) {
-      var t = model.barStart[point.bar - 1] + (point.beat || 0);
-      var cols = sysCols.filter(function (c) { return !c.barEnd; });
-      if (t <= cols[0].t) return cols[0].x;
-      for (var ci = 1; ci < sysCols.length; ci++) {
-        var a = sysCols[ci - 1], z = sysCols[ci];
-        if (t <= z.t + EPS && z.t > a.t) return a.x + (z.x - a.x) * (t - a.t) / (z.t - a.t);
+    // Expression marks belong to each system so screen and paginated print share the same notation.
+    var beatX = sys.beatX;
+    model.staves.forEach(function (st, si) {
+      if (hid(si)) return;
+      measured[si].slurs.forEach(function (shape) { out.push(drawSlur(shape, bottoms[si], S)); });
+      measured[si].marks.forEach(function (o) { out.push(drawMark(o, bottoms[si])); });
+    });
+    var lastPed = -Infinity;
+    pedals.forEach(function (p, i) {
+      var yy = bottoms[pedalStaff] + pedalY;
+      if (p.on >= sysFrom - EPS) {
+        lastPed = beatX(p.on);
+        out.push('<text class="se-pedal" x="' + (lastPed - 0.3 * S) + '" y="' + yy + '" font-size="' + (1.35 * S) + '">Ped.</text>');
       }
-      return x1 - S;
-    }
-    (expressions.slurs || []).forEach(function (span) {
-      var si = span.staff || 0;
-      if (!covers(span, sys, si)) return;
-      var a = endpoint(Object.assign({ staff: si }, span.from)), z = endpoint(Object.assign({ staff: si }, span.to));
-      if (!a || !z) return;
-      var segment = systemEvents.filter(function (ev) { return ev.staff === si && ev.kind === 'note' && ev.abs >= a.abs - EPS && ev.abs <= z.abs + EPS; });
-      if (!segment.length) return;
-      var below = span.side === 'below', dir = below ? 1 : -1;
-      var yy = below ? Math.max.apply(null, segment.map(function (e) { return Math.max(e.bottom - e.lo * h, e.tipY || -Infinity); })) :
-        Math.min.apply(null, segment.map(function (e) { return Math.min(e.bottom - e.hi * h, e.tipY || Infinity); }));
-      yy += dir * 2 * S;
-      var xa = a.sys === sIndex ? a.x + 0.6 * S : left + sys.header;
-      var xz = z.sys === sIndex ? z.x + 0.6 * S : x1 - 0.4 * S;
-      var arch = dir * 1.05 * S;
-      out.push('<path class="se-slur" d="M' + xa + ' ' + yy + ' C' + (xa + (xz - xa) / 4) + ' ' + (yy + arch) + ' ' + (xz - (xz - xa) / 4) + ' ' + (yy + arch) + ' ' + xz + ' ' + yy + '" fill="none" stroke="currentColor" stroke-width="' + (0.13 * S) + '"/>');
-    });
-    function directionY(si) { return bottoms[si] - Math.min(0, ext[si].directionLo) * h + 2 * S; }
-    (expressions.directions || []).forEach(function (d) {
-      if (sys.bars.indexOf(d.bar - 1) < 0 || hid(d.staff || 0)) return;
-      var xx = timeX(d), yy = directionY(d.staff || 0);
-      out.push('<g class="se-direction">' + (d.dynamic ? dynamicGlyphs(d.dynamic, xx, yy, S) :
-        '<text x="' + xx + '" y="' + (yy + 1.6 * S) + '" font-size="' + (1.2 * S) + '" font-style="italic">' + M.escape(d.text) + '</text>') + '</g>');
-    });
-    (expressions.hairpins || []).forEach(function (span) {
-      var si = span.staff || 0;
-      if (!covers(span, sys, si)) return;
-      var xa = timeX(span.from), xz = timeX(span.to), yy = directionY(si) - 0.4 * S;
-      var open = 0.5 * S, cresc = span.type === 'crescendo';
-      // A continuation retains its open end when a hairpin crosses a line.
-      var ha = cresc ? (span.from.bar < sys.first + 1 ? open * 0.4 : 0) : open;
-      var hz = cresc ? open : (span.to.bar > sys.bars[sys.bars.length - 1] + 1 ? open * 0.4 : 0);
-      out.push('<path class="se-hairpin" d="M' + xa + ' ' + (yy - ha) + ' L' + xz + ' ' + (yy - hz) + ' M' + xa + ' ' + (yy + ha) + ' L' + xz + ' ' + (yy + hz) + '" fill="none" stroke="currentColor" stroke-width="' + (0.12 * S) + '"/>');
+      // A star shows the pedal coming up, unless it goes straight down again.
+      if (p.off > sysTo + EPS || (pedals[i + 1] && pedals[i + 1].on < p.off + 0.02)) return;
+      var star = Math.max(beatX(p.off, true) - 0.6 * S, lastPed + 2.9 * S);
+      out.push('<text class="se-pedal" x="' + Math.min(star, x1 - 0.6 * S) + '" y="' + (yy + 0.45 * S) + '" font-size="' + (1.9 * S) + '">*</text>');
     });
     out.push('</g>');
     var inkBottom = tabBars ? sysBottom + 2 * S : sysBottom + Math.max(0, -ext[lastShown].lo) * h + S;
-    hl.push({ index: sIndex, first: sys.first, top: y, bottom: inkBottom, right: x1, cols: sysCols });
-    y = inkBottom + 1.2 * S * vg;
+    hl.push({ index: sIndex, S: S, first: sys.first, top: y, bottom: inkBottom, right: x1, stretch: stretch, cols: sysCols,
+      // For marks added after engraving: the nearest clear height over (or under) a stretch of one staff.
+      reach: function (si, xa, xz, above) { return bottoms[si] + measured[si].sky.reach(xa, xz, above); } });
+    y = inkBottom + 1.2 * fullSize * vg;
   });
+  S = fullSize; h = S / 2; lineW = fullLine;
 
   // Ties need every event placed first (they can cross bars and systems).
   allEvents.forEach(function (ev) {
     if (!ev.tie || !ev.tieTo || ev.hiddenStaff) return;
-    var tie = '<g data-se-from="' + ev.sys + '" data-se-to="' + ev.tieTo.sys + '">' + drawTie(ev, S, h, model) + '</g>';
+    var tie = '<g data-se-from="' + ev.sys + '" data-se-to="' + ev.tieTo.sys + '">' + drawTie(ev, hl[ev.sys].S, hl[ev.sys].S / 2, model) + '</g>';
     if (windowed) crossSystemTies.push({ from: ev.sys, to: ev.tieTo.sys, svg: tie });
     else out.push(tie);
   });
@@ -686,7 +834,7 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
     // Decorations that belong to a single system are mounted alongside its notes.
     var decorations = systems.map(function () { return []; });
     tupletDraws.forEach(function (tp) {
-      decorations[tp.events[0].sys].push(drawTuplet(tp, S, h));
+      decorations[tp.events[0].sys].push(drawTuplet(tp, hl[tp.events[0].sys].S, hl[tp.events[0].sys].S / 2));
     });
     var chunks = shareGlyphs(out.join(''), model.id).split(separator);
     return {
@@ -695,7 +843,7 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
       ties: crossSystemTies
     };
   }
-  tupletDraws.forEach(function (tp) { out.push('<g data-se-system="' + tp.events[0].sys + '">' + drawTuplet(tp, S, h) + '</g>'); });
+  tupletDraws.forEach(function (tp) { out.push('<g data-se-system="' + tp.events[0].sys + '">' + drawTuplet(tp, hl[tp.events[0].sys].S, hl[tp.events[0].sys].S / 2) + '</g>'); });
 
   var height = pagePlan ? pagePlan.height : Math.ceil(y + S);
   return { svg: shareGlyphs(out.join(''), model.id), height: height, width: width, systems: hl, events: allEvents, S: S };
@@ -762,21 +910,21 @@ function shareGlyphs(svg, id) {
 }
 
 // Tuplet number centred over (or under) its notes.
-function drawTuplet(tp, S, h) {
+function tupletPlace(tp, S, h) {
   var evs = tp.events.filter(function (e) { return e.x != null && !e.hidden; });
   // Importers also use ratios for an isolated note's exact playback duration.
   // These are not visible tuplet groups (e.g. a lone 9:4 or 15:8 note).
-  if (evs.filter(function (e) { return e.kind === 'note'; }).length < 2) return '';
   var notes = evs.filter(function (e) { return e.kind === 'note'; });
-  var up = notes.length ? notes[0].up : true;
-  var xa = evs[0].x, xb = evs[evs.length - 1].x + (evs[evs.length - 1].headW || 1.2 * S);
-  var y;
-  if (up) {
-    y = Math.min.apply(null, evs.map(function (e) { return e.kind === 'note' ? Math.min(e.tipY != null ? e.tipY : e.bottom - e.hi * h, e.bottom - e.hi * h) : e.bottom - 8 * h; })) - 0.7 * S;
-  } else {
-    y = Math.max.apply(null, evs.map(function (e) { return e.kind === 'note' ? Math.max(e.tipY != null ? e.tipY : e.bottom - e.lo * h, e.bottom - e.lo * h) : e.bottom; })) + 1.6 * S;
-  }
-  return '<text class="se-tuplet" x="' + ((xa + xb) / 2) + '" y="' + y + '" font-size="' + (1.15 * S) + '" text-anchor="middle">' + tp.n + '</text>';
+  if (notes.length < 2) return null;
+  var up = notes[0].up, last = evs[evs.length - 1];
+  var y = up
+    ? Math.min.apply(null, evs.map(function (e) { return e.kind === 'note' ? Math.min(e.tipY != null ? e.tipY : e.bottom - e.hi * h, e.bottom - e.hi * h) : e.bottom - 8 * h; })) - 0.7 * S
+    : Math.max.apply(null, evs.map(function (e) { return e.kind === 'note' ? Math.max(e.tipY != null ? e.tipY : e.bottom - e.lo * h, e.bottom - e.lo * h) : e.bottom; })) + 1.6 * S;
+  return { x: (evs[0].x + last.x + (last.headW || 1.2 * S)) / 2, y: y };
+}
+function drawTuplet(tp, S, h) {
+  var at = tupletPlace(tp, S, h);
+  return at ? '<text class="se-tuplet" x="' + at.x + '" y="' + at.y + '" font-size="' + (1.15 * S) + '" text-anchor="middle">' + tp.n + '</text>' : '';
 }
 
 var BRACE = null;
@@ -805,7 +953,7 @@ function eventLabel(ev, model) {
   var pitches = ev.kind === 'rest' ? 'rest' : ev.pitches.map(name).join(' plus ');
   var extra = (ev.tuplet ? ', in a group of ' + ev.tuplet.n : '') +
     (ev.graces ? ', after grace note ' + ev.graces.map(function (g) { return g.pitches.map(name).join(' plus '); }).join(' and ') : '') +
-    (ev.orn ? ', ' + ev.orn.map(function (o) { return { tr: 'trill', mord: 'mordent', turn: 'turn', '.': 'staccato', '>': 'accent', '-': 'tenuto' }[o]; }).join(', ') : '');
+    (ev.orn ? ', ' + ev.orn.map(function (o) { return { tr: 'trill', mord: 'mordent', prall: 'short trill', pprall: 'long short trill', pmord: 'trill with mordent', dprall: 'trill with opening turn', turn: 'turn', '.': 'staccato', '>': 'accent', '-': 'tenuto' }[o]; }).join(', ') : '');
   return pitches + ', ' + durationLabel(ev) + ', ' + bar + ', ' + at + extra;
 }
 
@@ -816,6 +964,58 @@ function stemTip(ev, b, S, h) {
   if (ev.up && y > b - 4 * h) y = b - 4 * h;
   if (!ev.up && y < b - 4 * h) y = b - 4 * h;
   return y;
+}
+
+// One system's piece of a slur: from note to note, or running off the end of the line. The arch rises until it
+// clears every note under it; if that would make it too tall, the whole curve moves out instead.
+function slurShape(slur, notes, xLeft, xRight, S, h, sky) {
+  if (!notes.length) return null;
+  var below = slur.below, dir = below ? 1 : -1;
+  function edge(ev) {
+    var y = below ? ev.bottom - ev.lo * h : ev.bottom - ev.hi * h, stemSide = ev.base < 4 && (below ? !ev.up : ev.up);
+    if (stemSide && ev.tipY != null) y = below ? Math.max(y, ev.tipY) : Math.min(y, ev.tipY);
+    // The number of a tuplet sits outside its beam.
+    if (stemSide && ev.tuplet && ev.beam) y += dir * 1.7 * S;
+    var gap = (stemSide ? 0.5 : 0.95) * S;
+    if (ev.ornReach) { var mark = below ? ev.ornReach.bottom : ev.ornReach.top; if (mark * dir > y * dir) { y = mark; gap = 0.35 * S; } }
+    return y + dir * gap;
+  }
+  var from = notes.indexOf(slur.from) >= 0, to = notes.indexOf(slur.to) >= 0;
+  var a = notes[0], z = notes[notes.length - 1];
+  var xa = from ? a.x + 0.6 * S : xLeft - 0.6 * S, xz = to ? z.x + 0.6 * S : xRight - 0.3 * S;
+  if (xz - xa < S) xz = xa + S;
+  var width = xz - xa, ya = edge(a), yz = edge(z), steep = 0.4 * width;
+  if (Math.abs(yz - ya) > steep) { if ((yz - ya) * dir > 0) ya = yz - dir * steep; else yz = ya - dir * steep; }
+  var rise = Math.min(2.6 * S, 0.7 * S + width * 0.09), tallest = Math.max(rise, Math.min(5 * S, width * 0.45)), push = 0;
+  // What the arch must clear: the notes it joins, and any ink of theirs on that side (accidentals, marks, another voice).
+  var posts = notes.map(function (ev) { return { x: (ev.x + 0.6 * S - xa) / width, y: edge(ev) }; });
+  sky.boxes.forEach(function (b) {
+    var y = (below ? b[3] : b[2]) + dir * 0.25 * S;
+    [Math.max(b[0], xa + 0.5 * S), Math.min(b[1], xz - 0.5 * S)].forEach(function (x, i, ends) {
+      if (ends[0] < ends[1]) posts.push({ x: (x - xa) / width, y: y, soft: true });
+    });
+  });
+  posts = posts.filter(function (p) { return p.x * width > 0.6 * S && (1 - p.x) * width > 0.6 * S && (p.y - (ya + (yz - ya) * p.x)) * dir > -S; });
+  // Try each height of arch: a taller one, or the same one moved out from the notes, whichever strays less.
+  // Control points sit a quarter of the way in, so the arch height at x is close to 3x(1 - x) of the rise.
+  var need = rise, least = Infinity;
+  for (var tryRise = rise; tryRise <= tallest + 0.01; tryRise += 0.4 * S) {
+    var out = 0;
+    posts.forEach(function (p) { out = Math.max(out, (p.y - (ya + (yz - ya) * p.x)) * dir - 3 * p.x * (1 - p.x) * tryRise); });
+    if (out * 1.6 + tryRise < least) { least = out * 1.6 + tryRise; need = tryRise; push = out; }
+  }
+  ya += dir * push; yz += dir * push;
+  return { xa: xa, xz: xz, ya: ya, yz: yz, need: need, dir: dir, y: function (t) {
+    // Height of the arch a share t of the way along (the curve's own x runs a little differently).
+    return ya + (yz - ya) * t + dir * need * 3 * t * (1 - t);
+  } };
+}
+function drawSlur(shape, bottom, S) {
+  var xa = shape.xa, xz = shape.xz, ya = shape.ya + bottom, yz = shape.yz + bottom, need = shape.need, dir = shape.dir;
+  function curve(x1, y1, x2, y2, height) {
+    return ' C' + (x1 + (x2 - x1) / 4).toFixed(2) + ' ' + (y1 + (y2 - y1) / 4 + dir * height).toFixed(2) + ' ' + (x2 - (x2 - x1) / 4).toFixed(2) + ' ' + (y2 - (y2 - y1) / 4 + dir * height).toFixed(2) + ' ' + x2.toFixed(2) + ' ' + y2.toFixed(2);
+  }
+  return '<path class="se-slur" d="M' + xa.toFixed(2) + ' ' + ya.toFixed(2) + curve(xa, ya, xz, yz, need) + curve(xz, yz, xa, ya, need - 0.28 * S) + 'Z" fill="currentColor" stroke="currentColor" stroke-width="' + (0.06 * S).toFixed(2) + '" stroke-linejoin="round"/>';
 }
 
 function placeBeam(g, clef, b, S, h) {
@@ -839,12 +1039,36 @@ function placeBeam(g, clef, b, S, h) {
   var offset = 0;
   evs.forEach(function (e) {
     var by = ya + slope * (stemX(e, S) - x0);
-    var need = g.up ? (noteY(e) - minStem) - by : by - (noteY(e) + minStem);
+    // An accidental inside the group must fit under the beams.
+    var stem = minStem;
+    if (e !== first) e.pitches.forEach(function (p) {
+      if (p.accX == null || p.showAcc === null) return;
+      var away = (g.up ? e.pitches[e.pitches.length - 1].diatonic - p.diatonic : p.diatonic - e.pitches[0].diatonic) * h;
+      stem = Math.max(stem, (g.up ? (p.showAcc < 0 ? 1.75 : 1.4) : (p.showAcc < 0 ? 0.7 : 1.4)) * (e.accScale || 1) * S - away + (0.65 + (levels - 1) * 0.75) * S);
+    });
+    var need = g.up ? (noteY(e) - stem) - by : by - (noteY(e) + stem);
     if (need < 0) offset = g.up ? Math.min(offset, need) : Math.max(offset, -need);
   });
   var base = ya + offset;
   g.at = function (x) { return base + slope * (x - x0); };
   g.x0 = x0; g.x1 = x1s; g.levels = levels;
+}
+
+// Move a whole beam further out.
+function moveBeam(g, by) { var at = g.at; g.at = function (x) { return at(x) + by; }; g.clear = by; }
+// A beam must not run across a note another voice holds or starts under it: lengthen the stems past it, within reason.
+function clearBeam(g, events, S, h) {
+  var first = g.events[0], last = g.events[g.events.length - 1], dir = g.up ? -1 : 1, by = 0;
+  g.clear = 0;
+  events.forEach(function (n) {
+    if (n.kind !== 'note' || n.hidden || n.voice === first.voice || n.x + n.headW < g.x0 || n.x > g.x1) return;
+    n.pitches.forEach(function (p, k) {
+      var y = -(n.lo + p.diatonic - n.pitches[0].diatonic) * h, x = Math.min(g.x1, Math.max(g.x0, n.x + n.headW / 2)), outer = g.at(x), inner = outer - dir * (0.5 + (g.levels - 1) * 0.75) * S;
+      // In the band the beam covers (with a little air): push past it.
+      if ((y - inner) * dir > -0.6 * S && (outer - y) * dir > -0.6 * S) by = Math.max(by, (y - inner) * dir + 0.75 * S);
+    });
+  });
+  if (by && by <= 3.5 * S) moveBeam(g, dir * by);
 }
 
 function stemX(ev, S) {
@@ -882,6 +1106,7 @@ function drawBeam(g, S) {
 
 function dynamicGlyphs(text, x, y, S) {
   var M = root.MusicNotation, adv = { p: 365, m: 437, f: 364 }, names = { p: 'dynamicPiano', m: 'dynamicMezzo', f: 'dynamicForte' };
+  if (/[^pmf]/.test(text)) return '<text class="se-pedal" x="' + x + '" y="' + (y + 0.3 * S) + '" font-size="' + (1.9 * S) + '">' + text + '</text>';
   var out = '', dx = x;
   text.split('').forEach(function (c) { out += M.glyph(names[c], dx, y, S); dx += adv[c] / 250 * S * 0.92; });
   return out;
@@ -890,6 +1115,7 @@ function dynamicGlyphs(text, x, y, S) {
 // Grace notes: small heads with slashed stems, left of the main note (and its accidentals).
 function drawGraces(ev, clef, b, S, h) {
   var M = root.MusicNotation, out = '', gs = 0.66 * S, gx = ev.x - (ev.accW || 0) * S - graceUnits(ev) * S;
+  var beamed = gracesBeamed(ev), tops = [], beamY = beamed ? Math.min.apply(null, ev.graces.map(function (g) { return b - Math.max.apply(null, g.pitches.map(function (p) { return stepOf(p, clef); })) * h; })) - 2.9 * S : 0;
   ev.graces.forEach(function (g) {
     var accs = g.pitches.filter(function (p) { return p.showAcc !== null; });
     if (accs.length) gx += 0.85 * S;
@@ -900,13 +1126,17 @@ function drawGraces(ev, clef, b, S, h) {
       out += M.glyph('quarter', gx, b - st * h, gs);
     });
     var hiY = b - Math.max.apply(null, steps) * h, loY = b - Math.min.apply(null, steps) * h;
-    var sx = gx + 295 / 250 * gs - 0.04 * S, tip = hiY - 2.5 * S;
+    var sx = gx + 295 / 250 * gs - 0.04 * S, tip = beamed ? beamY : hiY - 2.5 * S;
     out += '<line x1="' + sx + '" x2="' + sx + '" y1="' + loY + '" y2="' + tip + '" stroke="currentColor" stroke-width="' + 0.09 * S + '"/>';
+    if (beamed) { tops.push(sx); gx += 1.15 * S; return; }
     if (g.base <= 0.5) out += M.glyph('flag8Up', sx - 0.04 * S, tip, gs);
     if (g.base <= 0.25) out += M.glyph('flag8Up', sx - 0.04 * S, tip + 0.75 * S, gs);
     out += '<line x1="' + (sx - 0.55 * S) + '" x2="' + (sx + 0.75 * S) + '" y1="' + (tip + 1.7 * S) + '" y2="' + (tip + 0.6 * S) + '" stroke="currentColor" stroke-width="' + 0.09 * S + '"/>';
     gx += 1.15 * S;
   });
+  if (beamed) for (var lvl = 0, levels = ev.graces.some(function (g) { return g.base <= 0.125; }) ? 3 : ev.graces.some(function (g) { return g.base <= 0.25; }) ? 2 : 1; lvl < levels; lvl++) {
+    out += '<rect x="' + (tops[0] - 0.045 * S) + '" y="' + (beamY + lvl * 0.5 * S) + '" width="' + (tops[tops.length - 1] - tops[0] + 0.09 * S) + '" height="' + 0.32 * S + '" fill="currentColor"/>';
+  }
   return '<g class="se-grace">' + out + '</g>';
 }
 
@@ -915,22 +1145,39 @@ function drawOrnaments(ev, b, S, h) {
   var out = '', cx = ev.x + (ev.headW || 1.2 * S) / 2;
   var top = Math.min(b - 9 * h, ev.kind === 'note' ? Math.min(b - ev.hi * h - 1.4 * S, ev.up && ev.tipY != null ? ev.tipY - 0.8 * S : Infinity) : Infinity);
   if (ev.fermata) top -= 2 * S;
+  var first = top, hiInk = Infinity, loInk = -Infinity, stacked = 0;
   ev.orn.forEach(function (o) {
     if (o === 'tr') { out += '<text class="se-orn" x="' + cx + '" y="' + top + '" font-size="' + (1.35 * S) + '" text-anchor="middle">tr</text>'; top -= 1.6 * S; }
-    else if (o === 'mord' || o === 'turn') {
+    else if (o === 'turn') {
       var w = 1.0 * S, yy = top - 0.4 * S;
-      out += o === 'mord'
-        ? '<path d="M' + (cx - w) + ' ' + yy + 'l' + (w / 2) + ' ' + (-0.6 * S) + 'l' + (w / 2) + ' ' + (0.6 * S) + 'l' + (w / 2) + ' ' + (-0.6 * S) + 'l' + (w / 2) + ' ' + (0.6 * S) + '" fill="none" stroke="currentColor" stroke-width="' + 0.16 * S + '"/><line x1="' + cx + '" x2="' + cx + '" y1="' + (yy - 0.9 * S) + '" y2="' + (yy + 0.3 * S) + '" stroke="currentColor" stroke-width="' + 0.12 * S + '"/>'
-        : '<path d="M' + (cx - w) + ' ' + yy + 'c' + (0.2 * S) + ' ' + (-0.9 * S) + ' ' + (0.9 * S) + ' ' + (-0.6 * S) + ' ' + w + ' 0s' + (0.8 * S) + ' ' + (0.6 * S) + ' ' + w + ' 0" fill="none" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
+      out += '<path d="M' + (cx - w) + ' ' + yy + 'c' + (0.2 * S) + ' ' + (-0.9 * S) + ' ' + (0.9 * S) + ' ' + (-0.6 * S) + ' ' + w + ' 0s' + (0.8 * S) + ' ' + (0.6 * S) + ' ' + w + ' 0" fill="none" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
+      top -= 1.6 * S;
+    } else if (ORNAMENTS.indexOf(o) >= 0) {
+      // A zigzag; a stroke through it means the lower neighbour, a hook in front an opening turn.
+      var waves = o === 'mord' || o === 'prall' ? 2 : 3, half = waves * 0.5 * S, zy = top - 0.4 * S, zig = 'M' + (cx - half) + ' ' + zy;
+      if (o === 'dprall') zig = 'M' + (cx - half - 0.35 * S) + ' ' + (zy - 1.1 * S) + 'q' + (-0.15 * S) + ' ' + S + ' ' + (0.35 * S) + ' ' + (1.1 * S);
+      for (var z = 0; z < waves; z++) zig += 'l' + (0.5 * S) + ' ' + (-0.6 * S) + 'l' + (0.5 * S) + ' ' + (0.6 * S);
+      out += '<path class="se-orn-' + o + '" d="' + zig + '" fill="none" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
+      var strokeX = o === 'mord' ? cx : o === 'pmord' ? cx + half - 0.5 * S : null;
+      if (strokeX != null) out += '<line x1="' + strokeX + '" x2="' + strokeX + '" y1="' + (zy - 0.9 * S) + '" y2="' + (zy + 0.3 * S) + '" stroke="currentColor" stroke-width="' + 0.12 * S + '"/>';
       top -= 1.6 * S;
     } else if (ev.kind === 'note') {
-      var below = ev.up, hy = below ? b - ev.lo * h + 1.3 * S : b - ev.hi * h - 1.3 * S;
+      // Beside the head, away from the stem; past the stem's end when another voice shares the staff there.
+      var outer = ev.crowded && ev.tipY != null, below = outer ? !ev.up : ev.up;
+      var hy = outer ? ev.tipY + (below ? 0.8 : -0.8) * S : below ? b - ev.lo * h + 1.3 * S : b - ev.hi * h - 1.3 * S;
+      hy += (below ? 1 : -1) * stacked * 0.95 * S; stacked++;
+      hiInk = Math.min(hiInk, hy - 0.45 * S); loInk = Math.max(loInk, hy + 0.45 * S);
       if (o === '.') out += '<circle cx="' + cx + '" cy="' + hy + '" r="' + 0.2 * S + '" fill="currentColor"/>';
       else if (o === '-') out += '<line x1="' + (cx - 0.6 * S) + '" x2="' + (cx + 0.6 * S) + '" y1="' + hy + '" y2="' + hy + '" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
       else if (o === '>') out += '<path d="M' + (cx - 0.7 * S) + ' ' + (hy - 0.4 * S) + 'L' + (cx + 0.7 * S) + ' ' + hy + 'L' + (cx - 0.7 * S) + ' ' + (hy + 0.4 * S) + '" fill="none" stroke="currentColor" stroke-width="' + 0.14 * S + '"/>';
     }
   });
-  return out;
+  if (top < first) { hiInk = Math.min(hiInk, top + 0.2 * S); loInk = Math.max(loInk, first + 0.2 * S); }
+  return { svg: out, top: hiInk, bottom: loInk };
+}
+
+function fermataY(ev, b, S, h) {
+  return Math.min(b - 10 * h, ev.kind === 'note' ? Math.min(b - ev.hi * h - 1.6 * S, ev.up && ev.tipY != null ? ev.tipY - 0.8 * S : Infinity) : Infinity);
 }
 
 function rightHandStaff(staff) {
@@ -952,9 +1199,7 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
     out += '<g class="se-clef-change">' + M.glyph(ev.clefChange, cx0, b - M.clefs[ev.clefChange].anchor * h, 2 * h * 0.72) + '</g>';
   }
   if (ev.fingering) {
-    var above = rightHandStaff(model.staves[ev.staff]);
-    var step = above ? Math.max(8, ev.hi + (ev.up ? 7 : 1)) : Math.min(0, ev.lo - (ev.up ? 1 : 7));
-    var fingerY = b - step * h + (above ? -2 : 3) * S;
+    var fingerY = b + (ev.fingerY || 0);
     out += '<text class="se-fingering" x="' + (ev.x + headW(ev, S) / 2) + '" y="' + fingerY + '" font-size="' + S + '" text-anchor="middle">' + ev.fingering + '</text>';
   }
   var violin = model.violinFingerings?.get(ev);
@@ -964,24 +1209,21 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
       '">' + (violin.review ? '†' : violin.finger) + '<title>' + M.escape(violin.description) + '</title></text>';
   }
   if (ev.graces) out += drawGraces(ev, clef, b, S, h);
-  if (ev.hidden) { ev.headX = ev.x; ev.headY = b - 4 * h; return out + '</g>'; }
+  if (ev.hidden || ev.doubled) { ev.headX = ev.x; ev.headY = b - 4 * h; return out + '</g>'; }
   if (ev.kind === 'rest') {
     var mid = b - ev.restStep * h;
-    if (ev.whole || ev.base >= 4) out += M.glyph('restWhole', ev.x, b - 6 * h, S);
+    if (ev.whole || ev.base >= 4) out += M.glyph('restWhole', ev.x, mid, S);
     else if (ev.base >= 2) out += M.glyph('restHalf', ev.x, mid, S);
     else out += M.glyph(ev.base >= 1 ? 'restQuarter' : ev.base >= 0.5 ? 'rest8' : ev.base >= 0.25 ? 'rest16' : ev.base >= 0.125 ? 'rest32' : ev.base >= 0.0625 ? 'rest64' : 'rest128', ev.x, mid, S);
+    // Off the staff, a whole or half rest hangs from (or sits on) a short line of its own.
+    if (ev.base >= 2 && (ev.restStep > 8 || ev.restStep < 0)) out += '<line x1="' + (ev.x - 0.4 * S) + '" x2="' + (ev.x + 1.6 * S) + '" y1="' + mid + '" y2="' + mid + '" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
     for (var rd = 0; rd < ev.dots; rd++) out += '<circle cx="' + (ev.x + (1.6 + rd * 0.55) * S) + '" cy="' + (mid - h) + '" r="' + 0.18 * S + '" fill="currentColor"/>';
     ev.headX = ev.x; ev.headY = mid;
   } else {
     var w = headW(ev, S), name = headName(ev), namedHeads = '';
     var keyAlt = M.preferences.pitchNames ? keyAlters(model.barMeta[ev.bar].key) : null;
     // Heads: seconds in a chord sit on the far side of the stem.
-    var ps = ev.pitches.slice(), shifted = {};
-    if (ev.up) {
-      for (var i = 1; i < ps.length; i++) if (ps[i].diatonic - ps[i - 1].diatonic === 1 && !shifted[i - 1]) shifted[i] = 1;
-    } else {
-      for (var j = ps.length - 2; j >= 0; j--) if (ps[j + 1].diatonic - ps[j].diatonic === 1 && !shifted[j + 1]) shifted[j] = -1;
-    }
+    var ps = ev.pitches.slice(), shifted = chordShifts(ev);
     // Ledger lines.
     var steps = ps.map(function (p) { return stepOf(p, clef); });
     var ledg = {};
@@ -996,18 +1238,11 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
       out += '<line x1="' + (ledg[ls][0] - 0.4 * S) + '" x2="' + (ledg[ls][1] + w + 0.4 * S) + '" y1="' + yy + '" y2="' + yy + '" stroke="currentColor" stroke-width="' + 0.16 * S + '"/>';
     });
     // Accidentals, stacked into columns so they never collide.
-    var accCols = [], accBacks = [], accGlyphs = [];
-    var accLeft = ev.x - 0.3 * S - (Object.keys(shifted).some(function (k) { return shifted[k] < 0; }) ? w : 0);
-    if (M.preferences.pitchNames) accLeft = ev.namedAccAnchor - .3 * S;
+    var accBacks = [], accGlyphs = [], accScale = readableSize ? 1.3 : 1;
     for (var a = ps.length - 1; a >= 0; a--) {
-      if (ps[a].showAcc === null) continue;
-      var col = 0;
-      while (accCols[col] && accCols[col].some(function (s) { return Math.abs(s - steps[a]) < 6; })) col++;
-      if (M.preferences.pitchNames) col = ps[a].namedAccColumn || 0;
-      (accCols[col] = accCols[col] || []).push(steps[a]);
-      var aw = ps[a].showAcc === 0 ? 0.68 : ps[a].showAcc < 0 ? 0.9 : 1.0;
-      var accScale = readableSize ? 1.3 : 1;
-      var ax = accLeft - aw * accScale * S - col * (readableSize ? 1.5 : 1.15) * S;
+      if (ps[a].showAcc === null || ps[a].accX == null) continue;
+      var aw = ps[a].showAcc === 0 ? 0.68 : ps[a].showAcc === -1 ? 0.9 : ps[a].showAcc < 0 ? 1.65 : 1.0;
+      var ax = ev.accAnchor - ps[a].accX * S;
       var ay = b - steps[a] * h;
       if (readableSize) accBacks.push('<rect class="se-accidental-back" x="' + (ax - 0.1 * S) + '" y="' + (ay - 1.8 * S) +
         '" width="' + ((aw * accScale + 0.2) * S) + '" height="' + (3.6 * S) + '" rx="' + (0.1 * S) + '"/>');
@@ -1025,10 +1260,11 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
     });
     // Dots.
     if (ev.dots) {
-      var dotX = ev.x + w + 0.5 * S + (Object.keys(shifted).some(function (k) { return shifted[k] > 0; }) ? w : 0);
+      var dotX = (ev.dotAt != null ? ev.dotAt : ev.x + w + (Object.keys(shifted).some(function (k) { return shifted[k] > 0; }) ? w : 0)) + 0.5 * S;
       var used = {};
       steps.forEach(function (s) {
-        var ds = s % 2 === 0 ? s + 1 : s;
+        // On a line, the dot moves to the space above; a lower voice's to the space below.
+        var ds = s % 2 === 0 ? s + (ev.crowded && !ev.up && !used[s - 1] ? -1 : 1) : s;
         if (used[ds]) return;
         used[ds] = 1;
         for (var d = 0; d < ev.dots; d++) out += '<circle cx="' + (dotX + d * 0.55 * S) + '" cy="' + (b - ds * h) + '" r="' + 0.18 * S + '" fill="currentColor"/>';
@@ -1049,16 +1285,11 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
     out += namedHeads;
     ev.headX = ev.x; ev.headW = w; ev.steps = steps; ev.shifted = shifted;
   }
-  if (ev.fermata) {
-    var fy = Math.min(b - 10 * h, ev.kind === 'note' ? Math.min(b - ev.hi * h - 1.6 * S, ev.up && ev.tipY != null ? ev.tipY - 0.8 * S : Infinity) : Infinity);
+  if (ev.fermata && !ev.fermataHidden) {
+    var fy = b + ev.fermataAt;
     out += M.glyph('fermataAbove', ev.x + (ev.headW || 1.2 * S) / 2 - 1.2 * S, fy, S);
   }
-  if (ev.orn) out += drawOrnaments(ev, b, S, h);
-  if (ev.dyn) {
-    var lowest = ev.kind === 'note' ? Math.max(b + 2.4 * S, b - ev.lo * h + (ev.up ? 2.2 : 4.6) * S) : b + 2.4 * S;
-    if (ev.dynLow != null) lowest = Math.max(lowest, ev.dynLow);
-    out += dynamicGlyphs(ev.dyn, ev.x - 0.2 * S, lowest, S);
-  }
+  if (ev.orn) out += drawOrnaments(ev, b, S, h).svg;
   return out + '</g>';
 }
 

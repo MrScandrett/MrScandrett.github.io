@@ -21,6 +21,7 @@
  */
 import { motionAt, rotationAxes } from './scene.mjs';
 import { createPhysics } from './physics.mjs';
+import { slidersOf } from './rules.mjs';
 import { heightAt, rayLand, readLand, touchLand, trunks } from './terrain.mjs';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -48,32 +49,42 @@ const REACH = 1.3;            // m, at a height of 1.7 m
 const LAND = { id: 'land' };
 
 export function createWorld(scene) {
-  const boxes = [], movers = [];
-  let time = 0, land = null, physics = null;
+  const boxes = [], movers = [], parts = new Map();   // parts: every object by id, solid or not, for game rules
+  let land = null, physics = null, slides = [];
+  const api = { version: 0 };   // version: goes up whenever the way through the level may have changed (nav.mjs)
   /* Swap in another level, or an edited one. Everything holding this world keeps working; respawn the character after. */
   function load(next) {
-    scene = next; time = 0; land = scene.terrain ? readLand(scene.terrain) : null;
+    scene = next; slides = []; api.version++; land = scene.terrain ? readLand(scene.terrain) : null;
     const plants = scene.plants ? trunks(scene.plants, (x, z) => (land ? heightAt(land, x, z) : 0)) : [];
-    boxes.splice(0, boxes.length, ...[...scene.objects.filter((o) => o.solid), ...plants].map(solid));
-    movers.splice(0, movers.length, ...boxes.filter((b) => b.motion));
+    const sliders = slidersOf(scene); parts.clear();
+    for (const o of scene.objects) { const b = solid(o); b.mobile = !b.loose && (!!b.motion || sliders.has(o.id)); parts.set(o.id, b); }
+    boxes.splice(0, boxes.length, ...scene.objects.filter((o) => o.solid).map((o) => parts.get(o.id)), ...plants.map(solid));
+    movers.splice(0, movers.length, ...[...parts.values()].filter((b) => b.mobile));
     physics = boxes.some((b) => b.loose) ? createPhysics(scene, boxes, { land }) : null;
   }
   const solid = (o) => {
     const axes = rotationAxes(o.rot);
     const half = o.size.map((n) => n / 2);
     const reach = [0, 1, 2].map((i) => axes.reduce((sum, axis, k) => sum + Math.abs(axis[i]) * half[k], 0));
-    return { id: o.id, base: o.pos, pos: [...o.pos], prev: [...o.pos], vel: [0, 0, 0], motion: o.motion, loose: o.physics, ball: o.type === 'ball' ? half[0] : 0, axes, half, reach, min: o.pos.map((c, i) => c - reach[i]), max: o.pos.map((c, i) => c + reach[i]) };
+    return { id: o.id, base: o.pos, pos: [...o.pos], prev: [...o.pos], vel: [0, 0, 0], motion: o.motion, clock: 0, offset: [0, 0, 0], off: false, stopped: false, dark: false, loose: o.physics, isSolid: o.solid !== false, ball: o.type === 'ball' ? half[0] : 0, axes, half, reach, min: o.pos.map((c, i) => c - reach[i]), max: o.pos.map((c, i) => c + reach[i]) };
   };
-  load(scene);
   function step(dt) {
-    time += dt;
+    let settled = false;
+    for (const s of [...slides]) {
+      const k = Math.min(1, (s.t + dt) / s.seconds), e = k * k * (3 - 2 * k), to = s.from.map((f) => f.map((v, i) => v + (s.by[i] - v) * e));
+      if (api.guard && s.parts.some((p, n) => !p.off && p.isSolid && api.guard(p, to[n].map((v, i) => v - p.offset[i])))) continue;   // someone is in the way: wait
+      s.t += dt; s.parts.forEach((p, n) => { p.offset = to[n]; });
+      if (k === 1) { slides.splice(slides.indexOf(s), 1); settled = true; }
+    }
     for (const b of movers) {
-      const s = motionAt(b.motion, time);
+      if (!b.stopped) b.clock += dt;
+      const s = b.motion ? motionAt(b.motion, b.clock) : 0;
       for (let i = 0; i < 3; i++) {
-        b.prev[i] = b.pos[i]; b.pos[i] = b.base[i] + b.motion.by[i] * s;
+        b.prev[i] = b.pos[i]; b.pos[i] = b.base[i] + b.offset[i] + (b.motion ? b.motion.by[i] * s : 0);
         b.vel[i] = (b.pos[i] - b.prev[i]) / dt; b.min[i] = b.pos[i] - b.reach[i]; b.max[i] = b.pos[i] + b.reach[i];
       }
     }
+    if (settled) api.version++;
     physics?.step(dt, api.gravity);
   }
 
@@ -83,7 +94,7 @@ export function createWorld(scene) {
     let best = null;
     const lo = [0, 1, 2].map((k) => from[k] + Math.min(0, dir[k] * maxT)), hi = [0, 1, 2].map((k) => from[k] + Math.max(0, dir[k] * maxT));
     for (const box of boxes) {
-      if (hi[0] < box.min[0] || lo[0] > box.max[0] || hi[2] < box.min[2] || lo[2] > box.max[2] || hi[1] < box.min[1] || lo[1] > box.max[1] || (box.body && (fixed || physics.held === box.body))) continue;
+      if (hi[0] < box.min[0] || lo[0] > box.max[0] || hi[2] < box.min[2] || lo[2] > box.max[2] || hi[1] < box.min[1] || lo[1] > box.max[1] || box.off || (box.body && (fixed || physics.held === box.body))) continue;
       const rel = [from[0] - box.pos[0], from[1] - box.pos[1], from[2] - box.pos[2]];
       if (box.ball) {
         const b = dot(rel, dir), c = dot(rel, rel) - box.ball ** 2, d = b * b - c, t = -b - Math.sqrt(Math.max(0, d));
@@ -109,7 +120,7 @@ export function createWorld(scene) {
   function overlaps(x, z, y0, y1, r) {
     const hits = [];
     for (const box of boxes) {
-      if (x + r < box.min[0] || x - r > box.max[0] || z + r < box.min[2] || z - r > box.max[2] || y1 + r < box.min[1] || y0 - r > box.max[1] || (box.body && physics.held === box.body)) continue;
+      if (x + r < box.min[0] || x - r > box.max[0] || z + r < box.min[2] || z - r > box.max[2] || y1 + r < box.min[1] || y0 - r > box.max[1] || box.off || (box.body && physics.held === box.body)) continue;
       if (box.ball) {
         const y = clamp(box.pos[1], y0, y1), off = [x - box.pos[0], y - box.pos[1], z - box.pos[2]], d = Math.hypot(...off);
         if (d < r + box.ball) hits.push({ normal: d > 1e-6 ? off.map((v) => v / d) : [0, 1, 0], depth: r + box.ball - d, box });
@@ -140,18 +151,46 @@ export function createWorld(scene) {
     if (hit) hits.push(hit);
     return hits;
   }
+  /* How far an upright line (x, z from y0 to y1) is from an object: 0 inside it. Infinity beyond `far`, which saves the work. */
+  function gap(box, x, z, y0, y1, far = Infinity) {
+    if (x < box.min[0] - far || x > box.max[0] + far || z < box.min[2] - far || z > box.max[2] + far || y1 < box.min[1] - far || y0 > box.max[1] + far) return Infinity;
+    if (box.ball) return Math.max(0, Math.hypot(x - box.pos[0], clamp(box.pos[1], y0, y1) - box.pos[1], z - box.pos[2]) - box.ball);
+    const at = (y) => Math.hypot(...box.axes.map((axis, k) => { const v = dot([x - box.pos[0], y - box.pos[1], z - box.pos[2]], axis); return v - clamp(v, -box.half[k], box.half[k]); }));
+    let lo = y0, hi = y1; for (let i = 0; i < 20; i++) { const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3; if (at(a) <= at(b)) hi = b; else lo = a; }
+    return at((lo + hi) / 2);
+  }
+  /* Would moving an object `by` press it into a body of radius r? Lifting someone who stands on it does not count. */
+  function touching(box, by, x, z, y0, y1, r) {
+    const now = gap(box, x, z, y0, y1, r), next = gap(box, x - by[0], z - by[2], y0 - by[1], y1 - by[1], r);
+    return next < r && next < now - 1e-4 && !(by[1] > 0 && box.max[1] <= y0);
+  }
+  /* For game rules: take an object out of the level or put it back, and slide things `by` metres from where the level put them. */
+  function setOff(id, off) {
+    const p = parts.get(id); if (!p || p.off === off) return;
+    p.off = off; physics?.toggled(p); if (p.isSolid && !p.loose) api.version++;
+  }
+  function slide(ids, by, seconds) {
+    const some = ids.map((id) => parts.get(id)).filter((p) => p?.mobile); if (!some.length) return;
+    slides = slides.map((s) => { const keep = s.parts.map((p, i) => i).filter((i) => !some.includes(s.parts[i])); return { ...s, parts: keep.map((i) => s.parts[i]), from: keep.map((i) => s.from[i]) }; }).filter((s) => s.parts.length);
+    slides.push({ parts: some, from: some.map((p) => [...p.offset]), by, t: 0, seconds }); api.version++;
+  }
   /* How fast the stuff of a box moves at a point: platforms slide, loose objects also spin. */
   const speedOf = (box, p) => { const { vel: v, spin: w } = box; if (!w) return v; const [x, y, z] = p.map((n, i) => n - box.pos[i]); return [v[0] + w[1] * z - w[2] * y, v[1] + w[2] * x - w[0] * z, v[2] + w[0] * y - w[1] * x]; };
-  const api = { gravity: DEFAULTS.gravity, speedOf, get physics() { return physics; }, reset: () => load(scene), get scene() { return scene; }, get land() { return land; }, get water() { return scene.water ? scene.water.level : -Infinity; }, load, boxes, movers, step, raycast, overlaps };
+  /* `near(who)`: the other people a character can bump into (people.mjs sets it). */
+  Object.assign(api, { gravity: DEFAULTS.gravity, speedOf, reset: () => load(scene), load, boxes, movers, step, raycast, overlaps, gap, touching, setOff, slide, part: (id) => parts.get(id), parts, guard: null, near: null });
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ get physics() { return physics; }, get scene() { return scene; }, get land() { return land; }, get water() { return scene.water ? scene.water.level : -Infinity; } }));
+  load(scene);
   return api;
 }
 
-export function createCharacter(world, options = {}) {
+/* `home()` says where it (re)starts: the level's start unless given. A character without `hands` never touches what the player carries. */
+export function createCharacter(world, options = {}, { home = () => world.scene.spawn, hands: handy = true } = {}) {
   const cfg = { ...DEFAULTS, ...options };
-  const { spawn } = world.scene;
+  const spawn = home();
   const c = {
     pos: [...spawn.pos], vel: [0, 0, 0], yaw: spawn.yaw * Math.PI / 180,
     grounded: false, sliding: false, blocked: false, crouched: false, swimming: false, state: 'fall', landings: 0, respawns: 0, config: cfg,
+    place: null,   // { pos, yaw }: a checkpoint, for falling out of the level (game.mjs sets it)
   };
   let wedged = 0, airborne = 0, buffered = 0, slope = null, ride = null, drift = [0, 0];
 
@@ -204,6 +243,11 @@ export function createCharacter(world, options = {}) {
     for (let pass = 0; pass < 4; pass++) {
       const y0 = c.pos[1] + lift + r;
       const hits = world.overlaps(c.pos[0], c.pos[2], y0, Math.max(y0, c.pos[1] + tall() - r), r);
+      // Other people are upright posts: walk round them, and slide off a head you land on.
+      if (world.near) for (const o of world.near(c)) {
+        const dx = c.pos[0] - o.pos[0], dz = c.pos[2] - o.pos[2], d = Math.hypot(dx, dz), touch = r + o.radius;
+        if (d < touch && c.pos[1] < o.pos[1] + o.tall && c.pos[1] + tall() > o.pos[1]) hits.push({ normal: d > 1e-4 ? [dx / d, 0, dz / d] : [1, 0, 0], depth: touch - d, box: null });
+      }
       if (!hits.length) return;
       const { normal, depth, box } = hits.reduce((a, b) => (b.depth > a.depth ? b : a));
       const flat = Math.hypot(normal[0], normal[2]);
@@ -269,7 +313,7 @@ export function createCharacter(world, options = {}) {
       const hit = floor(top, depth);
       const land = ({ y, box }) => {
         c.pos[1] = y; c.vel[1] = 0; c.grounded = true;
-        ride = box.motion || box.body ? box : null;
+        ride = box.mobile || box.body ? box : null;
         if (box.body) {   // the character's weight, and the thump of landing
           const fall = was ? 0 : Math.max(0, -falling + carried()[1]), give = 1 / mass() + world.physics.ease(box.body, c.pos, [0, 1, 0]);
           world.physics.push(box.body, [0, -(mass() * cfg.gravity * dt + fall / give), 0], c.pos);
@@ -314,7 +358,7 @@ export function createCharacter(world, options = {}) {
       c.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
     }
     carry();
-    if (c.pos[1] < -15) { c.respawns++; c.respawn(); }
+    if (c.pos[1] < -15) { c.respawns++; c.respawn(c.place || home()); }
     // Wedged in a crack between two slopes: let a jump get you out.
     wedged = c.sliding && Math.hypot(...c.pos.map((v, i) => v - from[i])) < 0.004 ? wedged + dt : 0;
     if (wedged > 0.4) airborne = 0;
@@ -327,7 +371,7 @@ export function createCharacter(world, options = {}) {
   /* Hands. grab() picks up the nearest light object in front, or puts down what is held; throwIt() throws it. */
   const hands = () => { const b = world.physics.held, reach = radius() + 0.12 + Math.max(...b.half), y = c.pos[1] + Math.max(cfg.height * 0.5, b.half[1] + 0.1); return [c.pos[0] + Math.sin(c.yaw) * reach, y, c.pos[2] + Math.cos(c.yaw) * reach]; };
   const carry = () => {
-    const { physics } = world; if (!physics?.held) return;
+    const { physics } = world; if (!handy || !physics?.held) return;
     const at = hands(), away = Math.hypot(...at.map((v, i) => v - physics.held.p[i]));
     if (away > 1.6 * Math.max(1, cfg.height / 1.7) + Math.max(...physics.held.half)) { physics.hold(null); return; }   // caught on something: let go
     physics.carry(at, c.yaw, [c.vel[0], 0, c.vel[2]]);
@@ -337,6 +381,7 @@ export function createCharacter(world, options = {}) {
     if (physics.held) { physics.hold(null); return { ok: true, held: null }; }
     let best = null, heavy = null;
     for (const b of physics.bodies) {
+      if (b.box.off) continue;
       const d = b.p.map((v, i) => Math.max(0, Math.abs(v - c.pos[i] - (i === 1 ? cfg.height * 0.45 : 0)) - (b.box.max[i] - b.box.min[i]) / 2)), gap = Math.hypot(d[0], d[2]);
       const ahead = (b.p[0] - c.pos[0]) * Math.sin(c.yaw) + (b.p[2] - c.pos[2]) * Math.cos(c.yaw);
       if (gap > REACH * cfg.height / 1.7 || d[1] > cfg.height * 0.5 || ahead < 0 || ride?.body === b) continue;
@@ -352,12 +397,18 @@ export function createCharacter(world, options = {}) {
     const speed = Math.min(9, 60 / Math.sqrt(b.m)); b.v = [c.vel[0] + Math.sin(c.yaw) * speed, speed * 0.45, c.vel[2] + Math.cos(c.yaw) * speed];
     return true;
   };
-  c.respawn = () => {
-    const { spawn } = world.scene;
+  c.respawn = (spawn = home()) => {
     c.pos = [...spawn.pos]; c.vel = [0, 0, 0]; c.yaw = spawn.yaw * Math.PI / 180;
-    c.grounded = c.crouched = c.swimming = false; wedged = 0; world.physics?.hold(null); slope = ride = null; drift = [0, 0]; airborne = COYOTE + 1; buffered = 0;
+    c.grounded = c.crouched = c.swimming = false; wedged = 0; if (handy) world.physics?.hold(null); slope = ride = null; drift = [0, 0]; airborne = COYOTE + 1; buffered = 0;
   };
-  Object.defineProperties(c, { radius: { get: radius }, tall: { get: tall }, riding: { get: () => (ride?.motion ? ride.id : null) }, carrying: { get: () => !!world.physics?.held } });
+  /* For game rules: put the character somewhere else, or throw it up to a height. */
+  c.moveTo = (pos, yaw) => {
+    c.pos = [...pos]; c.vel = [0, 0, 0]; if (yaw !== undefined) c.yaw = yaw * Math.PI / 180;
+    c.grounded = false; wedged = 0; slope = ride = null; drift = [0, 0]; airborne = COYOTE + 1; buffered = 0;
+    const { physics } = world; if (handy && physics?.held) { const b = physics.held; physics.put(b, hands()); carry(); }   // what is carried comes too
+  };
+  c.launch = (height) => { leave(); c.vel[1] = takeoffSpeed(cfg.gravity, height); c.grounded = false; airborne = COYOTE + 1; buffered = 0; slope = null; };
+  Object.defineProperties(c, { radius: { get: radius }, tall: { get: tall }, riding: { get: () => (ride?.mobile && (Math.hypot(...ride.vel) > 1e-6 || (ride.motion && !ride.stopped)) ? ride.id : null) }, carrying: { get: () => handy && !!world.physics?.held } });
   c.speed = 0;
   c.respawn();
   return c;

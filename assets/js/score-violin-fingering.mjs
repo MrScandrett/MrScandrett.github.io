@@ -73,7 +73,7 @@ export function plan(model, staffIndices, position) {
       const pitch = event.pitches.find(note => !note.tiedFrom);
       const end = Math.max(...event.pitches.map(note => heldUntilPitch(event, note.midi)));
       const overlap = event.abs < until - epsilon || events[index + 1]?.abs < end - epsilon;
-      const ornament = event.graces?.length || event.orn?.some(mark => ['tr', 'mord', 'turn'].includes(mark));
+      const ornament = event.graces?.length || event.orn?.some(mark => ['tr', 'mord', 'prall', 'pprall', 'pmord', 'dprall', 'turn'].includes(mark));
       const polyphony = event.pitches.length !== 1 || overlap;
       if (event.abs > until + epsilon) finishPhrase();
       until = Math.max(until, end);

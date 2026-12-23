@@ -3,6 +3,7 @@ import {chordPitch, chordTones} from './chords.mjs';
 
 export const violinStyles = {
   melody: ['Melody','Play the tune on one string at a time.'],
+  both: ['Melody + bass line','Both staves on one treble staff. Bass notes fill the rests, or sit under the tune as double stops.'],
   drone: ['Open-string drone','Let the adjacent open string ring with the melody where it fits the chord.'],
   thirds: ['Thirds','Play a third below the tune. Balance the bow across both strings.'],
   sixths: ['Sixths','Play a sixth below the tune. Set both fingers before moving the bow.'],
@@ -10,7 +11,7 @@ export const violinStyles = {
 };
 
 export function arrangeViolin(guide, events, chords, key, style, mv) {
-  if (!Object.hasOwn(violinStyles,style) || style==='melody') return;
+  if (!Object.hasOwn(violinStyles,style) || style==='melody' || style==='both') return;
   const sig=keySig(key);
   let ci=-1, lastAccent=-1;
   guide.style=style;

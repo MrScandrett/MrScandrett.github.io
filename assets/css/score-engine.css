@@ -44,7 +44,7 @@
 .se-figure[data-score-zoom] .se-controls button,
 .se-figure[data-score-zoom] .se-controls select { min-height: 44px; }
 .se-score .se-cursor { fill: var(--se-accent); fill-opacity: 0.16; transition: opacity 0.15s; }
-.se-score .se-tempo { font-family: var(--se-edition-serif); font-style: italic; font-weight: 700; fill: currentColor; }
+.se-score .se-tempo, .se-score .se-pedal { font-family: var(--se-edition-serif); font-style: italic; font-weight: 700; fill: currentColor; }
 .se-score .se-barno { font-family: Georgia, "Times New Roman", serif; fill: var(--se-muted); }
 
 .se-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.8rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--se-line); font-size: 0.82rem; color: var(--se-ink); }
@@ -77,6 +77,35 @@
 .se-score .se-grace, .se-score .se-clef-change { pointer-events: none; }
 .se-help { margin: 0.25rem 0 0; font-size: 0.74rem; color: var(--se-muted); }
 .se-source .se-full-score { font-weight: 700; }
+/* Listen for: the phrases of the piece and the ideas that come back, in time with playback (listening-panel.mjs). */
+.se-listen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid #e8c9b5; font-size: 0.88rem; line-height: 1.5; }
+.se-listen strong { font: 700 0.78rem system-ui, sans-serif; letter-spacing: 0.02em; color: #7c2d12; }
+.se-listen-button { min-height: 36px; padding: 0.2rem 0.7rem; border: 1px solid #c9bfae; border-radius: 8px; background: #fff; color: #7c2d12; font: 700 0.8rem system-ui, sans-serif; cursor: pointer; }
+.se-listen-button:is(:hover, :focus-visible) { border-color: #c2410c; }
+.se-listen-button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 1px; }
+.se-listen-button:disabled { opacity: 0.45; cursor: default; }
+.se-phrases { display: flex; gap: 3px; overflow-x: auto; padding: 3px; }
+.se-listen-button.se-phrase { flex: 1 0 2.4rem; display: grid; place-items: center; min-width: 2.4rem; min-height: 40px; padding: 0.1rem; border-radius: 5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.se-phrase small { font-size: 0.68rem; font-weight: 600; }
+.se-listen-button.se-phrase[aria-current] { background: #9a3412; border-color: #9a3412; color: #fff; }
+.se-phrase-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
+.se-phrase-text { display: grid; gap: 0.1rem; flex: 1 1 20rem; min-width: 0; min-height: 4.2em; align-content: start; }
+.se-listen-tools, .se-idea { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; }
+.se-ideas { display: grid; gap: 0.4rem; }
+.se-idea-toggle { display: inline-flex; align-items: center; gap: 0.45rem; }
+.se-idea-toggle b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--idea); color: #fff; }
+.se-idea-toggle[aria-pressed="true"] { border-color: var(--idea); box-shadow: inset 0 0 0 1px var(--idea); }
+.se-idea-toggle[aria-pressed="true"] span::before { content: "\2713\00a0"; }
+.se-idea-now { flex: 1 1 14rem; }
+.se-idea.is-heard .se-idea-now { font-weight: 700; }
+.se-idea[data-idea="A"], .se-motif[data-idea="A"] { --idea: #b93a0b; }
+.se-idea[data-idea="B"], .se-motif[data-idea="B"] { --idea: #1d4ed8; }
+.se-idea[data-idea="C"], .se-motif[data-idea="C"] { --idea: #15703a; }
+.se-motifs { pointer-events: none; }
+.se-motif rect { fill: var(--idea); fill-opacity: 0.15; stroke: color-mix(in srgb, var(--idea) 70%, var(--se-ink)); stroke-opacity: 0.75; }
+/* Leaning on the ink keeps the letters readable on light, sepia and dark paper. */
+.se-motif text { fill: color-mix(in srgb, var(--idea) 55%, var(--se-ink)); font-family: system-ui, sans-serif; font-weight: 800; }
+
 /* Measure-by-measure guide: the note for the bar that is selected or playing, plus the whole guide. */
 .se-guide { margin: 0.6rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid #e8c9b5; border-left: 4px solid #c2410c; border-radius: 10px; background: #fff8f2; color: var(--se-ink); }
 .se-guide-now { display: grid; gap: 0.15rem; font-size: 0.88rem; line-height: 1.5; }
@@ -111,7 +140,7 @@
 @media print {
   .se-score { max-width: 100%; }
   .se-figure[data-score-zoom] .se-score { max-width: 100% !important; }
-  .se-controls, .se-status, .se-help, .se-guide-all { display: none; }
+  .se-controls, .se-status, .se-help, .se-guide-all, .se-listen { display: none; }
   .se-figure { break-inside: avoid; border-color: #999; }
   .se-score .se-cursor { display: none; }
 
@@ -911,6 +940,7 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
   html[data-lighting="night"] .se-note-list,
   html[data-lighting="night"] .se-guide,
   html[data-lighting="night"] .se-guide-jump,
+  html[data-lighting="night"] .se-listen-button,
   html[data-lighting="night"] .se-loading,
   html[data-lighting="night"] .se-pager button,
   html[data-lighting="night"] .se-fingering-reach select {
@@ -918,6 +948,8 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
     color: #f4eee4;
     border-color: #574e45;
   }
+  html[data-lighting="night"] .se-listen { border-top-color: #574e45; }
+  html[data-lighting="night"] .se-listen-button.se-phrase[aria-current] { background: #fb923c; border-color: #fb923c; color: #1c1410; }
   html[data-lighting="night"] .se-guide {
     border-left-color: #fb923c;
   }
@@ -963,6 +995,7 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
   }
   html[data-lighting="night"] .se-source a,
   html[data-lighting="night"] .se-guide-now strong,
+  html[data-lighting="night"] .se-listen strong,
   html[data-lighting="night"] .se-guide-all > summary,
   html[data-lighting="night"] .se-titles .se-coverage {
     color: #fdba74;

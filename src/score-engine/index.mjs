@@ -1,9 +1,10 @@
 import { bindPageTurns } from "./page-turn.mjs";
 import {
-  EPS, parseStaff, prepare, barIndexOf, barNumber, analyse, playList, floorIndex,
+  EPS, parseStaff, prepare, barIndexOf, barNumber, analyse, playList, clockOf, floorIndex,
   writtenBeat, perfBeat,
 } from "./model.mjs";
 import { layoutPrefs, saveLayoutPrefs, hiddenStaves, engrave, paginate, eventLabel } from "./engraving.mjs";
+import { installListening } from "./listening-panel.mjs";
 import { audio, context, players, REDRAW_LOOKAHEAD, Player } from "./playback.mjs";
 import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
 
@@ -17,6 +18,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
  *
  * Score text, one string per staff (bars split by "|"):
  *   C#5/8.   pitch / duration (1 2 4 8 16 32 64 128) + dots      r/4  rest      R  whole-bar rest
+ *   +tr +prall +mord +turn (also +pprall +pmord +dprall, ornaments.mjs)   score.tempos: tempo changes (model.mjs)
  *   (C4 E4 G4)/2   chord        ~ tie to the next note      ^ fermata     s/4  S  hidden (spacer) rests
  *   (B3 D#4 G#4~)/8  tie only the marked notes of a chord (the others are struck again)
  *   !p !mf !f      dynamic for the next note (also sets playback loudness)
@@ -53,7 +55,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
 
   function coverageText(model) {
     var sc = model.score, lastNo = barNumber(model, model.count - 1), firstNo = Math.max(1, model.firstBar);
-    var secs = Math.round(model.perfTotal * 60 / model.baseQpm);
+    var secs = Math.round(clockOf(model).total);
     var tempoLabel = /practice/i.test(sc.tempoText || '') ? 'practice tempo' : 'marked tempo';
     var time = ' · about ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') + ' at the ' + tempoLabel;
     var repeats = model.order.length > model.count ? ' with repeats' : '';
@@ -386,7 +388,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       layout: chosen ? saved.layout : defaultLayout || 'page',
       // Keep an explicit reading-layout preference across visits.
       chosen: chosen,
-      fit: saved.fit === 'width' ? 'width' : 'page',
+      // 'auto' shows the whole page wherever its notes come out big enough to read, else the page's width.
+      fit: saved.fit === 'width' || saved.fit === 'page' ? saved.fit : 'auto',
       size: PAGE_SIZES[saved.size] ? saved.size : 'medium'
     };
   }
@@ -679,6 +682,19 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     var tempo = el('input', { type: 'range', min: '40', max: '130', step: '5', value: '100', 'aria-label': 'Playback speed, percent of the marked tempo' });
     var tempoOut = el('output', {}, '100%');
     tempoLbl.appendChild(tempo); tempoLbl.appendChild(tempoOut);
+    // Only offered where the beat really bends: phrases or a close to shape, by a composer whose style asks for it.
+    var rubato = null, rubatoLbl = null, RUBATO_KEY = 'classroomos-score-rubato';
+    if (model.timing && (model.timing.bends.length || model.timing.closing.length)) {
+      rubato = el('input', { type: 'checkbox' });
+      try { rubato.checked = root.localStorage.getItem(RUBATO_KEY) !== 'off'; } catch (err) { rubato.checked = true; }
+      rubatoLbl = el('label', { class: 'se-check se-rubato' });
+      rubatoLbl.append(rubato, document.createTextNode(model.timing.bends.length ? ' Rubato (the beat gives a little)' : ' Slow down at the end'));
+      rubato.addEventListener('change', function () {
+        player.setRubato(rubato.checked);
+        try { root.localStorage.setItem(RUBATO_KEY, rubato.checked ? 'on' : 'off'); } catch (err) { /* private mode */ }
+        updateTimeline(currentPerformanceBeat(player));
+      });
+    }
     var instLbl = el('label', { class: 'se-inst' });
     instLbl.appendChild(el('span', {}, practiceId ? 'Instrument' : 'Sound'));
     var inst = el('select', { 'aria-label': 'Instrument sound' });
@@ -692,6 +708,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     quality.appendChild(el('option', { value: 'sampled' }, practiceId ? 'Recorded samples' : 'Recorded instruments'));
     quality.appendChild(el('option', { value: 'synth' }, practiceId ? 'Synthesis' : 'Lightweight synthesis'));
     qualityLabel.appendChild(quality); soundSettings.appendChild(qualityLabel);
+    if (rubatoLbl) soundSettings.appendChild(rubatoLbl);
     var sampleCredit = el('p', { class: 'se-sample-credit' });
     sampleCredit.appendChild(el('a', { href: new URL('../audio/instruments/README.md', samplerAssetBase()).href, target: '_blank', rel: 'noopener' }, practiceId ? 'Recording credits' : 'Instrument recordings · sources & licenses'));
     soundSettings.appendChild(sampleCredit);
@@ -800,6 +817,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     }
 
     var player = new Player(fig, model);
+    if (rubato) player.setRubato(rubato.checked);
     players.add(player);
     fig.scorePlayer = player;
     function hasDenseNotation() {
@@ -822,18 +840,26 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     // Line view is the older layout that reflows lines to the pane. Remembered per browser.
     var view = readView(options && options.defaultLayout), pageZoom = null, pageSnapEls = [], pageIndex = 0;
     function paged() { return !screenFit && !!practiceId && view.layout === 'page' && (view.chosen || (options && options.defaultLayout) === 'page' || (paper.clientWidth || 1e4) >= 600); }
+    // Judged from the window rather than the pane, whose height follows the answer. Under about 3.5px between
+    // staff lines (a staff 14px tall) notes on neighbouring lines run together.
+    function pageFit() {
+      if (view.fit !== 'auto' || !layout || !layout.pages) return view.fit === 'width' ? 'width' : 'page';
+      var tall = fig.classList.contains('se-expanded') || root.document.fullscreenElement === fig ? root.innerHeight : Math.max(420, Math.min(1100, root.innerHeight - 96));
+      var page = layout.pages.page, room = tall - toolbar.offsetHeight - grip.offsetHeight;
+      return layout.S * room / (page.height + page.gap) < 3.5 ? 'width' : 'page';
+    }
     function pageScale() {
       var pages = layout.pages, pw = Math.max(120, paper.clientWidth - 24), ph = Math.max(160, paper.clientHeight);
       var widthScale = pw / pages.page.width;
       if (pageZoom) return widthScale * pageZoom;
-      if (view.fit === 'width') return widthScale;
+      if (pageFit() === 'width') return widthScale;
       return Math.min(widthScale, ph / (pages.page.height + pages.page.gap));
     }
-    function snapping() { return paged() && !pageZoom && view.fit !== 'width'; }
+    function snapping() { return paged() && !pageZoom && pageFit() !== 'width'; }
     function applyPageScale() {
       screenScale = pageScale();
       var pages = layout.pages, svg = svgWrap.querySelector('svg');
-      if (pageZoom || view.fit === 'width') {
+      if (pageZoom || pageFit() === 'width') {
         var sheetHeight = Math.ceil((pages.page.height + pages.page.gap) * screenScale);
         workspace.style.setProperty('--se-sheet-workspace-height', (sheetHeight + toolbar.offsetHeight + grip.offsetHeight + 2) + 'px');
       } else {
@@ -959,14 +985,19 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         return selectedBar;
       }) : null;
     var restoreBar = practice && practice.start;
-    var playbackBar = -1;
+    var playbackBar = -1, listening = null, onceTo = null;
     if (practice) bar.appendChild(practice.button);
     function setLoopBars(a, b) {
       if (a > b) { var t = a; a = b; b = t; }
-      loopBars = { from: a, to: b };
       var from = perfBeat(model, model.barStart[a]);
       var to = perfBeat(model, model.barStart[b], from) + model.staves[0].bars[b].length;
-      player.range = { from: from, to: Math.max(to, from + model.staves[0].bars[a].length) };
+      setLoopRange(from, Math.max(to, from + model.staves[0].bars[a].length), a, b);
+    }
+    // The range itself in performance beats (a phrase may start on a pickup), and the bars it is named by.
+    function setLoopRange(from, to, a, b) {
+      onceTo = null;
+      loopBars = { from: a, to: b };
+      player.range = { from: from, to: to };
       player.loop = true; loop.checked = true;
       // While playing, notes already queued past the new loop end would ring over the seam.
       if (player.playing) {
@@ -1005,6 +1036,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         }
         showGuide(i);
         if (!info.noSeek && !(info.preview && player.playing)) player.seek(model.barStart[i]);
+        if (!info.preview) onceTo = null;
+        if (listening && !player.playing) listening.at(model.barStart[i], false);
         position.textContent = 'Bar ' + barNumber(model, i) + ' / ' + barNumber(model, model.count - 1);
         updateTimeline(player.pos);
       },
@@ -1068,6 +1101,33 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       guideNow.appendChild(el('span', {}, g ? g.text : 'No note for this bar yet. Listen to it twice, then describe what changes.'));
     }
     showGuide(0);
+    // The phrases and ideas are worked out once the score is up, when the browser has a moment.
+    if (guideBox && model.count > 1) (root.requestIdleCallback || function (fn) { return setTimeout(fn, 60); }).call(root, function () {
+      if (player.destroyed) return;
+      try { listening = installListening(fig, guideBox, guideBox.querySelector('.se-guide-all'), model, {
+        beat: function () { return writtenBeat(model, currentPerformanceBeat(player)); },
+        goTo: function (beat, bi) {
+          if (loopBars) clearLoopRange();
+          navigation.go(bi, { source: 'goto' });
+          if (Math.abs(beat - model.barStart[bi]) > EPS) player.seek(beat);
+        },
+        playOnce: function (from, to) {
+          if (loopBars) clearLoopRange();
+          navigation.go(measureAt(from), { source: 'goto' });
+          player.seek(from);
+          onceTo = player.pos + (to - from);
+          if (!player.playing) playBtn.click();
+        },
+        loop: function (from, to, a, b) {
+          var start = perfBeat(model, from);
+          navigation.go(measureAt(from), { source: 'goto' });
+          setLoopRange(start, start + (to - from), a, b);
+          player.seek(from);
+          if (!player.playing) playBtn.click();
+        }
+      }, el); } catch (err) { root.console.error('Listening guide', err); }
+      if (listening) fig.scoreListening = listening;
+    }, { timeout: 1200 });
     var noteList = el('ol', { class: 'se-note-list', hidden: '' });
     var noteListToggle = el('button', { type: 'button', class: 'se-note-list-toggle', 'aria-expanded': 'false', 'aria-controls': 'score-notes-' + (score.id || 'score') }, 'Show note list');
     noteList.id = 'score-notes-' + (score.id || 'score');
@@ -1189,8 +1249,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       if (player.playing) player.schedule(REDRAW_LOOKAHEAD);
       if (pageMode) {
         // Engrave once to measure each system, then again with every system moved onto its sheet.
-        var plan = paginate(engrave(model, w, size.readable, windowed, false), { title: true });
-        layout = engrave(model, w, size.readable, windowed, false, plan);
+        var plan = paginate(engrave(model, w, size.readable, windowed, 'page'), { title: true });
+        layout = engrave(model, w, size.readable, windowed, 'page', plan);
         layout.pages = plan;
         layout.pageSize = view.size;
         screenScale = pageScale();
@@ -1238,7 +1298,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       eventsByBar = [];
       layout.events.forEach(function (ev) { (eventsByBar[ev.bar] = eventsByBar[ev.bar] || []).push(ev); });
       fig.dispatchEvent(new CustomEvent('score:draw', { detail: { layout: layout } }));
-      var beat = writtenBeat(model, player.playing ? player.beatAt(audio.ctx.currentTime) : player.pos);
+      var beat = writtenBeat(model, currentPerformanceBeat(player));
       renderNoteList();
       navigation.refresh();
       if (practice) practice.paint();
@@ -1252,6 +1312,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       player.ui.cursor(beat);
     }
 
+    function listeningBeat() { return writtenBeat(model, Math.max(0, player.pos || 0)); }
     player.ui = {
       ended: function () { forgetPlace(); },
       soundStatus: function (report) {
@@ -1272,6 +1333,11 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       },
       light: function (beat) {
         var measure = measureAt(beat);
+        // "Hear it" and "This phrase" stop at their end instead of running on.
+        if (onceTo != null && player.playing && currentPerformanceBeat(player) > onceTo + 1) onceTo = null;   // moved past it by hand
+        if (onceTo != null && player.playing && currentPerformanceBeat(player) >= onceTo - 0.03 * player.qpm() / 60) { onceTo = null; player.pause(); return; }
+        if (listening && beat >= 0) listening.at(beat, player.playing);
+        else if (listening) listening.at(listeningBeat(), false);
         if (practice && (beat < 0 ? -1 : measure) !== playbackBar) {
           playbackBar = beat < 0 ? -1 : measure;
           if (playbackBar >= 0) practice.remember(playbackBar);
@@ -1306,7 +1372,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         if (beat >= 0) {
           var barText = 'Bar ' + barNumber(model, Math.max(0, measure)) + ' / ' + barNumber(model, model.count - 1);
           if (position.textContent !== barText) position.textContent = barText;
-          updateTimeline(player.beatAt(audio.ctx.currentTime));
+          updateTimeline(currentPerformanceBeat(player));
         }
         updateNoteList(on[0]);
         if (on.length) {
@@ -1331,7 +1397,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     };
 
     function clockText(beats) {
-      var seconds = Math.max(0, Math.round(beats * 60 / player.qpm()));
+      var seconds = Math.max(0, Math.round(player.clock.secondsAt(beats) / player.rate));
       return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     }
     function updateTimeline(beat) {
@@ -1376,7 +1442,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       var r = +tempo.value / 100;
       tempoOut.textContent = tempo.value + '%';
       player.rate = r;
-      updateTimeline(player.playing ? player.beatAt(audio.ctx.currentTime) : player.pos);
+      updateTimeline(currentPerformanceBeat(player));
     });
     function changeSound() { player.setSound(inst.value || score.instrument || 'piano', !!inst.value, quality.value === 'sampled'); }
     inst.addEventListener('change', changeSound);
@@ -1579,7 +1645,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         var showing = paged() ? 'page' : 'lines';
         layoutChoice.querySelector('select').disabled = screenFit;
         layoutChoice.querySelector('select').value = showing;
-        fitChoice.querySelector('select').value = view.fit;
+        fitChoice.querySelector('select').value = pageFit();
         sizeChoice.querySelector('select').value = view.size;
         fitChoice.hidden = sizeChoice.hidden = showing !== 'page';
         readingSize.hidden = showing === 'page';
@@ -2107,7 +2173,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
   }
 
   root.ScoreEngine = { loadLibrary: loadLibrary, loadScore: loadScore, loadScoreTitles: loadScoreTitles,
-    openScore: openScore, prepareLessonOpenings: prepareLessonOpenings, showScoreLoading: showScoreLoading, afterScorePaint: afterScorePaint, previewSvg: previewSvg, openingFigure: openingFigure, prepare: prepare, analyse: analyse, playList: playList, engrave: engrave, paginate: paginate, render: render, printScore: printScorePages, preparePrintScore: preparePrintScorePages, parseStaff: parseStaff,
+    openScore: openScore, prepareLessonOpenings: prepareLessonOpenings, showScoreLoading: showScoreLoading, afterScorePaint: afterScorePaint, previewSvg: previewSvg, openingFigure: openingFigure, prepare: prepare, analyse: analyse, playList: playList, clockOf: clockOf, engrave: engrave, paginate: paginate, render: render, printScore: printScorePages, preparePrintScore: preparePrintScorePages, parseStaff: parseStaff,
     barNumber: barNumber, barIndexOf: barIndexOf, buildGuide: buildGuide, coverageText: coverageText, writtenBeat: writtenBeat, perfBeat: perfBeat, Player: Player };
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', function () { if (document.hidden) players.forEach(function (p) { if (p.playing) p.pause(); else if (p.loading) p.halt(); }); });

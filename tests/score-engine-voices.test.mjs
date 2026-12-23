@@ -17,7 +17,7 @@ test('printed dotted-quarter tempo drives the transport and its duration', () =>
   assert.equal(player.beatAt(1.25), 1.5);
   player.rate = player.activeRate = 0.5;
   assert.equal(player.timeOf(1.5), 2.5);
-  const duration = Math.round(model.perfTotal / 72 * 60);
+  const duration = Math.round(engine.clockOf(model).total);
   assert.ok(engine.coverageText(model).includes(Math.floor(duration / 60) + ':' + String(duration % 60).padStart(2, '0')));
 });
 

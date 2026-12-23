@@ -247,38 +247,19 @@
   function addMarks(svg, layout, score, options, planned) {
     svg.querySelectorAll('.se-finger-number').forEach(function (n) { n.remove(); });
     var detail = planned || planDetailed(layout, score, options), fingers = detail.fingers;
-    var groups = new Map(), byStaffLine = new Map();
+    var groups = new Map();
     svg.querySelectorAll('.se-ev[data-i]').forEach(function (node) {
       groups.set(Number(node.getAttribute('data-i')), node);
-    });
-    function staffLine(ev) { return ev.sys + ':' + ev.staff; }
-    layout.events.forEach(function (ev) {
-      if (ev.hidden || ev.kind !== 'note') return;
-      var key = staffLine(ev);
-      if (!byStaffLine.has(key)) byStaffLine.set(key, []);
-      byStaffLine.get(key).push(ev);
     });
     detail.groups.forEach(function (onset) {
       var events = onset.events.filter(function (ev) { return !ev.fingering && (fingers[ev.i] || detail.reviews[ev.i]); });
       if (!events.length) return;
       var ev = events[0], group = groups.get(ev.i);
       if (!group) return;
-      var above = onset.hand === 'right', S = layout.S, h = S / 2;
-      var edge = above ? ev.bottom - 4 * S : ev.bottom;
-      (byStaffLine.get(staffLine(ev)) || []).forEach(function (other) {
-        if (Math.abs(other.x - ev.x) >= 3 * S) return;
-        var head = other.bottom - (above ? other.hi : other.lo) * h;
-        var tip = other.tipY == null ? head : other.tipY;
-        var pad = other.tuplet ? 3.2 * S : 1.8 * S;
-        edge = above ? Math.min(edge, head - pad, tip - pad) : Math.max(edge, head + pad, tip + pad);
-        // Trills, mordents and turns sit above the note (drawOrnaments in score-engine.js): go over them.
-        var signs = above && Math.abs(other.x - ev.x) < 1.5 * S && other.orn ? other.orn.filter(function (o) { return /^(tr|mord|turn)$/.test(o); }).length : 0;
-        if (signs) {
-          var top = Math.min(other.bottom - 4.5 * S, head - 1.4 * S, other.up && other.tipY != null ? other.tipY - 0.8 * S : Infinity);
-          if (other.fermata) top -= 2 * S;
-          edge = Math.min(edge, top - (signs - 1) * 1.6 * S - 1.5 * S);
-        }
-      });
+      var above = onset.hand === 'right', S = layout.systems[ev.sys].S;
+      // The engraver knows how far everything on this staff reaches here: beams, slurs, trills, accidentals.
+      var middle = ev.x + (ev.headW || S) * 0.5;
+      var edge = layout.systems[ev.sys].reach(ev.staff, middle - 0.45 * S, middle + 0.45 * S, above) + (above ? -0.45 : 0.4) * S;
       var review = detail.reviews[ev.i];
       // Stack from high pitch to low pitch, like the chord itself. Consolidate
       // simultaneous voices so their labels cannot print on top of each other.
@@ -292,7 +273,7 @@
         var text = document.createElementNS(NS, 'text');
         text.setAttribute('class', 'se-finger-number');
         text.setAttribute('x', ev.x + (ev.headW || S) * 0.5);
-        text.setAttribute('y', above ? edge - (labels.length - 1 - i) * 1.15 * S : edge + (0.7 + i * 1.15) * S);
+        text.setAttribute('y', above ? edge - (labels.length - 1 - i) * 1.15 * S : edge + (0.8 + i * 1.15) * S);
         text.setAttribute('font-size', 1.08 * S);
         text.setAttribute('text-anchor', 'middle');
         text.textContent = label;

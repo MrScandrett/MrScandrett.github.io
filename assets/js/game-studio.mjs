@@ -5,10 +5,13 @@ import { arrivedByHandoff, takeFile } from './handoff.mjs';
 import { ANIM_DEFAULTS, SLOTS } from './rosetta3d/animation-graph.mjs';
 import { MODES, createCamera } from './rosetta3d/camera.mjs';
 import { DEFAULTS, airTime, createCharacter, createWorld, takeoffSpeed } from './rosetta3d/controller.mjs';
-import { inZone } from './rosetta3d/scene.mjs';
+import { createGame } from './rosetta3d/game.mjs';
+import { ICONS, clock, isOpen } from './rosetta3d/quest.mjs';
+import { goalsOf, phrases, showNumber } from './rosetta3d/rules.mjs';
 import { emptyScene, fromFile, toFile } from './rosetta3d/scene-edit.mjs';
 import { LEVELS } from './rosetta3d/starter-levels.mjs';
 import { createLevelView } from './rosetta3d/level-view.mjs';
+import { createCrowdView, standing } from './rosetta3d/crowd-view.mjs';
 import { createLightView } from './rosetta3d/light-view.mjs';
 import { MAX_LEVELS, deleteLevel, listLevels, loadLevel, newLevelId, saveLevel } from './rosetta3d/level-store.mjs';
 import { clipWords, loadCharacter } from './rosetta3d/character.mjs';
@@ -42,7 +45,9 @@ const cfg = player.config;
 /* Goals reached, per level. Older saves had one list, for the Testing Grounds. */
 const doneIn = Array.isArray(saved.done) ? { [DEFAULT_LEVEL]: saved.done } : saved.done && typeof saved.done === 'object' ? { ...saved.done } : {};
 const done = new Set();
-function recallDone() { done.clear(); const was = doneIn[levelId]; for (const z of level.zones) if (Array.isArray(was) && was.includes(z.id)) done.add(z.id); }
+/* The quickest complete run of each level, in seconds. */
+const bestIn = saved.best && typeof saved.best === 'object' ? { ...saved.best } : {};
+function recallDone() { done.clear(); const was = doneIn[levelId]; for (const z of goalsOf(level)) if (Array.isArray(was) && was.includes(z.id)) done.add(z.id); }
 recallDone();
 for (const key of Object.keys(FIELDS)) {
   const input = $(`gs-${key}`), v = Number(saved.settings?.[key]);
@@ -58,7 +63,7 @@ const amount = (key) => { const f = FIELDS[key]; return `${(cfg[key] * (f.scale 
 function persist() {
   doneIn[levelId] = [...done];
   const settings = Object.fromEntries(Object.keys(FIELDS).map((k) => [k, cfg[k]]));
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings, done: doneIn, level: levelId, anim, dummySlots, camera: cam.mode, look: { speed: cam.lookSpeed, invert: cam.invert, fov } })); } catch { /* storage blocked: play on */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings, done: doneIn, best: bestIn, level: levelId, anim, dummySlots, camera: cam.mode, look: { speed: cam.lookSpeed, invert: cam.invert, fov } })); } catch { /* storage blocked: play on */ }
 }
 function showSettings() {
   for (const key of Object.keys(FIELDS)) {
@@ -73,27 +78,28 @@ for (const b of document.querySelectorAll('[data-gravity]')) b.addEventListener(
 $('gs-reset-settings').addEventListener('click', () => { for (const key of Object.keys(FIELDS)) cfg[key] = DEFAULTS[key]; showSettings(); persist(); });
 
 /* ── Stations ─────────────────────────────────────────────────────── */
+/* What the game says about a goal in this run: open or not, and how far a count has got. */
+const runOf = (z) => game.objectives().find((o) => o.zone.id === z.id);
 function showStations() {
-  $('gs-stations').replaceChildren(...level.zones.map((z) => {
+  $('gs-stations').replaceChildren(...goalsOf(level).map((z) => {
     const li = document.createElement('li'), mark = document.createElement('span'), text = document.createElement('div'), name = document.createElement('b'), hint = document.createElement('small');
-    li.className = done.has(z.id) ? 'gs-done' : '';
+    const run = runOf(z), shut = run && !run.open && !done.has(z.id); li.className = done.has(z.id) ? 'gs-done' : shut ? 'gs-shut' : '';
     mark.className = 'gs-tick'; mark.textContent = done.has(z.id) ? '✓' : ''; mark.setAttribute('aria-hidden', 'true');
-    name.textContent = z.label; hint.textContent = done.has(z.id) ? 'Done' : z.hint;
+    name.textContent = z.label; hint.textContent = done.has(z.id) ? 'Done' : shut ? 'Finish the one before it first.' : [run?.need !== undefined && `${showNumber(run.have)} of ${showNumber(run.need)}.`, z.hint].filter(Boolean).join(' ');
+    if (z.bonus) name.append(Object.assign(document.createElement('i'), { className: 'gs-bonus', textContent: 'Bonus' }));
     text.append(name, hint); li.append(mark, text);
     return li;
   }));
-  $('gs-count').textContent = level.zones.length ? `${done.size} of ${level.zones.length} done` : 'This level has no goals yet. Press Build to add one.';
+  const all = goalsOf(level).length, count = all ? `${done.size} of ${all} done.${bestIn[levelId] > 0 ? ` Best time ${clock(bestIn[levelId])}.` : ''}` : 'This level has no goals yet. Press Build to add one.';
+  if ($('gs-count').textContent !== count) $('gs-count').textContent = count;   // it is read aloud, so only when it changes
 }
 $('gs-reset-stations').addEventListener('click', () => { done.clear(); showStations(); persist(); refreshSigns(); });
-function checkStations() {
-  for (const z of level.zones) if (z.by && !done.has(z.id)) { const b = world.physics?.bodies.find((o) => o.id === z.by); if (b && b !== world.physics.held && inZone(z, b.p)) reached(z); }
-  if (!player.grounded && !player.sliding) return;
-  const at = [player.pos[0], player.pos[1] + 0.5, player.pos[2]];
-  for (const z of level.zones) if (!z.by && !done.has(z.id) && inZone(z, at)) reached(z);
-}
+/* The game reports a goal every time it is reached in a run; the ticks here last until they are cleared. */
 function reached(z) {
+    refreshSigns(); if (level.zones.some((o) => o.after)) showStations();
+    if (done.has(z.id)) return;
     done.add(z.id); showStations(); persist(); refreshSigns();
-    say(done.size === level.zones.length ? (levelId === DEFAULT_LEVEL ? 'Every station tested. Now change one setting and see which station breaks.' : `Level complete! That is every goal in ${level.name}.`) : `✓ ${z.label}`);
+    say(done.size === goalsOf(level).length ? (levelId === DEFAULT_LEVEL ? 'Every station tested. Now change one setting and see which station breaks.' : `Level complete! That is every goal in ${level.name}.`) : `✓ ${z.label}`);
 }
 
 let sayTimer;
@@ -112,7 +118,8 @@ canvas.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyR') { restart(); return; }
   if (e.code === 'KeyB') { setBuilding(true); return; }
-  if (e.code === 'KeyF') { if (!e.repeat) act(); return; }
+  if (e.code === 'KeyF' || e.code === 'Enter') { if (!e.repeat) useOrAct(); return; }
+  if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) useSlot(Number(e.code[5]) - 1); return; }
   if (e.code === 'KeyG') { if (!e.repeat) grab(); return; }
   if (e.code === 'KeyV' && !e.repeat) { cam.cycle(); showCamera(true); return; }
   const name = KEYS[e.code];
@@ -129,7 +136,7 @@ const isHeld = (name) => [...held].some((code) => KEYS[code] === name);
 
 const cam = createCamera(world);
 cam.yaw = player.yaw;
-const restart = () => { daytime = 0; lights?.cut(); if (world.physics) world.reset(); player.respawn(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
+const restart = () => { daytime = 0; crowd?.quiet(); lights?.cut(); world.reset(); player.respawn(); game.reset(); refreshSigns(); showStations(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
 let snap = true;
 const drags = new Map();
 canvas.addEventListener('pointerdown', (e) => {
@@ -181,8 +188,10 @@ function readPad(dt) {
   if (!p) { padWas = []; return null; }
   const dead = (v) => (Math.abs(v) < 0.15 ? 0 : v), on = (i) => !!p.buttons[i]?.pressed, hit = (i) => on(i) && padWas[i] === false;
   cam.turn(dead(p.axes[2]) * 2.6 * dt, dead(p.axes[3]) * 1.8 * dt);
+  if (game.talk) { if (hit(12)) moveAnswer(-1); if (hit(13)) moveAnswer(1); if (hit(0)) answer(Math.max(0, answers().indexOf(document.activeElement))); if (hit(1)) game.hangUp(); padWas = p.buttons.map((b) => b.pressed); return null; }
   if (hit(0)) jumpPressed = true;
-  if (hit(2)) act();
+  if (hit(2)) useOrAct();
+  [12, 15, 13, 14].forEach((button, slot) => { if (hit(button)) useSlot(slot); });
   if (hit(4)) grab();
   if (hit(3)) { cam.cycle(); showCamera(true); }
   if (hit(9)) restart();
@@ -230,13 +239,14 @@ function readInput(dt) {
   if (gp && Math.hypot(gp.x, gp.y) > 0) { x = gp.x; y = gp.y; run = gp.run; }
   // Forward is wherever the camera looks.
   const sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw);
+  if (game.talk) { x = y = 0; jumpPressed = false; }   // no walking off in the middle of a sentence
   const input = { x: sin * y - cos * x, z: cos * y + sin * x, run, jump: jumpPressed, crouch: isHeld('crouch') || crouchOn || !!gp?.crouch, side: x };
   jumpPressed = false;
   return input;
 }
 
 /* ── Three.js view ────────────────────────────────────────────────── */
-let kit, view, levelView = null, lights = null, model = null, capsule, loop, daytime = 0;
+let kit, view, crowd = null, levelView = null, lights = null, model = null, capsule, loop, daytime = 0;
 const refreshSigns = () => levelView?.repaintSigns();
 
 let under = false;
@@ -276,7 +286,7 @@ function frame(dt) {
     world.step(STEP);
     player.step(STEP, input); input.jump = false; lag -= STEP;
     if (player.respawns !== respawns) { snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; setCrouch(false); }
-    checkStations();
+    game.step(STEP);
   }
   if (input.jump) jumpPressed = true;   // no physics step ran this frame: keep the press
   if (snap) { last.splice(0, 3, ...player.pos); }
@@ -286,7 +296,8 @@ function frame(dt) {
   const y = last[1] + (player.pos[1] - last[1]) * a;
   seen[1] = snap || !player.grounded ? y : seen[1] + (y - seen[1]) * (1 - Math.exp(-22 * dt));
   if (model) { model.root.position.set(...seen); model.root.rotation.y = player.yaw; model.update(dt * slow, player, { ground: groundUnder }); showMix(); }
-  levelView.moveMovers(world.movers, a); levelView.moveLoose(world.physics, a); showGrab();
+  showGame(); levelView.showParts(world.parts); levelView.moveMovers(world.movers, a); levelView.moveLoose(world.physics, a); showGrab();
+  crowd.draw(game.people.list, dt * slow, { alpha: a, ground: groundFor, eye: view.camera.position.toArray() });
   if (capsuleTall !== player.tall) sizeCapsule();
   capsule.position.set(seen[0], seen[1] + player.tall / 2, seen[2]);
   placeCamera(dt);
@@ -302,7 +313,7 @@ function buildFrame(dt) {
   editor.tick(dt); levelView.animate(dt); levelView.drawJoints(world.physics);
   const at = world.scene.spawn;   // follows a drag before it is let go
   if (model) { model.root.visible = true; model.root.position.set(...at.pos); model.root.rotation.y = at.yaw * Math.PI / 180; model.update(dt, WAITING); showMix(); }
-  capsule.visible = false;
+  capsule.visible = false; crowd.draw(standing(world.scene), dt);
   const { target } = editor.orbit;
   lights.update(dt, { focus: target.toArray(), editing: true });
   view.syncSize();
@@ -399,8 +410,112 @@ function showSkeleton() {
   view.scene.add(skeleton);
 }
 $('gs-skeleton').addEventListener('change', showSkeleton);
-$('gs-act').addEventListener('click', () => act());
+$('gs-act').addEventListener('click', () => useOrAct());
+$('gs-prompt').addEventListener('click', () => { useOrAct(); canvas.focus({ preventScroll: true }); });
+const useOrAct = () => { if (game.talk) return; if (game.use()) { if (!game.talk && model?.clips.action) model.graph.act(); } else act(); };
 const act = () => { const threw = player.throwIt(); if (threw) showGrab(); if (model?.clips.action) model.graph.act(); else if (model && !threw) say('No action clip. Pick one under Animation → Choose clips.'); };
+
+/* ── Rules at work: the counters, the "F: Open" button, and the list that lights up as rules fire ── */
+let heartsWere = '', nextWas = '', bagWas = '', countersWere = '', promptWas = '', rulesWere = null;
+function showGame() {
+  const shown = (level.vars || []).filter((v) => v.show), text = shown.map((v) => `${v.name}|${showNumber(game.value(v.id))}`).join('\n');
+  if (text !== countersWere) {
+    countersWere = text; $('gs-counters').hidden = !text;
+    $('gs-counters').replaceChildren(...shown.map((v) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = showNumber(game.value(v.id)); s.append(`${v.name} `, b); return s; }));
+  }
+  showQuest();
+  const label = game.ready?.label || '';
+  if (label !== promptWas) { promptWas = label; $('gs-prompt').hidden = !label; $('gs-prompt-text').textContent = label; }
+  if (talkWas !== game.talk) showTalk();
+  showMinds();
+  if (rulesWere !== level.rules) {
+    rulesWere = level.rules; $('gs-live').hidden = !rulesWere?.length;
+    $('gs-live-rules').replaceChildren(...(rulesWere || []).map((r) => {
+      const li = document.createElement('li'), p = phrases(level, r), line = (word, rest) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = `${word} `; d.append(b, rest); return d; };
+      li.dataset.rule = r.id; li.append(line('When', p.when)); if (p.if) li.append(line('If', p.if)); li.append(line('Do', p.do)); if (p.else) li.append(line('Otherwise', p.else)); if (r.off) li.append(line('Off', 'this rule is switched off'));
+      return li;
+    }));
+  }
+}
+/* ── Hearts, the goal to go for, and the bag ── */
+const tag = (name, props, ...kids) => { const n = Object.assign(document.createElement(name), props); n.append(...kids); return n; };
+function showQuest() {
+  const full = level.health?.hearts || 0, hearts = `${game.hearts}/${full}`;
+  if (hearts !== heartsWere) {
+    heartsWere = hearts; const box = $('gs-hearts'); box.hidden = !full; box.setAttribute('aria-label', `${game.hearts} of ${full} hearts`);
+    box.replaceChildren(...Array.from({ length: full }, (_, i) => tag('span', { textContent: i < game.hearts ? '♥' : '♡' })));
+  }
+  const all = game.objectives(), next = all.find((o) => !o.done && o.open && !o.zone.bonus), text = !next ? '' : `${next.zone.label}${next.need === undefined ? '' : ` · ${showNumber(next.have)} of ${showNumber(next.need)}`}`;
+  if (text !== nextWas) { if (next?.need !== undefined) showStations(); nextWas = text; $('gs-next').hidden = !text; $('gs-next').replaceChildren(tag('b', { textContent: 'Goal ' }), text); }
+  const slots = (level.items || []).filter((t) => game.bag.has(t.id)), bag = slots.map((t) => `${t.id}${t.icon}${t.name}${game.bag.get(t.id)}${usable(t.id)}`).join('|');
+  if (bag === bagWas) return;
+  bagWas = bag; const box = $('gs-bag'), at = [...box.querySelectorAll('button')].findIndex((b) => b === document.activeElement); box.hidden = !slots.length;
+  box.replaceChildren(...slots.map((t, i) => {
+    const n = game.bag.get(t.id), kids = [tag('span', { className: 'gs-icon', textContent: t.icon, ariaHidden: 'true' }), tag('span', { className: 'gs-item-name', textContent: t.name }), tag('b', { textContent: n > 1 ? `×${n}` : '' })];
+    if (!usable(t.id)) return tag('li', {}, tag('span', { className: 'gs-slot-box', title: `${t.name} (${ICONS[t.icon]})` }, ...kids));
+    const b = tag('button', { type: 'button', className: 'gs-slot-box', title: `Use: ${t.name}` }, ...kids, ...(i < 9 ? [tag('kbd', { textContent: i + 1, ariaHidden: 'true' })] : []));
+    b.setAttribute('aria-label', `Use ${t.name}${n > 1 ? `, you have ${n}` : ''}`); b.addEventListener('click', () => { useSlot(i); canvas.focus({ preventScroll: true }); }); return tag('li', {}, b);
+  }));
+  if (at >= 0) canvas.focus({ preventScroll: true });
+}
+const usable = (id) => (level.rules || []).some((r) => !r.off && r.when.type === 'item' && r.when.item === id);
+function useSlot(i) { const t = (level.items || []).filter((o) => game.bag.has(o.id))[i]; if (t && !game.talk) game.useItem(t.id); }
+/* A soft red edge that fades: at most two a second, and never a flash of the whole screen. */
+function wasHurt(left) {
+  const e = $('gs-hurt'); e.classList.remove('gs-hit'); void e.offsetWidth; e.classList.add('gs-hit');
+  $('gs-heard').textContent = left === 1 ? 'Hurt. One heart left.' : `Hurt. ${left} hearts left.`;
+}
+function finished({ seconds, lost, bonus, extra }) {
+  const best = bestIn[levelId], quicker = !(best > 0) || seconds < best; if (quicker) { bestIn[levelId] = Math.round(seconds * 10) / 10; persist(); }
+  showStations();
+  say([`Level complete in ${clock(seconds)}!`, quicker && best > 0 && 'Your best time yet.', level.health && (lost ? `Hearts lost: ${lost}.` : 'Not one heart lost.'), extra > 0 && `Bonus goals: ${bonus} of ${extra}.`, levelId === DEFAULT_LEVEL && 'Now change one setting and see which station breaks.'].filter(Boolean).join(' '), 9000);
+}
+/* Messages on a touch screen sit under whatever is in the corner. */
+new ResizeObserver(([e]) => $('gs-drop').style.setProperty('--gs-over', `${Math.round(e.contentRect.height)}px`)).observe($('gs-over'));
+
+/* ── Talking: the answers are buttons, so keys, touch, gamepad and screen readers all work ── */
+let talkWas = null, mindsWere = null, mindRows = [];
+const answers = () => [...$('gs-talk-answers').querySelectorAll('button')];
+const answer = (i) => { game.choose(i); if (!game.talk) canvas.focus({ preventScroll: true }); };
+const moveAnswer = (by) => { const list = answers(), at = list.indexOf(document.activeElement); list[(at + by + list.length) % list.length]?.focus({ preventScroll: true }); };
+function showTalk() {
+  talkWas = game.talk; $('gs-talk').hidden = !talkWas; document.querySelector('.gs').classList.toggle('gs-talking', !!talkWas);
+  if (!talkWas) { if ($('gs-talk').contains(document.activeElement) || document.activeElement === document.body) canvas.focus({ preventScroll: true }); return; }
+  release(); $('gs-talk-name').textContent = talkWas.name; $('gs-talk-text').textContent = talkWas.text;
+  $('gs-talk-answers').replaceChildren(...talkWas.choices.map((c, i) => { const b = document.createElement('button'), k = document.createElement('kbd'); b.type = 'button'; k.textContent = i + 1; k.setAttribute('aria-hidden', 'true'); b.append(k, ' ', c.text); b.addEventListener('click', () => answer(i)); return b; }));
+  answers()[0]?.focus({ preventScroll: true });
+}
+$('gs-talk').addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = Number(e.key), go = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code];
+  if (n >= 1 && n <= answers().length) { e.preventDefault(); if (!e.repeat) answer(n - 1); } else if (go) { e.preventDefault(); moveAnswer(go); } else if (e.key === 'Escape') { e.preventDefault(); game.hangUp(); showTalk(); } else if ((e.key === 'Enter' || e.key === ' ') && e.repeat) e.preventDefault();
+});
+/* What everyone is doing right now: one row a person, with the state they are in lit up. */
+function showMinds() {
+  if (mindsWere !== level.people) {
+    mindsWere = level.people; $('gs-minds').hidden = !mindsWere?.length; mindRows = [];
+    $('gs-minds-list').replaceChildren(...(mindsWere || []).map((p) => {
+      const li = document.createElement('li'), name = document.createElement('b'), eye = document.createElement('small'), row = document.createElement('div'); name.textContent = `${p.name} `; row.className = 'gs-states';
+      const chips = p.states.map((s) => { const c = document.createElement('span'); c.textContent = s.name; row.append(c); return c; });
+      li.append(name, eye, row); mindRows.push({ id: p.id, p, chips, eye, was: '' }); return li;
+    }));
+  }
+  for (const m of mindRows) {
+    const p = game.people.find(m.id); if (!p) continue;
+    const now = `${p.state.id}|${p.away ? 'not here' : game.people.talking === p.id ? 'talking to you' : p.seen ? 'sees you' : ''}`; if (now === m.was) continue; m.was = now;
+    m.chips.forEach((c, i) => c.classList.toggle('gs-now', m.p.states[i].id === p.state.id)); m.eye.textContent = now.split('|')[1];
+  }
+}
+function ruleFired(id, passed) {
+  const li = $('gs-live-rules').querySelector(`[data-rule="${CSS.escape(id)}"]`); if (!li) return;
+  li.classList.remove('gs-fired', 'gs-refused'); void li.offsetWidth; li.classList.add(passed ? 'gs-fired' : 'gs-refused');
+}
+const game = createGame(world, player, {
+  goal: reached, won: finished, hurt: wasHurt, fired: ruleFired,
+  fainted: (to) => say({ checkpoint: 'You ran out of hearts. Back to the checkpoint.', start: 'You ran out of hearts. Back to the start.', restart: 'You ran out of hearts. The level starts again.' }[to]), say: (text) => say(text, Math.max(3500, text.length * 75)),
+  sent: () => { snap = true; }, restart: () => restart(),
+  says: (p, text) => { crowd?.speak(p.id, text); if (Math.hypot(...p.body.pos.map((v, i) => v - player.pos[i])) < 15) $('gs-heard').textContent = `${p.data.name}: ${text}`; },
+});
 
 /* Picking up, putting down and (with the action) throwing. */
 const nameThing = (id) => (level.objects.find((o) => o.id === id)?.name || 'it').replace(/ \d+$/, '').toLowerCase();
@@ -420,8 +535,9 @@ function showGrab() {
 $('gs-grab').addEventListener('click', grab);
 
 /* The floor under one foot. Walls and steep faces are not something to stand on. */
-function groundUnder(x, y, z, reachDown) {
-  const up = cfg.height * 0.4, hit = world.raycast([x, y + up, z], [0, -1, 0], up + reachDown);
+const groundUnder = (x, y, z, reachDown) => groundFor(x, y, z, reachDown, cfg.height * 0.4);
+function groundFor(x, y, z, reachDown, up = 0.6) {
+  const hit = world.raycast([x, y + up, z], [0, -1, 0], up + reachDown);
   return hit && hit.normal[1] > 0.6 ? { y: y + up - hit.t, normal: hit.normal } : null;
 }
 
@@ -440,7 +556,7 @@ function describe() {
   label();
 }
 function label() {
-  canvas.setAttribute('aria-label', building ? `Building ${level.name}. Click a thing to select it; arrow keys move it, W E R switch between move, turn and size, and P plays the level.` : `3D level with ${$('gs-name').textContent}. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch, G to pick things up and F for an action or to throw.`);
+  canvas.setAttribute('aria-label', building ? `Building ${level.name}. Click a thing to select it; arrow keys move it, W E R switch between move, turn and size, and P plays the level.` : `3D level with ${$('gs-name').textContent}. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch, G to pick things up and F to use things, throw or do an action.`);
 }
 
 /* Loads first, swaps second: a bad file leaves the current character playing. */
@@ -537,7 +653,8 @@ function levelChanged(scene) {
     level = editor.rename(`My ${scene.name}`);
     saveLevel(levelId, level); showLevels();
   } else level = scene;
-  for (const id of done) if (!level.zones.some((z) => z.id === id)) done.delete(id);
+  delete bestIn[levelId];   // a changed level is a new race
+  for (const id of done) if (!goalsOf(level).some((z) => z.id === id)) done.delete(id);
   clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 400);
 }
 async function setBuilding(on) {
@@ -595,7 +712,7 @@ $('gs-delete-level').addEventListener('click', () => {
   if (!sure) { b.textContent = 'Really delete?'; sure = setTimeout(() => { sure = 0; b.textContent = 'Delete level'; }, 4000); return; }
   clearTimeout(sure); sure = 0; b.textContent = 'Delete level';
   clearTimeout(saveTimer); saveTimer = 0;
-  const name = level.name; deleteLevel(levelId); delete doneIn[levelId];
+  const name = level.name; deleteLevel(levelId); delete doneIn[levelId]; delete bestIn[levelId];
   const gone = levelId; pickLevel(DEFAULT_LEVEL); delete doneIn[gone]; persist(); say(`${name} is deleted.`);
 });
 
@@ -616,7 +733,7 @@ async function start() {
   const { THREE } = kit, { scene } = view;
   capsule = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ff3d7f', wireframe: true, transparent: true, opacity: 0.6 }));
   scene.add(capsule);
-  levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id) }); levelView.sync(level); lights = createLightView(THREE, view, levelView); lights.sync(level); sizeCapsule();
+  levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id), isOpen: (z) => isOpen(z, game.finished) }); levelView.sync(level); crowd = createCrowdView(kit, scene, DUMMY); lights = createLightView(THREE, view, levelView); lights.sync(level); sizeCapsule();
   loop = window.SimKit.loop(frame, { el: canvas, maxDt: 0.1 });
 
   let sent = null;
@@ -629,4 +746,4 @@ async function start() {
 start();
 
 /* For tests and the console: read the player, or drive it without a keyboard. */
-window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get lights() { return lights; }, get daytime() { return daytime; }, set daytime(v) { daytime = v; }, get done() { return [...done]; }, get loop() { return loop; } };
+window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get crowd() { return crowd; }, get lights() { return lights; }, get daytime() { return daytime; }, set daytime(v) { daytime = v; }, game, get done() { return [...done]; }, get loop() { return loop; } };

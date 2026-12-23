@@ -63,7 +63,15 @@
       const midi=p=>root.MusicNotation.parsePitch(p[1].replace('n','')).midi;
       return token.includes('~') && (!pitch || !target || midi(pitch)!==midi(target))?token.replace('~',''):token;
     });
-    return {label:st.label||'Selected voice',clef:lowest?'bass':'treble',notes};
+    const own={label:st.label||'Selected voice',clef:lowest?'bass':'treble',notes};
+    // Every event keeps its place, so slurs that stay inside this voice still fit.
+    if(selected.slurs&&root.ScoreEngine) {
+      const model=root.ScoreEngine.prepare(src);root.ScoreEngine.analyse(model);
+      const at=ev=>(ev.bar+1)+':'+ +ev.start.toFixed(3);
+      const kept=model.slurs.filter(s=>s.staff===index&&s.voice===voice&&s.to.voice===voice).map(s=>at(s.from)+'-'+at(s.to));
+      if(kept.length)own.slurs=kept.join(' ');
+    }
+    return own;
   }
   // Work on complete score tokens so inherited durations, tuplets and grace
   // notes survive reductions. Callbacks receive only timed events.
@@ -177,12 +185,16 @@
     Object.keys(out).forEach(k=>{if(!out[k].length)delete out[k];});
     if(Object.keys(out).length)result.expressions=out;else delete result.expressions;
   }
+  // score.dynamics is one list per staff of the source.
+  function keepDynamics(result,src,staves) {
+    if(src.dynamics)result.dynamics=staves.map(i=>src.dynamics[i]||'');
+  }
   function arrange(src,settings) {
     const m=settings.mode||'original', selected=+settings.staff||0, voice=+settings.voice||0;
     const result=JSON.parse(JSON.stringify(src));result.id=(settings.id||'composer')+'-arrangement';
     if (m==='guitar' && src.guitarArrangement) {
       Object.assign(result,JSON.parse(JSON.stringify(src.guitarArrangement)));
-      delete result.guitarArrangement;
+      delete result.guitarArrangement; delete result.dynamics; delete result.pedal;
       result.tablature={tuning:[64,59,55,50,45,40],...result.tablature};
       result.source.label += ' · classroom solo-guitar adaptation; register and inner voices edited';
       return result;
@@ -196,7 +208,7 @@
     // A hand-written solo-piano arrangement (all parts, written for two hands) replaces the automatic reduction.
     if (m==='piano' && src.pianoArrangement) {
       Object.assign(result,JSON.parse(JSON.stringify(src.pianoArrangement)));
-      delete result.pianoArrangement; delete result.expressions;
+      delete result.pianoArrangement; delete result.expressions; delete result.dynamics; delete result.pedal;
       result.instrument='piano';result.grand=result.staves.length===2;
       result.source={...result.source,label:result.source.label+' · ClassroomOS solo-piano arrangement'};
       return result;
@@ -209,12 +221,14 @@
         const bass=sourceBass(src,selected,voice);
         result.staves=[pianoPart(src,selected,voice,false)];
         if(bass)result.staves.push(pianoPart(src,bass.staff,bass.voice,true));
+        keepDynamics(result,src,bass?[selected,bass.staff]:[selected]);
         result.grand=result.staves.length===2;
         result.arrangementNote=bass?'Solo-piano study: selected part and source bass, with up to five source chord tones retained within an octave per attack. Registers may move by octaves; other voices are omitted. Check overlapping held notes and hand shifts before performing.':'Piano melody study: no independent source bass is available. Source chord tones are retained within an octave per attack, with register edits for piano. Review shifts before performing.';
       }
       result.instrument='piano';result.staves.forEach(st=>{st.instrument='piano';});return result;
     }
     const bass=m==='bass';result.staves=[line(src,selected,voice,bass)];result.grand=false;
+    keepDynamics(result,src,[selected]);
     isolateExpressions(result,selected,voice);
     let chromatic=+settings.octave||0, diatonic=chromatic/12*7, fifths=0;
     if(m==='alto'){chromatic+=9;diatonic+=5;fifths=3;result.playbackTranspose=-9;}

@@ -1,13 +1,21 @@
+import { ornamentStyle, realise, ORNAMENTS as SOUNDED } from "./ornaments.mjs";
+import { buildClock, tempoAt } from "./clock.mjs";
+import { readSlurs, shapePhrases, liftBeats, readPedal, ringOn, readDynamics, isPiano } from "./phrasing.mjs";
+import { styleOf, shapeTime, detachBeats } from "./interpretation.mjs";
+
 const root = typeof window !== 'undefined' ? window : globalThis;
 
 var BASES = { 1: 4, 2: 2, 4: 1, 8: 0.5, 16: 0.25, 32: 0.125, 64: 0.0625, 128: 0.03125 };
-var DYN_VEL = { pp: 0.32, p: 0.45, mp: 0.58, mf: 0.7, f: 0.85, ff: 1 };
+var DYN_VEL = { pppp: 0.2, ppp: 0.25, pp: 0.32, p: 0.45, mp: 0.58, mf: 0.7, f: 0.85, ff: 1, fff: 1, ffff: 1 };
+var ACCENTS = { sf: 1.18, sfz: 1.18, fz: 1.18, ffz: 1.25, sffz: 1.25, rf: 1.12, rfz: 1.12, fp: 1.18, sfp: 1.18 };
 var EPS = 1e-6;
 
 function quarterNotesPerMinute(score) {
-  var unit = /^(1|2|4|8|16|32|64|128)(\.{0,3})$/.exec(String(score.tempoUnit || '4'));
-  var tempo = score.tempo == null ? 90 : Number(score.tempo);
-  if (!unit || !Number.isFinite(tempo) || tempo <= 0) fail(score.id || 'score', 'invalid tempo or beat unit');
+  return qpmOf(score.tempo == null ? 90 : Number(score.tempo), score.tempoUnit, score.id || 'score');
+}
+function qpmOf(tempo, beatUnit, where) {
+  var unit = /^(1|2|4|8|16|32|64|128)(\.{0,3})$/.exec(String(beatUnit || '4'));
+  if (!unit || !Number.isFinite(tempo) || tempo <= 0) fail(where, 'invalid tempo or beat unit');
   return tempo * BASES[unit[1]] * (2 - Math.pow(0.5, unit[2].length));
 }
 
@@ -23,7 +31,6 @@ function parsePitchToken(text, where) {
   return p;
 }
 
-var ORNAMENTS = { tr: 1, mord: 1, turn: 1, '.': 1, '>': 1, '-': 1 };
 // Does pitch p of event ev tie on? A chord-level ~ ties every note; (C4~ E4) ties only C4.
 function tiesFrom(ev, p) { return !!ev.tie && (!ev.partialTie || !!p.tie); }
 function tiedPitch(ev, midi) { return ev.pitches.some(function (p) { return p.midi === midi && tiesFrom(ev, p); }); }
@@ -78,7 +85,7 @@ function parseStaff(text, where) {
         tuplet = null;
         return;
       }
-      var m = /^(g:)?(\([^)]*\)|[A-G](?:##|bb|#|b|n)?-?\d+|r|R|s|S)(?:\/(\d+)(\.{0,3}))?(~?)(\^?)((?:\+(?:tr|mord|turn|\.|>|-))*)$/.exec(tok);
+      var m = /^(g:)?(\([^)]*\)|[A-G](?:##|bb|#|b|n)?-?\d+|r|R|s|S)(?:\/(\d+)(\.{0,3}))?(~?)(\^?)((?:\+(?:tr|mord|prall|pprall|pmord|dprall|turn|\.|>|-))*)$/.exec(tok);
       if (!m) fail(w, 'cannot read this token');
       var grace = !!m[1];
       if (grace && /^[rRsS]$/.test(m[2])) fail(w, 'grace notes must be notes');
@@ -235,7 +242,51 @@ function prepare(score) {
   var no = (model.score.startMeasure || 1) - (pickup ? 1 : 0);
   model.barNo = barMeta.map(function (m) { if (m.number != null) no = m.number; return no++; });
   model.firstBar = barNumber(model, 0);
+  model.tempoMarks = tempoMarks(model);
+  model.pedal = readPedal(model);
+  readDynamics(model);
+  model.style = styleOf(model.score.composer);
   return model;
+}
+
+// score.tempos: [{ bar, beat?, tempo, unit?, text?, to?, until? }] changes the speed from a printed bar (and
+// beat, in quarter notes from the barline); `to` with `until` (a bar) is a written accelerando or ritardando.
+function tempoMarks(model) {
+  return (model.score.tempos || []).map(function (mark, i) {
+    var where = model.id + ', tempo ' + (i + 1), bi = barIndexOf(model, mark.bar), end = mark.until == null ? -1 : barIndexOf(model, mark.until);
+    if (bi < 0 || barNumber(model, bi) !== mark.bar) fail(where, 'bar ' + mark.bar + ' is not in the score');
+    var out = { at: model.barStart[bi] + (mark.beat || 0), bar: bi, beat: mark.beat || 0, qpm: qpmOf(Number(mark.tempo), mark.unit, where), text: mark.text || '' };
+    if ((mark.beat || 0) < 0 || (mark.beat || 0) >= model.staves[0].bars[bi].length) fail(where, 'beat is outside its bar');
+    if (mark.to != null) {
+      if (end <= bi) fail(where, 'a changing tempo needs "until", a later bar');
+      out.to = qpmOf(Number(mark.to), mark.unit, where); out.until = model.barStart[end];
+    }
+    return out;
+  }).sort(function (a, b) { return a.at - b.at; });
+}
+
+// Seconds at 100% speed ↔ performance beats, with tempo changes and fermatas. Built once per model.
+// `steady` leaves out rubato and the slowing at the close.
+function clockOf(model, steady) {
+  if (!model.analysed) analyse(model);
+  var name = steady ? 'steadyClock' : 'clock';
+  if (!model[name]) model[name] = buildClock(model, playList(model, false, true).filter(function (n) { return !n.grace; }).map(function (n) { return n.start; }), steady ? null : model.timing);
+  return model[name];
+}
+
+// The note a step above or below p as this bar spells it: the nearest same-named note in the bar decides,
+// then the key; a mordent on the tonic of a minor key takes the leading note.
+var LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+function neighbour(model, bi, ev, p, dir) {
+  var l = (p.l + dir + 7) % 7, o = p.o + (p.l + dir < 0 ? -1 : p.l + dir > 6 ? 1 : 0), best = null, key = model.barMeta[bi].key;
+  model.staves.forEach(function (st) { st.bars[bi].events.forEach(function (e) {
+    if (e.kind !== 'note') return;
+    e.pitches.forEach(function (q) { if (q.l === l && (!best || Math.abs(e.start - ev.start) < best.away)) best = { a: q.a, away: Math.abs(e.start - ev.start) }; });
+  }); });
+  var step = 12 * (o + 1) + LETTER_SEMITONES[l] + (best ? best.a : keyAlters(key)[l]) - p.midi;
+  var tonic = (((key * 7 + 9) % 12) + 12) % 12;
+  if (!best && dir < 0 && p.midi % 12 === tonic && /minor/i.test(model.score.keyName || '')) step = -1;
+  return p.midi + dir * Math.min(2, Math.max(1, dir * step));
 }
 
 // First bar index printed with number n at or after it (or -1).
@@ -297,6 +348,7 @@ function keyAlters(fifths) {
 
 // Which accidentals print, tie links, and playback notes.
 function analyse(model) {
+  model.analysed = true;
   model.staves.forEach(function (st, si) {
     var previous = {};
     st.bars.forEach(function (bar, bi) {
@@ -358,53 +410,127 @@ function analyse(model) {
       ev.tieTo = next && next.kind === 'note' ? next : null;
     });
   });
+  model.slurs = readSlurs(model);
+  shapePhrases(model);
+  model.timing = shapeTime(model);
+}
+
+// Marks between the two staves of a piano count for both hands; a hand's own mark at the same moment wins.
+function handsTogether(model, si) {
+  if (!isPiano(model, si)) return [si];
+  var hands = model.staves.map(function (_, i) { return i; }).filter(function (i) { return isPiano(model, i); });
+  if (hands.length < 2) return [si];
+  if (hands.length === 3) return [si].concat(hands.filter(function (i) { return i !== si; }));
+  var at = hands.indexOf(si), pair = hands[at ^ 1];
+  return pair === undefined ? [si] : [si, pair];
 }
 
 function staffDynamics(model, staff, si) {
-  var marks = [], starts = [], segments = [], current = { at: -1, vel: DYN_VEL.mf };
-  var expressions = model.score.expressions || {};
+  var marks = [], starts = [], segments = [], accents = [], ramps = [], current = { at: -1, vel: DYN_VEL.mf };
   function position(mark) { return model.barStart[mark.bar - 1] + (mark.beat || 0); }
-  staff.bars.forEach(function (bar, bi) {
-    bar.events.forEach(function (ev) {
-      if (ev.dyn) marks.push({ at: model.barStart[bi] + ev.start, vel: DYN_VEL[ev.dyn] });
+  function free(list, at) { return !list.some(function (m) { return Math.abs(m.at - at) < 0.01; }); }
+  handsTogether(model, si).forEach(function (from) {
+    var found = [], wedges = [];
+    model.staves[from].bars.forEach(function (bar, bi) {
+      bar.events.forEach(function (ev) { if (ev.dyn) found.push({ at: model.barStart[bi] + ev.start, vel: DYN_VEL[ev.dyn] }); });
     });
+    model.directions.forEach(function (mark) {
+      if ((mark.staff || 0) !== from || !mark.dynamic || !Number.isFinite(position(mark))) return;
+      if (ACCENTS[mark.dynamic]) accents.push({ at: position(mark), by: ACCENTS[mark.dynamic] });
+      var level = DYN_VEL[/^s?fp$/.test(mark.dynamic) ? 'p' : mark.dynamic];
+      // The forte of an fp is the accent; everything after it is piano.
+      if (level) found.push({ at: position(mark) + (/fp$/.test(mark.dynamic) ? 0.02 : 0), vel: level });
+    });
+    model.hairpins.forEach(function (span) {
+      var ramp = { at: position(span.from), end: position(span.to), cresc: span.type === 'crescendo' };
+      if ((span.staff || 0) === from && ramp.end > ramp.at + EPS) wedges.push(ramp);
+    });
+    marks = marks.concat(found.filter(function (m) { return free(marks, m.at); }));
+    ramps = ramps.concat(wedges.filter(function (r) { return !ramps.some(function (o) { return r.at < o.end - EPS && r.end > o.at + EPS; }); }));
   });
-  (expressions.directions || []).forEach(function (mark) {
-    if ((mark.staff || 0) === si && DYN_VEL[mark.dynamic] && Number.isFinite(position(mark))) {
-      marks.push({ at: position(mark), vel: DYN_VEL[mark.dynamic] });
-    }
-  });
-  var ramps = (expressions.hairpins || []).filter(function (span) { return (span.staff || 0) === si; })
-    .map(function (span) { return { at: position(span.from), end: position(span.to), cresc: span.type === 'crescendo' }; })
-    .filter(function (ramp) { return ramp.end > ramp.at + EPS; });
   function level(segment, at) {
     if (segment.end == null) return segment.vel;
     var fraction = Math.min(1, Math.max(0, (at - segment.at) / (segment.end - segment.at)));
     return segment.vel + (segment.target - segment.vel) * fraction;
   }
-  marks.concat(ramps).sort(function (a, b) { return a.at - b.at; }).forEach(function (mark) {
+  marks.concat(ramps).sort(function (a, b) { return a.at - b.at || (a.end == null ? -1 : 0) - (b.end == null ? -1 : 0); }).forEach(function (mark) {
     if (mark.end == null) current = mark;
     else {
       var vel = level(current, mark.at);
-      var explicit = marks.find(function (entry) { return Math.abs(entry.at - mark.end) < EPS; });
-      var target = explicit ? explicit.vel : Math.min(1, Math.max(0.22, vel + (mark.cresc ? 0.13 : -0.13)));
+      // It leads to the dynamic printed at its end or within a beat after, unless that is a sudden change
+      // the other way (a crescendo to a subito piano grows first, then drops).
+      var explicit = marks.filter(function (entry) { return entry.at > mark.at + EPS && entry.at > mark.end - EPS && entry.at < mark.end + 1 + EPS; }).sort(function (a, b) { return a.at - b.at; })[0];
+      var agrees = explicit && (mark.cresc ? explicit.vel > vel : explicit.vel < vel);
+      var target = agrees ? explicit.vel : Math.min(1, Math.max(0.22, vel + (mark.cresc ? 0.13 : -0.13)));
       current = { at: mark.at, end: mark.end, vel: vel, target: target };
     }
     starts.push(mark.at); segments.push(current);
   });
-  return function (at) {
-    var index = floorIndex(starts, at + EPS);
-    return index < 0 ? DYN_VEL.mf : level(segments[index], at);
+  function at(beat) {
+    var index = floorIndex(starts, beat + EPS);
+    return index < 0 ? DYN_VEL.mf : level(segments[index], beat);
+  }
+  at.accent = function (beat) {
+    var hit = accents.find(function (a) { return Math.abs(a.at - beat) < 0.01; });
+    return hit ? hit.by : 1;
   };
+  return at;
 }
 
 // Notes to sound, in performance time (repeats unrolled): tied notes merge into one long note.
-// `start` is the performance beat; `written` is the beat in the printed score.
-function playList(model, separateVoices) {
+// `start` is the performance beat; `written` is the beat in the printed score. A grace note's
+// `main` and `lead` say which beat it leans on and how far ahead of it, in beats. Trills, mordents and turns
+// are played out as notes marked `ornament`, slurs shape loudness and lift, and `ring` is how long the pedal holds a note; `plain` leaves them as the single notes printed.
+function playList(model, separateVoices, plain) {
+  var style = ornamentStyle(model.score.composer);
   var out = [], order = model.order || model.barStart.map(function (_, i) { return i; });
   var perfStart = model.perfStart || model.barStart;
   model.staves.forEach(function (st, si) {
     var dynamicAt = staffDynamics(model, st, si);
+    // A tie into a first ending is meant for the second ending too, but is linked only to the bar written
+    // next, so an ending skipped to is asked whether it opens with the same note. Jumping back restrikes.
+    function jumps(pos) { return pos > 0 && pos < order.length && order[pos] > order[pos - 1] + 1; }
+    function tiedOverJump(pos, midi) {
+      var bar = st.bars[order[pos - 1]];
+      return bar.events.some(function (e) {
+        return e.kind === 'note' && !e.tieWait && tiedPitch(e, midi) && Math.abs(e.start + e.dur - bar.length) < EPS;
+      });
+    }
+    function tieTarget(cur, midi, pos) {
+      if (!cur.tie || !tiedPitch(cur, midi)) return null;
+      var holds = function (e) { return e.kind === 'note' && e.pitches.some(function (q) { return q.midi === midi; }); };
+      var next = cur.tieTo;
+      if (next && holds(next) && (next.bar === cur.bar || next.bar === order[pos + 1])) return next;
+      if (cur.tieWait || !jumps(pos + 1) || Math.abs(cur.start + cur.dur - st.bars[cur.bar].length) > EPS) return null;
+      var opening = st.bars[order[pos + 1]].events.filter(function (e) { return e.start < EPS && holds(e); });
+      return opening.find(function (e) { return e.voice === cur.voice; }) || opening[0] || null;
+    }
+    // Splits a held note at the ornaments printed along its tie chain: [{ at, dur, midi }], in beats.
+    function ornamented(segments, p) {
+      var pieces = [];
+      function add(at, dur, midi) {
+        var last = pieces[pieces.length - 1];
+        if (last && last.midi === midi && midi === p.midi && Math.abs(last.at + last.dur - at) < EPS) last.dur += dur;
+        else pieces.push({ at: at, dur: dur, midi: midi });
+      }
+      segments.forEach(function (s) {
+        var kind = (s.ev.orn || []).find(function (o) { return SOUNDED.indexOf(o) >= 0; });
+        if (!kind) { add(s.at, s.dur, p.midi); return; }
+        var bar = s.ev.bar, here = s.ev, end = here.start + here.dur, over = end > st.bars[bar].length - EPS;
+        var next = (over ? (st.bars[bar + 1] || { events: [] }).events : st.bars[bar].events).find(function (e) {
+          return e.voice === here.voice && Math.abs(e.start - (over ? 0 : end)) < EPS;
+        });
+        // Written after-notes ("Nachschlag") are played as printed, at the end of the shake.
+        var after = next && next.graces ? next.graces.length * Math.min(0.12, 0.5 / next.graces.length) : 0;
+        var dur = s.dur > after * 1.5 ? s.dur - after : s.dur, spb = 60 / tempoAt(model, here.abs);
+        var rise = next && next.kind === 'note' ? next.pitches[next.pitches.length - 1].midi - p.midi : 0;
+        var at = s.at, midi = { '1': neighbour(model, bar, here, p, 1), '0': p.midi, '-1': neighbour(model, bar, here, p, -1) };
+        realise(kind, dur * spb, style, !after && !here.tie && (rise === 1 || rise === 2)).forEach(function (n) {
+          add(at, n.dur / spb, midi[n.step]); at += n.dur / spb;
+        });
+      });
+      return pieces;
+    }
     order.forEach(function (bi, pos) {
       var off = perfStart[pos] - model.barStart[bi];
       var meter = model.barMeta[bi].ts;
@@ -412,34 +538,44 @@ function playList(model, separateVoices) {
       st.bars[bi].events.forEach(function (ev) {
         if (ev.kind !== 'note' && !ev.graces) return;
         var phase = (ev.start + (bi === 0 && model.pickup ? meter.len - model.pickup : 0)) / pulse;
-        var weight = phase < EPS ? 1.035 : Math.abs(phase - Math.round(phase)) < EPS ? 1 : 0.94;
-        var vel = dynamicAt(ev.abs) * weight;
+        var weight = 1 + ((phase < EPS ? 1.035 : Math.abs(phase - Math.round(phase)) < EPS ? 1 : 0.94) - 1) * (plain ? 1 : model.style.metre);
+        var vel = Math.min(1, dynamicAt(ev.abs) * weight * (!plain && ev.phrase || 1) * dynamicAt.accent(ev.abs));
         if (ev.orn && ev.orn.indexOf('>') >= 0) vel = Math.min(1, vel * 1.10);
         (ev.graces || []).forEach(function (g, gi, all) {
           var lead = Math.min(0.12, 0.5 / all.length);
           g.pitches.forEach(function (p) {
-            out.push({ staff: si, voice: ev.voice, start: Math.max(0, ev.abs + off - lead * (all.length - gi)), dur: lead, midi: p.midi + st.sounding, vel: vel * 0.85, grace: true, written: ev.abs });
+            out.push({ staff: si, voice: ev.voice, start: Math.max(0, ev.abs + off - lead * (all.length - gi)), dur: lead, main: ev.abs + off, lead: lead * (all.length - gi), midi: p.midi + st.sounding, vel: vel * 0.85, grace: true, written: ev.abs });
           });
         });
         if (ev.kind !== 'note') return;
         ev.pitches.forEach(function (p, pitchIndex) {
           // A tie carried in from the bar written before only counts if that bar was just played.
           if (p.tiedFrom && (p.tiedFromBar === ev.bar || pos === 0 || order[pos - 1] === p.tiedFromBar)) return;
-          var dur = ev.dur, cur = ev, tiePos = pos;
-          while (cur.tie && cur.tieTo && tiedPitch(cur, p.midi) && cur.tieTo.pitches.some(function (q) { return q.midi === p.midi; })) {
-            var target = cur.tieTo;
-            if (target.bar !== cur.bar) {
-              if (order[tiePos + 1] !== target.bar) break;
-              tiePos++;
-            }
-            dur += (cur.tieWait ? target.abs - (cur.abs + cur.dur) : 0) + target.dur;
+          if (ev.start < EPS && jumps(pos) && tiedOverJump(pos, p.midi)) return;
+          var dur = ev.dur, cur = ev, tiePos = pos, target, segments = [{ ev: ev, at: 0, dur: ev.dur }];
+          while ((target = tieTarget(cur, p.midi, tiePos))) {
+            if (target.bar !== cur.bar) tiePos++;
+            if (cur.tieWait) { segments[segments.length - 1].dur += target.abs - (cur.abs + cur.dur); dur += target.abs - (cur.abs + cur.dur); }
+            segments.push({ ev: target, at: dur, dur: target.dur });
+            dur += target.dur;
             cur = target;
           }
           // Staccato changes the release, not the written rhythm. If a tied
           // chain ends staccato, detach only its final segment.
           if (cur.orn && cur.orn.indexOf('.') >= 0) dur -= cur.dur * 0.5;
+          else if (!plain && cur.phraseEnd) dur -= liftBeats(cur, tempoAt(model, cur.abs));
+          else if (!plain) dur -= detachBeats(model, si, cur, tempoAt(model, cur.abs));
           var voiced = pitchIndex === ev.pitches.length - 1 ? vel : vel * 0.92;
-          out.push({ staff: si, voice: ev.voice, start: ev.abs + off, dur: dur, midi: p.midi + st.sounding, vel: Math.min(1, voiced), fermata: ev.fermata || cur.fermata, written: ev.abs });
+          var top = pitchIndex === ev.pitches.length - 1;
+          if (!plain && top && segments.some(function (s) { return (s.ev.orn || []).some(function (o) { return SOUNDED.indexOf(o) >= 0; }); })) {
+            var pieces = ornamented(segments, p);
+            pieces.forEach(function (n, i) {
+              if (n.at > dur - EPS) return;
+              out.push({ staff: si, voice: ev.voice, start: ev.abs + off + n.at, dur: Math.min(n.dur, dur - n.at), midi: n.midi + st.sounding, vel: Math.min(1, voiced * (i === 0 ? 1 : n.midi === p.midi ? 0.9 : 0.84)), ornament: pieces.length > 1, written: ev.abs });
+            });
+            return;
+          }
+          out.push({ staff: si, voice: ev.voice, start: ev.abs + off, dur: dur, midi: p.midi + st.sounding, vel: Math.min(1, voiced), written: ev.abs });
         });
       });
     });
@@ -452,12 +588,13 @@ function playList(model, separateVoices) {
     if (seen[k]) {
       seen[k].dur = Math.max(seen[k].dur, n.dur);
       seen[k].vel = Math.max(seen[k].vel, n.vel);
-      seen[k].fermata = seen[k].fermata || n.fermata;
       return false;
     }
     seen[k] = n; return true;
   });
-  return out.sort(function (a, b) { return a.start - b.start; });
+  out.sort(function (a, b) { return a.start - b.start; });
+  if (!plain) ringOn(model, out);
+  return out;
 }
 
 // Performance beat → printed beat (and back): repeats play some printed bars twice.
@@ -480,8 +617,20 @@ function perfBeat(model, written, after) {
   if (after != null) { var later = hits.filter(function (h) { return h >= after - EPS; }); if (later.length) return later[0]; }
   return hits[0];
 }
+// Where a click on a printed beat should go when repeats play it more than once: the pass being heard,
+// if the reader is inside a repeated bar now, otherwise the first time through.
+function passBeat(model, written, near) {
+  var order = model.order, bi = Math.max(0, floorIndex(model.barStart, written + EPS));
+  var now = Math.max(0, floorIndex(model.perfStart, near + EPS)), from = now, to = now;
+  if (order.indexOf(order[now]) !== order.lastIndexOf(order[now])) {
+    while (from > 0 && order[from - 1] < order[from]) from--;
+    while (to < order.length - 1 && order[to + 1] > order[to]) to++;
+    for (var k = from; k <= to; k++) if (order[k] === bi) return model.perfStart[k] + written - model.barStart[bi];
+  }
+  return perfBeat(model, written);
+}
 
 export {
-  root, EPS, tiesFrom, barIndexOf, barNumber, keyAlters, playList, floorIndex,
-  writtenBeat, perfBeat, parseStaff, prepare, analyse,
+  root, EPS, tiesFrom, barIndexOf, barNumber, keyAlters, playList, clockOf, tempoAt, floorIndex,
+  writtenBeat, perfBeat, passBeat, parseStaff, prepare, analyse,
 };

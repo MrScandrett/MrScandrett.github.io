@@ -16,11 +16,13 @@ import {chartEntry} from './charts.mjs';
 import {phrasePicture} from './setting-pictures.mjs';
 import {identify,interval,strings,sounding,pc as pitchClass} from './diagram-voices.mjs';
 import {snapshot,studyPreset,studyHint,syllable,bassStudy,drumAllowed} from './learning.mjs';
+import { condense, pairStops } from './violin-condense.mjs';
 import { arrangeViolin, violinStyles } from './violin-styles.mjs';
 import { violinGuide, violinBoard, explain, fingerText } from './violin-guide.mjs';
 import { voiceMap, positionCues, tabMetrics } from './tab-display.mjs';
 import { planHands, suggestHand } from './left-hand.mjs';
-import { arrangeTab, styleTips } from './tab-styles.mjs';
+import { styleTips } from './tab-styles.mjs';
+import { arrangeOnsets, checkTab, cleanPlan, editSection, joinSection, renameSection, splitSection, suggestPlan } from './tab-arrange.mjs';
 import { drawNeck } from './neck.mjs';
 import {GAP, captionMetrics, diagramScaleFor, fitRow, roomFor, placeRow} from './diagram-layout.mjs';
 import {paginate, fitLabels, handoutHeader, installHandouts, printFooter} from './handouts.mjs';
@@ -120,7 +122,7 @@ import {
     vol: { melody: 80, piano: 55, bass: 75, drums: 65, click: 60 },
     sheetView: 'lead', showTrebleChords: false, chordSymbols:true, lastBeats:'quarter', beatCounts: 'off', chordLabels: 'letters',
     vStyle:'melody', vPos:'auto', vOpen:'auto', vBoard:true, vColors:true, vFingers:true, vSize:1, vPaper:'student',
-    showBass: true, bassFor: 'concert', showFingers: false, showTab: null, tabPos: 'auto', tabLock: false, tabSpan: 0, tabAvoid: false, tabBoard: false, tabColors: false, tabNames: false, tabSize: 1, tabSpace: 1, tabPaper: "student", tabPosKey: null, tabStyle: null, tabPick: false, tabPins: {}, tabPinScope: 'bar', tabOctave: 0, bassLine: 'score', showPos: false, measureShapes: false, saxFingers: false, showAnalysis: false, showLyrics: true, posInst: 'guitar',
+    showBass: true, bassFor: 'concert', showFingers: false, showTab: null, tabPos: 'auto', tabLock: false, tabSpan: 0, tabAvoid: false, tabBoard: false, tabColors: false, tabNames: false, tabSize: 1, tabSpace: 1, tabPaper: "student", tabPosKey: null, tabPlan: {}, tabStyle: null, tabPick: false, tabPins: {}, tabPinScope: 'bar', tabOctave: 0, bassLine: 'score', showPos: false, measureShapes: false, saxFingers: false, showAnalysis: false, showLyrics: true, posInst: 'guitar',
     engineInst: 'piano',
     engineMode: 'voicings',
     guitarForm: 'open', guitarVoice: 'manual', guitarMelodyTop: false, chordShapes: {}, chordEdits: {}, pianoShapes: {}, saxShapes: {},
@@ -250,9 +252,18 @@ import {
     // The sounding line follows the written one, so what you hear is what the sheet shows.
     var cK = ins.range ? wK + (ws.semis - cs.semis - ins.semis) / 12 : cBase + opts.octave;
     octaves(cOut, cK); octaves(wOut, wK);
+    // Both staves on one violin staff: the bass line joins the melody before anything is drawn, fingered or played.
+    const both = violin && violinStyle() === 'both' ? condense(wOut, t.staves.bass.events.map(function (e) {
+      return { start: e.start, dur: e.dur, bar: barAtTime(e.start).bar, p: shiftPitch(e.ps[0], ws.letters, ws.semis, wFlat) };
+    }), window.FakeBookMelody, function (p, midi) { return pitch(p.dia + 7 * Math.round((midi - p.midi) / 12), p.a); }, opts.vPos) : null;
+    if (both) {
+      ev = wOut = both.events;
+      cOut = wOut.map(function (e) { return Object.assign({}, e); });
+    }
     // Store staff steps and alterations relative to the key, so edits transpose.
     const baseNotes=wOut.map(e=>e.p), pitchKeys=[];
     const variant=opts.mode==='score'?['original','written']:[opts.melody,opts.rhythm];
+    if (both) variant.push('both');
     const signature=keySig(writtenKey);
     wOut.forEach((event,i)=>{
       if(!event.p)return;
@@ -365,15 +376,19 @@ import {
       view.voice2 = intervalVoice(wOut, writtenKey, opts.theoryInterval, view.writtenChords);
       view.harmony = intervalVoice(cOut, concertKey, opts.theoryInterval, view.concertChords);
     }
-    // Key-change tags, spelled in the key the sheet is written in.
-    if (t.keyChanges.length) {
+    // Section tags: the score's own, the arrangement plan's while its tab shows, and key changes,
+    // spelled in the key the sheet is written in.
+    var planned = tabOn() && canArrange() ? tabPlan() : [];
+    if (t.keyChanges.length || planned.length || t.planTagged) {
       var secs = Object.assign({}, t.baseSections);
+      planned.forEach(function (s) { secs[s.from] = planLabel(s); });
+      t.planTagged = planned.length > 0;
       t.keyChanges.forEach(function (kc) {
         var wk = shiftKey(kc.key, ws.letters, ws.semis);
-        secs[kc.bar] = 'Key: ' + LETTERS[wk.l] + ACC[wk.a] + (wk.minor ? ' minor' : ' major');
+        secs[kc.bar] = (planned.some(function (s) { return s.from === kc.bar; }) ? secs[kc.bar] + ' · ' : '') + 'Key: ' + LETTERS[wk.l] + ACC[wk.a] + (wk.minor ? ' minor' : ' major');
       });
       t.sectionsByBar = secs;
-      t.hasSections = true;
+      t.hasSections = Object.keys(secs).length > 0;
     }
     view.tabInfo = null;
     view.tabLines = 6;
@@ -412,9 +427,10 @@ import {
     if (view.tabOnsets) view.tabPositions = window.FakeBookTab.keyPositions(view.tabOnsets, keyPc(concertKey), { tuning: view.tabTuning });
     const scope = [t.id,opts.key,opts.octave,opts.melody,opts.rhythm].join('|');
     if (scope!==violinScope) { violinCursor=0; violinPins={}; violinScope=scope; }
-    view.violin = violin ? violinGuide(view.concert,window.FakeBookMelody,opts.vPos,opts.vOpen,violinPins) : null;
-    if (view.violin && opts.vStyle!=='melody') {
-      arrangeViolin(view.violin,view.concert,view.concertChords,concertKey,opts.vStyle,window.FakeBookMelody);
+    view.violin = violin ? violinGuide(view.concert,window.FakeBookMelody,opts.vPos,opts.vOpen,violinPins,both ? cOut.map(e=>e.under?.keys) : []) : null;
+    if (view.violin && violinStyle()!=='melody') {
+      if (both) pairStops(view.violin,view.concert,both,window.FakeBookMelody);
+      else arrangeViolin(view.violin,view.concert,view.concertChords,concertKey,violinStyle(),window.FakeBookMelody);
       view.voice2=null;
       view.harmony=view.concert.map((e,i)=>({p:view.violin.byIndex[i]?.lower?.p}));
     }
@@ -435,6 +451,8 @@ import {
         view.violin?.steps.map(s=>s.spot));
     }
   }
+  // Melody + bass line needs a bass line: a tune without one shows its melody, and the choice waits for a tune that has one.
+  function violinStyle() { return opts.vStyle === 'both' && !tune.staves.bass ? 'melody' : opts.vStyle; }
   // Finger positions: one small fingerboard per measure under the staff, in place of tab.
   function posOn() { return !!opts.showPos && opts.posInst !== 'piano' && !tune.chordsOnly && opts.sheetView !== 'drums'; }
   // Imported charts default to tab. The written chord view only defaults to tab if the source has it.
@@ -465,57 +483,157 @@ import {
       onsets.forEach(function (o) { o.ms.sort(function (a, b) { return b - a; }); });
     } else {
       source = 'arrangement';
-      var style = tabStyle();
-      var mel = view.concert.filter(function (e) { return e.p; });
       var chords = view.concertChords.map(function (c) {
         return { start: c.start, dur: c.dur, rootPC: mod(NAT[c.root.l] + c.root.a, 12), bassPC: c.bass ? mod(NAT[c.bass.l] + c.bass.a, 12) : null, type: chordTypeOf(c) };
       });
+      var lines = tabLines();
       // The bass: the score's bass line, else (when asked for) each chord's root on the low strings.
-      var styled = Object.hasOwn(styleTips, style);
-      var bass = styled || style === 'melody' ? [] : (view.bass || []).map(function (e) { return { start: e.start, m: e.ps[0].midi + 12 }; });
-      if (!styled && style !== 'melody' && !bass.length) bass = chords.map(function (c) { return { start: c.start, m: 52 + mod((c.bassPC === null ? c.rootPC : c.bassPC) - 4, 12) }; });
-      bass.forEach(function (b) { while (b.m < 52) b.m += 12; });             // below the low E: up an octave, as arrangers do
-      var bassTop = bass.length ? Math.max.apply(null, bass.map(function (b) { return b.m; })) : 0;
-      // The melody's octave: on the neck, above the bass, around the middle of the fretboard.
-      var best = null;
-      for (var k = -3; k <= 3; k++) {
-        var out = 0, sum = 0;
-        mel.forEach(function (e) { var m = e.p.midi + 12 * k; if (m < 52 || m > 88) out++; if (m <= bassTop - 3) out += 0.5; sum += m; });
-        var score = out * 10 + Math.abs(sum / Math.max(1, mel.length) - 69) * 0.1;
-        if (!best || score < best.score) best = { k: k, score: score };
-      }
-      mel.forEach(function (e) { at(e.start).mel = e.p.midi + 12 * best.k; });
-      if (styled) {
-        onsets = arrangeTab(style, onsets, chords, position, t.meter);
-      } else {
-        bass.forEach(function (b) { at(b.start).low.push(b.m); });
-        onsets.forEach(function (o) { o.ms = (o.mel !== null ? [o.mel] : []).concat(o.low.filter(function (m) { return o.mel === null || m < o.mel; })); });
-        // Chord melody: the chord's third and seventh (or fifth) tucked under the melody where the chord
-        // changes. They are optional: the planner leaves them out when the hand can't reach them.
-        if (style === 'chord') chords.forEach(function (c) {
-          var o = byStart[c.start.toFixed(3)];
-          if (!o || !o.ms.length) return;
-          // `low`: the bass that actually sounds here (one equal to the melody was left out)
-          var bassNow = o.ms.slice(o.mel !== null ? 1 : 0), ivs = c.type.intervals, low = bassNow.length ? Math.max.apply(null, bassNow) : 0;
-          var third = [4, 3, 5, 2].filter(function (iv) { return ivs.indexOf(iv) >= 0; })[0];
-          var color = [10, 11, 9, 7].filter(function (iv) { return ivs.indexOf(iv) >= 0; })[0];
-          o.harmony = [third, color].filter(function (iv) { return iv !== undefined; }).map(function (iv) { return mod(c.rootPC + iv, 12); });
-          o.extra = [third, color].filter(function (iv) { return iv !== undefined; }).map(function (iv) {
-            var pc = mod(c.rootPC + iv, 12);
-            if (o.mel === null) { var up = low + 1 + mod(pc - low - 1, 12); return up - low < 3 ? up + 12 : up; }
-            return o.mel - 1 - mod(o.mel - 1 - pc, 12);                        // the nearest one below the melody
-          }).filter(function (m) { return m > low + 2 && m >= 52; });
-          if (o.mel === null) o.free = true;                                     // no melody to keep on top
-        });
-        onsets = onsets.filter(function (o) { return o.ms.length; });
-      }
+      var bass = lines.bass.length ? lines.bass : chords.map(function (c) {
+        return { start: c.start, bar: barAtTime(c.start).bar, midi: 40 + mod((c.bassPC === null ? c.rootPC : c.bassPC) - 4, 12) };
+      });
+      onsets = arrangeOnsets({ melody: lines.melody, bass: bass, chords: chords, sections: tabSections(), style: tabStyle(), position: position, meter: t.meter,
+        barStart: function (bar) { var sb = t.scoreBars && t.scoreBars.filter(function (x) { return x.bar === bar; })[0]; return sb ? sb.start : (bar - 1) * t.M; },
+        fits: function (a, b) { return window.FakeBookTab.choices({ ms: [a, b] }, { maxFret: 22 }).some(function (c) { return c.notes === 2; }); } });
     }
     onsets.sort(function (a, b) { return a.start - b.start; });
-    if (source === 'arrangement') onsets.forEach(function (o) { o.arranged = true; });   // octaves move the tune, not the bass
     view.tabBaseOnsets = onsets; view.tabTuning = window.FakeBookTab.STANDARD;
     var routed = routeTab(onsets, window.FakeBookTab.STANDARD, position, null);
     view.tab = routed.res.events;
     view.tabInfo = { generated: true, source: source, style: source === 'arrangement' ? tabStyle() : null, dropped: routed.res.dropped, total: routed.res.total };
+    if (source === 'arrangement') view.tabInfo.check = checkTab({ melody: lines.melody, bass: lines.bass, tab: view.tab, tuning: view.tabTuning, sections: tabSections(), style: tabStyle() });
+  }
+  // The score's two lines at concert pitch, with the bar each note is in: what an arrangement works from.
+  function tabLines() {
+    var note = function (start, midi) { return { start: start, midi: midi, bar: barAtTime(start).bar }; };
+    return { melody: view.concert.filter(function (e) { return e.p; }).map(function (e) { return note(e.start, e.p.midi); }),
+      bass: (view.bass || []).map(function (e) { return note(e.start, e.ps[0].midi); }) };
+  }
+  // The arrangement plan for this tune (empty until the player makes one), and the sections to arrange.
+  function tabPlan() { return tune ? cleanPlan(opts.tabPlan && opts.tabPlan[opts.tune], tune.bars) : []; }
+  // Only a tab worked out here can be planned; an imported tab or guitar part is already an arrangement.
+  function canArrange() { return !!tune && !tune.staves.tab && !tune.staves.gtr && !tune.chordsOnly; }
+  // later: redraw after a moment. A text box saves as it loses focus, often to a click on a button that a redraw would replace.
+  var planTimer = 0;
+  function setTabPlan(plan, later) {
+    var all = Object.assign({}, opts.tabPlan || {});
+    if (plan.length) all[opts.tune] = plan; else delete all[opts.tune];
+    opts.tabPlan = all;
+    save();
+    clearTimeout(planTimer);
+    if (later) planTimer = setTimeout(refresh, 250); else refresh();
+  }
+  function tabSections() { var plan = tabPlan(); return plan.length ? plan : cleanPlan([{ from: 1 }], tune.bars); }
+  /* ---- Plan the arrangement: the tune cut into sections, each with its own way of being played.
+     tab-arrange.mjs owns the plan and does the arranging; this only draws it. ---- */
+  var PLAN_NAMES = { melody: 'Melody', bass: 'Melody + bass', lower: 'Bass line only', chord: 'Chord melody', doubles: 'Double stops', triads: 'Triads',
+    fingerstyle: 'Fingerstyle', classical: 'Classical', jazz: 'Jazz', travis: 'Travis picking' };
+  var planAt = 0, planTune = null, planSize = 4;
+  function planLabel(s) { return s.name + ' · ' + PLAN_NAMES[s.style || tabStyle()]; }
+  function planBars(s) { return s.from === s.to ? 'Bar ' + s.from : 'Bars ' + s.from + '–' + s.to; }
+  function renderPlan() {
+    var box = el('[data-fb-plan]');
+    if (!box) return;
+    var check = view && view.tabInfo && view.tabInfo.check;
+    box.hidden = !tabOn() || !check || opts.sheetView !== 'lead';
+    if (box.hidden) return;
+    if (planTune !== opts.tune) { planTune = opts.tune; planAt = 0; }
+    var esc = MN.escape, plan = tabPlan(), missing = check.flatMap(function (c) { return c.missing; });
+    var played = check.reduce(function (n, c) { return n + c.played; }, 0), total = check.reduce(function (n, c) { return n + c.total; }, 0);
+    planAt = Math.min(planAt, Math.max(0, plan.length - 1));
+    var tally = el('[data-plan-tally]');
+    tally.textContent = missing.length ? missing.length + ' of ' + total + ' planned notes missing' : 'All ' + total + ' planned notes are in the tab';
+    tally.classList.toggle('is-warn', missing.length > 0);
+    // Keep the reader's place: a control that caused the redraw gets its focus back.
+    var focus = document.activeElement && box.contains(document.activeElement) && document.activeElement.getAttribute('data-plan-key');
+    var option = function (v, label, now) { return '<option value="' + v + '"' + (String(now) === String(v) ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+    var button = function (act, label, off) { return '<button type="button" class="fb-tab-pick-act" data-plan-act="' + act + '" data-plan-key="' + act + '"' + (off ? ' disabled' : '') + '>' + label + '</button>'; };
+    var html = '<p class="fb-plan-check">' + (missing.length ?
+      'These beats lose a note. Press one to see it, then try another octave or a simpler way of playing that section.' :
+      'Checked fret by fret: the tab plays ' + played + ' of ' + total + ' notes these settings ask for. Some are moved by an octave to fit the guitar.') + '</p>';
+    if (missing.length) {
+      var bars = {};
+      missing.forEach(function (m) { (bars[m.bar] = bars[m.bar] || []).push(m.voice); });
+      html += '<div class="fb-plan-missing">' + Object.keys(bars).map(function (b) {
+        var voices = bars[b], n = voices.length;
+        return '<button type="button" class="fb-tab-pick-act" data-plan-bar="' + b + '">Bar ' + b + ': ' + n + ' ' +
+          (voices.every(function (v) { return v === voices[0]; }) ? voices[0] + ' ' : '') + 'note' + (n === 1 ? '' : 's') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (!plan.length) {
+      html += '<p>Cut the piece into sections, then choose how each one is played: melody alone for a hard passage, melody and bass where it lies well, or only the bass line for a second guitar.</p>' +
+        '<div class="fb-plan-row"><label>Section length <select data-plan-size data-plan-key="size">' + [2, 4, 8].map(function (n) { return option(n, n + ' bars', planSize); }).join('') + '</select></label>' +
+        button('start', 'Make sections') + '</div>';
+    } else {
+      var s = plan[planAt], twins = plan.filter(function (x) { return x.name === s.name; }), auto = 'Same as Style menu (' + PLAN_NAMES[tabStyle()] + ')';
+      var kind = s.style || tabStyle(), hasMel = kind !== 'lower', hasBass = /^(bass|chord|lower)$/.test(kind);
+      html += '<div class="fb-plan-strip" role="group" aria-label="Sections">' + plan.map(function (x, i) {
+        var c = check[i], short = c ? c.missing.length : 0;
+        return '<button type="button" class="fb-plan-sec' + (x.name === s.name ? ' is-twin' : '') + (x.status ? ' is-' + x.status : '') + '" data-plan-sec="' + i + '" data-plan-key="sec' + i + '" aria-pressed="' + (i === planAt) + '">' +
+          '<b>' + esc(x.name) + '</b><span>' + planBars(x) + '</span><small>' + PLAN_NAMES[x.style || tabStyle()] + '</small>' +
+          '<small>' + (short ? '⚠ ' + short + ' missing' : x.status === 'ready' ? '✓ Ready' : x.status === 'learning' ? 'Learning' : 'Not started') + '</small></button>';
+      }).join('') + '</div>' +
+      '<fieldset class="fb-plan-edit"><legend>Section ' + esc(s.name) + ' · ' + planBars(s) + '</legend>' +
+      (twins.length > 1 ? '<p>These settings apply to all ' + twins.length + ' sections named ' + esc(s.name) + ' (' + twins.map(planBars).join(', ').toLowerCase() + '). Rename this one to change it alone.</p>' : '') +
+      '<div class="fb-plan-row">' +
+      '<label>Name <input type="text" maxlength="12" value="' + esc(s.name) + '" data-plan-name data-plan-key="name"></label>' +
+      '<label>Plays <select data-plan-set="style" data-plan-key="style">' + option('', auto, s.style) + Object.keys(PLAN_NAMES).map(function (k) { return option(k, PLAN_NAMES[k], s.style); }).join('') + '</select></label>' +
+      (hasMel ? '<label>Melody <select data-plan-set="mel" data-plan-key="mel">' + option('auto', 'Auto octave', s.mel) + option('pitch', 'At pitch', s.mel) + option('low', 'Octave lower', s.mel) + '</select></label>' : '') +
+      (hasBass ? '<label>Bass <select data-plan-set="bass" data-plan-key="bass">' + option('auto', 'Auto octave', s.bass) + option('pitch', 'At pitch', s.bass) + option('low', 'Octave lower', s.bass) + '</select></label>' : '') +
+      '<label>Play near <select data-plan-set="pos" data-plan-key="pos">' + option('auto', 'Same as the whole tab', s.pos) + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return option(n, n ? 'Fret ' + n : 'Open position', s.pos); }).join('') + '</select></label>' +
+      '<label>Progress <select data-plan-set="status" data-plan-key="status">' + option('', 'Not started', s.status) + option('learning', 'Learning', s.status) + option('ready', 'Ready', s.status) + '</select></label>' +
+      '<label class="fb-plan-note">Note for the student <input type="text" maxlength="200" value="' + esc(s.note) + '" data-plan-set="note" data-plan-key="note"></label></div>' +
+      '<div class="fb-plan-row">' + button('loop', 'Loop this section') +
+      '<label>Split at bar <select data-plan-split data-plan-key="split"' + (s.from === s.to ? ' disabled' : '') + '><option value="">Choose…</option>' +
+      Array.from({ length: s.to - s.from }, function (_, i) { return option(s.from + i + 1, String(s.from + i + 1), ''); }).join('') + '</select></label>' +
+      button('join', 'Join with next', planAt + 1 >= plan.length) + button('clear', 'Remove plan') + '</div></fieldset>';
+    }
+    if (planUndo && planUndo.tune === opts.tune) html += '<div class="fb-plan-row">' + button('undo', 'Undo remove') + '</div>';
+    el('[data-plan-body]').innerHTML = html;
+    var back = focus && box.querySelector('[data-plan-key="' + focus + '"]');
+    if (back && !back.disabled) back.focus({ preventScroll: true });
+  }
+  var planUndo = null;
+  function onPlanChange(t) {
+    var plan = tabPlan();
+    if (t.matches('[data-plan-size]')) { planSize = Number(t.value); return true; }
+    if (!plan.length) return false;
+    if (t.matches('[data-plan-name]')) {
+      if (!t.value.trim()) { t.value = plan[planAt].name; return true; }
+      setTabPlan(renameSection(plan, planAt, t.value), true); return true;
+    }
+    if (t.matches('[data-plan-split]')) { if (t.value) setTabPlan(splitSection(plan, planAt, Number(t.value))); return true; }
+    var key = t.getAttribute('data-plan-set');
+    if (!key) return false;
+    var patch = {}; patch[key] = key === 'pos' && t.value !== 'auto' ? Number(t.value) : t.value;
+    setTabPlan(editSection(plan, planAt, patch), key === 'note');
+    return true;
+  }
+  function onPlanClick(t) {
+    var sec = t.closest('[data-plan-sec]'), bar = t.closest('[data-plan-bar]'), act = t.closest('[data-plan-act]');
+    if (sec) { planAt = Number(sec.getAttribute('data-plan-sec')); renderPlan(); return true; }
+    if (bar) {
+      var n = Number(bar.getAttribute('data-plan-bar'));
+      var i = tabPlan().findIndex(function (s) { return n <= s.to; });
+      if (i >= 0) { planAt = i; renderPlan(); }
+      if (barEls[n]) barEls[n].scrollIntoView({ block: 'center', inline: 'nearest' });
+      return true;
+    }
+    if (!act) return false;
+    var plan = tabPlan(), what = act.getAttribute('data-plan-act');
+    if (what === 'start') {
+      var lines = tabLines(), at = function (n) { return { bar: n.bar, at: n.start - barAtTime(n.start).from, midi: n.midi }; };
+      planUndo = null; planAt = 0;
+      setTabPlan(suggestPlan(lines.melody.concat(lines.bass).map(at), tune.bars, planSize));
+      var first = el('[data-plan-key="sec0"]'); if (first) first.focus({ preventScroll: true });
+    } else if (what === 'join') setTabPlan(joinSection(plan, planAt));
+    else if (what === 'clear') { planUndo = { tune: opts.tune, plan: plan }; setTabPlan([]); }
+    else if (what === 'undo') { var u = planUndo; planUndo = null; setTabPlan(u.plan); }
+    else if (what === 'loop') {
+      startBar = 0; opts.from = plan[planAt].from; opts.to = plan[planAt].to; opts.loop = true;
+      syncControls(); paintLoop(); save(); respin();
+      el('[data-fb-live]').textContent = 'Looping ' + planBars(plan[planAt]).toLowerCase() + '.';
+    }
+    return true;
   }
   // Tab style for a worked-out arrangement: the melody over the score's bass line when it has one.
   function tabStyle() { return Object.hasOwn(styleTips, opts.tabStyle) || /^(melody|bass|chord)$/.test(opts.tabStyle) ? opts.tabStyle : (view && view.bass ? 'bass' : 'melody'); }
@@ -542,9 +660,13 @@ import {
     var oct = FT.shiftOctaves(onsets, { octave: tabOctave(), pins: pins, spanOf: barSpanAt });
     onsets = oct.onsets;
     var base = tabConstraints(position, tuning);
-    if (position >= 3 && tabStyle() === 'chord') {
-      onsets = onsets.map(function (o) { return FT.positionChord(o, position, base); });
-    }
+    onsets = onsets.map(function (o) {
+      var pos = o.near === undefined ? position : o.near;
+      return o.style === 'chord' && pos >= 3 ? FT.positionChord(o, pos, base) : o;
+    });
+    // A section's own hand position, unless a pinned fingering says otherwise.
+    var near = onsets.map(function (o) { return o.near; });
+    base.near = near;
     view.tabOnsets = onsets; view.tabShift = oct.shift; view.tabWant = oct.want; view.tabShort = oct.short;
     // An imported fingering is only worth keeping where its notes are still the ones played.
     if (original) original = original.map(function (f, t) { return oct.shift[t] ? null : f; });
@@ -556,7 +678,7 @@ import {
       keep = res.events.map(function (e) { return e.f; });
     }
     if (pins.length) info = FT.resolvePins(onsets, pins, { tuning: tuning, maxFret: 22, spanOf: barSpanAt, keep: keep });
-    res = FT.plan(onsets, Object.assign({}, base, { fixed: info && info.fixed, near: info && info.near, keep: keep, stick: original ? 1 : 0.3 }));
+    res = FT.plan(onsets, Object.assign({}, base, { fixed: info && info.fixed, near: info ? near.map(function (p, t) { return info.near[t] === undefined ? p : info.near[t]; }) : near, keep: keep, stick: original ? 1 : 0.3 }));
     view.tabPinInfo = info;
     return { res: res, pins: info };
   }
@@ -1178,7 +1300,7 @@ import {
     chordSymbolX = {};
     view.writtenChords.forEach(function (c, ci) { (chordsByBar[c.bar] = chordsByBar[c.bar] || []).push({ c: c, ci: ci }); });
     // Extra staves from an imported score, drawn under the melody and lined up with it in time.
-    var showBass = !!(view.bass && opts.showBass !== false), showTab = !!(view.tab && tabOn()), showPos = !!view.pos && (!view.violin || !!vHints);
+    var showBass = !!(view.bass && opts.showBass !== false && view.violin?.style !== 'both'), showTab = !!(view.tab && tabOn()), showPos = !!view.pos && (!view.violin || !!vHints);
     // "Bass part on my horn's staff": the same line in the instrument's clef, key and transposition (drawing only).
     var bassHorn = !!(showBass && view.bassHorn && opts.bassFor === 'horn'), bassEvents = bassHorn ? view.bassHorn : view.bass;
     var display = tabMetrics(opts);
@@ -2127,7 +2249,7 @@ import {
     var keyline = el('[data-fb-keyline]').textContent, source = el('[data-fb-source]').textContent;
     var what = opts.sheetView === 'arrangement' ? 'Original arrangement' : opts.sheetView === 'drums' ? 'Drum notation' : 'Lead sheet · ' + (INSTR[opts.instr] ? INSTR[opts.instr].label : '');
     if (view.pianoLine) what='Piano · Melody on top';
-    if (view.violin) what = 'Violin · '+violinStyles[opts.vStyle][0]+' · '+(opts.vPos==='auto'?'Auto position':'Position '+opts.vPos) +
+    if (view.violin) what = 'Violin · '+violinStyles[violinStyle()][0]+' · '+(opts.vPos==='auto'?'Auto position':'Position '+opts.vPos) +
       (opts.vFingers && opts.vPaper!=='plain'?' · String + finger · 0 open · ↓ low · ↑ high · ! challenge':'');
     if (!view.violin && opts.sheetView === 'lead' && tabOn() && view.tab) {
       var styleName = view.tabInfo?.source === 'arrangement' ? el('[data-fb-tab-style]').selectedOptions[0]?.text : '';
@@ -4335,6 +4457,7 @@ import {
         (stale ? '. ' + stale + ' pick' + (stale === 1 ? ' is' : 's are') + ' for other notes (another melody, rhythm or tab style) and wait until those notes come back.' : '.');
     }
     syncTabRow();
+    renderPlan();
     var reach = el('[data-fb-reach]');
     reach.hidden = posBox.hidden || !view || !view.tabOnsets || !view.tabOnsets.length;
     el('[data-fb-display]').hidden = reach.hidden;
@@ -4427,7 +4550,14 @@ import {
       if (input.type==='checkbox') input.checked=!!value;
       else input.value=String(value);
     });
-    el('[data-v-style-tip]').textContent=violinStyles[opts.vStyle][1]+(guide.style?' '+guide.pairs+' double stops. Play single notes where no pair is marked.':'');
+    el('[data-v-pref="vStyle"]').value=violinStyle();
+    el('[data-v-pref="vStyle"] option[value="both"]').disabled=!tune.staves.bass;
+    if (guide.style==='both') {
+      const out=guide.missing, bars=why=>[...new Set(out.filter(m=>m.why===why).map(m=>m.bar))];
+      const list=(why,text)=>{ const b=bars(why); return b.length ? ' '+out.filter(m=>m.why===why).length+' '+text+' (bar'+(b.length>1?'s ':' ')+b.join(', ')+').' : ''; };
+      el('[data-v-style-tip]').textContent=violinStyles.both[1]+' '+(guide.total-out.length)+' of '+guide.total+' bass notes are in, '+guide.pairs+' as double stops. Some move by an octave to fit.'+
+        (out.length?' Left out:'+list('held','under a held melody note')+list('reach','out of the hand’s reach'):'');
+    } else el('[data-v-style-tip]').textContent=violinStyles[violinStyle()][1]+(guide.style?' '+guide.pairs+' double stops. Play single notes where no pair is marked.':'');
     const issues = guide.steps.filter(s=>s.tricky).length;
     const missing = guide.steps.filter(s=>!s.spot).length;
     el('[data-v-summary]').textContent = ' · '+issues+(issues===1?' challenge':' challenges')+(missing?' · '+missing+' outside the range':'');
@@ -6641,6 +6771,7 @@ import {
       else if (t.matches('[data-fb-show-sax]')) { opts.saxFingers = t.checked; if (t.checked) opts.measureShapes = false; syncControls(); refresh(); save(); }
       else if (t.matches('[data-fb-show-pos]')) { opts.showPos = t.checked; if (t.checked) opts.showTab = false; syncControls(); refresh(); save(); }
       else if (t.matches('[data-fb-pos-inst]')) { if (t.value === 'sax') { opts.saxFingers = true; opts.measureShapes = false; } else { opts.saxFingers = false; opts.posInst = opts.engineInst = t.value; } syncControls(); refresh(); renderBarPop(); save(); }
+      else if (t.closest('[data-fb-plan]')) { onPlanChange(t); }
       else if (t.matches('[data-tab-display]')) {
         const key = t.dataset.tabDisplay;
         opts[key] = t.type === 'checkbox' ? t.checked : key === 'tabPaper' ? t.value : Number(t.value);
@@ -6909,6 +7040,7 @@ import {
         }
         return;
       }
+      if (t.closest('[data-fb-plan]') && onPlanClick(t)) return;
       if (t.closest('[data-fb-tab-pick]')) { toggleTabPick(); return; }
       var tabStep = t.closest('[data-fb-tab-step]');
       if (tabStep) { stepTabPosition(Number(tabStep.getAttribute('data-fb-tab-step'))); return; }

@@ -108,14 +108,14 @@ test('named seconds and chromatic voices reserve space without changing pitches 
 });
 
 test('page view puts whole systems on letter sheets and the engraving follows the plan', () => {
-  const score = require('../data/score-library.json').scores['tchaikovsky-swan-theme'];
+  const score = require('../data/score-library.json').scores['chopin-nocturne-9-1'];
   const engrave = () => { const model = E.prepare(score); E.analyse(model); return model; };
   const plain = E.engrave(engrave(), 1400, false);
   const plan = E.paginate(plain, { title: true });
   const { page, sheets } = plan;
   assert.ok(Math.abs(page.height / page.width - 11 / 8.5) < 1e-9, 'sheets are US Letter portrait');
   assert.ok(Math.abs(page.width - plain.width * 8.5 / 7.5) < 1e-6, 'the staves fill the 7.5in between margins');
-  assert.ok(sheets.length >= 2, 'the swan theme runs onto a second page');
+  assert.ok(sheets.length >= 2, 'the nocturne runs onto a second page');
   assert.deepEqual(sheets.flatMap(s => s.systems), plain.systems.map((_, i) => i), 'every system on exactly one sheet, in order');
   const paged = E.engrave(engrave(), 1400, false, false, false, plan);
   assert.equal(paged.height, plan.height);

@@ -242,7 +242,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
       scene.replaceChildren(svg);
     }
     // Past notes remain to the left of a stationary playhead.
-    var scale = width / Math.max(2, 6 * player.qpm() / 60);
+    var scale = width / Math.max(2, 6 * player.averageQpm() / 60);
     var from = beat - head / scale;
     var span = player.span(), until = Math.min(span.to, from + width / scale);
     var xAt = function (time) { return head + (time - beat) * scale; };
@@ -264,7 +264,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
     for (var i = Math.max(0, floorIndex(graphEnds, from - EPS)); i < graphNotes.length && graphNotes[i].start <= until; i++) {
       var note = graphNotes[i];
       if (player.mutes[note.staff] || note.start < span.from || note.start >= span.to) continue;
-      var end = Math.min(span.to, note.start + note.dur * (note.fermata ? 1.8 : 1));
+      var end = Math.min(span.to, note.start + note.dur);
       if (end <= from) continue;
       var startX = xAt(note.start), endX = Math.max(startX + 3, xAt(end));
       var part = graphParts[note.staff][note.voice];
@@ -420,7 +420,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
       resize(scene.clientWidth, scene.clientHeight);
     }
     var span = player.span(), secondsAhead = 3.5;
-    var ahead = Math.max(1, secondsAhead * player.qpm() / 60);
+    var ahead = Math.max(1, secondsAhead * player.averageQpm() / 60);
     var scale = hit / ahead, end = Math.min(span.to, beat + ahead);
     var grid = '', notes = '', active = new Map();
     var barIndex = Math.max(0, floorIndex(model.perfStart, beat));
@@ -435,7 +435,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
     for (; index < player.notes.length && player.notes[index].start <= end; index++) {
       var note = player.notes[index];
       if (player.mutes[note.staff] || note.start >= span.to || note.start < span.from) continue;
-      var stop = Math.min(span.to, note.start + note.dur * (note.fermata ? 1.8 : 1));
+      var stop = Math.min(span.to, note.start + note.dur);
       if (stop <= beat) continue;
       var midi = note.midi + transpose, key = locations.get(midi), ink = color(note.staff);
       var y = Math.max(0, hit - (stop - beat) * scale), bottom = Math.min(hit, hit - (note.start - beat) * scale);
@@ -502,7 +502,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
 }
 
 function currentPerformanceBeat(player) {
-  return player.playing ? player.beatAt(audio.ctx.currentTime) : player.pos;
+  return player.playing ? player.heardBeat() : player.pos;
 }
 
 export { el, installPianoRoll, currentPerformanceBeat };

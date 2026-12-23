@@ -8,7 +8,7 @@ await import(REPO + '/assets/js/music-notation.js'); await import(REPO + '/asset
 const E = globalThis.ScoreEngine; const model = E.prepare(JSON.parse(readFileSync(scoreFile, 'utf8'))); E.analyse(model);
 const asWritten = { ...model, order: model.barStart.map((_, i) => i), perfStart: model.barStart, perfTotal: model.total };
 const t0 = model.barStart[+a - 1], t1 = +b < model.barStart.length ? model.barStart[+b] : model.total;
-const ours = E.playList(asWritten).filter((n) => !n.grace && n.start >= t0 - 1e-6 && n.start < t1 - 1e-6);
+const ours = E.playList(asWritten, false, true).filter((n) => !n.grace && n.start >= t0 - 1e-6 && n.start < t1 - 1e-6);
 const midi = JSON.parse(readFileSync(midiFile, 'utf8'));
 const key = (s, p) => Math.round(s * 48) + ':' + p;
 const oset = new Map(); for (const n of ours) oset.set(key(n.start, n.midi), (oset.get(key(n.start, n.midi)) || 0) + 1);

@@ -164,7 +164,7 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
   }
   // Heavy scenery first tests by x, so a body only looks at what overlaps it.
   fixed.sort((a, b) => a.min[0] - b.min[0]);
-  const widest = fixed.reduce((w, b) => Math.max(w, b.box.motion ? 0 : b.max[0] - b.min[0]), 0), still = fixed.filter((b) => !b.box.motion), movers = fixed.filter((b) => b.box.motion);
+  const widest = fixed.reduce((w, b) => Math.max(w, b.box.mobile ? 0 : b.max[0] - b.min[0]), 0), still = fixed.filter((b) => !b.box.mobile), movers = fixed.filter((b) => b.box.mobile);
   const WORLD = { id: null, p: [0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], q: [0, 0, 0, 1], I: [0, 0, 0, 0, 0, 0], im: 0, half: [0, 0, 0], r: 0, grip: 0.8, bounce: 0 };
 
   const joints = (scene.joints || []).map((j) => {
@@ -182,8 +182,9 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
 
   function detect(dt) {
     const next = new Map();
-    for (const [k, c] of contacts) if (!c.b.awake && !c.a.im && !c.a.box?.motion) next.set(k, c);
+    for (const [k, c] of contacts) if (!c.b.awake && !c.a.im && !c.a.box?.mobile && !c.a.box?.off && !c.b.box.off) next.set(k, c);
     const test = (a, b) => {   // a: scenery or an earlier body; b: always loose
+      if (a.box.off || b.box.off) return;
       if (!a.awake && !b.awake && !a.moving) { const old = contacts.get(pair(a, b)); if (old) next.set(pair(a, b), old); return; }
       const gap = MARGIN;
       for (let i = 0; i < 3; i++) if (a.min[i] - gap > b.max[i] || b.min[i] - gap > a.max[i]) return;
@@ -198,7 +199,7 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
       const b = loose[i];
       for (let j = i + 1; j < loose.length && loose[j].min[0] - MARGIN <= b.max[0]; j++) test(b, loose[j]);
       for (const m of movers) test(m, b);
-      if (!b.awake) continue;
+      if (!b.awake || b.box.off) continue;
       let lo = 0, hi = still.length; const from = b.min[0] - widest - MARGIN;
       while (lo < hi) { const mid = (lo + hi) >> 1; if (still[mid].min[0] < from) lo = mid + 1; else hi = mid; }
       for (; lo < still.length && still[lo].min[0] - MARGIN <= b.max[0]; lo++) test(still[lo], b);
@@ -309,7 +310,7 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
     if (held) wake(held.body);
     detect(dt); islands(dt);
     const h = dt / SUBSTEPS, contactSoft = soft(Math.min(30, 0.25 / h), 10, h), jointSoft = soft(Math.min(60, 0.25 / h), 2, h);
-    const live = [...contacts.values()].filter((c) => c.a.awake || c.b.awake), links = joints.filter((j) => j.a.awake || (j.b.im && j.b.awake)), awake = loose.filter((b) => b.awake);
+    const live = [...contacts.values()].filter((c) => c.a.awake || c.b.awake), links = joints.filter((j) => (j.a.awake || (j.b.im && j.b.awake)) && !j.a.box.off && !j.b.box?.off), awake = loose.filter((b) => b.awake && !b.box.off);
     for (let n = 0; n < SUBSTEPS; n++) {
       for (const b of awake) {
         if (held?.body === b) steer(b, h); else b.v[1] -= g * h;
@@ -369,6 +370,16 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
     axis: (j) => toWorld(j.a, j.xa),
     /* Pairs that start inside each other, which would burst apart: [[id, id]]. For the level check. */
     tangled() { detect(0); return [...contacts.values()].filter((c) => c.points.some((p) => p.s < -0.04)).map((c) => [c.a.id, c.b.id]); },
+    /* A game rule took an object out of the level, or put it back (loose ones where they started). What leaned on it wakes up. */
+    toggled(box) {
+      const b = byId.get(box.id); if (!b) return;
+      for (const c of contacts.values()) if (c.a === b) wake(c.b); else if (c.b === b) wake(c.a);
+      for (const j of joints) if (j.a === b) wake(j.b); else if (j.b === b) wake(j.a);
+      if (box.off) { if (held?.body === b) held = null; return; }
+      if (b.im) { b.q = b.homeQ; this.put(b, b.home); }
+      for (const o of loose) if (o !== b && [0, 1, 2].every((i) => o.min[i] < box.max[i] + 0.1 && o.max[i] > box.min[i] - 0.1)) wake(o);
+    },
+    put(b, at) { b.p = [...at]; b.v.fill(0); b.w.fill(0); b.prevP = [...b.p]; b.prevQ = b.q; pose(b); place(b, 1); wake(b); },
     hold(b) { held = b ? { body: b, at: [...b.p], q: b.q, vel: null } : null; if (b) wake(b); },
     carry(at, yaw, vel) { if (held) { held.at = at; held.q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; held.vel = vel; } },
     get held() { return held?.body || null; },

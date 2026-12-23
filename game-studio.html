@@ -50,6 +50,14 @@
         <div class="gs-canvas-wrap" id="gs-drop" data-present="off">
           <canvas id="gs-canvas" tabindex="0" role="application" aria-label="3D testing ground. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch and F for an action." aria-describedby="gs-keys"></canvas>
           <p class="gs-hud" id="gs-hud"><span>Standing</span><span>0.0 m/s</span><span>0.0 m up</span></p>
+          <div class="gs-over" id="gs-over">
+            <p class="gs-hearts" id="gs-hearts" role="img" hidden></p>
+            <p class="gs-next" id="gs-next" hidden></p>
+            <p class="gs-counters" id="gs-counters" aria-live="polite" aria-label="Variables" hidden></p>
+            <ul class="gs-bag" id="gs-bag" aria-label="Bag" hidden></ul>
+          </div>
+          <div class="gs-hurt" id="gs-hurt" aria-hidden="true"></div>
+          <button type="button" class="gs-prompt" id="gs-prompt" hidden><kbd>F</kbd> <span id="gs-prompt-text"></span></button>
           <button type="button" class="gs-restart" id="gs-restart">Back to start</button>
           <div class="gs-bar" role="toolbar" aria-label="Edit">
             <button type="button" data-tool="translate" aria-pressed="true" title="Move (W)">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Turn (E)">Turn</button><button type="button" data-tool="scale" aria-pressed="false" title="Size (R)">Size</button><button type="button" data-tool="land" aria-pressed="false" title="Shape the land (T)">Land</button>
@@ -59,6 +67,8 @@
           <p class="gs-status" id="gs-status" role="status">Loading the testing ground…</p>
           <p class="gs-toast" id="gs-toast" role="status" hidden></p>
           <p class="gs-nogl" id="gs-nogl" hidden>This browser cannot start WebGL, so the 3D world cannot run here. Try another browser or computer.</p>
+          <p class="gs-heard" id="gs-heard" role="status"></p>
+          <div class="gs-talk" id="gs-talk" role="dialog" aria-labelledby="gs-talk-name" aria-describedby="gs-talk-text" hidden><b id="gs-talk-name"></b><p id="gs-talk-text" aria-live="polite"></p><div class="gs-talk-answers" id="gs-talk-answers"></div></div>
           <div class="gs-touch">
             <div class="gs-stick" id="gs-stick" aria-hidden="true"><span id="gs-stick-knob"></span></div>
             <button type="button" class="gs-crouch" id="gs-crouch" aria-pressed="false">Crouch</button>
@@ -69,7 +79,7 @@
         </div>
         <p class="gs-keys gs-keys-land"><span class="gs-for-keys">Drag to use the brush, <kbd>Shift</kbd> swaps raise and lower · right-drag to look, scroll to zoom · <kbd>[</kbd><kbd>]</kbd> brush size · arrows move the brush, <kbd>Space</kbd> uses it · <kbd>W</kbd> back to moving things · <kbd>P</kbd> play</span><span class="gs-for-touch">One finger uses the brush · two fingers look around and zoom</span></p>
         <p class="gs-keys gs-keys-build"><span class="gs-for-keys">Click to select, <kbd>Shift</kbd> adds · drag a selected thing to slide it · drag empty space to look, right-drag to pan, scroll to zoom · <kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> move, turn, size · <kbd>T</kbd> land · arrows nudge, <kbd>PgUp</kbd><kbd>PgDn</kbd> up and down · <kbd>Q</kbd> quarter turn · <kbd>P</kbd> play</span><span class="gs-for-touch">Tap to select, then drag it to slide it · drag empty space to look · two fingers to pan and zoom</span></p>
-        <p class="gs-keys gs-keys-play" id="gs-keys"><span class="gs-for-keys">Click the scene, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>G</kbd> pick up · <kbd>F</kbd> action or throw · <kbd>V</kbd> camera · drag or <kbd>Q</kbd><kbd>E</kbd> look · scroll zoom · <kbd>R</kbd> restart · <kbd>B</kbd> build</span><span class="gs-for-touch">Stick moves; push it all the way to run · drag the scene to look · pinch to zoom</span></p>
+        <p class="gs-keys gs-keys-play" id="gs-keys"><span class="gs-for-keys">Click the scene, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>G</kbd> pick up · <kbd>F</kbd> use, throw or action · <kbd>1</kbd>–<kbd>9</kbd> use from the bag · <kbd>V</kbd> camera · drag or <kbd>Q</kbd><kbd>E</kbd> look · scroll zoom · <kbd>R</kbd> restart · <kbd>B</kbd> build</span><span class="gs-for-touch">Stick moves; push it all the way to run · drag the scene to look · pinch to zoom</span></p>
       </section>
 
       <aside class="gs-panel gs-panel-build" aria-label="Build settings">
@@ -81,6 +91,31 @@
           <div class="gs-pieces" id="gs-physics-pieces" role="group" aria-labelledby="gs-h-loose"></div>
           <h3 class="gs-sub" id="gs-h-lamps">Lamps</h3>
           <div class="gs-pieces" id="gs-light-pieces" role="group" aria-labelledby="gs-h-lamps"></div>
+          <h3 class="gs-sub" id="gs-h-people">People</h3>
+          <div class="gs-pieces" id="gs-people-pieces" role="group" aria-labelledby="gs-h-people"></div>
+          <h3 class="gs-sub" id="gs-h-game">Game pieces, with rules</h3>
+          <div class="gs-pieces" id="gs-game-pieces" role="group" aria-labelledby="gs-h-game"></div>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-rules">
+          <h2 id="gs-h-rules">Rules</h2>
+          <p class="gs-help" id="gs-rules-help">Rules make things happen: when this, do that. Select something first and a new rule will be about it.</p>
+          <ul class="gs-rules" id="gs-rules"></ul>
+          <div class="gs-row gs-small"><button type="button" id="gs-add-rule">＋ New rule</button></div>
+          <h3 class="gs-sub" id="gs-h-vars">Variables</h3>
+          <p class="gs-help">Numbers the game remembers, such as coins or lives. Write {Coins} in a message to show one.</p>
+          <ul class="gs-vars" id="gs-vars" aria-labelledby="gs-h-vars"></ul>
+          <div class="gs-row gs-small"><button type="button" id="gs-add-var">＋ New variable</button></div>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-quest">
+          <h2 id="gs-h-quest">Hearts and bag</h2>
+          <label class="gs-check"><input type="checkbox" id="gs-health" /> <span>The player has hearts<small>Off: nothing can hurt them</small></span></label>
+          <div class="gs-fields" id="gs-health-set"></div>
+          <h3 class="gs-sub" id="gs-h-items">Items for the bag</h3>
+          <p class="gs-help">Things players collect and keep, such as keys. Rules put them in, take them out and say what each one does.</p>
+          <ul class="gs-vars gs-items" id="gs-items" aria-labelledby="gs-h-items"></ul>
+          <div class="gs-row gs-small"><button type="button" id="gs-add-item">＋ New item</button></div>
         </section>
 
         <section class="gs-section" aria-labelledby="gs-h-sky">
@@ -170,6 +205,18 @@
           <button type="button" id="gs-reset-stations">Clear the ticks</button>
         </section>
 
+        <section class="gs-section" id="gs-minds" aria-labelledby="gs-h-minds" hidden>
+          <h2 id="gs-h-minds">People</h2>
+          <p class="gs-help">The lit label is what each person is doing now. Watch it change as they notice you.</p>
+          <ul class="gs-live-rules" id="gs-minds-list"></ul>
+        </section>
+
+        <section class="gs-section" id="gs-live" aria-labelledby="gs-h-live" hidden>
+          <h2 id="gs-h-live">Rules</h2>
+          <p class="gs-help">Each one lights up green when it runs, and amber when a test stops it. Change them in Build.</p>
+          <ul class="gs-live-rules" id="gs-live-rules"></ul>
+        </section>
+
         <section class="gs-section" aria-labelledby="gs-h-move">
           <h2 id="gs-h-move">Movement</h2>
           <div class="gs-field"><div class="gs-field-top"><label for="gs-walkSpeed">Walk speed</label><output id="gs-walkSpeed-out" for="gs-walkSpeed"></output></div><input type="range" id="gs-walkSpeed" min="0.5" max="4" step="0.1" /></div>
@@ -225,7 +272,7 @@
           <p class="gs-help">The capsule floats at knee height, and rays pointing down find the floor. Steps lower than the knee are climbed; anything taller is a wall. Slopes steeper than the limit are not floor, so you slide.</p>
           <p class="gs-help">Animation never moves the character; the capsule does that. The clips are mixed to fit whatever the capsule is doing, and the legs are bent a little more so each foot meets the ground.</p>
           <p class="gs-help">A moving platform carries you because the game adds its movement to yours. Jump, and you keep its speed.</p>
-          <p class="gs-help">A gamepad works too: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ plays the action, right trigger runs, Y or △ changes the camera.</p>
+          <p class="gs-help">A gamepad works too: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ plays the action, right trigger runs, Y or △ changes the camera, and the D-pad uses the first four things in the bag.</p>
           <p class="gs-help">Every square in the grid is one metre. Your files stay in this browser.</p>
           <p class="gs-help">The practice dummy is by <a href="https://quaternius.com/packs/universalbasecharacters.html" target="_blank" rel="noopener">Quaternius</a> (CC0).</p>
         </details>

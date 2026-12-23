@@ -3,10 +3,13 @@
  * A scene is plain JSON, so later phases can edit it, save it and translate it for Godot, Unity or Unreal:
  *
  *   { format: 'classroomos-scene3d', version: 1, name, units: 'm', up: 'Y', bounds, spawn: { pos, yaw },
- *     objects: [{ id, type: 'box', pos: [x,y,z], size: [w,h,d], rot: [x,y,z], color, solid, motion?, physics?, light?, name?, group? }],
- *     zones:   [{ id, label, pos, size, hint, group?, by? }],
+ *     objects: [{ id, type: 'box', pos: [x,y,z], size: [w,h,d], rot: [x,y,z], color, solid, motion?, physics?, light?, name?, group?, tag? }],
+ *     zones:   [{ id, label, pos, size, hint, group?, by?, after?, bonus?, count?, area? }],
  *     joints?: [{ id, type: 'hinge'|'weld'|'rope'|'spring', a, b?, … }],     see physics.mjs
  *     sky?: { time, turn, fog, fill, day },                       time of day and lamps: see lighting.mjs
+ *     people?,                                                    characters with a mind of their own: see minds.mjs
+ *     health?, items?,                                            hearts and the bag: see quest.mjs
+ *     vars?, rules?,                                              game logic: see rules.mjs
  *     terrain?, water?: { level }, plants? }                      sculpted land: see terrain.mjs
  *
  * Conventions match glTF: metres, Y up, a character with yaw 0 faces +Z. `pos` is an object's centre,
@@ -14,10 +17,16 @@
  * `motion: { by: [x,y,z], period }` slides an object from `pos` to `pos + by` and back every `period` seconds.
  * `type` is 'box' or 'ball' (its size is the same three times). `physics: { weight, bounce, grip }` lets an object fall and roll.
  * Things that share a `group` (its name) are selected and moved together in the editor; games may ignore it.
- * A zone is an upright box that notices the player, or the object whose id is in `by`, and stops nothing.
+ * A zone is an upright box that notices the player, or the object whose id is in `by`, and stops nothing. It is a goal to
+ * reach, unless `area: true`: then only rules look at it. `by: '@rule'` is a goal only a rule can finish. Goals in order, bonus
+ * goals and counting goals are in quest.mjs.
+ * `tag` is a word for what an object is ("coin"), so one rule can be about all of them.
  */
 
 import { MAX_LAMPS, checkLight, checkSky } from './lighting.mjs';
+import { checkPeople } from './minds.mjs';
+import { checkGoal, checkHealth, checkItems } from './quest.mjs';
+import { checkRules, checkSteps, checkVars, cleanTag, mendRules } from './rules.mjs';
 import { checkPlants, checkTerrain } from './terrain.mjs';
 
 export const FORMAT = 'classroomos-scene3d';
@@ -51,6 +60,7 @@ export function validateScene(input) {
     if (o.rot !== undefined && !isVec(o.rot)) throw new Error(`"${out.id}" needs a rot of three angles.`);
     if (o.color !== undefined && !COLOR.test(o.color)) throw new Error(`"${out.id}" needs a color like #88aacc.`);
     if (o.name) out.name = String(o.name).slice(0, 60);
+    if (o.tag && cleanTag(o.tag)) out.tag = cleanTag(o.tag);
     const m = o.motion;
     if (m !== undefined && (!isVec(m?.by) || !(m.period >= 1 && m.period <= 600))) throw new Error(`"${out.id}" needs a motion with a "by" of three numbers and a period of 1 to 600 seconds.`);
     if (m) out.motion = { by: [...m.by], period: m.period };
@@ -67,7 +77,9 @@ export function validateScene(input) {
   if (loose.size > MAX_LOOSE) throw new Error(`A level holds ${MAX_LOOSE} loose objects.`);
   if (objects.filter((o) => o.light).length > MAX_LAMPS) throw new Error(`A level holds ${MAX_LAMPS} lamps.`);
   const joints = checkJoints(input.joints, loose, solid);
-  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200), ...(z.by && loose.has(z.by) && { by: z.by }) }));
+  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200), ...(z.area ? { area: true } : { ...(z.by && (z.by === '@rule' || loose.has(z.by)) && { by: z.by }), ...checkGoal(z) }) }));
+  const people = checkPeople(input.people, ids, (part, list, who) => checkSteps(part, list, `“${who}”`));
+  const items = checkItems(input.items), vars = checkVars(input.vars), rules = checkRules(input.rules);
   if (!isVec(input.spawn?.pos)) throw new Error('A scene needs a spawn position.');
   const bounds = Number(input.bounds);
   const land = {};
@@ -75,12 +87,12 @@ export function validateScene(input) {
   if (input.terrain) land.terrain = checkTerrain(input.terrain);
   if (input.water) { const level = Number(input.water.level); if (!(Math.abs(level) <= 100)) throw new Error('The water needs a level in metres.'); land.water = { level }; }
   if (input.plants?.length) land.plants = checkPlants(input.plants);
-  return {
+  return mendRules({
     format: FORMAT, version: 1, name: String(input.name || 'Untitled scene').slice(0, 60), units: 'm', up: 'Y',
     bounds: bounds > 0 ? bounds : 100,
     spawn: { pos: [...input.spawn.pos], yaw: Number(input.spawn.yaw) || 0 },
-    objects, zones, ...(joints.length && { joints }), ...land,
-  };
+    objects, zones, ...(people.length && { people }), ...(joints.length && { joints }), ...(input.health && { health: checkHealth(input.health) }), ...(items.length && { items }), ...(vars.length && { vars }), ...(rules.length && { rules }), ...land,
+  });
 }
 
 const within = (v, lo, hi, usual) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : usual);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FORMAT, inZone, rotationAxes, validateScene } from '../assets/js/rosetta3d/scene.mjs';
 import { airTime, createCharacter, createWorld, takeoffSpeed } from '../assets/js/rosetta3d/controller.mjs';
+import { createGame } from '../assets/js/rosetta3d/game.mjs';
 import { TESTING_GROUNDS } from '../assets/js/rosetta3d/testing-grounds.mjs';
 
 const DT = 1 / 60;
@@ -143,13 +144,12 @@ test('falling out of the world puts the character back at the start', () => {
 
 /* Steer through waypoints [x, z, { run, jumpAt }] the way a student would: hold a direction, press jump. */
 function play(waypoints, options, level = TESTING_GROUNDS) {
-  const c = enter(level, options), seen = new Set();
-  run(c, 0.2);
-  const look = () => level.zones.forEach((zn) => { if (zn.by) { const b = c.world.physics.bodies.find((o) => o.id === zn.by); if (b !== c.world.physics.held && inZone(zn, b.p)) seen.add(zn.id); } else if (inZone(zn, [c.pos[0], c.pos[1] + 0.5, c.pos[2]])) seen.add(zn.id); });
+  const c = enter(level, options), seen = new Set(), said = [], game = createGame(c.world, c, { goal: (z) => seen.add(z.id), say: (t) => said.push(t) });
+  run(c, 0.2, {}, () => game.step(DT));
   const mover = (id) => c.world.boxes.find((b) => b.id === id);
   for (const [x, z, opts = {}] of waypoints) {
     // Wait (up to 20 s) for a platform the way a student does: by watching where it is.
-    for (let i = 0; opts.when && i < 1200 && !opts.when(mover, c); i++) { c.world.step(DT); c.step(DT, { crouch: opts.crouch }); }
+    for (let i = 0; opts.when && i < 1200 && !opts.when(mover, c); i++) { c.world.step(DT); c.step(DT, { crouch: opts.crouch }); game.step(DT); }
     let jumped = false;
     for (let i = 0; i < 60 * 12 && Math.hypot(x - c.pos[0], z - c.pos[2]) > 0.12; i++) {
       const jump = !jumped && (opts.jumpAt !== undefined ? c.pos[2] <= opts.jumpAt : !!opts.jumpWhen?.(c.pos));
@@ -158,11 +158,13 @@ function play(waypoints, options, level = TESTING_GROUNDS) {
       const ease = Math.min(1, d / 0.5);
       c.world.step(DT);
       c.step(DT, { x: (x - c.pos[0]) / d * ease, z: (z - c.pos[2]) / d * ease, run: opts.run, crouch: opts.crouch, jump });
-      look();
+      game.step(DT);
     }
+    if (opts.use) assert.ok(game.use(), `something to use at ${x}, ${z}`);
     if (opts.grab) assert.ok(c.grab().ok, 'something to pick up');
   }
-  return { c, seen };
+  run(c, 0.5, {}, () => game.step(DT));
+  return { c, seen, said, game };
 }
 
 test('every Testing Grounds station can be finished by a default character', () => {
@@ -387,12 +389,13 @@ test('every goal in the starter levels can be reached', async () => {
       [0, -11.6, { when: (m) => m('moving-block-1').pos[2] > -11.65 }], [0, -23, { when: (m) => m('moving-block-1').pos[2] < -19.55, jumpAt: -20.5 }], [0.6, -23.4], [4.8, -23.6, { run: true, jumpWhen: (p) => p[0] > 1.7 }], [11, -23.6]],
     physics: [[0, 15], [0, 8], [-8, 13.4], [-8, 10.6], [-8, 13], [0, 8], [-6, 3], [-8, 3], [-8, -4, { run: true }], [-8, 0], [0, 0], [2, 9], [8, 10.5], [8, 6.2], [8, 8.5], [8, 5.4, { jumpAt: 6.9 }], [8, 3.4, { jumpAt: 5.6 }], [5, 3.2], [5, -2], [9, -1.5], ...[1, 2, 3, 4].flatMap(() => [[9, -4.6, { run: true }], [9, -1.5]]), [5, -2.6], [0, -1.5], [0, -13.8]],
     lantern: [[0, 13.1, { grab: true }], [0, 6], [0, 2], [-3.4, 1.8], [-3.5, -3.2], [1.6, -3.4, { grab: true }], [1.2, -3.4], [-3.5, -3.2], [-3.4, 1.8], [0, 2], [0, 5.5], [-7.4, 7], [-8.8, 0], [-8, -8.8], [0, -8.8], [0, -14.2]],
+    gatehouse: [[2, 16.2, { use: true }], [0, 17], [-5, 16], [-2, 12.5], [-7, 11], [3, 12], [6, 14], [7, 10.5], [0, 10.4], [0, 8.8, { when: (m) => m('wall-9').pos[1] > 3.4 }], [0, 6], [-5, 6.5], [-5, 5.1, { grab: true }], [-3, 1], [0, 1], [0, -0.3, { grab: true }], [1.7, -0.3], [1.7, -2.7], [0, -3.1], [0, -6], [7.5, -6], [7.5, -12.5, { run: true }], [4.6, -12], [0, -13], [0, -14.9, { use: true }], [0, -15, { when: (m) => m('locked-door-1').pos[0] > 1.2 }], [0, -19]],
     wilderness: [[2, 18], [10, 15], [22, 14], [26, 14], [22, 14], [10, 15], [2, 18], [6, 2, { run: true }], [14, -26, { run: true }], [6, 2, { run: true }], [2, 18, { run: true }], [-6, 10], [-12, 7, { run: true }], [-18, 4, { run: true }]],
   };
-  assert.deepEqual(Object.keys(routes), Object.keys(levels).filter((k) => k !== 'testing-grounds'));
+  assert.deepEqual(Object.keys(routes), Object.keys(levels).filter((k) => !['testing-grounds', 'market', 'ember'].includes(k)));   // the market and Ember Keep have their own tests, with people in them
   for (const [id, route] of Object.entries(routes)) {
     const { scene: level } = levels[id], { c, seen } = play(route, {}, level);
-    for (const z of level.zones) assert.ok(seen.has(z.id), `${id}: ${z.label}; finished at ${c.pos.map((n) => n.toFixed(2))}, respawns ${c.respawns}`);
+    for (const z of level.zones.filter((o) => !o.area)) assert.ok(seen.has(z.id), `${id}: ${z.label}; finished at ${c.pos.map((n) => n.toFixed(2))}, respawns ${c.respawns}`);
   }
 });
 
@@ -794,4 +797,351 @@ test('skies and lamps are saved, checked and edited like the rest', async () => 
   assert.match(E.review(E.setSky(blank('Dark'), { time: 0, fill: 0.3 })).map((r) => r.text).join(), /very dark at the start/);
   let many = blank('Many'); for (let i = 0; i < 8; i++) many = put(many, 'crystal', [i * 0.8, 0, -3]).scene; assert.match(E.review(many).map((r) => r.text).join(), /8 lamps are close together/);
   assert.throws(() => { for (let i = 0; i < 60; i++) many = put(many, 'crystal', [0, 0, 0]).scene; }, /60 lamps/);
+});
+
+/* ── Rules ──────────────────────────────────────────────────────────── */
+const Rules = await import('../assets/js/rosetta3d/rules.mjs');
+/* A level with rules, played: `walk(x, z)` steers straight there. */
+const playing = (level, options) => {
+  const c = enter(validateScene(level), options), said = [], goals = []; let restarts = 0;
+  const game = createGame(c.world, c, { say: (t) => said.push(t), goal: (z) => goals.push(z.id), restart: () => { restarts++; c.world.reset(); c.respawn(); game.reset(); } });
+  const wait = (s, input = {}) => run(c, s, input, () => game.step(DT));
+  const walk = (x, z, s = 8) => { for (let i = 0; i < s / DT && Math.hypot(x - c.pos[0], z - c.pos[2]) > 0.1; i++) { const d = Math.hypot(x - c.pos[0], z - c.pos[2]), e = Math.min(1, d * 2); wait(DT, { x: (x - c.pos[0]) / d * e, z: (z - c.pos[2]) / d * e }); } return c; };
+  return { c, game, said, goals, wait, walk, part: (id) => c.world.part(id), get restarts() { return restarts; } };
+};
+const ruled = (E, rules, vars = [], more = (s) => s) => more({ ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 5], yaw: 180 }, vars, rules });
+const N = [{ id: 'n', name: 'N', start: 0, show: true }];
+
+test('events happen once on arriving, tests choose between do and otherwise, and once means once', async () => {
+  const E = await editing(), add = (by) => ({ type: 'add', var: 'n', by });
+  const g = playing(ruled(E, [{ id: 'a', when: { type: 'touch', thing: 'post' }, do: [add(1)] }, { id: 'b', when: { type: 'becomes', var: 'n', op: 'is', value: 2 }, do: [{ type: 'say', text: 'two: {n}!' }] },
+    { id: 'c', when: { type: 'touch', thing: 'post' }, if: [{ type: 'var', var: 'n', op: 'atLeast', value: 2 }], do: [{ type: 'say', text: 'yes' }], else: [{ type: 'say', text: 'no' }], once: true }], N,
+  (s) => ({ ...s, objects: [...s.objects, { id: 'post', type: 'box', pos: [0, 1, 0], size: [1, 2, 1] }] })));
+  g.walk(0, 0, 3); g.wait(2, { z: -1 }); assert.equal(g.game.value('n'), 1, 'leaning on it is one touch'); assert.deepEqual(g.said, ['no']);
+  g.walk(0, 3); g.walk(0, 0, 3); assert.equal(g.game.value('n'), 2); assert.deepEqual(g.said, ['no', 'yes', 'two: 2!']);
+  g.walk(0, 3); g.walk(0, 0, 3); assert.equal(g.said.filter((t) => t === 'yes').length, 1);
+});
+
+test('waiting holds up one rule, clocks keep time, and rules that feed each other never hang', async () => {
+  const E = await editing(), add = (v, by) => ({ type: 'add', var: v, by });
+  const vars = ['n', 'm', 'k'].map((id) => ({ id, name: id, start: 0, show: true }));
+  const g = playing(ruled(E, [{ id: 'a', when: { type: 'start' }, do: [{ type: 'wait', seconds: 1 }, add('n', 1), { type: 'wait', seconds: 1 }, add('n', 1)] }, { id: 'b', when: { type: 'every', seconds: 0.5 }, do: [add('m', 1)] },
+    { id: 'c', when: { type: 'becomes', var: 'k', op: 'is', value: 0 }, do: [{ type: 'set', var: 'k', value: 1 }] }, { id: 'd', when: { type: 'becomes', var: 'k', op: 'is', value: 1 }, do: [{ type: 'set', var: 'k', value: 0 }] }, { id: 'e', when: { type: 'start' }, do: [{ type: 'set', var: 'k', value: 1 }] }], vars));
+  g.wait(0.9); assert.equal(g.game.value('n'), 0); g.wait(0.2); assert.equal(g.game.value('n'), 1); g.wait(1); assert.equal(g.game.value('n'), 2);
+  g.wait(7.95); near(g.game.value('m'), 20, 1); assert.ok([0, 1].includes(g.game.value('k')));
+});
+
+test('a door slides, waits for whoever stands in it, and carries whoever stands on it', async () => {
+  const E = await editing(), objects = [{ id: 'door', type: 'box', pos: [2, 1, 0], size: [2, 2, 0.2] }, { id: 'lift', type: 'box', pos: [-6, 0.1, 5], size: [2, 0.2, 2] }];
+  const g = playing(ruled(E, [{ id: 'a', when: { type: 'start' }, do: [{ type: 'wait', seconds: 2 }, { type: 'slide', thing: 'door', by: [-2, 0, 0], seconds: 1 }] }, { id: 'b', when: { type: 'touch', thing: 'lift' }, do: [{ type: 'slide', thing: 'lift', by: [0, 2, 0], seconds: 2 }] }], [], (s) => ({ ...s, spawn: { pos: [0, 0, 0], yaw: 0 }, objects: [...s.objects, ...objects] })));
+  g.wait(6); near(g.c.pos[0], 0, 0.05); assert.ok(g.part('door').pos[0] > 1 && g.part('door').pos[0] < 1.6, 'the door waits');
+  g.walk(0, 3); g.wait(2); near(g.part('door').pos[0], 0, 1e-6);
+  g.walk(-6, 5); g.wait(4); near(g.c.pos[1], 2.2, 0.02, 'carried up'); assert.ok(g.c.grounded);
+});
+
+test('things vanish and come back, for the player and for physics', async () => {
+  const E = await editing(), crate = (id, y) => ({ id, type: 'box', pos: [0, y, 0], size: [0.8, 0.8, 0.8], physics: { weight: 20 } });
+  const s = ruled(E, [{ id: 'a', when: { type: 'start' }, do: [{ type: 'wait', seconds: 2 }, { type: 'hide', thing: 'low' }, { type: 'wait', seconds: 2 }, { type: 'hide', thing: 'top' }, { type: 'show', thing: 'low' }, { type: 'wait', seconds: 1 }, { type: 'show', thing: 'top' }] }], [], (x) => ({ ...x, objects: [...x.objects, crate('low', 0.4), crate('top', 1.2)] }));
+  const g = playing(s), body = (id) => g.c.world.physics.bodies.find((b) => b.id === id);
+  g.wait(1.9); near(body('top').p[1], 1.2, 0.02); g.wait(1.5); near(body('top').p[1], 0.4, 0.02, 'it falls when its support is gone');
+  assert.equal(g.c.world.raycast([5, 1, 0], [-1, 0, 0], 20), null); g.wait(3); near(body('low').p[1], 0.4, 0.02); near(body('top').p[1], 1.2, 0.03, 'back on top');
+});
+
+test('running, switching, sending, boosting and starting again', async () => {
+  const E = await editing();
+  const s = ruled(E, [{ id: 'a', when: { type: 'start' }, do: [{ type: 'run', thing: 'm', on: false }, { type: 'light', thing: 'm', on: false }, { type: 'wait', seconds: 3 }, { type: 'run', thing: 'm', on: true }, { type: 'send', zone: 'there' }, { type: 'wait', seconds: 1 }, { type: 'boost', up: 3 }, { type: 'wait', seconds: 3 }, { type: 'set', var: 'n', value: 9 }, { type: 'restart' }] }], N,
+    (x) => ({ ...x, objects: [...x.objects, { id: 'm', type: 'box', pos: [8, 0.5, 0], size: [1, 1, 1], motion: { by: [0, 0, -4], period: 8 }, light: { kind: 'glow', color: '#ffffff', power: 5, reach: 5 } }], zones: [{ id: 'there', area: true, pos: [-8, 1, -8], size: [2, 2, 2] }] }));
+  const g = playing(s); g.wait(2.9); assert.equal(g.part('m').pos[2], 0); assert.ok(g.part('m').dark);
+  g.wait(1); near(g.c.pos[0], -8, 0.01); near(g.c.pos[2], -8, 0.01); let top = 0; run(g.c, 3, {}, () => { g.game.step(DT); top = Math.max(top, g.c.pos[1]); }); near(top, 3, 0.05); assert.ok(g.part('m').pos[2] < -0.5);
+  g.wait(0.5); assert.equal(g.restarts, 1); assert.equal(g.game.value('n'), 0); near(g.c.pos[2], 5, 0.01);
+});
+
+test('every ready-made game piece works as it says, whichever way it faces', async () => {
+  const E = await editing();
+  for (const degrees of [0, 90, 180]) {
+    const a = degrees * Math.PI / 180, spot = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+    const start = (piece) => { const s = E.addPiece(E.emptyScene('t', 60), piece, [0, 0, 0], degrees).scene, [x, z] = spot(0, 6); return playing({ ...s, spawn: { pos: [x, 0, z], yaw: degrees + 180 } }); };
+    const go = (g, x, z, s) => g.walk(...spot(x, z), s), val = (g, name) => g.game.value(g.c.world.scene.vars.find((v) => v.name === name).id);
+    let g = start('coin'); go(g, 0, 0); assert.equal(val(g, 'Coins'), 1); assert.ok(g.part('coin-1').off);
+    g = start('lockdoor'); go(g, 0, 0.5, 5); assert.equal(g.game.ready?.label, 'Unlock'); g.game.use(); assert.match(g.said.at(-1), /locked/); go(g, 0, -2, 2); assert.ok(spot(0, 1)[0] * g.c.pos[0] + spot(0, 1)[1] * g.c.pos[2] > 0, 'shut');
+    go(g, 1.2, 2.6); assert.equal(g.game.bag.get('item-1'), 1); go(g, 0, 0.5); go(g, 0, 0.3, 1); g.game.use(); g.wait(1.5); go(g, 0, -3); near(Math.hypot(...[0, 2].map((i) => g.c.pos[i])), 3, 0.15, `door ${degrees}`); assert.equal(g.game.bag.size, 0);
+    g = start('lever'); go(g, 2.4, 1.6); assert.equal(g.game.ready?.label, 'Pull'); g.game.use(); g.wait(2); near(g.part('gate-1').pos[1], 3.55, 1e-6); g.game.use(); g.wait(2); near(g.part('gate-1').pos[1], 1.25, 1e-6);
+    g = start('plate'); go(g, 0, 2.6); g.wait(2); near(g.part('gate-1').pos[1], 3.55, 1e-6); go(g, 0, 5.5); g.wait(2); near(g.part('gate-1').pos[1], 1.25, 1e-6);
+    g = start('jumppad'); go(g, 0, 0.9); let top = 0; run(g.c, 2, {}, () => { g.game.step(DT); top = Math.max(top, g.c.pos[1]); }); near(top, 4, 0.2);
+    g = start('portal'); go(g, 0, 0, 3.4); g.wait(0.2); assert.ok(Math.hypot(g.c.pos[0], g.c.pos[2]) > 3); assert.equal(g.goals.length, 0);
+    g = start('sign'); go(g, 0, 0.6); g.game.use(); assert.match(g.said[0], /Welcome/);
+  }
+});
+
+test('rules follow what they are about: renamed, copied, turned, deleted and undone', async () => {
+  const E = await editing(), lever = E.addPiece(E.emptyScene(), 'lever', [0, 0, 0]);
+  const twice = E.duplicate(lever.scene, lever.ids, [8, 0, 0]).scene; assert.equal(twice.rules.length, 2); assert.equal(twice.vars.length, 2, 'each lever remembers for itself');
+  assert.notEqual(twice.rules[0].when.thing, twice.rules[1].when.thing); assert.notEqual(twice.rules[0].do[1].thing, twice.rules[1].do[1].thing); assert.equal(twice.rules[1].do[0].var, twice.vars[1].id); assert.deepEqual(validateScene(twice), twice);
+  const named = E.group(lever.scene, ['lever-1', 'lever-handle-1'], 'Crank'); assert.equal(named.rules[0].when.thing, '&Crank');
+  const gone = E.remove(lever.scene, ['gate-1']); assert.equal(gone.rules[0].do[1].thing, ''); assert.match(E.review(gone).map((r) => r.text).join(), /“Pull the lever” has an empty slot/); assert.equal(lever.scene.rules[0].do[1].thing, 'gate-1');
+  assert.equal(E.move(lever.scene, ['gate-1'], [1, 0, 0]).rules, lever.scene.rules, 'untouched rules stay the same');
+  const coins = E.addPiece(E.addPiece(E.emptyScene(), 'coin', [0, 0, 0]).scene, 'coin', [2, 0, 0]).scene; assert.equal(coins.rules.length, 1); assert.equal(coins.vars.length, 1);
+  assert.equal(E.duplicate(coins, ['coin-1'], [1, 0, 0]).scene.rules.length, 1, 'a tag needs one rule');
+  const said = E.patchRule(coins, 'rule-1', { do: [{ type: 'say', text: 'You have {coins}' }] }), renamed = E.patchVar(said, coins.vars[0].id, { name: 'Gold' }); assert.equal(renamed.rules[0].do[0].text, 'You have {Gold}');
+  assert.equal(E.removeVar(coins, coins.vars[0].id).rules[0].do[0].var, ''); assert.equal(E.removeRule(coins, 'rule-1').rules, undefined);
+  const it = E.patchRule(coins, 'rule-1', { when: { type: 'start' } }); assert.equal(it.rules[0].do[1].thing, '', '“it” means nothing when nothing was touched');
+  const made = E.addRule(E.addPiece(E.emptyScene(), 'area', [0, 0, 0]).scene, 'area-1'); assert.equal(made.scene.rules[0].when.type, 'enter');
+});
+
+test('rule files are checked, and every block has words and starts out valid', async () => {
+  const E = await editing(), base = E.addPiece(E.emptyScene(), 'coin', [0, 0, 0]).scene, bad = (rules, vars) => () => validateScene({ ...base, rules, vars: vars || base.vars });
+  assert.throws(bad([{ id: 'a', when: { type: 'constructor' }, do: [] }]), /does not know/); assert.throws(bad([{ when: { type: 'start' }, do: [] }]), /own id/); assert.throws(bad([{ id: 'a', when: { type: 'start' }, do: 5 }]), /20 steps/); assert.throws(bad([], [{ name: 'x' }]), /own id/);
+  const odd = validateScene({ ...base, rules: [{ id: 'a', evil: 1, when: { type: 'every', seconds: -4 }, do: [{ type: 'slide', thing: 'nope', by: ['x'], seconds: 1e9 }] }] }).rules[0];
+  assert.deepEqual(odd, { id: 'a', when: { type: 'every', seconds: 0.2 }, do: [{ type: 'slide', thing: '', by: [0, 2.2, 0], seconds: 600 }] });
+  for (const [part, blocks] of [['when', Rules.WHEN], ['if', Rules.IF], ['do', Rules.DO]]) for (const type of Object.keys(blocks)) {
+    const rule = { id: 'a', when: { type: 'start' }, do: [], ...(part === 'when' ? { when: Rules.makeStep(part, type) } : { [part]: [Rules.makeStep(part, type)] }) }, s = validateScene({ ...base, rules: [rule] });
+    assert.deepEqual(s.rules[0], rule); assert.doesNotMatch(Rules.sentence(s, rule), /undefined|NaN/); playing(s).wait(0.5);
+  }
+});
+
+/* ── People ────────────────────────────────────────────────────────── */
+const { createNav } = await import('../assets/js/rosetta3d/nav.mjs');
+const { createGame: startGame } = await import('../assets/js/rosetta3d/game.mjs');
+const { ACTS, EXITS, PEOPLE_PIECES, PERSON } = await import('../assets/js/rosetta3d/minds.mjs');
+const FLOOR = { id: 'floor', type: 'box', pos: [0, -0.5, 0], size: [60, 1, 60] };
+const block = (id, pos, size, more) => ({ id, type: 'box', pos, size, ...more });
+const someone = (states, more) => ({ ...PERSON, id: 'sam', name: 'Sam', pos: [0, 0, 0], yaw: 0, stops: [], states, ...more });
+const mindOf = (act, exits = [], more = {}) => ({ id: act, name: act, do: act, exits, ...more });
+/* A level with people in it, played with the player standing at `start`. */
+function folk(objects, people, { start = [0, 0, 20], zones = [], ...more } = {}) {
+  const level = validateScene({ format: 'classroomos-scene3d', version: 1, name: 'People', spawn: { pos: start, yaw: 0 }, objects: [FLOOR, ...objects], zones, people, ...more });
+  const world = createWorld(level), c = createCharacter(world), heard = [], said = [], game = startGame(world, c, { says: (p, text) => heard.push(text), say: (text) => said.push(text) });
+  const wait = (seconds, input = {}, each) => { for (let i = 0; i < Math.round(seconds / DT); i++) { world.step(DT); c.step(DT, input); game.step(DT); each?.(i * DT); } };
+  return { level, world, c, game, heard, said, wait, who: (id = 'sam') => game.people.find(id), at: (id = 'sam') => game.people.find(id).body.pos };
+}
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+test('a path goes round walls, up stairs and through gaps that are wide enough', () => {
+  const wall = (gap) => [block('a', [-10 - gap / 2, 1.5, 0], [20, 3, 0.4]), block('b', [10 + gap / 2, 1.5, 0], [20, 3, 0.4])];
+  const nav = (objects) => createNav(createWorld(validateScene({ format: 'classroomos-scene3d', version: 1, name: 'n', spawn: { pos: [0, 0, 9], yaw: 0 }, objects: [FLOOR, ...objects], zones: [] })), { height: 1.7 });
+  const through = nav(wall(1.6)).find([5, 0, 4], [5, 0, -4]);
+  assert.equal(through.reached, true);
+  assert.ok(through.path.some((p) => Math.abs(p[0]) < 0.8 && Math.abs(p[2]) < 1.5), 'it uses the gap');
+  const tight = nav(wall(0.4)).find([5, 0, 4], [5, 0, -4]);
+  assert.ok(tight.path.every((p) => Math.abs(p[0]) > 1), 'nobody squeezes through 40 cm');
+  const stairs = [1, 2, 3, 4, 5, 6].map((n) => block(`s${n}`, [0, n * 0.125, -n * 0.5], [2, n * 0.25, 0.5]));
+  const up = nav([...stairs, block('top', [0, 0.75, -5.25], [4, 1.5, 4])]).find([0, 0, 3], [0, 1.5, -6]);
+  assert.equal(up.reached, true); near(up.path.at(-1)[1], 1.5, 0.01, 'the top');
+  assert.equal(nav([block('ledge', [0, 0.75, -5], [4, 1.5, 4])]).find([0, 0, 3], [0, 1.5, -5]).reached, false, 'walkers do not jump');
+});
+
+test('a search cut into slices finds the same path, and starts again when a door opens', () => {
+  const objects = [block('a', [-15.5, 1.5, 0], [29, 3, 0.4]), block('b', [15.5, 1.5, 0], [29, 3, 0.4]), block('door', [0, 1.5, 0], [2, 3, 0.3])];
+  const world = createWorld(validateScene({ format: 'classroomos-scene3d', version: 1, name: 'n', spawn: { pos: [0, 0, 9], yaw: 0 }, objects: [FLOOR, ...objects], zones: [], bounds: 30 }));
+  const nav = createNav(world, { height: 1.7 }), shut = nav.find([0, 0, 4], [0, 0, -4]);
+  assert.equal(shut.reached, false); assert.ok(shut.path.every((p) => p[2] > 0), 'it stops at the shut door');
+  const early = nav.plan([0, 0, 4], [0, 0, -4]); early.run(3);
+  world.setOff('door', true); early.run(3);
+  assert.equal(early.stale, true, 'a search under way knows the level changed');
+  const whole = nav.find([3, 0, 4], [3, 0, -4]), slow = nav.plan([3, 0, 4], [3, 0, -4]); let slices = 0;
+  while (!slow.done) { slow.run(2); slices++; }
+  assert.equal(whole.reached, true); assert.deepEqual(slow.path, whole.path); assert.ok(slices > 1);
+});
+
+test('a guard walks the stops in order and rests at each', () => {
+  const stops = [[4, 0, 0], [4, 0, -4], [0, 0, -4]];
+  const g = folk([block('post', [2, 1, 0], [0.6, 2, 0.6])], [someone([mindOf('patrol')], { stops, rest: 0.5 })]), seen = [];
+  g.wait(17, {}, () => { const i = stops.findIndex((s) => apart(s, g.at()) < 0.3); if (i >= 0 && seen.at(-1) !== i) seen.push(i); });
+  assert.deepEqual(seen.slice(0, 4), [0, 1, 2, 0]);
+  const once = folk([], [someone([mindOf('patrol', [{ when: 'arrives', to: 'stand' }]), mindOf('stand')], { stops: [[0, 0, 3], [3, 0, 3]], tour: 'once', rest: 0 })]);
+  once.wait(8); assert.equal(once.who().state.id, 'stand'); near(apart(once.at(), [3, 0, 3]), 0, 0.4, 'the last stop');
+});
+
+test('people see ahead of them, not behind, not through walls, and less when you crouch', () => {
+  const sees = (start, objects = [], input = {}) => { const g = folk(objects, [someone([mindOf('stand')], { sight: 9, view: 120 })], { start }); g.wait(0.5, input); return g.who().seen; };
+  assert.equal(sees([0, 0, 6]), true, 'in front');
+  assert.equal(sees([0, 0, -6]), false, 'behind');
+  assert.equal(sees([0, 0, 12]), false, 'too far');
+  assert.equal(sees([5, 0, 1]), false, 'off to the side');
+  assert.equal(sees([0, 0, 6], [block('w', [0, 1.5, 3], [6, 3, 0.3])]), false, 'behind a wall');
+  assert.equal(sees([0, 0, 7]), true); assert.equal(sees([0, 0, 7], [], { crouch: true }), false, 'crouching');
+});
+
+test('a guard chases, catches, loses the trail, searches and goes back to the round', () => {
+  const states = [mindOf('stand', [{ when: 'sees', to: 'chase' }]), mindOf('chase', [{ when: 'touches', to: 'home' }, { when: 'lost', value: 1, to: 'search' }], { fast: true, says: 'Stop!' }), mindOf('search', [{ when: 'after', value: 6, to: 'home' }]), mindOf('home', [{ when: 'arrives', to: 'stand' }])];
+  const g = folk([], [someone(states)], { start: [0, 0, 6] });
+  g.wait(3); assert.equal(g.who().state.id, 'home', 'caught someone standing still'); assert.deepEqual(g.heard, ['Stop!']);
+  const h = folk([block('w', [0, 1.5, 5], [8, 3, 0.4])], [someone(states)], { start: [0, 0, 3] });
+  h.wait(0.2); h.c.moveTo([0, 0, 25], 0); const been = new Set(); h.wait(16, {}, () => been.add(h.who().state.id));
+  assert.ok(been.has('search')); assert.ok(been.has('home')); assert.equal(h.who().state.id, 'stand'); near(apart(h.at(), [0, 0, 0]), 0, 0.5, 'back at the post');
+});
+
+test('a follower keeps close without shoving, and a shy one keeps away', () => {
+  const f = folk([block('w', [3, 1, 0], [0.4, 2, 8])], [someone([mindOf('follow', [], { fast: true })])], { start: [6, 0, 0] });
+  f.wait(8); assert.ok(apart(f.at(), f.c.pos) < 2.4, 'came round the wall'); near(apart(f.c.pos, [6, 0, 0]), 0, 0.05, 'the player was not pushed');
+  const s = folk([], [someone([mindOf('flee', [], { fast: true })])], { start: [0, 0, 2] });
+  s.wait(3); assert.ok(apart(s.at(), s.c.pos) > 7, `ran ${apart(s.at(), s.c.pos)}`);
+});
+
+test('people are solid to the player, and two of them can pass in a doorway', () => {
+  const g = folk([], [someone([mindOf('stand')])], { start: [0, 0, 3] });
+  g.wait(3, { x: 0, z: -1 }); assert.ok(apart(g.at(), g.c.pos) >= g.c.radius + g.who().body.radius - 0.03, 'not inside each other');
+  const door = [block('a', [-5.6, 1.5, 0], [10, 3, 0.4]), block('b', [5.6, 1.5, 0], [10, 3, 0.4])], walk = (id, from, to) => someone([mindOf('patrol')], { id, name: id, pos: from, stops: [to], tour: 'once' });
+  const two = folk(door, [walk('ann', [0, 0, 4], [0, 0, -4]), walk('bo', [0, 0, -4], [0, 0, 4])]);
+  two.wait(14); assert.ok(two.at('ann')[2] < -3.4, 'Ann is through'); assert.ok(two.at('bo')[2] > 3.4, 'Bo is through');
+});
+
+test('conversations branch, run steps, and remember with variables', () => {
+  const talk = [
+    { id: 'thanks', text: 'Thank you! That makes {Coins}.', if: [{ type: 'var', var: 'coins', op: 'atLeast', value: 3 }], choices: [] },
+    { id: 'ask', text: 'Have a coin.', choices: [{ text: 'Thanks', to: 'more', do: [{ type: 'add', var: 'coins', by: 3 }] }, { text: 'No', to: '' }] },
+    { id: 'more', text: 'Off you go.', choices: [] }];
+  const g = folk([], [someone([mindOf('wander')], { talk })], { start: [0, 0, 1.2], vars: [{ id: 'coins', name: 'Coins', start: 0, show: true }] });
+  g.c.moveTo([0, 0, 1.2], 180); g.wait(0.05);
+  assert.equal(g.game.ready?.label, 'Talk to Sam'); assert.equal(g.game.use(), true);
+  assert.equal(g.game.talk.text, 'Have a coin.'); assert.deepEqual(g.game.talk.choices.map((c) => c.text), ['Thanks', 'No']);
+  const stood = [...g.at()]; g.wait(1); near(apart(stood, g.at()), 0, 0.1, 'stands still to talk');
+  g.game.choose(0); assert.equal(g.game.talk.text, 'Off you go.'); g.game.choose(0); assert.equal(g.game.talk, null);
+  assert.equal(g.game.values.get('coins'), 3);
+  g.c.moveTo([g.at()[0], 0, g.at()[2] + 1.2], 180); g.wait(0.02); assert.equal(g.game.use(), true); assert.equal(g.game.talk.text, 'Thank you! That makes 3.');
+  g.c.moveTo([20, 0, 20], 0); g.wait(0.05); assert.equal(g.game.talk, null, 'walking off ends it');
+});
+
+test('rules can notice what a person does and tell them what to do', () => {
+  const zones = [{ id: 'spot', pos: [0, 1, 6], size: [2, 2, 2], label: 'Spot', area: true }];
+  const g = folk([], [someone([mindOf('stand'), mindOf('go', [], { place: 'spot' })])], { zones, start: [9, 0, 9], rules: [
+    { id: 'r1', when: { type: 'start' }, do: [{ type: 'wait', seconds: 1 }, { type: 'mind', mind: 'sam/go' }] },
+    { id: 'r2', when: { type: 'mind', mind: 'sam/go' }, do: [{ type: 'say', text: 'Off Sam goes' }] },
+    { id: 'r3', when: { type: 'enter', who: 'sam', zone: 'spot' }, do: [{ type: 'say', text: 'Sam arrived' }, { type: 'hide', thing: 'sam' }] }] });
+  g.wait(0.5); assert.deepEqual(g.said, []);
+  g.wait(8); assert.deepEqual(g.said, ['Off Sam goes', 'Sam arrived']); assert.equal(g.who().away, true);
+  g.world.reset(); g.c.respawn(); g.game.reset(); assert.equal(g.who().away, false); near(apart(g.at(), [0, 0, 0]), 0, 0.01, 'restart puts everyone back');
+});
+
+test('people check, copy, rename, move and delete like everything else in a level', async () => {
+  const E = await editing(), W = (s) => createWorld(s);
+  assert.throws(() => folk([], [someone([{ id: 'x', do: 'dance' }])]), /does not know/);
+  assert.throws(() => folk([], [someone([mindOf('stand')]), someone([mindOf('stand')])]), /own id/);
+  for (const act of Object.keys(ACTS)) for (const when of Object.keys(EXITS)) folk([], [someone([mindOf(act, [{ when, to: act }])])]).wait(0.1);
+  const blank = validateScene({ format: 'classroomos-scene3d', version: 1, name: 'n', spawn: { pos: [0, 0, 9], yaw: 0 }, objects: [FLOOR], zones: [] });
+  for (const piece of Object.keys(PEOPLE_PIECES)) {
+    let made = E.addPiece(blank, piece, [0, 0, 0], 0); made = E.addPiece(made.scene, piece, [10, 0, 0], 90);
+    const [a, b] = made.scene.people, text = JSON.stringify(b);
+    assert.notEqual(a.id, b.id); assert.ok(!text.includes(`"${a.id}/`), `${piece}: the second one's answers are about itself`);
+    assert.deepEqual(validateScene(JSON.parse(JSON.stringify(made.scene))), made.scene, `${piece} survives saving`);
+    assert.deepEqual(E.review(made.scene, W(made.scene)).filter((n) => n.kind === 'problem'), [], `${piece} has no problems`);
+    const copy = E.duplicate(made.scene, [b.id]); assert.equal(copy.scene.people.length, 3);
+    const gone = E.remove(copy.scene, copy.scene.people.map((p) => p.id)); assert.equal(gone.people, undefined);
+    assert.ok(!(gone.rules || []).some((r) => /"mind":"[^"]/.test(JSON.stringify(r))), 'no rule points at someone deleted');
+  }
+  const guard = E.addPiece(blank, 'guard', [0, 0, 0], 0).scene, id = guard.people[0].id, moved = E.move(guard, [E.stopId(id, 1)], [0, 0, 2]);
+  near(moved.people[0].stops[1][2], guard.people[0].stops[1][2] + 2, 1e-9, 'one stop moves'); assert.deepEqual(moved.people[0].stops[0], guard.people[0].stops[0]); assert.deepEqual(moved.people[0].pos, guard.people[0].pos);
+  assert.equal(E.remove(guard, [E.stopId(id, 1)]).people[0].stops.length, 3);
+});
+
+test('Market Town can be played to the end, and the guard really guards', async () => {
+  const { market: { scene: level } } = await starters();
+  const begin = () => {
+    const world = createWorld(level), c = createCharacter(world), goals = [], said = [], heard = [];
+    const game = startGame(world, c, { goal: (z) => goals.push(z.label), say: (t) => said.push(t), says: (p, t) => heard.push(t) }), guard = game.people.list.find((p) => p.data.name === 'Guard'), pip = game.people.list.find((p) => p.data.name === 'Pip');
+    const tick = (input = {}) => { world.step(DT); c.step(DT, input); game.step(DT); };
+    const go = (x, z, { when, ...input } = {}, limit = 40) => { for (let i = 0; i < limit / DT; i++) { const d = Math.hypot(x - c.pos[0], z - c.pos[2]); if (d < 0.2) return true; const move = !when || when(guard.body.pos); if (move) when = null; tick(move ? { x: (x - c.pos[0]) / d, z: (z - c.pos[2]) / d, ...input } : input); } return false; };
+    const talk = (...picks) => { assert.ok(game.ready?.person, `someone to talk to at ${c.pos}`); game.use(); for (const text of picks) { const i = game.talk.choices.findIndex((o) => o.text === text); assert.ok(i >= 0, `“${text}” is offered`); game.choose(i); } while (game.talk) game.choose(0); };
+    return { world, c, game, goals, said, heard, guard, pip, tick, go, talk };
+  };
+  const g = begin();
+  g.go(-5, 16); g.go(-5, 8.2); g.go(-5.4, 7.8); g.talk('Where did he go?', 'I will find him.');
+  assert.deepEqual(g.goals, ['Ask the baker what is wrong']);
+  const west = (p) => p[0] < -3 && p[2] < -12, away = (p) => p[0] < -5 && p[2] > -10;   // where the guard is when it is safe to cross
+  g.go(-4, 4); g.go(11, 4, { run: true }); g.go(12.8, 1.5); g.go(12.4, -3); g.go(11.6, -9); g.go(12.6, -19.6, { when: west }); g.go(6, -19.6); g.go(1, -19.6, { when: away }); g.go(-6, -19, { crouch: true }); g.go(-10, -18.4, { crouch: true }); g.go(-16.4, -17.5); g.go(-17.8, -13);
+  assert.deepEqual(g.heard.filter((t) => t === 'Stop right there!'), [], 'nobody noticed'); g.talk('Mira sent me. Follow me!');
+  assert.ok(g.goals.includes('Find Pip in the garden'));
+  g.go(-16.4, -17.5); g.go(-10, -18.4, { crouch: true }); g.go(-6, -19, { crouch: true }); g.go(1, -19.6, { when: away, crouch: true }); g.go(6, -19.6); g.go(12.6, -19.6); g.go(11.6, -9, { when: west }); g.go(12.4, -3); g.go(12.8, 1.5); g.go(11, 4); g.go(-3, 4); g.go(-5.2, 8.4);
+  for (let i = 0; i < 8 / DT && g.goals.length < 3; i++) g.tick();
+  assert.deepEqual(g.goals, ['Ask the baker what is wrong', 'Find Pip in the garden', 'Bring Pip home'], `Pip is at ${g.pip.body.pos}, ${g.pip.state.name}; said ${g.said}`);
+  const b = begin(); b.go(12.8, 4); b.go(12.8, -2); b.go(12, -9); b.go(-1, -8, { run: true }, 12); for (let i = 0; i < 5 / DT && !b.said.length; i++) b.tick();
+  assert.match(b.said[0], /Out you go/); near(apart(b.c.pos, level.spawn.pos), 0, 1, 'sent back to the start');
+  const t = begin(); t.go(3.6, 10.2); t.talk('Please show me.'); for (let i = 0; i < 20 / DT; i++) { const [x, , z] = t.game.people.list.find((p) => p.data.name === 'Old Tom').body.pos, d = Math.hypot(x - t.c.pos[0], z - t.c.pos[2]); t.tick(d > 2 ? { x: (x - t.c.pos[0]) / d, z: (z - t.c.pos[2]) / d } : {}); }
+  assert.ok(t.heard.includes('Here we are.'), 'Tom leads the way to the gate');
+});
+
+/* ── Health, the bag, checkpoints and goals in order ─────────────────── */
+const Quest = await import('../assets/js/rosetta3d/quest.mjs');
+const pad = (id, pos, more) => ({ id, area: true, pos, size: [2, 2, 2], label: id, hint: '', ...more });
+const step = (type, more) => ({ type, ...more });
+
+test('a hit costs hearts once, then the player is safe for a moment, and standing in danger hurts again', async () => {
+  const E = await editing(), s = E.addPiece({ ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 5], yaw: 180 } }, 'lava', [0, 0, 0]).scene;
+  assert.deepEqual(s.health, Quest.HEALTH, 'a dangerous piece brings hearts with it');
+  const g = playing(s); g.walk(0, 0.5, 4); assert.equal(g.game.hearts, 2); assert.equal(g.game.safe, true);
+  g.wait(0.4); assert.equal(g.game.hearts, 2, 'still safe'); g.wait(1.5); assert.equal(g.game.hearts, 1, 'and then not'); assert.equal(g.game.lost, 2);
+  g.walk(0, 5); g.wait(3); assert.equal(g.game.hearts, 1, 'away from it nothing happens');
+});
+
+test('out of hearts: back to the checkpoint with the bag, or the whole level again', async () => {
+  const E = await editing(), items = [{ id: 'gem', name: 'Gem', icon: '💎' }], zones = [pad('camp', [6, 1, 5]), pad('trap', [-6, 1, 5])];
+  const rules = [{ id: 'a', when: { type: 'enter', who: '@player', zone: 'camp' }, do: [step('checkpoint', { zone: 'camp' }), step('give', { item: 'gem', count: 3 })] }, { id: 'b', when: { type: 'enter', who: '@player', zone: 'trap' }, do: [step('hurt', { by: 5 })] }, { id: 'c', when: { type: 'faint' }, do: [step('say', { text: 'Ouch' })] }];
+  const level = (lose) => ({ ...E.setHealth({ ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 5], yaw: 180 } }, { lose }), items, zones, rules });
+  const doom = (g) => { const n = g.said.length + g.restarts; for (let i = 0; i < 900 && g.said.length + g.restarts === n; i++) g.wait(DT, { x: -1 }); };
+  let g = playing(level('checkpoint')); doom(g); near(g.c.pos[0], 0, 0.6, 'no checkpoint yet, so the start'); assert.equal(g.game.hearts, 3); assert.deepEqual(g.said, ['Ouch']);
+  g.walk(6, 5); doom(g); near(g.c.pos[0], 6, 0.6, 'back at the checkpoint'); assert.equal(g.game.bag.get('gem'), 3); assert.equal(g.restarts, 0);
+  g = playing(level('restart')); g.walk(6, 5); doom(g); assert.equal(g.restarts, 1); assert.equal(g.game.bag.size, 0); assert.equal(g.c.place, null); assert.deepEqual(g.said, []);
+});
+
+test('long falls hurt by the metre, short ones and water do not, and falling out of the level costs a heart', async () => {
+  const E = await editing(), fall = (height, more = {}) => { const g = playing({ ...E.setHealth(E.emptyScene('t', 40), { hearts: 5, fall: 4 }), spawn: { pos: [0, height, 0], yaw: 0 }, ...more }); g.wait(4); return g.game.hearts; };
+  assert.equal(fall(3.5), 5); assert.equal(fall(4.5), 4); assert.equal(fall(9), 3); assert.equal(fall(9, { health: { ...Quest.HEALTH, hearts: 5, fall: 0 } }), 5);
+  const pool = { water: { level: 0 }, objects: [{ id: 'bed', type: 'box', pos: [0, -5, 0], size: [40, 1, 40] }] }; assert.equal(fall(9, pool), 5, 'water is soft');
+  const g = playing({ ...E.setHealth(E.emptyScene('t', 6), {}), bounds: 50, spawn: { pos: [0, 0, 0], yaw: 0 }, zones: [pad('camp', [2, 1, 0], { size: [1, 2, 1] })], rules: [{ id: 'a', when: { type: 'enter', who: '@player', zone: 'camp' }, do: [step('checkpoint', { zone: 'camp' })] }] });
+  g.walk(2, 0); for (let i = 0; i < 600 && g.game.hearts === 3; i++) g.wait(DT, { x: 1 }); assert.equal(g.game.hearts, 2); near(g.c.pos[0], 2, 0.3, 'at the checkpoint'); g.wait(1); assert.equal(g.game.hearts, 2, 'the way back is no fall');
+});
+
+test('things go in the bag, are used from it, and open what needs them', async () => {
+  const E = await editing(), s = E.addPiece({ ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 5], yaw: 180 } }, 'snack', [0, 0, 2]).scene, id = s.items[0].id;
+  const g = playing(E.addPiece(s, 'spikes', [0, 0, -3]).scene); assert.equal(g.game.useItem(id), false, 'nothing to eat yet'); g.walk(0, 2); assert.equal(g.game.bag.get(id), 1); assert.ok(g.part('apple-1').off);
+  assert.ok(g.game.canUse(id)); g.game.useItem(id); assert.match(g.said.at(-1), /not hurt/); assert.equal(g.game.bag.get(id), 1);
+  g.walk(0, -2.2, 3); assert.equal(g.game.hearts, 2); g.game.useItem(id); assert.equal(g.game.hearts, 3); assert.equal(g.game.canUse(id), false);
+  const rules = (n) => [{ id: 'a', when: { type: 'start' }, do: [step('give', { item: 'x', count: 2 }), step('take', { item: 'x', count: n })] }, { id: 'b', when: { type: 'every', seconds: 0.2 }, if: [step('has', { item: 'x', count: 1 })], do: [step('say', { text: 'yes' })], once: true }], items = [{ id: 'x', name: 'X', icon: 'evil' }];
+  const some = playing({ ...E.emptyScene(), items, rules: rules(1) }); some.wait(0.5); assert.equal(some.game.bag.get('x'), 1); assert.deepEqual(some.said, ['yes']);
+  const none = playing({ ...E.emptyScene(), items, rules: rules(9) }); none.wait(0.5); assert.equal(none.game.bag.size, 0); assert.deepEqual(none.said, []); assert.equal(none.c.world.scene.items[0].icon, '🎒');
+});
+
+test('goals wait their turn, count, and a bonus is not needed to finish', async () => {
+  const E = await editing(), goal = (id, pos, more) => ({ id, pos, size: [2, 2, 2], label: id, hint: '', ...more });
+  const level = { ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 5], yaw: 180 }, vars: N, zones: [goal('one', [0, 1, 0]), goal('two', [4, 1, 5], { after: 'one' }), goal('three', [0, 1, -8], { by: '@count', count: { var: 'n', value: 2 }, after: 'two' }), goal('extra', [9, 1, 9], { bonus: true })], rules: [{ id: 'a', when: { type: 'goal', zone: 'two' }, do: [step('add', { var: 'n', by: 1 }), step('wait', { seconds: 1 }), step('add', { var: 'n', by: 1 })] }] };
+  const world = createWorld(validateScene(level)), c = createCharacter(world), goals = [], ends = [], game = createGame(world, c, { goal: (z) => goals.push(z.id), won: (r) => ends.push(r) }), go = (x, z) => { for (let i = 0; i < 480 && Math.hypot(x - c.pos[0], z - c.pos[2]) > 0.1; i++) { const d = Math.hypot(x - c.pos[0], z - c.pos[2]); world.step(DT); c.step(DT, { x: (x - c.pos[0]) / d, z: (z - c.pos[2]) / d }); game.step(DT); } };
+  go(4, 5); assert.deepEqual(goals, [], 'not its turn'); assert.equal(game.objectives()[1].open, false); go(0, 0); go(4, 5); assert.deepEqual(goals, ['one', 'two']);
+  assert.deepEqual([game.objectives()[2].have, game.objectives()[2].need], [1, 2]); go(0, 0); assert.deepEqual(goals, ['one', 'two', 'three']); assert.equal(ends.length, 1); assert.equal(ends[0].bonus, 0); assert.equal(ends[0].extra, 1); const t = game.seconds; assert.ok(t > 5); go(9, 9); assert.equal(goals.length, 4); assert.equal(ends.length, 1); assert.equal(game.seconds, t, 'the clock stops at the end');
+});
+
+test('health, items and goal order are checked, edited, copied and mended like the rest', async () => {
+  const E = await editing(), goal = (id, more) => ({ id, pos: [0, 1, 0], size: [1, 1, 1], label: id, hint: '', ...more }), base = { ...E.emptyScene(), zones: [goal('a', { after: 'b' }), goal('b', { after: 'a' }), goal('c', { after: 'gone', by: '@count', count: { var: 'n', value: 'x' } })] };
+  const fixed = validateScene(base); assert.ok(!fixed.zones[0].after || !fixed.zones[1].after, 'no goal waits for itself'); assert.deepEqual(fixed.zones[2], { id: 'c', pos: [0, 1, 0], size: [1, 1, 1], label: 'c', hint: '', by: '@count', count: { var: '', value: 1 } });
+  assert.deepEqual(validateScene(fixed), fixed); assert.deepEqual(validateScene({ ...base, health: { hearts: 99, fall: -3, safe: 0, lose: 'explode' } }).health, { hearts: 10, fall: 0, safe: 0.5, lose: 'checkpoint' });
+  assert.throws(() => validateScene({ ...base, items: [{ name: 'x' }] }), /own id/); assert.throws(() => validateScene({ ...base, items: Array.from({ length: 13 }, (_, i) => ({ id: `${i}` })) }), /12 kinds/);
+  let s = { ...E.emptyScene(), zones: [goal('a'), goal('b', { after: 'a' })] }; assert.equal(E.remove(s, ['a']).zones[0].after, undefined); assert.equal(E.patch(s, ['a'], { area: true }).zones[1].after, undefined);
+  const twice = E.duplicate(s, ['a', 'b'], [3, 0, 0]).scene; assert.equal(twice.zones[3].after, twice.zones[2].id, 'copied goals wait for each other');
+  s = E.addPiece(E.addPiece(E.emptyScene(), 'lockdoor', [0, 0, 0]).scene, 'lockdoor', [9, 0, 0]).scene; assert.equal(s.items.length, 1, 'every key is the same key'); assert.equal(s.rules.length, 3);
+  assert.equal(E.removeItem(s, 'item-1').rules[1].if[0].item, ''); assert.equal(E.removeItem(s, 'item-1').items, undefined); assert.equal(E.patchItem(s, 'item-1', { name: '  ' }).items[0].name, 'Key'); assert.equal(E.addItem(s, 'Key').scene.items[1].name, 'Key 2');
+  assert.match(E.review(E.setHealth(E.addPiece(E.emptyScene(), 'spikes', [0, 0, 0]).scene, null)).map((r) => r.text).join(), /has none. Turn on health/); assert.match(E.review(E.removeRule(s, s.rules[0].id)).map((r) => r.text).join(), /nothing gives it/);
+  const camp = E.addPiece(E.emptyScene(), 'checkpoint', [0, 0, 0]).scene; assert.deepEqual(E.review(camp).filter((r) => r.kind === 'problem'), []); assert.match(E.review(E.addPiece(camp, 'crate', [0, 0, 0]).scene).map((r) => r.text).join(), /come back stuck/);
+});
+
+test('hearts, chests, checkpoints and monsters work out of the box', async () => {
+  const E = await editing(), start = (...pieces) => { let s = { ...E.emptyScene('t', 40), spawn: { pos: [0, 0, 6], yaw: 180 } }; for (const [p, at] of pieces) s = E.addPiece(s, p, at).scene; assert.deepEqual(validateScene(validateScene(s)), validateScene(s)); assert.deepEqual(E.review(s).filter((r) => r.kind === 'problem'), []); return playing(s); };
+  let g = start(['heart', [0, 0, 3]], ['spikes', [0, 0, -2]]); g.walk(0, 3); assert.ok(!g.part('heart-1').off, 'left alone while healthy'); g.walk(3, 2); g.walk(0, -1.2, 3); assert.equal(g.game.hearts, 2); g.walk(0, 3); assert.equal(g.game.hearts, 3); assert.ok(g.part('heart-1').off);
+  g = start(['chest', [0, 0, 2]]); g.walk(0, 2.9, 3); assert.equal(g.game.ready?.label, 'Open'); g.game.use(); assert.equal(g.game.bag.size, 1); g.wait(1); assert.equal(g.game.ready, null, 'once');
+  g = start(['checkpoint', [0, 0, 2]]); g.walk(0, 2); g.wait(1); near(g.part('flag-1').pos[1], 2.3, 1e-6, 'the flag goes up'); assert.ok(g.c.place);
+  g = start(['monster', [0, 0, -2]]); for (let i = 0; i < 25 / DT && g.game.hearts === 3; i++) g.wait(DT); assert.equal(g.game.hearts, 2, 'it finds the player');
+});
+
+test('Ember Keep can be played to the end, with every goal in its turn', async () => {
+  const { ember: { scene: level } } = await starters(), E = await editing(); assert.deepEqual(E.review(level).filter((r) => r.kind === 'problem'), []);
+  const world = createWorld(level), c = createCharacter(world), goals = [], said = [], ends = [], game = startGame(world, c, { goal: (z) => goals.push(z.label), say: (t) => said.push(t), won: (r) => ends.push(r) });
+  const tick = (input = {}) => { world.step(DT); c.step(DT, input); game.step(DT); }, to = (x, z) => [x - c.pos[0], z - c.pos[2], Math.hypot(x - c.pos[0], z - c.pos[2])];
+  const go = (x, z, more = {}) => { for (let i = 0; i < 20 / DT; i++) { const [dx, dz, d] = to(x, z); if (d < 0.15) return; tick({ x: dx / d, z: dz / d, ...more }); } assert.fail(`stuck at ${c.pos} on the way to ${x}, ${z}`); };
+  const hop = (x, z) => { const [dx, dz, d] = to(x, z); go(c.pos[0] + dx / d * 0.5, c.pos[2] + dz / d * 0.5); let jump = true; for (let i = 0; i < 3 / DT; i++) { const [a, b, e] = to(x, z), k = Math.min(1, e * 1.5); tick({ x: a / (e || 1) * k, z: b / (e || 1) * k, run: true, jump }); jump = false; if (e < 0.2 && c.grounded) return; } assert.fail(`no landing at ${x}, ${z}: ${c.pos}`); };
+  go(-5, 14); assert.equal(game.bag.size, 1); go(7.8, 18.6); go(7.8, 11.5); assert.deepEqual(goals, ['Look out from the tower']);
+  go(5.5, 11.5); for (let i = 0; i < 90; i++) tick(); assert.equal(game.hearts, 2, 'the long way down'); assert.ok(game.useItem(level.items.find((t) => t.name === 'Apple').id)); assert.equal(game.hearts, 3);
+  go(0, 9.9); hop(0, 7.7); hop(-1.8, 5.5); hop(0.4, 3.3); hop(0.4, 1.2); assert.equal(game.hearts, 3); assert.ok(goals.includes('Cross the lava')); go(0, -1.6); assert.ok(c.place);
+  go(-7.6, -8); game.use(); assert.match(said.at(-1), /will not move/);
+  const run = { run: true };   // Cinder is quicker than a walk
+  go(-8, -4, run); go(-8, -11, run); go(-6.6, -12.6, run); go(6.4, -12, run); go(8, -5.4, run); go(0, -3, run); go(-7, -5, run); go(-7.6, -8, run); assert.ok(goals.includes('Collect four rubies'), goals.join()); assert.equal(game.ready?.label, 'Open'); game.use();
+  go(-7.6, -11, run); go(0, -14.8, run); assert.equal(game.ready?.label, 'Unlock', `${c.pos}`); game.use(); for (let i = 0; i < 80; i++) tick(); go(0, -19, run); for (let i = 0; i < 60; i++) tick({ z: -1 });
+  assert.deepEqual(goals, ['Look out from the tower', 'Cross the lava', 'Collect four rubies', 'Open the chest', 'Take the crown']); assert.equal(ends.length, 1); assert.equal(ends[0].bonus, 1); assert.ok(game.bag.has('crown')); assert.ok(game.lost < 5, `hearts lost: ${game.lost}`);
 });

@@ -11,7 +11,8 @@ export function explain(n) {
 
 // Keep the exact score octave. When a requested position cannot sound a note,
 // allow a local exception, then return to the requested position.
-export function violinGuide(events, mv, position, preference, pins = {}) {
+// stops[index]: fingerings (keys) that leave room for a double stop there, used where there are any.
+export function violinGuide(events, mv, position, preference, pins = {}, stops = []) {
   const target = Number(position);
   const steps = [], byIndex = [], layers = [];
   for (const [index,e] of events.entries()) {
@@ -24,6 +25,7 @@ export function violinGuide(events, mv, position, preference, pins = {}) {
     const id = e.start.toFixed(4)+'/'+e.p.midi;
     const pinned = choices.find(n=>n.key===pins[id]);
     let available = pinned ? [pinned] : choices;
+    if (!pinned && stops[index] && available.some(n=>stops[index].includes(n.key))) available=available.filter(n=>stops[index].includes(n.key));
     if (target && available.some(n=>n.pos===target)) available=available.filter(n=>n.pos===target);
     if (preference==='stopped' && available.some(n=>n.off)) available=available.filter(n=>n.off);
     if (preference==='open' && available.some(n=>!n.off)) available=available.filter(n=>!n.off);

@@ -680,6 +680,40 @@ compressor, limiter). Its numbers came from rendering ensemble scores stem by st
 much of each part is audible over the rest, so judge changes the same way, not by ear alone. A score
 can nudge one staff with `mix: { db, pan }`. Tests: `node --test tests/score-mix.test.mjs`.
 
+Transport (`playback.mjs`): a loop is queued ahead of its seam and never restarts the player, so passes stay exactly in time.
+Anything drawn (cursor, lit notes, piano roll) uses `player.heardBeat()`, which allows for speaker delay; `beatAt(currentTime)` is
+for scheduling only. Grace notes carry `main` and `lead` so starting or looping on a bar brings them along. Source is
+`src/score-engine/`; run `npm run build:engines` after editing. `tests/score-playback-library.test.mjs` plays every score.
+
+Ornaments and tempo: `+tr +prall +mord +turn` (also `+pprall +pmord +dprall`) are played out by `ornaments.mjs`, from the upper note for
+Bach to Mozart and from the written note after that. `prall` is the plain zigzag, `mord` the one with a stroke; don't merge them.
+`playList(model, separate, true)` returns the printed notes only; use it when comparing with a source. `score.tempos`
+(`[{ bar, beat?, tempo, unit?, text?, to?, until? }]`) changes speed mid-piece. `clock.mjs` turns beats into seconds, tempo changes and
+held fermatas included, so never compute time as `beats * 60 / qpm`: use `clockOf(model)` or `player.clock`.
+
+Slurs and pedal (`phrasing.mjs`): `"slurs": "1:0-1:2.5 …"` beside a voice's `notes` and `"pedal": "1:0-1:3 …"` on the score, as
+measure:beat pairs (measures counted from 1 in written order, beats in quarter notes). Slurs shape loudness and lift the last note; the
+pedal gives piano notes a `ring`. Both are drawn. They come only from a source: `scripts/score-import/add-marks.mjs` lines the source up by
+its notes and drops any mark whose ends don't match. Don't write pedal or slurs in by hand.
+
+Dynamics and style: `score.dynamics` is one string per staff, `"1:0=p 3:0-4:0< 4:0=f 9:0-11:0cresc"` (`<` `>` hairpins, `cresc` / `dim` words; also from
+`add-marks.mjs`). A piano's two staves share their marks. `interpretation.mjs` is what the page leaves open, by the composer's era (`ERAS`): rubato inside
+one- to eight-bar slurs (a phrase always gives back the time it takes), a slower close, and short air between unslurred 18th-century notes. None of it
+changes a note or a printed tempo mark. Students switch the timing off in Score settings (`player.setRubato(false)`, `clockOf(model, true)`).
+
+Engraving (`engraving.mjs`): fix spacing here, never per score. `spacing.mjs` decides which voice steps aside, shared accidental columns and line breaks;
+`skyline.mjs` is one outline of the ink per staff, and tuplets, slurs, fingering, dynamics, pedal and the gap between staves are each set against it, then
+added to it. Anything drawn on top later asks `layout.systems[ev.sys].reach(staff, x0, x1, above)` and sizes itself by that system's own `S`: page view
+(`readingLayout: 'page'`) draws a bar too long for the paper smaller on its own line. "Whole page" is the default only where staff lines come out at least 3.5px
+apart, else page width. `npm run audit:engraving` counts overlaps in every score at three sizes (~20 s; `--match=`, `--show=acc/slur`, `--names`);
+`-- --check` compares with `docs/engraving-baseline.json`. Tests: `node --test tests/score-engraving-spacing.test.mjs`.
+
+Guided listening: under every score's guide, `listening-panel.mjs` shows the piece phrase by phrase and up to three ideas that keep coming back, in time
+with playback. `listening.mjs` (pure) works both out from the notes, so a new score needs nothing extra. `findMotifs()` finds runs of 4 to 9 notes heard three
+or more times (moved, mirrored, twice as slow or fast, one leap changed); `phrasesOf()` finds where the top line breathes and describes each phrase. Say only
+what was measured: no match is not proof a phrase is new, so it says nothing. Teaching about meaning belongs in the hand-written `guide`. Highlights are drawn
+behind the notes on `score:draw`; the choice is remembered in `classroomos-score-listen`. Tests: `node --test tests/score-listening.test.mjs`.
+
 ## Instrument lessons open with a sandbox
 
 The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
@@ -934,7 +968,7 @@ tables or "do this in Godot/Blender" steps by hand:
 
 ## Game Studio 3D (Rosetta 3D)
 
-`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–7 of the 3D companion to Rosetta 2D: play a character in a
+`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–10 of the 3D companion to Rosetta 2D: play a character in a
 level (Play), or build one (Build; `?build`, `?level=village` open it that way). **Playtest in 3D** in the Character Studio sends a humanoid-rigged GLB there through `handoff.mjs`.
 Pure or nearly pure modules in `assets/js/rosetta3d/`:
 
@@ -962,6 +996,30 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
 - `light-view.mjs` draws it: sky dome, sun or moon, fog, and a fixed set of Three.js lights that the nearest lamps take turns in (`createSlots`
   fades them). Never add a Three.js light per lamp: changing how many there are rebuilds every material. Whatever swaps a level must call
   `lights.sync(level)` beside `levelView.sync(level)`. `lights.update()` is the only place that sets the sun, fog and background.
+- `rules.mjs` (pure): game logic as data. `scene.vars` and `scene.rules` (`{ when, if, do, else, once, off }`), and the block lists `WHEN` / `IF` / `DO`
+  with each block's fields, starting values and plain-English wording. The editor, the validator and the sentences are all made from those lists, so
+  a new block is one entry there plus its case in `game.mjs`. A rule points at things by object id, `&Group`, `#tag` or `@it` (what set it off); `''` is
+  an empty slot. Use `mapRefs()` for anything that changes ids, and `goalsOf(scene)` for goals: `scene.zones` also holds areas (`area: true`).
+- `game.mjs` (pure): runs the rules and finds reached goals. Order each step: `world.step`, `player.step`, `game.step`; restart is `world.reset()`,
+  `player.respawn()`, `game.reset()`. Events are edges (arriving, not being there), all noticed before any rule acts. The world does the moving:
+  `slide()` (carries riders, waits for a player in the way), `setOff()`, `world.part(id)`. `showParts()` in level-view.mjs draws what is hidden.
+- `rule-editor.mjs`: the Rules and Variables cards. `GAME_PIECES` in scene-edit.mjs are pieces that bring their rules; `insert()` gives those new ids,
+  shares variables by name, and adds a rule about a tag only once.
+- `quest.mjs` (pure): hearts (`scene.health`), the bag (`scene.items`, twelve kinds, pictures from `ICONS`) and goals in order (`after`, `bonus`, `by: '@count'`
+  with a variable). `game.mjs` plays them: a hit is ignored for `safe` seconds after the last one, falls are measured from the highest point, and with no hearts
+  left the player goes to the checkpoint or the level restarts. A checkpoint is only a rule step (`checkpoint`) that sets `player.place`. A rule may finish a goal
+  before its turn. Pieces that hurt return `health: true`, which gives the level hearts. A `touch` rule's `again` repeats it while touching. An item does nothing until
+  a rule has `when: { type: 'item' }`. Items are shared by name when pieces are added. `quest-editor.mjs` is the Hearts and bag card and the goal fields.
+- `minds.mjs` (pure): the people in a level as data (`scene.people`). A mind is a state machine: `states` with a `do` from `ACTS` and `exits` from
+  `EXITS`; `talk` is lines and answers carrying the same IF / DO blocks as rules. A new act or exit is one entry there plus its case in
+  `people.mjs`. `PEOPLE_PIECES` are the ready-made ones. A rule names a person's state as `person/state`; anything that walks every rule block must
+  use `scripts(scene)`, which includes conversations, and `mapPerson()` when ids change.
+- `people.mjs` (pure): runs them: sense, think, act, each with its own `createCharacter(..., { home, hands: false })`. `world.near` makes people solid to each
+  other. All of them share a fixed amount of path-finding a step (`WORK`), so a search may take several steps.
+- `nav.mjs` (pure): A* over 40 cm squares that asks the world what the controller asks (step, slope, headroom), several floors to a square.
+  Whatever opens or shuts a way must raise `world.version`. Walkers don't jump, swim or ride. Nothing here may use `Math.random()`: levels replay the same.
+- `crowd-view.mjs` draws them (the dummy, dressed by bone) with speech signs. `person-editor.mjs` is the Selected panel for a person; a stop is
+  `person@2` to the editor. `panel-edits.mjs`: every field's edit goes through `later()`, or a click straight after typing is lost.
 - `controller.mjs`: the capsule character controller. The capsule floats at knee height and down-rays find the floor, which
   is what climbs stairs; faces steeper than `maxSlope` push sideways only. Settings are heights and speeds, never raw forces.
   Objects with `motion` carry riders: call `world.step(dt)` before `player.step(dt)`. Nothing handles being crushed, so
@@ -975,7 +1033,7 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
   Missing walk/run/jump clips are made only for rigs whose bones carry `userData.canonical`.
 
 `node --test tests/rosetta3d.test.mjs` steers a character through every station, so run it after moving a block or touching
-the controller; a new station or starter-level goal needs a route there. Later phases: visual scripting, engine export.
+the controller; a new station or starter-level goal needs a route there (Market Town and Ember Keep have their own tests, played from start to finish). Later phases: engine export, publishing.
 
 ## Formula explainer and its lab
 
@@ -1121,6 +1179,19 @@ MuseEncore is GPL-3.0, so copy ideas, never its source.
   so the file is what you heard: style, swing (`sw` is passed as `warp`), tempo, key, bass, drums, chord
   names as markers. Anything new the scheduler queues is exported by adding a `kind` case to `fromQueue()`.
 - Not done yet: MusicXML export, mic-to-notation entry, and a small optional soundfont.
+
+## Fake Book: arranging two staves for one instrument
+
+Both modules are pure and work on an imported score's melody and bass line; `src/fake-book/index.mjs` only draws them.
+
+- `src/fake-book/tab-arrange.mjs` (guitar): `placeBass()` moves the bass by octaves a bar at a time so it stays under the tune,
+  `arrangeOnsets()` arranges each section its own way, and `checkTab()` reads the finished frets back and names every planned note that
+  isn't there. Report a note that can't fit; never filter one out quietly. **Plan the arrangement** saves sections per tune in
+  `opts.tabPlan`; sections with the same name share settings, and `suggestPlan()` gives phrases that return the same letter.
+- `src/fake-book/violin-condense.mjs` (violin style **Melody + bass line**): bass notes fill the melody's rests or become the lower note
+  of a double stop on the next string down. Notes under a held melody note, or out of reach, are listed by bar. The melody never changes.
+- Tests: `node --test tests/fake-book-tab-arrange.test.mjs tests/fake-book-violin-condense.test.mjs`. After editing `src/`, run
+  `npm run build:engines`.
 
 ## Sheet music that exists only as a scan
 

@@ -12,8 +12,8 @@ from fractions import Fraction as F
 LETTERS = 'CDEFGAB'
 ALTER = {F(0): '', F(1, 2): '#', F(-1, 2): 'b', F(1): '##', F(-1): 'bb'}
 BASE = {0: 1, 1: 2, 2: 4, 3: 8, 4: 16, 5: 32, 6: 64, 7: 128}
-ART = {'staccato': '.', 'staccatissimo': '.', 'accent': '>', 'tenuto': '-', 'trill': 'tr', 'prall': 'mord',
-       'mordent': 'mord', 'prallprall': 'mord', 'turn': 'turn', 'reverseturn': 'turn'}
+ART = {'staccato': '.', 'staccatissimo': '.', 'accent': '>', 'tenuto': '-', 'trill': 'tr', 'prall': 'prall',
+       'mordent': 'mord', 'prallprall': 'pprall', 'prallmordent': 'pmord', 'downprall': 'dprall', 'turn': 'turn', 'reverseturn': 'turn'}
 DYN = {'pp': 'pp', 'p': 'p', 'mp': 'mp', 'mf': 'mf', 'f': 'f', 'ff': 'ff', 'ppp': 'pp', 'fff': 'ff',
        'sf': 'f', 'sfz': 'f', 'fz': 'f', 'rfz': 'f', 'fp': 'f', 'sfp': 'f'}
 

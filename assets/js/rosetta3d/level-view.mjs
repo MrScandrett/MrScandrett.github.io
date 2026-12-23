@@ -1,11 +1,11 @@
 /* rosetta3d/level-view.mjs: draws a scene with Three.js and keeps the drawing in step with it.
  *
- *   const view = createLevelView(THREE, threeScene, { isDone: (id) => false });
+ *   const view = createLevelView(THREE, threeScene, { isDone: (id) => false, isOpen: (goal) => true });
  *   view.sync(level);                      // call after every change; only what changed is rebuilt
  *   view.setEditing(true); view.select(ids); view.pick(raycaster);
  */
 import { createLandView } from './land-view.mjs';
-import { FLOOR, START, find } from './scene-edit.mjs';
+import { FLOOR, START, find, stopId } from './scene-edit.mjs';
 import { rayLand, readLand } from './terrain.mjs';
 
 const RAD = Math.PI / 180;
@@ -33,7 +33,7 @@ function metreBox(THREE, [w, h, d]) {
   return geometry;
 }
 
-export function createLevelView(THREE, stage, { isDone }) {
+export function createLevelView(THREE, stage, { isDone, isOpen = () => true }) {
   const map = gridTexture(THREE), root = new THREE.Group(), marks = new THREE.Group();
   stage.add(root, marks); marks.visible = false;
   const land = createLandView(THREE, root, map);
@@ -47,6 +47,29 @@ export function createLevelView(THREE, stage, { isDone }) {
   const grab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), new THREE.MeshBasicMaterial({ visible: false })); grab.position.y = 0.9; grab.userData.id = START;
   start.add(ring, tip, grab); marks.add(start);
 
+  /* While building: something to click on each person, and their stops as numbered discs joined by a dashed line. */
+  const folk = new THREE.Group(), numbers = new Map(); marks.add(folk);
+  let folkWas = null;
+  const discShape = new THREE.CylinderGeometry(0.3, 0.3, 0.06, 24), unseen = new THREE.MeshBasicMaterial({ visible: false }), trail = new THREE.LineDashedMaterial({ color: '#17212b', dashSize: 0.25, gapSize: 0.18 });
+  function numberPaint(n) {
+    if (numbers.has(n)) return numbers.get(n);
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#17212b'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 36px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 32, 34);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteMaterial({ map, transparent: true }); numbers.set(n, m); return m;
+  }
+  function drawFolk(people = []) {
+    if (people === folkWas) return; folkWas = people;
+    for (const o of [...folk.children]) { o.removeFromParent(); if (o.isLine || o.userData.own) o.geometry.dispose(); if (o.userData.tint) o.material.dispose(); }
+    for (const p of people) {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, p.height, 0.7), unseen); body.position.set(p.pos[0], p.pos[1] + p.height / 2, p.pos[2]); Object.assign(body.userData, { id: p.id, own: true }); folk.add(body);
+      const tint = new THREE.MeshBasicMaterial({ color: p.color });
+      p.stops.forEach((s, i) => {
+        const disc = new THREE.Mesh(discShape, tint); disc.position.set(s[0], s[1] + 0.04, s[2]); Object.assign(disc.userData, { id: stopId(p.id, i), tint: !i });
+        const sign = new THREE.Sprite(numberPaint(i + 1)); sign.scale.setScalar(0.45); sign.position.set(s[0], s[1] + 0.55, s[2]); sign.userData.id = disc.userData.id; folk.add(disc, sign);
+      });
+      if (!p.stops.length) { tint.dispose(); continue; }
+      const round = [p.pos, ...p.stops, ...(p.tour === 'round' && p.stops.length > 1 ? [p.stops[0]] : [])].map((s) => new THREE.Vector3(s[0], s[1] + 0.08, s[2])), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(round), trail); line.computeLineDistances(); folk.add(line);
+    }
+  }
   const outline = new THREE.Group(); marks.add(outline);
   const lineMaterial = new THREE.LineBasicMaterial({ color: '#ffb000', depthTest: false, transparent: true }), pathMaterial = new THREE.LineDashedMaterial({ color: '#ffb000', dashSize: 0.3, gapSize: 0.2, depthTest: false, transparent: true });
 
@@ -58,8 +81,10 @@ export function createLevelView(THREE, stage, { isDone }) {
     let px = 40; const text = (ok ? '✓ ' : '') + z.label;
     do { g.font = `600 ${px}px system-ui, sans-serif`; px -= 2; } while (px > 12 && g.measureText(text).width > 470);
     g.fillText(text, 256, 58);
-    texture.needsUpdate = true;
+    texture.needsUpdate = true; showSign(zones.get(z.id));
   }
+  /* Areas have no sign, and a goal that is not open yet keeps quiet. */
+  function showSign({ sprite, z }) { sprite.visible = editing || (!z.area && isOpen(z)); }
   function dropZone(id) {
     const e = zones.get(id);
     e.sprite.removeFromParent(); e.sprite.material.dispose(); e.texture.dispose(); e.box.removeFromParent(); e.box.geometry.dispose(); e.box.material.dispose(); zones.delete(id);
@@ -70,12 +95,13 @@ export function createLevelView(THREE, stage, { isDone }) {
     const live = new Set(level.objects.map((o) => o.id)), liveZones = new Set(level.zones.map((z) => z.id));
     for (const [id, { mesh }] of meshes) if (!live.has(id)) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); meshes.delete(id); }
     for (const id of zones.keys()) if (!liveZones.has(id)) dropZone(id);
+    for (const { mesh } of meshes.values()) { mesh.visible = true; mesh.userData.dark = false; mesh.userData.still = null; }
     for (const o of level.objects) {
       let e = meshes.get(o.id);
       if (!e) {
         const mesh = new THREE.Mesh(shapeOf(THREE, o), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
         mesh.userData.id = o.id; mesh.receiveShadow = true; root.add(mesh); meshes.set(o.id, e = { mesh });
-      } else if (e.o === o) { if (o.motion || o.physics) { e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map((r) => r * RAD)); } continue; } else if (e.o.size.some((n, i) => n !== o.size[i])) { e.mesh.geometry.dispose(); e.mesh.geometry = shapeOf(THREE, o); }
+      } else if (e.o === o) { e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map((r) => r * RAD)); continue; } else if (e.o.size.some((n, i) => n !== o.size[i])) { e.mesh.geometry.dispose(); e.mesh.geometry = shapeOf(THREE, o); }
       e.o = o;
       e.mesh.material.color.set(o.color);
       if (e.mesh.material.transparent === o.solid) { Object.assign(e.mesh.material, { transparent: !o.solid, opacity: o.solid ? 1 : 0.55 }); e.mesh.material.needsUpdate = true; }
@@ -93,11 +119,12 @@ export function createLevelView(THREE, stage, { isDone }) {
         root.add(sprite); marks.add(box); zones.set(z.id, e = { canvas, texture, sprite, box });
       }
       if (e.z === z) continue;
-      e.z = z; e.box.position.set(...z.pos); e.box.scale.set(...z.size);
+      e.z = z; e.box.material.color.set(z.area ? '#4fb4ff' : '#ffd24a'); e.box.position.set(...z.pos); e.box.scale.set(...z.size);
       e.sprite.position.set(z.pos[0], z.pos[1] + z.size[1] / 2 + 1.3, z.pos[2]);
       paintSign(z);
     }
     start.position.set(...level.spawn.pos); start.rotation.y = level.spawn.yaw * RAD;
+    if (editing) drawFolk(level.people);
     outlineChosen();
   }
 
@@ -114,6 +141,7 @@ export function createLevelView(THREE, stage, { isDone }) {
   function drawJoints(physics) {
     rods.count = 0;
     for (const j of physics?.joints || []) {
+      if (j.a.box.off || j.b.box?.off) continue;
       const [p, q] = physics.ends(j);
       if (j.type === 'hinge') { if (!editing) continue; const a = physics.axis(j); rod(from.set(...p.map((v, i) => v - a[i] * 0.45)), to.set(...p.map((v, i) => v + a[i] * 0.45)), 0.035, pin); continue; }
       if (j.type === 'weld') { if (editing) for (const k of [0, 1, 2]) rod(from.set(...p.map((v, i) => v - (i === k ? 0.12 : 0))), to.set(...p.map((v, i) => v + (i === k ? 0.12 : 0))), 0.03, pin); continue; }
@@ -136,10 +164,15 @@ export function createLevelView(THREE, stage, { isDone }) {
     if (!editing || !level) return;
     for (const id of chosen) {
       const t = find(level, id); if (!t) continue;
-      const size = t.size || [1, 1.8, 1], frame = new THREE.BoxGeometry(...size), edges = new THREE.LineSegments(new THREE.EdgesGeometry(frame), lineMaterial);
+      const size = t.size || (t.states ? [0.8, t.height, 0.8] : t.stop !== undefined ? [0.8, 0.8, 0.8] : [1, 1.8, 1]), frame = new THREE.BoxGeometry(...size), edges = new THREE.LineSegments(new THREE.EdgesGeometry(frame), lineMaterial);
       frame.dispose();
-      edges.position.set(t.pos[0], t.pos[1] + (t.size ? 0 : 0.9), t.pos[2]); if (t.rot) edges.rotation.set(...t.rot.map((r) => r * RAD)); edges.renderOrder = 6;
+      edges.position.set(t.pos[0], t.pos[1] + (t.size ? 0 : size[1] / 2), t.pos[2]); if (t.rot) edges.rotation.set(...t.rot.map((r) => r * RAD)); edges.renderOrder = 6;
       outline.add(edges);
+      if (t.states && t.sight) {   // how far, and how wide, they see
+        const fan = new THREE.CircleGeometry(t.sight, 40, Math.PI / 2 - t.view * RAD / 2, t.view * RAD), see = new THREE.LineSegments(new THREE.EdgesGeometry(fan), lineMaterial); fan.dispose();
+        see.rotation.set(Math.PI / 2, 0, 0); const turned = new THREE.Group(); turned.add(see); turned.updateMatrixWorld(true);
+        see.geometry.applyMatrix4(see.matrixWorld); see.rotation.set(0, t.yaw * RAD, 0); see.position.set(t.pos[0], t.pos[1] + 0.1, t.pos[2]); see.renderOrder = 6; outline.add(see);
+      }
       if (t.motion) {
         const path = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...t.pos), new THREE.Vector3(...t.pos.map((v, i) => v + t.motion.by[i]))]), pathMaterial);
         path.computeLineDistances(); path.renderOrder = 6;
@@ -153,10 +186,12 @@ export function createLevelView(THREE, stage, { isDone }) {
     sync,
     repaintSigns() { level?.zones.forEach(paintSign); },
     showBrush: land.showBrush, animate: land.animate,
-    setEditing(on) { editing = marks.visible = on; land.setEditing(on); if (on) sync(level); else outlineChosen(); },
+    setEditing(on) { editing = marks.visible = on; for (const e of zones.values()) showSign(e); land.setEditing(on); if (on) sync(level); else outlineChosen(); },
     select(ids) { chosen = ids; outlineChosen(); },
     /* Moving platforms: `a` is how far we are between two physics steps. */
     moveMovers(movers, a) { for (const b of movers) meshes.get(b.id)?.mesh.position.set(...b.pos.map((v, i) => b.prev[i] + (v - b.prev[i]) * a)); },
+    /* What game rules have hidden, and which lamps they have switched off. */
+    showParts(parts) { for (const [id, p] of parts) { const mesh = meshes.get(id)?.mesh; if (mesh) { mesh.visible = !p.off; mesh.userData.dark = p.dark; } } },
     drawJoints, meshOf: (id) => meshes.get(id)?.mesh,
     /* Loose objects, drawn between the last two physics steps. */
     moveLoose(physics, a) {
@@ -165,7 +200,7 @@ export function createLevelView(THREE, stage, { isDone }) {
     },
     /* The nearest thing under a ray: { id, point }. Sculpted land answers as the floor. A goal is see-through, so anything solid in or behind it wins only if nearer. */
     pick(raycaster) {
-      const hits = raycaster.intersectObjects([...[...meshes.values()].map((e) => e.mesh), ...[...zones.values()].map((e) => e.box), grab], false);
+      const hits = raycaster.intersectObjects([...[...meshes.values()].map((e) => e.mesh), ...[...zones.values()].map((e) => e.box), ...folk.children.filter((o) => o.userData.id), grab], false);
       const { origin, direction } = raycaster.ray, from = origin.toArray(), dir = direction.toArray(), ground = level.terrain && rayLand(readLand(level.terrain), from, dir, 400);
       if (ground && !(hits[0]?.distance < ground.t)) return { id: FLOOR, point: from.map((v, i) => v + dir[i] * ground.t) };
       return hits.length ? { id: hits[0].object.userData.id, point: hits[0].point.toArray() } : null;

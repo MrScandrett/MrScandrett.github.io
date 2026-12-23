@@ -5,10 +5,16 @@
  *
  * Every change goes through commit(), so undo, autosave and the drawing can never disagree. `onChange(scene)` saves it.
  */
-import { FLOOR, MAX_THINGS, PHYSICS_PIECES, PIECES, START, addPiece, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, floats, group, groundAt, guessWeight, isZone, join, LIGHT_PIECES, move, nameOf, patch, patchJoint, remove, resize, review, setFloor, setSky, slide, turn, ungroup, unjoin } from './scene-edit.mjs';
+import { FLOOR, GAME_PIECES, MAX_THINGS, PHYSICS_PIECES, PIECES, START, addPiece, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, floats, group, groundAt, guessWeight, isPerson, isZone, join, LIGHT_PIECES, move, nameOf, patch, patchJoint, remove, resize, review, setFloor, setSky, slide, turn, ungroup, unjoin } from './scene-edit.mjs';
 import { LIFT } from './controller.mjs';
 import { LIGHT, SKIES, SKY, clock } from './lighting.mjs';
 import { createLandTools } from './land-tools.mjs';
+import { createQuestEditor } from './quest-editor.mjs';
+import { createRuleEditor } from './rule-editor.mjs';
+import { MAX_PEOPLE, PEOPLE_PIECES } from './minds.mjs';
+import { createPanelEdits } from './panel-edits.mjs';
+import { createPersonEditor } from './person-editor.mjs';
+import { cleanTag } from './rules.mjs';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -17,7 +23,7 @@ const DEG = 180 / Math.PI;
 export async function createEditor({ kit, view, canvas, levelView, lights, world, say, onChange, onPlay }) {
   const { THREE, OrbitControls } = kit, { TransformControls } = await import('../../vendor/three-extras.min.js');
   let log = null, chosen = [], active = false, snap = 0.5, tool = 'translate', drag = null, press = null;
-  const scene = () => log.now;
+  const scene = () => log.now, edits = createPanelEdits(document.querySelector('.gs-panel-build'));
 
   /* Listener order matters: the handles get a press first, then dragging a selected object, then the camera. */
   const handles = new TransformControls(view.camera, canvas), proxy = new THREE.Object3D(), helper = handles.getHelper();
@@ -40,7 +46,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   const single = () => (chosen.length === 1 ? find(scene(), chosen[0]) : null);
 
   function placeHandles() {
-    const t = single(), usable = active && tool !== 'land' && chosen.length && !(tool === 'scale' && !t?.size) && !(tool === 'rotate' && chosen.every((id) => isZone(scene(), id)));
+    const t = single(), usable = active && tool !== 'land' && chosen.length && !(tool === 'scale' && !t?.size) && !(tool === 'rotate' && chosen.every((id) => isZone(scene(), id) || find(scene(), id).stop !== undefined));
     if (!usable) { handles.detach(); helper.visible = false; return; }
     const free = t && t.rot;   // one solid object may turn any way; groups turn about the upright axis
     proxy.scale.set(1, 1, 1);
@@ -143,6 +149,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     undo: () => step('undo'), redo: () => step('redo'),
     copy: need(() => {
       if (chosen.every((id) => id === START)) { say('A level has one start.'); return; }
+      if (chosen.every((id) => find(scene(), id).stop !== undefined)) { say('Select the person and press “Add a stop” for another one.'); return; }
       const b = boundsOf(scene(), chosen), wide = Math.max(snap || 0.5, Math.ceil((b.max[0] - b.min[0]) / (snap || 0.5)) * (snap || 0.5));
       const made = duplicate(scene(), chosen, [wide, 0, 0]); chosen = made.ids; commit(made.scene);
     }),
@@ -152,7 +159,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     group: need(() => { if (chosen.filter((id) => id !== START).length < 2) say('Select two or more things to group. Shift-click adds to the selection.'); else commit(group(scene(), chosen)); }),
     ungroup: need(() => commit(ungroup(scene(), chosen))),
     focus: () => {
-      const s = scene(), ids = chosen.length ? chosen : [...s.objects.filter((o) => o.id !== FLOOR), ...s.zones].map((t) => t.id).concat(START), { min, max, centre } = boundsOf(s, ids);
+      const s = scene(), ids = chosen.length ? chosen : [...s.objects.filter((o) => o.id !== FLOOR), ...s.zones, ...(s.people || [])].map((t) => t.id).concat(START), { min, max, centre } = boundsOf(s, ids);
       const away = view.camera.position.clone().sub(orbit.target).normalize(), far = Math.min(90, Math.max(4, Math.hypot(...max.map((v, i) => v - min[i])) * 1.1));
       orbit.target.set(...centre); view.camera.position.copy(orbit.target).addScaledVector(away, far); orbit.update();
     },
@@ -184,7 +191,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     if (mod) {
       if (key === 'z') run(e.shiftKey ? commands.redo : commands.undo); else if (key === 'y') run(commands.redo); else if (key === 'd') run(commands.copy);
       else if (key === 'g') run(e.shiftKey ? commands.ungroup : commands.group);
-      else if (key === 'a' && onStage) run(() => select([...scene().objects, ...scene().zones].map((t) => t.id)));
+      else if (key === 'a' && onStage) run(() => select([...scene().objects, ...scene().zones, ...(scene().people || [])].map((t) => t.id)));
       return;
     }
     if (key === 'delete' || key === 'backspace') { run(commands.remove); return; }
@@ -203,7 +210,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   });
 
   /* ── The panel ─────────────────────────────────────────────────── */
-  for (const [box, list] of [['gs-pieces', PIECES], ['gs-physics-pieces', PHYSICS_PIECES], ['gs-light-pieces', LIGHT_PIECES]]) $(box).replaceChildren(...Object.entries(list).map(([id, p]) => {
+  for (const [box, list] of [['gs-pieces', PIECES], ['gs-physics-pieces', PHYSICS_PIECES], ['gs-light-pieces', LIGHT_PIECES], ['gs-people-pieces', PEOPLE_PIECES], ['gs-game-pieces', GAME_PIECES]]) $(box).replaceChildren(...Object.entries(list).map(([id, p]) => {
     const b = el('button', { type: 'button' }, el('span', { textContent: p.icon, ariaHidden: 'true' }), p.label);
     b.addEventListener('click', () => attempt(() => {
       if (tool === 'land') setTool('translate');
@@ -236,6 +243,9 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     $('gs-joints').replaceChildren(...rows);
   }
 
+  const later = (fn) => edits.later(() => { if (active) attempt(fn); });
+  const rules = createRuleEditor({ later, scene, commit, attempt, chosen: () => chosen, redraw: () => showFields(), show: (ids) => { chosen = ids.filter((id) => find(scene(), id)); refresh(); commands.focus(); } });
+
   /* The sky. Sliders show their effect while they move; one drag is one step of undo. */
   const hours = [['time', (v) => clock(v)], ['turn', (v) => `${v}°`], ['fog', (v) => `${v} m`], ['fill', (v) => `${Math.round(v * 100)}%`]];
   $('gs-skies').replaceChildren(...Object.entries(SKIES).map(([id, k]) => {
@@ -253,8 +263,6 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     const day = $('gs-sky-day'), own = String(now.day); if (![...day.options].some((o) => o.value === own)) day.add(new Option(`${own} seconds a day`, own)); day.value = own;
   }
 
-  // A change fires before Tab reaches the next field, so let it arrive before the fields are redrawn.
-  const later = (fn) => setTimeout(() => { if (active) attempt(fn); }, 0);
   const number = (label, value, apply, { min, max, step: by = 0.1 } = {}) => {
     const input = el('input', { type: 'number', value: Math.round(value * 100) / 100, step: by, inputMode: 'decimal' });
     if (min !== undefined) input.min = min; if (max !== undefined) input.max = max;
@@ -273,8 +281,10 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   };
   const axes = (values, apply, names, limits) => names.map((n, i) => number(n, values[i], (v) => apply(values.map((old, k) => (k === i ? v : old))), limits));
 
+  const quest = createQuestEditor({ later, scene, commit, attempt, redraw: () => showFields() });
+  const person = createPersonEditor({ later, scene, commit, attempt, blocks: rules, ui: { number, line, words, tick, axes }, select: (ids) => { if (ids) { chosen = ids; refresh(); } else showFields(); },
+    spot: () => { const s = scene(), snapped = (v) => (snap ? Math.round(v / snap) * snap : v), x = snapped(orbit.target.x), z = snapped(orbit.target.z); return [x, groundAt(s, x, z) ?? Math.round(orbit.target.y), z]; } });
   /* Who has to get to a goal: the player, or a loose object such as a ball. */
-  const who = (s, z, apply) => { const pick = el('select'); pick.append(new Option('The player', ''), ...s.objects.filter((o) => o.physics).map((o) => new Option(nameOf(s, o.id), o.id))); pick.value = z.by || ''; pick.addEventListener('change', () => apply(pick.value)); return el('label', { className: 'gs-word' }, el('span', { textContent: 'For' }), pick); };
 
   function showFields(s = scene()) {
     showJoints(s);
@@ -286,8 +296,12 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     if (shared) out.push(words('Group name', shared, (v) => { if (v) commit(group(scene(), chosen, v)); else refresh(); }));
     if (t && t.id === START) out.push(el('p', { className: 'gs-name', textContent: 'Start' }), el('p', { className: 'gs-help', textContent: 'Players begin here, facing the arrow.' }));
     if (t?.rot) out.push(words('Name', nameOf(s, t.id), (v) => set({ name: v || undefined })));
-    if (t && isZone(s, t.id)) out.push(words('Goal', t.label, (v) => set({ label: v || 'Reach this spot' }), 80), words('Hint', t.hint, (v) => set({ hint: v }), 200), who(s, t, (v) => set({ by: v || undefined })));
-    if (t) {
+    if (t && t.area) out.push(words('Area', t.label, (v) => set({ label: v || 'Area' }), 80), el('p', { className: 'gs-help', textContent: 'Players never see an area. Rules notice what goes in and out of it.' }));
+    else if (t && isZone(s, t.id)) out.push(words('Goal', t.label, (v) => set({ label: v || 'Reach this spot' }), 80), words('Hint', t.hint, (v) => set({ hint: v }), 200), ...quest.goal(s, t, set));
+    const whole = t && isPerson(s, t.id);
+    if (whole) out.push(...person(s, t));
+    if (t?.stop !== undefined) { const back = el('button', { type: 'button', textContent: `Back to ${nameOf(s, t.person)}` }); back.addEventListener('click', () => select([t.person])); out.push(el('p', { className: 'gs-name', textContent: t.name }), back); }
+    if (t && !whole) {
       out.push(line('Position (m)', ...axes(t.pos, (v) => set({ pos: v }), ['X', 'Y up', 'Z'])));
       if (t.type === 'ball') out.push(line('Size (m)', number('Across', t.size[0], (v) => commit(resize(scene(), t.id, [v, v, v])), { min: 0.05, max: 200 })));
       else if (t.size) out.push(line('Size (m)', ...axes(t.size, (v) => commit(resize(scene(), t.id, v)), ['Wide', 'High', 'Deep'], { min: 0.05, max: 200 })));
@@ -298,6 +312,8 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
       const first = find(s, solids[0]), paint = (fields, key) => commit(patch(scene(), solids, fields), key);
       const color = el('input', { type: 'color', value: first.color }); color.addEventListener('input', () => { const next = patch(scene(), solids, { color: color.value }); log.commit(next, 'color'); preview(next); onChange(next); });
       out.push(el('label', { className: 'gs-word' }, el('span', { textContent: 'Colour' }), color));
+      const tags = new Set(solids.map((id) => find(s, id).tag || ''));
+      out.push(words('Tag', tags.size === 1 ? [...tags][0] : '', (v) => paint({ tag: cleanTag(v) || undefined }), 24));
       const free = solids.every((id) => find(s, id).physics);
       out.push(tick('Falls and rolls (loose)', free, (on) => { let next = scene(); for (const id of solids) next = patch(next, [id], on ? { physics: find(next, id).physics || { weight: guessWeight(find(next, id)), bounce: 0.1, grip: 0.6 }, motion: undefined, solid: true } : { physics: undefined }); commit(next); }));
       if (free) {
@@ -318,9 +334,9 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
       if (first.motion) out.push(line('Moves by (m)', ...axes(first.motion.by, (v) => paint({ motion: { ...first.motion, by: v } }), ['X', 'Y up', 'Z'])), line('Round trip (s)', number('Time', first.motion.period, (v) => paint({ motion: { ...first.motion, period: v } }), { min: 1, max: 600, step: 1 })));
     }
     // Rebuilding a field someone is typing in would throw them out of it, so put the cursor back.
-    const at = [...box.querySelectorAll('input')].indexOf(document.activeElement);
+    const FIELD = 'button, input, select, textarea', at = [...box.querySelectorAll(FIELD)].indexOf(document.activeElement);
     box.replaceChildren(...out);
-    if (at >= 0) { const field = box.querySelectorAll('input')[at]; field?.focus(); if (/number|text/.test(field?.type)) field.select(); }
+    if (at >= 0) { const field = box.querySelectorAll(FIELD)[at] || [...box.querySelectorAll(FIELD)].at(-1); field?.focus({ preventScroll: true }); if (/number|text/.test(field?.type)) field.select(); }
   }
 
   function showList() {
@@ -331,14 +347,15 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
       rows.push(el('li', {}, b));
     };
     row('🧍', 'Start', [START]);
+    for (const p of s.people || []) row('🧑', p.name, [p.id]);
     for (const t of [...s.zones, ...s.objects]) {
       if (t.id === FLOOR || seen.has(t.group)) continue;
-      if (t.group) { seen.add(t.group); const ids = [...s.objects, ...s.zones].filter((o) => o.group === t.group).map((o) => o.id); row('🗂️', `${t.group} (${ids.length})`, ids); } else row(t.rot ? (t.light ? '💡' : t.motion ? '↔️' : t.type === 'ball' ? '🔴' : t.physics ? '📦' : '⬛') : '⭐', nameOf(s, t.id), [t.id]);
+      if (t.group) { seen.add(t.group); const ids = [...s.objects, ...s.zones].filter((o) => o.group === t.group).map((o) => o.id); row('🗂️', `${t.group} (${ids.length})`, ids); } else row(t.rot ? (t.light ? '💡' : t.motion ? '↔️' : t.type === 'ball' ? '🔴' : t.physics ? '📦' : '⬛') : t.area ? '⬚' : '⭐', nameOf(s, t.id), [t.id]);
     }
     const list = $('gs-things'), at = [...list.querySelectorAll('button')].indexOf(document.activeElement), top = list.scrollTop;
     list.replaceChildren(...rows); list.scrollTop = top;
     if (at >= 0) list.querySelectorAll('button')[Math.min(at, rows.length - 1)]?.focus({ preventScroll: true });
-    $('gs-thing-count').textContent = `${s.objects.length + s.zones.length} of ${MAX_THINGS} used. Shift-click to select several.`;
+    $('gs-thing-count').textContent = `${s.objects.length + s.zones.length} of ${MAX_THINGS} things${s.people ? ` and ${s.people.length} of ${MAX_PEOPLE} people` : ''} used. Shift-click to select several.`;
   }
   let reviewTimer;
   function showReview() {
@@ -355,7 +372,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   function refresh() {
     if (!active) return;
     levelView.select(chosen); placeHandles(); showFields(); showList(); showReview();
-    land.refresh(); showSky();
+    land.refresh(); showSky(); rules.refresh(); quest.refresh(); edits.redrawn();
     const floor = find(scene(), FLOOR);
     $('gs-floor').checked = !!floor; $('gs-floor-size').disabled = $('gs-floor-color').disabled = !floor;
     if (floor) { $('gs-floor-size').value = floor.size[0]; $('gs-floor-color').value = floor.color; }

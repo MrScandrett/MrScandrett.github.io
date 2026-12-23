@@ -47,6 +47,20 @@
                    arts))
       ",")))
 
+%% Some editions carry marks for their MIDI file only, with the drawing switched off: those say "hidden".
+#(define (hidden? ctx grob)
+   (let ((def (ly:context-grob-definition ctx grob)))
+     (if (and (pair? def) (or (not (assq-ref def 'stencil)) (eq? #t (assq-ref def 'transparent)))) "hidden" "")))
+#(define (emit-dynamic engraver ev)
+   (let ((ctx (ly:translator-context engraver)))
+     (emit ctx "dyn" (ly:event-property ev 'text) (hidden? ctx 'DynamicText))))
+
+%% Hairpins, and "cresc." or "dim." written out (span-type text).
+#(define (emit-hairpin engraver ev kind)
+   (emit (ly:translator-context engraver) kind (ly:event-property ev 'span-direction)
+         (format #f "~a" (ly:event-property ev 'span-type ""))
+         (hidden? (ly:translator-context engraver) (if (eq? 'text (ly:event-property ev 'span-type "")) 'DynamicTextSpanner 'Hairpin))))
+
 #(define (dump-voice context)
    (make-engraver
     (listeners
@@ -66,13 +80,30 @@
       (emit (ly:translator-context engraver) "mmrest" (dur->str (ly:event-property ev 'duration))))
      ((tie-event engraver ev) (emit (ly:translator-context engraver) "tie"))
      ((tremolo-event engraver ev) (emit (ly:translator-context engraver) "trem" (ly:event-property ev 'tremolo-type 16)))
+     ((slur-event engraver ev)
+      (emit (ly:translator-context engraver) "slur" (ly:event-property ev 'span-direction) (format #f "~a" (ly:event-property ev 'direction "")) (format #f "~a" (ly:event-property ev 'spanner-id ""))))
+     ((phrasing-slur-event engraver ev)
+      (emit (ly:translator-context engraver) "phrase" (ly:event-property ev 'span-direction) (format #f "~a" (ly:event-property ev 'direction "")) (format #f "~a" (ly:event-property ev 'spanner-id ""))))
+     ((sustain-event engraver ev)
+      (emit (ly:translator-context engraver) "ped" (ly:event-property ev 'span-direction) (format #f "~a" (ly:event-property ev 'direction "")) (format #f "~a" (ly:event-property ev 'spanner-id ""))))
      ((articulation-event engraver ev)
       (emit (ly:translator-context engraver) "art" (ly:event-property ev 'articulation-type)))
-     ((absolute-dynamic-event engraver ev)
-      (emit (ly:translator-context engraver) "dyn" (ly:event-property ev 'text)))
+     ((absolute-dynamic-event engraver ev) (emit-dynamic engraver ev))
+     ((crescendo-event engraver ev) (emit-hairpin engraver ev "cresc"))
+     ((decrescendo-event engraver ev) (emit-hairpin engraver ev "dim"))
      ((tuplet-span-event engraver ev)
       (emit (ly:translator-context engraver) "tuplet" (ly:event-property ev 'span-direction)
             (ly:event-property ev 'numerator 0) (ly:event-property ev 'denominator 0))))))
+
+%% Dynamics and pedal marks written on a line of their own between the staves.
+#(define (dump-between context)
+   (make-engraver
+    (listeners
+     ((absolute-dynamic-event engraver ev) (emit-dynamic engraver ev))
+     ((crescendo-event engraver ev) (emit-hairpin engraver ev "cresc"))
+     ((decrescendo-event engraver ev) (emit-hairpin engraver ev "dim"))
+     ((sustain-event engraver ev)
+      (emit (ly:translator-context engraver) "ped" (ly:event-property ev 'span-direction) "" "")))))
 
 #(define (dump-staff context)
    (let ((last-clef #f) (last-key #f))
@@ -104,6 +135,7 @@
 
 \layout {
   \context { \Voice \consists #dump-voice }
+  \context { \Dynamics \consists #dump-between }
   \context { \Staff \consists #dump-staff }
   \context { \Score \consists #dump-score }
 }

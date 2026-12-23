@@ -1,70 +1,1240 @@
-/* The lab opens as an application; the document continues below it. */
-html:has(.perceptron-software), html:has(.ll-viewport) body.perceptron-software {
+/* Perceptron Lab — K–12 friendly first-view workspace and reading styles */
+
+html:has(.perceptron-software),
+html:has(.ll-viewport) body.perceptron-software {
   height: auto;
   overflow: visible;
 }
-.perceptron-software .ll-viewport { height: auto; overflow: visible; }
-.perceptron-software .site-header { position: relative; }
+
+.perceptron-software .ll-viewport {
+  height: auto;
+  overflow: visible;
+}
+
+.perceptron-software .site-header {
+  position: relative;
+}
+
+.perceptron-software main#main-content {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
 .perceptron-workspace {
-  height: calc(100dvh - 72px);
-  min-height: 600px;
+  position: relative;
   display: flex;
   flex-direction: column;
+  height: auto;
+  min-height: 0;
   background: #f1f0f6;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle, #dedbea);
 }
-.perceptron-workspace > .creation-app-toolbar { position: absolute; right: .75rem; top: .35rem; padding: 0; background: transparent; color: var(--text); }
-.perceptron-workspace { position: relative; }
-.perceptron-app-title { display: flex; align-items: center; gap: 1.5rem; min-height: 56px; padding: .4rem 9rem .4rem 1.2rem; background: var(--bg); }
-.perceptron-app-title h1 { margin: 0; font-size: 1.15rem; letter-spacing: -.03em; }
-.perceptron-app-title a { font-size: .8rem; color: var(--accent); }
-.perceptron-workspace .ll-stage { width: 100%; }
-.perceptron-workspace .ll-sim { padding: .65rem; }
-.perceptron-workspace .perceptron-live-section { padding: 0; margin: 0; max-width: none; }
-.perceptron-workspace .perceptron-console { border-radius: 16px; margin: 0; box-shadow: none; }
-.perceptron-workspace .perceptron-shell-head { gap: .55rem; padding: .75rem; }
-.perceptron-workspace .perceptron-status-wrap { padding: .5rem .7rem; }
-.perceptron-workspace .perceptron-mission-block { padding: .6rem; gap: .4rem; }
-.perceptron-workspace .perceptron-mission-note { font-size: .7rem; }
-.perceptron-workspace .perceptron-shell-body { grid-template-columns: 1fr; padding: .65rem; gap: .65rem; }
-.perceptron-workspace .perceptron-compact-tabs { display: flex; gap: .4rem; padding: .3rem; background: #dedce7; border-radius: 10px; }
-.perceptron-workspace .perceptron-compact-tabs button { flex: 1; min-height: 36px; border: 0; background: transparent; color: var(--perc-muted); }
-.perceptron-workspace .perceptron-compact-tabs button.is-active { background: #fff; color: var(--perc-purple-dark); }
-.perceptron-workspace .perceptron-tab-panel[hidden] { display: none !important; }
-.perceptron-workspace .perceptron-stage { grid-template-columns: minmax(0, 1.4fr) minmax(235px, .8fr); gap: .65rem; }
-.perceptron-workspace .perceptron-panel { padding: .7rem; gap: .45rem; }
-.perceptron-workspace #p-graph { width: 100%; max-height: calc(100dvh - 430px); min-height: 180px; object-fit: contain; }
-.perceptron-workspace .perceptron-metrics li { padding: .25rem; }
-.perceptron-workspace .perceptron-graph-legend { gap: .5rem; }
-.perceptron-reading { max-width: 1180px; margin: auto; padding: 2rem 1.25rem; scroll-margin-top: 1rem; }
-.perceptron-reading .perceptron-hero { min-height: 0; padding: 2rem 0; }
-.perceptron-reading .perceptron-journey { padding-inline: 0; }
+
+.perceptron-primary {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep Full screen cleanly inside the top title row without colliding */
+.perceptron-workspace > .creation-app-toolbar {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.45rem;
+  z-index: 20;
+  padding: 0;
+  background: transparent;
+  color: var(--text, #151625);
+}
+
+.perceptron-workspace .perceptron-app-title {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.3rem 7.5rem 0.3rem 1rem;
+  background: var(--bg, #ffffff);
+  border-bottom: 1px solid rgba(21, 22, 37, 0.08);
+}
+
+.perceptron-title-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.9rem;
+  min-width: 0;
+}
+
+.perceptron-app-title h1 {
+  margin: 0;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+  color: var(--perc-ink, #151625);
+  white-space: nowrap;
+}
+
+.perceptron-mode-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #ebe8f5;
+  border: 1px solid #d9d3ee;
+}
+
+.perceptron-mode-pills button {
+  min-height: 28px;
+  padding: 0 0.62rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #4b4768;
+  font: 700 0.75rem/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.perceptron-mode-pills button:hover {
+  color: var(--perc-ink, #151625);
+}
+
+.perceptron-mode-pills button.is-active {
+  background: #6442ff;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(100, 66, 255, 0.28);
+}
+
+.perceptron-mode-pills button:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 2px;
+}
+
+.perceptron-title-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.perceptron-app-title a {
+  font: 600 0.78rem/1 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: var(--accent, #5132e7);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.perceptron-app-title a:hover {
+  text-decoration: underline;
+}
+
+/* ── Main stage & console ─────────────────────────────────────────── */
+.perceptron-workspace .ll-stage {
+  width: 100%;
+  min-height: 0;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  overflow: visible;
+}
+
+.perceptron-workspace .ll-sim {
+  padding: 0.28rem 0.55rem 0.32rem;
+  overflow: visible;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Keep the optional Controls drawer floating over the workspace on desktop
+   so it never stretches the primary app container below the fold. */
+@media (min-width: 761px) {
+  .perceptron-workspace .ll-panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    max-height: 100%;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+  }
+
+  .perceptron-workspace .ll-panel[aria-hidden="true"] {
+    box-shadow: none;
+  }
+}
+
+.perceptron-workspace .perceptron-live-section {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+
+.perceptron-workspace .perceptron-console {
+  border-radius: 14px;
+  margin: 0;
+  min-height: 0;
+  height: auto;
+  box-shadow: 0 6px 24px rgba(21, 22, 37, 0.08);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Compact header inside dark console */
+.perceptron-workspace .perceptron-shell-head {
+  gap: 0.28rem;
+  padding: 0.34rem 0.6rem 0.38rem;
+}
+
+.perceptron-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.perceptron-workspace .perceptron-status-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.34rem 0.65rem;
+  border-radius: 10px;
+}
+
+.perceptron-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  color: #7ee7f0;
+  font: 800 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.perceptron-workspace .perceptron-signal {
+  width: 7px;
+  height: 7px;
+  margin-right: 0;
+}
+
+.perceptron-workspace .perceptron-status {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perceptron-score-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.perceptron-score-chip strong {
+  font: 800 0.86rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.perceptron-score-chip.is-perfect {
+  background: #16a34a;
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+/* Rule + Train row */
+.perceptron-workspace .perceptron-mission-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.perceptron-workspace .perceptron-mission-block {
+  padding: 0.32rem 0.5rem 0.36rem;
+  gap: 0.26rem;
+  border-radius: 12px;
+}
+
+.perceptron-block-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.perceptron-workspace .perceptron-mission-block h3 {
+  font-size: 0.78rem;
+  gap: 0.4rem;
+}
+
+.perceptron-workspace .perceptron-mission-block h3 span {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(89, 217, 230, 0.2);
+  color: #7ee7f0;
+  font-size: 0.65rem;
+}
+
+.perceptron-rule-hint {
+  color: #cbd5e1;
+  font: 600 0.72rem/1.1 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perceptron-workspace .perceptron-presets-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.perceptron-workspace .perceptron-actions {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) minmax(0, 0.68fr);
+  gap: 0.35rem;
+}
+
+.perceptron-workspace .perceptron-console .perceptron-presets-grid button,
+.perceptron-workspace .perceptron-console .perceptron-actions button {
+  min-height: 34px;
+  border-radius: 9px;
+  font: 700 0.8rem/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.perceptron-workspace .perceptron-console .perceptron-primary-action {
+  background: #d8ff72;
+  border-color: #d8ff72;
+  color: #151625;
+}
+
+.perceptron-workspace .perceptron-console .perceptron-presets-grid button.is-active {
+  background: #59d9e6;
+  border-color: #59d9e6;
+  color: #151625;
+  box-shadow: 0 0 0 2px rgba(89, 217, 230, 0.25);
+}
+
+/* Keep dark buttons dark while training (prevents glass skin white :disabled flash) */
+.perceptron-workspace .perceptron-console .perceptron-presets-grid button:disabled:not(.is-active),
+.perceptron-workspace .perceptron-console .perceptron-actions button:disabled:not(.perceptron-primary-action) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: rgba(248, 250, 252, 0.65) !important;
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.perceptron-workspace .perceptron-console .perceptron-presets-grid button.is-active:disabled {
+  background: #59d9e6 !important;
+  border-color: #59d9e6 !important;
+  color: #151625 !important;
+  opacity: 0.8;
+}
+
+.perceptron-workspace .perceptron-console .perceptron-actions .perceptron-primary-action:disabled {
+  background: #d8ff72 !important;
+  border-color: #d8ff72 !important;
+  color: #151625 !important;
+  opacity: 0.75;
+}
+
+/* ── Console body & tabs ──────────────────────────────────────────── */
+.perceptron-workspace .perceptron-shell-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto;
+  align-content: start;
+  min-height: 0;
+  height: auto;
+  padding: 0.34rem 0.5rem 0.38rem;
+  gap: 0.32rem;
+}
+
+.perceptron-workspace .perceptron-compact-tabs {
+  display: flex;
+  align-self: start;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  background: #dedce7;
+  border-radius: 10px;
+}
+
+.perceptron-workspace .perceptron-compact-tabs button {
+  flex: 1;
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b4768;
+  font: 700 0.78rem/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.perceptron-workspace .perceptron-compact-tabs button.is-active {
+  background: #ffffff;
+  color: #5132e7;
+  box-shadow: 0 2px 8px rgba(31, 28, 60, 0.1);
+}
+
+.perceptron-workspace .perceptron-tab-panel[hidden] {
+  display: none !important;
+}
+
+/* ── Play & test stage ────────────────────────────────────────────── */
+.perceptron-workspace .perceptron-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.9fr);
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.perceptron-workspace .perceptron-panel {
+  padding: 0.46rem 0.62rem;
+  gap: 0.32rem;
+  border-radius: 13px;
+  box-shadow: 0 4px 12px rgba(31, 28, 60, 0.04);
+}
+
+.perceptron-workspace .perceptron-panel-heading h3 {
+  margin: 0.08rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.15;
+}
+
+.perceptron-workspace .perceptron-panel-kicker {
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+}
+
+.perceptron-live-pill.is-solved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.perceptron-live-pill.is-solved i {
+  background: #16a34a;
+}
+
+.perceptron-canvas-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e1dfee;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.perceptron-workspace #p-graph {
+  display: block;
+  width: 100%;
+  max-width: 470px;
+  height: auto;
+  max-height: clamp(210px, calc(100dvh - 426px), 300px);
+  aspect-ratio: 420 / 290;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.perceptron-graph-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.7rem;
+}
+
+.perceptron-workspace .perceptron-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+  margin: 0;
+  padding: 0;
+}
+
+.perceptron-workspace .perceptron-graph-legend li {
+  font-size: 0.71rem;
+  color: #334155;
+}
+
+.perceptron-legend-zero {
+  background: #1e293b;
+}
+
+.perceptron-legend-one {
+  background: #1d4ed8;
+}
+
+.perceptron-legend-ring {
+  border-color: #dc2626;
+}
+
+.perceptron-legend-probe {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #7c3aed;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px #7c3aed;
+  transform: rotate(45deg);
+  flex: 0 0 auto;
+}
+
+.perceptron-tap-hint {
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #5132e7;
+}
+
+/* ── Probe panel ──────────────────────────────────────────────────── */
+.perceptron-workspace .perceptron-retina-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.perceptron-console .perceptron-drawer-btn,
+.perceptron-console .perceptron-tune-drawer-btn {
+  min-height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 8px;
+  border: 1px solid #d5cef3;
+  background: #f3efff;
+  color: #5132e7;
+  font: 700 0.72rem/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.perceptron-console .perceptron-drawer-btn:hover,
+.perceptron-console .perceptron-tune-drawer-btn:hover {
+  background: #e6dffe;
+  border-color: #6442ff;
+}
+
+.perceptron-probe-inputs {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.perceptron-dot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.perceptron-dot-tag i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #7c3aed;
+  transform: rotate(45deg);
+  flex: 0 0 auto;
+}
+
+.perceptron-workspace .perceptron-field {
+  gap: 0.14rem;
+}
+
+.perceptron-slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font: 600 0.62rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #64748b;
+  margin-top: -2px;
+}
+
+.perceptron-corner-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 0.1rem;
+}
+
+.perceptron-corner-chips-label {
+  font: 700 0.66rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #64748b;
+  margin-right: 0.1rem;
+}
+
+.perceptron-console .perceptron-corner-chips button {
+  flex: 1;
+  min-height: 24px;
+  padding: 0 0.3rem;
+  border-radius: 6px;
+  border: 1px solid #d9d3ee;
+  background: #f8f7fc;
+  color: #334155;
+  font: 700 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+}
+
+.perceptron-console .perceptron-corner-chips button:hover {
+  border-color: #7c3aed;
+  color: #5132e7;
+}
+
+.perceptron-console .perceptron-corner-chips button.is-active {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #ffffff;
+}
+
+.perceptron-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font: 700 0.74rem/1.1 ui-sans-serif, system-ui, sans-serif;
+  color: #334155;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.perceptron-field-head strong {
+  font: 800 0.8rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #151625;
+  background: #f1f0f6;
+  padding: 0.14rem 0.42rem;
+  border-radius: 6px;
+}
+
+.perceptron-workspace .perceptron-field input[type="range"] {
+  height: 22px;
+  margin: 0;
+}
+
+/* Prediction card + visual score meter */
+.perceptron-prediction-card {
+  display: grid;
+  gap: 0.38rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: 11px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.perceptron-prediction-card.is-yes {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.perceptron-prediction-card.is-no {
+  border-color: #fecdd3;
+  background: #fff1f2;
+}
+
+.perceptron-prediction-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.perceptron-prediction-top strong {
+  font: 800 0.92rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #0f172a;
+}
+
+.perceptron-score-meter {
+  display: grid;
+  gap: 0.18rem;
+}
+
+.perceptron-score-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fda4af 0%, #fecdd3 48%, #bbf7d0 52%, #86efac 100%);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.perceptron-score-zero {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #0f172a;
+  transform: translateX(-50%);
+}
+
+.perceptron-score-pin {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #7c3aed;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  transform: translate(-50%, -50%);
+  transition: left 120ms ease;
+}
+
+.perceptron-score-pin.is-yes {
+  background: #16a34a;
+}
+
+.perceptron-score-pin.is-no {
+  background: #e11d48;
+}
+
+.perceptron-score-ends {
+  display: flex;
+  justify-content: space-between;
+  font: 700 0.65rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #475569;
+}
+
+.perceptron-output-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.perceptron-output-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font: 800 0.78rem/1 ui-sans-serif, system-ui, sans-serif;
+}
+
+.perceptron-output-badge.is-yes,
+.perceptron-eq-out.is-yes {
+  background: #166534;
+  color: #ffffff;
+}
+
+.perceptron-output-badge.is-no,
+.perceptron-eq-out.is-no {
+  background: #be123c;
+  color: #ffffff;
+}
+
+.perceptron-workspace .perceptron-retina-panel .perceptron-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.perceptron-workspace .perceptron-metrics li {
+  padding: 0.24rem 0.42rem;
+  font-size: 0.67rem;
+  border: 1px solid #eeecf4;
+  border-radius: 7px;
+  background: #f8f7fc;
+}
+
+.perceptron-probe-bottom {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.perceptron-console .perceptron-predict-action {
+  min-height: 36px;
+  padding: 0 0.82rem;
+  gap: 0.35rem;
+  border-radius: 10px;
+  font: 700 0.78rem/1 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.perceptron-progress-box {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.perceptron-workspace .perceptron-progress-label {
+  margin: 0;
+  font-size: 0.67rem;
+}
+
+/* ── Tab 2: How it works ──────────────────────────────────────────── */
+.perceptron-tune-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.85fr);
+  gap: 0.65rem;
+}
+
+/* Live SVG neuron diagram */
+.perceptron-neuron-wrap {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 11px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.perceptron-neuron-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 132px;
+}
+
+#p-neuron-svg .pn-light,
+.perceptron-analogy-figure .pn-light {
+  fill: #ffffff !important;
+}
+
+#p-neuron-svg .pn-muted-light,
+.perceptron-analogy-figure .pn-muted-light {
+  fill: #e2e8f0 !important;
+}
+
+.perceptron-analogy-figure .pn-cyan {
+  fill: #7ee7f0 !important;
+}
+
+.perceptron-wire-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+  font: 600 0.67rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #475569;
+}
+
+.perceptron-wire-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.perceptron-wire-key i {
+  display: inline-block;
+  width: 12px;
+  height: 3.5px;
+  border-radius: 99px;
+}
+
+.perceptron-wire-key i.is-pos {
+  background: #16a34a;
+}
+
+.perceptron-wire-key i.is-neg {
+  background: #e11d48;
+}
+
+.perceptron-why-text {
+  margin: 0;
+  padding: 0.4rem 0.58rem;
+  border-radius: 8px;
+  background: #f3efff;
+  color: #3b2678;
+  font: 600 0.76rem/1.38 ui-sans-serif, system-ui, sans-serif;
+}
+
+.perceptron-equation-visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: #151625;
+  color: #cbd5e1;
+}
+
+.perceptron-eq-chip {
+  display: grid;
+  justify-items: center;
+  gap: 0.16rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 700 0.82rem/1.15 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.perceptron-eq-chip span.is-active {
+  color: #7ee7f0;
+}
+
+.perceptron-eq-chip small {
+  font: 600 0.62rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.perceptron-eq-chip--sum {
+  background: rgba(124, 58, 237, 0.28);
+  color: #ffffff;
+}
+
+.perceptron-eq-out {
+  padding: 0.36rem 0.62rem;
+  border-radius: 8px;
+  font: 800 0.8rem/1 ui-sans-serif, system-ui, sans-serif;
+}
+
+.perceptron-tune-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.2rem;
+}
+
+.perceptron-accuracy-pill {
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  background: #ebe8f5;
+  color: #5132e7;
+  font-size: 0.78rem;
+}
+
+.perceptron-details-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+/* ── Tab 3: XOR puzzle ────────────────────────────────────────────── */
+.perceptron-learn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.perceptron-workspace .perceptron-xor-zone {
+  grid-column: auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  margin-top: 0;
+  border-radius: 14px;
+}
+
+.perceptron-workspace .perceptron-xor-copy h3 {
+  font-size: 1.12rem;
+  margin: 0.15rem 0 0;
+}
+
+.perceptron-workspace .perceptron-xor-copy p {
+  margin: 0.3rem 0 0.55rem;
+  font-size: 0.8rem;
+}
+
+.perceptron-workspace .perceptron-xor-proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(150px, 0.85fr);
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.perceptron-workspace .perceptron-xor-proof[hidden] {
+  display: none;
+}
+
+.perceptron-workspace .perceptron-xor-proof canvas {
+  max-height: 175px;
+  object-fit: contain;
+}
+
+.perceptron-xor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem 0.65rem;
+}
+
+.perceptron-mini-key {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d9d4f7;
+  font: 700 0.68rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.perceptron-mini-key .is-sq { color: #1e293b; }
+.perceptron-mini-key .is-ci { color: #1d4ed8; }
+.perceptron-mini-key .is-er { color: #dc2626; }
+
+.perceptron-mlp-table {
+  font: 600 0.72rem/1.25 ui-sans-serif, system-ui, sans-serif;
+  border: 1px solid #d9e6e0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.perceptron-mlp-table td,
+.perceptron-mlp-table th {
+  padding: 0.28rem 0.36rem;
+  text-align: center;
+}
+
+.perceptron-mlp-table td.is-yes-cell {
+  background: #f0fdf4;
+  color: #166534;
+  font-weight: 700;
+}
+
+.perceptron-analogy-figure {
+  margin: 0 0 1rem;
+  width: 100%;
+}
+
+.perceptron-analogy-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.perceptron-mlp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+
+.perceptron-studio-link {
+  font: 700 0.76rem/1.2 ui-sans-serif, system-ui, sans-serif;
+  color: #5132e7;
+  text-decoration: none;
+}
+
+.perceptron-studio-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Reading section & K–12 intro ─────────────────────────────────── */
+.perceptron-reading {
+  max-width: 1120px;
+  margin: auto;
+  padding: 1.75rem 1.25rem 2.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.perceptron-kid-intro .eyebrow,
+#perceptron-worked-example .eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--perc-purple, #6442ff);
+  font: 800 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.1em;
+}
+
+.perceptron-analogy-grid {
+  margin-bottom: 1rem;
+}
+
+.perceptron-analogy-step {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: #eeeaff;
+  color: #5132e7;
+  font: 800 0.68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
+}
+
+.perceptron-rules-card {
+  padding: 1.1rem 1.2rem;
+  border-radius: 18px;
+}
+
+.perceptron-rules-card h3 {
+  margin: 0 0 0.65rem;
+}
+
+.perceptron-rules-table {
+  font: 0.8rem/1.35 ui-sans-serif, system-ui, sans-serif;
+}
+
+.perceptron-rules-table td.is-yes-cell {
+  font-weight: 700;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.perceptron-rules-table td.is-no-cell {
+  font-weight: 700;
+  color: #be123c;
+  background: #fff1f2;
+}
+
+.perceptron-worked-steps {
+  margin: 0.8rem 0 1rem;
+  list-style: decimal;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.perceptron-worked-steps code {
+  display: inline-block;
+  margin-top: 0.18rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: 6px;
+  background: #f1f0f6;
+  color: #151625;
+  font: 600 0.84rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.perceptron-reading .perceptron-hero {
+  min-height: 0;
+  padding: 2rem 0;
+}
+
+.perceptron-reading .perceptron-journey {
+  padding-inline: 0;
+}
+
+/* ── Accessibility helpers ────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Mobile & tablet layout ───────────────────────────────────────── */
+@media (max-width: 960px) {
+  .perceptron-tune-grid,
+  .perceptron-learn-grid,
+  .perceptron-details-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 760px) {
-  .perceptron-workspace .perceptron-stage { grid-template-columns: 1fr; }
-  .perceptron-workspace .perceptron-retina-panel { grid-template-columns: 1fr 1fr; }
-  .perceptron-retina-panel > .perceptron-panel-heading,
-  .perceptron-retina-panel > .perceptron-note,
-  .perceptron-retina-panel > .perceptron-metrics { grid-column: 1 / -1; }
-  .perceptron-workspace .perceptron-mission-bar { grid-template-columns: 1fr; }
-  .perceptron-workspace .perceptron-presets-grid { grid-template-columns: repeat(4, 1fr); }
-  .perceptron-workspace .perceptron-actions { grid-template-columns: 1fr 1fr auto; }
-  .perceptron-workspace .perceptron-actions #p-reset { grid-column: auto; }
-  .perceptron-app-title { gap: .5rem; padding-left: .7rem; }
-  .perceptron-app-title h1 { font-size: .95rem; }
-  .perceptron-app-title a { font-size: .7rem; }
-  .perceptron-workspace .perceptron-status-wrap { flex-direction: row; }
+  .perceptron-workspace > .creation-app-toolbar {
+    right: 0.5rem;
+    top: 0.35rem;
+  }
+
+  .perceptron-app-title {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.45rem 6.2rem 0.45rem 0.7rem;
+    gap: 0.4rem;
+  }
+
+  .perceptron-title-left {
+    width: 100%;
+    gap: 0.4rem 0.55rem;
+  }
+
+  .perceptron-app-title h1 {
+    font-size: 0.98rem;
+  }
+
+  .perceptron-mode-pills button {
+    min-height: 28px;
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  .perceptron-status-row {
+    flex-wrap: wrap;
+  }
+
+  .perceptron-workspace .perceptron-status-wrap {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .perceptron-workspace .perceptron-status {
+    white-space: normal;
+  }
+
+  .perceptron-workspace .perceptron-mission-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .perceptron-workspace .perceptron-actions {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) minmax(0, 0.72fr);
+  }
+
+  .perceptron-workspace .perceptron-actions #p-reset {
+    grid-column: auto;
+  }
+
+  .perceptron-workspace .perceptron-stage {
+    grid-template-columns: 1fr;
+  }
+
+  .perceptron-workspace #p-graph {
+    max-height: none;
+  }
+
+  .perceptron-workspace .perceptron-xor-proof {
+    grid-template-columns: 1fr;
+  }
+
+  .perceptron-probe-bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .perceptron-console .perceptron-predict-action {
+    justify-content: center;
+  }
+
+  .perceptron-brief-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .perceptron-rule-hint {
+    white-space: normal;
+  }
 }
+
 @media print {
-  .perceptron-workspace { height: auto; min-height: 0; display: block; }
-  .perceptron-workspace #p-graph { max-height: none; }
-  .perceptron-app-title a { display: none; }
+  .perceptron-workspace {
+    height: auto;
+    min-height: 0;
+    display: block;
+  }
+
+  .perceptron-workspace #p-graph {
+    max-height: none;
+  }
+
+  .perceptron-app-title a,
+  .perceptron-mode-pills {
+    display: none;
+  }
 }
-.perceptron-software main#main-content { width: 100%; max-width: none; padding: 0; margin: 0; }
-.perceptron-workspace { height: calc(100dvh - var(--perceptron-header-height, 64px)); }
-.perceptron-workspace .perceptron-panel-hero { align-content: start; }
-.perceptron-workspace #p-graph { max-height: max(180px, calc(100dvh - 535px)); }
-.perceptron-workspace .perceptron-console .perceptron-primary-action { background: var(--perc-lime); color: var(--perc-ink); }
-.perceptron-workspace .perceptron-console .perceptron-presets-grid button.is-active { background: var(--perc-cyan); color: var(--perc-ink); }
-.perceptron-workspace #p-graph { max-height: max(180px, calc(100dvh - 620px)); }
-.perceptron-workspace .perceptron-panel-heading h3 { margin: .15rem 0 0; }
-.perceptron-workspace .perceptron-panel-kicker { font-size: .65rem; }

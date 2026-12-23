@@ -134,3 +134,14 @@ For the Ninth Symphony finale in eight sections (soloists, choir and piano reduc
 [source, bar numbering, section tempos and per-section MIDI comparisons](sources/beethoven-ninth/README.md).
 `section-midi-check.mjs` compares one bar range with a MIDI file after aligning it, for movements whose MIDI
 adds time at fermatas.
+
+## Slurs, pedal and dynamics
+
+`import.sh` brings in the notes. Slurs, pedal marks, dynamics and hairpins are added afterwards from the same `.events` file that `dump.ly` writes:
+
+    node scripts/score-import/add-marks.mjs --dry-run chopin-nocturne-9-1=path/to/nocturne.events
+
+It reports how many of the score's notes it found in the source and how many marks it kept, then writes them into
+`data/score-library.json` when run without `--dry-run`. Slurs, pedal or dynamics a score already has are left alone.
+Repeats written out in one and not the other are matched section by section, and an octave apart is allowed. `--min=60` lets in a score
+that matches less well; each slur still needs both its notes. Downloaded Mutopia originals are in `sources/mutopia-marks/`.

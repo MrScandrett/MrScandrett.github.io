@@ -110,6 +110,8 @@ export function createLightView(THREE, { scene, renderer, constrained }, levelVi
     const place = new Map();
     for (const o of lamps) {
       const mesh = levelView.meshOf(o.id); if (!mesh) continue;
+      if (!mesh.visible || mesh.userData.dark) { mesh.material.emissive.set(0); halos.get(o.id).visible = false; continue; }   // hidden or switched off by a rule
+      halos.get(o.id).visible = true;
       const wave = o.light.flicker && !still.matches ? flicker(seconds, o.id.length * 3 + o.id.charCodeAt(o.id.length - 1)) : 1;
       place.set(o.id, { o, mesh, wave });
       const s = halos.get(o.id), wide = Math.max(...o.size) + 0.5 + 0.12 * Math.sqrt(o.light.power); s.position.copy(mesh.position); s.scale.setScalar(wide * 2.2);

@@ -5,13 +5,17 @@
  *
  * Each function returns a new scene and never alters the one it was given. Untouched objects stay the very same
  * JavaScript objects, so undo is a list of scenes, and the view can tell what changed with ===.
- * A "thing" is an object, a goal zone, or the start (START). The floor is the object called FLOOR; it is part of the
+ * A "thing" is an object, a goal zone, a person, one of a person's stops ('guard-1@2'), or the start (START). The floor is the object called FLOOR; it is part of the
  * level's settings, so it cannot be selected, moved or deleted like the rest.
  */
 import { createWorld } from './controller.mjs';
 import { FORMAT, MAX_JOINTS, MAX_LOOSE, motionAt, rotationAxes, validateScene } from './scene.mjs';
 import { MAX_LAMPS, checkSky, skyAt } from './lighting.mjs';
 import { volumeOf } from './physics.mjs';
+import { MAX_PEOPLE, PEOPLE_PIECES } from './minds.mjs';
+import { createNav } from './nav.mjs';
+import { HEALTH, MAX_ITEMS, checkHealth } from './quest.mjs';
+import { MAX_RULES, MAX_VARS, canBeIt, emptySlots, goalsOf, makeStep, mapPerson, mapRefs, mendRules, scripts, unitsOf } from './rules.mjs';
 import { heightAt, packLand, readLand } from './terrain.mjs';
 
 export const START = '@start';
@@ -75,7 +79,60 @@ export const LIGHT_PIECES = {
   spotlight: { label: 'Spotlight', icon: '🔦', make: () => ({ objects: [lamp([0, 4, 0], [0.4, 0.4, 0.4], '#fff4dc', 70, 14, { kind: 'spot', cone: 45 })] }) },
   crystal: { label: 'Crystal', icon: '💎', make: () => ({ objects: [lamp([0, 0.45, 0], [0.34, 0.9, 0.34], '#58d6e8', 6, 7), box([0.3, 0.25, 0.1], [0.2, 0.5, 0.2], '#4fa9c4')] }) },
 };
-const kindOf = (piece) => PIECES[piece] || PHYSICS_PIECES[piece] || LIGHT_PIECES[piece];
+
+/* Pieces that come with their rules already written, to play with and then take apart. Ids in a rule are swapped by insert().
+   A variable is shared by name (two coins add to one count) unless it is `own`. A part with `group: null` stays separate. */
+const gate = (z) => [box([-1.1, 1.3, z], [0.4, 2.6, 0.4], '#7a828a', { group: 'Gateway' }), box([1.1, 1.3, z], [0.4, 2.6, 0.4], '#7a828a', { group: 'Gateway' }), box([0, 2.75, z], [2.6, 0.3, 0.4], '#7a828a', { group: 'Gateway' }), { id: 'gate', name: 'Gate', group: null, ...box([0, 1.25, z], [1.8, 2.5, 0.14], '#4a5a6a') }];
+const UP = [0, 2.3, 0];
+export const GAME_PIECES = {
+  coin: { label: 'Coin', icon: '🪙', make: () => ({
+    objects: [{ id: 'coin', tag: 'coin', ...box([0, 0.8, 0], [0.42, 0.42, 0.1], '#f2c230', { rot: [0, 0, 45] }) }], vars: [{ id: 'coins', name: 'Coins', start: 0, show: true }],
+    rules: [{ name: 'Collect coins', when: { type: 'touch', thing: '#coin' }, do: [{ type: 'add', var: 'coins', by: 1 }, { type: 'hide', thing: '@it' }] }] }) },
+  lockdoor: { label: 'Key and door', icon: '🔑', make: () => ({
+    objects: [...wallWithDoor(4, 3, 0.3, 0, 1.2, '#8d7f6a').map((o) => ({ ...o, group: 'Door wall' })), { id: 'door', name: 'Locked door', group: null, ...box([0, 1.05, 0], [1.2, 2.1, 0.12], '#7a4a2a') }, { id: 'key', name: 'Key', group: null, tag: 'key', ...box([1.2, 0.8, 2.6], [0.16, 0.5, 0.1], '#f2c230', { rot: [0, 0, 30] }) }],
+    items: [{ id: 'key', name: 'Key', icon: '🔑' }],
+    rules: [{ name: 'Pick up a key', when: { type: 'touch', thing: '#key' }, do: [{ type: 'hide', thing: '@it' }, { type: 'give', item: 'key', count: 1 }, { type: 'say', text: 'You found a key. It is in your bag.' }] },
+      { name: 'Unlock the door', when: { type: 'use', thing: 'door', label: 'Unlock' }, if: [{ type: 'has', item: 'key', count: 1 }], do: [{ type: 'take', item: 'key', count: 1 }, { type: 'slide', thing: 'door', by: [1.25, 0, 0], seconds: 1 }], else: [{ type: 'say', text: 'It is locked. Find a key.' }], once: true }] }) },
+  lever: { label: 'Lever and gate', icon: '🕹️', make: () => ({
+    objects: [...gate(0), { id: 'post', name: 'Lever', group: 'Lever', ...box([2.4, 0.45, 1], [0.3, 0.9, 0.3], '#5d666f') }, { id: 'handle', name: 'Lever handle', group: 'Lever', ...box([2.4, 1.05, 1], [0.1, 0.5, 0.1], '#c2452d', { rot: [25, 0, 0] }) }],
+    vars: [{ id: 'lever', name: 'Gate open', start: 0, show: false, own: true }],
+    rules: [{ name: 'Pull the lever', when: { type: 'use', thing: '&Lever', label: 'Pull' }, if: [{ type: 'var', var: 'lever', op: 'is', value: 0 }], do: [{ type: 'set', var: 'lever', value: 1 }, { type: 'slide', thing: 'gate', by: UP, seconds: 1.5 }], else: [{ type: 'set', var: 'lever', value: 0 }, { type: 'back', thing: 'gate', seconds: 1.5 }] }] }) },
+  plate: { label: 'Pressure plate', icon: '🔲', make: () => ({
+    objects: [...gate(0), { id: 'plate', name: 'Plate', group: null, ...box([0, 0.05, 2.6], [1.5, 0.1, 1.5], '#d2742a') }], zones: [{ id: 'on', area: true, group: null, pos: [0, 0.75, 2.6], size: [1.6, 1.5, 1.6], label: 'On the plate', hint: '' }],
+    rules: [{ name: 'Press the plate', when: { type: 'enter', who: '@any', zone: 'on' }, do: [{ type: 'slide', thing: 'plate', by: [0, -0.05, 0], seconds: 0.3 }, { type: 'slide', thing: 'gate', by: UP, seconds: 1.5 }] },
+      { name: 'Leave the plate', when: { type: 'leave', who: '@any', zone: 'on' }, do: [{ type: 'back', thing: 'plate', seconds: 0.3 }, { type: 'back', thing: 'gate', seconds: 1.5 }] }] }) },
+  jumppad: { label: 'Jump pad', icon: '🦘', make: () => ({
+    objects: [{ id: 'pad', tag: 'jump pad', ...box([0, 0.08, 0], [1.6, 0.16, 1.6], '#8a5cc2') }], rules: [{ name: 'Jump pads', when: { type: 'touch', thing: '#jump pad' }, do: [{ type: 'boost', up: 4 }] }] }) },
+  portal: { label: 'Portal', icon: '🌀', make: () => ({
+    objects: [{ name: 'Portal', group: null, ...box([0, 0.04, 0], [1.6, 0.08, 1.6], '#4b6fd6') }, { name: 'Portal exit', group: null, ...box([0, 0.04, -5], [1.6, 0.08, 1.6], '#d67b2e') }],
+    zones: [{ id: 'in', area: true, group: null, pos: [0, 1.08, 0], size: [1.2, 2, 1.2], label: 'Portal', hint: '' }, { id: 'out', area: true, group: null, pos: [0, 1.08, -5], size: [1.2, 2, 1.2], label: 'Portal exit', hint: '' }],
+    rules: [{ name: 'Go through the portal', when: { type: 'enter', who: '@player', zone: 'in' }, do: [{ type: 'send', zone: 'out' }] }] }) },
+  sign: { label: 'Sign', icon: '🪧', make: () => ({
+    objects: [box([0, 0.55, 0], [0.12, 1.1, 0.12], '#6b4a2e'), { id: 'board', name: 'Sign', ...box([0, 1.25, 0.04], [1.1, 0.6, 0.08], '#c9a46a') }],
+    rules: [{ name: 'Read the sign', when: { type: 'use', thing: '&Sign', label: 'Read' }, do: [{ type: 'say', text: 'Welcome to my level!' }] }] }) },
+  heart: { label: 'Heart', icon: '❤️', make: () => ({ health: true,
+    objects: [{ id: 'heart', tag: 'heart', ...box([0, 0.8, 0], [0.38, 0.38, 0.16], '#e0364a', { rot: [0, 0, 45] }) }],
+    rules: [{ name: 'Hearts heal', when: { type: 'touch', thing: '#heart' }, if: [{ type: 'hurt' }], do: [{ type: 'heal', by: 1 }, { type: 'hide', thing: '@it' }] }] }) },
+  snack: { label: 'Apple', icon: '🍎', make: () => ({ health: true, items: [{ id: 'apple', name: 'Apple', icon: '🍎' }],
+    objects: [{ id: 'apple', tag: 'apple', ...box([0, 0.7, 0], [0.34, 0.34, 0.34], '#c9302c'), type: 'ball' }],
+    rules: [{ name: 'Pick up apples', when: { type: 'touch', thing: '#apple' }, do: [{ type: 'give', item: 'apple', count: 1 }, { type: 'hide', thing: '@it' }] },
+      { name: 'Eat an apple', when: { type: 'item', item: 'apple' }, if: [{ type: 'hurt' }], do: [{ type: 'take', item: 'apple', count: 1 }, { type: 'heal', by: 1 }, { type: 'say', text: 'Crunch! That is one heart back.' }], else: [{ type: 'say', text: 'You are not hurt. Save it for later.' }] }] }) },
+  spikes: { label: 'Spikes', icon: '🔺', make: () => ({ health: true,
+    objects: [box([0, 0.04, 0], [1.8, 0.08, 1.8], '#59616b', { tag: 'spikes' }), ...[-0.6, 0, 0.6].flatMap((x) => [-0.6, 0, 0.6].map((z) => box([x, 0.2, z], [0.16, 0.34, 0.16], '#b9c2cb', { tag: 'spikes', solid: false, rot: [0, 45, 0] })))],
+    rules: [{ name: 'Spikes hurt', when: { type: 'touch', thing: '#spikes', again: 1 }, do: [{ type: 'hurt', by: 1 }] }] }) },
+  lava: { label: 'Lava', icon: '🌋', make: () => ({ health: true,
+    objects: [{ id: 'lava', tag: 'lava', ...box([0, 0.03, 0], [3, 0.06, 3], '#ff5a1f', { light: { kind: 'glow', color: '#ff7a33', power: 6, reach: 7 } }) }],
+    rules: [{ name: 'Lava burns', when: { type: 'touch', thing: '#lava', again: 1 }, do: [{ type: 'hurt', by: 1 }] }] }) },
+  checkpoint: { label: 'Checkpoint', icon: '🚩', make: () => ({
+    objects: [box([-1.2, 1.3, 0], [0.12, 2.6, 0.12], '#dfe4e8'), box([-1.2, 0.06, 0], [0.5, 0.12, 0.5], '#7a828a'), { id: 'flag', name: 'Flag', group: null, ...box([-0.76, 0.6, 0], [0.76, 0.5, 0.05], '#1f8f6f', { solid: false }) }],
+    zones: [{ id: 'here', area: true, group: null, pos: [0, 1, 0], size: [2, 2, 2], label: 'Checkpoint', hint: '' }],
+    rules: [{ name: 'Checkpoint', when: { type: 'enter', who: '@player', zone: 'here' }, do: [{ type: 'checkpoint', zone: 'here' }, { type: 'slide', thing: 'flag', by: [0, 1.7, 0], seconds: 0.8 }, { type: 'say', text: 'Checkpoint! You will come back here.' }], once: true }] }) },
+  chest: { label: 'Treasure chest', icon: '🧰', make: () => ({ items: [{ id: 'gem', name: 'Gem', icon: '💎' }],
+    objects: [box([0, 0.3, 0], [1.1, 0.6, 0.7], '#8a5a2e', { group: 'Chest' }), { id: 'lid', name: 'Lid', group: 'Chest', ...box([0, 0.7, 0], [1.14, 0.2, 0.74], '#d8a62a') }],
+    rules: [{ name: 'Open the chest', when: { type: 'use', thing: '&Chest', label: 'Open' }, do: [{ type: 'slide', thing: 'lid', by: [0, 0, -0.5], seconds: 0.6 }, { type: 'give', item: 'gem', count: 1 }, { type: 'say', text: 'A gem! It goes in your bag.' }], once: true }] }) },
+  area: { label: 'Area', icon: '⬚', make: () => ({ zones: [{ area: true, pos: [0, 1, 0], size: [2, 2, 2], label: 'Area', hint: '' }] }) },
+};
+const kindOf = (piece) => PIECES[piece] || PHYSICS_PIECES[piece] || LIGHT_PIECES[piece] || GAME_PIECES[piece] || PEOPLE_PIECES[piece];
 
 export const PIECES = {
   block: { label: 'Block', icon: '⬛', make: () => ({ objects: [box([0, 0.5, 0], [2, 1, 2], '#8d86b5')] }) },
@@ -98,8 +155,12 @@ export const PIECES = {
 
 /* ── Looking things up ─────────────────────────────────────────────── */
 export const isZone = (scene, id) => scene.zones.some((z) => z.id === id);
+export const isPerson = (scene, id) => !!scene.people?.some((p) => p.id === id);
+export const stopId = (id, i) => `${id}@${i}`;
+const stopOf = (scene, id) => { const cut = id.lastIndexOf('@'), p = cut > 0 && scene.people?.find((o) => o.id === id.slice(0, cut)), i = Number(id.slice(cut + 1)); return p && p.stops[i] ? { person: p, i } : null; };
 export const find = (scene, id) => (id === START ? { id: START, pos: scene.spawn.pos, yaw: scene.spawn.yaw, name: 'Start' }
-  : scene.objects.find((o) => o.id === id) || scene.zones.find((z) => z.id === id) || null);
+  : scene.objects.find((o) => o.id === id) || scene.zones.find((z) => z.id === id) || scene.people?.find((p) => p.id === id) || findStop(scene, id));
+const findStop = (scene, id) => { const s = stopOf(scene, id); return s && { id, pos: s.person.stops[s.i], name: `${s.person.name}, stop ${s.i + 1}`, stop: s.i, person: s.person.id }; };
 export const nameOf = (scene, id) => { const t = find(scene, id); return t ? t.name || t.label || t.id : id; };
 /* Selecting one part of a group selects all of it. */
 export function expand(scene, ids) {
@@ -120,7 +181,7 @@ export function boundsOf(scene, ids) {
   for (const id of ids) {
     const t = find(scene, id);
     if (!t) continue;
-    const r = reachOf(t), top = id === START ? 1.7 : r[1];
+    const r = reachOf(t), top = id === START ? 1.7 : t.states ? t.height : r[1];
     for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], t.pos[i] - r[i]); max[i] = Math.max(max[i], t.pos[i] + (i === 1 ? top : r[i])); }
   }
   return { min, max, centre: min.map((v, i) => (v + max[i]) / 2) };
@@ -143,14 +204,19 @@ function mend(scene) {
   const { joints, ...rest } = scene, kept = joints?.filter((j) => free.has(j.a) && (!j.b || solid.has(j.b)));
   if (scene.objects.filter((o) => o.light).length > MAX_LAMPS) throw new Error(`A level holds ${MAX_LAMPS} lamps.`);
   if (free.size > MAX_LOOSE) throw new Error(`A level holds ${MAX_LOOSE} loose things.`);
-  const zones = scene.zones.some((z) => z.by && !free.has(z.by)) ? scene.zones.map((z) => { if (!z.by || free.has(z.by)) return z; const { by, ...open } = z; return open; }) : scene.zones;
-  if (zones === scene.zones && kept?.length === joints?.length) return scene;
-  return { ...rest, zones, ...(kept?.length && { joints: kept }) };
+  const lost = (z) => z.by && ((z.by[0] !== '@' && !free.has(z.by)) || z.area);
+  const zones = scene.zones.some(lost) ? scene.zones.map((z) => { if (!lost(z)) return z; const { by, ...open } = z; return open; }) : scene.zones;
+  if (scene.people && !scene.people.length) { const { people, ...empty } = scene; return mend(empty); }
+  if (scene.people?.length > MAX_PEOPLE) throw new Error(`A level holds ${MAX_PEOPLE} people.`);
+  return mendRules(zones === scene.zones && kept?.length === joints?.length ? scene : { ...rest, zones, ...(kept?.length && { joints: kept }) });
 }
 const change = (scene, ids, fn) => {
   const set = new Set(ids), each = (t) => (set.has(t.id) && t.id !== FLOOR ? fn(t) : t);
   const spawn = set.has(START) ? fn({ id: START, ...scene.spawn }) : scene.spawn;
-  return { ...scene, spawn: { pos: spawn.pos, yaw: spawn.yaw }, objects: scene.objects.map(each), zones: scene.zones.map(each) };
+  return { ...scene, spawn: { pos: spawn.pos, yaw: spawn.yaw }, objects: scene.objects.map(each), zones: scene.zones.map(each), ...(scene.people && { people: scene.people.map((p) => {
+    const out = each(p); if (!p.stops.some((s, i) => set.has(stopId(p.id, i)))) return out;
+    return { ...out, stops: p.stops.map((pos, i) => (set.has(stopId(p.id, i)) ? fn({ id: stopId(p.id, i), pos }).pos : pos)) };
+  }) }) };
 };
 
 /* ── Changing things ───────────────────────────────────────────────── */
@@ -161,9 +227,12 @@ export function turn(scene, ids, degrees, about = boundsOf(scene, ids).centre) {
   const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
   const spin = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c];
   const quarter = Math.abs(((degrees % 180) + 180) % 180 - 90) < 0.01;
+  const set = new Set(ids), inside = (ref) => { const all = unitsOf(scene, ref).flatMap((u) => u.ids); return all.length > 0 && all.every((id) => set.has(id)); };
+  const aim = (s) => (s.type === 'slide' && inside(s.thing) ? { ...s, by: vec(spin(s.by)) } : s);   // a turned door still slides into its own wall
+  if (scene.rules?.some((r) => [...r.do, ...(r.else || [])].some((s) => aim(s) !== s))) scene = { ...scene, rules: scene.rules.map((r) => ({ ...r, do: r.do.map(aim), ...(r.else && { else: r.else.map(aim) }) })) };
   return carryJoints(change(scene, ids, (t) => {
     const out = { ...t, pos: vec(plus(spin(t.pos.map((v, i) => v - about[i])), about)) };
-    if (t.id === START) out.yaw = tidy(((t.yaw + degrees) % 360 + 360) % 360);
+    if (t.id === START || t.states) out.yaw = tidy(((t.yaw + degrees) % 360 + 360) % 360);
     if (t.rot) out.rot = anglesOf(rotationAxes(t.rot).map(spin));
     else if (t.size && quarter) out.size = [t.size[2], t.size[1], t.size[0]];   // zones stay upright and square to the grid
     if (t.motion) out.motion = { ...t.motion, by: vec(spin(t.motion.by)) };
@@ -188,27 +257,112 @@ export const patch = (scene, ids, fields) => mend(change(fields.pos && ids.lengt
 }));
 export function remove(scene, ids) {
   const set = new Set(ids.filter((id) => id !== FLOOR));
-  return mend({ ...scene, objects: scene.objects.filter((o) => !set.has(o.id)), zones: scene.zones.filter((z) => !set.has(z.id)) });
+  return mend({ ...scene, objects: scene.objects.filter((o) => !set.has(o.id)), zones: scene.zones.filter((z) => !set.has(z.id)), ...(scene.people && { people: scene.people.filter((p) => !set.has(p.id)).map((p) => { const stops = p.stops.filter((s, i) => !set.has(stopId(p.id, i))); return stops.length === p.stops.length ? p : { ...p, stops }; }) }) });
 }
 
 /* Adds copies of `things`, giving every one a fresh id and each group a fresh name. */
-function insert(scene, { objects = [], zones = [], joints = [] }, label) {
+function insert(scene, { objects = [], zones = [], joints = [], vars = [], items = [], rules = [], people = [] }, label) {
   if (scene.objects.length + scene.zones.length + objects.length + zones.length > MAX_THINGS) throw new Error(`A level holds ${MAX_THINGS} things. Delete some first.`);
-  const used = new Set([START, ...scene.objects.map((o) => o.id), ...scene.zones.map((z) => z.id)]);
+  const used = new Set([START, ...scene.objects.map((o) => o.id), ...scene.zones.map((z) => z.id), ...(scene.people || []).map((p) => p.id)]);
   const groupsUsed = new Set([...scene.objects, ...scene.zones].map((t) => t.group).filter(Boolean)), groups = new Map(), renamed = new Map(), ids = [];
   const base = (name) => name.replace(/ \d+$/, '');
   const fresh = (stem, taken, make) => { let n = 1; while (taken.has(make(stem, n))) n++; const v = make(stem, n); taken.add(v); return v; };
   const add = (t, zone) => {
     const stem = base(t.name || label || (zone ? 'Goal' : 'Block')), id = fresh(slug(stem), used, (s, n) => `${s}-${n}`), out = { ...t, id };
     if (t.group) { if (!groups.has(t.group)) groups.set(t.group, fresh(base(t.group), groupsUsed, (s, n) => (n === 1 ? s : `${s} ${n}`))); out.group = groups.get(t.group); }
-    if (!zone) out.name = `${stem} ${id.match(/\d+$/)[0]}`;
+    if (!zone) out.name = `${stem} ${id.match(/\d+$/)[0]}`; else if (t.area) out.label = numbered(t.label, scene.zones);
     ids.push(id); if (t.id) renamed.set(t.id, id); return out;
   };
-  const added = { ...scene, objects: [...scene.objects, ...objects.map((o) => add(o, false))], zones: [...scene.zones, ...zones.map((z) => add(z, true)).map((z) => (z.by ? { ...z, by: renamed.get(z.by) || z.by } : z))] };
+  const added = { ...scene, objects: [...scene.objects, ...objects.map((o) => add(o, false))], zones: [...scene.zones, ...zones.map((z) => add(z, true)).map((z) => (z.by || z.after ? { ...z, ...(z.by && { by: renamed.get(z.by) || z.by }), ...(z.after && { after: renamed.get(z.after) || z.after }) } : z))] };
   if (joints.length) added.joints = [...(scene.joints || []), ...joints.map((j, i) => ({ ...j, id: jointId(scene, i), a: renamed.get(j.a), ...(j.b && { b: renamed.get(j.b) }) }))];
+  const swap = (kind, v) => { if (kind === 'mind') { const cut = v.lastIndexOf('/'); return `${renamed.get(v.slice(0, cut)) || v.slice(0, cut)}${v.slice(cut)}`; } return v[0] === '&' ? (groups.has(v.slice(1)) ? `&${groups.get(v.slice(1))}` : v) : renamed.get(v) || v; };
+  if (people.length) {
+    const names = [...(scene.people || [])].map((p) => ({ label: p.name }));
+    const made = people.map((p) => { const id = fresh(slug(base(p.name)), used, (s, n) => `${s}-${n}`), name = numbered(p.name, names); names.push({ label: name }); renamed.set(p.id || p.name.toLowerCase(), id); ids.push(id); return { ...p, id, name }; });
+    added.people = [...(scene.people || []), ...made.map((p) => mapPerson(p, swap))];
+  }
   if (added.joints?.length > MAX_JOINTS) throw new Error(`A level holds ${MAX_JOINTS} joints.`);
-  return { scene: mend(added), ids };
+  return { scene: mend(withRules(added, vars, items, rules, swap)), ids };
 }
+const numbered = (label, others) => { const stem = label.replace(/ \d+$/, ''), used = new Set(others.map((z) => z.label)); let out = stem, n = 2; while (used.has(out)) out = `${stem} ${n++}`; return out; };
+const nextId = (list, stem) => `${stem}-${Math.max(0, ...(list || []).map((x) => Number(x.id.match(/-(\d+)$/)?.[1]) || 0)) + 1}`;
+/* Adds rules, variables and items that came with a piece or a copy. A rule about a whole tag is only needed once. */
+function withRules(scene, vars, items, rules, swap) {
+  if (!rules.length) return scene;
+  const own = new Map(), out = { ...scene, vars: [...(scene.vars || [])], items: [...(scene.items || [])], rules: [...(scene.rules || [])] };
+  const wanted = rules.filter((r) => !(r.when.thing?.[0] === '#' && out.rules.some((o) => o.when.type === r.when.type && o.when.thing === r.when.thing)));
+  for (const v of vars) {
+    const { own: fresh, ...plain } = v, same = !fresh && out.vars.find((o) => o.name === v.name);
+    if (same) { own.set(v.id, same.id); continue; }
+    if (!wanted.some((r) => JSON.stringify(r).includes(`"var":"${v.id}"`))) continue;
+    const id = nextId(out.vars, 'var'); own.set(v.id, id); out.vars.push({ ...plain, id, name: varName(out.vars, v.name) });
+  }
+  for (const t of items) {   // an item is always shared by name: a key is a key
+    const same = out.items.find((o) => o.name === t.name), id = same?.id || nextId(out.items, 'item'); own.set(`item ${t.id}`, id);
+    if (!same && wanted.some((r) => JSON.stringify(r).includes(`"item":"${t.id}"`))) out.items.push({ ...t, id });
+  }
+  for (const r of wanted) out.rules.push(mapRefs({ ...r, id: nextId(out.rules, 'rule') }, (kind, v) => (kind === 'var' ? own.get(v) || v : kind === 'item' ? own.get(`item ${v}`) || v : v[0] === '#' || v[0] === '@' ? v : swap(kind, v))));
+  if (out.rules.length > MAX_RULES) throw new Error(`A level holds ${MAX_RULES} rules.`);
+  if (out.vars.length > MAX_VARS) throw new Error(`A level holds ${MAX_VARS} variables.`);
+  if (out.items.length > MAX_ITEMS) throw new Error(`A level holds ${MAX_ITEMS} kinds of item.`);
+  if (!out.vars.length) delete out.vars; if (!out.items.length) delete out.items; if (!out.rules.length) delete out.rules;
+  return out;
+}
+const varName = (vars, name, not) => { const used = new Set(vars.filter((v) => v.id !== not).map((v) => v.name.toLowerCase())); let out = name, n = 2; while (used.has(out.toLowerCase())) out = `${name.slice(0, 20)} ${n++}`; return out; };
+
+/* ── Rules and variables ───────────────────────────────────────────── */
+/* A new rule, about `thing` when something is selected. Returns { scene, id }. */
+export function addRule(scene, thing = '') {
+  if ((scene.rules?.length || 0) >= MAX_RULES) throw new Error(`A level holds ${MAX_RULES} rules.`);
+  const zone = scene.zones.find((z) => z.id === thing), id = nextId(scene.rules, 'rule');
+  const who = scene.people?.find((p) => p.id === thing);
+  const when = who ? { ...makeStep('when', 'mind'), mind: `${thing}/${who.states[1]?.id || who.states[0].id}` } : zone ? { ...makeStep('when', zone.area ? 'enter' : 'goal'), zone: thing } : { ...makeStep('when', 'touch'), thing };
+  return { scene: { ...scene, rules: [...(scene.rules || []), { id, when, do: [makeStep('do', 'say')] }] }, id };
+}
+/* Changes part of a rule; undefined takes a field out. Empty `if` and `else` lists go too, and "it" is emptied where it means nothing. */
+export function patchRule(scene, id, fields) {
+  return mendRules({ ...scene, rules: scene.rules.map((r) => { if (r.id !== id) return r; const out = { ...r, ...fields }; for (const k of ['name', 'once', 'off']) if (!out[k]) delete out[k]; for (const k of ['if', 'else']) if (!out[k]?.length) delete out[k]; return out; }) });
+}
+const without = (scene, key, id) => { const left = scene[key].filter((x) => x.id !== id), { [key]: gone, ...rest } = scene; return left.length ? { ...rest, [key]: left } : rest; };
+export const removeRule = (scene, id) => without(scene, 'rules', id);
+export function copyRule(scene, id) {
+  if (scene.rules.length >= MAX_RULES) throw new Error(`A level holds ${MAX_RULES} rules.`);
+  const at = scene.rules.findIndex((r) => r.id === id), made = nextId(scene.rules, 'rule'), rules = [...scene.rules];
+  rules.splice(at + 1, 0, { ...rules[at], id: made }); return { scene: { ...scene, rules }, id: made };
+}
+export function addVar(scene, name = 'Score') {
+  if ((scene.vars?.length || 0) >= MAX_VARS) throw new Error(`A level holds ${MAX_VARS} variables.`);
+  const id = nextId(scene.vars, 'var'); return { scene: { ...scene, vars: [...(scene.vars || []), { id, name: varName(scene.vars || [], name), start: 0, show: true }] }, id };
+}
+/* A new name is also changed inside {curly brackets} in the things rules say. */
+export function patchVar(scene, id, fields) {
+  const old = scene.vars.find((v) => v.id === id), next = { ...old, ...fields };
+  next.name = next.name.replace(/[{}]/g, '').trim() ? varName(scene.vars, next.name.replace(/[{}]/g, '').trim().slice(0, 24), id) : old.name;
+  const out = { ...scene, vars: scene.vars.map((v) => (v.id === id ? next : v)) };
+  if (next.name === old.name) return out;
+  const fix = (s) => (s.type === 'say' ? { ...s, text: s.text.replace(/\{([^{}]{1,24})\}/g, (all, n) => (n.trim().toLowerCase() === old.name.toLowerCase() ? `{${next.name}}` : all)) } : s);
+  const words = (text) => fix({ type: 'say', text }).text;
+  if (scene.people) out.people = scene.people.map((p) => (!p.talk || !JSON.stringify(p.talk).includes('{') ? p : { ...p, talk: p.talk.map((l) => ({ ...l, text: words(l.text), choices: l.choices.map((c) => ({ ...c, text: words(c.text), ...(c.do && { do: c.do.map(fix) }) })) })) }));
+  if (!scene.rules) return out;
+  return { ...out, rules: scene.rules.map((r) => (JSON.stringify(r).includes('{') && [...r.do, ...(r.else || [])].some((s) => s.type === 'say') ? { ...r, do: r.do.map(fix), ...(r.else && { else: r.else.map(fix) }) } : r)) };
+}
+export const removeVar = (scene, id) => mendRules(without(scene, 'vars', id));
+/* ── Health and the bag ────────────────────────────────────────────── */
+/* setHealth(scene, { hearts: 5 }) changes part of it; setHealth(scene, null) means nothing can hurt the player. */
+export function setHealth(scene, fields) { if (fields) return { ...scene, health: checkHealth({ ...HEALTH, ...scene.health, ...fields }) }; const { health, ...rest } = scene; return rest; }
+const itemName = (items, name, not) => { const list = items.filter((t) => t.id !== not).map((t) => ({ label: t.name })); return numbered(name, list); };
+export function addItem(scene, name = 'Item') {
+  if ((scene.items?.length || 0) >= MAX_ITEMS) throw new Error(`A level holds ${MAX_ITEMS} kinds of item.`);
+  const id = nextId(scene.items, 'item'); return { scene: { ...scene, items: [...(scene.items || []), { id, name: itemName(scene.items || [], name), icon: '🎒' }] }, id };
+}
+export const patchItem = (scene, id, fields) => ({ ...scene, items: scene.items.map((t) => { if (t.id !== id) return t; const next = { ...t, ...fields }, name = next.name.trim().slice(0, 24); return { ...next, name: !name ? t.name : name === t.name ? name : itemName(scene.items, name, id) }; }) });
+export const removeItem = (scene, id) => mendRules(without(scene, 'items', id));
+
+/* The things a rule is about, to show them in the scene. */
+export function ruleThings(scene, rule) {
+  const ids = new Set(); mapRefs(rule, (kind, v) => { if (kind === 'mind') ids.add(v.slice(0, v.lastIndexOf('/'))); else if (kind === 'thing' || kind === 'body' || kind === 'who') for (const u of unitsOf(scene, v)) u.ids.forEach((id) => ids.add(id)); else if (kind !== 'var' && kind !== 'item' && v[0] !== '@') ids.add(v); return v; }); return [...ids];
+}
+
 const jointId = (scene, skip = 0) => `joint-${Math.max(0, ...(scene.joints || []).map((j) => Number(j.id.match(/^joint-(\d+)$/)?.[1]) || 0)) + 1 + skip}`;
 
 /* ── Joints ────────────────────────────────────────────────────────── */
@@ -246,20 +400,42 @@ export function setSky(scene, fields) {
 export const guessWeight = (t) => Math.max(1, Math.round(volumeOf(t) * 40));
 export const floats = (t) => t.physics.weight / volumeOf(t) < 1000;
 export function addPiece(scene, piece, at, degrees = 0) {
-  const kind = kindOf(piece), { objects = [], zones = [], joints = [] } = kind.make(), group = objects.length > 1 ? kind.label : undefined;
-  const put = (t) => ({ ...t, ...(group && { group }), pos: vec(plus(t.pos, at)) });
-  const out = insert(scene, { objects: objects.map(put), zones: zones.map(put), joints: joints.map((j) => ({ ...j, ...Object.fromEntries(['at', 'from', 'to'].filter((k) => j[k]).map((k) => [k, vec(plus(j[k], at))])) })) }, kind.label);
-  return degrees ? { scene: turn(out.scene, out.ids, degrees, at), ids: out.ids } : out;
+  const kind = kindOf(piece), { objects = [], zones = [], joints = [], vars, items, rules, people = [], health } = kind.make(), group = objects.length > 1 ? kind.label : undefined;
+  const put = (t) => { const { group: mine = group, ...rest } = t; return { ...rest, ...(mine && { group: mine }), pos: vec(plus(t.pos, at)) }; };
+  if (health && !scene.health) scene = setHealth(scene, {});   // something that hurts or heals needs hearts to work on
+  const out = insert(scene, { objects: objects.map(put), zones: zones.map(put), joints: joints.map((j) => ({ ...j, ...Object.fromEntries(['at', 'from', 'to'].filter((k) => j[k]).map((k) => [k, vec(plus(j[k], at))])) })), vars, items, rules, people: people.map((p) => ({ ...p, pos: vec(plus(p.pos, at)), stops: p.stops.map((s) => vec(plus(s, at))) })) }, kind.label);
+  return degrees ? { scene: turn(out.scene, [...out.ids, ...stopsOf(out.scene, out.ids)], degrees, at), ids: out.ids } : out;
 }
+/* The ids of the stops of these people. */
+export const stopsOf = (scene, ids) => (scene.people || []).filter((p) => ids.includes(p.id)).flatMap((p) => p.stops.map((s, i) => stopId(p.id, i)));
 export function duplicate(scene, ids, by = [0, 0, 0]) {
   const set = new Set(ids), copy = (list) => list.filter((t) => set.has(t.id) && t.id !== FLOOR).map((t) => ({ ...t, pos: vec(plus(t.pos, by)) }));
   const joints = (scene.joints || []).filter((j) => set.has(j.a) && (!j.b || set.has(j.b))).map((j) => ({ ...j, ...Object.fromEntries(['at', 'from', 'to'].filter((k) => j[k]).map((k) => [k, vec(plus(j[k], by))])) }));
-  return insert(scene, { objects: copy(scene.objects), zones: copy(scene.zones), joints });
+  // A rule is copied when everything it points at was, so a copied lever works its own copied gate.
+  const groups = new Set(scene.objects.map((o) => o.group).filter(Boolean)), whole = new Set([...groups].filter((g) => scene.objects.every((o) => o.group !== g || set.has(o.id))));
+  const rules = (scene.rules || []).filter((r) => { let some = false, all = true; mapRefs(r, (kind, v) => { if (kind !== 'var' && kind !== 'item' && v[0] !== '@') { some = true; if (kind === 'mind') { if (!set.has(v.slice(0, v.lastIndexOf('/')))) all = false; } else if (v[0] === '&' ? !whole.has(v.slice(1)) : !set.has(v)) all = false; } return v; }); return some && all; });
+  const people = (scene.people || []).filter((p) => set.has(p.id)).map((p) => ({ ...p, pos: vec(plus(p.pos, by)), stops: p.stops.map((s) => vec(plus(s, by))) }));
+  const out = insert(scene, { people, objects: copy(scene.objects), zones: copy(scene.zones), joints, rules: rules.map((r) => ({ ...r })) });
+  return privateVars(out, scene, rules);
+}
+/* A hidden variable used by nothing but the copied rules is copied too, so two levers never share one memory. */
+function privateVars(out, before, copied) {
+  if (!copied.length) return out;
+  const uses = (r, id) => { let yes = false; mapRefs(r, (kind, v) => { if (kind === 'var' && v === id) yes = true; return v; }); return yes; }, fresh = new Set(out.scene.rules.slice(before.rules.length).map((r) => r.id));
+  let scene = out.scene;
+  for (const v of before.vars || []) if (!v.show && copied.some((r) => uses(r, v.id)) && before.rules.every((r) => copied.includes(r) || !uses(r, v.id))) {
+    const made = addVar(scene, v.name.replace(/ \d+$/, '')); scene = { ...patchVar(made.scene, made.id, { start: v.start, show: false }) };
+    scene = { ...scene, rules: scene.rules.map((r) => (fresh.has(r.id) ? mapRefs(r, (kind, x) => (kind === 'var' && x === v.id ? made.id : x)) : r)) };
+  }
+  return { ...out, scene };
 }
 export function group(scene, ids, name = 'Group') {
   const others = new Set([...scene.objects, ...scene.zones].filter((t) => !ids.includes(t.id)).map((t) => t.group));
   let label = name, n = 2; while (others.has(label)) label = `${name} ${n++}`;
-  return patch(scene, ids.filter((id) => id !== START), { group: label });
+  // Renaming a whole group takes the rules about it along.
+  const old = find(scene, ids[0])?.group, set = new Set(ids), whole = old && [...scene.objects, ...scene.zones].every((t) => (t.group === old) === set.has(t.id));
+  const grouped = change(scene, ids.filter((id) => id !== START), (t) => ({ ...t, group: label }));
+  return mend(whole && scene.rules ? { ...grouped, rules: scene.rules.map((r) => mapRefs(r, (kind, v) => (v === `&${old}` ? `&${label}` : v))) } : grouped);
 }
 export const ungroup = (scene, ids) => patch(scene, ids.filter((id) => id !== START), { group: undefined });
 
@@ -271,6 +447,7 @@ export function setLand(scene, land) {
   const next = { ...scene, terrain: packLand(land), bounds: tidy(land.half - 0.6), objects: scene.objects.filter((o) => o.id !== FLOOR) };
   const units = new Map([[START, [START]]]);
   for (const t of [...next.objects, ...next.zones]) { const key = t.group || t.id; if (units.has(key)) units.get(key).push(t.id); else units.set(key, [t.id]); }
+  for (const p of next.people || []) { units.set(p.id, [p.id]); for (const id of stopsOf(next, [p.id])) units.set(id, [id]); }
   let out = next;
   for (const ids of units.values()) {
     const { min, centre: [x, , z] } = boundsOf(next, ids), was = groundAt(scene, x, z), now = groundAt(next, x, z);
@@ -304,8 +481,9 @@ export function drop(scene, ids) {
 
 /* The nearest clear place to put something new, looking outwards from `at`. */
 export function clearSpot(scene, piece, at, grid = 0.5) {
-  const { objects = [], zones = [] } = kindOf(piece).make(), ghost = { ...emptyScene('', 0), objects: objects.map((o, i) => ({ ...o, id: `${i}` })), zones: zones.map((z, i) => ({ ...z, id: `z${i}` })) };
-  const b = boundsOf(ghost, [...ghost.objects, ...ghost.zones].map((t) => t.id)), others = [...scene.objects.filter((o) => o.id !== FLOOR), ...scene.zones, find(scene, START)].map((t) => ({ pos: t.pos, r: reachOf(t), tall: t.size ? 0 : 1.7 }));
+  const { objects = [], zones = [], people = [] } = kindOf(piece).make(), ghost = { ...emptyScene('', 0), objects: objects.map((o, i) => ({ ...o, id: `${i}` })), zones: zones.map((z, i) => ({ ...z, id: `z${i}` })) };
+  for (const p of people) ghost.objects.push({ id: 'p', type: 'box', pos: [p.pos[0], p.height / 2, p.pos[2]], size: [0.8, p.height, 0.8], rot: [0, 0, 0] });
+  const b = boundsOf(ghost, [...ghost.objects, ...ghost.zones].map((t) => t.id)), others = [...scene.objects.filter((o) => o.id !== FLOOR), ...scene.zones, ...(scene.people || []), find(scene, START)].map((t) => ({ pos: t.pos, r: reachOf(t), tall: t.size ? 0 : 1.7 }));
   const free = ([x, y, z]) => others.every((o) => [x, y, z].some((c, i) => b.max[i] + c <= o.pos[i] - o.r[i] + 0.01 || b.min[i] + c >= o.pos[i] + (i === 1 && o.tall ? o.tall : o.r[i]) - 0.01));
   const snap = (v) => tidy(Math.round(v / grid) * grid), limit = Math.max(0, scene.bounds - 0.5), pace = Math.max(grid, 1);
   for (let ring = 0; ring < 24; ring++) for (let i = 0; i < Math.max(1, ring * 8); i++) {
@@ -325,6 +503,22 @@ export function setFloor(scene, size, color = '#7f9b78') {
 }
 export const emptyScene = (name = 'My level', floor = 40) => setFloor({ format: FORMAT, version: 1, name, units: 'm', up: 'Y', bounds: 100, spawn: { pos: [0, 0, 5], yaw: 180 }, objects: [], zones: [] }, floor);
 
+/* Can everyone stand where they are and walk where they are meant to? */
+function checkFolk(scene, world, say) {
+  const navs = new Map();
+  for (const p of scene.people || []) {
+    const radius = clamp(p.height * 0.17, 0.1, 0.45); if (!navs.has(p.height)) navs.set(p.height, createNav(world, { height: p.height, radius }));
+    const nav = navs.get(p.height), who = `“${p.name}”`;
+    if (!world.raycast([p.pos[0], p.pos[1] + 0.5, p.pos[2]], [0, -1, 0], 60)) { say('problem', `${who} stands over nothing, and falls.`, [p.id]); continue; }
+    if (!nav.nearest(p.pos, 0.4)) { say('problem', `${who} does not fit there. Move them away from walls and things.`, [p.id]); continue; }
+    for (const s of p.states) if (s.exits.some((e) => !e.to)) say('problem', `${who} has a way out of “${s.name}” that leads nowhere.`, [p.id]);
+    const doing = (act) => p.states.some((s) => s.do === act);
+    if (doing('patrol') && !p.stops.length) say('tip', `${who} walks from stop to stop but has no stops yet.`, [p.id]);
+    if (p.states.some((s) => s.do === 'go' && !s.place)) say('problem', `${who} should go to a place, but none is chosen.`, [p.id]);
+    if (doing('patrol')) { const lost = p.stops.findIndex((s) => !nav.find(p.pos, s, { limit: 4000 }).reached); if (lost >= 0) say('tip', `${who} cannot walk to stop ${lost + 1} now. A closed door or a jump may be in the way.`, [stopId(p.id, lost)]); }
+    for (const l of p.talk || []) if (!l.text.trim()) { say('tip', `${who} has a line with no words in it.`, [p.id]); break; }
+  }
+}
 /* What a level designer would want to know before a playtest: [{ kind: 'problem'|'tip', text, ids }]. */
 export function review(scene) {
   const out = [], world = createWorld(scene), [x, y, z] = scene.spawn.pos, say = (kind, text, ids = []) => out.push({ kind, text, ids });
@@ -339,8 +533,33 @@ export function review(scene) {
   if (scene.sky && skyAt(scene.sky).fill.power < 0.45 && !lamps.some((o) => far(o.pos, scene.spawn.pos) < o.light.reach)) say('tip', 'It is very dark at the start. Put a lamp there, or make the sky brighter.', [START]);
   const crowd = lamps.map((a) => lamps.filter((b) => far(a.pos, b.pos) < 10)).find((near) => near.length > 6);
   if (crowd) say('tip', `${crowd.length} lamps are close together. Only about 6 can light things at once; the rest just glow.`, crowd.map((o) => o.id));
-  if (!scene.zones.length) say('tip', 'There is no goal yet. Add one so players know what to do.');
-  for (const zone of scene.zones) {
+  if (goalsOf(scene).length && goalsOf(scene).every((z) => z.bonus)) say('tip', 'Every goal is a bonus, so the level never ends.');
+  if (!goalsOf(scene).length) say('tip', 'There is no goal yet. Add one so players know what to do.');
+  const live = scripts(scene).filter(({ of }) => !of.off), rules = (scene.rules || []).filter((r) => !r.off), steps = live.flatMap(({ of, script: r }) => [...r.do, ...(r.else || [])].map((s) => ({ r, s, of })));
+  const about = (r) => (r.states ? `The conversation with “${r.name}”` : `The rule “${r.name || r.id.replace('-', ' ')}”`);
+  for (const r of rules) {
+    if (emptySlots(r).length) say('problem', `${about(r)} has an empty slot.`, ruleThings(scene, r));
+    if (!r.do.length) say('tip', `${about(r)} does not do anything yet.`, ruleThings(scene, r));
+  }
+  for (const { r, s, of } of steps) if (s.type === 'slide') { const ids = unitsOf(scene, s.thing === '@it' && canBeIt(r) ? r.when.thing : s.thing).flatMap((u) => u.ids); if (ids.length && ids.every((id) => find(scene, id).physics)) say('problem', `${about(of)} slides something loose. Only fixed things can slide.`, ids); }
+  const doing = (type) => steps.filter(({ s }) => s.type === type), tests = live.flatMap(({ of, script: r }) => [...(r.if || []), ...(r.when ? [r.when] : [])].map((s) => ({ s, of }))), title = (id) => scene.items?.find((t) => t.id === id)?.name, place = (of) => (of.states ? [of.id] : ruleThings(scene, of));
+  if (!scene.health) { const some = [...doing('hurt'), ...doing('heal')][0]; if (some) say('problem', `${about(some.of)} changes the hearts, but this level has none. Turn on health.`, place(some.of)); }
+  for (const t of scene.items || []) {
+    const gives = doing('give').some(({ s }) => s.item === t.id), need = [...doing('take'), ...tests.filter(({ s }) => s.type === 'has' || s.type === 'item')].find(({ s }) => s.item === t.id);
+    if (need && !gives) say('problem', `${about(need.of)} needs the item “${title(t.id)}”, and nothing gives it.`, place(need.of)); else if (!gives) say('tip', `Nothing gives the item “${t.name}” yet.`);
+  }
+  if (scene.health && scene.health.lose === 'checkpoint' && steps.some(({ s }) => s.type === 'send' && s.zone === '@checkpoint') && !doing('checkpoint').length) say('tip', 'A rule sends the player to the last checkpoint, but there is none. They go to the start.');
+  for (const { s, of } of doing('checkpoint')) { const z = scene.zones.find((o) => o.id === s.zone), low = z && z.pos[1] - z.size[1] / 2; if (z && world.overlaps(z.pos[0], z.pos[2], low + 0.65, low + 1.4, 0.27).length) say('problem', `The middle of “${z.label}” is inside something, so players come back stuck.`, [z.id]); else if (z && !world.raycast([z.pos[0], low + 0.5, z.pos[2]], [0, -1, 0], 6)) say('problem', `There is nothing under the middle of “${z.label}”, so players come back falling.`, [z.id]); }
+  const nobody = new Set();
+  for (const { of, line, script } of live) if (line && emptySlots(script).length && !nobody.has(of)) { nobody.add(of); say('problem', `${about(of)} has an empty slot.`, [of.id]); }
+  checkFolk(scene, world, say);
+  for (const z of scene.zones) {
+    if (z.area && !scripts(scene).some(({ script }) => ruleThings(scene, script).includes(z.id)) && !scene.people?.some((p) => p.states.some((s) => s.place === z.id))) say('tip', `No rule uses the area “${z.label}” yet.`, [z.id]);
+    if (z.by === '@count' && !z.count.var) say('problem', `The goal “${z.label}” counts a variable, but none is chosen.`, [z.id]);
+    if (z.by === '@rule' && !steps.some(({ s }) => s.type === 'goal' && s.zone === z.id)) say('problem', `Only a rule can finish the goal “${z.label}”, and no rule does.`, [z.id]);
+  }
+  for (const zone of goalsOf(scene)) {
+    if (zone.by === '@rule' || zone.by === '@count') continue;
     const [w, h, d] = zone.size, room = [-0.35, 0, 0.35].some((a) => [-0.35, 0, 0.35].some((b) => {
       const px = zone.pos[0] + w * a, pz = zone.pos[2] + d * b, foot = zone.pos[1] - h / 2;
       return Math.abs(px) <= scene.bounds && Math.abs(pz) <= scene.bounds && !world.overlaps(px, pz, foot + 0.4, Math.max(foot + 0.41, zone.pos[1] + h / 2 - 0.3), 0.15).length;
@@ -349,6 +568,7 @@ export function review(scene) {
   }
   const still = world.boxes.filter((b) => !b.motion);
   for (const m of world.movers) {
+    if (!m.motion || !m.isSolid) continue;
     const hits = (b, s) => [0, 1, 2].every((i) => m.base[i] + m.motion.by[i] * s - m.reach[i] < b.max[i] - 0.03 && m.base[i] + m.motion.by[i] * s + m.reach[i] > b.min[i] + 0.03);
     const wall = still.find((b) => !hits(b, 0) && Array.from({ length: 24 }, (_, k) => motionAt(m.motion, m.motion.period * k / 46)).some((s) => hits(b, s)));
     if (wall) say('problem', `“${nameOf(scene, m.id)}” moves into “${nameOf(scene, wall.id)}” and could trap the player.`, [m.id, wall.id]);
@@ -358,6 +578,10 @@ export function review(scene) {
   return out;
 }
 
+/* ── People ────────────────────────────────────────────────────────── */
+/* Changes a person; undefined takes a field out. Ways out and answers that lead to something deleted are emptied. */
+export const patchPerson = (scene, id, fields) => mendRules({ ...scene, people: scene.people.map((p) => { if (p.id !== id) return p; const out = { ...p, ...fields }; for (const k of Object.keys(fields)) if (fields[k] === undefined) delete out[k]; if (!out.talk?.length) delete out.talk; return out; }) });
+export const freshId = (list, letter) => { let n = 1; while (list.some((x) => x.id === `${letter}${n}`)) n++; return `${letter}${n}`; };
 /* Undo and redo. Changes with the same `key` made quickly, such as typing a number, count as one. */
 export function createHistory(scene, limit = 200) {
   let past = [], future = [], now = scene, key = null, at = 0;

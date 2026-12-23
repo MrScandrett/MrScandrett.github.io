@@ -7,7 +7,7 @@ require('../assets/js/guitar-tablature.js');require('../assets/js/music-notation
 const library=require('../data/score-library.json').scores;
 const catalog=require('../data/composer-workspaces.json');
 const {arrange}=globalThis.ComposerArrangement, engine=globalThis.ScoreEngine;
-function notes(score) {const m=engine.prepare(score);engine.analyse(m);return {m,notes:engine.playList(m)};}
+function notes(score) {const m=engine.prepare(score);engine.analyse(m);return {m,notes:engine.playList(m, false, true)};}
 test('all 34 composer workspaces have valid, attributed scores and arrangements',()=>{
   assert.equal(Object.keys(catalog).length,34);
   for(const [composer,entry] of Object.entries(catalog)) {
@@ -298,4 +298,12 @@ test('Sheep May Safely Graze: the hand-written piano arrangement keeps every par
       assert.ok(rh.some(a=>Math.abs(a.start+off-e.start)<1e-6&&a.pitches.some(p=>p.midi===e.pitches[0].midi)),`${where}: soprano ${e.pitches[0].midi} at beat ${e.start}`);
   }
   assert.equal(JSON.stringify(src),before);
+});
+
+test('a single-line arrangement keeps its voice\'s slurs and its staff\'s dynamics', () => {
+  const src = { id: 'x', title: 'x', composer: 'Test', key: 0, time: '4/4', tempo: 60, instrument: 'strings', dynamics: ['1:0=p', '1:0=ff'],
+    source: { label: 'x' }, staves: [{ notes: 'C5/4 D5/4 E5/4 F5/4', slurs: '1:0-1:1' }, { notes: 'G4/4 A4/4 B4/4 C5/4', slurs: '1:1-1:3' }] };
+  const line = globalThis.ComposerArrangement.arrange(src, { id: 'x', mode: 'violin', staff: 1 });
+  assert.equal(line.staves[0].slurs, '1:1-1:3');
+  assert.deepEqual([...line.dynamics], ['1:0=ff']);
 });
