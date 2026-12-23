@@ -6,25 +6,23 @@
   <title>Arduino Board Anatomy Lab · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Explore Arduino UNO R3, Nano Every, UNO R4 WiFi, and UNO Q. Select pins, chips, connectors, LEDs, and printed terms to see what they do and how each board's brains are wired." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
   <link rel="stylesheet" href="../../../assets/css/arduino-board-lab.css" />
   <style>
     :root {
-      --acb-ink: #1c2331;
-      --acb-paper: #eef1f8;
-      --acb-panel: #fffdfa;
+      --acb-ink: var(--text-primary);
+      --acb-paper: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+      --acb-panel: var(--surface-elevated);
       --acb-blue: #2e5eaa;
       --acb-navy: #1b2a44;
       --acb-orange: #ef8354;
       --acb-teal: #007e84;
       --acb-purple: #7a5af5;
       --acb-red: #d94b41;
-      --acb-line: rgba(28, 35, 49, 0.16);
+      --acb-line: color-mix(in srgb, var(--text-primary) 18%, transparent);
       --acb-grid: rgba(46, 94, 170, 0.08);
     }
     body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
@@ -34,16 +32,16 @@
     .acb-page button { touch-action: manipulation; cursor: pointer; }
     .acb-page :focus-visible { outline: 3px solid #0b83b1; outline-offset: 3px; }
 
-    .acb-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: center; margin: .45rem 0 1rem; padding: clamp(1.35rem, 4vw, 2.8rem); border: 1px solid var(--acb-line); border-radius: 10px; background-color: var(--acb-paper); background-image: linear-gradient(var(--acb-grid) 1px, transparent 1px), linear-gradient(90deg, var(--acb-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: 0 18px 48px rgba(28,35,49,.12); }
-    .acb-hero::before { content: "WEEK 3 · ENR1-03A"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: rgba(46,94,170,.13); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
+    .acb-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: center; margin: .45rem 0 1rem; padding: min(clamp(1.35rem, 4vw, 2.8rem), 2.5rem) clamp(1.35rem, 4vw, 2.8rem); border: 1px solid var(--acb-line); border-radius: 10px; background-color: var(--acb-paper); background-image: linear-gradient(var(--acb-grid) 1px, transparent 1px), linear-gradient(90deg, var(--acb-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: 0 18px 48px rgba(28,35,49,.12); }
+    .acb-hero::before { content: "WEEK 3 · ENR1-03A"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: color-mix(in srgb, #2e5eaa 40%, var(--text-primary)); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
     .acb-kicker, .acb-label { font: 700 .73rem/1.2 "IBM Plex Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
-    .acb-kicker { color: var(--acb-blue); }
-    .acb-hero h1 { max-width: 12ch; margin: .3rem 0 .75rem; font: 800 clamp(2.3rem, 6vw, 4.4rem)/.86 "Barlow Condensed", sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
-    .acb-hero h1 span { display: block; color: var(--acb-orange); }
+    .acb-kicker { color: color-mix(in srgb, var(--acb-blue) 40%, var(--text-primary)); }
+    .acb-hero h1 { max-width: 12ch; margin: .3rem 0 .75rem; font: 800 min(clamp(2.3rem, 6vw, 4.4rem), 2.75rem, 1.25rem + 4.5vw)/.86 "Barlow Condensed", sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
+    .acb-hero h1 span { display: block; color: color-mix(in srgb, var(--acb-orange) 40%, var(--text-primary)); }
     .acb-lede { max-width: 58ch; margin: 0 0 1rem; font-size: 1rem; line-height: 1.7; }
     .acb-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin: .8rem 0 1.05rem; }
-    .acb-meta span { padding: .28rem .52rem; border: 1px solid var(--acb-line); background: rgba(255,255,255,.56); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
-    .acb-back { color: var(--acb-blue); font-weight: 700; text-decoration: none; }
+    .acb-meta span { padding: .28rem .52rem; border: 1px solid var(--acb-line); background: var(--surface-elevated); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
+    .acb-back { color: color-mix(in srgb, var(--acb-blue) 40%, var(--text-primary)); font-weight: 700; text-decoration: none; }
     .acb-back:hover { text-decoration: underline; }
 
     /* Hero: fake IDE Tools > Board menu */
@@ -67,18 +65,18 @@
     .acb-table-wrap { overflow-x: auto; margin-top: 1rem; }
     .acb-table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 640px; }
     .acb-table th, .acb-table td { padding: .55rem .7rem; border: 1px solid var(--acb-line); text-align: left; vertical-align: top; }
-    .acb-table thead th { background: #e2e8f5; font: 700 .72rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .03em; }
-    .acb-table tbody th { font-weight: 700; white-space: nowrap; background: #f3f6fb; }
-    .acb-table tbody tr:hover td, .acb-table tbody tr:hover th { background: #e9f0fb; }
+    .acb-table thead th { background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); font: 700 .72rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .03em; }
+    .acb-table tbody th { font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .acb-table tbody tr:hover td, .acb-table tbody tr:hover th { background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
     .acb-chip { display: inline-block; margin: .1rem .2rem 0 0; padding: .1rem .45rem; border-radius: 99px; font: 600 .68rem "IBM Plex Mono", monospace; }
-    .acb-chip.v5 { background: rgba(217,75,65,.12); color: #a3352c; }
-    .acb-chip.v33 { background: rgba(0,151,157,.14); color: #00676b; }
-    .acb-chip.wifi { background: rgba(122,90,245,.14); color: #5a3fc0; }
+    .acb-chip.v5 { background: rgba(217,75,65,.12); color: color-mix(in srgb, #a3352c 40%, var(--text-primary)); }
+    .acb-chip.v33 { background: rgba(0,151,157,.14); color: color-mix(in srgb, #0fadb3 40%, var(--text-primary)); }
+    .acb-chip.wifi { background: rgba(122,90,245,.14); color: color-mix(in srgb, #5a3fc0 40%, var(--text-primary)); }
 
     /* Requirement picker */
     .acb-picker { display: grid; grid-template-columns: minmax(240px, .95fr) minmax(280px, 1.05fr); gap: 1.1rem; margin-top: 1rem; align-items: start; }
     .acb-checks { display: grid; gap: .55rem; }
-    .acb-check { display: flex; align-items: flex-start; gap: .6rem; padding: .6rem .7rem; border: 1px solid var(--acb-line); background: #f3f6fb; cursor: pointer; }
+    .acb-check { display: flex; align-items: flex-start; gap: .6rem; padding: .6rem .7rem; border: 1px solid var(--acb-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); cursor: pointer; }
     .acb-check input { margin-top: .2rem; accent-color: var(--acb-blue); }
     .acb-check span { font-size: .84rem; line-height: 1.4; }
     .acb-result { padding: 1.1rem; border: 2px solid var(--acb-blue); border-radius: 8px; background: #142c38; color: #eaf1ff; min-height: 200px; }
@@ -88,31 +86,31 @@
 
     /* Voltage callout */
     .acb-volt { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
-    .acb-volt-col { padding: 1rem; border: 1px solid var(--acb-line); background: #f3f6fb; }
-    .acb-volt-col h3 { color: var(--acb-blue); }
+    .acb-volt-col { padding: 1rem; border: 1px solid var(--acb-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .acb-volt-col h3 { color: color-mix(in srgb, var(--acb-blue) 40%, var(--text-primary)); }
     .acb-volt-warn { margin-top: 1rem; padding: .8rem 1rem; border-left: 4px solid var(--acb-red); background: rgba(217,75,65,.08); font-size: .84rem; }
-    .acb-volt-warn strong { color: #a3352c; }
+    .acb-volt-warn strong { color: color-mix(in srgb, #a3352c 40%, var(--text-primary)); }
 
     .acb-quiz { display: grid; gap: .85rem; margin-top: 1rem; }
-    .acb-question { padding: 1rem; border: 1px solid var(--acb-line); background: #f3f6fb; }
+    .acb-question { padding: 1rem; border: 1px solid var(--acb-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .acb-question > p { font-weight: 700; }
     .acb-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-    .acb-option { padding: .65rem; border: 1px solid var(--acb-line); background: white; color: var(--acb-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-    .acb-option:not(:disabled):hover { border-color: var(--acb-blue); background: #e5edfb; }
-    .acb-option.is-correct { border-color: #5a7c18; background: #edf7d2; }
-    .acb-option.is-wrong { border-color: #b5352e; background: #ffe2dc; }
+    .acb-option { padding: .65rem; border: 1px solid var(--acb-line); background: var(--surface-elevated); color: var(--acb-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+    .acb-option:not(:disabled):hover { border-color: var(--acb-blue); background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
+    .acb-option.is-correct { border-color: #5a7c18; background: color-mix(in srgb, #a8d926 13%, var(--surface-elevated)); }
+    .acb-option.is-wrong { border-color: #b5352e; background: color-mix(in srgb, #ec3813 13%, var(--surface-elevated)); }
     .acb-feedback { min-height: 1.4em; margin: .55rem 0 0; font-size: .82rem; font-weight: 600; }
 
-    [data-lighting="night"] .acb-page, [data-theme="vaporwave"] .acb-page, [data-theme="bark"] .acb-page { --acb-ink: #eaf0fb; --acb-panel: #131c2c; --acb-paper: #15202e; --acb-line: rgba(234,240,251,.2); --acb-grid: rgba(46,94,170,.14); }
+    [data-lighting="night"] .acb-page, [data-theme="vaporwave"] .acb-page, [data-theme="bark"] .acb-page { }
     [data-lighting="night"] .acb-table thead th, [data-theme="vaporwave"] .acb-table thead th, [data-theme="bark"] .acb-table thead th,
     [data-lighting="night"] .acb-table tbody th, [data-theme="vaporwave"] .acb-table tbody th, [data-theme="bark"] .acb-table tbody th,
     [data-lighting="night"] .acb-check, [data-theme="vaporwave"] .acb-check, [data-theme="bark"] .acb-check,
     [data-lighting="night"] .acb-volt-col, [data-theme="vaporwave"] .acb-volt-col, [data-theme="bark"] .acb-volt-col,
-    [data-lighting="night"] .acb-question, [data-theme="vaporwave"] .acb-question, [data-theme="bark"] .acb-question { background: rgba(255,255,255,.04); }
+    [data-lighting="night"] .acb-question, [data-theme="vaporwave"] .acb-question, [data-theme="bark"] .acb-question { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
     [data-lighting="night"] .acb-table tbody tr:hover td, [data-lighting="night"] .acb-table tbody tr:hover th,
     [data-theme="vaporwave"] .acb-table tbody tr:hover td, [data-theme="vaporwave"] .acb-table tbody tr:hover th,
-    [data-theme="bark"] .acb-table tbody tr:hover td, [data-theme="bark"] .acb-table tbody tr:hover th { background: rgba(255,255,255,.08); }
-    [data-lighting="night"] .acb-option, [data-theme="vaporwave"] .acb-option, [data-theme="bark"] .acb-option { background: #16232f; color: #eef4fb; }
+    [data-theme="bark"] .acb-table tbody tr:hover td, [data-theme="bark"] .acb-table tbody tr:hover th { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+    [data-lighting="night"] .acb-option, [data-theme="vaporwave"] .acb-option, [data-theme="bark"] .acb-option { background: var(--surface-elevated); color: var(--text-primary); }
 
     @media (max-width: 900px) {
       .acb-hero, .acb-picker, .acb-volt { grid-template-columns: 1fr; }
@@ -125,8 +123,10 @@
     }
     @media print { .acb-ide, .ll-panel, .ll-open-btn { display: none !important; } .acb-card { break-inside: avoid; box-shadow: none; } }
     .acb-route{display:flex;flex-wrap:wrap;gap:.7rem;margin:1rem 0}.acb-route a{padding:.6rem;border:1px solid var(--acb-line);color:var(--acb-ink);background:var(--acb-panel)}.acb-photo{margin:.8rem 0}.acb-photo img{width:100%;max-height:100px;object-fit:contain}.acb-photo figcaption{font-size:.75rem;line-height:1.5}.acb-pin-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}.acb-pin-key>div{border-top:3px solid var(--acb-teal);padding-top:.7rem}.acb-pin-key p{font-size:.85rem}.acb-pin-choices{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}.acb-pin-choices button,#pin-task-reset,#pin-task{padding:.65rem;border:1px solid var(--acb-line);background:var(--acb-panel);color:var(--acb-ink);max-width:100%}#pin-task-feedback{border-left:4px solid var(--acb-teal);padding:.7rem;min-height:2rem}.acb-pin-choices button[aria-pressed="true"]{outline:3px solid var(--acb-teal)}@media(max-width:700px){.acb-pin-key{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.acb-page *{transition:none!important;scroll-behavior:auto!important}}
-    .abl-learn,.abl-concept-library button{padding:.6rem;border:1px solid var(--acb-line);background:var(--acb-panel);color:var(--acb-ink);cursor:pointer}.abl-learn{margin:.6rem 0;font-weight:700}.abl-concept-library{margin:1.5rem 0;padding-top:1rem;border-top:2px solid var(--acb-teal)}.abl-concept-filters{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.abl-concept-filters label{display:grid;gap:.4rem;font-weight:700}.abl-concept-filters input,.abl-concept-filters select{width:100%;min-width:0;box-sizing:border-box;padding:.7rem;border:1px solid var(--acb-line);background:var(--acb-panel);color:var(--acb-ink);font:inherit}.abl-term-dialog{width:min(640px,calc(100% - 2rem));max-height:85dvh;box-sizing:border-box;border:2px solid #00979d;border-radius:12px;padding:clamp(1rem,3vw,1.7rem);background:var(--white,#fff);color:var(--text,#1c2331);font-family:"IBM Plex Sans",sans-serif;overflow:auto}.abl-term-dialog::backdrop{background:rgba(8,22,35,.72)}.abl-dialog-head{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap}.abl-term-dialog h2{font-size:1.8rem;line-height:1.2}.abl-term-dialog h3{font-size:1rem;margin:1.1rem 0 .4rem}.abl-term-dialog p{line-height:1.65;margin:.5rem 0}.abl-term-dialog button{font:inherit;padding:.6rem .7rem;border:1px solid var(--line,#bac6ca);border-radius:5px;background:var(--bg,#eef1f8);color:inherit;cursor:pointer}.abl-term-dialog button:focus-visible,.abl-concept-library button:focus-visible{outline:3px solid #00979d;outline-offset:3px}.abl-term-dialog button:disabled{opacity:.5;cursor:default}.abl-related button,.abl-concept-check button{margin:.2rem .4rem .2rem 0}.abl-concept-check{margin-top:1rem;border-top:2px solid #00979d}.abl-concept-subtitle{font-weight:700}.abl-concept-source,#abl-term-progress,#abl-term-count{font-size:.8rem}@media(max-width:600px){.abl-concept-filters{grid-template-columns:1fr}.abl-term-dialog{max-height:90dvh}}@media print{.abl-term-dialog,.abl-concept-filters,.abl-learn{display:none!important}}
-  </style>
+    .abl-learn,.abl-concept-library button{padding:.6rem;border:1px solid var(--acb-line);background:var(--acb-panel);color:var(--acb-ink);cursor:pointer}.abl-learn{margin:.6rem 0;font-weight:700}.abl-concept-library{margin:1.5rem 0;padding-top:1rem;border-top:2px solid var(--acb-teal)}.abl-concept-filters{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.abl-concept-filters label{display:grid;gap:.4rem;font-weight:700}.abl-concept-filters input,.abl-concept-filters select{width:100%;min-width:0;box-sizing:border-box;padding:.7rem;border:1px solid var(--acb-line);background:var(--acb-panel);color:var(--acb-ink);font:inherit}.abl-term-dialog{width:min(640px,calc(100% - 2rem));max-height:85dvh;box-sizing:border-box;border:2px solid #00979d;border-radius:12px;padding:clamp(1rem,3vw,1.7rem);background:var(--white,var(--surface-elevated));color:var(--text,var(--text-primary));font-family:"IBM Plex Sans",sans-serif;overflow:auto}.abl-term-dialog::backdrop{background:rgba(8,22,35,.72)}.abl-dialog-head{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap}.abl-term-dialog h2{font-size:1.8rem;line-height:1.2}.abl-term-dialog h3{font-size:1rem;margin:1.1rem 0 .4rem}.abl-term-dialog p{line-height:1.65;margin:.5rem 0}.abl-term-dialog button{font:inherit;padding:.6rem .7rem;border:1px solid var(--line,color-mix(in srgb, var(--text-primary) 20%, transparent));border-radius:5px;background:var(--bg,color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)));color:inherit;cursor:pointer}.abl-term-dialog button:focus-visible,.abl-concept-library button:focus-visible{outline:3px solid #00979d;outline-offset:3px}.abl-term-dialog button:disabled{opacity:.5;cursor:default}.abl-related button,.abl-concept-check button{margin:.2rem .4rem .2rem 0}.abl-concept-check{margin-top:1rem;border-top:2px solid #00979d}.abl-concept-subtitle{font-weight:700}.abl-concept-source,#abl-term-progress,#abl-term-count{font-size:.8rem}@media(max-width:600px){.abl-concept-filters{grid-template-columns:1fr}.abl-term-dialog{max-height:90dvh}}@media print{.abl-term-dialog,.abl-concept-filters,.abl-learn{display:none!important}}
+  .abl-shell :is(strong, b, button), .abl-credit, .abl-credit :is(a, span), .abl-kind { color: inherit; }
+.acb-chip.v5 { color: color-mix(in srgb, #d94b41 38%, var(--text-primary)); }
+</style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -274,7 +274,7 @@
 
           <section class="acb-card" style="--acb-accent:var(--acb-orange);">
             <p class="acb-label">Enclosure &amp; Mounting</p><h2>3D Print a Custom Arduino Case</h2>
-            <p>Housing your board protects against accidental shorts on a metal bench or workbench debris. Open <a href="../../../forge.html?part=case" style="color:var(--acb-blue);font-weight:700;">Forge</a> to generate a custom enclosure with standoffs aligned to the UNO R3 / R4 mounting holes, cable port cutouts, and ventilated lids with custom engraving.</p>
+            <p>Housing your board protects against accidental shorts on a metal bench or workbench debris. Open <a href="../../../forge.html?part=case" style="color: color-mix(in srgb, var(--acb-blue) 40%, var(--text-primary));font-weight:700;">Forge</a> to generate a custom enclosure with standoffs aligned to the UNO R3 / R4 mounting holes, cable port cutouts, and ventilated lids with custom engraving.</p>
           </section>
         </main>
       </div>

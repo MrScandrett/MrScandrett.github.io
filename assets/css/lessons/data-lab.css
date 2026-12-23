@@ -1,0 +1,70 @@
+.data-lab {
+  --rule: color-mix(in srgb,currentColor 21%,transparent);
+  --wash: color-mix(in srgb,#16ae86 11%,transparent);
+  width:min(1160px,96%); margin:12px auto 5rem; color:var(--text);
+}
+.data-lab :is(#inventory,article) {
+  background:var(--surface-elevated,var(--bg)); border:1px solid var(--rule);
+  border-radius:18px; padding:clamp(12px,2vw,22px);
+}
+#inventory header,.switch,#formula:not([hidden]),#builder:not([hidden]) {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+#inventory header {justify-content:space-between}
+.data-lab small {font:bold .72rem monospace;letter-spacing:.08em}
+#inventory h1 {font-size:clamp(1.35rem,3vw,2rem);margin:4px 0;line-height:1.15}
+.data-lab :is(button,input,select) {
+  font:inherit;font-size:.92rem;color:inherit;background:var(--bg);
+  border:1px solid var(--rule);border-radius:7px;padding:6px 9px;min-height:34px;
+}
+.data-lab button {cursor:pointer;font-weight:600}
+.data-lab button:hover {border-color:#17a57f}
+.data-lab button[aria-pressed=true],#formula button {background:#08654f;color:white}
+.switch {margin:12px 0}
+#work {display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:16px}
+#work aside,.data-lab pre,.data-lab th,#grid tr:has(#answer) {background:var(--wash)}
+#work aside {padding:16px;border-radius:12px}
+#work h2 {font-size:1.22rem;margin:8px 0}
+#work p {margin:8px 0;line-height:1.45}
+#work input[type=number]{width:74px;padding:4px}
+#work input[type=checkbox]{vertical-align:middle;min-height:0}
+#expression {flex:1;min-width:90px;font-family:monospace}
+.data-lab pre {width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:8px;color:inherit;line-height:1.4}
+.gridscroll {overflow:auto;margin-top:8px}
+.data-lab table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.data-lab :is(td,th) {border:1px solid var(--rule);padding:5px 8px;text-align:left;white-space:nowrap;font-size:.9rem}
+#grid td:has(input){padding:2px}
+#answer {font-weight:bold}
+#vendors {overflow:auto}
+.data-lab article {max-width:850px;margin:24px auto;line-height:1.65}
+.data-lab article :is(h2,h3) {margin:1.4em 0 .4em;line-height:1.25}
+.data-lab article h2:first-child {margin-top:0}
+.data-lab article p {margin:.65em 0}
+.data-lab article a {color:inherit;text-decoration:underline}
+.data-lab article code {overflow-wrap:anywhere;background:var(--wash)}
+.data-lab meter {width:100%;height:24px;display:block;accent-color:#098264}
+.data-lab input[type=range] {width:100%;accent-color:#098264}
+@media(max-width:900px){
+  #work {grid-template-columns:minmax(0,1fr)}
+  #inventory :is(input:not([type=checkbox]),button,select){min-height:44px}
+}
+@media(min-width:901px) and (max-height:780px){
+  .data-lab #inventory {padding:10px 14px}
+  #inventory h1 {font-size:1.5rem}
+  .switch {margin:6px 0}
+  #work :is(td,th){padding:3px 6px}
+  #work td:has(input){padding:1px}
+  #work input[type=number]{min-height:28px}
+}
+#inventory .switch label {font-weight:600;min-width:0}
+#workflow {max-width:100%;background:var(--wash);font-weight:600}
+#workflow option {background:var(--bg);color:var(--text)}
+#inventory .switch a {color:inherit;margin-left:auto}
+#inventory .switch a.to-studio {margin-left:0;font-weight:700}
+#work > div {min-width:0}
+#work pre {font-size:.82rem}
+@media(max-width:650px){
+  #inventory .switch label,#workflow {width:100%}
+  #inventory .switch a {margin-left:0}
+}
+.syntax-guide {font-size:.85rem}

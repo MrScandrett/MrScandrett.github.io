@@ -4,15 +4,19 @@ import { loadAllSpecies } from './assets.js';
 import { SPECIES, flatDistance, populate, updateCreatures } from './creatures.js';
 import { buildWorld, scatterCairns, WORLD_RADIUS } from './world.js';
 import { enableTouchLook } from './touch-look.js';
+import { enableTouchPad } from './touch-pad.js';
+import { createHud } from './hud.js';
+import { tremor } from './hud-model.js';
+import { carveMaterials } from './materials.js';
+import { paintPortraits } from './portraits.js';
+import { createSound } from './sound.js';
 import {
   advanceDay,
-  canRide,
   createGame,
   dig,
   interactWithCreature,
   interactWithProp,
   nameTrike,
-  nextObjective,
   ride,
   tryBuildCamp,
   tryBuildCorral,
@@ -23,31 +27,30 @@ const WALK_SPEED = 22;
 const RUN_SPEED = 46;
 const EYE_HEIGHT = 12;
 
+carveMaterials();
+
 const dom = {
   blocker: document.getElementById('blocker'),
   instructions: document.getElementById('instructions'),
+  play: document.getElementById('play'),
   loading: document.getElementById('loading'),
-  log: document.getElementById('log'),
-  objective: document.getElementById('objective'),
-  prompt: document.getElementById('prompt'),
+  loadingText: document.getElementById('loading-text'),
+  loadingBar: document.getElementById('loading-bar'),
   panel: document.getElementById('panel'),
+  sound: document.getElementById('btn-sound'),
   namePanel: document.getElementById('name-panel'),
   nameInput: document.getElementById('trike-name-input'),
   nameSubmit: document.getElementById('name-submit'),
-  stats: {
-    wood: document.getElementById('stat-wood'),
-    amber: document.getElementById('stat-amber'),
-    ferns: document.getElementById('stat-ferns'),
-    eggs: document.getElementById('stat-eggs'),
-    trike: document.getElementById('stat-trike'),
-    gear: document.getElementById('stat-gear'),
-  },
   buttons: {
     camp: document.getElementById('btn-camp'),
     corral: document.getElementById('btn-corral'),
     ride: document.getElementById('btn-ride'),
   },
 };
+
+const sound = createSound();
+const hud = createHud({ sound });
+const log = hud.note;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -117,13 +120,16 @@ scatterCairns(world, cairnData.map((site) => site.position));
 game.cairnSites = cairnData;
 
 const templates = await loadAllSpecies(SPECIES, (done, total) => {
-  dom.loading.textContent = `Loading dinosaurs… ${done}/${total}`;
+  dom.loadingText.textContent = `Waking the dinosaurs… ${done} of ${total}`;
+  dom.loadingBar.style.width = `${(done / total) * 100}%`;
 });
 
+hud.setPortraits(paintPortraits(renderer, templates));
 creatures = populate(world, templates);
 ready = true;
 dom.loading.style.display = 'none';
 dom.blocker.classList.remove('hidden');
+dom.play.focus({ preventScroll: true });
 log('You enter Dino Valley. A triceratops can become an ally, but only if you earn its trust.');
 log('Walk near a triceratops. Running makes it bolt.');
 log('Watch for a rex on the horizon — a parasaurolophus call means it is close.');
@@ -140,21 +146,37 @@ const touchLook = enableTouchLook({
 dom.instructions.addEventListener('click', () => {
   if (!touchLook) controls.lock();
 });
-controls.addEventListener('lock', () => dom.blocker.classList.add('hidden'));
+if (touchLook) {
+  enableTouchPad({ keys, actions: { act: interact, dig: digHere, pack: toggleInventory } });
+}
+controls.addEventListener('lock', () => {
+  dom.blocker.classList.add('hidden');
+  document.body.classList.remove('is-paused');
+  document.activeElement?.blur();
+});
 controls.addEventListener('unlock', () => {
   if (inventoryOpen || !dom.namePanel.classList.contains('hidden')) return;
+  dom.play.textContent = 'Return to the valley';
   dom.blocker.classList.remove('hidden');
+  document.body.classList.add('is-paused');
+  dom.play.focus({ preventScroll: true });
 });
 
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLInputElement) return;
   keys.add(event.code);
-  if (event.code === 'KeyE') interact();
-  if (event.code === 'KeyF') {
-    log(dig(game, player.position));
-    updateHud();
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.code === 'KeyM') toggleSound();
+  if (!isPlaying()) return;
+  if (event.code === 'KeyE') {
+    event.preventDefault(); // or the "e" lands in the naming box this may open
+    interact();
   }
+  if (event.code === 'KeyF') digHere();
   if (event.code === 'KeyI') toggleInventory();
+  if (event.code === 'Digit1') dom.buttons.camp.click();
+  if (event.code === 'Digit2') dom.buttons.corral.click();
+  if (event.code === 'Digit3') dom.buttons.ride.click();
 });
 document.addEventListener('keyup', (event) => keys.delete(event.code));
 renderer.domElement.addEventListener('mousedown', (event) => {
@@ -174,6 +196,8 @@ dom.buttons.ride.addEventListener('click', () => {
   if (message) log(message);
   updateHud();
 });
+dom.sound.addEventListener('click', toggleSound);
+dom.sound.setAttribute('aria-pressed', String(sound.isEnabled()));
 dom.nameSubmit.addEventListener('click', submitName);
 dom.nameInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') submitName();
@@ -183,6 +207,24 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+/** Walking about, or standing with the pack open: not on the title or naming screens. */
+function isPlaying() {
+  return ready && (controls.isLocked || inventoryOpen);
+}
+
+function digHere() {
+  if (!isPlaying()) return;
+  sound.play('dig');
+  log(dig(game, player.position));
+  updateHud();
+}
+
+function toggleSound() {
+  sound.setEnabled(!sound.isEnabled());
+  dom.sound.setAttribute('aria-pressed', String(sound.isEnabled()));
+  sound.play('knock');
+}
 
 function interactionTargets() {
   return [...world.interactables, ...creatures.filter((creature) => creature.mesh.visible).map((creature) => creature.mesh)];
@@ -261,67 +303,37 @@ function submitName() {
 }
 
 function toggleInventory() {
+  if (!isPlaying()) return;
+  sound.play('knock');
   inventoryOpen = !inventoryOpen;
-  dom.panel.classList.toggle('expanded', inventoryOpen);
+  document.body.classList.toggle('pack-open', inventoryOpen);
   setLocked(!inventoryOpen);
 }
 
-function log(message) {
-  if (!message) return;
-  const line = document.createElement('div');
-  line.textContent = message;
-  dom.log.appendChild(line);
-  while (dom.log.childElementCount > 40) dom.log.removeChild(dom.log.firstChild);
-  dom.log.scrollTop = dom.log.scrollHeight;
-}
-
 function updateHud() {
-  dom.stats.wood.textContent = game.wood;
-  dom.stats.amber.textContent = game.amber;
-  dom.stats.ferns.textContent = game.ferns;
-  dom.stats.eggs.textContent = `${game.eggs}/6`;
-  dom.stats.trike.textContent = game.trikeName ?? (game.trike ? 'Unnamed' : 'None');
-  const gear = [game.yoke && 'Yoke', game.reins && 'Reins'].filter(Boolean);
-  dom.stats.gear.textContent = gear.length ? gear.join(' + ') : 'None';
-  dom.buttons.camp.disabled = game.wood < 20 || Boolean(world.buildings.camp);
-  dom.buttons.corral.disabled = game.wood < 10 || game.amber < 5 || Boolean(world.buildings.corral);
-  dom.buttons.ride.disabled = !canRide(game);
-  dom.objective.textContent = nextObjective(game);
+  hud.sync(game);
 }
 
-function updatePrompt() {
-  if (!controls.isLocked) {
-    dom.prompt.textContent = '';
-    return;
+/** The slower readouts: what is under the crosshair, the sky, the companion. */
+function updateReadouts() {
+  let target = null;
+  const hit = controls.isLocked ? pickUnderCrosshair() : null;
+  if (hit) {
+    const creature = creatureForObject(hit.object);
+    const prop = hit.object.userData.type ? hit.object : hit.object.parent;
+    target = creature ? { creature } : { prop: prop?.userData?.type };
   }
-  const hit = pickUnderCrosshair();
-  if (!hit) {
-    dom.prompt.textContent = '';
-    return;
-  }
-  const creature = creatureForObject(hit.object);
-  if (creature) {
-    if (creature.kind === 'triceratops' && !creature.tamed) {
-      dom.prompt.textContent = `[E] Offer ferns — ${creature.frill} frill, trust ${Math.round(creature.trust)}/100`;
-    } else if (creature.kind === 'parasaurolophus' && creature.calling > 0) {
-      dom.prompt.textContent = '[E] Listen to its warning call';
-    } else if (creature.kind === 'velociraptor') {
-      dom.prompt.textContent = '[E] Shout and drive it off';
-    } else {
-      dom.prompt.textContent = `[E] ${creature.kind}`;
-    }
-    return;
-  }
-  const prop = hit.object.userData.type ? hit.object : hit.object.parent;
-  const labels = {
-    log: '[E] Break up for wood',
-    amber: '[E] Collect amber',
-    fern: '[E] Gather ferns',
-    egg: '[E] Examine clutch',
-    firepit: '[E] Rest by the fire',
-    hide: '[E] Settle your triceratops',
-  };
-  dom.prompt.textContent = labels[prop?.userData?.type] ?? '';
+  hud.inspect(target, game.trikeName, Boolean(touchLook));
+  hud.sky(cycleTime / DAY_LENGTH, game.day, weather.raining);
+  hud.companion(game);
+}
+
+function updateTremor(delta) {
+  if (!controls.isLocked) return;
+  const rex = creatures.find((creature) => creature.kind === 'trex');
+  if (!rex) return;
+  const moving = rex.instance.current !== rex.instance.actions.idle;
+  hud.feel(tremor(flatDistance(rex.mesh.position, player.position), moving), delta);
 }
 
 function isNight() {
@@ -411,6 +423,7 @@ function updateHazards(delta) {
     rex.cooldown = 8;
     const lost = Math.min(game.ferns, Math.ceil(game.ferns / 2));
     game.ferns -= lost;
+    hud.hurt();
     log(lost ? `The rex charges. You escape, but drop ${lost} ferns.` : 'The rex charges. You barely escape its jaws.');
     const away = player.position.clone().sub(rex.mesh.position).setY(0).normalize();
     if (away.lengthSq() === 0) away.set(1, 0, 0);
@@ -424,6 +437,7 @@ function updateHazards(delta) {
     if (stego.kind !== 'stegosaurus' || !stego.justSwung) continue;
     stego.justSwung = false;
     if (flatDistance(stego.mesh.position, player.position) > 18) continue;
+    hud.hurt();
     log('The stegosaurus swings its tail. You are knocked back onto the grass.');
     const away = player.position.clone().sub(stego.mesh.position).setY(0).normalize();
     if (away.lengthSq() === 0) away.set(1, 0, 0);
@@ -441,9 +455,11 @@ function animate() {
   if (ready) {
     updateCreatures(creatures, { player, world, weather }, delta, elapsed);
     updateHazards(delta);
+    updateTremor(delta);
 
     if (world.rexAlarm > 0 && !rexWarned) {
       rexWarned = true;
+      sound.play('call');
       log('A parasaurolophus lets out a warning call. The rex is close.');
     } else if (world.rexAlarm <= 0) {
       rexWarned = false;
@@ -452,7 +468,7 @@ function animate() {
   promptTimer -= delta;
   if (promptTimer <= 0) {
     promptTimer = 0.15;
-    updatePrompt();
+    updateReadouts();
   }
   renderer.render(scene, camera);
 }

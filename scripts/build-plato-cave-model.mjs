@@ -8,6 +8,9 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { NodeIO } from "@gltf-transform/core";
 import { KHRLightsPunctual, KHRMaterialsEmissiveStrength, KHRMaterialsUnlit } from "@gltf-transform/extensions";
 
+import { createHumanRenderer } from "../assets/js/lesson-humans.mjs";
+
+const humans = createHumanRenderer(THREE);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "assets", "models", "allegory_of_the_cave.glb");
 
@@ -83,77 +86,12 @@ function cylinderBetween(a, b, radius, material, name, radialSegments = 10) {
 }
 
 function person({ name, x, y = 0.45, z = 0, clothing, seated = false, facing = 0, armsUp = false }) {
-  const group = new THREE.Group();
-  group.name = name;
+  const profile = name.endsWith("2") ? 1 : name.endsWith("3") ? -1 : 0;
+  const skin = materials.skin.clone();
+  skin.color.setHex(profile === 1 ? 0xa97050 : profile === -1 ? 0xdbad87 : 0xc98f68);
+  const group = humans.createFigure({ name, clothing, skin, profile, seated, armsUp, footwear: materials.wood });
   group.position.set(x, y, z);
   group.rotation.y = facing;
-
-  // Adult proportions: a shaped ribcage, pelvis and neck replace the capsule.
-  const skin = materials.skin.clone();
-  skin.color.setHex(name.endsWith("2") ? 0xa97050 : name.endsWith("3") ? 0xdbad87 : 0xc98f68);
-  const hairMaterial = new THREE.MeshStandardMaterial({ color: 0x30251e, roughness: 0.98 });
-  const oval = (label, pos, scale, material = skin) => {
-    const part = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), material);
-    part.name = `${name} ${label}`;
-    part.position.set(...pos); part.scale.set(...scale); group.add(part);
-    return part;
-  };
-  const limb = (a, b, radius, endRadius, label, material = skin) => {
-    const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
-    const delta = end.clone().sub(start);
-    const part = new THREE.Mesh(new THREE.CylinderGeometry(endRadius, radius, delta.length(), 16), material);
-    part.name = `${name} ${label}`;
-    part.position.copy(start).add(end).multiplyScalar(0.5);
-    part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
-    group.add(part);
-  };
-  const hipY = seated ? 0.56 : 0.96;
-  const shoulderY = hipY + 0.63, faceY = shoulderY + 0.37;
-  oval("pelvis", [0, hipY, 0], [0.25, 0.19, 0.16], clothing);
-  oval("ribcage", [0, hipY + 0.37, -0.015], [0.28, 0.37, 0.17], clothing);
-  oval("waist", [0, hipY + 0.12, 0], [0.21, 0.22, 0.15], clothing);
-  limb([0, shoulderY, 0], [0, faceY - 0.13, 0], 0.075, 0.07, "neck");
-  oval("cranium", [0, faceY + 0.035, 0], [0.145, 0.19, 0.145]);
-  oval("jaw", [0, faceY - 0.07, 0.035], [0.115, 0.115, 0.12]);
-  oval("chin", [0, faceY - 0.13, 0.07], [0.065, 0.04, 0.07]);
-  oval("nose bridge", [0, faceY, 0.142], [0.025, 0.063, 0.031]);
-  oval("nose tip", [0, faceY - 0.027, 0.168], [0.032, 0.025, 0.027]);
-  for (const side of [-1, 1]) {
-    oval("ear", [side * 0.145, faceY, 0], [0.024, 0.047, 0.03]);
-    oval("eye", [side * 0.057, faceY + 0.028, 0.133], [0.018, 0.009, 0.008], materials.shadow);
-    oval("brow", [side * 0.057, faceY + 0.05, 0.131], [0.031, 0.006, 0.009], hairMaterial);
-  }
-  oval("lower lip", [0, faceY - 0.082, 0.143], [0.038, 0.008, 0.009]);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.57), hairMaterial);
-  hair.name = `${name} hair`; hair.position.set(0, faceY + 0.055, -0.008);
-  hair.scale.set(0.151, 0.182, 0.15); group.add(hair);
-
-  for (const side of [-1, 1]) {
-    const shoulder = [side * 0.25, shoulderY, 0];
-    const elbow = seated ? [side * 0.32, hipY + 0.3, 0.15] : [side * (armsUp ? 0.43 : 0.32), shoulderY - (armsUp ? 0.12 : 0.32), 0.02];
-    const wrist = seated ? [side * 0.32, hipY + 0.08, 0.42] : [side * (armsUp ? 0.51 : 0.34), shoulderY + (armsUp ? 0.2 : -0.61), 0.12];
-    oval("sleeve", shoulder, [0.11, 0.13, 0.12], clothing);
-    limb(shoulder, elbow, 0.093, 0.068, "upper arm", clothing);
-    oval("elbow", elbow, [0.068, 0.073, 0.068]);
-    limb(elbow, wrist, 0.074, 0.042, "forearm");
-    oval("palm", wrist, [0.051, 0.075, 0.029]);
-    for (let finger = 0; finger < 4; finger++) {
-      oval("finger", [wrist[0] + (finger - 1.5) * 0.019, wrist[1] - 0.069, wrist[2]], [0.011, 0.035 - Math.abs(finger - 1.5) * 0.004, 0.014]);
-    }
-    oval("thumb", [wrist[0] - side * 0.052, wrist[1] - 0.014, wrist[2] + 0.014], [0.018, 0.039, 0.02]).rotation.z = side * 0.4;
-    const hip = [side * 0.13, hipY, 0];
-    const knee = seated ? [side * 0.39, 0.22, 0.39] : [side * 0.15, 0.5, 0.025];
-    const ankle = seated ? [-side * 0.14, 0.095, 0.49 + side * 0.045] : [side * 0.18, 0.10, 0.025];
-    limb(hip, knee, 0.135, 0.095, "thigh", clothing);
-    oval("knee", knee, [0.097, 0.10, 0.097], clothing);
-    limb(knee, ankle, 0.097, 0.055, "calf", clothing);
-    oval("foot", [ankle[0], 0.07, ankle[2] + 0.085], [0.075, 0.065, 0.16], materials.wood);
-    // Long cloth folds make the tunic read as fabric rather than a plastic shell.
-    const fold = oval("tunic fold", [side * 0.14, hipY + 0.3, 0.146], [0.017, 0.25, 0.025], clothing);
-    fold.rotation.z = side * 0.08;
-  }
-
-  group.traverse((child) => { if (child.isMesh) child.castShadow = true; });
   scene.add(group);
   return group;
 }

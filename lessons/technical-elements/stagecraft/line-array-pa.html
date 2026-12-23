@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Line Array PA Systems · Technical Elements</title>
+  <meta name="description" content="Why stacking speaker drivers vertically throws sound evenly to the back of a room: model point sources, portable column arrays, ground stacks and flown line arrays in a real wave-physics coverage lab." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/line-array-lab.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+</head>
+<body class="te-page">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="te-topbar te-topbar-compact" aria-label="Stagecraft lesson sequence" data-no-print>
+    <a href="../audio-engineering/live-sound-reinforcement.html">← Live Sound Reinforcement</a>
+    <span>Stagecraft · PA Systems · <a href="../technical-elements.html">Technical Elements Hub</a></span>
+    <a href="../audio-engineering/wireless-mic-rf-coordination.html">Next: Wireless Mics &amp; RF →</a>
+  </nav>
+
+  <main id="main-content" class="te-shell">
+    <section id="la-workbench" class="te-workbench" data-creation-app data-creation-fit data-no-glossary aria-labelledby="la-title">
+      <div class="te-wb-header">
+        <div class="te-wb-title-wrap">
+          <h1 id="la-title">Line Array PA Systems</h1>
+          <span class="te-wb-sub">Stack drivers in a line and sound reaches the back row almost as loud as the front.</span>
+        </div>
+        <a class="te-wb-jump" href="#la-guide">Read the lesson ↓</a>
+      </div>
+
+      <div class="te-wb-primary" data-creation-primary>
+        <div class="te-wb-tabs" role="tablist" aria-label="Views">
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-view="map">Coverage map</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="wave">Wavefronts</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="drop">Drop-off graph</button>
+        </div>
+
+        <div class="te-wb-split">
+          <div class="te-wb-stage">
+            <figure class="la-canvas-wrap" data-present>
+              <canvas id="la-canvas" role="img" aria-label="Side view of the venue with the PA on the left and the audience on the right, coloured by how loud the sound is everywhere, with a graph of the level at the audience's ears underneath"></canvas>
+            </figure>
+
+            <div class="la-stage-bar">
+              <div class="la-legend" aria-label="Colour key" data-no-glossary>
+                <span class="la-scale" aria-hidden="true"></span>
+                <span>−24 dB</span><span>→ seats →</span><span>hot</span>
+              </div>
+              <div class="la-quick-actions">
+                <button type="button" class="la-quick-btn" id="la-rays" aria-pressed="false" title="Show aiming rays from each cabinet">Aim rays</button>
+                <button type="button" class="la-quick-btn" id="la-pin" aria-pressed="false" title="Pin current audience level curve for A/B comparison">Pin A/B</button>
+                <button type="button" class="la-quick-btn" id="la-listen" aria-pressed="false" title="Audition the 4-band balance at the measurement mic or back row">Listen</button>
+                <button type="button" class="la-quick-btn is-primary" id="la-auto" title="Search top angle and splay for the most even coverage, like prediction software">Auto-splay</button>
+                <button type="button" class="la-quick-btn" id="la-reset">Reset</button>
+              </div>
+            </div>
+
+            <div class="te-stat-grid la-stats" aria-live="polite">
+              <div class="te-stat" id="la-stat-front"><span>Front row</span><strong>–</strong></div>
+              <div class="te-stat" id="la-stat-back"><span>Back row</span><strong>–</strong></div>
+              <div class="te-stat" id="la-stat-spread"><span>Evenness (max − min)</span><strong>–</strong></div>
+              <div class="te-stat" id="la-stat-ceil"><span>Ceiling hit</span><strong>–</strong></div>
+            </div>
+
+            <div class="la-feedback">
+              <div id="la-mission-pills" class="la-mission-pills" hidden></div>
+              <div id="la-readout" class="te-readout good" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="te-wb-controls la-controls" data-memory-ignore>
+            <div class="la-row-2">
+              <div class="te-control">
+                <label for="la-venue">Venue</label>
+                <select id="la-venue">
+                  <option value="cafe">Café (14 m)</option>
+                  <option value="hall">Hall (21 m)</option>
+                  <option value="gym">School gym (32 m)</option>
+                  <option value="theatre" selected>Theatre (34 m)</option>
+                  <option value="festival">Festival (90 m)</option>
+                </select>
+              </div>
+              <div class="te-control">
+                <label for="la-mission">Gig</label>
+                <select id="la-mission">
+                  <option value="sandbox">Free play</option>
+                  <option value="m1">1 · Café set</option>
+                  <option value="m2">2 · Dance DJ</option>
+                  <option value="m3">3 · Musical</option>
+                  <option value="m4">4 · Festival</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="la-seg-group">
+              <span class="la-seg-label" id="la-sys-label">PA system</span>
+              <div class="la-seg-row la-seg-row--2" role="group" aria-labelledby="la-sys-label">
+                <button type="button" class="la-seg-btn" data-system="point" aria-pressed="false">Point source<small>one box on a stand</small></button>
+                <button type="button" class="la-seg-btn" data-system="column" aria-pressed="false">Column + sub<small>portable array</small></button>
+                <button type="button" class="la-seg-btn" data-system="ground" aria-pressed="false">Ground stack<small>boxes on subs</small></button>
+                <button type="button" class="la-seg-btn" data-system="flown" aria-pressed="true">Flown array<small>hung from motors</small></button>
+              </div>
+            </div>
+
+            <div class="la-seg-group">
+              <span class="la-seg-label" id="la-band-label">Frequency band</span>
+              <div class="la-seg-row" role="group" aria-labelledby="la-band-label">
+                <button type="button" class="la-seg-btn" data-band="63" aria-pressed="false">63 Hz<small>kick, bass</small></button>
+                <button type="button" class="la-seg-btn" data-band="250" aria-pressed="false">250 Hz<small>warmth</small></button>
+                <button type="button" class="la-seg-btn" data-band="1000" aria-pressed="true">1 kHz<small>voice</small></button>
+                <button type="button" class="la-seg-btn" data-band="4000" aria-pressed="false">4 kHz<small>clarity</small></button>
+              </div>
+            </div>
+
+            <div class="la-row-2">
+              <div class="te-control" id="la-boxes-row">
+                <label for="la-boxes"><span id="la-boxes-label">Boxes</span><output id="la-boxes-out" for="la-boxes">10</output></label>
+                <input id="la-boxes" type="range" min="4" max="16" step="1" value="10" />
+              </div>
+              <div class="te-control" id="la-trim-row">
+                <label for="la-trim"><span id="la-trim-label">Trim height</span><output id="la-trim-out" for="la-trim">12 m</output></label>
+                <input id="la-trim" type="range" min="4" max="13" step="0.5" value="12" />
+              </div>
+            </div>
+
+            <div class="te-control">
+              <label for="la-tilt"><span id="la-tilt-label">Top box angle</span><output id="la-tilt-out" for="la-tilt">−7.0°</output></label>
+              <input id="la-tilt" type="range" min="-15" max="15" step="0.5" value="-7" />
+            </div>
+
+            <div class="la-seg-group" id="la-curve-row">
+              <span class="la-seg-label" id="la-curve-label">Curve</span>
+              <div class="la-seg-row" role="group" aria-labelledby="la-curve-label">
+                <button type="button" class="la-seg-btn" data-curve="straight" aria-pressed="false">Straight</button>
+                <button type="button" class="la-seg-btn" data-curve="arc" aria-pressed="false">Even arc</button>
+                <button type="button" class="la-seg-btn" data-curve="j" aria-pressed="true">J-curve</button>
+              </div>
+            </div>
+
+            <div class="te-control" id="la-splay-row">
+              <label for="la-splay"><span>Total splay</span><output id="la-splay-out" for="la-splay">44°</output></label>
+              <input id="la-splay" type="range" min="0" max="60" step="1" value="44" />
+            </div>
+
+            <div class="la-seg-group">
+              <span class="la-seg-label" id="la-addon-label">Fill &amp; delay</span>
+              <div class="la-seg-row la-seg-row--2" role="group" aria-labelledby="la-addon-label">
+                <button type="button" class="la-seg-btn" id="la-frontfill" aria-pressed="false">Front fill<small>stage lip</small></button>
+                <button type="button" class="la-seg-btn" id="la-delay" aria-pressed="false">Delay tower<small>time-aligned</small></button>
+              </div>
+            </div>
+
+            <p class="la-rig" id="la-rig"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="te-grid">
+      <div class="te-stack">
+        <section class="te-card" id="la-guide">
+          <h2>1. Why a line of speakers throws farther</h2>
+          <p>A PA (public address) system has one job: make every seat hear the stage clearly, at about the same level. The enemy is distance. Sound from one loudspeaker spreads out in every direction, so its energy is shared over a bigger and bigger area the farther it travels.</p>
+          <div class="la-concept-grid">
+            <div>
+              <h3>One box: −6 dB per doubling</h3>
+              <p>From a single box the sound spreads over a sphere. Double the distance and the sphere's area is four times bigger, so the level drops 6 dB. A seat 32 m away is 24 dB quieter than one at 2 m. That is the <strong>inverse-square law</strong>.</p>
+            </div>
+            <div>
+              <h3>A tall line: −3 dB per doubling</h3>
+              <p>Stack many drivers in a vertical line, close together and playing in step. Near the stack their sound joins into one tall wavefront that spreads like a cylinder: wide side to side, hardly at all up and down. Double the distance and the area only doubles, so the level drops about 3 dB.</p>
+            </div>
+            <div>
+              <h3>…until the near field ends</h3>
+              <p>A line only behaves like a line out to a distance that grows with its height <em>H</em> and the frequency <em>f</em>. Past that it acts like one big box again. A 4 m line at 1 kHz stays a line for about 23 m; at 250 Hz, only about 6 m.</p>
+            </div>
+          </div>
+          <code class="te-formula la-formula">Point source: ΔL = 20 log₁₀(r₂ ÷ r₁) · Line source (near field): ΔL = 10 log₁₀(r₂ ÷ r₁) · Near field ends at d ≈ f · H² ÷ (2 × 343 m/s)</code>
+          <div class="pg-grid">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="line-array">
+              <img src="../../../assets/images/lessons/line-array-pa/spreading.svg" alt="Left: a single box radiating circular wavefronts that grow as a sphere. Right: a tall stack of boxes radiating flat, curved-edged wavefronts that grow as a cylinder." loading="lazy" />
+              <figcaption><strong>Sphere vs cylinder</strong><span>A single box spreads over a sphere and loses 6 dB per doubling of distance. A tall line spreads over a cylinder and loses about 3 dB, which is why the back rows stay loud.</span></figcaption>
+            </figure>
+          </div>
+          <div class="la-try">
+            <p><strong>Try it:</strong> open the <em>Drop-off graph</em> tab with the flown array at 4 kHz. Read the numbers along the bottom: about −3 dB per doubling while you are inside the near field, rising toward −6 beyond it. Switch to 250 Hz and watch the near field shrink. Then open <em>Wavefronts</em> and compare the point source's round ripples with the array's flat ones.</p>
+            <div class="la-try-actions">
+              <button type="button" class="la-try-btn" data-preset="drop4k">Try 4 kHz drop-off ↑</button>
+              <button type="button" class="la-try-btn" data-preset="waveComp">Compare wavefronts ↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="la-aiming">
+          <h2>2. Aiming a hang: trim, splay and the J-curve</h2>
+          <p>A straight line throws a narrow beam to one place. A real audience is spread from the front row, a few metres away and below the speakers, to the back wall. So the boxes are hinged together and <strong>splayed</strong>: each joint angles the next box a little further down, and each box covers its own slice of the audience.</p>
+          <ul>
+            <li><strong>Trim height</strong> is how high the hang is flown. Higher trim gives the front and back rows more similar distances (and keeps the speakers out of the sightlines to the stage).</li>
+            <li><strong>Top box angle</strong> aims the top of the hang, usually at the back row.</li>
+            <li><strong>The J-curve.</strong> The top boxes are nearly parallel (0–1°): many boxes couple and act as one long line for the long throw. Lower down the splays grow (2–3°, then 6–10°) so the bottom boxes curl down onto the close seats, which need less level anyway. Most rigging frames stop at 10° between boxes.</li>
+            <li><strong>Too little splay</strong> and the front rows sit under the beam in a quiet hole. <strong>Too much</strong> and the boxes stop coupling, so the throw to the back collapses.</li>
+          </ul>
+          <div class="pg-grid">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="line-array">
+              <img src="../../../assets/images/lessons/line-array-pa/flown-array-anatomy.svg" alt="A flown line array hanging from a bumper on two chain motors, curved into a J shape, with blue rays from the top boxes to the back rows, green rays from the middle boxes to the middle rows, and red rays from the bottom boxes to the front rows." loading="lazy" />
+              <figcaption><strong>Anatomy of a flown hang</strong><span>Motors lift the bumper to trim. Top boxes splay 0–1° and team up for the long throw; bottom boxes splay up to 10° to cover the front rows. Each zone of the audience is covered by its own group of boxes.</span></figcaption>
+            </figure>
+            <figure class="pg-card" data-zoomable data-lightbox-group="line-array">
+              <img src="../../../assets/images/lessons/live-audio-signal-chain/line-array.jpg" alt="A flown line-array loudspeaker hang in an auditorium" loading="lazy" />
+              <figcaption><strong>A real flown array</strong><span>Look for the bumper at the top, the hinged joints between boxes, and how the hang curves more toward the bottom. Where would its top box be aimed?</span>
+                <span class="pg-credit" data-no-glossary>Epolk · CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Line_array_speakers.jpg" target="_blank" rel="noopener">Wikimedia Commons ↗</a></span></figcaption>
+            </figure>
+          </div>
+          <div class="la-try">
+            <p><strong>Try it:</strong> in the raked theatre, set the curve to <em>Straight</em> and watch the strip under the drawing: one hot band and quiet seats everywhere else. Switch to <em>J-curve</em>, then raise the total splay a few degrees at a time until the line fits inside the green band. Press <em>Auto-splay</em> to see what prediction software would pick, and compare the splay list.</p>
+            <div class="la-try-actions">
+              <button type="button" class="la-try-btn" data-preset="straightRays">Load Straight hang + rays ↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="la-families">
+          <h2>3. Three families of PA</h2>
+          <p>Line arrays come in sizes, from a tower one person carries to a hang that takes a crew and a rigging plot. The physics is the same; what changes is how tall the line is, how far it has to throw, and how much it weighs.</p>
+          <div class="la-table-wrap">
+            <table class="la-table">
+              <thead>
+                <tr><th scope="col">System</th><th scope="col">What it is</th><th scope="col">Audience</th><th scope="col">Typical gigs</th><th scope="col">Setup</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Point source (for comparison)</th><td>One two-way box (woofer + horn) on a stand</td><td>Small rooms</td><td>Speeches, background music</td><td>One person, minutes</td></tr>
+                <tr><th scope="row">Portable column + sub</th><td>A subwoofer, a spacer pole and a column of small drivers a few cm apart</td><td>About 50–300</td><td>Solo acts, duos, DJs, cafés, small to medium gigs</td><td>One person, about 10 minutes</td></tr>
+                <tr><th scope="row">Ground-stacked array</th><td>Compact line-array boxes stacked on the subs at the sides of the stage</td><td>A few hundred to a couple of thousand</td><td>Gyms, ballrooms, outdoor stages without a roof to hang from</td><td>A small crew, under an hour</td></tr>
+                <tr><th scope="row">Flown array</th><td>8–24 large boxes per side hung from a bumper on chain motors</td><td>Thousands</td><td>Concert halls, arenas, theatres, festivals</td><td>A crew, a rigging plot, motors and rated points</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pg-grid">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="line-array">
+              <img src="../../../assets/images/lessons/line-array-pa/column-pa.svg" alt="Side view of a portable column PA: a subwoofer on the floor, a spacer pole and a tall slim column of small drivers, with a narrow vertical beam. Top view: a wide horizontal fan of about 120 degrees." loading="lazy" />
+              <figcaption><strong>The portable column</strong><span>Many small drivers in a slim tower make a short line: a narrow beam up and down (little sound wasted on the ceiling) and a wide fan side to side. The sub on the floor plays the bass the small drivers can't.</span></figcaption>
+            </figure>
+          </div>
+          <div class="la-try">
+            <p><strong>Try it:</strong> play Gig 1. A point source on a stand reaches the back of the coffee house, but look at the <em>Ceiling hit</em>: it sprays the ceiling, which comes back as a muddy wash. The column keeps its sound on the audience. Then try the column in the festival field and see where its short line runs out.</p>
+            <div class="la-try-actions">
+              <button type="button" class="la-try-btn" data-preset="gig1">Launch Gig 1 (Café) ↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="la-rigging">
+          <h2>4. Rigging, safety and the real show</h2>
+          <ul>
+            <li><strong>Only rated hardware and trained riggers fly a PA.</strong> Boxes hang from the manufacturer's bumper, on chain motors, from points whose load ratings are known. Every hang gets a secondary safety (a steel sling) that would catch it if the primary failed.</li>
+            <li><strong>Do the weight maths first.</strong> Ten large boxes at about 60 kg plus an 80 kg bumper is 680 kg per side, before cable. The lab shows the weight of each rig.</li>
+            <li><strong>Nobody stands under a load</strong> while it is being flown or lowered. Keep the area under the hang clear, wear a hard hat, and call "heads!" when something is moving overhead.</li>
+            <li><strong>Ground stacks get strapped</strong> together and stand where the audience can't climb or lean on them. A column's pole must be fully seated in its socket, and its cables taped down.</li>
+            <li><strong>Predict, fly, measure.</strong> System techs plan the hang in prediction software (the same idea as this lab), fly it, then walk the room with a measurement microphone. Small zones the main hang misses get <em>front fills</em> (small speakers on the stage lip), <em>out-fills</em> for the sides, and <em>delay speakers</em> farther back, timed so their sound arrives just after the main PA's.</li>
+            <li><strong>Protect hearing.</strong> An even PA is also a safer one: nobody in the front row has to take a blast so the back row can hear. Keep levels sensible and offer earplugs.</li>
+          </ul>
+          <p class="la-note">The lab draws the sound in a free field: it leaves out reflections from the floor and walls, which in a real room add more sound (and more trouble). It treats each box as a flat wavefront in a hinged cabinet and adds up all of them with their phase, so lobes and dips in the drawing are real interference, not decoration.</p>
+          <div class="la-try">
+            <p><strong>Try it:</strong> in the 90 m festival field, toggle <em>Front fill</em> on the stage lip and a time-aligned <em>Delay tower</em> halfway down the field to see how real crews cover front-row holes and deep outdoor lawns.</p>
+            <div class="la-try-actions">
+              <button type="button" class="la-try-btn" data-preset="festFillDelay">Load Festival + front fill &amp; delay ↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="la-history">
+          <h2>Where line arrays came from</h2>
+          <ol data-timeline data-timeline-title="Line arrays">
+            <li data-when="1957" data-label="Olson's line source"><strong>Harry F. Olson's <em>Acoustical Engineering</em></strong> works out the directivity of a straight line of sources: the taller the line compared with the wavelength, the narrower its vertical beam.</li>
+            <li data-when="1974" data-label="The Wall of Sound"><strong>The Grateful Dead's Wall of Sound</strong> stacks hundreds of speakers in tall vertical columns, a separate column for each instrument and for the vocals.</li>
+            <li data-when="1992" data-label="Wavefront Sculpture"><strong>Christian Heil and Marcel Urban</strong> publish the conditions for boxes to couple into one continuous wavefront, and the modern touring line array (V-DOSC) follows from that work.</li>
+            <li data-when="2003" data-label="Portable columns"><strong>Portable column systems arrive</strong> (the Bose L1 among the first): a slim tower behind the performer instead of speakers on poles and wedges at their feet.</li>
+          </ol>
+        </section>
+
+        <section class="te-card" id="la-practice">
+          <div class="la-quiz-head">
+            <h2>5. Check your understanding</h2>
+            <span class="la-quiz-score" id="la-quiz-score">0 / 8 right</span>
+          </div>
+          <div class="la-quiz">
+            <fieldset class="la-q" data-answer="b"><legend>1. A listener moves from 10 m to 20 m away from a single loudspeaker. How much quieter is it?</legend>
+              <button type="button" data-choice="a">3 dB</button><button type="button" data-choice="b">6 dB</button><button type="button" data-choice="c">10 dB</button><button type="button" data-choice="d">Half as loud, 50 dB</button>
+              <p class="la-why" hidden><b></b>Doubling the distance from a point source spreads the sound over four times the area: −6 dB.</p></fieldset>
+            <fieldset class="la-q" data-answer="a"><legend>2. Inside a line array's near field, the same move (10 m → 20 m) costs about…</legend>
+              <button type="button" data-choice="a">3 dB</button><button type="button" data-choice="b">6 dB</button><button type="button" data-choice="c">0 dB</button><button type="button" data-choice="d">12 dB</button>
+              <p class="la-why" hidden><b></b>A line spreads like a cylinder, so the area only doubles: about −3 dB per doubling.</p></fieldset>
+            <fieldset class="la-q" data-answer="c"><legend>3. Using d ≈ f·H² ÷ 686, about how far does the near field of a 4 m tall array reach at 1 kHz?</legend>
+              <button type="button" data-choice="a">6 m</button><button type="button" data-choice="b">12 m</button><button type="button" data-choice="c">23 m</button><button type="button" data-choice="d">93 m</button>
+              <p class="la-why" hidden><b></b>1000 × 16 ÷ 686 ≈ 23 m. At 4 kHz it would be four times farther; at 250 Hz, four times shorter.</p></fieldset>
+            <fieldset class="la-q" data-answer="b"><legend>4. Why are the top boxes of a flown array splayed only 0–1°?</legend>
+              <button type="button" data-choice="a">So the hang weighs less</button><button type="button" data-choice="b">So many boxes couple into one long line that throws to the back rows</button><button type="button" data-choice="c">Because the rigging can't bend at the top</button><button type="button" data-choice="d">To aim at the ceiling</button>
+              <p class="la-why" hidden><b></b>Nearly parallel boxes act as one tall line, which keeps its level over a long distance: that's the long-throw part of the J.</p></fieldset>
+            <fieldset class="la-q" data-answer="d"><legend>5. A singer-songwriter plays a 60-seat café and loads in alone. Which PA fits?</legend>
+              <button type="button" data-choice="a">A flown array</button><button type="button" data-choice="b">Ground-stacked line-array boxes</button><button type="button" data-choice="c">Ten boxes on a festival stage</button><button type="button" data-choice="d">A portable column with its sub</button>
+              <p class="la-why" hidden><b></b>One person can carry and set it up, it covers a small room evenly, and its narrow vertical beam keeps sound off the low ceiling.</p></fieldset>
+            <fieldset class="la-q" data-answer="a"><legend>6. After hanging the PA, the front rows are quiet but the back rows are fine. What do you change?</legend>
+              <button type="button" data-choice="a">Add splay at the bottom of the hang (a stronger J)</button><button type="button" data-choice="b">Straighten the whole hang</button><button type="button" data-choice="c">Aim the top box up</button><button type="button" data-choice="d">Remove the subwoofers</button>
+              <p class="la-why" hidden><b></b>The bottom boxes cover the close seats; more splay curls them down onto the front rows. (Front fills on the stage lip help too.)</p></fieldset>
+            <fieldset class="la-q" data-answer="c"><legend>7. Ten 60 kg boxes hang from an 80 kg bumper. What load must the rigging points hold, before cable?</legend>
+              <button type="button" data-choice="a">140 kg</button><button type="button" data-choice="b">600 kg</button><button type="button" data-choice="c">680 kg</button><button type="button" data-choice="d">6,800 kg</button>
+              <p class="la-why" hidden><b></b>10 × 60 + 80 = 680 kg per side. Riggers add cable weight and use points rated well above the load.</p></fieldset>
+            <fieldset class="la-q" data-answer="c"><legend>8. A delay tower stands 45 m back from the main PA. Roughly how much delay keeps its sound aligned with the main hang (speed of sound ≈ 343 m/s)?</legend>
+              <button type="button" data-choice="a">13 ms</button><button type="button" data-choice="b">45 ms</button><button type="button" data-choice="c">131 ms</button><button type="button" data-choice="d">450 ms</button>
+              <p class="la-why" hidden><b></b>45 m ÷ 343 m/s ≈ 0.131 s = 131 ms. Delaying the tower lets the main wavefront arrive first so the audience still hears the stage as the source.</p></fieldset>
+          </div>
+        </section>
+      </div>
+
+      <aside class="te-stack">
+        <section class="te-card">
+          <h2>Numbers to know</h2>
+          <div class="te-brief"><h3>−6 dB per doubling</h3><p>One box (a point source): the inverse-square law.</p></div>
+          <div class="te-brief"><h3>−3 dB per doubling</h3><p>A line source, inside its near field.</p></div>
+          <div class="te-brief"><h3>d ≈ f · H² ÷ 686</h3><p>Where a line of height <em>H</em> (m) stops acting like a line at frequency <em>f</em> (Hz).</p></div>
+          <div class="te-brief"><h3>0–10° splays</h3><p>Small at the top for long throw, large at the bottom for the front rows.</p></div>
+          <div class="te-brief"><h3>Within 6 dB</h3><p>A good target for front-to-back evenness in the vocal range.</p></div>
+        </section>
+
+        <section class="te-card">
+          <h2>Pick the right PA</h2>
+          <div class="te-brief"><h3>Solo act, DJ, café, small gig</h3><p>Portable column + sub. One person, ten minutes.</p></div>
+          <div class="te-brief"><h3>Gym, ballroom, open-air stage</h3><p>Ground-stacked line-array boxes on subs, or a small flown hang if there is a rated place to fly it.</p></div>
+          <div class="te-brief"><h3>Theatre, arena, festival</h3><p>Flown arrays with front fills, out-fills and delays, planned in prediction software.</p></div>
+        </section>
+
+        <section class="te-card">
+          <h2>Keep going</h2>
+          <p>An even PA starts with good sound going into it, and the room decides what happens after.</p>
+          <ul class="la-links">
+            <li><a href="../audio-engineering/live-sound-reinforcement.html">Live Sound Reinforcement</a>: gain staging, feedback and delay speakers</li>
+            <li><a href="../audio-engineering/room-acoustics.html">Room Acoustics</a>: reflections and reverb time</li>
+            <li><a href="../audio-engineering/microphone-polar-patterns.html">Microphone Polar Patterns</a>: directivity from the other side</li>
+            <li><a href="stage-plotting.html">Stage Plotting</a>: put the PA positions on the ground plan</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <nav class="te-footer-nav" aria-label="Stagecraft lesson sequence">
+      <a href="../audio-engineering/live-sound-reinforcement.html">← Live Sound Reinforcement</a>
+      <a href="../technical-elements.html">Technical Elements Hub</a>
+      <a href="../audio-engineering/wireless-mic-rf-coordination.html">Next: Wireless Mics &amp; RF →</a>
+    </nav>
+  </main>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/line-array-model.js"></script>
+  <script src="../../../assets/js/lessons/line-array-lab.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

@@ -963,6 +963,125 @@
       }
     },
     {
+      "id": "puzzle.grid",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Grid and active mold",
+      "what": "Store fixed tiles separately from local offsets and the moving anchor. A cell value identifies a material.",
+      "cells": {
+        "course": "JavaScript nested arrays, `board[y][x]`; separate piece object.",
+        "r2d": "Keep the same JavaScript arrays; a Scene reads the model.",
+        "godot": "GDScript Array of arrays or a flat PackedInt32Array; separate Vector2i anchor and offsets.",
+        "unity": "C# int[,] board + Vector2Int offsets in a board controller.",
+        "unreal": "Blueprint integer Array or C++ TArray<int32>; index = y * width + x.",
+        "gamemaker": "GML nested arrays or a ds_grid; store mold offsets separately.",
+        "phaser": "Scene-owned JavaScript arrays and independent mold state.",
+        "pygame": "Python list of lists; tuple coordinates and a mold object."
+      }
+    },
+    {
+      "id": "puzzle.move",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Candidate movement and rotation",
+      "what": "Transform offsets, then validate grid bounds and occupancy before accepting movement.",
+      "cells": {
+        "course": "Write `fits()` and `rotated()`; commit only valid coordinates.",
+        "r2d": "Use the shared fits function; map input to candidate grid actions.",
+        "godot": "Make a GDScript can_place function; transform Vector2i offsets then check cells.",
+        "unity": "C# bool CanPlace, then assign anchor/offsets; no Rigidbody required.",
+        "unreal": "Blueprint function CanPlace loops through integer offsets; return bool.",
+        "gamemaker": "Controller script checks candidate cells before modifying state.",
+        "phaser": "Scene input calls a pure canPlace function; redraw on success.",
+        "pygame": "Function fits loops over candidate coordinates; commit only valid moves."
+      }
+    },
+    {
+      "id": "puzzle.fuse",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Flood fill and settle",
+      "what": "Visit orthogonally adjacent equal values with a queue, clear qualifying groups, then compact columns.",
+      "cells": {
+        "course": "`groups()`: queue array with a cursor, Set of visited indices; `settle()` compacts.",
+        "r2d": "Reuse the plain JavaScript groups and settle functions unchanged.",
+        "godot": "Use Array[Vector2i] as a queue and Dictionary for visited; settle each column.",
+        "unity": "Queue<Vector2Int> and HashSet<Vector2Int>; compact columns with a write index.",
+        "unreal": "Integer queue Array plus visited booleans in Blueprint, or TQueue in C++.",
+        "gamemaker": "Use an array queue with an index; track visited in a grid; compact columns.",
+        "phaser": "Same JavaScript BFS, then update display only after state changes.",
+        "pygame": "`collections.deque`, set of (x,y) and column compaction."
+      }
+    },
+    {
+      "id": "puzzle.rows",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Detect and clear complete rows",
+      "what": "A full row has no empty cells. Remove every full row together, preserve surviving row order, and insert empty rows above.",
+      "cells": {
+        "course": "Use `every()` to detect full rows, retain incomplete rows, prepend empty rows, and count clears.",
+        "r2d": "Use the same JavaScript clearRows() rule; redraw the resulting grid.",
+        "godot": "Filter row Arrays, push empty rows to the front, and rebuild the TileMapLayer.",
+        "unity": "Scan each row of int[,] with a bottom-up write index; fill vacated top rows with zeros.",
+        "unreal": "Scan flattened grid rows in Blueprint or C++; copy incomplete rows toward the bottom.",
+        "gamemaker": "Check each ds_grid row, copy surviving rows downward, zero the top rows.",
+        "phaser": "Filter JavaScript board arrays; redraw Graphics or tile sprites after clearing.",
+        "pygame": "List comprehension retains incomplete rows; prepend independent zero-filled lists."
+      }
+    },
+    {
+      "id": "puzzle.clock",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Input and fall ticks",
+      "what": "A manual step or elapsed-time tick tries one downward move; failure locks the mold.",
+      "cells": {
+        "course": "Use `game.step()` with elapsed milliseconds or a key/button.",
+        "r2d": "Use fixedUpdate(dt) to accumulate elapsed seconds; step the grid on threshold.",
+        "godot": "Timer timeout calls step; InputMap actions dispatch move, rotate, fire.",
+        "unity": "Update accumulates Time.deltaTime; call Step at selected interval.",
+        "unreal": "Set Timer by Event; input actions dispatch grid commands.",
+        "gamemaker": "Step event uses elapsed time or an alarm; separate key presses from tick.",
+        "phaser": "Scene time.addEvent invokes step; keyboard events call move/rotate.",
+        "pygame": "Event loop with pygame.time.Clock; accumulate dt, handle KEYDOWN."
+      }
+    },
+    {
+      "id": "puzzle.render",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Renderer and HUD",
+      "what": "Map grid coordinates to visual wells and gems; keep score and goal in a separate 2D HUD.",
+      "cells": {
+        "course": "HTML grid or Canvas; Three.js meshes + HTML progress and buttons.",
+        "r2d": "Scene sprites indexed by cells; overlay HTML HUD.",
+        "godot": "Node2D _draw or TileMapLayer; Control nodes for HUD.",
+        "unity": "Tilemap or pooled GameObjects; Canvas with TextMeshPro texts.",
+        "unreal": "Instanced Static Mesh for wells/gems; UMG widgets for HUD.",
+        "gamemaker": "Draw event for cells; Draw GUI for world, score and goals.",
+        "phaser": "Graphics or sprites updated from state; Text and graphics HUD.",
+        "pygame": "pygame.draw shapes with font-rendered score and goal."
+      }
+    },
+    {
+      "id": "puzzle.world",
+      "family": "game",
+      "topic": "Grid puzzle development",
+      "idea": "Level progression and atmosphere",
+      "what": "When the level goal is reached, advance the level index and choose an original environment without changing rule code.",
+      "cells": {
+        "course": "Select palette/environment by level index; reset grid and goal.",
+        "r2d": "Update scene background/sprites and state; keep simulation data independent.",
+        "godot": "Change environment/material resources and HUD when level increments.",
+        "unity": "Use ScriptableObject theme data or serialized level config; update lights/materials.",
+        "unreal": "Data Table or Data Asset of theme colors; update lights, meshes, UMG.",
+        "gamemaker": "Use level data arrays; set background/sprite palette in controller.",
+        "phaser": "Read palette and background configuration per world; emit a level event.",
+        "pygame": "Read a list of palettes and target counts; redraw the next level."
+      }
+    },
+    {
       "id": "model.kind",
       "family": "model",
       "topic": "Foundations",

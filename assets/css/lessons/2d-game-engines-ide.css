@@ -1,0 +1,763 @@
+/* 2d-game-engines-ide.css — Dark software-engine IDE skin for the hosted
+ * Rosetta 2D Game Engine workspace (Godot / Unity / GameMaker inspired).
+ * Self-contained dark chrome keeps razor-sharp contrast across all 24 site themes.
+ */
+
+.ge-studio-wrap {
+  margin: 0 0 1.25rem;
+  min-width: 0;
+  --ge-line: #2f3748;
+  --ide-bg: #13161e;
+  --ide-chrome: #181c26;
+  --ide-panel: #1d222e;
+  --ide-panel-2: #242a38;
+  --ide-well: #0b0e14;
+  --ide-line: #2f3748;
+  --ide-line-hi: #3f4a61;
+  --ide-ink: #e9eef6;
+  --ide-muted: #9aa7bc;
+  --ide-accent: #10b981;
+  --ide-accent-fill: #047857;
+  --ide-accent-hover: #059669;
+  --ide-cyan: #38bdf8;
+  --ide-amber: #fbbf24;
+  --ide-rose: #fb7185;
+  --ide-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --ide-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Native-looking dark fullscreen button inside the IDE title bar */
+.ge-studio-wrap[data-creation-app][data-creation-fit]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
+  inset: 0.42rem 0.5rem auto auto;
+  z-index: 65;
+}
+
+.ge-studio-wrap > .creation-app-toolbar .creation-app-fullscreen {
+  background: #242a38 !important;
+  color: #e9eef6 !important;
+  border: 1px solid #3f4a61 !important;
+  border-radius: 4px !important;
+  font-family: var(--ide-font) !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  min-height: 26px !important;
+  padding: 0.15rem 0.55rem !important;
+  box-shadow: none !important;
+}
+
+.ge-studio-wrap > .creation-app-toolbar .creation-app-fullscreen:hover {
+  background: #2f3748 !important;
+  border-color: #38bdf8 !important;
+}
+
+/* Outer IDE Window Frame */
+.ge-studio-wrap .ge-studio {
+  background: var(--ide-bg);
+  color: var(--ide-ink);
+  border: 1px solid var(--ide-line-hi);
+  border-radius: 8px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.36);
+  font-family: var(--ide-font);
+}
+
+/* Neutralize bubbly site button/tab rings inside the IDE */
+.ge-studio-wrap .ge-studio :is(button, select, input, label.ge-file-btn) {
+  box-shadow: none;
+  font-family: var(--ide-font);
+}
+
+/* ── Top Menu / Transport Bar ────────────────────────────────────────────── */
+.ge-studio-wrap .ge-studio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-height: 40px;
+  padding: 0.32rem 6.2rem 0.32rem 0.6rem;
+  background: var(--ide-chrome);
+  border-bottom: 1px solid var(--ide-line);
+}
+
+.ge-studio-wrap .ge-studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--ide-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ide-ink);
+  padding-right: 0.45rem;
+  border-right: 1px solid var(--ide-line);
+  margin-right: 0.1rem;
+}
+
+.ge-studio-wrap .ge-studio-brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ide-accent);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+
+/* Segmented genre selector (tight software tabs, not web pills) */
+.ge-studio-wrap .ge-genre-tabs {
+  display: inline-flex;
+  gap: 1px;
+  background: var(--ide-line);
+  border: 1px solid var(--ide-line);
+  border-radius: 4px;
+  overflow-x: auto;
+  padding: 0;
+}
+
+.ge-studio-wrap .ge-genre-tab {
+  min-height: 26px;
+  padding: 0.18rem 0.55rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--ide-panel);
+  color: var(--ide-muted);
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ge-studio-wrap .ge-genre-tab:hover {
+  background: var(--ide-panel-2);
+  color: var(--ide-ink);
+}
+
+.ge-studio-wrap .ge-genre-tab[aria-selected="true"] {
+  background: #0f3d33;
+  color: #6ee7b7;
+  box-shadow: inset 0 -2px 0 var(--ide-accent);
+}
+
+/* Tiny Scene Tabs in top bar */
+.ge-ide-scenes {
+  display: inline-flex;
+  gap: 1px;
+  background: var(--ide-line);
+  border: 1px solid var(--ide-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ge-ide-scenes .ge-preset-btn {
+  min-height: 26px;
+  padding: 0.16rem 0.48rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--ide-panel);
+  color: var(--ide-muted);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+.ge-ide-scenes .ge-preset-btn.is-active {
+  background: #172f4a;
+  color: #7dd3fc;
+  box-shadow: inset 0 -2px 0 var(--ide-cyan);
+}
+
+/* Transport Controls Cluster (Play / Pause / Step / Reset / SFX) */
+.ge-studio-wrap .ge-run-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.ge-studio-wrap .ge-btn {
+  min-height: 26px;
+  padding: 0.18rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--ide-line-hi);
+  background: var(--ide-panel-2);
+  color: var(--ide-ink);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ge-studio-wrap .ge-btn:hover:not(:disabled) {
+  background: #2f3748;
+  border-color: var(--ide-cyan);
+}
+
+.ge-studio-wrap .ge-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ge-studio-wrap .ge-btn-primary {
+  background: var(--ide-accent-fill);
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.ge-studio-wrap .ge-btn-primary:hover:not(:disabled) {
+  background: var(--ide-accent-hover);
+  border-color: #34d399;
+}
+
+.ge-studio-wrap .ge-btn[aria-pressed="true"] {
+  background: #0c4a6e;
+  border-color: var(--ide-cyan);
+  color: #e0f2fe;
+}
+
+/* ── 3-Pane Docked IDE Interior ──────────────────────────────────────────── */
+.ge-studio-wrap .ge-ide-shell {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 282px;
+  gap: 0;
+  background: var(--ide-bg);
+  min-width: 0;
+}
+
+.ge-ide-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 0.55rem;
+  background: var(--ide-chrome);
+  border-bottom: 1px solid var(--ide-line);
+  font-family: var(--ide-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ide-muted);
+  flex-shrink: 0;
+}
+
+/* ── Left Dock: Scene Tree + Quick Tile Palette ──────────────────────────── */
+.ge-ide-left {
+  display: flex;
+  flex-direction: column;
+  background: var(--ide-panel);
+  border-right: 1px solid var(--ide-line);
+  height: 492px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ge-tree {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.3rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ge-tree-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.26rem 0.4rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #cfd8e8;
+  font-family: var(--ide-font);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ge-tree-row.is-child {
+  padding-left: 1.05rem;
+}
+
+.ge-tree-row:hover {
+  background: rgba(56, 189, 248, 0.12);
+  color: #ffffff;
+}
+
+.ge-tree-row.is-selected {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  box-shadow: inset 2px 0 0 var(--ide-cyan);
+}
+
+.ge-tree-type {
+  font-family: var(--ide-mono);
+  font-size: 0.6rem;
+  color: #7f8ea8;
+}
+
+.ge-ide-tools {
+  border-top: 1px solid var(--ide-line);
+  display: flex;
+  flex-direction: column;
+  background: #1a1f2b;
+  flex-shrink: 0;
+}
+
+.ge-studio-wrap .ge-brush-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0.4rem;
+}
+
+.ge-studio-wrap .ge-brush-btn {
+  min-height: 28px;
+  padding: 0.2rem 0.35rem;
+  border-radius: 3px;
+  border: 1px solid var(--ide-line);
+  background: var(--ide-panel-2);
+  color: var(--ide-ink);
+  font-size: 0.68rem;
+  font-weight: 600;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+
+.ge-studio-wrap .ge-brush-btn:hover {
+  border-color: var(--ide-cyan);
+}
+
+.ge-studio-wrap .ge-brush-btn[aria-pressed="true"] {
+  background: #3b2f0b;
+  border-color: var(--ide-amber);
+  color: #fde68a;
+}
+
+.ge-ide-tool-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 0.4rem 0.4rem;
+}
+
+.ge-ide-tool-footer .ge-btn {
+  font-size: 0.65rem;
+  min-height: 24px;
+  padding: 0.12rem 0.3rem;
+  justify-content: center;
+}
+
+/* ── Center Viewport Well ────────────────────────────────────────────────── */
+.ge-studio-wrap .ge-stage-col {
+  gap: 0;
+  background: var(--ide-well);
+  min-width: 0;
+  height: 492px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ge-vp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-height: 28px;
+  padding: 0.15rem 0.55rem;
+  background: var(--ide-chrome);
+  border-bottom: 1px solid var(--ide-line);
+  font-family: var(--ide-mono);
+  font-size: 0.65rem;
+  color: var(--ide-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ge-vp-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  font-weight: 700;
+  color: var(--ide-ink);
+  white-space: nowrap;
+}
+
+.ge-vp-badge {
+  padding: 0.1rem 0.38rem;
+  border-radius: 3px;
+  background: #0f3d33;
+  color: #6ee7b7;
+  font-size: 0.62rem;
+  border: 1px solid #059669;
+}
+
+.ge-studio-wrap .ge-canvas-frame {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 360px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ide-well);
+  padding: 0;
+}
+
+.ge-studio-wrap .ge-canvas-hint {
+  display: none;
+}
+
+.ge-studio-wrap .ge-hud {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.69rem;
+  background: linear-gradient(180deg, rgba(11, 14, 20, 0.72), transparent);
+}
+
+/* Bottom Engine Console / Status Strip */
+.ge-console-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 28px;
+  padding: 0.2rem 0.5rem;
+  background: var(--ide-chrome);
+  border-top: 1px solid var(--ide-line);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ge-studio-wrap .ge-loop-strip {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ge-studio-wrap .ge-loop-phase {
+  padding: 0.14rem 0.36rem;
+  border-radius: 2px;
+  border: 1px solid var(--ide-line);
+  background: var(--ide-panel);
+  color: #7f8ea8;
+  font-family: var(--ide-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ge-studio-wrap .ge-loop-phase.is-lit {
+  background: #0f3d33;
+  border-color: var(--ide-accent);
+  color: #6ee7b7;
+}
+
+.ge-studio-wrap .ge-telemetry {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ide-muted);
+  font-family: var(--ide-mono);
+  font-size: 0.65rem;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.ge-studio-wrap #ge-telemetry {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.ge-studio-wrap .ge-telemetry strong {
+  color: var(--ide-ink);
+}
+
+.ge-studio-wrap #ge-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #93c5fd;
+  font-weight: 500;
+}
+
+/* ── Right Dock: Inspector / Assets / Export ─────────────────────────────── */
+.ge-studio-wrap .ge-inspector {
+  height: 492px;
+  border: 0;
+  border-left: 1px solid var(--ide-line);
+  border-radius: 0;
+  background: var(--ide-panel);
+  color: var(--ide-ink);
+}
+
+.ge-studio-wrap .ge-insp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 28px;
+  background: var(--ide-chrome);
+  border-bottom: 1px solid var(--ide-line);
+}
+
+.ge-studio-wrap .ge-insp-tab {
+  min-height: 28px;
+  padding: 0 0.35rem;
+  font-family: var(--ide-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ide-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.ge-studio-wrap .ge-insp-tab[aria-selected="true"] {
+  color: var(--ide-cyan);
+  border-bottom-color: var(--ide-cyan);
+  background: var(--ide-panel);
+}
+
+.ge-studio-wrap .ge-insp-body {
+  padding: 0.5rem 0.6rem;
+  gap: 0.42rem;
+  scrollbar-width: thin;
+  scrollbar-color: #3f4a61 transparent;
+}
+
+.ge-prop-group {
+  border: 1px solid var(--ide-line);
+  border-radius: 4px;
+  background: #181c26;
+  padding: 0.4rem 0.48rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.ge-prop-group-title {
+  font-family: var(--ide-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+  padding-bottom: 0.22rem;
+  border-bottom: 1px solid var(--ide-line);
+}
+
+.ge-studio-wrap .ge-label-row {
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.ge-studio-wrap .ge-label-row output {
+  font-family: var(--ide-mono);
+  font-size: 0.67rem;
+  color: #6ee7b7;
+}
+
+.ge-studio-wrap .ge-select {
+  background: var(--ide-well);
+  color: var(--ide-ink);
+  border: 1px solid var(--ide-line-hi);
+  border-radius: 3px;
+  min-height: 26px;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.4rem;
+}
+
+.ge-studio-wrap .ge-preset-btn {
+  border-radius: 3px;
+  border: 1px solid var(--ide-line);
+  background: var(--ide-panel-2);
+  color: #cfd8e8;
+  min-height: 25px;
+  font-size: 0.67rem;
+  font-weight: 600;
+}
+
+.ge-studio-wrap .ge-preset-btn.is-active {
+  background: #0f3d33;
+  border-color: var(--ide-accent);
+  color: #6ee7b7;
+}
+
+.ge-studio-wrap .ge-range {
+  height: 14px;
+  accent-color: #10b981;
+}
+
+.ge-studio-wrap .ge-toggle {
+  background: transparent;
+  padding: 0.14rem 0.1rem;
+  font-size: 0.7rem;
+  color: #d6deeb;
+  border-radius: 2px;
+}
+
+.ge-studio-wrap .ge-toggle:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ge-studio-wrap .ge-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: #10b981;
+}
+
+.ge-studio-wrap .ge-insp-note {
+  background: #141b29;
+  border: 1px solid var(--ide-line);
+  border-left: 2px solid var(--ide-cyan);
+  border-radius: 3px;
+  color: #b7c4d8;
+  font-size: 0.68rem;
+  padding: 0.36rem 0.48rem;
+}
+
+.ge-studio-wrap .ge-slot-btn,
+.ge-studio-wrap .ge-code-pill {
+  background: var(--ide-panel-2);
+  border: 1px solid var(--ide-line);
+  color: #cfd8e8;
+  border-radius: 3px;
+  min-height: 24px;
+  font-size: 0.65rem;
+}
+
+.ge-studio-wrap .ge-slot-btn[aria-pressed="true"],
+.ge-studio-wrap .ge-code-pill[aria-pressed="true"] {
+  background: #172f4a;
+  border-color: var(--ide-cyan);
+  color: #7dd3fc;
+}
+
+.ge-studio-wrap .ge-import-box {
+  background: #122026;
+  border: 1px dashed #059669;
+  border-radius: 4px;
+}
+
+.ge-studio-wrap .ge-pixel-grid {
+  background: #2f3748;
+  border: 1.5px solid #3f4a61;
+  border-radius: 4px;
+  width: fit-content;
+}
+
+.ge-studio-wrap .ge-px-cell {
+  background: #0b0e14;
+}
+
+.ge-studio-wrap .ge-export-status {
+  color: #6ee7b7;
+  font-family: var(--ide-mono);
+  font-size: 0.64rem;
+}
+
+.ge-studio-wrap .ge-mini-code {
+  background: var(--ide-well);
+  border: 1px solid var(--ide-line);
+  border-radius: 4px;
+  color: #dbeafe;
+  font-size: 0.66rem;
+  line-height: 1.48;
+  min-height: 155px;
+  max-height: 230px;
+}
+
+/* Touch pad styled like dark arcade bar */
+.ge-studio-wrap .ge-touch-pad {
+  background: var(--ide-chrome);
+  border-top: 1px solid var(--ide-line);
+  padding: 0.35rem 0.5rem;
+}
+
+.ge-studio-wrap .ge-touch-btn {
+  background: var(--ide-panel-2);
+  color: var(--ide-ink);
+  border: 1px solid var(--ide-line-hi);
+  border-radius: 4px;
+}
+
+/* Fullscreen expanded sizing */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-ide-left,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-studio-wrap .ge-stage-col,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-studio-wrap .ge-inspector,
+.ge-studio-wrap[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-ide-left,
+.ge-studio-wrap[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-stage-col,
+.ge-studio-wrap[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-inspector {
+  height: calc(100dvh - 88px);
+}
+
+.ge-studio-wrap[data-creation-app]:is(:fullscreen, .creation-app-expanded) .ge-studio-bar {
+  padding-right: 0.6rem;
+}
+
+/* ── Responsive Stacking (Tablet / Phone) ────────────────────────────────── */
+@media (max-width: 1020px) {
+  .ge-studio-wrap .ge-ide-shell {
+    grid-template-columns: minmax(0, 1fr) 268px;
+  }
+  .ge-ide-left {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .ge-studio-wrap .ge-studio-bar {
+    padding-right: 0.55rem;
+  }
+  .ge-studio-wrap .ge-ide-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ge-studio-wrap .ge-stage-col {
+    height: auto;
+  }
+  .ge-studio-wrap .ge-canvas-frame {
+    height: 255px;
+    min-height: 220px;
+  }
+  .ge-console-bar {
+    flex-wrap: wrap;
+  }
+  .ge-studio-wrap .ge-telemetry {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .ge-studio-wrap .ge-inspector {
+    height: auto;
+    max-height: 430px;
+    border-left: 0;
+    border-top: 1px solid var(--ide-line);
+  }
+  .ge-ide-left {
+    display: flex;
+    order: 3;
+    height: auto;
+    border-right: 0;
+    border-top: 1px solid var(--ide-line);
+  }
+  .ge-tree {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .ge-vp-prefix {
+    display: none;
+  }
+  .ge-studio-wrap .ge-run-actions {
+    margin-left: 0;
+  }
+  .ge-studio-wrap .ge-studio-brand {
+    border-right: 0;
+    padding-right: 0;
+  }
+  .ge-studio-wrap[data-creation-app][data-creation-fit]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
+    inset: 0.35rem 0.35rem auto auto;
+  }
+}

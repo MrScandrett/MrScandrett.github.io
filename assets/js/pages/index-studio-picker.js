@@ -74,7 +74,7 @@
       id: folder.dataset.category,
       icon: text(folder, ".explore-folder-icon"),
       label: text(folder, ".explore-folder-title"),
-      goal: ({"2d-art": "Draw & animate", "3d-modeling": "Model & 3D print", "3d-studios": "Create characters & worlds", "coding": "Code websites & games", "music": "Make music", "engineering": "Build & invent"})[folder.dataset.category],
+      goal: ({"officeos": "Write & present", "2d-art": "Draw & animate", "3d-modeling": "Model & 3D print", "3d-studios": "Create characters & worlds", "coding": "Code websites & games", "music": "Make music", "engineering": "Build & invent"})[folder.dataset.category],
       count: items.length,
       folder: folder,
     });

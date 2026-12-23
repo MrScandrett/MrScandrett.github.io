@@ -12,6 +12,10 @@
  * and shared by every instrument. Choosing Advanced folds this panel away on later visits and hides
  * the "In plain words" boxes, so experienced players go straight to the studio.
  *
+ * The piano is a full little keyboard: A to L on the computer play the white keys and W E T Y U O the
+ * black ones (Music Lab's layout), keys sound for as long as they are held, a finger can slide along
+ * them, and piano-voices.js (load it before this file) supplies the choice of piano sounds.
+ *
  * In the lesson text (plain HTML, so it prints and works with the glossary):
  *   <aside class="fs-plain" data-level="beginner|intermediate|advanced">…</aside>
  *   <div class="fs-ages">…</div>             "at any age" notes at the Set up stage
@@ -34,10 +38,12 @@
       icon: '🎹', noun: 'key', layout: 'keys', voice: 'piano', length: 1.1,
       fact: 'A piano is a big box of strings. Press a key and a small felt hammer hits them.',
       notes: [
-        { id: 'C', midi: 60 }, { id: 'C#', midi: 61, black: 1 }, { id: 'D', midi: 62 }, { id: 'D#', midi: 63, black: 2 },
-        { id: 'E', midi: 64 }, { id: 'F', midi: 65 }, { id: 'F#', midi: 66, black: 4 }, { id: 'G', midi: 67 },
-        { id: 'G#', midi: 68, black: 5 }, { id: 'A', midi: 69 }, { id: 'A#', midi: 70, black: 6 }, { id: 'B', midi: 71 },
-        { id: 'C2', label: 'C', midi: 72 }
+        { id: 'C', midi: 60, key: 'a' }, { id: 'C#', midi: 61, black: 1, key: 'w' }, { id: 'D', midi: 62, key: 's' },
+        { id: 'D#', midi: 63, black: 2, key: 'e' }, { id: 'E', midi: 64, key: 'd' }, { id: 'F', midi: 65, key: 'f' },
+        { id: 'F#', midi: 66, black: 4, key: 't' }, { id: 'G', midi: 67, key: 'g' }, { id: 'G#', midi: 68, black: 5, key: 'y' },
+        { id: 'A', midi: 69, key: 'h' }, { id: 'A#', midi: 70, black: 6, key: 'u' }, { id: 'B', midi: 71, key: 'j' },
+        { id: 'C2', label: 'C', midi: 72, key: 'k' }, { id: 'C#2', label: 'C#', midi: 73, black: 8, key: 'o' },
+        { id: 'D2', label: 'D', midi: 74, key: 'l' }
       ],
       song: {
         name: 'Hot Cross Buns',
@@ -189,7 +195,9 @@
   if (!kit) return;
 
   /* -------------------------------------------------------------------- sound */
-  function strike(note) {
+  var piano = kit === KITS.piano && window.PianoVoices ? window.PianoVoices : null;
+  function strike(note, seconds) {
+    if (piano) { piano.start(sound, note.midi + 12 * octave, .8, seconds || kit.length); return; }
     var A = window.AudioKit;
     if (!A) return;
     try {
@@ -215,6 +223,11 @@
 
   var body = el('div', 'fs-body', null, panel);
   var stage = el('div', 'fs-stage', null, body);
+  if (kit === KITS.piano) {
+    stage.setAttribute('data-creation-primary', '');
+    words.querySelector('strong').textContent = 'Play the piano';
+    words.querySelector('small').textContent = 'Press A to L on your computer, or tap and slide. The glowing keys teach Hot Cross Buns.';
+  }
   var prompt = el('p', 'fs-prompt', null, stage);
   prompt.setAttribute('aria-live', 'polite');
   var dots = el('ol', 'fs-dots', null, stage);
@@ -235,8 +248,14 @@
     var name = note.label || note.id;
     b.setAttribute('aria-label', note.say ? note.label + ': ' + note.say : name.replace('#', ' sharp'));
     noteButtons[note.id] = b;
-    b.addEventListener('pointerdown', function () { press(note); });
-    b.addEventListener('click', function (e) { if (e.detail === 0) press(note); });   // keyboard
+    // Native click supports touch, pointer cancellation, keyboard and assistive technology.
+    // The piano holds its notes, so its pointer and key handling is in setUpPiano().
+    if (!piano) b.addEventListener('click', function () { press(note); });
+    if (note.key) {
+      var cap = el('kbd', 'fs-cap', note.key.toUpperCase(), b);
+      cap.setAttribute('aria-hidden', 'true');
+      b.setAttribute('aria-keyshortcuts', note.key.toUpperCase());
+    }
     return b;
   }
   function letterTag(parent, letter) {
@@ -301,10 +320,16 @@
   var noun = kit.noun;
   function nameOf(id) {
     var n = kit.notes.filter(function (x) { return x.id === id; })[0];
+    if (kit === KITS.piano && id === 'C') return 'C on the left';
     return n.label || n.id;
   }
   function flash(note) {
     var b = noteButtons[note.id];
+    if (piano) {
+      b.classList.add('is-down');
+      setTimeout(function () { if (!isHeld(note)) b.classList.remove('is-down'); }, 180);
+      return;
+    }
     b.classList.remove('is-hit');
     void b.offsetWidth;   // restart the animation on a repeated note
     b.classList.add('is-hit');
@@ -334,22 +359,27 @@
     cancelDemo();
     strike(note);
     flash(note);
-    if (mode !== 'tune' || note.id !== seq[step]) return;   // a different note is just more music
+    follow(note);
+  }
+  function follow(note) {
+    if (mode !== 'tune' || note.id !== seq[step]) { paint(); return; }
     step += 1;
     if (step === seq.length) mode = 'finished';
     paint();
   }
   function restart() { cancelDemo(); mode = 'tune'; step = 0; paint(); }
   function demo() {
-    if (demoTimers.length) { cancelDemo(); return; }
+    if (demoTimers.length) { cancelDemo(); paint(); return; }
     restart();
+    noteButtons[seq[0]].classList.remove('is-next'); // the glow means "your turn"
     hearBtn.textContent = '■ Stop';
     prompt.textContent = 'Listen first, then you try.';
     var at = 0, beat = 420;
     seq.forEach(function (id, i) {
       var note = kit.notes.filter(function (n) { return n.id === id; })[0];
-      demoTimers.push(setTimeout(function () { strike(note); flash(note); }, at));
-      at += (kit.song.beats[i] || 1) * beat;
+      var length = (kit.song.beats[i] || 1) * beat;
+      demoTimers.push(setTimeout(function () { strike(note, length * .9 / 1000); flash(note); }, at));
+      at += length;
     });
     demoTimers.push(setTimeout(restart, at + 200));
   }
@@ -360,7 +390,7 @@
     button('fs-action', '🎵 Strum all six', actions).addEventListener('click', function () {
       cancelDemo();
       kit.notes.slice().reverse().forEach(function (n, i) {
-        setTimeout(function () { strike(n); flash(n); }, i * 45);
+        demoTimers.push(setTimeout(function () { strike(n); flash(n); }, i * 45));
       });
     });
   }
@@ -368,13 +398,170 @@
   againBtn.addEventListener('click', restart);
   var freeBtn = button('fs-action', 'Free play', actions);
   freeBtn.addEventListener('click', function () { cancelDemo(); mode = 'free'; paint(); });
-  if (window.AudioKit && window.AudioKit.onStop) window.AudioKit.onStop(cancelDemo);
+  if (window.AudioKit && window.AudioKit.onStop) window.AudioKit.onStop(function () { cancelDemo(); paint(); });
 
   var done = el('a', 'fs-next', null, stage);
 
+  /* ---- the piano: held notes, computer keys, octaves, pedal and a choice of sounds */
+  var SOUND = 'classroomos:piano-sound:v1';
+  var sound = piano ? piano.get(read(SOUND)).id : '', octave = 0, pedal = false;
+  var held = new Map(), ringing = new Map();   // held: finger or key → { note, voice }; ringing: pitch → voice kept by the pedal
+  function isHeld(note) { return Array.from(held.values()).some(function (h) { return h.note === note; }); }
+  function letGo(voice, pitch) {
+    if (!pedal) { voice.release(); return; }
+    if (ringing.has(pitch)) ringing.get(pitch).release();
+    ringing.set(pitch, voice);
+  }
+  function keyUp(id) {
+    var h = held.get(id);
+    if (!h) return;
+    held.delete(id);
+    if (h.voice) letGo(h.voice, h.pitch);
+    if (!isHeld(h.note)) noteButtons[h.note.id].classList.remove('is-down');
+  }
+  function keyDown(id, note, velocity) {
+    keyUp(id);
+    cancelDemo();
+    var pitch = note.midi + 12 * octave;
+    if (ringing.has(pitch)) { ringing.get(pitch).release(); ringing.delete(pitch); }
+    held.set(id, { note: note, pitch: pitch, voice: piano.start(sound, pitch, velocity) });
+    warm();
+    noteButtons[note.id].classList.add('is-down');
+    follow(note);
+  }
+  function allUp() { Array.from(held.keys()).forEach(keyUp); }
+  function liftPedal() { ringing.forEach(function (v) { v.release(); }); ringing.clear(); }
+  function warm() { piano.prepare(sound, kit.notes.map(function (n) { return n.midi + 12 * octave; })).catch(function () { /* the built-in voice still plays */ }); }
+
+  function setUpPiano() {
+    var noteOf = function (target) {
+      var b = target && target.closest && target.closest('.fs-note');
+      return b && board.contains(b) ? kit.notes.filter(function (n) { return noteButtons[n.id] === b; })[0] : null;
+    };
+    // Lower on the key is louder, as on Music Lab's keyboard.
+    board.addEventListener('pointerdown', function (e) {
+      var note = noteOf(e.target);
+      if (!note || e.button > 0) return;
+      var box = noteButtons[note.id].getBoundingClientRect();
+      try { board.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic event has no pointer */ }
+      keyDown('p' + e.pointerId, note, Math.max(.3, Math.min(1, .3 + .7 * (e.clientY - box.top) / box.height)));
+    });
+    board.addEventListener('pointermove', function (e) {
+      var h = held.get('p' + e.pointerId);
+      if (!h) return;
+      var note = noteOf(document.elementFromPoint(e.clientX, e.clientY));
+      if (note && note !== h.note) keyDown('p' + e.pointerId, note, .8);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+      board.addEventListener(type, function (e) { keyUp('p' + e.pointerId); });
+    });
+    board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    board.addEventListener('keydown', function (e) {
+      var note = noteOf(e.target);
+      if (!note || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      if (!e.repeat) keyDown('focus', note, .8);
+    });
+    board.addEventListener('keyup', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); keyUp('focus'); }
+    });
+    board.addEventListener('focusout', function () { keyUp('focus'); });
+    // Screen readers and voice control send a bare click.
+    board.addEventListener('click', function (e) { var note = noteOf(e.target); if (note && e.detail === 0) press(note); });
+
+    function boardShowing() {
+      var r = board.getBoundingClientRect();
+      return r.height > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > r.height / 2;
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      var t = e.target;
+      if (t.closest && t.closest('select, textarea, dialog, [role="dialog"], [contenteditable], input:not([type="range"], [type="checkbox"], [type="radio"])')) return;
+      var k = e.key.toLowerCase();
+      var note = kit.notes.filter(function (n) { return n.key === k; })[0];
+      if ((!note && k !== 'z' && k !== 'x') || !boardShowing() || document.querySelector('dialog[open]')) return;
+      e.preventDefault();   // also keeps F from switching to full screen while someone is playing
+      if (e.repeat) return;
+      if (note) keyDown(e.code || k, note, .8); else shift(k === 'x' ? 1 : -1);
+    });
+    document.addEventListener('keyup', function (e) { keyUp(e.code || e.key.toLowerCase()); });
+    window.addEventListener('blur', allUp);
+    if (window.AudioKit) window.AudioKit.onStop(function () { allUp(); liftPedal(); });
+
+    /* sounds */
+    var sounds = el('div', 'fs-sounds');
+    board.after(sounds);
+    sounds.setAttribute('role', 'group');
+    sounds.setAttribute('aria-label', 'Piano sound');
+    var about = el('p', 'fs-sound-about');
+    sounds.after(about);
+    about.setAttribute('aria-live', 'polite');
+    var chips = piano.PRESETS.map(function (p) {
+      var b = button('fs-sound', p.name, sounds);
+      b.addEventListener('click', function () {
+        allUp(); liftPedal(); cancelDemo();
+        sound = p.id;
+        write(SOUND, sound);
+        paintSound();
+        if (window.AudioKit) window.AudioKit.context();
+        warm();
+      });
+      return b;
+    });
+
+    /* octave and pedal */
+    var tools = el('div', 'fs-tools');
+    about.after(tools);
+    var down = button('fs-action', '− Octave', tools);
+    var where = el('span', 'fs-octave', null, tools);
+    where.setAttribute('role', 'status');
+    var up = button('fs-action', '+ Octave', tools);
+    down.title = 'Shortcut: Z';
+    up.title = 'Shortcut: X';
+    down.addEventListener('click', function () { shift(-1); });
+    up.addEventListener('click', function () { shift(1); });
+    var pedalBtn = button('fs-action', 'Sustain pedal', tools);
+    pedalBtn.addEventListener('click', function () {
+      pedal = !pedal;
+      if (!pedal) liftPedal();
+      pedalBtn.setAttribute('aria-pressed', String(pedal));
+    });
+    el('p', 'fs-keys-help', 'Computer keys: A to L play the white keys and W E T Y U O play the black keys. Z and X change the octave.', stage);
+
+    function shift(by) {
+      var next = Math.max(-2, Math.min(2, octave + by));
+      if (next === octave) return;
+      allUp();
+      octave = next;
+      paintOctave();
+      if (window.AudioKit && window.AudioKit.peek()) warm();
+    }
+    function paintOctave() {
+      where.textContent = 'C' + (4 + octave) + ' to D' + (5 + octave);
+      down.disabled = octave === -2;
+      up.disabled = octave === 2;
+      kit.notes.forEach(function (n) {
+        var high = n.midi >= 72, letter = (n.label || n.id).replace('#', ' sharp ');
+        noteButtons[n.id].setAttribute('aria-label', n.id === 'C' && !octave ? 'Middle C' : letter.trim() + ' ' + (4 + octave + (high ? 1 : 0)));
+      });
+    }
+    function paintSound() {
+      var p = piano.get(sound);
+      piano.PRESETS.forEach(function (x, i) { chips[i].setAttribute('aria-pressed', String(x === p)); });
+      about.textContent = p.about;
+      if (p.pedal === false) { pedal = false; liftPedal(); }
+      pedalBtn.disabled = p.pedal === false;
+      pedalBtn.title = p.pedal === false ? 'This instrument has no sustain pedal' : '';
+      pedalBtn.setAttribute('aria-pressed', String(pedal));
+    }
+    paintOctave();
+    paintSound();
+  }
+  if (piano) setUpPiano();
+
   /* ---- how much have you played, and where next */
   var side = el('div', 'fs-side', null, body);
-  el('p', 'fs-fact', kit.fact, side);
+  if (!piano) el('p', 'fs-fact', kit.fact, side);   // the piano explains whichever sound is chosen
   var fieldset = el('fieldset', 'fs-levels', null, side);
   el('legend', null, 'How much have you played?', fieldset);
   var levelButtons = LEVELS.map(function (l) {

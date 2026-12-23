@@ -73,4 +73,7 @@ test('nearestPhase names the phase at and around each of the eight angles', () =
   }
   assert.equal(S.nearestPhase(100).name, 'First Quarter');
   assert.equal(S.nearestPhase(200).name, 'Full Moon');
+  // the end of the month runs back into New Moon instead of sticking on Waning Crescent
+  assert.equal(S.nearestPhase(337).name, 'Waning Crescent');
+  for (const a of [338, 350, 359.9, 360]) assert.equal(S.nearestPhase(a).name, 'New Moon');
 });

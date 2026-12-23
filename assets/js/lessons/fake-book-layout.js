@@ -17,6 +17,7 @@
     window.addEventListener('hashchange', revealTopic);
     revealTopic();
   });
+  var workspace = root.closest('[data-creation-app]');
   var previousScroll = 0;
   function setStand(on) {
     var wasOn = document.body.classList.contains('fb-standing');
@@ -28,7 +29,7 @@
     if (on) {
       scroller.scrollTop = 0;
       button.focus({ preventScroll: true });
-      if (!document.fullscreenElement && scroller.requestFullscreen) {
+      if (!document.fullscreenElement && !workspace.classList.contains('creation-app-expanded') && scroller.requestFullscreen) {
         // Keep the viewport-filling stand layout on browsers without fullscreen support.
         scroller.requestFullscreen().catch(function () {});
       }
@@ -55,42 +56,245 @@
   var dock = root.querySelector('[data-fb-dock]');
   var drawer = dock && dock.querySelector('[data-fb-drawer]');
   var tabs = dock ? Array.prototype.slice.call(dock.querySelectorAll('[data-fb-dock-tab]')) : [];
-  var stage = document.querySelector('.ll-stage');
+
   var STORE = 'fakebook:dock:v1';
   var openTab = null;
-  var lastTab = 'key';
+  var lastTab = 'sheet';
   try {
     var saved = JSON.parse(localStorage.getItem(STORE) || '{}');
     if (tabs.some(function (tab) { return tab.dataset.fbDockTab === saved.tab; })) lastTab = saved.tab;
   } catch (e) { /* storage unavailable */ }
   var toolsButton = root.querySelector('[data-fb-tools]');
+  var chordButton = root.querySelector('[data-fb-edit-open]');
+  var openedBy = toolsButton;
+  const frontMore=root.querySelector('[data-front-more]');
+  function showMore(open){
+    root.querySelector('#fbMore').hidden=!open;
+    root.classList.toggle('fb-front-expanded',open);
+    frontMore.setAttribute('aria-expanded',String(open));
+    frontMore.textContent=open?'Less ▴':'More ▾';
+  }
+  frontMore.addEventListener('click',()=>showMore(!root.classList.contains('fb-front-expanded')));
+
+  const preview=root.querySelector('.fb-sheet-card');
+  let returnScroll=0;
   function closeTools() {
     setTab(null);
     dock.hidden = true;
-    toolsButton.setAttribute('aria-expanded', 'false');
-    toolsButton.focus({ preventScroll: true });
+    openedBy.focus({preventScroll:true});
   }
-  function openTools(tab, focusPane) {
+  function openTools(tab, opener) {
+    openedBy = opener;
     dock.hidden = false;
-    placeDock();
-    toolsButton.setAttribute('aria-expanded', 'true');
-    setTab(tab, focusPane);
-    if (!focusPane) tabs.find(function (t) { return t.dataset.fbDockTab === tab; }).focus();
+    setTab(tab);
+    if (opener === chordButton) root.querySelector('[data-fb-edit-symbols]').focus();
+    else tabs.find(t=>t.dataset.fbDockTab===tab).focus({preventScroll:true});
   }
-  toolsButton.addEventListener('click', function () {
-    if (!dock.hidden) { closeTools(); return; }
-    openTools(lastTab, false);
+  function toggleTools(tab, opener) {
+    if (!dock.hidden && openedBy === opener && openTab === tab) closeTools();
+    else openTools(tab, opener);
+  }
+  root.querySelectorAll('[data-desk]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var mode = button.dataset.desk;
+      var restore = root.querySelector('[data-rep-exit]');
+      if (mode !== 'learn' && !restore.hidden) restore.click();
+      root.dataset.workspace = mode;
+      root.querySelectorAll('[data-desk]').forEach(function (item) {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      root.querySelector('.fb-library-wrap').open = false;
+      root.querySelector('[data-rep]').open = mode === 'learn';
+      root.querySelector('.fb-practice-controls').open = false;
+      root.querySelector('[data-phrase]').open = mode === 'practice';
+      root.querySelector('.fb-bar-actions').hidden = true;
+      if (mode === 'arrange') openTools('melody', button);
+      else if (!dock.hidden) { closeTools(); button.focus({ preventScroll: true }); }
+    });
   });
-  // fake-book.js asks for a tab (the settings summary, the practice steps).
+  toolsButton.addEventListener('click', function () {
+    if (!dock.hidden) closeTools();
+    else openTools(lastTab, toolsButton);
+  });
   root.addEventListener('fakebook:tools', function (ev) {
     var tab = ev.detail && ev.detail.tab;
-    if (tabs.some(function (t) { return t.dataset.fbDockTab === tab; })) openTools(tab, true);
+    if (ev.detail && ev.detail.opener === chordButton) {
+      toggleTools(tab, chordButton);
+    } else if (tabs.some(function (t) { return t.dataset.fbDockTab === tab; })) {
+      openTools(tab, document.activeElement);
+    }
   });
   root.querySelector('[data-fb-tools-close]').addEventListener('click', closeTools);
-  root.querySelector('[data-fb-tools-size]').addEventListener('click', function (event) {
-    var expanded = dock.classList.toggle('is-expanded');
-    event.currentTarget.setAttribute('aria-expanded', String(expanded));
-    event.currentTarget.textContent = expanded ? 'Compact' : 'Expand';
+  // Keep separate proportions for a stacked phone and a side-by-side desktop.
+  const divider=root.querySelector('[data-fb-divider]');
+  const sizeButton=dock.querySelector('[data-fb-tools-size]');
+  const drawerBody=drawer.querySelector('.fb-drawer-body');
+  const viewBar=drawer.querySelector('[data-guide-bar]');
+  const positions=new Map();
+  const splitKey='fakebook:split:v1';
+  const shares={stack:35,side:54};
+  let layout='side',drag=null,frame=0;
+  try {
+    const saved=JSON.parse(localStorage.getItem(splitKey));
+    for(const axis of Object.keys(shares))if(Number.isFinite(saved?.[axis]))shares[axis]=saved[axis];
+  } catch(e) { /* Storage may be disabled. */ }
+  const pager=dock.querySelector('[data-settings-pages]');
+  const previous=pager.querySelector('[data-page-back]');
+  const next=pager.querySelector('[data-page-next]');
+  let pageFrame=0;
+  /* Short menus become a row of buttons, so every choice shows at once. The <select> stays as the
+     real control: fake-book.js reads and writes it, and each button just picks one of its options. */
+  const segments=[...dock.querySelectorAll('select[data-seg]')].map(select=>{
+    const bar=document.createElement('span');
+    bar.className='fb-choices';
+    bar.setAttribute('role','group');
+    const caption=select.closest('label').querySelector('span');
+    bar.setAttribute('aria-label',select.getAttribute('aria-label') || caption.textContent.trim());
+    select.after(bar);
+    select.hidden=true;
+    bar.addEventListener('click',event=>{
+      const choice=event.target.closest('button');
+      event.preventDefault();
+      if(!choice || choice.disabled)return;
+      select.value=choice.value;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    return {select,bar,built:''};
+  });
+  function syncSegments(){
+    for(const item of segments){
+      const options=[...item.select.options];
+      const built=options.map(option=>option.value+option.text).join('|');
+      if(built!==item.built){
+        item.built=built;
+        item.bar.replaceChildren(...options.map(option=>{
+          const choice=document.createElement('button');
+          choice.type='button';choice.value=option.value;
+          choice.textContent=option.dataset.short || option.text;
+          choice.title=option.text;
+          if(option.dataset.short)choice.setAttribute('aria-label',option.text);
+          return choice;
+        }));
+      }
+      item.select.closest('label').classList.toggle('is-off',item.select.disabled);
+      [...item.bar.children].forEach((choice,i)=>{
+        choice.disabled=options[i].disabled || item.select.disabled;
+        choice.hidden=options[i].disabled && !options[i].selected;
+        choice.setAttribute('aria-pressed',String(options[i].selected));
+      });
+    }
+  }
+  const later=()=>{if(openTab)setTimeout(syncSegments,0);};
+  root.addEventListener('change',later);
+  root.addEventListener('click',later);
+  function pageTo(number){
+    if(!openTab)return;
+    // A phone's half-height panel would need many tiny pages, so there it scrolls instead.
+    if(layout==='stack'){ drawerBody.scrollLeft=0; pager.hidden=true; return; }
+    const width=drawerBody.clientWidth;
+    if(!width)return;
+    const count=Math.max(1,Math.round((drawerBody.scrollWidth+16)/(width+16)));
+    const current=Math.max(0,Math.min(number,count-1));
+    positions.set(openTab,current);
+    drawerBody.scrollLeft=current*(width+16);
+    previous.disabled=current===0;
+    next.disabled=current===count-1;
+    pager.querySelector('output').textContent=(current+1)+' / '+count;
+    pager.hidden=count===1;
+  }
+  function measurePages(){
+    if(pageFrame || !openTab)return;
+    pageFrame=requestAnimationFrame(()=>{
+      pageFrame=0;
+      pageTo(positions.get(openTab)||0);
+    });
+  }
+  function turn(delta){pageTo((positions.get(openTab)||0)+delta);}
+  previous.onclick=()=>turn(-1);
+  next.onclick=()=>turn(1);
+  // Turn to the page a control is on: when it takes focus, and when settings search lands on it.
+  function pageOf(event){
+    const shown=event.target.closest('.fb-chip') || event.target;      // a chip's own radio button is invisible
+    const rect=shown.getBoundingClientRect(), bounds=drawerBody.getBoundingClientRect();
+    if(!bounds.width)return;
+    pageTo(Math.floor((drawerBody.scrollLeft+rect.left-bounds.left+2)/(bounds.width+16)));
+  }
+  drawerBody.addEventListener('focusin',pageOf);
+  drawerBody.addEventListener('fakebook:show',pageOf);
+  drawerBody.addEventListener('toggle',measurePages,true);
+  drawerBody.addEventListener('change',measurePages);
+  new ResizeObserver(measurePages).observe(drawerBody);
+  new MutationObserver(measurePages).observe(drawerBody,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','data-view-hidden']});
+  const limits=()=>layout==='stack'?[24,55]:[40,Math.max(51,Math.min(70,Math.floor(100-33500/innerWidth)))];
+  const normal=()=>layout==='stack'?35:54;
+  function split(value,save=false){
+    const [min,max]=limits();
+    const percent=Math.min(max,Math.max(min,Math.round(value)));
+    if(save || drag)shares[layout]=percent;
+    root.style.setProperty('--fb-score-fr',percent+'fr');
+    root.style.setProperty('--fb-settings-fr',(100-percent)+'fr');
+    const wide=percent>Math.min(normal(),max);
+    root.classList.toggle('fb-wide-preview',wide);
+    sizeButton.setAttribute('aria-pressed',String(wide));
+    sizeButton.textContent=wide?'Balanced':'More music';
+    divider.setAttribute('aria-orientation',layout==='stack'?'horizontal':'vertical');
+    divider.setAttribute('aria-valuemin',min);
+    divider.setAttribute('aria-valuemax',max);
+    divider.setAttribute('aria-valuenow',percent);
+    divider.setAttribute('aria-valuetext',percent+'% music');
+    if(save)try{localStorage.setItem(splitKey,JSON.stringify(shares));}catch(e){}
+  }
+  function placeDock(){
+    if(!openTab)return;
+    const viewport=window.visualViewport;
+    const size=viewport && viewport.scale===1 ? viewport.height : innerHeight;
+    const top=viewport && viewport.scale===1 ? viewport.offsetTop : 0;
+    root.style.setProperty('--fb-view-height',Math.round(size)+'px');
+    root.style.setProperty('--fb-view-top',Math.round(top)+'px');
+    layout=innerWidth<700 || (innerWidth<900 && innerHeight>innerWidth)?'stack':'side';
+    root.classList.toggle('fb-stacked',layout==='stack');
+    // Simple / Everything stays put beside the pages; on a phone it follows the settings and scrolls with them.
+    if(viewBar.parentElement!==(layout==='stack'?drawerBody:drawer))layout==='stack'?drawerBody.append(viewBar):drawer.append(viewBar);
+    root.classList.toggle('fb-short',size<540);
+    root.classList.toggle('fb-keyboard',size<innerHeight-100);
+    split(shares[layout]);
+    measurePages();
+    const active=tabs.find(tab=>tab.dataset.fbDockTab===openTab);
+    if(active && active.offsetWidth){
+      const rail=active.parentElement;
+      rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.clientWidth)/2;
+    }
+
+  }
+  function schedulePlaceDock(){
+    if(!frame && openTab)frame=requestAnimationFrame(()=>{frame=0;placeDock();});
+  }
+  window.addEventListener('resize',schedulePlaceDock);
+  window.visualViewport?.addEventListener('resize',schedulePlaceDock);
+  window.visualViewport?.addEventListener('scroll',schedulePlaceDock);
+  sizeButton.addEventListener('click',()=>split(root.classList.contains('fb-wide-preview')?normal():limits()[1],true));
+  divider.addEventListener('dblclick',()=>split(normal(),true));
+  divider.addEventListener('keydown',event=>{
+    const [min,max]=limits();
+    const delta=layout==='stack'?{ArrowUp:-5,ArrowDown:5}:{ArrowLeft:5,ArrowRight:-5};
+    const value={Home:min,End:max,Enter:normal()}[event.key] ?? Number(divider.getAttribute('aria-valuenow'))+delta[event.key];
+    if(!Number.isFinite(value))return;
+    event.preventDefault();event.stopPropagation();split(value,true);
+  });
+  divider.addEventListener('pointerdown',event=>{
+    if(event.button!==0 || drag)return;
+    const stacked=layout==='stack';
+    const axis=stacked?'clientY':'clientX',dimension=stacked?'offsetHeight':'offsetWidth';
+    drag={id:event.pointerId,axis,origin:event[axis],start:Number(divider.getAttribute('aria-valuenow')),
+      step:(stacked?100:-100)/Math.max(1,preview[dimension]+dock[dimension])};
+    divider.setPointerCapture(event.pointerId);
+    root.classList.add('fb-resizing');
+  });
+  divider.addEventListener('pointermove',event=>{
+    if(drag?.id===event.pointerId)split(drag.start+(event[drag.axis]-drag.origin)*drag.step);
+  });
+  divider.addEventListener('lostpointercapture',()=>{
+    drag=null;root.classList.remove('fb-resizing');split(shares[layout],true);
   });
   document.querySelector('[data-fb-guide]').addEventListener('click', function () {
     if (window.LessonLayout) window.LessonLayout.openPanel(true);
@@ -104,92 +308,48 @@
   function remember() {
     try { localStorage.setItem(STORE, JSON.stringify({ tab: lastTab })); } catch (e) { /* storage blocked */ }
   }
-  function setTab(id, focusPane) {
+  function setTab(id) {
+    const entering=!openTab && !!id, leaving=!!openTab && !id;
+    const host=workspace?.matches(':fullscreen, .creation-app-expanded')?workspace:scroller;
+    if(entering){
+      returnScroll=host?.scrollTop || 0;
+      root.querySelector('.fb-library-wrap').open=false;
+    }
     openTab = id || null;
     if (openTab) lastTab = openTab;
+    document.body.classList.toggle('fb-dock-open', !!openTab);
+    document.documentElement.classList.toggle('fb-settings-active',!!openTab);
     tabs.forEach(function (t) {
       var on = t.getAttribute('data-fb-dock-tab') === openTab;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on || (!openTab && t === tabs[0]) ? 0 : -1;
-      if (on) {
-        var rail = t.parentElement;
-        rail.scrollLeft = t.offsetLeft - rail.offsetLeft - (rail.clientWidth - t.clientWidth) / 2;
-      }
     });
     dock.querySelectorAll('[data-fb-pane]').forEach(function (p) {
       p.hidden = p.getAttribute('data-fb-pane') !== openTab;
     });
     drawer.hidden = !openTab;
-    document.body.classList.toggle('fb-dock-open', !!openTab);
-    if (openTab && focusPane) {
-      var first = drawer.querySelector('[data-fb-pane="' + openTab + '"] input, [data-fb-pane="' + openTab + '"] select, [data-fb-pane="' + openTab + '"] button');
-      if (first) first.focus({ preventScroll: true });
+    if(entering || leaving){
+      preview.scrollTop=0;
+      root.dispatchEvent(new CustomEvent('fakebook:preview',{detail:{open:entering}}));
+      if(leaving && host)host.scrollTop=returnScroll;
     }
+    if(openTab){
+      drawerBody.scrollTop=0;
+      syncSegments();
+      root.dispatchEvent(new CustomEvent('fakebook:tab',{detail:{tab:openTab}}));
+      measurePages();
+    }
+    toolsButton.setAttribute('aria-expanded', String(!!openTab));
+    chordButton.setAttribute('aria-expanded', String(openTab === 'chords'));
     remember();
     placeDock();
   }
-  // Pin the dock to the scrolling music area: below the nav bars, and above the
-  // lesson guide handle that docks under the music on phones.
-  function placeDock() {
-    var r = (scroller || stage).getBoundingClientRect();
-    var player = root.querySelector('.fb-transport').getBoundingClientRect();
-    dock.style.setProperty('--fb-workspace-top', Math.max(8, r.top + 8) + 'px');
-    dock.style.setProperty('--fb-dock-top', (window.matchMedia('(min-width: 1100px) and (min-height: 601px)').matches ? Math.max(0, r.top + 8) : Math.max(0, r.top, player.bottom + 8)) + 'px');
-    dock.style.setProperty('--fb-dock-bottom', Math.max(0, window.innerHeight - r.bottom) + 'px');
-  }
-
-  function text(sel) {
-    var n = root.querySelector(sel);
-    return n ? n.textContent.trim() : '';
-  }
-  function chosen(sel) {
-    var s = root.querySelector(sel);
-    return s && s.selectedIndex >= 0 && s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent.trim() : '';
-  }
-  function checkedLabel(sel) {
-    var r = root.querySelector(sel + ' input:checked');
-    return r && r.nextElementSibling ? r.nextElementSibling.textContent.trim() : '';
-  }
-  function setVal(id, v) {
-    root.querySelectorAll('[data-fb-dock-val="' + id + '"]').forEach(function (n) {
-      if (n.textContent !== v) { n.textContent = v; n.title = v; }
-    });
-  }
-  function summarize() {
-    var now = text('[data-fb-live-chordname]');
-    setVal('changes', now && now !== '--' ? now : 'chart');
-    var notesFor = root.querySelector('[data-fb-liner-empty]');
-    setVal('notes', notesFor && !notesFor.hidden ? 'none' : (text('[data-fb-title]').split(/[,(]/)[0].trim() || 'story'));
-    var key = chosen('[data-fb-key]').replace(/\s*\(.*\)$/, '');
-    var instr = root.querySelector('[data-fb-instr]');
-    setVal('key', key + (instr && instr.value !== 'concert' ? ' · ' + chosen('[data-fb-instr]').split(/[,(]/)[0].trim() : ''));
-    var shows = [['.fb-sheet-pane [data-fb-show-lyrics]', 'Lyrics'], ['[data-fb-show-tab]', 'Tab'], ['.fb-sheet-pane [data-fb-names]', 'Names'], ['.fb-sheet-pane [data-fb-show-shapes]', 'Shapes'], ['[data-fb-show-pos]', 'Fingers'], ['[data-fb-show-sax]', 'Sax']]
-      .filter(function (p) { var c = root.querySelector(p[0]); return c && c.checked && !c.closest('[hidden]'); }).map(function (p) { return p[1]; });
-    var counts = root.querySelector('[data-fb-beat-counts]');
-    if (counts && counts.value !== 'off') shows.push('Counts');
-    setVal('sheet', shows.length ? shows.join(' · ') : 'Notes only');
-    setVal('melody', checkedLabel('[data-fb-melody]') || 'Original');
-    setVal('rhythm', checkedLabel('[data-fb-rhythm]') || 'As written');
-    var inst = root.querySelector('.fb-panel [data-engine-inst].is-active');
-    setVal('chords', (inst ? inst.textContent.trim().replace(/^[^A-Za-z]+/, '') : 'Piano') + ' · ' + (checkedLabel('[data-fb-voicing]') || ''));
-    setVal('band', chosen('[data-fb-style]') + ' · ' + (root.querySelector('[data-fb-feel]') && root.querySelector('[data-fb-feel]').value === 'swing' ? 'swing' : 'straight'));
-    var loop = root.querySelector('[data-fb-loop]');
-    var from = root.querySelector('[data-fb-from]'), to = root.querySelector('[data-fb-to]');
-    var whole = Number(from.value) <= 1 && Number(to.value) >= Number(to.max || to.value);
-    setVal('mix', (loop && loop.checked ? '⟳ ' : '') + (whole ? 'Whole tune' : 'Bars ' + from.value + '–' + to.value));
-    var status = key + ' · Melody: ' + checkedLabel('[data-fb-melody]') + ' · Rhythm: ' + checkedLabel('[data-fb-rhythm]') + ' · ' + (loop.checked ? 'Loop ' + from.value + '–' + to.value : 'Loop off');
-    var statusNode = root.querySelector('[data-fb-tools-status]');
-    if (statusNode.textContent !== status) statusNode.textContent = status;
-  }
-  var pending = 0;
-  function soon() { clearTimeout(pending); pending = setTimeout(summarize, 0); }
-
   if (dock && drawer) {
     dock.addEventListener('click', function (ev) {
       var t = ev.target.closest('[data-fb-dock-tab]');
       if (t) {
         var id = t.getAttribute('data-fb-dock-tab');
-        setTab(id, false);
+        setTab(id);
         return;
       }
       if (ev.target.closest('[data-fb-drawer-close]')) {
@@ -209,30 +369,12 @@
       setTab(target.dataset.fbDockTab);
       target.focus();
     });
-    ['change', 'input', 'click'].forEach(function (type) { root.addEventListener(type, soon); });
-    var watch = new MutationObserver(soon);
-    ['[data-fb-live-chordname]', '[data-fb-keyline]', '[data-fb-key]', '[data-fb-title]'].forEach(function (sel) {
-      var n = root.querySelector(sel);
-      if (n) watch.observe(n, { childList: true, characterData: true, subtree: true });
-    });
     setTab(null);
-    placeDock();
-    window.addEventListener('resize', placeDock);
-    window.addEventListener('orientationchange', function () { setTimeout(placeDock, 250); });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', placeDock);
-    window.addEventListener('scroll', placeDock, true);
-    // The music-family nav is injected after load and the guide drawer resizes
-    // the music area on phones; follow both.
-    if (window.ResizeObserver) {
-      var dockSize = new ResizeObserver(placeDock);
-      if (scroller) dockSize.observe(scroller);
-      dockSize.observe(root.querySelector('.fb-transport'));
-    }
-    summarize();
+
   }
 
   document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape') return;
+    if (event.defaultPrevented || event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if (!dock.hidden) {
       event.preventDefault();
       closeTools();

@@ -11,42 +11,59 @@
   <link rel="stylesheet" href="../../../assets/css/lessons/figure-lesson.css" />
   <style>
     :root { --fl-accent: #0e7490; --fl-accent-2: #c2410c; --fl-ink: #082f38; }
-    .cb-program { font: 600 0.84rem/1.3 system-ui, sans-serif; display: grid; gap: 0.3rem; margin: 0; padding: 0.7rem; border-radius: 10px; border: 1px solid var(--line, #d2d2d7); min-width: 0; }
-    .cb-block { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; width: fit-content; max-width: 100%; padding: 0.35rem 0.6rem; border-radius: 6px; color: #fff; }
-    .cb-block .cb-slot { background: rgba(255,255,255,0.9); color: #111; border-radius: 999px; padding: 0.05rem 0.5rem; font-weight: 700; }
+    .cb-program { font: 600 0.82rem/1.35 system-ui, sans-serif; display: grid; gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+    .cb-block { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; width: auto; max-width: 100%; padding: 0.45rem 0.65rem; border-radius: 5px 10px 10px 5px; color: #fff; box-shadow: inset 0 -2px rgba(0, 0, 0, 0.14); }
+    .cb-block .cb-slot { background: rgba(255, 255, 255, 0.94); color: #0f172a; border-radius: 999px; padding: 0.05rem 0.48rem; font-weight: 700; }
     .cb-data { background: #b45309; }
     .cb-control { background: #a16207; }
     .cb-shape { background: #0e7490; }
     .cb-mod { background: #6d28d9; }
-    .cb-indent { margin-left: 1.4rem; display: grid; gap: 0.3rem; border-left: 4px solid #a16207; padding-left: 0.5rem; }
-    .cb-lab-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0.7rem; align-items: start; }
     .cb-steps { padding-left: 1.3rem; }
     .cb-steps li { margin-bottom: 0.45rem; }
-    .cb-program { overflow-wrap: anywhere; }
-    .cb-program .cb-block { width: auto; }
     .cb-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     .cb-table th, .cb-table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line, #d2d2d7); }
-    .cb-diagram { display: block; width: 100%; max-width: 640px; height: auto; margin: 0.4rem auto 0; }
-    @media (max-width: 720px) { .cb-lab-grid { grid-template-columns: minmax(0, 1fr); } }
-    .cb-toolbar, .cb-viewbar, .cb-code-heading { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; }
-    .cb-toolbar { margin-bottom:1rem; } .cb-toolbar strong { font-size:1.2rem; } .cb-toolbar span, .cb-code-heading span { display:block; font-size:.8rem; opacity:.8; }
-    .cb-studio button { min-height:38px; cursor:pointer; padding:.45rem .75rem; border:1px solid var(--line,#aaa); border-radius:8px; background:var(--bg,#fff); color:var(--text,#182a32); font:600 .82rem system-ui; }
-    .cb-studio button[aria-pressed="true"] { background:#0e7490; color:white; border-color:#0e7490; }
-    .cb-lab-grid { grid-template-columns:minmax(280px, .9fr) minmax(0,1.4fr); align-items:stretch; }
-    .cb-code { grid-column:1; grid-row:1; padding:.8rem; border:1px solid var(--line,#ccc); border-radius:12px; background:var(--bg,#fff); }
-    .cb-workplane { grid-column:2; grid-row:1; min-width:0; } .cb-viewbar { justify-content:flex-start; margin:.5rem 0; }
-    .cb-code-heading { margin-bottom:.7rem; } .cb-code .cb-program { border:0; padding:0; font-size:.78rem; gap:.45rem; }
-    .cb-code .cb-block { padding:.55rem .65rem; border-radius:5px 10px 10px 5px; box-shadow:inset 0 -2px #0002; }
-    #cb-3d { height:420px; background:#eaf2f5; } .cb-studio canvas[hidden] { display:none; }
-    .cb-view-hint, #cb-execution { font-size:.8rem; margin:.6rem 0; }
-    .cb-studio .fl-lab-controls { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding-top:1rem; border-top:1px solid var(--line,#ccc); }
-    .cb-studio .fl-lab-controls .fl-lab-buttons { grid-column:1/-1; }
-    .cb-studio.cb-expanded { position:fixed; inset:0; z-index:11000; overflow:auto; padding:1.5rem; background:var(--bg,#fff); border-radius:0; }
-    .cb-expanded #cb-3d { height: min(58vh,650px); }
-    @media(max-width:780px) { .cb-lab-grid { grid-template-columns:minmax(0,1fr); } .cb-workplane { grid-column:1; grid-row:1; } .cb-code { grid-row:2; } .cb-studio .fl-lab-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } #cb-3d { height:320px; } }
+    .cb-toolbar, .cb-viewbar, .cb-code-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .cb-toolbar { margin-bottom: 0.75rem; }
+    .cb-toolbar strong { font-size: 1.15rem; }
+    .cb-toolbar span, .cb-code-heading span { display: block; font-size: 0.8rem; opacity: 0.82; }
+    .cb-studio button { min-height: 36px; cursor: pointer; padding: 0.4rem 0.7rem; border: 1px solid var(--line, #aaa); border-radius: 8px; background: var(--surface-elevated, var(--bg, #fff)); color: var(--text, #182a32); font: 600 0.8rem system-ui, sans-serif; }
+    .cb-studio button:hover:not(:disabled) { border-color: #0e7490; }
+    .cb-studio button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cb-studio button[aria-pressed="true"] { background: #0e7490; color: #fff; border-color: #0e7490; }
+    .cb-lab-grid { display: grid; grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.35fr); gap: 0.75rem; align-items: stretch; }
+    .cb-code { grid-column: 1; grid-row: 1; padding: 0.8rem; border: 1px solid var(--line, #ccc); border-radius: 12px; background: var(--surface-elevated, var(--bg, #fff)); }
+    .cb-workplane { grid-column: 2; grid-row: 1; min-width: 0; }
+    .cb-viewbar { justify-content: flex-start; margin: 0.5rem 0; }
+    .cb-code-heading { margin-bottom: 0.65rem; }
+    #cb-3d { height: 420px; background: #eaf2f5; }
+    .cb-studio canvas[hidden] { display: none; }
+    .cb-view-hint, #cb-execution { font-size: 0.8rem; margin: 0.55rem 0; }
+    .cb-studio .fl-lab-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 0.9rem; border-top: 1px solid var(--line, #ccc); }
+    .cb-studio .fl-lab-controls .fl-lab-buttons { grid-column: 1 / -1; }
+    #cb-checks { list-style: none; padding: 0; margin: 0.7rem 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+    .cb-check-item { display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.45rem 0.6rem; border-radius: 9px; border: 1px solid var(--line, #d2d2d7); font-size: 0.8rem; line-height: 1.4; }
+    .cb-check-item.is-pass { background: color-mix(in srgb, #15803d 9%, transparent); border-color: color-mix(in srgb, #15803d 35%, transparent); }
+    .cb-check-item.is-fail { background: color-mix(in srgb, #c2410c 11%, transparent); border-color: color-mix(in srgb, #c2410c 45%, transparent); }
+    .cb-check-badge { flex-shrink: 0; padding: 0.1rem 0.42rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; color: #fff; background: #15803d; }
+    .cb-check-item.is-fail .cb-check-badge { background: #c2410c; }
+    .cb-diagram-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin-top: 0.85rem; }
+    .cb-diagram-card { margin: 0; padding: 0.75rem; border: 1px solid var(--line, #d2d2d7); border-radius: 12px; background: color-mix(in srgb, var(--fl-accent, #0e7490) 4%, transparent); }
+    .cb-diagram-card img { display: block; width: 100%; height: auto; }
+    .cb-diagram-card figcaption { margin-top: 0.45rem; font-size: 0.78rem; color: var(--text-muted, #475569); line-height: 1.45; }
+    [data-lighting="night"] .cb-diagram-card figcaption,
+    [data-theme="vaporwave"] .cb-diagram-card figcaption,
+    [data-theme="bark"] .cb-diagram-card figcaption { color: rgba(245, 245, 247, 0.72); }
+    @media (max-width: 780px) {
+      .cb-lab-grid { grid-template-columns: minmax(0, 1fr); }
+      .cb-workplane { grid-column: 1; grid-row: 1; }
+      .cb-code { grid-row: 2; }
+      .cb-studio .fl-lab-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cb-3d { height: 320px; }
+      #cb-checks, .cb-diagram-grid { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
-<link rel="stylesheet" href="../../../assets/css/lessons/codeblocks-play.css" />
-<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/codeblocks-play.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -72,30 +89,116 @@
   <div class="ll-stage">
     <div class="ll-sim">
       <main id="main-content" class="fl-page">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
-<section class="fl-card" id="cb-play" style="--card-accent:#7c3aed">
-          <h1>Codeblocks studio</h1>
-          <p>Pick a seed, change its rules, then add your own operators. Each program line makes a shape or changes the settings for the shapes below it. The whole program repeats with <code>i</code> starting at 0.</p>
-          <div class="xp-studio" id="xp-studio" data-memory-ignore>
-            <div class="cb-toolbar"><div class="cb-viewbar" id="xp-presets"></div><button type="button" id="xp-expand" aria-pressed="false">Expand creative studio</button></div>
-            <div class="xp-grid">
-              <aside class="xp-palette" aria-label="Operator palette"><h3>Operators</h3><p>Click to insert at the cursor.</p><div id="xp-operators"></div></aside>
-              <div class="xp-editor"><label for="xp-code"><strong>Your program</strong></label><textarea id="xp-code" spellcheck="false" aria-describedby="xp-syntax"></textarea><div class="cb-viewbar"><button type="button" id="xp-run">Run program</button><button type="button" id="xp-step">Step repeat</button><button type="button" id="xp-save">Save program</button><label class="xp-load">Open program<input type="file" id="xp-load" accept=".json,application/json"></label></div><p id="xp-status" role="status"></p></div>
-              <div class="xp-preview"><div class="cb-viewbar"><button type="button" id="xp-fit">Fit design</button><button type="button" id="xp-top">Top</button><button type="button" id="xp-perspective">Perspective</button></div><canvas id="xp-canvas" tabindex="0" aria-label="Your programmed 3D design. Drag to orbit; scroll to zoom."></canvas><p>Drag to orbit · scroll to zoom · grid = 10 mm</p></div>
+        <div class="creation-app" data-creation-app data-creation-fit aria-label="Creation workspace">
+          <section class="fl-card" id="cb-play" style="--card-accent:#7c3aed">
+            <div class="xp-studio xp-simple" id="xp-studio" data-memory-ignore data-present="off">
+              <div data-creation-primary>
+                <div class="xp-head">
+                  <div>
+                    <h1>Codeblocks studio</h1>
+                    <p class="xp-intro">Choose a design, change a value, then press Play.</p>
+                  </div>
+                  <div class="xp-io-bar" role="group" aria-label="File and export actions">
+                    <button id="xp-new" type="button">+ New</button>
+                    <button id="xp-projects" aria-haspopup="dialog" type="button">My projects</button>
+                    <button id="xp-save" type="button">Save copy</button>
+                    <button id="xp-export" aria-haspopup="dialog" type="button">Export</button>
+                    <button id="xp-help" aria-haspopup="dialog" type="button">Help</button>
+                    <dialog id="xp-library" aria-labelledby="xp-library-title">
+                      <form method="dialog"><button>Close</button></form>
+                      <h2 id="xp-library-title">My projects</h2>
+                      <p>Save copy keeps a snapshot in this browser. Anyone using this browser profile can open it. Download a project to take it with you.</p>
+                      <label class="xp-load">Open JSON file<input type="file" id="xp-load" accept=".json,application/json"></label>
+                      <button id="xp-download" type="button">Download current JSON</button>
+                      <div id="xp-copies"></div>
+                      <p role="status" id="xp-library-status"></p>
+                    </dialog>
+                    <dialog id="xp-formats" aria-labelledby="xp-format-title">
+                      <form method="dialog"><button>Close</button></form>
+                      <h2 id="xp-format-title">Export design</h2>
+                      <p>Keep editing on another computer</p>
+                      <button id="xp-json" type="button">Download project (.json)</button>
+                      <p>Send the complete model to a slicer. Check scale and wall thickness before printing.</p>
+                      <button id="xp-stl" type="button">STL (mm)</button>
+                      <button id="xp-3mf" type="button">3MF (includes units)</button>
+                      <button id="xp-workbench" type="button">Open in Workbench</button>
+                    </dialog>
+                    <dialog id="xp-guide" aria-labelledby="xp-help-title">
+                      <form method="dialog"><button>Close</button></form>
+                      <h2 id="xp-help-title">Your first design</h2>
+                      <ol>
+                        <li>Choose <b>Twisting ladder</b>. In Design, set Twist to 0°, then 30°. Press Step to add one rung at a time.</li>
+                        <li>Drag the model or focus it and use arrow keys. Zoom with + and −. Press Home to recenter.</li>
+                        <li>In <b>Blocks</b>, select a shape and change its dimensions. In <b>Code</b>, look for <code>i*twist</code>. Each repeat increases <code>i</code> by one.</li>
+                        <li>Name your design and choose <b>Save copy</b>. Open it again in My projects. Use Ctrl or ⌘ + S to download an editable file.</li>
+                      </ol>
+                    </dialog>
+                  </div>
+                </div>
+                <div class="cb-toolbar">
+                  <div class="xp-switch" role="group" aria-label="Workspace mode">
+                    <button type="button" id="xp-design" aria-pressed="true">Design</button>
+                    <button type="button" id="xp-mode-blocks" aria-pressed="false">Blocks</button>
+                    <button type="button" id="xp-mode-code" aria-pressed="false">Code</button>
+                  </div>
+                  <div class="cb-viewbar" id="xp-presets" role="group" aria-label="Starter designs"></div>
+                </div>
+                <div class="xp-grid">
+                  <aside class="xp-palette" aria-label="Operator palette">
+                    <div class="xp-palette-tabs" id="xp-palette-tabs" role="tablist" aria-label="Operator categories"></div>
+                    <div id="xp-operators" role="tabpanel"></div>
+                  </aside>
+                  <div class="xp-editor">
+                    <div id="xp-project">
+                      <input id="xp-name" aria-label="Project name" maxlength="60" placeholder="Name your project">
+                      <small id="xp-draft"></small>
+                    </div>
+                    <div class="xp-editor-head">
+                      <div class="xp-run-bar" role="group" aria-label="Playback and history controls">
+                        <button type="button" id="xp-play" aria-pressed="false">▶ Play</button>
+                        <button type="button" id="xp-step">Step</button>
+                        <button type="button" id="xp-speed" title="Cycle playback speed">1×</button>
+                        <button type="button" id="xp-run">Run</button>
+                        <button type="button" id="xp-undo" disabled>Undo</button>
+                        <button type="button" id="xp-redo" disabled>Redo</button>
+                      </div>
+                    </div>
+                    <div id="xp-settings"></div>
+                    <div class="xp-blocks-wrap" id="xp-blocks-wrap">
+                      <div class="xp-loop-header" id="xp-loop-badge">Repeat 24 times · i = 0 … 23</div>
+                      <div class="xp-loop-body" id="xp-blocks" aria-label="Visual code blocks"></div>
+                    </div>
+                    <textarea id="xp-code" spellcheck="false" hidden aria-label="Codeblocks program text" aria-describedby="xp-syntax"></textarea>
+                    <p id="xp-status" role="status"></p>
+                  </div>
+                  <div class="xp-preview">
+                    <div class="cb-viewbar xp-preview-bar" role="group" aria-label="3D view controls">
+                      <button type="button" id="xp-perspective" aria-pressed="true">Perspective</button>
+                      <button type="button" id="xp-front" aria-pressed="false">Front</button>
+                      <button type="button" id="xp-top" aria-pressed="false">Top</button>
+                      <button type="button" id="xp-fit">Fit</button>
+                      <button type="button" id="xp-wire" aria-pressed="false">Wire</button>
+                      <button type="button" id="xp-axes" aria-pressed="true">Axes</button>
+                    </div>
+                    <canvas id="xp-canvas" tabindex="0" aria-label="Your programmed 3D design. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Home resets the view. Click a shape to inspect."></canvas>
+                    <div class="xp-preview-meta">
+                      <span>Drag or arrows to orbit · scroll or ± to zoom · click to inspect</span>
+                      <span id="xp-dims" class="xp-dims-badge" aria-live="polite"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="xp-parameters" id="xp-parameters"></div>
+              </div>
+              <details id="xp-syntax">
+                <summary>How the language works · operator reference</summary>
+                <p>Shape commands take 10 values: <code>shape x y z width depth height tilt orbit lean hue</code>. Supported shapes are <code>box</code>, <code>sphere</code>, <code>cylinder</code>, <code>cone</code>, <code>torus</code>, <code>prism</code> (6-sided), and <code>tube</code> (hollow sleeve). Positions and dimensions are millimeters; angles are degrees; hue is a color angle (0 red, 120 green, 240 blue). Z points up (blue axis). <strong>Orbit</strong> turns both the shape and its position around the vertical axis.</p>
+                <p><code>move x y z</code>, <code>rotate x y z</code>, <code>scale x y z</code>, and <code>color hue</code> set transformations for subsequent shapes until replaced, and reset on each repeat. Rotate changes local orientation; orbit in a shape line turns its placement around the origin.</p>
+                <p>Use <code>i count twist rise radius size pi</code>, arithmetic <code>+ - * / % ( )</code>, and functions <code>sin(deg)</code>, <code>cos(deg)</code>, <code>abs(x)</code>, <code>sqrt(x)</code>, <code>round(x)</code>, <code>min(a,b)</code>, <code>max(a,b)</code> in any value. Keep each formula together without spaces (e.g. <code>abs(sin(i*twist))*radius</code>). Create a named value with <code>let angle i*twist</code> and update it with <code>change angle 5</code>. Lines starting with <code>#</code> are comments. This classroom language runs locally in this studio and cannot be pasted into Tinkercad.</p>
+              </details>
+              <p class="fl-callout">Try a mutation: press <strong>Play</strong> to watch the loop build step by step, click any shape in the 3D view to highlight its block, or switch between <strong>Blocks</strong> and <strong>Code</strong>. Export <strong>STL</strong> or <strong>3MF</strong> to inspect solids in your slicer.</p>
             </div>
-            <div class="xp-parameters" id="xp-parameters"></div>
-            <details id="xp-syntax"><summary>How the language works · operator reference</summary><p><code>box x y z width depth height tilt orbit lean hue</code> creates a box. Use <code>sphere</code> for an ellipsoid or <code>cylinder</code> for a cylinder. Positions and dimensions are millimeters; angles are degrees; hue is a color angle (0 red, 120 green, 240 blue). Z points up. <strong>Orbit</strong> turns both the shape and its position around the vertical axis.</p><p><code>move x y z</code>, <code>rotate x y z</code>, <code>scale x y z</code>, and <code>color hue</code> set transformations for subsequent shapes, until replaced. These settings reset at each repeat. Rotate changes local orientation; orbit in a shape line turns its placement around the origin. Each shape is scaled, rotated locally, orbited, then moved.</p><p>Use <code>i count twist rise radius size</code> and arithmetic <code>+ - * / ( )</code> in any value. Keep each expression together without spaces: <code>i*rise</code> or <code>(radius+size)/2</code>. Create a named value with <code>let angle i*twist</code>, then use <code>angle</code> in shape values. <code>change angle 5</code> adds 5 to it. Named values reset each repeat. Lines starting with # are comments. Repeat count comes from the control below; Step repeat reveals one loop at a time. This language is local to this studio and cannot be pasted into Tinkercad.</p></details>
-            <p class="fl-callout">Try a mutation: set twist to 137.5°, make rise negative, swap a box for a sphere, or add a second shape. Intersections and floating parts are allowed here. This studio explores geometry; use a CAD tool and slicer to prepare a printable solid. Save your program to keep it or share it.</p>
-          </div>
-        </section>
-</div>
-
-
-
-
-
-
-
+          </section>
+        </div>
 
         <nav class="ll-breadcrumb" aria-label="Breadcrumb">
           <a href="../../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
@@ -114,7 +217,7 @@
             <span>Extrude</span><span class="dot"></span>
             <span>Print-flat Fidgets</span>
           </div>
-          <p class="fl-lede">Start with an idea: a spiraling sculpture, a strange building, a flower, or something nobody has named yet. Compose shapes and transformations, use a loop to grow your design, and change its rules live. The experimental studio uses a small classroom language; rebuild your favorite ideas with Tinkercad’s blocks. Then try the checked ring-printing challenge below.</p>
+          <p class="fl-lede">Start with an idea: a spiraling sculpture, a wave pavilion, a ring crown, or something nobody has named yet. Compose shapes and transformations, use a loop to grow your design, and change its rules live. The creative studio uses a small classroom language; rebuild your favorite ideas with Tinkercad’s blocks. Then try the checked ring-printing challenge below.</p>
         </section>
 
         <nav class="ll-lesson-steps" aria-label="Lesson sections">
@@ -133,6 +236,16 @@
           <p>A fidget needs more than an attractive model. Every ring needs a real hole, a sturdy wall, a flat first layer, and space between neighboring parts. Code lets us express those rules once and check every ring.</p>
           <p>Here, <code>step = wall + gap</code>. Build from the outside inward, reducing the radius by that step each time. More rings use the same rule; changing a dimension updates both the model and the recipe.</p>
           <div class="fl-callout a1"><strong>Key idea:</strong> a <em>parameter</em> is a number your design depends on. A parametric design is one where you can change the parameters and get a correct new design, without redrawing anything.</div>
+          <div class="cb-diagram-grid" data-present="off">
+            <figure class="cb-diagram-card" data-zoomable data-lightbox-group="rings">
+              <img src="ring-clearance.svg" alt="Cross-section of two nested rings showing outer radius R, wall thickness w, radial gap, and next outer radius R minus wall plus gap resting on z equals 0.">
+              <figcaption><strong>Outside-in rule:</strong> subtracting <code>wall + gap</code> after each ring guarantees clearance between neighboring parts.</figcaption>
+            </figure>
+            <figure class="cb-diagram-card" data-zoomable data-lightbox-group="rings">
+              <img src="ring-alignment.svg" alt="Diagram comparing a cylinder centered on z equals 0 with half below the bed against a cylinder moved up by height divided by 2 so its base rests flat on z equals 0.">
+              <figcaption><strong>Bed alignment:</strong> Codeblocks places new cylinders centered on <code>z = 0</code>, so <code>Move z = h ÷ 2</code> lifts the bottom flush onto the bed.</figcaption>
+            </figure>
+          </div>
         </section>
 
         <!-- Three ideas -->
@@ -144,7 +257,6 @@
           <p>A loop repeats the blocks inside it. <strong>Repeat 10 times</strong> does the same thing ten times. <strong>Count with i from 1 to 10</strong> also hands you a counter, <code>i</code>, that goes up each time, so each repeat can be different: move up by <code>i</code> &times; height, or shrink by <code>i</code> &times; 2 mm. One loop and a counter can place a hundred shapes.</p>
           <h3>3 · Extrude: from a flat outline to a solid</h3>
           <p>Many 3D shapes can be understood as a flat 2D outline that is pushed straight up to a height. That push is called an <strong><span data-glossary="extrusion">extrusion</span></strong>. A circle extruded becomes a cylinder. A ring (a circle with a smaller circle cut out of it) extruded becomes a tube. In Codeblocks you don't press an Extrude button; a shape's <em>height</em> setting is its extrusion. Change the height and the same outline grows taller or flatter.</p>
-
         </section>
 
         <!-- Ring Stack Lab -->
@@ -153,25 +265,47 @@
           <p>Choose a starting recipe, then adjust the dimensions. All rings sit on the bed at z = 0, with straight vertical walls and open space between them. Orbit the 3D model to inspect the walls, or use the top view to check the gaps. This is a geometry preview, not a motion or slicer simulation.</p>
           <div class="fl-callout a1"><strong>Import or transcribe?</strong> Download STL for a slicer or <strong>Tinkercad → 3D Designs → Import</strong> (millimeters, 100% scale). That imports a mesh, not code. For editable <strong>Codeblocks</strong>, manually drag the blocks in the recipe below. The text download is a transcription checklist; it is not an importable Codeblocks file or pasteable program.</div>
           <div class="fl-lab cb-studio" id="cb-studio" data-memory-ignore>
-            <div class="cb-toolbar"><div><strong>Codeblocks studio</strong><span>Change a number. Watch the loop rebuild.</span></div><button type="button" id="cb-focus" aria-pressed="false">Expand studio</button></div>
+            <div class="cb-toolbar"><div><strong>Nested-Ring Print Lab</strong><span>Change a number. Watch the loop rebuild.</span></div></div>
             <div class="fl-lab-buttons">
               <button type="button" data-cb-preset="quiet">Quiet rings · 3 pieces</button>
               <button type="button" data-cb-preset="pocket">Pocket rings · 4 pieces</button>
               <button type="button" data-cb-preset="test">Clearance test · 2 pieces</button>
             </div>
             <div class="cb-lab-grid">
-              <div class="cb-workplane"><div class="cb-viewbar" role="group" aria-label="Preview controls"><button type="button" id="cb-view-3d" aria-pressed="true">3D view</button><button type="button" id="cb-view-top" aria-pressed="false">Top view</button><button type="button" id="cb-home">Fit model</button></div><div class="fl-lab-stage"><canvas id="cb-3d" tabindex="0" aria-label="3D nested ring model. Drag to orbit; scroll to zoom. Use Fit model to reset."></canvas><canvas id="cb-canvas" hidden role="img" aria-label="Top view of separate nested rings on the print bed"></canvas></div><p class="cb-view-hint">Drag to orbit · scroll to zoom · grid squares = 10 mm</p></div>
-              <div class="cb-code"><div class="cb-code-heading"><strong>01 / Block recipe</strong><span>Read from top to bottom</span></div><div class="cb-program" id="cb-program" aria-label="Codeblocks transcription recipe"></div><div class="cb-viewbar"><button type="button" id="cb-step">Step ring</button><button type="button" id="cb-run">Build all rings</button></div><p id="cb-execution" role="status"></p></div>
+              <div class="cb-workplane">
+                <div class="cb-viewbar" role="group" aria-label="Preview controls">
+                  <button type="button" id="cb-view-3d" aria-pressed="true">3D view</button>
+                  <button type="button" id="cb-view-top" aria-pressed="false">Top view</button>
+                  <button type="button" id="cb-home">Fit model</button>
+                </div>
+                <div class="fl-lab-stage">
+                  <canvas id="cb-3d" tabindex="0" aria-label="3D nested ring model. Drag to orbit; scroll to zoom. Use Fit model to reset."></canvas>
+                  <canvas id="cb-canvas" hidden role="img" aria-label="Top view of separate nested rings on the print bed"></canvas>
+                </div>
+                <p class="cb-view-hint">Drag to orbit · scroll to zoom · grid squares = 10 mm</p>
+              </div>
+              <div class="cb-code">
+                <div class="cb-code-heading"><strong>01 / Block recipe</strong><span>Read from top to bottom</span></div>
+                <div class="cb-program" id="cb-program" aria-label="Codeblocks transcription recipe"></div>
+                <div class="cb-viewbar">
+                  <button type="button" id="cb-play-rings" aria-pressed="false">Play loop</button>
+                  <button type="button" id="cb-step">Step ring</button>
+                  <button type="button" id="cb-run">Build all rings</button>
+                </div>
+                <p id="cb-execution" role="status"></p>
+              </div>
             </div>
             <div class="fl-lab-controls">
-              <label>Ring count: <output id="cb-n-out" for="cb-n">3</output><input type="range" id="cb-n" min="2" max="6" step="1" value="3" /></label>
-              <label>Outer radius (mm): <output id="cb-r-out" for="cb-r">26</output><input type="range" id="cb-r" min="12" max="40" step="1" value="26" /></label>
-              <label>Radial gap (mm): <output id="cb-gap-out" for="cb-gap">0.6</output><input type="range" id="cb-gap" min="0.4" max="1.2" step="0.1" value="0.6" /></label>
-              <label>Height (mm): <output id="cb-h-out" for="cb-h">4</output><input type="range" id="cb-h" min="2" max="8" step="0.2" value="4" /></label>
-              <label>Wall thickness (mm): <output id="cb-w-out" for="cb-w">3</output><input type="range" id="cb-w" min="2" max="5" step="0.2" value="3" /></label>
+              <label for="cb-n">Ring count: <output id="cb-n-out" for="cb-n">3</output><input type="range" id="cb-n" min="2" max="6" step="1" value="3" /></label>
+              <label for="cb-r">Outer radius (mm): <output id="cb-r-out" for="cb-r">26</output><input type="range" id="cb-r" min="12" max="40" step="1" value="26" /></label>
+              <label for="cb-gap">Radial gap (mm): <output id="cb-gap-out" for="cb-gap">0.6</output><input type="range" id="cb-gap" min="0.4" max="1.2" step="0.1" value="0.6" /></label>
+              <label for="cb-h">Height (mm): <output id="cb-h-out" for="cb-h">4</output><input type="range" id="cb-h" min="2" max="8" step="0.2" value="4" /></label>
+              <label for="cb-w">Wall thickness (mm): <output id="cb-w-out" for="cb-w">3</output><input type="range" id="cb-w" min="2" max="5" step="0.2" value="3" /></label>
               <div class="fl-lab-buttons">
                 <button type="button" id="cb-stl">Download checked STL</button>
                 <button type="button" id="cb-recipe">Download block checklist (.txt)</button>
+                <button type="button" id="cb-copy-recipe">Copy checklist</button>
+                <button type="button" id="cb-workbench">Open in Workbench</button>
                 <button type="button" id="cb-reset">Reset</button>
               </div>
             </div>
@@ -321,7 +455,7 @@
       </main>
     </div><!-- .ll-sim -->
   </div><!-- .ll-stage -->
-  </div><!-- .ll-viewport -->
+</div><!-- .ll-viewport -->
 
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>

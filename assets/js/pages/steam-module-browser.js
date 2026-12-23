@@ -1,6 +1,29 @@
 (function () {
   "use strict";
 
+  var subjectLabels = {
+    "math": "Math · Explore patterns",
+    "space": "Space · Visit a planet",
+    "physics": "Physics · Explore motion",
+    "chemistry": "Chemistry · Explore elements",
+    "lifesci": "Biology · Look inside a cell",
+    "earth": "Earth science · Explore a globe",
+    "engineering": "Engineering · Build a circuit",
+    "fabrication": "Fabrication · Fold paper",
+    "technical-elements": "Stagecraft · Plan a show",
+    "design2d": "2D design · Draw",
+    "design3d": "3D design · Sculpt",
+    "cs": "Coding · Write a program",
+    "ai": "AI & machine learning · Train a neuron",
+    "robotics": "Robotics · Drive Dash",
+    "web": "The Internet · Build a page",
+    "gamedev": "Game design · Make a game",
+    "art": "Art · Explore a painting",
+    "music": "Music · Play a rhythm",
+    "language": "Language & media · Analyze a message",
+    "systems": "History & economics · Explore trade",
+    "bible": "Bible · Explore Scripture"
+};
   var directory = document.getElementById("catalog-module-directory");
   var browser = document.getElementById("catalog-browser");
   var backButton = document.getElementById("catalog-directory-button");
@@ -34,6 +57,9 @@
     "module-technical-elements": "Explore sound, light, and stage technology.",
     "module-design3d": "Make and explore shapes in three dimensions.",
     "module-cs": "Give computers instructions and solve puzzles.",
+    "module-ai": "Find out how computers follow rules, play games, and learn from examples.",
+    "module-robotics": "Build robots and teach them to sense, think, and move.",
+    "module-web": "Find out how computers talk to each other, stay safe online, and make your own web pages.",
     "module-gamedev": "Make games with stories, art, and code.",
     "module-music": "Explore rhythm, melody, instruments, and sound.",
     "module-language": "Tell stories and think about what messages mean.",
@@ -69,10 +95,19 @@
 
     members.forEach(function (section) {
       var button = document.createElement("button");
-      var title = text(section, ".module-banner-title");
+      var title = subjectLabels[section.id.slice(7)] || text(section, ".module-banner-title");
       var count = text(section, ".module-banner-count");
       var subtitle = text(section, ".module-banner-sub");
       var icon = text(section, ".module-banner-icon");
+      if (location.protocol !== "file:") {
+        icon = '<svg class="department-emblem" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">' +
+          '<use href="assets/images/themes/department-emblems.svg#' + section.id + '"/></svg>';
+        var slot = section.querySelector(".module-banner-icon");
+        if (slot) {
+          slot.setAttribute("aria-hidden", "true");
+          slot.innerHTML = icon;
+        }
+      }
       var theme = section.dataset.themeArea || "science";
       button.type = "button";
       button.className = "catalog-module-button";
@@ -99,7 +134,9 @@
     var banner = section.querySelector(".module-banner");
     var drawer = banner ? banner.nextElementSibling : null;
     if (!banner || !drawer) return;
-    banner.setAttribute("aria-expanded", open ? "true" : "false");
+    banner.removeAttribute("role");
+    banner.removeAttribute("aria-expanded");
+    banner.tabIndex = -1;
     banner.classList.toggle("open", open);
     drawer.style.maxHeight = open ? "none" : "0";
   }
@@ -115,7 +152,35 @@
     });
   }
 
+  // Resolve both a subject URL and an authored chapter permalink. Chapter
+  // anchors are explicitly opted in so unrelated page fragments are untouched.
+  function catalogHashTarget() {
+    var target = document.getElementById(location.hash.slice(1));
+    if (!target) return null;
+    if (target.classList.contains("module-section")) return { section: target, anchor: null };
+    if (!target.hasAttribute("data-catalog-anchor")) return null;
+    var section = target.closest(".module-section");
+    return section ? { section: section, anchor: target } : null;
+  }
+
+  function scrollToCatalogAnchor(anchor, focus) {
+    if (!anchor || !anchor.getClientRects().length) return false;
+    var style = window.getComputedStyle(browser);
+    var offset = (parseFloat(style.top) || 0) + browser.offsetHeight + 12;
+    var heading = anchor.querySelector("strong") || anchor;
+    if (focus) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    window.scrollTo({
+      top: Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - offset),
+      behavior: "instant"
+    });
+    return true;
+  }
+
   function showDirectory(shouldFocus) {
+    var hadSubject = Boolean(activeId);
     activeId = "";
     document.body.classList.add("catalog-directory-view");
     document.body.classList.remove("catalog-module-view");
@@ -128,8 +193,9 @@
     directory.querySelectorAll(".catalog-module-button").forEach(function (button) {
       button.removeAttribute("aria-current");
     });
-    status.textContent = "Choose a subject below. Only that lesson shelf will open.";
-    if (history.replaceState && location.hash.indexOf("#module-") === 0) history.replaceState(null, "", location.pathname + location.search);
+    status.textContent = "Choose a subject to see its lessons.";
+    if (hadSubject) window.dispatchEvent(new CustomEvent("catalogsubjectchange", { detail: { section: null } }));
+    if (history.replaceState && catalogHashTarget()) history.replaceState(null, "", location.pathname + location.search);
     if (shouldFocus) {
       browser.scrollIntoView({ behavior: "smooth", block: "start" });
       var first = directory.querySelector(".catalog-module-button:not([hidden])");
@@ -142,13 +208,12 @@
     if (!section || !section.classList.contains("module-section")) return;
     // A subject is a complete shelf. Clear the older volume filter before
     // opening it so previous/next navigation can never land on a hidden shelf.
-    var selectedVolumeTab = document.querySelector(".compendium-volume-tab.is-active[data-volume-filter]");
-    if (typeof window.setCompendiumVolume === "function" &&
-        selectedVolumeTab && selectedVolumeTab.dataset.volumeFilter !== "all") {
+    if (typeof window.setCompendiumVolume === "function" && selectedVolume !== "all") {
       window.setCompendiumVolume("all", { source: "module-browser" });
     }
     section.hidden = false;
     section.classList.remove("volume-collapsed");
+    var changedSubject = activeId !== id;
     activeId = id;
     document.body.classList.remove("catalog-directory-view");
     document.body.classList.add("catalog-module-view");
@@ -163,6 +228,7 @@
       if (button.dataset.moduleTarget === id) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
     });
+    if (changedSubject) window.dispatchEvent(new CustomEvent("catalogsubjectchange", { detail: { section: section } }));
     var volume = section.dataset.compendiumVolume;
     var volumeTitle = volumeNames[volume] ? volumeNames[volume][0] : "Lesson library";
     status.textContent = volumeTitle + " → " + text(section, ".module-banner-title") + " · " + text(section, ".module-banner-count") + ".";
@@ -181,18 +247,22 @@
     // Opening a shelf from the directory is a real history step, so Back
     // returns to the directory instead of leaving the page. Prev/next and
     // reloads just update the current entry.
+    var hashTarget = catalogHashTarget();
+    var shelfHash = !shouldScroll && hashTarget && hashTarget.section === section && hashTarget.anchor
+      ? location.hash : "#" + id;
     if (history.pushState && shouldScroll && !fromPrevNext && !(history.state && history.state.catalogModule)) {
-      history.pushState({ catalogModule: id }, "", "#" + id);
+      history.pushState({ catalogModule: id }, "", shelfHash);
     } else if (history.replaceState) {
-      history.replaceState({ catalogModule: id }, "", "#" + id);
+      history.replaceState({ catalogModule: id }, "", shelfHash);
     }
     if (shouldScroll) {
-      window.setTimeout(function () { scrollToShelf(section, "instant"); }, 80);
-      window.setTimeout(function () {
-        var banner = section.querySelector(".module-banner");
+      var previousFocus = document.activeElement;
+      var banner = section.querySelector(".module-banner");
+      window.requestAnimationFrame(function () {
+        if (activeId !== id || document.activeElement !== previousFocus) return;
         if (banner) banner.focus({ preventScroll: true });
         scrollToShelf(section, "instant");
-      }, 260);
+      });
     }
   }
 
@@ -201,12 +271,6 @@
     var selectedTheme = subject ? subject.value : "all";
     var grade = document.getElementById("lesson-grade-filter");
     var selectedGrade = grade ? grade.value : "all";
-    var directoryTitle = document.getElementById("catalog-browser-title");
-    var directoryDescription = browser.querySelector(".catalog-browser-copy > p:not(.catalog-browser-kicker)");
-    if (directoryTitle) directoryTitle.textContent = selectedGrade === "k2" ? "Choose a subject" : "What do you want to explore?";
-    if (directoryDescription) directoryDescription.textContent = selectedGrade === "k2" ?
-      "Choose a subject to open its K–2 lessons." :
-      "Subjects are grouped into six connected volumes. Choose one shelf and its lesson sequence opens in place.";
     // All subjects at once is a one-screen atlas of compact rows. One volume, or
     // K-2 with its large print, has the room for the full description cards.
     directory.classList.toggle("is-atlas", selectedVolume === "all" && selectedGrade !== "k2");
@@ -253,9 +317,9 @@
         }
       }
     } else {
-      var selectedVolumeTitle = volumeNames[selectedVolume] ? volumeNames[selectedVolume][0] : "All six volumes";
-      status.textContent = selectedVolumeTitle + " · " + visibleButtons + " subject " +
-        (visibleButtons === 1 ? "shelf" : "shelves") + ". Choose one to open its lessons.";
+      status.textContent = visibleButtons
+        ? visibleButtons + (visibleButtons === 1 ? " subject" : " subjects") + " available."
+        : "No subjects match. Try another grade, volume, or search.";
     }
   }
 
@@ -267,10 +331,32 @@
   });
   previousButton.addEventListener("click", function () { showModule(previousButton.dataset.moduleTarget, true, true); });
   nextButton.addEventListener("click", function () { showModule(nextButton.dataset.moduleTarget, true, true); });
+  // Chapter jumps stay within the current shelf history entry. This keeps
+  // the directory Back button working after visiting several chapters.
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[data-catalog-jump]");
+    if (!link) return;
+    if (link.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var anchor = document.getElementById(link.hash.slice(1));
+    if (!anchor || !anchor.hasAttribute("data-catalog-anchor")) return;
+    var section = anchor.closest(".module-section");
+    if (!section || !anchor.getClientRects().length) return;
+    event.preventDefault();
+    if (history.replaceState) history.replaceState({ catalogModule: section.id }, "", "#" + anchor.id);
+    scrollToCatalogAnchor(anchor, true);
+  });
   window.addEventListener("hashchange", function () {
-    var hashId = location.hash.indexOf("#module-") === 0 ? location.hash.slice(1) : "";
-    if (hashId && document.getElementById(hashId)) showModule(hashId, false);
-    else if (!location.hash) showDirectory(false);
+    var target = catalogHashTarget();
+    if (target) {
+      showModule(target.section.id, false);
+      if (target.anchor) window.requestAnimationFrame(function () {
+        if (!scrollToCatalogAnchor(target.anchor, true)) scrollToShelf(target.section, "instant");
+      });
+    } else if (!location.hash) showDirectory(false);
   });
   window.addEventListener("compendiumvolumechange", function (event) {
     selectedVolume = event.detail && event.detail.volume ? String(event.detail.volume) : "all";
@@ -282,20 +368,21 @@
   });
   window.refreshCatalogModuleView = refreshView;
 
-  var initialId = location.hash.indexOf("#module-") === 0 ? location.hash.slice(1) : "";
-  if (initialId && document.getElementById(initialId)) showModule(initialId, false);
+  var initialTarget = catalogHashTarget();
+  if (initialTarget) showModule(initialTarget.section.id, false);
   else showDirectory(false);
   refreshView();
 
-  // A direct subject URL normally scrolls the browser to the section itself.
-  // Land at the subject controls instead, with the whole banner below them.
-  if (initialId && document.getElementById(initialId)) {
+  // A direct subject URL lands at the subject controls; a chapter permalink
+  // lands at that chapter after the active shelf has been opened and laid out.
+  if (initialTarget) {
     window.addEventListener("load", function () {
       var entry = performance.getEntriesByType("navigation")[0];
       if (entry && entry.type === "back_forward") return;
       window.requestAnimationFrame(function () {
         window.requestAnimationFrame(function () {
-          scrollToShelf(document.getElementById(initialId), "instant");
+          if (activeId !== initialTarget.section.id) return;
+          if (!scrollToCatalogAnchor(initialTarget.anchor, false)) scrollToShelf(initialTarget.section, "instant");
         });
       });
     }, { once: true });

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Game Jam Week: From Idea to Demo · Mr. Scandrett's ClassroomOS</title>
   <meta name="description" content="Game Design Capstone — the complete Game Jam week playbook. Write a Game Design Document, scope your build, follow a day-by-day sprint plan, and demo on showcase day." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <style>
     .cl-page { padding-bottom: 0; }
     .ll-viewport { --ll-panel-w: 300px; }
@@ -68,11 +68,15 @@
     .gdd-field textarea { min-height: 52px; resize: vertical; }
     .gdd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
     @media (max-width:600px) { .gdd-row { grid-template-columns: 1fr; } }
-    .btn-export { margin-top: 0.7rem; background: var(--acc); color: #fff; border: none; border-radius: 9px; padding: 0.45rem 1.1rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.18s; }
-:where(html[data-lighting="night"]) .btn-export { background: #c35305; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .btn-export { background: #c35305; } }
+    .gdd-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.7rem; }
+    .btn-export { background: var(--acc); color: #fff; border: none; border-radius: 9px; padding: 0.48rem 1rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.18s; }
+    .btn-export--ghost { background: transparent; color: var(--acc); border: 1.5px solid var(--acc-border); }
+    .btn-export--ghost:hover { background: var(--acc-soft); opacity: 1; }
+    .gdd-save-status { font-size: 0.76rem; color: var(--text-muted, #64748b); margin-left: auto; }
+:where(html[data-lighting="night"]) .btn-export:not(.btn-export--ghost) { background: #c35305; }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .btn-export:not(.btn-export--ghost) { background: #c35305; } }
     .btn-export:hover { opacity: 0.85; }
-    .gdd-preview { margin-top: 0.8rem; padding: 0.9rem 1.1rem; border-radius: 12px; background: rgba(255,255,255,0.75); border: 1px solid var(--acc-border); font-size: 0.82rem; line-height: 1.65; color: #1d1d1f; display: none; }
+    .gdd-preview { margin-top: 0.8rem; padding: 0.9rem 1.1rem; border-radius: 12px; background: rgba(255,255,255,0.85); border: 1px solid var(--acc-border); font-size: 0.82rem; line-height: 1.65; color: #1d1d1f; }
     [data-lighting="night"] .gdd-preview,
     [data-theme="vaporwave"] .gdd-preview,
     [data-theme="bark"] .gdd-preview { background: rgba(40,20,5,0.6); color: rgba(245,245,247,0.8); }
@@ -110,6 +114,34 @@
     [data-theme="vaporwave"] .callout.orange,
     [data-theme="bark"] .callout.orange { color: rgba(245,245,247,0.72); }
     .callout strong { color: var(--text,#1d1d1f); }
+
+    .jam-example {
+      display:grid; grid-template-columns: 2fr 3fr; gap:1.2rem; align-items:center;
+      background:#101a30; color:#f4f8ff; padding:clamp(.85rem,2vw,1.5rem);
+      border-radius:18px; font-size:.93rem; line-height:1.5;
+    }
+    .jam-example h2 { margin:0; font-size:1.65rem; color:#ffbd62; }
+    .jam-example p { margin:.55rem 0; color:inherit; }
+    .jam-example summary { color:#71e8da; cursor:pointer; padding:.5rem 0; }
+    .jam-example figure { margin:0; cursor:zoom-in; }
+    .jam-example figure[hidden] { display:none; }
+    .jam-example img { width:100%; height:auto; display:block; border-radius:10px; }
+    .jam-example figcaption { margin-top:.7rem; color:#dae6f6; font-size:.9rem; }
+    .jam-example figcaption strong { color:#71e8da; }
+    .jam-switch,.jam-links { display:flex; flex-wrap:wrap; gap:.4rem; margin:.9rem 0; }
+    .jam-switch button,.jam-links a {
+      flex:auto; display:grid; place-items:center; min-height:44px; padding:0 .55rem;
+      border:1px solid #647895; border-radius:9px;
+      font-family:inherit; font-weight:700; font-size:.84rem; cursor:pointer; color:inherit; background:transparent;
+    }
+    .jam-switch button[aria-pressed=true] { background:#78ecdb; color:#102138; }
+    .jam-switch button:hover,.jam-links a:hover { text-decoration:underline; }
+    #main-content { container-type:inline-size; }
+    @container (max-width:850px) {
+      .jam-example { grid-template-columns:1fr; gap:.4rem; }
+      .jam-switch button { padding:0 .3rem; }
+    }
+    @media print { .jam-example { display:block; background:white; color:black; } .jam-switch,.jam-links { display:none; } }
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -140,28 +172,51 @@
         <section class="hero cl-hero">
           <p class="eyebrow">Game Design &amp; Development · Capstone</p>
           <h1>Game Jam Week: From Idea to Demo</h1>
-          <div class="cl-hero-meta">
-            <span>Game Jam</span><span class="dot"></span>
-            <span>GDD</span><span class="dot"></span>
-            <span>Scoping</span><span class="dot"></span>
-            <span>Sprint Planning</span><span class="dot"></span>
-            <span>Showcase Day</span>
+          <p class="cl-lede">Build a game in five days. On Friday, let a classmate play it without coaching them.</p>
+        </section>
+
+        <section class="jam-example" aria-labelledby="rockfall">
+          <div>
+            <h2 id="rockfall">Rockfall</h2>
+            <p>Move left or right. Dodge falling rocks for 60 seconds. One hit ends the run.</p>
+            <div class="jam-switch" role="group" aria-label="Compare Rockfall designs">
+              <button aria-pressed="false">1 Sketch</button>
+              <button aria-pressed="false">2 Prototype</button>
+              <button aria-pressed="true">3 Demo</button>
+            </div>
+            <p><strong>Pause at 42 seconds.</strong> A rock is directly above you. Where could you move without stepping under another rock?</p>
+            <details><summary>Check your move</summary>Slide into either gap between rocks. Stop before you reach the next falling rock. You have 18 seconds left.</details>
           </div>
-          <p class="cl-lede">A Game Jam is a timed challenge to design, build, and ship a complete game in a short period — anywhere from 48 hours to a week. This is your complete playbook: how to scope a build you can actually finish, what to do each day, and how to present on showcase day.</p>
+          <div aria-live="polite">
+            <figure data-zoomable hidden>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-sketch.svg" width="640" height="320" alt="Pencil sketch of a player beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Monday · Draw the rules.</strong> Use arrows to show what moves. Can a partner point to a safe spot?</figcaption>
+            </figure>
+            <figure data-zoomable hidden>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-prototype.svg" width="640" height="320" alt="Blue player rectangle beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Tuesday · Test the rules.</strong> Move the blue box between red blocks. Test a hit, a win and a restart before drawing sprites.</figcaption>
+            </figure>
+            <figure data-zoomable>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-demo.svg" width="640" height="320" alt="A miner in a gold helmet beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Friday · Show the result.</strong> The miner replaces the blue box. Switch to Prototype and check whether the same gaps are safe.</figcaption>
+            </figure>
+          </div>
+        </section>
+        <nav class="jam-links" aria-label="Game jam shortcuts">
+          <a href="#scope">Check scope</a><a href="#plan">Plan my game</a><a href="#week">Daily tasks</a><a href="#showcase">Demo checklist</a>
+        </nav>
           <div class="lesson-download-card">
             <div><strong>Choose a jam-ready foundation</strong><p>Start with the guided Browser Game, Pygame Arcade, or Godot Adventure mini-course, then spend the week changing rules and building your own identity.</p></div>
             <a href="../../../class-downloads.html?type=starter">Browse Guided Starter Packs</a>
           </div>
-        </section>
+
         <div data-game-route="page:jam"></div>
 
 
         <!-- What is a game jam -->
         <section class="cl-card">
           <h2>What Is a Game Jam?</h2>
-          <p>Game jams are real events in the professional world. <strong>Ludum Dare</strong>, the world's oldest online jam (running since 2002), sees 3,000+ entries in 72 hours. <strong>Global Game Jam</strong> is the world's largest, held simultaneously in 100+ countries. Many successful commercial games — including <em>Superhot</em> and <em>Untitled Goose Game</em> — started as jam prototypes.</p>
-
-          <p>The rules of your classroom jam:</p>
+          <p>In a game jam, designers race a deadline to finish a small, playable game. Start with one action a player can repeat. In Rockfall, that action is <strong>dodge</strong>. What’s yours?</p>
           <div class="callout orange">
             <strong>Classroom Game Jam Rules:</strong><br>
             ① You have <strong>5 days</strong> — Monday through Friday.<br>
@@ -173,33 +228,39 @@
         </section>
 
         <!-- Scope checker -->
-        <section class="cl-card">
+        <section class="cl-card" id="scope">
           <h2>Scope Checker — Can You Build It in a Week?</h2>
           <p>The #1 reason game jam games don't get finished is <strong>too much scope</strong>. Check every feature you're planning. If you check too many danger or warning items, cut something.</p>
 
           <div class="scope-check" id="scope-check">
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Building on a known <a href="game-design-thinking.html" style="color:inherit;">tiny-loop archetype</a> (catch, dodge, clicker, maze…)</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">One mechanic (jump, dodge, shoot, build)</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">1–3 levels or a single endless level</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Rectangle or simple sprite art (no animation)</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">One enemy type</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item safe"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Score counter or timer</span><span class="scope-badge safe">Safe</span></label>
-            <label class="scope-item warning"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Animated sprites (walk cycle)</span><span class="scope-badge warning">Caution</span></label>
-            <label class="scope-item warning"><input type="checkbox" onchange="updateScope()"><span class="scope-label">2–3 enemy types with different behaviors</span><span class="scope-badge warning">Caution</span></label>
-            <label class="scope-item warning"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Tiled map / multiple rooms</span><span class="scope-badge warning">Caution</span></label>
-            <label class="scope-item warning"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Basic inventory or item system</span><span class="scope-badge warning">Caution</span></label>
-            <label class="scope-item warning"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Boss enemy</span><span class="scope-badge warning">Caution</span></label>
-            <label class="scope-item danger"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Multiplayer (online or local co-op)</span><span class="scope-badge danger">Danger</span></label>
-            <label class="scope-item danger"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Procedurally generated levels</span><span class="scope-badge danger">Danger</span></label>
-            <label class="scope-item danger"><input type="checkbox" onchange="updateScope()"><span class="scope-label">Full story with dialogue and cutscenes</span><span class="scope-badge danger">Danger</span></label>
-            <label class="scope-item danger"><input type="checkbox" onchange="updateScope()"><span class="scope-label">RPG stat system (XP, leveling, equipment)</span><span class="scope-badge danger">Danger</span></label>
-            <label class="scope-item danger"><input type="checkbox" onchange="updateScope()"><span class="scope-label">3D graphics (if you haven't used a 3D engine before)</span><span class="scope-badge danger">Danger</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="archetype"><span class="scope-label">Building on a known <a href="game-design-thinking.html" style="color:inherit;">tiny-loop archetype</a> (catch, dodge, clicker, maze…)</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="one-mechanic"><span class="scope-label">One mechanic (jump, dodge, shoot, build)</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="few-levels"><span class="scope-label">1–3 levels or a single endless level</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="simple-art"><span class="scope-label">Rectangle or simple sprite art (no animation)</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="one-enemy"><span class="scope-label">One enemy type</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item safe"><input type="checkbox" data-scope-key="score-timer"><span class="scope-label">Score counter or timer</span><span class="scope-badge safe">Safe</span></label>
+            <label class="scope-item warning"><input type="checkbox" data-scope-key="walk-cycle"><span class="scope-label">Animated sprites (walk cycle)</span><span class="scope-badge warning">Caution</span></label>
+            <label class="scope-item warning"><input type="checkbox" data-scope-key="multi-enemies"><span class="scope-label">2–3 enemy types with different behaviors</span><span class="scope-badge warning">Caution</span></label>
+            <label class="scope-item warning"><input type="checkbox" data-scope-key="tiled-map"><span class="scope-label">Tiled map / multiple rooms</span><span class="scope-badge warning">Caution</span></label>
+            <label class="scope-item warning"><input type="checkbox" data-scope-key="inventory"><span class="scope-label">Basic inventory or item system</span><span class="scope-badge warning">Caution</span></label>
+            <label class="scope-item warning"><input type="checkbox" data-scope-key="boss"><span class="scope-label">Boss enemy</span><span class="scope-badge warning">Caution</span></label>
+            <label class="scope-item danger"><input type="checkbox" data-scope-key="multiplayer"><span class="scope-label">Multiplayer (online or local co-op)</span><span class="scope-badge danger">Danger</span></label>
+            <label class="scope-item danger"><input type="checkbox" data-scope-key="procgen"><span class="scope-label">Procedurally generated levels</span><span class="scope-badge danger">Danger</span></label>
+            <label class="scope-item danger"><input type="checkbox" data-scope-key="story"><span class="scope-label">Full story with dialogue and cutscenes</span><span class="scope-badge danger">Danger</span></label>
+            <label class="scope-item danger"><input type="checkbox" data-scope-key="rpg"><span class="scope-label">RPG stat system (XP, leveling, equipment)</span><span class="scope-badge danger">Danger</span></label>
+            <label class="scope-item danger"><input type="checkbox" data-scope-key="3d"><span class="scope-label">3D graphics (if you haven't used a 3D engine before)</span><span class="scope-badge danger">Danger</span></label>
           </div>
-          <div id="scope-meter">Select features above to check your scope.</div>
+          <div id="scope-meter" role="status" aria-live="polite">Select features above to check your scope.</div>
+          <div class="pg-grid" style="margin-top:0.95rem;">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="game-jam">
+              <img src="../../../assets/images/lessons/game-jam-week/scope-triangle-mvp.svg" alt="Concentric bullseye diagram contrasting the Must-Ship MVP core ring (1 verb + win/lose + restart) against Day 3-4 polish and the Cut List traps." loading="lazy" />
+              <figcaption><strong>Scope Bullseye: Build the Core Ring First</strong> Prove your one core verb works with plain rectangles before touching optional polish or multiplayer.</figcaption>
+            </figure>
+          </div>
         </section>
 
         <!-- GDD builder -->
-        <section class="cl-card">
+        <section class="cl-card" id="plan">
           <h2>Game Design Document Builder</h2>
           <p>A GDD doesn't need to be 50 pages. For a jam, a half-page document keeps your team aligned and your scope honest. Fill this in <strong>before you write any code</strong>.</p>
 
@@ -208,11 +269,11 @@
 
             <div class="gdd-row">
               <div class="gdd-field">
-                <label>Game Title</label>
-                <input type="text" id="gdd-title" placeholder="e.g., Neon Dodge, Cave Crawler" />
+                <label for="gdd-title">Game Title</label>
+                <input type="text" id="gdd-title" placeholder="e.g., Rockfall" />
               </div>
               <div class="gdd-field">
-                <label>Genre</label>
+                <label for="gdd-genre">Genre</label>
                 <select id="gdd-genre">
                   <option value="">— genre —</option>
                   <option>Platformer</option><option>Arcade / Dodge</option><option>Puzzle</option>
@@ -222,39 +283,39 @@
             </div>
 
             <div class="gdd-field">
-              <label>One-sentence pitch (what is the game?)</label>
-              <input type="text" id="gdd-pitch" placeholder="e.g., Dodge falling rocks to survive as long as possible" />
+              <label for="gdd-pitch">One-sentence pitch (what is the game?)</label>
+              <input type="text" id="gdd-pitch" placeholder="e.g., Dodge falling rocks for 60 seconds" />
             </div>
 
             <div class="gdd-field">
-              <label>Core mechanic (one verb: jump, dodge, shoot, build, swap…)</label>
+              <label for="gdd-mechanic">Core mechanic (one verb: jump, dodge, shoot, build, swap…)</label>
               <input type="text" id="gdd-mechanic" placeholder="e.g., dodge" />
             </div>
 
             <div class="gdd-row">
               <div class="gdd-field">
-                <label>Win condition</label>
+                <label for="gdd-win">Win condition</label>
                 <input type="text" id="gdd-win" placeholder="e.g., Survive 60 seconds" />
               </div>
               <div class="gdd-field">
-                <label>Lose condition</label>
+                <label for="gdd-lose">Lose condition</label>
                 <input type="text" id="gdd-lose" placeholder="e.g., Hit by a falling rock" />
               </div>
             </div>
 
             <div class="gdd-field">
-              <label>Obstacles / Enemies (keep to 1–2 types)</label>
+              <label for="gdd-enemies">Obstacles / Enemies (keep to 1–2 types)</label>
               <input type="text" id="gdd-enemies" placeholder="e.g., Falling rocks that speed up over time" />
             </div>
 
             <div class="gdd-field">
-              <label>Player feedback (score, health bar, sound, screen shake…)</label>
+              <label for="gdd-feedback">Player feedback (score, health bar, sound, screen shake…)</label>
               <input type="text" id="gdd-feedback" placeholder="e.g., Score counter, red flash on hit, sound effect" />
             </div>
 
             <div class="gdd-row">
               <div class="gdd-field">
-                <label>Engine / Tool</label>
+                <label for="gdd-engine">Engine / Tool</label>
                 <select id="gdd-engine">
                   <option value="">— tool —</option>
                   <option>Kaplay</option><option>Phaser 3</option><option>Scratch</option>
@@ -262,7 +323,7 @@
                 </select>
               </div>
               <div class="gdd-field">
-                <label>Art style</label>
+                <label for="gdd-art">Art style</label>
                 <select id="gdd-art">
                   <option value="">— style —</option>
                   <option>Colored rectangles (no art)</option><option>Pixel art sprites</option>
@@ -272,17 +333,23 @@
             </div>
 
             <div class="gdd-field">
-              <label>Cut list — features you want but WON'T build this week</label>
+              <label for="gdd-cuts">Cut list — features you want but WON'T build this week</label>
               <textarea id="gdd-cuts" placeholder="e.g., Animated sprite, boss fight, leaderboard — save for v2"></textarea>
             </div>
 
-            <button class="btn-export" id="btn-gdd">Generate GDD Preview ✨</button>
-            <div class="gdd-preview" id="gdd-preview"></div>
+            <div class="gdd-actions">
+              <button type="button" class="btn-export" id="btn-gdd">Generate GDD Preview ✨</button>
+              <button type="button" class="btn-export btn-export--ghost" id="btn-gdd-copy">Copy Markdown</button>
+              <button type="button" class="btn-export btn-export--ghost" id="btn-gdd-download">Download .md</button>
+              <button type="button" class="btn-export btn-export--ghost" id="btn-gdd-reset">Reset Saved</button>
+              <span class="gdd-save-status" id="gdd-save-status" role="status" aria-live="polite">Saved locally on this device</span>
+            </div>
+            <div class="gdd-preview" id="gdd-preview" hidden></div>
           </div>
         </section>
 
         <!-- 5-day plan -->
-        <section class="cl-card">
+        <section class="cl-card" id="week">
           <h2>The 5-Day Jam Sprint</h2>
           <p>Follow this day-by-day plan. Resist the urge to jump to features — foundation first, features second, polish last.</p>
 
@@ -306,7 +373,7 @@
                 <ul>
                   <li>Get the player moving and responding to input</li>
                   <li>Add one obstacle or enemy (even as a rectangle placeholder)</li>
-                  <li>Implement the lose condition (game over screen)</li>
+                  <li>Test both endings and add a way to restart</li>
                   <li>Goal: the game is <em>playable but ugly</em> by end of day</li>
                 </ul>
               </div>
@@ -349,25 +416,37 @@
               </div>
             </div>
           </div>
+          <div class="pg-grid" style="margin-top:0.95rem;">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="game-jam">
+              <img src="../../../assets/images/lessons/game-jam-week/five-day-jam-sprint.svg" alt="Five-day sprint timeline showing Monday paper design, Tuesday playable rectangle MVP, Wednesday features and sprites, Thursday feature freeze and polish, and Friday live showcase." loading="lazy" />
+              <figcaption><strong>Monday-to-Friday Sprint Pacing</strong> Ship a working game loop by Tuesday night so Thursday stays dedicated to bug fixes and feel — never new features.</figcaption>
+            </figure>
+          </div>
         </section>
 
         <!-- Showcase checklist -->
-        <section class="cl-card">
+        <section class="cl-card" id="showcase">
           <h2>Showcase Day Checklist</h2>
           <p>Click each item as you complete it before Friday's demo:</p>
 
           <ul class="checklist" id="showcase-list">
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Game runs without crashing from start to game over</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Start screen explains the goal and controls</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Restart button works after game over</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Score or progress is visible during play</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> At least one sound effect plays during gameplay</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Game has a clear lose condition the player understands</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Tested on a second computer or phone (not just your machine)</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Practiced the demo: can explain the game in under 60 seconds</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Prepared one thing you learned and one thing you'd change</li>
-            <li><input type="checkbox" onchange="toggleCheck(this)"> Project folder is backed up (USB, cloud, or GitHub)</li>
+            <li><input type="checkbox" data-check-key="no-crash"> Game runs without crashing from start to game over</li>
+            <li><input type="checkbox" data-check-key="start-screen"> Start screen explains the goal and controls</li>
+            <li><input type="checkbox" data-check-key="restart"> Restart button works after game over</li>
+            <li><input type="checkbox" data-check-key="score"> Score or progress is visible during play</li>
+            <li><input type="checkbox" data-check-key="sound"> At least one sound effect plays during gameplay</li>
+            <li><input type="checkbox" data-check-key="lose"> Game has a clear lose condition the player understands</li>
+            <li><input type="checkbox" data-check-key="second-device"> Tested on a second computer or phone (not just your machine)</li>
+            <li><input type="checkbox" data-check-key="pitch"> Practiced the demo: can explain the game in under 60 seconds</li>
+            <li><input type="checkbox" data-check-key="reflect"> Prepared one thing you learned and one thing you'd change</li>
+            <li><input type="checkbox" data-check-key="backup"> Project folder is backed up (USB, cloud, or GitHub)</li>
           </ul>
+          <div class="pg-grid" style="margin-top:0.95rem;">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="game-jam">
+              <img src="../../../assets/images/lessons/2d-game-dev/game-shipping-architecture-diagram.svg" alt="Shipping architecture diagram illustrating modular source layout, clean title/gameplay/game-over state flow, asset bundling, and second-machine deployment checks." loading="lazy" />
+              <figcaption><strong>Shipping Cleanly for Showcase Day</strong> Verify clean state transitions (Start → Play → Restart), relative asset paths, and a second-computer test run.</figcaption>
+            </figure>
+          </div>
         </section>
 
         <!-- Tips & traps -->
@@ -453,82 +532,253 @@
 </div><!-- /.ll-viewport -->
 
 <script>
-  /* Scope checker */
-  function updateScope() {
-    const items = document.querySelectorAll('#scope-check input[type="checkbox"]:checked');
-    const danger  = document.querySelectorAll('#scope-check .danger input:checked').length;
-    const warning = document.querySelectorAll('#scope-check .warning input:checked').length;
-    const safe    = document.querySelectorAll('#scope-check .safe input:checked').length;
-    const meter   = document.getElementById('scope-meter');
+  (() => {
+    const STORAGE_KEY = 'classroomos-game-jam-week-v1';
+    const gddIds = [
+      'gdd-title', 'gdd-genre', 'gdd-pitch', 'gdd-mechanic',
+      'gdd-win', 'gdd-lose', 'gdd-enemies', 'gdd-feedback',
+      'gdd-engine', 'gdd-art', 'gdd-cuts'
+    ];
+    const saveStatus = document.getElementById('gdd-save-status');
 
-    if (items.length === 0) {
-      meter.textContent = 'Select features above to check your scope.';
-      meter.style.color = '#64748b';
-    } else if (danger >= 2) {
-      meter.textContent = '🚨 Over-scoped! Cut danger features — you will not finish in a week.';
-      meter.style.color = '#ef4444';
-    } else if (danger === 1 || warning >= 3) {
-      meter.textContent = '⚠️ Risky scope — consider cutting one feature before you start coding.';
-      meter.style.color = '#f59e0b';
-    } else {
-      meter.textContent = '✅ Scope looks achievable! Go build it.';
-      meter.style.color = '#10b981';
+    function readState() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+      catch { return {}; }
     }
-  }
 
-  /* GDD Builder */
-  document.getElementById('btn-gdd').addEventListener('click', () => {
-    const title    = document.getElementById('gdd-title').value.trim() || 'Untitled Game';
-    const genre    = document.getElementById('gdd-genre').value || 'Unspecified';
-    const pitch    = document.getElementById('gdd-pitch').value.trim() || '(no pitch written)';
-    const mechanic = document.getElementById('gdd-mechanic').value.trim() || '(no mechanic)';
-    const win      = document.getElementById('gdd-win').value.trim() || '(not defined)';
-    const lose     = document.getElementById('gdd-lose').value.trim() || '(not defined)';
-    const enemies  = document.getElementById('gdd-enemies').value.trim() || '(not defined)';
-    const feedback = document.getElementById('gdd-feedback').value.trim() || '(not defined)';
-    const engine   = document.getElementById('gdd-engine').value || 'TBD';
-    const art      = document.getElementById('gdd-art').value || 'TBD';
-    const cuts     = document.getElementById('gdd-cuts').value.trim() || '(none listed)';
+    function writeState() {
+      const scope = {};
+      document.querySelectorAll('#scope-check input[data-scope-key]').forEach(el => {
+        scope[el.dataset.scopeKey] = el.checked;
+      });
+      const checks = {};
+      document.querySelectorAll('#showcase-list input[data-check-key]').forEach(el => {
+        checks[el.dataset.checkKey] = el.checked;
+      });
+      const gdd = {};
+      gddIds.forEach(id => { gdd[id] = document.getElementById(id).value; });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ scope, checks, gdd }));
+        if (saveStatus) saveStatus.textContent = 'Saved in this browser';
+      } catch {
+        if (saveStatus) saveStatus.textContent = 'Could not save locally';
+      }
+    }
 
-    const preview = document.getElementById('gdd-preview');
-    preview.style.display = 'block';
-    preview.innerHTML = `
-      <h4>📄 GDD: ${title} (${genre})</h4>
-      <dl>
-        <dt>Pitch</dt><dd>${pitch}</dd>
-        <dt>Core Mechanic</dt><dd>The player can <strong>${mechanic}</strong></dd>
-        <dt>Win Condition</dt><dd>${win}</dd>
-        <dt>Lose Condition</dt><dd>${lose}</dd>
-        <dt>Obstacles / Enemies</dt><dd>${enemies}</dd>
-        <dt>Feedback Systems</dt><dd>${feedback}</dd>
-        <dt>Engine / Tool</dt><dd>${engine}</dd>
-        <dt>Art Style</dt><dd>${art}</dd>
-        <dt>Cut List (v2 features)</dt><dd>${cuts}</dd>
-      </dl>
-      <p style="margin-top:0.6rem;color:#f97316;font-weight:600;">✅ GDD written. Now go build Day 1!</p>
-    `;
-  });
+    function getGddData() {
+      const val = id => document.getElementById(id).value.trim();
+      return {
+        title: val('gdd-title') || 'Untitled Game',
+        genre: val('gdd-genre') || 'Unspecified',
+        pitch: val('gdd-pitch') || '(no pitch written)',
+        mechanic: val('gdd-mechanic') || '(no mechanic)',
+        win: val('gdd-win') || '(not defined)',
+        lose: val('gdd-lose') || '(not defined)',
+        enemies: val('gdd-enemies') || '(not defined)',
+        feedback: val('gdd-feedback') || '(not defined)',
+        engine: val('gdd-engine') || 'To decide',
+        art: val('gdd-art') || 'To decide',
+        cuts: val('gdd-cuts') || '(none listed)'
+      };
+    }
 
-  /* Showcase checklist */
-  function toggleCheck(el) {
-    el.closest('li').classList.toggle('checked', el.checked);
-  }
+    function buildGddMarkdown(d) {
+      const scopeItems = [...document.querySelectorAll('#scope-check input[type="checkbox"]:checked')]
+        .map(el => `- [x] ${el.closest('label').querySelector('.scope-label').textContent.trim()}`);
+      const checkItems = [...document.querySelectorAll('#showcase-list input[type="checkbox"]')]
+        .map(el => `- [${el.checked ? 'x' : ' '}] ${el.parentElement.textContent.trim()}`);
+      return [
+        `# ${d.title} (${d.genre})`,
+        '',
+        `- **One-sentence pitch:** ${d.pitch}`,
+        `- **Core mechanic:** The player can ${d.mechanic}`,
+        `- **Win condition:** ${d.win}`,
+        `- **Lose condition:** ${d.lose}`,
+        `- **Obstacles / Enemies:** ${d.enemies}`,
+        `- **Feedback systems:** ${d.feedback}`,
+        `- **Engine / Tool:** ${d.engine}`,
+        `- **Art style:** ${d.art}`,
+        `- **Cut list (v2 features):** ${d.cuts}`,
+        '',
+        '## Planned Scope',
+        ...(scopeItems.length ? scopeItems : ['- (none checked yet)']),
+        '',
+        '## Showcase Checklist',
+        ...checkItems
+      ].join('\n');
+    }
 
-  /* Panel tabs */
-  document.querySelectorAll('.ll-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.ll-tab').forEach(t => t.setAttribute('aria-selected','false'));
-      document.querySelectorAll('.ll-pane').forEach(p => p.classList.remove('ll-active'));
-      tab.setAttribute('aria-selected','true');
-      document.getElementById(tab.dataset.pane).classList.add('ll-active');
+    function renderGddPreview() {
+      const d = getGddData();
+      const preview = document.getElementById('gdd-preview');
+      preview.hidden = false;
+      preview.replaceChildren();
+
+      const heading = document.createElement('h4');
+      heading.textContent = `GDD: ${d.title} (${d.genre})`;
+      preview.appendChild(heading);
+
+      const dl = document.createElement('dl');
+      const rows = [
+        ['Pitch', d.pitch],
+        ['Core Mechanic', `The player can ${d.mechanic}`],
+        ['Win Condition', d.win],
+        ['Lose Condition', d.lose],
+        ['Obstacles / Enemies', d.enemies],
+        ['Feedback Systems', d.feedback],
+        ['Engine / Tool', d.engine],
+        ['Art Style', d.art],
+        ['Cut List (v2 features)', d.cuts]
+      ];
+      rows.forEach(([label, value]) => {
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        dd.textContent = value;
+        dl.append(dt, dd);
+      });
+      preview.appendChild(dl);
+
+      const note = document.createElement('p');
+      note.style.marginTop = '0.6rem';
+      note.style.fontWeight = '600';
+      note.style.color = 'var(--acc)';
+      note.textContent = 'GDD ready. Copy Markdown or download it into your project folder before Day 1.';
+      preview.appendChild(note);
+    }
+
+    function updateScope() {
+      const items = document.querySelectorAll('#scope-check input[type="checkbox"]:checked').length;
+      const danger = document.querySelectorAll('#scope-check .danger input:checked').length;
+      const warning = document.querySelectorAll('#scope-check .warning input:checked').length;
+      const safe = document.querySelectorAll('#scope-check .safe input:checked').length;
+      const meter = document.getElementById('scope-meter');
+
+      if (items === 0) {
+        meter.textContent = 'Select features above to check your scope.';
+        meter.style.color = 'var(--text-muted, #64748b)';
+      } else if (danger >= 2) {
+        meter.textContent = `Over-scoped (${safe} safe, ${warning} caution, ${danger} danger). Cut danger features so you finish in a week.`;
+        meter.style.color = '#ef4444';
+      } else if (danger === 1 || warning >= 3) {
+        meter.textContent = `Risky scope (${safe} safe, ${warning} caution, ${danger} danger). Consider cutting one feature before coding.`;
+        meter.style.color = '#b45309';
+      } else {
+        meter.textContent = `Achievable scope (${safe} safe, ${warning} caution, ${danger} danger). Ready to build.`;
+        meter.style.color = '#047857';
+      }
+    }
+
+    function restoreState() {
+      const saved = readState();
+      if (saved.scope) {
+        document.querySelectorAll('#scope-check input[data-scope-key]').forEach(el => {
+          el.checked = Boolean(saved.scope[el.dataset.scopeKey]);
+        });
+      }
+      if (saved.checks) {
+        document.querySelectorAll('#showcase-list input[data-check-key]').forEach(el => {
+          el.checked = Boolean(saved.checks[el.dataset.checkKey]);
+          el.closest('li').classList.toggle('checked', el.checked);
+        });
+      }
+      if (saved.gdd) {
+        gddIds.forEach(id => {
+          if (typeof saved.gdd[id] === 'string') document.getElementById(id).value = saved.gdd[id];
+        });
+      }
+      updateScope();
+      if (saved.gdd && Object.values(saved.gdd).some(Boolean)) renderGddPreview();
+    }
+
+    const stages = document.querySelectorAll('.jam-switch button');
+    const frames = document.querySelectorAll('.jam-example figure');
+    stages.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        stages.forEach((stage, i) => {
+          stage.setAttribute('aria-pressed', String(i === index));
+          frames[i].hidden = i !== index;
+        });
+      });
     });
-  });
+
+    document.querySelectorAll('#scope-check input[type="checkbox"]').forEach(el => {
+      el.addEventListener('change', () => { updateScope(); writeState(); });
+    });
+
+    document.querySelectorAll('#showcase-list input[type="checkbox"]').forEach(el => {
+      el.addEventListener('change', () => {
+        el.closest('li').classList.toggle('checked', el.checked);
+        writeState();
+      });
+    });
+
+    gddIds.forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', writeState);
+      el.addEventListener('change', writeState);
+    });
+
+    document.getElementById('btn-gdd').addEventListener('click', () => {
+      renderGddPreview();
+      writeState();
+    });
+
+    document.getElementById('btn-gdd-copy').addEventListener('click', async () => {
+      const md = buildGddMarkdown(getGddData());
+      const btn = document.getElementById('btn-gdd-copy');
+      try {
+        await navigator.clipboard.writeText(md);
+        btn.textContent = 'Copied!';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      setTimeout(() => { btn.textContent = 'Copy Markdown'; }, 1600);
+    });
+
+    document.getElementById('btn-gdd-download').addEventListener('click', () => {
+      const d = getGddData();
+      const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'game-jam';
+      const blob = new Blob([buildGddMarkdown(d)], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slug}-gdd.md`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    document.getElementById('btn-gdd-reset').addEventListener('click', () => {
+      document.querySelectorAll('#scope-check input[type="checkbox"]').forEach(el => { el.checked = false; });
+      document.querySelectorAll('#showcase-list input[type="checkbox"]').forEach(el => {
+        el.checked = false;
+        el.closest('li').classList.remove('checked');
+      });
+      gddIds.forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('gdd-preview').hidden = true;
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      updateScope();
+      if (saveStatus) saveStatus.textContent = 'Cleared saved data';
+    });
+
+    document.querySelectorAll('.ll-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.ll-tab').forEach(t => t.setAttribute('aria-selected','false'));
+        document.querySelectorAll('.ll-pane').forEach(p => p.classList.remove('ll-active'));
+        tab.setAttribute('aria-selected','true');
+        document.getElementById(tab.dataset.pane).classList.add('ll-active');
+      });
+    });
+
+    restoreState();
+  })();
 </script>
 <script src="../../../assets/js/reveal.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
 <script src="../../../assets/js/lesson-layout.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/game-dev-route.js"></script>
 </body>
 </html>

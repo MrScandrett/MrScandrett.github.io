@@ -7,8 +7,7 @@
  *             the bottom, a strip of tape on the top-level ones
  *   controls  pen outlines; hovering shades them in with pencil and the line
  *             "boils" (cartoon line jitter); pressing stamps them flat
- *   headings  handwritten, h1 swiped with highlighter, h2 underlined with a
- *             squiggle of pen
+ *   headings  handwritten, h1 swiped with highlighter, h2 underlined in ink
  *
  * Theme tokens supply the ink and paper, so it is a white notebook in light
  * themes and a black sketchbook in dark ones. Reading text keeps its own font;
@@ -33,7 +32,16 @@ html[data-skin="notebook"] {
   --skin-font-display: var(--skin-hand);
   --skin-ink: color-mix(in srgb, var(--text) 88%, transparent);
   --skin-ink-soft: color-mix(in srgb, var(--text) 28%, transparent);
-  --skin-paper: var(--bg);
+  --skin-paper: color-mix(in srgb, var(--bg) 96%, wheat);
+  /* Broken strands at different pitches avoid a uniform grid on large sheets. */
+  --nb-fibre: color-mix(in srgb, var(--text) 3%, transparent);
+  --nb-fibres:
+    radial-gradient(ellipse 7px 0.8px at 17% 31%, var(--nb-fibre), transparent),
+    radial-gradient(ellipse 1px 5px at 63% 72%, var(--nb-fibre), transparent),
+    repeating-linear-gradient(103deg, transparent 0 11px, color-mix(in srgb, var(--text) 1.5%, transparent) 11px 12px);
+  --nb-fold: linear-gradient(90deg, var(--nb-shadow), transparent 9px,
+    color-mix(in srgb, white 7%, transparent) 13px, transparent 23px);
+  --nb-shadow: color-mix(in srgb, black 10%, transparent);
   --skin-hatch: repeating-linear-gradient(125deg, transparent 0 3px, color-mix(in srgb, var(--text) 42%, transparent) 3px 4px, transparent 4px 6px);
   /* Lighter pencil shading that fills a control on hover; labels stay readable on it. */
   --skin-shade: repeating-linear-gradient(125deg, transparent 0 4px, color-mix(in srgb, var(--text) 13%, transparent) 4px 5px);
@@ -41,21 +49,22 @@ html[data-skin="notebook"] {
   --skin-sketch-alt: 15px 225px 15px 255px / 255px 15px 225px 15px;
   --skin-sketch-3: 225px 12px 255px 18px / 18px 255px 12px 225px;
 
-  /* Paper: blue-ish rules (accent pulled toward the ink) and a red-ish margin (accent). */
-  --nb-rule: 30px;
+  /* Keep ruling and margin ink in the selected palette. */
   --nb-rule-ink: color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, var(--text)) 13%, transparent);
   --nb-margin: clamp(10px, 5vw, 76px);
   --nb-margin-ink: color-mix(in srgb, var(--accent) 34%, transparent);
   --nb-highlight: color-mix(in srgb, var(--accent) 30%, transparent);
-  --nb-tape: color-mix(in srgb, color-mix(in srgb, var(--accent) 35%, var(--text)) 16%, transparent);
-  --nb-coil: color-mix(in srgb, var(--text) 62%, transparent);
-  --nb-hole: color-mix(in srgb, black 55%, transparent);
+  --nb-tape: color-mix(in srgb, var(--accent) 22%, transparent);
+  --nb-wire: color-mix(in srgb, var(--text) 55%, black);
+  --nb-glint: color-mix(in srgb, white 80%, var(--accent));
+  --nb-hole: color-mix(in srgb, black 76%, var(--text));
+  --nb-pitch: 30px;
   caret-color: var(--accent);
 }
 html[data-skin="notebook"][data-lighting="night"] {
   --nb-rule-ink: color-mix(in srgb, color-mix(in srgb, var(--accent) 60%, var(--text)) 11%, transparent);
   --nb-highlight: color-mix(in srgb, var(--accent) 38%, transparent);
-  --nb-hole: color-mix(in srgb, black 80%, transparent);
+  --nb-shadow: color-mix(in srgb, black 24%, transparent);
 }
 
 /* ── The page: ruled paper ──────────────────────────────────────────
@@ -74,10 +83,14 @@ html[data-skin="notebook"]:not([data-theme="vaporwave"]) body::after {
       transparent var(--nb-margin) calc(var(--nb-margin) + 3px),
       var(--nb-margin-ink) calc(var(--nb-margin) + 3px) calc(var(--nb-margin) + 4px),
       transparent calc(var(--nb-margin) + 4px)),
-    repeating-linear-gradient(180deg,
-      transparent 0 calc(var(--nb-rule) - 1px),
-      var(--nb-rule-ink) calc(var(--nb-rule) - 1px) var(--nb-rule));
-  background-position: 0 0, 0 calc(var(--nb-rule) * 2.5);
+    linear-gradient(90deg, var(--nb-shadow), transparent 2.4%, transparent 98%, var(--nb-shadow)),
+    repeating-linear-gradient(transparent 0 31px, color-mix(in srgb, var(--nb-rule-ink) 45%, transparent) 31px 32px);
+}
+@media (max-width: 640px) {
+  html[data-skin="notebook"] {
+    --nb-margin: 6px;
+    --nb-pitch: 24px;
+  }
 }
 
 /* ── Header: the spiral binding ─────────────────────────────────────
@@ -85,14 +98,18 @@ html[data-skin="notebook"]:not([data-theme="vaporwave"]) body::after {
 html[data-skin="notebook"] body .site-header {
   background-color: var(--skin-paper) !important;
   background-image:
-    radial-gradient(circle at 50% calc(100% - 7px), var(--nb-hole) 0 3px, transparent 3.5px),
-    radial-gradient(ellipse 5px 9px at 50% 100%, transparent 0 4px, var(--nb-coil) 4.5px 6px, transparent 6.5px) !important;
-  background-size: 26px 16px, 26px 16px !important;
-  background-position: 13px 100%, 9px 100% !important;
+    radial-gradient(ellipse 6px 12px at 50% 100%, transparent 56%, var(--nb-wire) 60%,
+      silver 68%, var(--nb-glint) 74%, silver 80%, var(--nb-wire) 90%, transparent 99%),
+    radial-gradient(ellipse 7px 12px at calc(50% + 2px) 105%, transparent 48%, var(--nb-shadow) 75%, transparent),
+    radial-gradient(ellipse 5px 4px at 50% 7px, var(--nb-hole) 58%, var(--skin-ink-soft) 78%, transparent),
+    radial-gradient(ellipse 5px 4px at 50% 8px, var(--nb-glint) 65%, transparent),
+    linear-gradient(transparent, var(--nb-shadow) 88%, var(--skin-ink-soft)) !important;
+  background-size: var(--nb-pitch) 16px !important;
+  background-position: center bottom !important;
   background-repeat: repeat-x !important;
   border-bottom: 2px solid var(--skin-ink) !important;
   box-shadow: 0 3px 0 -1px color-mix(in srgb, var(--text) 30%, transparent) !important;
-  padding-bottom: max(14px, var(--nb-header-pad, 0px));
+  padding-bottom: max(16px, var(--nb-header-pad, 0px));
 }
 /* Liquid Glass tints the header through pseudo-element layers; paper is opaque. */
 html[data-skin="notebook"] body .site-header::before,
@@ -122,7 +139,11 @@ html[data-skin="notebook"] body [data-skin-surface="panel"]:not(:where([data-ski
   background-repeat: no-repeat !important;
   box-shadow:
     -2px -1px 0 -1px var(--skin-ink-soft),
-    2px 3px 0 -1px color-mix(in srgb, var(--text) 45%, transparent) !important;
+    0 3px 0 -1px var(--skin-paper),
+    0 4px 0 -1px var(--skin-ink-soft),
+    1px 6px 0 -2px var(--skin-paper),
+    1px 7px 0 -2px var(--skin-ink-soft),
+    2px 11px 14px -7px color-mix(in srgb, black 36%, transparent) !important;
 }
 html[data-skin="notebook"] body [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):nth-child(even) {
   border-radius: var(--skin-sketch-alt) !important;
@@ -132,19 +153,23 @@ html[data-skin="notebook"] body [data-skin-surface="panel"]:not(:where([data-ski
 }
 /* Top-level pages get a strip of tape; where it sits varies so a grid reads as a scrapbook. */
 html[data-skin="notebook"] body :not([data-skin-surface="panel"]) > [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:where([data-skin-surface="panel"] *)) {
+  --nb-tape-x: 50%;
+  --nb-angle: 176deg;
   background-image:
-    linear-gradient(var(--nb-tape), var(--nb-tape)),
-    linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--text) 10%, transparent) 3px 4px, transparent 4px 64px, color-mix(in srgb, var(--text) 10%, transparent) 64px 65px, transparent 65px),
-    var(--skin-hatch) !important;
-  background-size: 68px 14px, 68px 14px, 100% 5px !important;
-  background-position: 50% 0, 50% 0, left bottom !important;
-  background-repeat: no-repeat !important;
+    linear-gradient(var(--nb-angle), transparent 12%, var(--nb-shadow) 14%, var(--nb-tape) 20% 78%, var(--nb-shadow) 82%, transparent 87%),
+    repeating-linear-gradient(81deg, transparent 0 3px, var(--nb-fibre) 3px 4px),
+    var(--skin-hatch), var(--nb-fold), var(--nb-fibres) !important;
+  background-size: 78px 16px, 78px 13px, 100% 4px, 100% 100%, 37px 29px, 43px 31px, 100% 100% !important;
+  background-position: var(--nb-tape-x) 0, var(--nb-tape-x) 1px, left bottom, left top, left top, left top, left top !important;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat !important;
 }
 html[data-skin="notebook"] body :not([data-skin-surface="panel"]) > [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:where([data-skin-surface="panel"] *)):nth-child(even) {
-  background-position: 22% 0, 22% 0, left bottom !important;
+  --nb-tape-x: 22%;
+  --nb-angle: 185deg;
 }
 html[data-skin="notebook"] body :not([data-skin-surface="panel"]) > [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:where([data-skin-surface="panel"] *)):nth-child(3n) {
-  background-position: 80% 0, 80% 0, left bottom !important;
+  --nb-tape-x: 80%;
+  --nb-angle: 173deg;
 }
 /* Pages inside pages are notes on the sheet: one light stroke, no tape. */
 html[data-skin="notebook"] body [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
@@ -189,8 +214,9 @@ html[data-skin="notebook"] body [data-skin-surface="control"]:not(:where([data-s
     linear-gradient(176deg, transparent 18%, var(--nb-highlight) 22% 78%, transparent 82%),
     var(--skin-hatch) !important;
   background-size: 100% 100%, 100% 4px !important;
-  border-style: double !important;
-  border-width: 3px !important;
+  /* Keep the same two-pixel border and draw a second pen stroke inside. */
+  box-shadow: inset 0 0 0 1px var(--skin-paper), inset 0 0 0 2px var(--skin-ink),
+    inset 0 -5px 0 var(--nb-highlight) !important;
 }
 
 html[data-skin="notebook"] body [data-skin-surface="field"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
@@ -230,9 +256,9 @@ html[data-skin="notebook"] body main h1 {
   text-decoration-skip-ink: none;
 }
 html[data-skin="notebook"] body main h2 {
-  text-decoration: underline wavy color-mix(in srgb, var(--accent) 70%, var(--text));
+  text-decoration: underline solid color-mix(in srgb, var(--accent) 58%, transparent);
   text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.3em;
+  text-underline-offset: 0.15em;
   text-decoration-skip-ink: none;
 }
 html[data-skin="notebook"] ::selection {
@@ -243,15 +269,15 @@ html[data-skin="notebook"] ::selection {
  * Hand-drawn animation redraws each frame a little differently; a hovered
  * control does the same at about 8 drawings a second. Hover only, so nothing
  * moves on its own. */
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
   html[data-skin="notebook"]:not([data-skin-motion="still"]) body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
     transition: background-size 0.22s steps(4), translate 0.06s;
   }
   html[data-skin="notebook"]:not([data-skin-motion="still"]) body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:disabled, [aria-disabled="true"]):hover {
-    animation: skin-notebook-boil 0.375s steps(1) infinite;
+    animation: skin-notebook-boil 0.375s steps(1) 1;
   }
   html[data-skin="notebook"]:not([data-skin-motion="still"]) body .site-nav a:hover {
-    animation: skin-notebook-wiggle 0.375s steps(1) infinite;
+    animation: skin-notebook-wiggle 0.375s steps(1) 1;
   }
 }
 @keyframes skin-notebook-boil {
@@ -268,4 +294,25 @@ html[data-skin="notebook"] ::selection {
 /* Presenting: a projector washes out fine lines, and the paper only distracts. */
 html[data-skin="notebook"][data-classroom-presentation] body::after {
   display: none;
+}
+
+/* Rule each writing area from its own first baseline so wrapping and
+ * scrolling keep the ink and the paper together. */
+@scope (html[data-skin="notebook"] body) to ([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, svg, canvas) {
+  :scope, * {
+    text-shadow: none !important;
+  }
+  @media screen and (forced-colors: none) {
+    main :is(p, h1, h2, h3, h4, blockquote > footer, li:not(:has(> :is(div, p, ul, ol, a, button, article, section)))),
+    main :is(.memory-continue__card > strong, .memory-continue__meta, .home-launch-title, .home-launch-desc, .command-anchor-label, #home-today-date, .today-shortcuts a, .home-tab) {
+      line-height: 1.55 !important;
+      background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--nb-rule-ink) 0) !important;
+      background-size: 100% 1lh !important;
+      background-position: left top !important;
+      background-origin: content-box !important;
+      background-clip: content-box !important;
+      background-repeat: repeat-y !important;
+      text-decoration: none;
+    }
+  }
 }

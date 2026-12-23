@@ -1,11 +1,11 @@
 /* Forge is a workspace: the model stays in view while either side scrolls. */
-body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM Plex Mono", monospace; background: var(--surface, #eef1f4); }
+body.theme-forge { --font-sans: "IBM Plex Sans", system-ui, sans-serif; background: var(--surface, #eef1f4); }
 .forge {
   --fg-ok: #25623e; --fg-warn: #854600; --fg-bad: #ad302c;
   --fg-accent: var(--accent, #0b6bcb); --fg-panel: var(--surface-elevated, #fff);
   --fg-line: var(--border-subtle, #d2d2d7); --fg-text: var(--text-primary, #1d1d1f); --fg-text-2: var(--text-secondary, #465768);
   background: var(--bg, var(--fg-panel)); color: var(--fg-text); width: 100%; max-width: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; min-height: 0; font: 400 13px/1.45 Inter, system-ui, sans-serif;
+  display: flex; flex-direction: column; min-height: 0; font: 400 13px/1.45 "IBM Plex Sans", system-ui, sans-serif;
 }
 [data-lighting="night"] .forge { --fg-ok: #85dfad; --fg-warn: #ffca82; --fg-bad: #ffa49e; }
 .forge *, .forge *::before, .forge *::after { box-sizing: border-box; }
@@ -54,6 +54,12 @@ body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM 
 .forge-stage-eyebrow { font-size: 10px; color: var(--fg-text-2); }
 .forge-part-title { margin: 1px 0 0; font-size: 17px; font-weight: 700; line-height: 1.25; }
 .forge-stage-bar button { font-size: 11px; white-space: nowrap; }
+.forge-stage-actions { display: flex; gap: 6px; align-items: center; }
+.forge-demo-btn[aria-pressed="true"] { background: #e8792a; border-color: #e8792a; color: #1a1006; }
+.forge-demo-report { position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 8px 11px; border-radius: 6px; background: rgba(17, 24, 32, .92); color: #eef3f7; font-size: 12px; line-height: 1.45; border-left: 4px solid #5cc8f0; }
+.forge-demo-report[data-tone="ok"] { border-left-color: #2f9e5a; }
+.forge-demo-report[data-tone="bad"] { border-left-color: #e0362c; }
+.forge-demo-report strong { color: #fff; }
 .forge-canvas-wrap { position: relative; flex: 1; min-height: 250px; border-radius: 8px; overflow: hidden; background: #1d2228; }
 #forge-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #forge-canvas:active { cursor: grabbing; }
@@ -68,6 +74,7 @@ body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM 
 .sw-bridge { background: #f0a530; } .sw-overhang { background: #e0362c; }
 .forge-stage-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 9px 0; font-size: 10px; color: var(--fg-text-2); }
 .forge-stage-bottom p { margin: 0; }
+.forge-switches { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .forge-switch { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .forge-switch input { margin: 0; accent-color: var(--fg-accent); }
 .forge button.forge-check-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; background: var(--fg-panel); font-size: 11px; border-left: 4px solid var(--fg-ok); }
@@ -97,6 +104,8 @@ body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM 
 .forge-field label, .forge-field legend { font-size: 12px; font-weight: 600; }
 .forge-field input[type="range"] { width: 100%; accent-color: var(--fg-accent); margin: 3px 0; cursor: pointer; }
 .forge-field select, .forge-field input[type="text"] { width: 100%; font-size: 12px; }
+.forge-field .forge-model-pick { width: 100%; font-size: 12px; font-weight: 600; }
+.forge-model-name { overflow-wrap: anywhere; }
 .forge-measure { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--fg-text-2); }
 .forge .forge-measure input { width: 65px; min-height: 28px !important; padding: 3px 4px !important; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .forge-measure span { max-width: 38px; }
@@ -160,7 +169,7 @@ body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM 
   .forge-mark { width: 28px; height: 33px; font-size: 20px; }
   .forge-app-title h1 { font-size: 18px; } .forge-app-title div > span { font-size: 10px; }
   .forge-name { flex: 1; min-width: 140px; }
-  .forge-file-tools { flex: 1; } .forge-file-tools .forge-primary { margin-left: auto; }
+  .forge-file-tools { flex: 1 1 auto; flex-wrap: wrap; } .forge-file-tools .forge-primary { margin-left: auto; }
   .forge-history { border: 0; padding: 0; }
   .forge-layout { grid-template-columns: minmax(0, 1fr); }
   #forge-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -180,3 +189,15 @@ body.theme-forge { --font-sans: Inter, system-ui, sans-serif; --font-mono: "IBM 
 
 /* Selection has its own fill/underline; reserve the shared outline for keyboard focus. */
 html[data-theme] body.theme-forge .forge :is(button, [role="tab"]):is([aria-pressed="true"], [aria-selected="true"]):not(:focus-visible) { outline: none; }
+
+/* Show size: W × D × H labels pinned to the part's bounding box (positions set per frame by forge.mjs) */
+.forge-dims { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.forge-dims span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font: 600 11px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: #1d2228; background: #f3e9a8; border: 1px solid #c8b44a; border-radius: 4px; padding: 3px 5px; box-shadow: 0 1px 3px #0006; }
+.forge-dims span[hidden] { display: none; }
+
+/* one measurement back to its starting value; shown only once it has changed */
+.forge-field-top { position: relative; }
+.forge button.forge-param-reset { min-height: 24px; width: 24px; padding: 0; margin-left: auto; margin-right: 4px; font-size: 14px; line-height: 1; color: var(--fg-text-2); border-color: transparent; background: transparent; }
+.forge button.forge-param-reset:hover { color: var(--fg-accent); }
+.forge-field[data-modified] > .forge-field-top label::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--fg-accent); vertical-align: middle; }
+.forge-field-toggle .forge-param-reset { order: 3; }

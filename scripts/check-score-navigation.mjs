@@ -13,7 +13,7 @@ const PAGES = [
   { name: 'theory/fake-book', hash: '#tune=ode-to-joy', measure: '.fb-bar', play: '[data-fb-play]', fake: true }
 ];
 
-const browser = await chromium.launch({ executablePath: findChromium(), args: ['--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ executablePath: findChromium(['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH']), args: ['--disable-dev-shm-usage'] });
 try {
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }].filter(s => !process.env.SCORE_TEST_WIDTH || s.width === +process.env.SCORE_TEST_WIDTH)) {
     const page = await browser.newPage({ viewport: size, reducedMotion: 'reduce' });
@@ -43,7 +43,7 @@ try {
       const nav = scope.locator('.score-nav').first();
       const measure = scope.locator(p.measure).nth(2);
       await measure.waitFor({ state: 'attached' });
-      if (p.fake && await page.locator('[data-fb-nav-toggle]').isVisible()) await page.locator('[data-fb-nav-toggle]').click();
+      if (p.fake && await page.locator('[data-fb-mobile-more]').isVisible()) await page.locator('[data-fb-mobile-more]').click();   // phones keep Bar #, steps and zoom behind More
       await nav.waitFor({ state: 'visible' });
       const go = nav.locator('.sn-goto input');
       const startCell = () => nav.locator('.sn-map > i').evaluateAll((cs) => cs.findIndex((c) => c.classList.contains('is-start')));
@@ -51,7 +51,22 @@ try {
 
       // Click a measure in the score: it becomes the start, on the map and in the Bar # field.
       await measure.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-      { const r = await measure.boundingBox(); await page.mouse.click(r.x + r.width * 0.5, r.y + r.height * 0.85); }
+      const target = await measure.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const paper = el.closest('.se-paper')?.getBoundingClientRect();
+        const left = Math.max(rect.left, paper?.left ?? 0, 0);
+        const right = Math.min(rect.right, paper?.right ?? innerWidth, innerWidth);
+        const y = rect.top + rect.height * .85;
+        // A dense bar can scroll horizontally at reading size. Click the visible
+        // part of its background, where clicking selects the bar rather than a note.
+        for (const fraction of [.5, .25, .75]) {
+          const x = left + (right - left) * fraction;
+          if (!paper || document.elementFromPoint(x, y) === el) return { x, y };
+        }
+        return null;
+      });
+      assert.ok(target, p.name + ': visible measure background');
+      await page.mouse.click(target.x, target.y);
       assert.equal(await startCell(), 2, p.name + ': clicked measure is the start');
       const n = Number(await go.inputValue());
       // Keyboard: the next-measure button, then a typed Bar # jump.

@@ -986,7 +986,21 @@ root.addEventListener('keydown', (e) => {
 
 /* ── files & start-up ────────────────────────────────────── */
 $('grid').addEventListener('change', () => { $('grid-art').style.display = $('grid').checked ? '' : 'none'; });
-function zoom() { root.querySelector('.vs-paper').style.width = `${Number($('zoom').value) * 100}%`; requestAnimationFrame(() => { drawArtwork(); renderGuides(); }); }
+const scrollArea = root.querySelector('.vs-canvas-scroll');
+const paper = root.querySelector('.vs-paper');
+function sizePaper() {
+  const css = getComputedStyle(scrollArea);
+  const width = scrollArea.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+  const height = scrollArea.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  if (width <= 0 || height <= 0) return;
+  const fit = Math.min(width, height * 640 / 480);
+  paper.style.width = Math.floor(fit * Number($('zoom').value)) + 'px';
+}
+new ResizeObserver(sizePaper).observe(scrollArea);
+function zoom() {
+  sizePaper();
+  requestAnimationFrame(() => { drawArtwork(); renderGuides(); });
+}
 $('zoom').addEventListener('change', zoom);
 $('project-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];

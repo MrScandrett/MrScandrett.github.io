@@ -1,0 +1,559 @@
+/* Modular Ford Model T Engineering Anatomy Lab styles */
+
+.mt-lab {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.mt-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.mt-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 6%, transparent);
+  padding: 0.25rem;
+  border-radius: 10px;
+}
+
+.mt-mode-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #3f4f65);
+  border-radius: 8px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mt-mode-tab.is-active {
+  background: var(--white, #ffffff);
+  color: var(--text, #1d1d1f);
+  border-color: var(--line, #d2d2d7);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.mt-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mt-chip-btn {
+  border: 1px solid var(--line, #d2d2d7);
+  background: var(--white, #ffffff);
+  color: var(--text, #1d1d1f);
+  border-radius: 8px;
+  padding: 0.36rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mt-chip-btn:hover {
+  border-color: var(--fl-accent-2, #b91c1c);
+}
+
+.mt-chip-btn.is-active {
+  background: var(--fl-accent-2, #b91c1c);
+  border-color: var(--fl-accent-2, #b91c1c);
+  color: #ffffff;
+}
+
+.mt-assembly-bar {
+  border: 1px solid color-mix(in srgb, var(--fl-accent-2, #b91c1c) 30%, var(--line, #d2d2d7));
+  background: color-mix(in srgb, var(--fl-accent-2, #b91c1c) 6%, transparent);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.mt-assembly-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.84rem;
+}
+
+.mt-assembly-track {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 12%, transparent);
+  overflow: hidden;
+}
+
+.mt-assembly-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--fl-accent-2, #b91c1c);
+  transition: width 0.25s ease;
+}
+
+.mt-assembly-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mt-assembly-msg {
+  margin: 0 !important;
+  font-size: 0.83rem !important;
+  font-weight: 600;
+}
+
+.mt-assembly-msg[data-tone="ok"] { color: #166534 !important; }
+.mt-assembly-msg[data-tone="warn"] { color: #b91c1c !important; }
+.mt-assembly-msg[data-tone="info"] { color: var(--text-secondary, #3f4f65) !important; }
+
+.mt-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(290px, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.mt-viewport-col {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.mt-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 320px;
+  max-height: 500px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line, #d2d2d7);
+  background: #eef2f7;
+}
+
+.mt-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.mt-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+}
+
+.mt-svg-diagram {
+  width: 100%;
+  height: 100%;
+}
+
+.mt-svg-diagram [data-mt-module].is-selected {
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.7));
+}
+
+.mt-stage-hint {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  pointer-events: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
+  padding: 0.22rem 0.62rem;
+}
+
+.mt-cam-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mt-cam-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+  margin-right: 0.2rem;
+}
+
+.mt-sliders-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.25rem;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 10px;
+  background: var(--white, #ffffff);
+}
+
+.mt-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text, #1d1d1f);
+  min-width: 170px;
+  flex: 1 1 190px;
+}
+
+.mt-slider-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--fl-accent-2, #b91c1c);
+}
+
+.mt-drivetrain-box {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  background: var(--white, #ffffff);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.mt-drivetrain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mt-drivetrain-head h4 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.mt-gear-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mt-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.mt-tel-card {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 3%, transparent);
+}
+
+.mt-tel-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted, #64748b);
+}
+
+.mt-tel-val {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text, #1d1d1f);
+}
+
+.mt-tel-hint {
+  margin: 0 !important;
+  font-size: 0.79rem !important;
+  color: var(--text-secondary, #3f4f65) !important;
+}
+
+/* Right Column: Module Selector + Anatomy Inspector */
+.mt-inspector-col {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.mt-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.mt-mod-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 9px;
+  background: var(--white, #ffffff);
+  padding: 0.25rem 0.32rem;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.mt-mod-chip.is-selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #2563eb 20%, transparent);
+}
+
+.mt-mod-chip.is-dimmed {
+  opacity: 0.56;
+}
+
+.mt-mod-chip.is-installed {
+  border-color: #16a34a;
+  background: color-mix(in srgb, #16a34a 7%, var(--white, #ffffff));
+}
+
+.mt-mod-chip.is-locked {
+  opacity: 0.76;
+}
+
+.mt-mod-select {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.22rem;
+  color: var(--text, #1d1d1f);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mt-mod-num {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mt-mod-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-mod-vis {
+  border: 1px solid var(--line, #d2d2d7);
+  background: color-mix(in srgb, var(--text, #1d1d1f) 5%, transparent);
+  color: var(--text-secondary, #3f4f65);
+  border-radius: 6px;
+  padding: 0.16rem 0.38rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mt-mod-state {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  padding: 0 0.25rem;
+  flex-shrink: 0;
+}
+
+.mt-inspector-card {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  background: var(--white, #ffffff);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.mt-insp-badge {
+  display: inline-block;
+  width: fit-content;
+  color: #ffffff;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  padding: 0.16rem 0.58rem;
+}
+
+.mt-inspector-card h4 {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.25;
+}
+
+.mt-insp-tagline {
+  margin: 0 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600;
+  color: var(--text, #1d1d1f) !important;
+}
+
+.mt-insp-specs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mt-insp-specs li {
+  font-size: 0.73rem;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 6%, transparent);
+  color: var(--text-secondary, #3f4f65);
+}
+
+.mt-insp-block {
+  border-top: 1px solid var(--line, #d2d2d7);
+  padding-top: 0.45rem;
+}
+
+.mt-insp-block strong {
+  display: block;
+  font-size: 0.77rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 0.15rem;
+}
+
+.mt-insp-block p {
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+  line-height: 1.52 !important;
+}
+
+.mt-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.2rem;
+}
+
+/* Dark / Night Theme Contrast Overrides */
+[data-lighting="night"] .mt-mode-tab.is-active,
+[data-theme="vaporwave"] .mt-mode-tab.is-active,
+[data-theme="bark"] .mt-mode-tab.is-active,
+[data-lighting="night"] .mt-chip-btn,
+[data-theme="vaporwave"] .mt-chip-btn,
+[data-theme="bark"] .mt-chip-btn,
+[data-lighting="night"] .mt-sliders-row,
+[data-theme="vaporwave"] .mt-sliders-row,
+[data-theme="bark"] .mt-sliders-row,
+[data-lighting="night"] .mt-drivetrain-box,
+[data-theme="vaporwave"] .mt-drivetrain-box,
+[data-theme="bark"] .mt-drivetrain-box,
+[data-lighting="night"] .mt-mod-chip,
+[data-theme="vaporwave"] .mt-mod-chip,
+[data-theme="bark"] .mt-mod-chip,
+[data-lighting="night"] .mt-inspector-card,
+[data-theme="vaporwave"] .mt-inspector-card,
+[data-theme="bark"] .mt-inspector-card {
+  background: var(--white, #2c2c2e);
+  color: var(--text, #f5f5f7);
+}
+
+[data-lighting="night"] .mt-stage,
+[data-theme="vaporwave"] .mt-stage,
+[data-theme="bark"] .mt-stage {
+  background: #101824;
+}
+
+[data-lighting="night"] .mt-stage-hint,
+[data-theme="vaporwave"] .mt-stage-hint,
+[data-theme="bark"] .mt-stage-hint {
+  background: rgba(15, 23, 42, 0.85);
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-lighting="night"] .mt-mode-tab,
+[data-theme="vaporwave"] .mt-mode-tab,
+[data-theme="bark"] .mt-mode-tab,
+[data-lighting="night"] .mt-mod-select,
+[data-theme="vaporwave"] .mt-mod-select,
+[data-theme="bark"] .mt-mod-select,
+[data-lighting="night"] .mt-slider-field,
+[data-theme="vaporwave"] .mt-slider-field,
+[data-theme="bark"] .mt-slider-field,
+[data-lighting="night"] .mt-tel-val,
+[data-theme="vaporwave"] .mt-tel-val,
+[data-theme="bark"] .mt-tel-val,
+[data-lighting="night"] .mt-insp-tagline,
+[data-theme="vaporwave"] .mt-insp-tagline,
+[data-theme="bark"] .mt-insp-tagline {
+  color: #f5f5f7 !important;
+}
+
+[data-lighting="night"] .mt-mod-vis,
+[data-theme="vaporwave"] .mt-mod-vis,
+[data-theme="bark"] .mt-mod-vis,
+[data-lighting="night"] .mt-insp-specs li,
+[data-theme="vaporwave"] .mt-insp-specs li,
+[data-theme="bark"] .mt-insp-specs li {
+  color: rgba(245, 245, 247, 0.88);
+}
+
+[data-lighting="night"] .mt-assembly-msg[data-tone="ok"] { color: #86efac !important; }
+[data-lighting="night"] .mt-assembly-msg[data-tone="warn"] { color: #fca5a5 !important; }
+
+@media (max-width: 900px) {
+  .mt-workbench {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .mt-module-grid {
+    grid-template-columns: 1fr;
+  }
+  .mt-telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-assembly-fill,
+  .mt-mod-chip {
+    transition: none;
+  }
+}
+
+@media print {
+  .mt-topbar,
+  .mt-cam-bar,
+  .mt-sliders-row,
+  .mt-gear-row,
+  .mt-insp-actions,
+  .mt-assembly-foot button {
+    display: none !important;
+  }
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neural Network Studio · ClassroomOS</title>
+<meta name="description" content="Discover how computers learn patterns, explore a single neuron, and train real neural networks with four K–12 learning modes.">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/neural-network-studio.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav><a href="../../../steam-lessons.html#module-ai">← AI &amp; Machine Learning</a><a href="perceptron-lab.html">Perceptron Lab</a></nav>
+<main>
+<section class="nn-studio" data-creation-app data-creation-fit data-mode="discover" aria-label="Neural Network Studio">
+<div data-creation-primary>
+<h1>Neural Network Studio</h1>
+<div class="nn-modes" role="group" aria-label="Learning level">
+  <button type="button" data-mode-choice="discover" aria-pressed="true">Discover <small>K–2</small></button>
+  <button type="button" data-mode-choice="explore" aria-pressed="false">Explore <small>3–5</small></button>
+  <button type="button" data-mode-choice="engineer" aria-pressed="false">Engineer <small>6–8</small></button>
+  <button type="button" data-mode-choice="research" aria-pressed="false">Research <small>9–12</small></button>
+</div>
+<p class="nn-goal" id="mode-goal">Show a computer examples. Can it learn which shape belongs with each pair of switches?</p>
+<div class="tools">
+<label id="dataset-control" hidden><span id="dataset-label">Pattern</span><select id="dataset"><option value="XOR">XOR</option><option value="AND">AND</option><option value="OR" selected>OR</option><option value="Ring">Ring</option></select></label>
+<label id="depth-control" hidden><span>Hidden layers</span><select id="depth"><option>0</option><option selected>1</option><option>2</option></select></label>
+<label id="width-control" hidden><span>Neurons per layer</span><select id="width"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+<label id="activation-control" hidden><span>Activation</span><select id="activation"><option>tanh</option><option>ReLU</option><option>Linear</option></select></label>
+<button id="train" type="button">Teach</button><button id="step" hidden type="button">+1 epoch</button><button id="reset" type="button">Start over</button>
+</div>
+<div class="panels">
+<section class="nn-examples-panel">
+<h2 id="map-title">Examples</h2>
+<div id="examples" class="nn-example-grid" aria-label="Training examples"></div>
+<svg id="map" hidden viewBox="-16 -12 230 230" role="img" aria-label="Decision map, x increases rightward and y upward"></svg>
+<div id="map-legend" hidden class="legend"><span>● Class 0</span> <span>◆ Class 1</span></div>
+<label id="sample-control" hidden><span id="sample-label">Inspect sample</span><select id="sample"></select></label>
+</section>
+<section class="nn-graph-panel">
+<h2 id="graph-title">How it decides</h2>
+<p class="nn-flow-key" id="flow-key">Input → Neuron → Prediction</p>
+<svg id="graph" viewBox="0 0 400 284" role="img" aria-label="Inputs, neuron, and prediction"></svg>
+<div class="legend" id="graph-legend" hidden><span>+ Positive weight</span><span>− Negative weight</span></div>
+<p id="prediction"></p>
+</section>
+<section id="inspector-panel" hidden>
+<h2 id="inspector-title">Neuron inspector</h2>
+<label id="unit-control">Unit<select id="unit"></select></label>
+<div id="weights"></div>
+<p id="math"></p>
+</section>
+</div>
+<div class="metrics" aria-label="Training results">
+<span><span id="epoch-label">Teaching rounds:</span> <b id="epoch"></b></span>
+<span><span id="accuracy-label">Examples right:</span> <b id="accuracy"></b></span>
+<span id="loss-metric" hidden><span id="loss-label">Loss:</span> <b id="loss"></b></span>
+<svg id="history" hidden viewBox="0 0 240 34" role="img" aria-label="Recent training loss, lower is better"></svg></div>
+<div id="status" role="status"></div>
+</div>
+</section>
+<article class="nn-learning" aria-label="Learning activities">
+<section data-mode-lesson="discover">
+<h2>Teach a computer a pattern</h2>
+<p>Look at the four examples. Each has two switches and a correct shape. A diamond is the answer when at least one switch is on. Otherwise, the answer is a circle.</p>
+<ol><li>Pick an example and see the computer's guess.</li><li>Press <strong>Teach</strong> to let it practice using all four examples.</li><li>Look again. How many answers did it get right? Try teaching it again.</li></ol>
+<p><strong>Think together:</strong> Did the computer start out knowing the answers, or did it need examples? Getting these four examples right does not prove it knows every possible pattern.</p>
+</section>
+<section data-mode-lesson="explore" hidden>
+<h2>One neuron, two inputs</h2>
+<p>A neuron is a small calculator. Each input has a <strong>weight</strong> that changes how much it affects the result. A <strong>bias</strong> shifts the result before the neuron makes a prediction.</p>
+<ol><li>Choose an input pair on the map or from the menu.</li><li>Move one weight. Does the prediction change?</li><li>Train on AND (both switches on), then OR (at least one on). Compare the two patterns.</li></ol>
+<p>The model learns by adjusting its weights and bias. One training round uses every example once. The graph shows input values after converting 0 to −1 and 1 to +1.</p>
+</section>
+<section data-mode-lesson="engineer" hidden>
+<h2>When one neuron isn't enough</h2>
+<p>Try XOR: the correct answer is 1 when exactly one of the two inputs is on. With zero hidden layers, the model can only divide the map with a straight line.</p>
+<ol><li>Set hidden layers to 0 and train. Record the accuracy.</li><li>Set hidden layers to 1, width to 4 and activation to tanh. Train again.</li><li>Compare the prediction map and inspect a hidden neuron. What changed?</li></ol>
+<p><strong>Key terms:</strong> A layer is a group of neurons. An activation function transforms a neuron's weighted sum. Nonlinear activations allow more complex decision boundaries. The loss measures prediction error, and accuracy here measures known training examples only.</p>
+</section>
+<section data-mode-lesson="research" hidden>
+<h2>Can you get all four right?</h2>
+<p>XOR returns 1 when exactly one input is 1. First try zero hidden layers. Train, then switch to one layer with four tanh neurons and train again. Watch the two orange diamonds. Can the model separate them from both blue circles?</p>
+<h2>Break the solution</h2>
+<p>Choose Linear and try two layers. Stacking straight-line calculations still gives a linear boundary. Switch back to tanh, train, then drag a weight through zero. Which sample changes class first?</p>
+<h2>Read the network</h2>
+<p>The inputs rescale each coordinate from 0–1 to −1–1. Each line carries an activation multiplied by a weight. Thicker lines mean larger absolute weights. Choose a circle or use the Unit menu to inspect its incoming weights and bias. The output uses a sigmoid to turn the sum into a number between 0 and 1. Scores of 0.5 or higher predict class 1.</p>
+<p>One epoch uses every example to compute the average binary cross-entropy loss. Backpropagation finds how each parameter affects that loss. Gradient descent adjusts all parameters together. Accuracy counts correct training predictions. The shaded regions between examples are predictions we haven’t tested.</p>
+<p>Try Ring, where outer points belong to class 1. Changing the dataset or architecture restarts training. Selecting another sample only changes which signals you see.</p>
+</section>
+<p>Related labs: <a href="perceptron-lab.html">Perceptron Lab</a> · <a href="machine-learning-studio.html">Machine Learning Studio</a></p>
+</article>
+</main>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/neural-network-studio.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

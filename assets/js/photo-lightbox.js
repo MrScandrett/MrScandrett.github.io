@@ -74,7 +74,7 @@
     if (cap) {
       var clone = cap.cloneNode(true);
       clone.querySelectorAll('[class*="kind"],[class*="credit"]').forEach(function (n) { n.remove(); });
-      clone.querySelectorAll('strong').forEach(function (n) { n.textContent = n.textContent + '. '; });
+      clone.querySelectorAll('strong').forEach(function (n) { var t = n.textContent.replace(/\s+$/, ''); n.textContent = t + (/[.!?:;]$/.test(t) ? ' ' : '. '); });
       text = clone.textContent.trim();
     }
     if (thumb && thumb.alt && !text) text = thumb.alt;
@@ -127,7 +127,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (root.classList.contains('plb-open')) {
-      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'Tab') {

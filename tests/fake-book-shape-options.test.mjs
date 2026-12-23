@@ -82,3 +82,33 @@ test('diagram draws a barre bar and finger numbers', () => {
   assert.match(svg, /fb-sp-fing/);
   assert.match(svg, /<svg[^>]*aria-label="F"/);
 });
+
+// The chords CAGED has no form for: they used to fall to a computed grip (E♭7♯5 as 11 x 11 0 0 x).
+const EXTENDED = { maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], 9: [0, 4, 7, 10, 14], 13: [0, 4, 7, 10, 14, 21], '7b9': [0, 4, 7, 10, 13],
+  '13b9': [0, 4, 7, 10, 13, 21], '7#5': [0, 4, 8, 10], '7#9': [0, 4, 7, 10, 15], '7#11': [0, 4, 7, 10, 18], '6add9': [0, 4, 7, 9, 14],
+  m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9], m11: [0, 3, 7, 10, 14, 17] };
+test('extended chords start on a playable grip with the right notes on all 12 roots', () => {
+  for (const [suffix, intervals] of Object.entries(EXTENDED)) for (let root = 0; root < 12; root++) {
+    const name = `${root} ${suffix}`, list = S.options(GT, { rootPC: root, type: { suffix, intervals } });
+    assert.ok(list.length, name);
+    const { frets, origin } = list[0], fretted = frets.filter((f) => f > 0);
+    assert.equal(origin, 'standard', name);
+    const got = new Set(pcs(frets).map((p) => (p - root + 12) % 12)), want = intervals.map((iv) => iv % 12);
+    assert.equal(pcs(frets)[0], root, `${name} has its root in the bass`);
+    for (const p of got) assert.ok(want.includes(p), `${name} has a foreign tone`);
+    for (const p of want) assert.ok(got.has(p) || p === 7, `${name} lost interval ${p}`);
+    assert.ok(Math.max(...fretted) - Math.min(...fretted) <= 4, `${name} stretch`);
+    assert.ok(!GT.computeFingering(frets).includes('?'), `${name} needs five fingers`);
+    assert.ok(!(frets.includes(0) && Math.max(...fretted) > 7), `${name} mixes open strings with high frets: ${frets}`);
+    const first = frets.findIndex((f) => f !== 'x'), last = frets.findLastIndex((f) => f !== 'x');
+    assert.ok(frets.slice(first, last + 1).filter((f) => f === 'x').length <= 1, `${name} skips two strings: ${frets}`);
+  }
+});
+
+test('extensions are labelled the way the chord symbol writes them', () => {
+  const labels = (root, suffix, frets) => Array.from(GT.computeDegrees(root, { suffix, intervals: EXTENDED[suffix] || type(suffix).intervals }, frets), (d) => d && d.label);
+  assert.deepEqual(labels(5, '13', [1, 'x', 1, 2, 3, 3]), ['R', null, '♭7', '3', '13', '9']);
+  assert.equal(labels(7, '7b9', [3, 5, 3, 4, 3, 4])[5], '♭9');
+  assert.equal(labels(4, '7#9', ['x', 7, 6, 7, 8, 'x'])[4], '♯9');
+  assert.equal(labels(0, '6', ['x', 3, 5, 5, 5, 5])[5], '6');
+});

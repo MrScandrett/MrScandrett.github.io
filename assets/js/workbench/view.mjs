@@ -84,9 +84,15 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
   scene.add(gizmoHelper);
   gizmo.addEventListener('dragging-changed', (e) => {
     controls.enabled = !e.value;
+    gizmoDragging = e.value;
+    requestRender();
     if (!e.value) onGizmoEnd?.();
   });
-  gizmo.addEventListener('objectChange', () => { if (gizmo.object) onGizmoChange?.(gizmo.object); });
+  gizmo.addEventListener('change', () => requestRender());
+  gizmo.addEventListener('objectChange', () => {
+    requestRender();
+    if (gizmo.object) onGizmoChange?.(gizmo.object);
+  });
 
   const objects = new Map();           // id → { object, offset, mesh, edges, soup, look }
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: 0x9aa7b4, transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.6 });
@@ -122,6 +128,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     camera.updateProjectionMatrix();
     unitsPerView = size;
     workplane = { w, d, size, grid: p.grid };
+    requestRender();
   }
 
   /* ── scene sync ── */
@@ -189,6 +196,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       e.object.parent?.remove(e.object);
       objects.delete(id);
     }
+    requestRender();
   }
 
   function applyPose(e, node, pose) {
@@ -202,6 +210,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
 
   function setPoses(project, poses) {
     walk(project.objects, (node) => { const e = objects.get(node.id); if (e) applyPose(e, node, poses?.get(node.id)); });
+    requestRender();
   }
 
   /* ── selection + gizmo ── */
@@ -223,6 +232,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       gizmo.setRotationSnap(snap?.turn ? snap.turn * DEG : null);
       gizmo.setScaleSnap(snap?.scale || null);
     } else gizmo.detach();
+    requestRender();
   }
 
   function setGizmo(mode, snap) {
@@ -230,15 +240,17 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     gizmo.setTranslationSnap(snap?.move || null);
     gizmo.setRotationSnap(snap?.turn ? snap.turn * DEG : null);
     gizmo.setScaleSnap(snap?.scale || null);
+    requestRender();
   }
 
-  function setGizmoVisible(on) { gizmoHelper.visible = on && Boolean(gizmo.object); gizmo.enabled = on; }
+  function setGizmoVisible(on) { gizmoHelper.visible = on && Boolean(gizmo.object); gizmo.enabled = on; requestRender(); }
 
   /* Hole ghosts help while building; while animating or exporting they only get in the way. */
   let ghostsShown = true;
   function showGhosts(on) {
     ghostsShown = on;
     for (const e of objects.values()) if (e.mesh?.material === ghostMaterial) { e.mesh.visible = on; if (e.edges) e.edges.visible = on; }
+    requestRender();
   }
 
   /* ── picking ── */
@@ -285,6 +297,104 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     onDropShape?.(id, floorPoint(e));
   });
 
+  /* ── drag-from-library ghost ──
+     While a shape is dragged in from the library, a see-through copy of it
+     follows the pointer over the workplane: snapped to the grid, resting on
+     whatever top face is under the pointer (so shapes stack), with its
+     footprint and a drop line on the floor. It glides to each snapped spot
+     rather than jumping, unless the reader prefers reduced motion. */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const drop = { group: new THREE.Group(), mesh: null, foot: null, line: null, box: null, target: null, shown: false, z0: 0 };
+  drop.group.visible = false;
+  drop.group.renderOrder = 3;
+  scene.add(drop.group);
+  const up = new THREE.Vector3();
+  function clearDropGhost() {
+    for (const c of [...drop.group.children]) { c.geometry?.dispose(); c.material?.dispose(); drop.group.remove(c); }
+    drop.mesh = drop.foot = drop.line = drop.box = drop.target = null;
+    drop.group.visible = drop.shown = false;
+    requestRender();
+  }
+  function beginDropGhost(soup, color = '#e8792a') {
+    clearDropGhost();
+    const geo = geometryFromSoup(soup);
+    geo.computeBoundingBox();
+    drop.box = geo.boundingBox.clone();
+    const mat = materialFor(color, 'matte', env);
+    mat.transparent = true; mat.opacity = 0.62; mat.depthWrite = false;
+    drop.mesh = new THREE.Mesh(geo, mat);
+    drop.mesh.renderOrder = 3;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+    edges.renderOrder = 4;
+    drop.mesh.add(edges);
+    // footprint: the shape's outline on the surface it will land on
+    const { min, max } = drop.box;
+    const r = [[min.x, min.y], [max.x, min.y], [max.x, max.y], [min.x, max.y], [min.x, min.y]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+    drop.foot = new THREE.Line(new THREE.BufferGeometry().setFromPoints(r), new THREE.LineBasicMaterial({ color: 0x6fb6ff, depthTest: false, transparent: true, opacity: 0.9 }));
+    drop.foot.renderOrder = 5;
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x, max.y - min.y), new THREE.MeshBasicMaterial({ color: 0x6fb6ff, transparent: true, opacity: 0.16, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
+    fill.position.set((min.x + max.x) / 2, (min.y + max.y) / 2, 0);
+    fill.renderOrder = 5;
+    drop.foot.add(fill);
+    drop.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineDashedMaterial({ color: 0x6fb6ff, dashSize: 1, gapSize: 1, transparent: true, opacity: 0.7 }));
+    drop.group.add(drop.mesh, drop.foot, drop.line);
+  }
+  /* Where the dragged shape would land under this pointer: [x, y, baseZ], or null off the workplane. */
+  function dropPointAt(event, snap = (v) => v) {
+    toNdc(event);
+    const meshes = [];
+    for (const e of objects.values()) if (e.mesh && e.mesh.visible && e.mesh.material !== ghostMaterial) meshes.push(e.mesh);
+    let base = 0, xy = null;
+    for (const hit of ray.intersectObjects(meshes, false)) {
+      if (!hit.face) continue;
+      up.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      if (up.z < 0.6) break;                       // a wall in front: fall through to the floor point
+      base = hit.point.z; xy = [hit.point.x, hit.point.y];
+      break;
+    }
+    if (!xy) {
+      const p = new THREE.Vector3();
+      if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), p)) return null;
+      xy = [p.x, p.y];
+    }
+    return [snap(xy[0]), snap(xy[1]), base];
+  }
+  function moveDropGhost(at) {
+    if (!drop.mesh) return;
+    if (!at) { drop.group.visible = drop.shown = false; drop.target = null; requestRender(); return; }
+    const target = new THREE.Vector3(at[0], at[1], at[2] - drop.box.min.z);
+    const jump = !drop.shown || reduceMotion.matches;
+    drop.target = target;
+    if (jump) drop.mesh.position.copy(target);
+    drop.z0 = at[2];
+    drop.group.visible = drop.shown = true;
+    placeDropHelpers();
+    requestRender();
+  }
+  function placeDropHelpers() {
+    const p = drop.mesh.position;
+    const lift = workplane ? workplane.size * 3e-4 : 0.01;
+    drop.foot.position.set(p.x, p.y, drop.z0 + lift);
+    // a dashed line from the floor up to the footprint when the shape is stacked
+    const h = Math.max(drop.z0, 1e-6);
+    drop.line.visible = drop.z0 > lift * 4;
+    drop.line.position.set(p.x, p.y, 0);
+    drop.line.scale.set(1, 1, h);
+    const dash = (workplane?.size || 100) / 120;
+    drop.line.material.dashSize = drop.line.material.gapSize = dash / h;
+    drop.line.computeLineDistances();
+  }
+  function stepDropGhost(dt) {
+    if (!drop.shown || !drop.target) return false;
+    const p = drop.mesh.position;
+    const k = 1 - Math.exp(-dt * 28);               // ~35 ms to settle: smooth, never laggy
+    p.lerp(drop.target, k);
+    const moving = p.distanceToSquared(drop.target) >= 1e-8;
+    if (!moving) p.copy(drop.target);
+    placeDropHelpers();
+    return moving;
+  }
+
   /* ── camera ── */
   function frame(box, direction) {
     const b = box || { min: [-workplane.w / 4, -workplane.d / 4, 0], max: [workplane.w / 4, workplane.d / 4, workplane.size / 8] };
@@ -297,6 +407,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     controls.target.copy(centre);
     camera.position.copy(centre).addScaledVector(dir, dist);
     controls.update();
+    requestRender();
   }
   const VIEWS = { home: [-0.55, -0.95, 0.62], front: [0, -1, 0.0001], side: [1, 0, 0.0001], top: [0, -0.0001, 1], back: [0, 1, 0.0001] };
   const viewFrom = (name, box) => frame(box, VIEWS[name] || VIEWS.home);
@@ -309,7 +420,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     root.visible = !show;
     helpers.visible = !show;
     gizmoHelper.visible = !show && Boolean(gizmo.object);
-    if (!show) return;
+    if (!show) { requestRender(); return; }
     const overhang = new THREE.Color('#e0362c'), bridge = new THREE.Color('#f0a530');
     for (const body of bodies) {
       const g = new THREE.BufferGeometry();
@@ -325,22 +436,84 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       g.computeVertexNormals();
       preview.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, flatShading: true })));
     }
+    requestRender();
   }
   // The print check works in bed millimetres; show it at the project's scale on the workplane.
-  function setPreviewScale(k) { preview.scale.setScalar(k); }
+  function setPreviewScale(k) { preview.scale.setScalar(k); requestRender(); }
 
   /* ── render loop ── */
   let onFrame = null;
-  let last = performance.now();
-  window.SimKit.loop(() => {
-    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+  let animating = false;
+  let onScreen = true;
+  let needsRender = true;
+  let controlsDragging = false;
+  let gizmoDragging = false;
+  let rafId = null;
+  let last = null;
+  const prevPos = new THREE.Vector3();
+  const prevQuat = new THREE.Quaternion();
+  const prevTarget = new THREE.Vector3();
+
+  function scheduleRender() {
+    if (rafId !== null || !onScreen || document.hidden) return;
+    rafId = requestAnimationFrame(renderFrame);
+  }
+  function requestRender() {
+    needsRender = true;
+    scheduleRender();
+  }
+  function setAnimating(on) {
+    animating = Boolean(on);
+    if (animating) requestRender();
+  }
+  function renderFrame(now) {
+    rafId = null;
+    if (!onScreen || document.hidden) return;
+    const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
-    onFrame?.(dt);
+    const frameActive = Boolean(onFrame?.(dt)) || animating;
+    const dropMoving = stepDropGhost(dt);
+    prevPos.copy(camera.position);
+    prevQuat.copy(camera.quaternion);
+    prevTarget.copy(controls.target);
     controls.update();
+    const cameraMoved = prevPos.distanceToSquared(camera.position) > 1e-9
+      || Math.abs(prevQuat.dot(camera.quaternion)) < 0.9999999
+      || prevTarget.distanceToSquared(controls.target) > 1e-9;
+    needsRender = false;
     syncSize();
     for (const b of selectionBoxes) b.update();
     renderer.render(scene, camera);
-  });
+    if (frameActive || dropMoving || cameraMoved || controlsDragging || gizmoDragging || needsRender) {
+      scheduleRender();
+    } else {
+      last = null;
+    }
+  }
+
+  controls.addEventListener('start', () => { controlsDragging = true; requestRender(); });
+  controls.addEventListener('end', () => { controlsDragging = false; requestRender(); });
+  controls.addEventListener('change', requestRender);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(requestRender).observe(canvas.parentElement || canvas);
+  }
+  window.addEventListener('resize', requestRender);
+  if (window.SimKit?.onScreen) {
+    window.SimKit.onScreen(canvas, (visible) => {
+      onScreen = visible;
+      if (visible) {
+        if (needsRender || animating || controlsDragging || gizmoDragging) scheduleRender();
+      } else {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+        last = null;
+      }
+    });
+  } else {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (needsRender || animating || controlsDragging || gizmoDragging)) scheduleRender();
+    });
+    scheduleRender();
+  }
 
   function snapshot() {
     const was = [gizmoHelper.visible, helpers.visible];
@@ -355,8 +528,9 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
   return {
     THREE, scene, camera, renderer, controls, gizmo, objects, env,
     setWorkplane, sync, setPoses, select, setGizmo, setGizmoVisible, showGhosts, frame, viewFrom, target,
-    showPrint, setPreviewScale, snapshot,
-    set onFrame(fn) { onFrame = fn; },
+    showPrint, setPreviewScale, snapshot, requestRender, setAnimating,
+    beginDropGhost, moveDropGhost, dropPointAt, endDropGhost: clearDropGhost,
+    set onFrame(fn) { onFrame = fn; requestRender(); },
     get unitsPerView() { return unitsPerView; },
     object3d: (id) => objects.get(id)?.object || null,
   };

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Spreadsheets &amp; Databases · ClassroomOS</title>
+  <meta name="description" content="Run a robotics supply cabinet with Excel formulas, SQL filters and a MySQL-style table join." />
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/data-lab.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="data-lab">
+    <section class="creation-app" data-creation-app data-creation-fit aria-label="Industry workflow lab">
+      <div data-creation-primary id="inventory">
+        <header><div><small>COMPUTER SCIENCE / INDUSTRY LAB</small>
+          <h1>Spreadsheets &amp; Databases</h1></div>
+          <div><button type="button" data-code-hints>Code hints</button> <button id="reset">Reset template</button> <button id="download">Export CSV</button></div>
+        </header>
+        <div class="switch"><label>Workflow <select id="workflow"></select></label> <button aria-pressed="true" id="sheet">Spreadsheet</button>
+          <button aria-pressed="false" id="sql">SQL query</button> <a href="#plans">Inside MySQL ↓</a> <a class="to-studio" href="../office/data-studio.html">Make your own in Data Studio →</a></div>
+        <div id="work">
+          <div>
+            <form id="formula">
+              <label for="expression">E8 &nbsp; ƒx</label>
+              <input id="expression" value="=SUM(E2:E7)" spellcheck="false">
+              <button>Calculate</button>
+            </form>
+            <div id="builder" hidden>
+              <label>Show <select id="fields"><option value="*">All fields</option><option value="pair"></option><option value="sum"></option><option value="group">Totals by group</option><option value="COUNT(*)">Record count</option></select></label>
+              <label>Filter <select id="filter"><option value="">All rows</option><option value="&lt;">Qty below</option><option value="&gt;=">Qty at least</option></select></label>
+              <input id="limitQty" type="number" min="0" max="999" value="5" aria-label="Quantity threshold" disabled>
+              <label><input id="join" type="checkbox"> Join <span id="joinLabel"></span></label>
+              <pre id="query"></pre>
+            </div>
+            <div class="gridscroll" tabindex="0" role="region" aria-label="Workflow data"><table id="grid"></table></div>
+            <p role="status" id="feedback"></p>
+            <div class="syntax-guide">Hover or tap a word or symbol to explore it. Use ← → to step through code.</div>
+          </div>
+          <aside>
+            <small id="step"></small><h2 id="task"></h2><p id="hint"></p>
+            <div id="vendors" hidden><strong id="related"></strong><table id="lookup"></table></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+    <article>
+      <h2>From worksheet to business decision</h2>
+      <p>Choose a workflow, record the starting total, then make the change in column C. Switch to SQL query and follow the filter instructions. For a report, choose <b>Totals by</b> in Show. This joins the related table automatically.</p>
+      <p><code>WHERE</code> filters individual records first. <code>GROUP BY</code> puts the remaining records into groups, <code>SUM</code> adds the dollar amounts in each group and <code>ORDER BY</code> ranks the totals. Try removing the filter. Does the same group still come first?</p>
+      <p>Export CSV saves the full worksheet. Switch workflows to try another industry. Your edits stay in each template until you reset it or reload the page. The walkthrough below uses <button id="robotics">Robotics · Supply cabinet</button>.</p>
+      <p>Ready for your own data? <a href="../office/data-studio.html">Data Studio</a> is a working spreadsheet and SQLite database. Make your own sheets and tables, open CSV files and save your project.</p>
+      <h2>Can we build five identical robots?</h2>
+      <p>Each robot needs one of every part. A full cabinet can still leave a team short. Which number tells you how many complete kits you can build? Try <code>=MIN(C2:C7)</code> in E8, then change the smallest count. What limits production now?</p>
+      <h3>01 &nbsp; Use Excel to try a change</h3>
+      <p>In Microsoft Excel, Google Sheets or LibreOffice Calc, a workbook can hold several sheets. A cell address combines a column letter and row number. In row 2, <code>=C2*D2</code> multiplies quantity by unit price. Fill it down and Excel adjusts the references for each row. The lab does this part for you.</p>
+      <p>Export the CSV and open it in Excel. The file contains values only. Enter <code>=C2*D2</code> in E2, drag the fill handle to E7, then enter <code>=SUM(E2:E7)</code> in E8. Format D and E as currency. Save as an Excel workbook to keep your formulas. When sorting, keep each entire row together.</p>
+      <h3>02 &nbsp; Think in records</h3>
+      <p>Each row is a record about one kind of part. Each column is a field with a type. Quantities are whole numbers, prices are decimals and names are text. An ID is a primary key that uniquely identifies a record even if its name changes.</p>
+      <p>MySQL and PostgreSQL are database management systems. They can enforce rules and coordinate many users. SQLite runs inside an application. Microsoft Access combines a database with tools for forms and reports. SQL is the language used to ask these systems questions. This browser lab simulates a small set of MySQL queries locally. Reloading restores the sample data.</p>
+      <h3>03 &nbsp; Follow the keys</h3>
+      <p>In SQL query, choose <b>Qty below</b> and set the threshold to 5. <code>SELECT</code> chooses fields, <code>FROM</code> names the table and <code>WHERE</code> keeps matching rows. Compare <code>COUNT(*)</code> with <code>SUM(qty)</code>. One counts kinds of parts and the other counts individual pieces.</p>
+      <p>Choose All fields and join suppliers. The inventory’s <code>supplier_id</code> is a foreign key pointing to a supplier’s ID. Several parts can share one supplier. An inner join pairs matching rows. If a supplier changes its name, which single record should you edit?</p>
+      <h2 id="plans">Inside MySQL 8.4 · Five algorithm choices</h2>
+      <h3>1. Query optimization · Which route costs less?</h3>
+      <p>Imagine a district warehouse with 1,000 parts and a secondary index on quantity. For <code>SELECT * FROM inventory WHERE qty &lt; 5</code>, MySQL estimates how many records qualify from statistics. It weighs CPU work, disk reads and reads from memory. A low estimated cost can still lose in practice if the statistics are stale.</p>
+      <fieldset>
+        <legend>Compare two execution plans</legend>
+        <label for="matches">Estimated matching records out of 1,000</label>
+        <input type="range" min="0" max="1000" value="40" id="matches">
+        <label>Full scan · 1,000 units <meter max="4003" value="1000"></meter></label>
+        <label>Index + row lookups <meter id="indexCost" max="4003"></meter></label>
+        <output for="matches" id="decision"></output>
+      </fieldset>
+      <p>Classroom model only. A scan costs one unit per row. The index costs three units to descend the tree plus four per matching row for scattered reads. Try 249 and 250 matches. Why does the preferred plan change? In MySQL, prefix a SELECT with <code>EXPLAIN</code> to inspect the chosen plan. <code>EXPLAIN ANALYZE</code> executes the query and reports actual work alongside estimates.</p>
+      <h3>2. Search and indexing · Follow the branches</h3>
+      <p>InnoDB’s usual ordered index is a B+ tree. Internal pages hold separator keys and pointers. Leaf pages hold records or index entries. A secondary index stores the primary key so InnoDB can fetch the rest of a row. Maintaining extra indexes costs space and work on writes.</p>
+      <label>Find inventory ID <select id="findKey" aria-label="Find inventory ID"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <pre id="trace" aria-live="polite"></pre>
+      <p>For IDs 3 through 6, descend once and follow linked leaves in order. A hash function instead maps an equality key to a bucket. When enabled, InnoDB’s Adaptive Hash Index watches repeated searches and can build shortcuts for hot index pages in memory. It is off by default in MySQL 8.4. Hashing cannot walk a sorted range.</p>
+      <h3>3. Table joins · Repeat or prepare?</h3>
+      <p>Return to SQL query and join all six parts to three suppliers. A simple nested loop can check up to 6 × 3 pairs. An indexed nested loop looks up each part’s supplier by key, attractive when only a few parts pass the filter.</p>
+      <p>A hash join can build a temporary lookup from three suppliers, then probe it six times. This helps when no useful join index exists. Building it costs memory and a large join may spill to disk. This lookup lasts for the join, unlike InnoDB’s adaptive index. Predict which strategy benefits most when only one part qualifies.</p>
+      <h3>4. Sorting · Can we read in order?</h3>
+      <pre>SELECT item, qty FROM inventory ORDER BY qty, id;</pre>
+      <p>With the original data, which item comes first? An index ordered by quantity then ID can provide that order. Otherwise MySQL may use <code>filesort</code>, an extra sorting step that can run entirely in memory. For larger results it can sort chunks, write runs to disk and merge them. Think of QuickSort partitioning a pile versus merge sort combining ordered piles. The implementation can vary.</p>
+      <h3>5. Views and schema · What gets built?</h3>
+      <pre>CREATE ALGORITHM=MERGE VIEW low_stock AS
+SELECT id, item, qty FROM inventory WHERE qty &lt; 5;
+
+SELECT item FROM low_stock WHERE qty &gt; 3;</pre>
+      <p>A view saves a query. With <code>MERGE</code>, MySQL can combine both filters into <code>qty &lt; 5 AND qty &gt; 3</code>. With <code>TEMPTABLE</code>, it materializes the view result in a temporary table for the statement. Predict the result using the original data. A grouped view with SUM cannot be merged.</p>
+      <pre>ALTER TABLE inventory ADD COLUMN bin_code VARCHAR(12),
+  ALGORITHM=INSTANT;</pre>
+      <p>The schema defines fields, types and constraints. For supported changes, <code>INSTANT</code> updates metadata. <code>INPLACE</code> avoids a separate table copy at the SQL layer but may rebuild data or require locks. <code>COPY</code> moves rows into a replacement table. An unsupported explicit ALTER algorithm raises an error. Why schedule a large copy outside class hours?</p>
+      <p>MySQL 8.4 manual · <a href="https://dev.mysql.com/doc/refman/8.4/en/cost-model.html">Costs</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-physical-structure.html">Index pages</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-adaptive-hash.html">Adaptive hashing</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html">Joins</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html">Sorting</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/view-algorithms.html">Views</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html">Schema changes</a></p>
+      <h3>Exit ticket</h3>
+      <p>Two classrooms check out the last motor at the same time. Explain why a shared database with a transaction that checks and reduces stock together would help. Which tool would you use to experiment with next year’s budget?</p>
+    </article>
+  </main>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/script-explainer.js"></script>
+  <script src="../../../assets/js/lessons/data-lab.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

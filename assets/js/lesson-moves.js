@@ -7,9 +7,28 @@
   var dirs = {
     "lessons/blender/": "lessons/3d-design/blender/",
     "lessons/game-asset-studio/": "lessons/3d-design/game-asset-studio/",
-    "lessons/2d-game-dev/": "lessons/2d-design/2d-game-dev/"
+    "lessons/2d-game-dev/": "lessons/2d-design/2d-game-dev/",
+    "lessons/engineering/robotics/": "lessons/computer-science/robotics/"
   };
   var pages = {
+    "lessons/music/theory/music-modes-evolution": "lessons/music/theory/scales-and-modes",
+    "lessons/computer-science/foundations/data-studio": "lessons/computer-science/office/data-studio",
+    "lessons/computer-science/algorithms-and-ai/ai-concepts-foundations": "lessons/computer-science/artificial-intelligence/ai-concepts-foundations",
+    "lessons/computer-science/algorithms-and-ai/turing-test": "lessons/computer-science/artificial-intelligence/turing-test",
+    "lessons/computer-science/algorithms-and-ai/ai-eliza": "lessons/computer-science/artificial-intelligence/ai-eliza",
+    "lessons/computer-science/algorithms-and-ai/blocks-world-parser": "lessons/computer-science/artificial-intelligence/blocks-world-parser",
+    "lessons/computer-science/algorithms-and-ai/expert-system": "lessons/computer-science/artificial-intelligence/expert-system",
+    "lessons/computer-science/algorithms-and-ai/minimax-1v1": "lessons/computer-science/artificial-intelligence/minimax-1v1",
+    "lessons/computer-science/algorithms-and-ai/go-ai": "lessons/computer-science/artificial-intelligence/go-ai",
+    "lessons/computer-science/algorithms-and-ai/twenty-questions-information-theory": "lessons/computer-science/artificial-intelligence/twenty-questions-information-theory",
+    "lessons/computer-science/algorithms-and-ai/perceptron-lab": "lessons/computer-science/artificial-intelligence/perceptron-lab",
+    "lessons/computer-science/algorithms-and-ai/growing-neural-cellular-automata": "lessons/computer-science/artificial-intelligence/growing-neural-cellular-automata",
+    "lessons/computer-science/algorithms-and-ai/ngram-predictor": "lessons/computer-science/artificial-intelligence/ngram-predictor",
+    "lessons/computer-science/algorithms-and-ai/seq2seq-attention": "lessons/computer-science/artificial-intelligence/seq2seq-attention",
+    "lessons/computer-science/algorithms-and-ai/attention-is-all-you-need": "lessons/computer-science/artificial-intelligence/attention-is-all-you-need",
+    "lessons/computer-science/security/ai-hacking": "lessons/computer-science/artificial-intelligence/ai-hacking",
+    "lessons/engineering/mechanical-and-civil-design/robotics-engineering-intro": "lessons/computer-science/robotics/robotics-engineering-intro",
+    "lessons/engineering/mechanical-and-civil-design/bug-bots": "lessons/computer-science/robotics/bug-bots",
     "lessons/pi": "lessons/mathematics/geometry-and-trigonometry/pi",
     "lessons/cambrian-explosion": "lessons/life-sciences/cambrian-explosion",
     "lessons/3d-design": "lessons/3d-design/3d-design",
@@ -124,5 +143,5 @@
     }
     return moved ? p : null;
   }
-  root.ClassroomOSLessonMoves = { version: 5, resolve: resolve };
+  root.ClassroomOSLessonMoves = { version: 9, resolve: resolve };
 }(typeof window !== 'undefined' ? window : globalThis));

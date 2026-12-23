@@ -8,6 +8,7 @@
  *   _        this note carries on the syllable before it (a melisma: one word over several notes)
  *   *        a note with no words (an instrumental fill)
  *   the~own  two words sung on one note
+ * A verse that is not in English says so with "lang": "fr" | "he" | "ja" | "uk", so the singer reads it right.
  * Each bar names exactly one token per sung note (rests and the tied-over half of a tie don't count),
  * or nothing at all (a bar this verse leaves to another verse, as a refrain often does). Anything else is an error,
  * so a lyric can't drift off the beat without the test failing.
@@ -61,7 +62,7 @@
 
   // Lines up one verse with the melody. Returns { bySrc: { src: syllable }, errors: [] }, where a syllable is
   // { text, hyphen } on the note that starts it or { extend: true } on a note that carries it on.
-  function alignVerse(events, text) {
+  function alignVerse(events, text, lang) {
     var groups = [], errors = [], bySrc = {}, lastSyl = null;
     events.forEach(function (e) { if (e.sung) (groups[e.group] = groups[e.group] || []).push(e); });
     var nGroups = events.bars !== undefined ? events.bars : (events.length ? events[events.length - 1].group + 1 : 0);
@@ -84,6 +85,7 @@
           return;
         }
         lastSyl = { text: tk.text, hyphen: tk.hyphen, src: src, extendsTo: null };
+        if (lang) lastSyl.lang = lang;
         bySrc[src] = lastSyl;
       });
     });
@@ -95,7 +97,7 @@
     if (!raw || !raw.lyrics || !raw.lyrics.verses || !raw.lyrics.verses.length) return null;
     var events = melodyEvents(raw.melody), errors = [];
     var verses = raw.lyrics.verses.map(function (v, i) {
-      var a = alignVerse(events, v.text);
+      var a = alignVerse(events, v.text, v.lang);
       a.errors.forEach(function (e) { errors.push((raw.id || 'tune') + ' verse ' + (v.mark || i + 1) + ' ' + e); });
       return { mark: v.mark || String(i + 1), label: v.label || '', bySrc: a.bySrc };
     });

@@ -10,8 +10,10 @@
 <link rel="stylesheet" href="../../assets/css/lessons/web-design-pathway.css">
 <link rel="stylesheet" href="../../assets/css/lessons/web-how-the-web-works.css">
 <script src="../../assets/js/theme-registry.js" defer></script>
+<script src="../../assets/js/sim-kit.js" defer></script>
 <script src="../../assets/js/lessons/web-design-pathway.js" defer></script>
 <script src="../../assets/js/lessons/web-how-the-web-works.js" defer></script>
+<script src="../../assets/js/lessons/web-internet-journey.js" defer></script>
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
 </head>
 <body class="web-course">
@@ -55,11 +57,164 @@
 <li>Explain what the padlock in <span data-glossary="HTTPS">HTTPS</span> does and does not promise.</li>
 <li>Find every request your own site makes, using the Network tab.</li>
 </ul>
-<p class="web-muted">Fits before <a href="web-first-site.html">Lesson 1</a> as a big picture, or before <a href="web-publish.html">Lesson 9</a> when your site goes live.</p>
+<p class="web-muted">Fits before <a href="web-first-site.html">Lesson 1</a> as a big picture, or before <a href="web-local-server.html">Lesson 9</a> when you run your own server.</p>
+<p><a class="web-button web-button-primary" href="#internet-journey">Launch the internet journey simulation</a></p>
 </div>
 </section>
 
-<section class="web-section">
+<nav class="hw-jump" aria-label="Lesson sections">
+<a href="#internet-journey"><b>1</b> Data center → screen</a>
+<a href="#big-picture"><b>2</b> Big picture</a>
+<a href="#lab-url"><b>3</b> URL lab</a>
+<a href="#lab-trip"><b>4</b> Request trip</a>
+<a href="#status-codes"><b>5</b> Status codes</a>
+<a href="#https-padlock"><b>6</b> HTTPS</a>
+<a href="#packets"><b>7</b> Packets</a>
+<a href="#network-tab"><b>8</b> Network tab</a>
+<a href="#quiz"><b>9</b> Quiz</a>
+</nav>
+
+<section class="web-section" id="internet-journey">
+<h2>From data center to your screen</h2>
+<p>Fly along the physical internet — from a glowing server rack across the ocean floor to your modem, Wi-Fi router, and computer, tablet, or phone. Click any stage (or drag the landscape sideways), send a live request back and forth, and switch your home connection to watch fiber, cable, phone wire, 5G, and satellite change how data arrives.</p>
+
+<div class="hw-net-demo">
+  <div class="hw-net-steps" role="group" aria-label="Internet journey stages">
+    <button type="button" class="hw-net-step" data-net-step="0" aria-pressed="true"><b>1</b> Data ctr <small>100 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="1" aria-pressed="false"><b>2</b> IXP hub <small>400 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="2" aria-pressed="false"><b>3</b> Sea cable <small>200 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="3" aria-pressed="false"><b>4</b> ISP hub <small>100 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="4" aria-pressed="false"><b>5</b> Street <small>10 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="5" aria-pressed="false"><b>6</b> Router <small>1 Gbps</small></button>
+    <button type="button" class="hw-net-step" data-net-step="6" aria-pressed="false"><b>7</b> Devices <small>420 Mbps</small></button>
+  </div>
+  <figure class="hw-scene" data-present>
+    <div class="hw-scene-box">
+      <canvas id="hw-net-canvas" role="img" aria-label="Twilight cutaway panorama of how the internet reaches your home: a data center with server racks, an internet exchange hub, an undersea fiber-optic cable with repeaters crossing an ocean floor, a coastal landing station and ISP central office, a neighborhood street node, a home modem and Wi-Fi router, and a cutaway house with a desktop PC, tablet, and phone."></canvas>
+    </div>
+    <div class="hw-profile-box">
+      <canvas id="hw-net-profile" aria-hidden="true"></canvas>
+    </div>
+    <figcaption class="hw-scene-hint">Drag sideways to explore the route, click any building to inspect it, or tap <strong>Send page request</strong> to chase one packet from your device to the server and back.</figcaption>
+  </figure>
+
+  <div class="hw-net-toolbar">
+    <button type="button" class="hw-chip" id="hw-net-tour" aria-pressed="false">&#9654; Follow the signal</button>
+    <button type="button" class="hw-chip hw-chip-send" id="hw-net-send">&#8644; Send page request</button>
+    <label class="hw-net-toggle"><input type="checkbox" id="hw-net-signals"> Show physical signal (slow mo)</label>
+    <div class="hw-device-group" role="group" aria-label="Target device inside your home">
+      <span class="hw-toolbar-label">Deliver to:</span>
+      <button type="button" class="hw-chip hw-chip-sm" data-net-device="pc" aria-pressed="false">PC (Ethernet)</button>
+      <button type="button" class="hw-chip hw-chip-sm" data-net-device="tablet" aria-pressed="true">Tablet (Wi-Fi)</button>
+      <button type="button" class="hw-chip hw-chip-sm" data-net-device="phone" aria-pressed="false">Phone</button>
+    </div>
+  </div>
+</div>
+
+<div class="hw-readout-strip">
+  <div class="hw-metric">
+    <span>Link Capacity</span>
+    <strong id="hw-net-speed">100 Gbps</strong>
+    <small>Typical speed at this stage</small>
+  </div>
+  <div class="hw-metric">
+    <span>Physical Signal</span>
+    <strong id="hw-net-medium">Server chips → laser pulses</strong>
+    <small>Light, electricity, or radio</small>
+  </div>
+  <div class="hw-metric">
+    <span>Stage Role</span>
+    <strong id="hw-net-role">Storage &amp; TLS web server</strong>
+    <small>Key equipment</small>
+  </div>
+</div>
+<p class="hw-stage-note" id="hw-net-purpose" aria-live="polite"></p>
+
+<div class="hw-lastmile-lab">
+  <p class="hw-lab-kicker">Why can a site feel slow? Test your home connection.</p>
+  <p>Even when the ocean cables run at hundreds of gigabits per second, your <strong>last mile</strong> (between the street and your router) and the <strong>distance</strong> to the server control your everyday speed and lag. Pick a setup to see the panorama change above:</p>
+  <div class="hw-lastmile-controls">
+    <div class="hw-control-block">
+      <span>Home connection (last mile)</span>
+      <div class="hw-chip-row" role="group" aria-label="Home internet connection type">
+        <button type="button" class="hw-chip hw-chip-sm" data-lastmile="fiber" aria-pressed="true">Fiber (FTTH)</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-lastmile="cable" aria-pressed="false">Cable (Coax)</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-lastmile="dsl" aria-pressed="false">DSL (Phone)</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-lastmile="fiveg" aria-pressed="false">5G Home</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-lastmile="satellite" aria-pressed="false">Satellite (LEO)</button>
+      </div>
+    </div>
+    <div class="hw-control-block">
+      <span>Server distance</span>
+      <div class="hw-chip-row" role="group" aria-label="Distance to the web server">
+        <button type="button" class="hw-chip hw-chip-sm" data-distance="local" aria-pressed="false">Same region</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-distance="country" aria-pressed="false">Cross-country</button>
+        <button type="button" class="hw-chip hw-chip-sm" data-distance="ocean" aria-pressed="true">Across ocean</button>
+      </div>
+    </div>
+  </div>
+  <div class="hw-readout-strip">
+    <div class="hw-metric"><span>Last-Mile Medium</span><strong id="hw-lm-medium">Laser light in glass fiber</strong><small>Street to home wall</small></div>
+    <div class="hw-metric"><span>Device Speed</span><strong id="hw-lm-speed">420 Mbps</strong><small>Bottleneck to your screen</small></div>
+    <div class="hw-metric"><span>Round-Trip Ping</span><strong id="hw-lm-ping">85 ms</strong><small>Request + reply time</small></div>
+    <div class="hw-metric"><span>5 MB Photo Load</span><strong id="hw-lm-dl">180 ms</strong><small>Estimated transfer time</small></div>
+  </div>
+  <div class="hw-latency-bar" aria-hidden="true">
+    <div class="hw-lat-seg hw-lat-dist" id="hw-seg-dist" style="width:76%"></div>
+    <div class="hw-lat-seg hw-lat-isp" id="hw-seg-isp" style="width:16%"></div>
+    <div class="hw-lat-seg hw-lat-lastmile" id="hw-seg-lastmile" style="width:4%"></div>
+    <div class="hw-lat-seg hw-lat-wifi" id="hw-seg-wifi" style="width:4%"></div>
+  </div>
+  <div class="hw-latency-legend" aria-hidden="true">
+    <span><i style="background:#0284c7"></i>Distance (light speed)</span>
+    <span><i style="background:#0d9488"></i>ISP &amp; routing</span>
+    <span><i style="background:#d97706"></i>Last mile</span>
+    <span><i style="background:#7c3aed"></i>Home Wi-Fi / cable</span>
+  </div>
+  <p class="hw-verdict" id="hw-lm-verdict" aria-live="polite"></p>
+</div>
+
+<div class="hw-stage-grid" aria-label="Jump to a stage">
+  <button type="button" class="hw-net-stage-card is-active" data-net-stage="0" aria-pressed="true">
+    <span class="hw-stage-meta">Stage 1 · 100 Gbps</span>
+    <strong>Data center</strong>
+    <small>Stacked web servers hold the HTML, CSS, JS, and images, lock them with HTTPS, and fire them out as laser light.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="1" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 2 · 400 Gbps</span>
+    <strong>Backbone &amp; IXP</strong>
+    <small>Internet Exchange Points link major networks together, reading destination IPs to route packets onto the fastest highway.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="2" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 3 · 200 Gbps</span>
+    <strong>Undersea fiber</strong>
+    <small>Over 95% of international traffic crosses oceans on the seabed as laser pulses in armored hair-thin glass fibers.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="3" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 4 · 100 Gbps</span>
+    <strong>Landing &amp; ISP hub</strong>
+    <small>Coastal stations hand sea-cable traffic to your ISP, which splits the citywide river into smaller neighborhood streams.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="4" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 5 · Last mile</span>
+    <strong>Street node</strong>
+    <small>Fiber cabinets, coax poles, phone lines, or 5G towers bridge the final stretch from your street to your building.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="5" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 6 · Home gateway</span>
+    <strong>Modem &amp; Wi-Fi</strong>
+    <small>The modem converts the street signal into home Ethernet; your Wi-Fi router shares one public IP over radio waves.</small>
+  </button>
+  <button type="button" class="hw-net-stage-card" data-net-stage="6" aria-pressed="false">
+    <span class="hw-stage-meta">Stage 7 · Your screen</span>
+    <strong>PC, tablet &amp; phone</strong>
+    <small>Your device reassembles packets in sequence order, decrypts HTTPS, and paints the page onto the screen.</small>
+  </button>
+</div>
+<p class="hw-cross-links">Compare with how power reaches your outlets in <a href="../physics/electricity-and-magnetism/what-is-electricity.html#sec-grid">From Power Plant to Your Wall</a>, and dive deeper into home radio waves in <a href="wifi-and-bluetooth.html">How Wi-Fi and Bluetooth Work</a>.</p>
+</section>
+
+<section class="web-section" id="big-picture">
 <h2>The big picture: clients, servers and an address book</h2>
 <p>The web is a conversation between two kinds of computer. Your browser is the <span data-glossary="web client">client</span>: it asks. A <span data-glossary="web server">web server</span> is a computer that waits for requests and answers them by sending files. Nothing on the web arrives unless a client asked for it first.</p>
 <p>Computers on the internet find each other by number, an <span data-glossary="IP address">IP address</span> such as <code>185.199.108.153</code>. People are bad at remembering numbers, so we use names like <code>github.io</code> instead. The <span data-glossary="DNS">Domain Name System</span> is the internet's address book: it turns a name into a number. The internet is the roads; the web is one kind of traffic on those roads, alongside email, games, and video calls.</p>
@@ -87,7 +242,7 @@
 </div>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="lab-url">
 <h2>Lab 1 — Take an address apart</h2>
 <p>A <span data-glossary="URL">URL</span> packs several instructions into one line. Different computers read different parts: DNS reads only the domain, the server reads the path and query, and the fragment never leaves your browser at all.</p>
 <div class="web-lab hw-lab" id="url-lab">
@@ -104,7 +259,7 @@
 <p><strong>Try:</strong> delete the <code>s</code> from <code>https</code>, remove the path, then type an address with a space in it. What does each part's "who reads it" line say now?</p>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="lab-trip">
 <h2>Lab 2 — One request, step by step</h2>
 <p>Here is the whole trip for one page. Step through it, then flip one of the switches and run it again. Each switch is a real fault students hit when they publish.</p>
 <div class="web-lab hw-lab" id="trip-lab" data-memory-ignore>
@@ -133,7 +288,7 @@
 </div>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="status-codes">
 <h2>Reading the server's reply</h2>
 <p>Every <span data-glossary="HTTP">HTTP</span> response starts with a three-digit <span data-glossary="status code">status code</span>. The first digit tells you who has the problem: 2 means it worked, 3 means "look somewhere else", 4 means the request was wrong, 5 means the server broke.</p>
 <div class="web-table">
@@ -152,7 +307,7 @@
 <p class="web-callout">A 404 and a "site can't be reached" error are different steps failing. 404 means DNS worked, the connection worked, and the server answered: only the path was wrong. "Can't be reached" means the trip never got that far, usually because the domain name is wrong.</p>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="https-padlock">
 <h2>The padlock: what HTTPS promises</h2>
 <p><span data-glossary="HTTPS">HTTPS</span> is HTTP sent through an encrypted tunnel. Before any page is sent, your browser and the server agree on a secret key, and the server proves who it is with a certificate signed by an organisation your browser already trusts.</p>
 <div class="web-split">
@@ -194,9 +349,10 @@
 </div>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="packets">
 <h2>Packets: how a file actually travels</h2>
 <p>A web page does not travel in one piece. It is cut into <span data-glossary="packet">packets</span> of about 1,500 bytes, each labelled with where it is going and its place in the sequence. <span data-glossary="router">Routers</span> pass each packet one hop closer to its destination, and different packets may take different routes. Your computer puts them back in order and asks again for any that went missing.</p>
+<p class="web-callout">Want to see it up close? <a href="internet-protocols.html">How the Internet Delivers a Message</a> lets you send a message across a network of routers, drop and reorder packets, cut lines, watch TCP recover, and follow a DNS lookup from the root servers down.</p>
 <div class="web-lab hw-lab" id="packet-lab" data-memory-ignore>
 <label for="packet-input">Type a message to send</label>
 <input id="packet-input" type="text" value="Meet at the library at 3" maxlength="60" autocomplete="off">
@@ -228,7 +384,7 @@
 </figure>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="network-tab">
 <h2>Try it on your own site: the Network tab</h2>
 <p>Your browser records every request it makes. Open the developer tools (<kbd>F12</kbd>, or right-click → Inspect) and choose the <strong>Network</strong> tab, then reload the page.</p>
 <ol class="web-steps">
@@ -241,7 +397,7 @@
 <p><strong>Check:</strong> you can say how many requests your page makes and which one is the largest. <strong>Repair:</strong> fix any red row by matching the filename in your HTML to the real file, letter for letter.</p>
 </section>
 
-<section class="web-section">
+<section class="web-section" id="quiz">
 <h2>Check your understanding</h2>
 <div class="hw-quiz" id="hw-quiz">
 <div class="hw-q" data-answer="b">
@@ -278,11 +434,12 @@
 <section class="web-section">
 <h2>Checkpoints</h2>
 <ul class="web-checklist">
-<li><label><input type="checkbox" data-web-check="0"> I can label the scheme, domain, path, query and fragment of a URL, and say who reads each one.</label></li>
-<li><label><input type="checkbox" data-web-check="1"> I can explain what DNS does in one sentence, without the words "domain name system".</label></li>
-<li><label><input type="checkbox" data-web-check="2"> I stepped through Lab 2 with every switch and can say which step each fault breaks.</label></li>
-<li><label><input type="checkbox" data-web-check="3"> I can explain what the HTTPS padlock promises and what it does not.</label></li>
-<li><label><input type="checkbox" data-web-check="4"> I opened the Network tab on a real page and found its HTML request and status code.</label></li>
+<li><label><input type="checkbox" data-web-check="0"> I traced the physical trip from a data center to my computer, tablet, or phone and named where light, electricity, and radio are used.</label></li>
+<li><label><input type="checkbox" data-web-check="1"> I can label the scheme, domain, path, query and fragment of a URL, and say who reads each one.</label></li>
+<li><label><input type="checkbox" data-web-check="2"> I can explain what DNS does in one sentence, without the words "domain name system".</label></li>
+<li><label><input type="checkbox" data-web-check="3"> I stepped through Lab 2 with every switch and can say which step each fault breaks.</label></li>
+<li><label><input type="checkbox" data-web-check="4"> I can explain what the HTTPS padlock promises and what it does not.</label></li>
+<li><label><input type="checkbox" data-web-check="5"> I opened the Network tab on a real page and found its HTML request and status code.</label></li>
 </ul>
 <div class="web-progress"><progress data-web-meter max="1" value="0" aria-label="Lesson checkpoints"></progress><span data-web-progress aria-live="polite"></span><button type="button" data-web-reset>Reset this lesson’s checks</button></div>
 </section>

@@ -32,18 +32,20 @@
   </header>
 
   <main id="main-content" class="og-shell">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
+<div class="creation-app" data-creation-app data-creation-fit aria-label="Creation workspace">
 <section class="og-fold-studio" id="og-fold-studio" aria-label="Origami editor">
-        <div class="og-studio-heading"><div><p class="og-studio-kicker">DESIGN / REHEARSE / MAKE</p><h1>Origami Paper Studio</h1><p>Your folds. One sheet. Try the movement here, then repeat it with real paper.</p></div><button type="button" id="og-fullscreen">Expand studio</button></div>
-        <div class="og-editor-bar"><button id="og-new" type="button">New sheet</button><button id="og-undo" type="button">Undo</button><button id="og-redo" type="button">Redo</button><button id="og-save" type="button">Save project</button><button id="og-open" type="button">Open project</button><input id="og-file" type="file" accept=".json,application/json" hidden><button id="og-export" type="button">Export fold guide</button><span id="og-saved">Saved on this device</span></div>
-        <div class="og-editor-bar og-print-controls" aria-label="3D print export"><label>Sheet size (mm)<input id="og-print-size" type="number" min="30" max="300" step="1" value="150"></label><label>Shell thickness (mm)<input id="og-print-thickness" type="number" min="0.8" max="5" step="0.1" value="1.2"></label><button id="og-stl" type="button">Export 3D print STL</button></div>
+        <header class="og-studio-heading"><h1>Origami Paper Studio</h1></header>
+        <div class="og-editor-bar"><details class="og-project"><summary>Project</summary><div class="og-project-menu"><button id="og-new" type="button">New sheet</button><button id="og-save" type="button">Save project</button><button id="og-open" type="button">Open project</button><input id="og-file" type="file" accept=".json,application/json" hidden><button id="og-export" type="button">Export fold guide</button><details class="og-print-drawer"><summary>3D print export</summary>        <div class="og-editor-bar og-print-controls" aria-label="3D print export"><label>Sheet size (mm)<input id="og-print-size" type="number" min="30" max="300" step="1" value="150"></label><label>Shell thickness (mm)<input id="og-print-thickness" type="number" min="0.8" max="5" step="0.1" value="1.2"></label><button id="og-stl" type="button">Export 3D print STL</button></div>
         <p class="og-editor-note og-print-help">STL exports the current pose, including the angle slider, as a solid sculpture. Overlapping layers are fused; paper colors and layer gaps are omitted. Default shell: 1.2 mm; allowed: 0.8–5 mm. Size changes preserve shell thickness. Open the STL in your slicer in millimeters and check orientation, supports, thin tips, and bed fit before printing. <a href="https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135">Wall thickness guidance</a>.</p>
+</details></div></details><button id="og-undo" type="button">Undo</button><button id="og-redo" type="button">Redo</button><button id="og-flip" type="button">Flip over</button><span id="og-saved">Saved on this device</span></div>
         <div class="og-editor-layout">
-          <aside class="og-editor-tools" aria-label="Fold tools"><h4>01 / Place a crease</h4><p>Drag across the paper in top view. The crease extends through the whole stack.</p><div class="og-fold-presets"><button type="button" data-crease="horizontal">Horizontal</button><button type="button" data-crease="vertical">Vertical</button><button type="button" data-crease="diagonal">Diagonal ↗</button><button type="button" data-crease="other">Diagonal ↘</button></div><label><input id="og-snap" type="checkbox" checked> Snap to ¼-sheet grid</label><label>Crease rotation <output id="og-rotation-value">90°</output><input id="og-rotation" type="range" min="0" max="180" value="90"></label><label>Crease offset (cm)<input id="og-offset" type="number" min="-10" max="10" step="0.25" value="0"></label><button id="og-place" type="button">Place precise crease</button><h4>02 / Move the paper</h4><label>Direction<select id="og-direction"><option value="valley">Valley · lift toward you</option><option value="mountain">Mountain · fold away</option></select></label><button id="og-side" type="button">Switch moving side</button><label>Layers<select id="og-layers"><option value="all">Whole stack</option><option value="top">Top panel only</option></select></label><label>Paper front<input id="og-color" type="color" value="#e6a45c"></label><p class="og-editor-note">The highlighted edge belongs to the moving side. Ivory is the reverse of the paper.</p></aside>
-          <div class="og-editor-center"><div class="og-editor-viewport"><canvas id="og-paper-canvas" tabindex="0" aria-label="3D paper workspace. Drag to draw a crease in top view; use orbit view to inspect. Use preset buttons for keyboard crease placement."></canvas><div class="og-viewport-label">PAPER / 15 × 15 CM <span id="og-view-label">TOP VIEW</span></div></div><div class="og-editor-bar"><button id="og-top" type="button">Top view</button><button id="og-orbit" type="button">Orbit view</button><button id="og-fit" type="button">Fit paper</button><span>Orbit: drag to turn · scroll to zoom</span></div><p id="og-fold-status" role="status">Place a crease to begin.</p><div class="og-angle-control"><label for="og-angle">Fold angle <output id="og-angle-value">0°</output></label><input id="og-angle" type="range" min="0" max="180" value="0"><div class="og-editor-bar"><button id="og-preview" type="button">▶ Preview fold</button><button id="og-commit" type="button">Crease &amp; keep</button><button id="og-cancel" type="button">Cancel preview</button><label>Speed<select id="og-speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></label></div></div></div>
-          <aside class="og-editor-inspector"><h4>FOLD RECIPE</h4><label>Start from<select id="og-recipe"><option value="free">Blank sheet · free folding</option><option value="book">Book fold · one step</option><option value="kite">Kite base · two steps</option><option value="accordion">Accordion · three steps</option></select></label><p id="og-recipe-help">Draw your own crease or use the precise controls.</p><button id="og-next" type="button">Load next recipe fold</button><h4>AT THE WORKBENCH</h4><p id="og-real-help">Lay a 15 cm square colored side up. Match edges before pressing a crease from the center outward.</p><dl class="og-fold-measures"><div><dt>Kept folds</dt><dd id="og-count">0</dd></div><div><dt>Paper panels</dt><dd id="og-panels">1</dd></div></dl><p class="og-editor-note">Straight folds preserve panel size. This is a rigid-panel rehearsal: no stretching, curved folds, collision detection, or automatic crane / waterbomb collapse. Top-panel mode moves one polygon, which may differ from a connected physical flap.</p></aside>
+          <aside class="og-editor-tools" aria-label="Fold tools"><h4>Choose a crease</h4><p>Pick a line below or draw one in top view.</p><div class="og-fold-presets"><button type="button" data-crease="horizontal">Horizontal</button><button type="button" data-crease="vertical">Vertical</button><button type="button" data-crease="diagonal">Diagonal ↗</button><button type="button" data-crease="other">Diagonal ↘</button></div><details><summary>Fold settings</summary><label><input id="og-snap" type="checkbox" checked> Snap to ¼-sheet grid</label><details class="og-precision"><summary>Precise placement</summary><label>Crease rotation <output id="og-rotation-value">90°</output><input id="og-rotation" type="range" min="0" max="180" value="90"></label><label>Crease offset (cm)<input id="og-offset" type="number" min="-10" max="10" step="0.25" value="0"></label><button id="og-place" type="button">Place precise crease</button></details><label>Direction<select id="og-direction"><option value="valley">Valley · lift toward you</option><option value="mountain">Mountain · fold away</option></select></label><button id="og-side" type="button">Switch moving side</button><label>Layers<select id="og-layers"><option value="all">Whole stack</option><option value="top">Top panel only</option></select></label><label>Paper front<input id="og-color" type="color" value="#e6a45c"></label><label>Preview speed<select id="og-speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></label><p class="og-editor-note">The highlighted edge belongs to the moving side. Ivory is the reverse of the paper.</p></details>
+<details><summary>Guided folds</summary><label>Start from<select id="og-recipe"><option value="free">Blank sheet · free folding</option><option value="first">First fold · drag a corner</option><option value="book">Book fold · one step</option><option value="kite">Kite base · two steps</option><option value="accordion">Accordion · three steps</option><option value="bookmark">Corner bookmark · four steps</option><option value="fox">Fox face · four steps</option></select></label><p id="og-recipe-help">Draw your own crease or use the precise controls.</p><button id="og-next" type="button">Set up next crease</button></details>
+<details><summary>Paper tips and measurements</summary><p id="og-real-help">Lay a 15 cm square colored side up. Match edges before pressing a crease from the center outward.</p><dl class="og-fold-measures"><div><dt>Kept folds</dt><dd id="og-count">0</dd></div><div><dt>Paper panels</dt><dd id="og-panels">1</dd></div></dl><p class="og-editor-note">Straight folds preserve panel size. This is a rigid-panel rehearsal: no stretching, curved folds, collision detection, or automatic crane / waterbomb collapse. Top-panel mode moves one polygon, which may differ from a connected physical flap.</p></details></aside>
+          <div class="og-editor-center" data-creation-primary><div class="og-editor-viewport"><canvas id="og-paper-canvas" tabindex="0" aria-label="3D paper workspace. Drag to draw a crease in top view; use orbit view to inspect. Use preset buttons for keyboard crease placement."></canvas><div class="og-viewport-label">PAPER / 15 × 15 CM <span id="og-view-label">TOP VIEW</span></div><div class="og-cp-overlay" id="og-cp-overlay" hidden aria-label="Unfolded crease pattern"></div></div><div class="og-editor-bar"><button id="og-top" type="button">Top view</button><button id="og-orbit" type="button">Orbit view</button><button id="og-fit" type="button">Fit paper</button><button id="og-cp-toggle" type="button" aria-pressed="false">Crease pattern</button><span>Orbit: drag to turn · scroll to zoom</span></div><div class="og-first-fold" id="og-first" hidden><p><strong>Your first fold</strong> <span id="og-first-text">Drag the glowing corner onto the ring.</span></p><div><button id="og-first-auto" type="button">Show me the fold</button><button id="og-first-skip" type="button">Skip · free folding</button></div></div><p id="og-fold-status" role="status">Place a crease to begin.</p><div class="og-angle-control"><label for="og-angle">Fold angle <output id="og-angle-value">0°</output></label><input id="og-angle" type="range" min="0" max="180" value="0"><div class="og-editor-bar"><button id="og-preview" type="button">▶ Preview fold</button><button id="og-commit" type="button">Keep fold</button><button id="og-unfold-crease" type="button">Crease &amp; unfold</button><button id="og-cancel" type="button">Cancel preview</button></div></div></div>
+          
         </div>
-        <div class="og-editor-timeline"><div class="og-editor-bar"><h4>FOLD HISTORY</h4><button id="og-replay" type="button">▶ Replay my folds</button><label>Rehearse step<input id="og-timeline" type="range" min="0" max="0" value="0"></label></div><ol id="og-history" aria-label="Saved fold steps"></ol></div>
+        <details class="og-editor-timeline"><summary>Fold history</summary><div class="og-editor-bar"><button id="og-replay" type="button">▶ Replay my folds</button><label>Rehearse step<input id="og-timeline" type="range" min="0" max="0" value="0"></label></div><ol id="og-history" aria-label="Saved fold steps"></ol></details>
       </section>
 </div>
 
@@ -151,10 +153,10 @@
         <p class="og-section-kicker">Mathematical Rigor</p>
         <h2>The Mathematics of Paper Folding: More Powerful Than Euclid</h2>
       </div>
-      <p>For more than two millennia, Euclidean geometry reigned supreme: all classical geometric constructions were limited to a compass and an unmarked straightedge. In the 19th century, Évariste Galois and Pierre Wantzel mathematically proved that compass and straightedge can only construct numbers formed by square roots (field extensions of degree 2^k).</p>
+      <p>For more than two millennia, Euclidean geometry reigned supreme: all classical geometric constructions were limited to a compass and an unmarked straightedge. In the 19th century, Évariste Galois and Pierre Wantzel mathematically proved that compass and straightedge can only construct numbers formed by square roots (field extensions of degree 2<sup>k</sup>).</p>
       <p>Consequently, the three classical problems of Greek antiquity were proven <strong>impossible with compass and straightedge</strong>:</p>
       <ul>
-        <li><strong>Trisecting an arbitrary angle</strong> (requires finding roots of cos(3θ) = 4cos^3(θ) - 3cos(θ), a degree-3 cubic polynomial).</li>
+        <li><strong>Trisecting an arbitrary angle</strong> (requires finding roots of cos(3&theta;) = 4cos<sup>3</sup>(&theta;) &minus; 3cos(&theta;), a degree-3 cubic polynomial).</li>
         <li><strong>Doubling the cube</strong> (requires constructing ∛2, a degree-3 cubic equation).</li>
         <li><strong>Squaring the circle</strong> (requires constructing transcendental π).</li>
       </ul>
@@ -184,7 +186,7 @@
         <div class="og-mini-card">
           <h3>Kawasaki's Theorem</h3>
           <p>A single interior vertex is flat-foldable if and only if the alternating sum of angles around the vertex is zero, meaning odd and even angles each sum to 180°:</p>
-          <p class="og-formula">&theta;&sub1; + &theta;&sub3; = &theta;&sub2; + &theta;&sub4; = 180&deg;</p>
+          <p class="og-formula" data-formula="kawasaki-theorem">&theta;<sub>1</sub> + &theta;<sub>3</sub> = &theta;<sub>2</sub> + &theta;<sub>4</sub> = 180&deg;</p>
           <p>This is a local test for an ideal single vertex with unassigned fold directions. It does not guarantee that a chosen mountain/valley assignment, or an entire multi-vertex model, folds flat.</p>
         </div>
       </div>
@@ -238,55 +240,77 @@
 
         <div class="og-grid-2" style="align-items:center;">
           <div>
-            <h4 style="margin:0 0 0.4rem;font-size:1.05rem;font-weight:800;color:var(--og-text);">Angle Trisection Target</h4>
-            <p style="font-size:0.88rem;color:var(--og-text-secondary);">Move the slider to select an angle θ. Compare the angle with three equal slices. This diagram divides the angle numerically; it does not demonstrate an Axiom 6 folding construction:</p>
+            <h4 style="margin:0 0 0.4rem;font-size:1.05rem;font-weight:800;color:var(--og-text);">Abe's Axiom 6 Angle Trisection Proof</h4>
+            <p style="font-size:0.88rem;color:var(--og-text-secondary);">Hisashi Abe (1980) showed how a single Axiom 6 fold trisects any acute angle &theta; &isin; [15&deg;, 85&deg;] (for obtuse angles, subtract 90&deg; first). Step through the construction below:</p>
+            <div class="og-trisect-steps" id="og-trisect-steps" role="group" aria-label="Abe trisection steps">
+              <button type="button" class="og-axiom-pill" data-tstep="0">1. Parallel Guides</button>
+              <button type="button" class="og-axiom-pill" data-tstep="1">2. Axiom 6 Fold</button>
+              <button type="button" class="og-axiom-pill" data-tstep="2">3. Trisect Rays</button>
+              <button type="button" class="og-axiom-pill active" data-tstep="3">4. Congruence Proof</button>
+            </div>
             <div class="og-control-row">
               <label for="og-trisect-angle" class="og-control-label">
                 <span>Selected Angle (&theta;):</span>
                 <strong id="og-trisect-val" style="color:var(--og-blue);">60.0°</strong>
               </label>
-              <input type="range" id="og-trisect-angle" class="og-slider" min="15" max="150" step="1" value="60" />
+              <input type="range" id="og-trisect-angle" class="og-slider" min="15" max="85" step="1" value="60" />
             </div>
             <p style="margin-top:0.6rem;font-size:0.85rem;color:var(--og-green);font-weight:700;">
               Trisected Slice (&theta;/3) = <span id="og-trisect-slice">20.00°</span>
             </p>
+            <p id="og-trisect-caption" class="og-trisect-caption"></p>
           </div>
           <div id="og-trisect-stage"></div>
         </div>
       </div>
 
-      <!-- Lab 2: Vertex Analyzer (Kawasaki & Maekawa) -->
+      <!-- Lab 2: Vertex Analyzer (Kawasaki, Maekawa & Big-Little-Big) -->
       <div class="og-lab-wrap">
         <div class="og-lab-header">
-          <h3>Lab 2: Maekawa &amp; Kawasaki Vertex Inspector</h3>
-          <p>Drag the angle sliders and toggle mountain/valley fold assignments. Predict the result before adjusting a slider. Test two necessary local conditions; passing both does not validate the chosen fold assignment or a whole model.</p>
+          <h3>Lab 2: Maekawa, Kawasaki &amp; Layer-Order Vertex Inspector</h3>
+          <p>Drag the angle sliders and toggle mountain/valley fold assignments. Tests all three local flat-foldability conditions around a single vertex: Maekawa's count rule, Kawasaki's alternating angle rule, and Big-Little-Big layer ordering.</p>
+        </div>
+        <div class="og-vertex-deg-bar" role="group" aria-label="Vertex degree">
+          <button type="button" class="og-axiom-pill active" id="og-v-deg4" aria-pressed="true">Degree 4 (4 creases)</button>
+          <button type="button" class="og-axiom-pill" id="og-v-deg6" aria-pressed="false">Degree 6 (6 creases)</button>
         </div>
         <div class="og-btn-row" style="margin-bottom:1rem;flex-wrap:wrap;">
-          <button type="button" class="og-btn" id="og-v-preset-valid">Preset: Valid Degree-4 (60°/120°)</button>
-          <button type="button" class="og-btn" id="og-v-preset-wb">Preset: Equal Sectors (90° each)</button>
-          <button type="button" class="og-btn" id="og-v-preset-invalid">Preset: Fails Both Tests</button>
+          <button type="button" class="og-btn" id="og-v-preset-valid">Valid Degree-4 (60°/120°)</button>
+          <button type="button" class="og-btn" id="og-v-preset-wb">Equal Sectors (90° each)</button>
+          <button type="button" class="og-btn" id="og-v-preset-blb-fail">Passes M &amp; K, Fails Fold!</button>
+          <button type="button" class="og-btn" id="og-v-preset-deg6">Valid Degree-6 (60°&times;6)</button>
+          <button type="button" class="og-btn" id="og-v-preset-invalid">Fails Both Tests</button>
         </div>
         <div class="og-vertex-workbench">
           <div class="og-vertex-canvas-wrap">
             <div id="og-vertex-svg-wrap" style="width:100%;max-width:300px;"></div>
             <span id="og-v-verdict" role="status" class="og-badge-pass" style="margin-top:0.8rem;font-size:0.85rem;padding:0.4rem 0.8rem;"></span>
+            <div id="og-vertex-fold-preview" class="og-vertex-fold-preview" aria-label="Folded layer cross-section preview"></div>
           </div>
 
           <div class="og-vertex-controls">
             <div class="og-control-row">
-              <label for="og-v-theta1" class="og-control-label"><span>Sector &theta;&sub1;:</span><span id="og-v-out1">60°</span></label>
+              <label for="og-v-theta1" class="og-control-label"><span>Sector &theta;<sub>1</sub>:</span><span id="og-v-out1">60°</span></label>
               <input type="range" id="og-v-theta1" class="og-slider" min="20" max="150" value="60" />
             </div>
             <div class="og-control-row">
-              <label for="og-v-theta2" class="og-control-label"><span>Sector &theta;&sub2;:</span><span id="og-v-out2">120°</span></label>
+              <label for="og-v-theta2" class="og-control-label"><span>Sector &theta;<sub>2</sub>:</span><span id="og-v-out2">120°</span></label>
               <input type="range" id="og-v-theta2" class="og-slider" min="20" max="150" value="120" />
             </div>
             <div class="og-control-row">
-              <label for="og-v-theta3" class="og-control-label"><span>Sector &theta;&sub3;:</span><span id="og-v-out3">120°</span></label>
+              <label for="og-v-theta3" class="og-control-label"><span>Sector &theta;<sub>3</sub>:</span><span id="og-v-out3">120°</span></label>
               <input type="range" id="og-v-theta3" class="og-slider" min="20" max="150" value="120" />
             </div>
+            <div class="og-control-row" id="og-v-row4" hidden>
+              <label for="og-v-theta4" class="og-control-label"><span>Sector &theta;<sub>4</sub>:</span><span id="og-v-out4-slider">60°</span></label>
+              <input type="range" id="og-v-theta4" class="og-slider" min="20" max="150" value="60" />
+            </div>
+            <div class="og-control-row" id="og-v-row5" hidden>
+              <label for="og-v-theta5" class="og-control-label"><span>Sector &theta;<sub>5</sub>:</span><span id="og-v-out5-slider">60°</span></label>
+              <input type="range" id="og-v-theta5" class="og-slider" min="20" max="150" value="60" />
+            </div>
             <div class="og-control-row">
-              <div class="og-control-label"><span>Sector &theta;&sub4; (Calculated remainder):</span><strong id="og-v-out4" style="color:var(--og-blue);">60°</strong></div>
+              <div class="og-control-label"><span id="og-v-rem-label">Sector &theta;<sub>4</sub> (Calculated remainder):</span><strong id="og-v-out4" style="color:var(--og-blue);">60°</strong></div>
             </div>
 
             <!-- Crease Mountain/Valley toggles -->
@@ -297,6 +321,8 @@
                 <button type="button" class="og-btn primary" id="og-v-toggle2" style="font-size:0.78rem;">Crease 2: M</button>
                 <button type="button" class="og-btn primary" id="og-v-toggle3" style="font-size:0.78rem;">Crease 3: M</button>
                 <button type="button" class="og-btn" id="og-v-toggle4" style="font-size:0.78rem;">Crease 4: V</button>
+                <button type="button" class="og-btn" id="og-v-toggle5" style="font-size:0.78rem;" hidden>Crease 5: M</button>
+                <button type="button" class="og-btn" id="og-v-toggle6" style="font-size:0.78rem;" hidden>Crease 6: V</button>
               </div>
             </div>
 
@@ -309,10 +335,16 @@
               <small id="og-m-val" style="color:var(--og-text-muted);font-size:0.75rem;">3M - 1V = diff 2</small>
 
               <div class="og-verdict-row" style="margin-top:0.4rem;">
-                <span>Kawasaki (&theta;&sub1;+&theta;&sub3; = &theta;&sub2;+&theta;&sub4; = 180°):</span>
+                <span id="og-k-label">Kawasaki (&theta;<sub>1</sub>+&theta;<sub>3</sub> = &theta;<sub>2</sub>+&theta;<sub>4</sub> = 180°):</span>
                 <span id="og-k-badge" class="og-badge-pass">PASS</span>
               </div>
               <small id="og-k-val" style="color:var(--og-text-muted);font-size:0.75rem;">Odd: 180° / Even: 180°</small>
+
+              <div class="og-verdict-row" style="margin-top:0.4rem;">
+                <span>Layer Order (Big-Little-Big):</span>
+                <span id="og-blb-badge" class="og-badge-pass">PASS</span>
+              </div>
+              <small id="og-blb-val" style="color:var(--og-text-muted);font-size:0.75rem;">Valid crease crimping exists — layers stack without self-intersection.</small>
             </div>
           </div>
         </div>
@@ -321,16 +353,29 @@
       <!-- Lab 3: Miura-ori Simulator -->
       <div class="og-lab-wrap">
         <div class="og-lab-header">
-          <h3>Lab 3: Miura-ori Space Solar Array Simulator</h3>
-          <p>Predict: as the sheet gets wider, will it get taller or shorter? Move the slider, compare the footprint, then explain. This schematic illustrates expansion in two directions; it is not a rigid-panel physics simulation.</p>
+          <h3>Lab 3: Rigid-Panel Miura-ori Space Solar Array Simulator</h3>
+          <p>True rigid-panel Miura-ori kinematics: parallelogram side lengths remain fixed while dihedral fold angle changes. Notice how width (X) and height (Y) expand together at different rates depending on facet angle &alpha;, producing a negative Poisson's ratio (&nu;) while material surface area stays 100% constant.</p>
         </div>
         <div class="og-miura-workbench">
-          <div class="og-control-row">
-            <label for="og-miura-slider" class="og-control-label">
-              <span>Array Deployment Extension:</span>
-              <span style="color:var(--og-blue);font-weight:800;">Stowed (0%) &rarr; Deployed (100%)</span>
-            </label>
-            <input type="range" id="og-miura-slider" class="og-slider" min="0" max="100" value="40" />
+          <div class="og-miura-controls">
+            <div class="og-control-row">
+              <label for="og-miura-slider" class="og-control-label">
+                <span>Deployment Extension: <strong id="og-miura-ext" style="color:var(--og-blue);">40% deployed</strong></span>
+                <span style="color:var(--og-blue);font-weight:800;">Stowed &rarr; Deployed</span>
+              </label>
+              <input type="range" id="og-miura-slider" class="og-slider" min="0" max="100" value="40" />
+            </div>
+            <div class="og-control-row">
+              <label for="og-miura-alpha" class="og-control-label">
+                <span>Facet Angle (&alpha;): <strong id="og-miura-alpha-val" style="color:var(--og-blue);">65°</strong></span>
+                <span style="color:var(--og-text-muted);font-weight:600;">45° &rarr; 82°</span>
+              </label>
+              <input type="range" id="og-miura-alpha" class="og-slider" min="45" max="82" step="1" value="65" />
+            </div>
+          </div>
+          <div class="og-view-toggle-bar" style="margin-top:0;justify-content:flex-start;">
+            <button type="button" class="og-toggle-btn active" id="og-miura-view-3d" aria-pressed="true">3D Isometric</button>
+            <button type="button" class="og-toggle-btn" id="og-miura-view-top" aria-pressed="false">Top Projection</button>
           </div>
           <div class="og-miura-canvas-box">
             <canvas id="og-miura-canvas" style="width:100%;height:100%;"></canvas>
@@ -349,8 +394,12 @@
               <div class="og-stat-label">Projected Footprint</div>
             </div>
             <div class="og-stat-card">
-              <div class="og-stat-val" id="og-miura-nu" style="color:var(--og-accent);">-0.92</div>
-              <div class="og-stat-label">Material Area</div>
+              <div class="og-stat-val" id="og-miura-nu" style="color:var(--og-accent);">-1.00</div>
+              <div class="og-stat-label">Poisson's Ratio (&nu;)</div>
+            </div>
+            <div class="og-stat-card">
+              <div class="og-stat-val" id="og-miura-surf" style="color:var(--og-green);">100% (Rigid)</div>
+              <div class="og-stat-label">Surface Area</div>
             </div>
           </div>
         </div>
@@ -364,21 +413,26 @@
         <h2>The Library of Creations: Step-by-Step Folding Workbench</h2>
       </div>
 <figure class="og-textbook-plate" data-zoomable data-lightbox-group="origami-textbook"><img src="../../assets/images/lessons/origami/bird-base-study.svg" width="1000" height="440" alt="Square with diagonal and midpoint creases, layered diamond square base, and elongated bird base." loading="lazy"/><figcaption>Crane checkpoints: precrease the square, collapse into a square base, then use petal folds to make a bird base. These are shape checks, not a complete folding sequence. <span class="og-plate-credit">Original ClassroomOS textbook illustration. Select to enlarge.</span></figcaption></figure>
-      <p>Start with the bookmark, then choose a beginner model before attempting the intermediate crane. Match corners before creasing; if a fold feels forced, return one step and check which layer moves. Follow each illustrated step with clear instructions, pro tips, and mathematical insights. You can also toggle <strong>Crease Pattern (CP) View</strong> to inspect a simplified crease sketch. These overview diagrams are teaching aids, not complete construction blueprints.</p>
+      <p>Start with the bookmark, then choose a beginner model before attempting the intermediate crane. Match corners before creasing; if a fold feels forced, return one step and check which layer moves. Follow each illustrated step with clear instructions, pro tips, and mathematical insights. You can also toggle <strong>Crease Pattern (CP) View</strong> to inspect each model’s crease pattern with mountain and valley lines.</p>
 
       <div class="og-workbench">
         <!-- Model Ribbon -->
-        <div class="og-model-ribbon" id="og-model-ribbon" role="group" aria-label="Origami creations"></div>
+        <div class="og-ribbon-wrap">
+          <button type="button" class="og-ribbon-nav" id="og-ribbon-prev" aria-label="Scroll models left">&lsaquo;</button>
+          <div class="og-model-ribbon" id="og-model-ribbon" role="group" aria-label="Origami creations"></div>
+          <button type="button" class="og-ribbon-nav" id="og-ribbon-next" aria-label="Scroll models right">&rsaquo;</button>
+        </div>
 
         <!-- Stage Grid -->
         <div class="og-stage-grid">
           <!-- Canvas Area -->
           <div class="og-canvas-area">
             <div class="og-diagram-viewport" id="og-diagram-viewport"></div>
-            <p class="og-paper-key">Ochre = colored paper · ivory = reverse<br>Shading reveals layers; arrows show the next fold.</p>
+            <p class="og-paper-key" id="og-paper-key">Ochre = colored paper · ivory = reverse<br>Shading reveals layers; arrows show the next fold.</p>
             <div class="og-view-toggle-bar">
               <button type="button" class="og-toggle-btn active" id="og-view-step">Paper View</button>
               <button type="button" class="og-toggle-btn" id="og-view-cp">Crease Pattern (CP) View</button>
+              <button type="button" class="og-toggle-btn og-studio-bridge" id="og-try-studio" hidden>Fold in 3D Paper Studio &uarr;</button>
             </div>
           </div>
 
@@ -461,7 +515,7 @@
             <button type="button" class="og-quiz-opt" data-correct="false">Axiom 4: Folding a line through a point perpendicular to a line</button>
           </div>
           <div class="og-quiz-feedback">
-            <strong>Correct!</strong> Axiom 6 simultaneously constructs a line tangent to two parabolas, which algebraically solves general cubic equations (ax^3 + bx^2 + cx + d = 0).
+            <strong>Correct!</strong> Axiom 6 simultaneously constructs a line tangent to two parabolas, which algebraically solves general cubic equations (ax<sup>3</sup> + bx<sup>2</sup> + cx + d = 0).
           </div>
         </div>
 
@@ -484,7 +538,7 @@
           <p class="og-quiz-question">3. What is the fundamental condition required by Kawasaki's Theorem for flat foldability?</p>
           <div class="og-quiz-options">
             <button type="button" class="og-quiz-opt" data-correct="false">All angles around the vertex must be exactly 90°</button>
-            <button type="button" class="og-quiz-opt" data-correct="true">The alternating sum of angles equals zero (&theta;&sub1; + &theta;&sub3; = &theta;&sub2; + &theta;&sub4; = 180°)</button>
+            <button type="button" class="og-quiz-opt" data-correct="true">The alternating sum of angles equals zero (&theta;<sub>1</sub> + &theta;<sub>3</sub> = &theta;<sub>2</sub> + &theta;<sub>4</sub> = 180°)</button>
             <button type="button" class="og-quiz-opt" data-correct="false">The vertex must contain at least 10 creases</button>
             <button type="button" class="og-quiz-opt" data-correct="false">The paper must be cut with scissors along the diagonal</button>
           </div>
@@ -506,6 +560,10 @@
             <strong>Correct!</strong> Unlike ordinary rubber or metals that become narrower when stretched, auxetic structures expand laterally, allowing 2D planar deployment with 1 degree of freedom.
           </div>
         </div>
+      </div>
+      <div class="og-quiz-footer">
+        <p id="og-quiz-score" role="status">Score: 0 of 4 correct</p>
+        <button type="button" class="og-btn" id="og-quiz-reset">Reset Quiz</button>
       </div>
 
       <div class="og-callout blue" style="margin-top:2rem;">

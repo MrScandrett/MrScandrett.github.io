@@ -273,7 +273,6 @@ body.catalog-module-view .catalog-browser-copy { display: none; }
 body.catalog-module-view .catalog-browser-status { margin-top: 0.45rem; }
 /* Inside a subject the volume tabs only lead back to the directory, which
    "All subjects" already does; drop them so the open shelf gets the screen. */
-body.catalog-module-view .compendium-volume-tabs { display: none; }
 
 @media (max-width: 760px) {
   .catalog-browser-heading { display: grid; align-items: start; }
@@ -302,60 +301,11 @@ body.catalog-module-view .compendium-volume-tabs { display: none; }
   .lesson-filter-status { grid-column: 1; }
 }
 
-.compendium-volume-tabs {
-  display: flex;
-  gap: 0.42rem;
-  overflow-x: auto;
-  margin: 0 0 1rem;
-  padding: 0.2rem 0 0.45rem;
-  scrollbar-width: thin;
-}
 
-.catalog-browser > .compendium-volume-tabs {
-  margin: 0.85rem 0 0.15rem;
-}
 
-.compendium-volume-tab {
-  display: flex;
-  align-items: center;
-  gap: 0.42rem;
-  flex: 0 0 auto;
-  padding: 0.56rem 0.62rem;
-  border: 1px solid color-mix(in srgb, var(--volume-link) 25%, var(--line, #d2d2d7));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--volume-link) 7%, var(--surface, #fff));
-  color: var(--ink, #1d1d1f);
-  font-size: 0.7rem;
-  font-weight: 720;
-  line-height: 1.2;
-  cursor: pointer;
-}
 
-.compendium-volume-tab span {
-  display: grid;
-  min-width: 1.45rem;
-  height: 1.45rem;
-  padding: 0 0.25rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--volume-link, var(--accent)) 18%, var(--surface, #fff));
-  color: var(--text-primary, #1d1d1f);
-  font-size: 0.62rem;
-}
 
-.compendium-volume-tab:hover,
-.compendium-volume-tab:focus-visible,
-.compendium-volume-tab.is-active {
-  border-color: var(--volume-link, var(--accent));
-  outline: none;
-  box-shadow: 0 7px 18px color-mix(in srgb, var(--volume-link, var(--accent)) 15%, transparent);
-  transform: translateY(-1px);
-}
 
-.compendium-volume-tab.is-active {
-  background: color-mix(in srgb, var(--volume-link, var(--accent)) 14%, var(--surface, #fff));
-}
 
 .compendium-volume-divider {
   position: relative;
@@ -859,6 +809,14 @@ body.catalog-module-view .compendium-volume-tabs { display: none; }
   .compendium-volume-divider { grid-template-columns: auto minmax(0, 1fr); padding: 1.1rem; }
   .compendium-volume-icon { width: 3rem; height: 3rem; font-size: 1.35rem; }
   .compendium-volume-toggle { grid-column: 1 / -1; justify-self: stretch; }
+}
+
+.web-tile-grid .tile-fallback {
+  --tile-fallback-bg: linear-gradient(135deg, #0d3a42 0%, #06222b 54%, #0f3640 100%);
+  --tile-fallback-accent: rgba(45, 212, 191, 0.32);
+  --tile-fallback-glow: rgba(96, 165, 250, 0.2);
+  --tile-fallback-kicker: #c9f5ee;
+  --tile-fallback-copy: rgba(220, 240, 244, 0.84);
 }
 
 .cs-tile-grid .tile-fallback {
@@ -2484,6 +2442,22 @@ body.catalog-module-view .compendium-volume-tabs { display: none; }
   border-top: none;
 }
 
+/* Web Design & Development module */
+.web-banner {
+  background:
+    linear-gradient(135deg, rgba(0, 130, 140, 0.55) 0%, rgba(10, 50, 90, 0.85) 100%),
+    #061a22;
+  border: 1px solid rgba(45, 212, 191, 0.32);
+}
+.web-banner.open { border-bottom: none; }
+
+.web-tile-grid {
+  background:
+    linear-gradient(180deg, #061a22 0%, #04131a 100%);
+  border: 1px solid rgba(45, 212, 191, 0.18);
+  border-top: none;
+}
+
 /* Game Design & Development module */
 .gamedev-banner {
   background:
@@ -3689,6 +3663,132 @@ body.theme-liquid-woodland.theme-steam #module-math .math-continuum-strands span
 body.theme-liquid-woodland.theme-steam #module-math .math-continuum-cycle {
   color: #eeb865;
 }
+
+/* Curriculum Progression Map at the top of #module-math */
+.math-progression-map {
+  grid-column: 1 / -1;
+  column-span: all;
+  margin: 0 0 0.9rem;
+  padding: 0.95rem 1rem 1rem;
+  border: 1px solid rgba(129, 140, 248, 0.36);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(24, 27, 66, 0.92), rgba(16, 19, 49, 0.95));
+  color: #f1f2ff;
+}
+.math-progression-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.8rem;
+}
+.math-progression-head strong {
+  display: block;
+  font-size: 0.98rem;
+  color: #f1f2ff;
+  letter-spacing: -0.01em;
+}
+.math-progression-head small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: rgba(235, 238, 255, 0.78);
+  line-height: 1.4;
+}
+.math-progression-start {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.44rem 0.78rem;
+  border-radius: 9px;
+  border: 1px solid rgba(246, 196, 83, 0.52);
+  background: rgba(246, 196, 83, 0.14);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.math-progression-start:hover,
+.math-progression-start:focus-visible {
+  background: rgba(246, 196, 83, 0.24);
+  border-color: #fde68a;
+  transform: translateY(-1px);
+  outline: 2px solid #fde68a;
+  outline-offset: 2px;
+}
+.math-progression-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.math-progression-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 10px;
+  background: rgba(14, 17, 46, 0.78);
+  color: #f1f2ff;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.math-progression-step:hover,
+.math-progression-step:focus-visible {
+  border-color: #fde68a;
+  background: rgba(34, 39, 92, 0.92);
+  transform: translateY(-2px);
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.math-progression-num {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+.math-progression-step strong {
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.math-progression-step small {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: rgba(226, 232, 255, 0.76);
+}
+@media (max-width: 1060px) {
+  .math-progression-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .math-progression-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.math-progression-map { min-width: 0; overflow-wrap: anywhere; }
+.math-progression-map .math-progression-start { white-space: normal; min-height: 44px; }
+.math-progression-step[aria-expanded="true"] { border-color: #fde68a; background: #343664; }
+.math-skill-panel { margin-top: 1rem; color: #f1f2ff; }
+.math-skill-panel small { color: #cdd4fa; }
+.math-skill-panel > small { display: block; margin: .3rem 0 .75rem; }
+.math-skill-panel details { border-top: 1px solid #464973; padding: 0 .25rem; }
+.math-skill-panel summary, .math-skill-review {
+  display: flex; gap: .65rem; align-items: center; min-height: 44px;
+}
+.math-skill-panel summary { cursor: pointer; font-weight: 600; }
+.math-skill-panel summary::before { content: "+"; color: #fde68a; }
+.math-skill-panel details[open] summary::before { content: "−"; }
+.math-skill-panel summary small { margin-left: auto; flex: none; }
+.math-skill-panel details p { margin: .3rem 0; color: #e1e6ff; }
+.math-skill-panel a { display: inline-flex; align-items: center; min-height: 44px; color: #fde68a; }
+.math-skill-review { flex-wrap: wrap; gap: 0 1rem; font-size: .9rem; }
+.math-skill-review a { color: #bddaff; }
+.math-skill-panel :focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
 
 /* Anchor targets inside the math grid scroll to a comfortable offset */
 .math-tile-grid .tile[id] {
@@ -5805,7 +5905,7 @@ body.theme-liquid-woodland.theme-steam #module-bible .module-chevron {
 .physics-motion-tile {
   background:
     linear-gradient(170deg, rgba(26,12,0,0.08) 0%, rgba(26,12,0,0.86) 100%),
-    url("../../thumbs/accelerationgyroscope.jpg") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/accelerationgyroscope.svg") center 40% / cover no-repeat,
     #1a0c00;
 }
 .physics-coulomb-tile {
@@ -6214,19 +6314,19 @@ body.theme-liquid-woodland.theme-steam #module-bible .module-chevron {
 .eng-soldering-tile {
   background:
     linear-gradient(170deg, rgba(26,16,0,0.08) 0%, rgba(26,16,0,0.90) 100%),
-    url("../../thumbs/solderingiron.jpg") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/solderingiron.svg") center 40% / cover no-repeat,
     #1a1000;
 }
 .eng-components-tile {
   background:
     linear-gradient(170deg, rgba(26,16,0,0.08) 0%, rgba(26,16,0,0.90) 100%),
-    url("../../thumbs/transistor.jpg") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/transistor.svg") center 40% / cover no-repeat,
     #1a1000;
 }
 .engineering-breadboard-tile {
   background:
     linear-gradient(170deg, rgba(26,16,0,0.08) 0%, rgba(26,16,0,0.90) 100%),
-    url("../../thumbs/BreadboardSUpplyModule.jpg") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/breadboardsupplymodule.svg") center 40% / cover no-repeat,
     #1a1000;
 }
 .eng-ohms-tile {
@@ -6238,13 +6338,13 @@ body.theme-liquid-woodland.theme-steam #module-bible .module-chevron {
 .eng-sensors-tile {
   background:
     linear-gradient(170deg, rgba(26,16,0,0.08) 0%, rgba(26,16,0,0.90) 100%),
-    url("../../thumbs/ultrasonicsensor.png") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/ultrasonicsensor.svg") center 40% / cover no-repeat,
     #1a1000;
 }
 .eng-schematics-tile {
   background:
     linear-gradient(170deg, rgba(26,16,0,0.08) 0%, rgba(26,16,0,0.90) 100%),
-    url("../../thumbs/Diodes.jpg") center 40% / cover no-repeat,
+    url("../../images/lessons/electronics-reference/diodes.svg") center 40% / cover no-repeat,
     #1a1000;
 }
 .eng-pid-tile {
@@ -6375,6 +6475,9 @@ body.theme-liquid-woodland.theme-steam #module-bible .module-chevron {
 #module-fabrication { --module-accent: #f97316; --module-secondary: #94a3b8; --module-deep: #2b160c; }
 #module-technical-elements { --module-accent: #c084fc; --module-secondary: #22d3ee; --module-deep: #1b102d; }
 #module-cs { --module-accent: #60a5fa; --module-secondary: #2dd4bf; --module-deep: #07152f; }
+#module-ai { --module-accent: #e879f9; --module-secondary: #818cf8; --module-deep: #1e0b2e; }
+#module-robotics { --module-accent: #22d3ee; --module-secondary: #f59e0b; --module-deep: #06222b; }
+#module-web { --module-accent: #2dd4bf; --module-secondary: #60a5fa; --module-deep: #04202a; }
 #module-gamedev { --module-accent: #a78bfa; --module-secondary: #f472b6; --module-deep: #1b0d35; }
 #module-art { --module-accent: #f472b6; --module-secondary: #fb923c; --module-deep: #321127; }
 #module-language { --module-accent: #e6b85c; --module-secondary: #60a5fa; --module-deep: #282014; }
@@ -6783,7 +6886,7 @@ body:is(.lessons-view-index, .lessons-view-cards) .module-tile-grid > .space-orb
 @media (min-width: 641px) {
   body.lessons-view-cards .lesson-pathway-track {
     grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
     grid-auto-columns: unset;
     overflow-x: visible;
     scroll-snap-type: none;
@@ -7124,4 +7227,562 @@ body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-trac
   body.lessons-view-index:not(.grade-band-k2) .lesson-pathway-track {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ── Guide rows (the default "Guide" layout) ─────────────────────────────
+   The lesson list shows a title, a short summary, and applicable lesson
+   type and grade labels. Two columns on a laptop, one on a phone. */
+
+.module-section .tile .tile-badges,
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway-track {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.5rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.18rem 0.5rem;
+  padding: 0.55rem 0.6rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035) !important;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile:hover,
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile:focus-visible {
+  border-color: color-mix(in srgb, var(--module-accent) 60%, transparent) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > strong {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > .tile-badges,
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > small {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  clip-path: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > .tile-badges {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.tile-badges > span {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+}
+
+.tile-type {
+  --kind: #a5b4fc;
+  background: color-mix(in srgb, var(--kind) 22%, transparent);
+  color: color-mix(in srgb, var(--kind) 35%, #fff);
+}
+.tile-type[data-type="lab"] { --kind: #38bdf8; }
+.tile-type[data-type="person"] { --kind: #fbbf24; }
+.tile-type[data-type="pathway"] { --kind: #34d399; }
+.tile-type[data-type="build"] { --kind: #fb923c; }
+.tile-type[data-type="read"] { --kind: #f0abfc; }
+.tile-type[data-type="play"] { --kind: #f472b6; }
+
+.tile-grade {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(238, 243, 255, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > small {
+  display: -webkit-box;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: 1.85rem;
+  color: rgba(238, 243, 255, 0.76);
+  font-size: 0.76rem;
+  line-height: 1.38;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The full summary is on the row now, so the old hover tooltip is redundant. */
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway-track .module-era-label {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+}
+
+/* Chapter column: how many lessons and topic groups it holds. */
+.module-cluster-label .chapter-meta {
+  display: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-cluster-label .chapter-meta {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--module-accent) 26%, transparent);
+  color: color-mix(in srgb, var(--module-accent) 30%, #fff);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label {
+  display: grid;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* Intro cards above the first chapter (pathway, "start here"): a compact card,
+   not a full-width poster. */
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  align-content: start;
+  gap: 0.2rem;
+  min-height: 0;
+  height: auto;
+  padding: 0.75rem 1rem !important;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 34%, transparent) !important;
+  border-radius: 12px;
+  background: var(--module-deep) !important;
+  color: var(--module-copy);
+  box-shadow: none;
+  transform: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile::before,
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile::after {
+  display: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile > * {
+  position: static;
+  margin: 0;
+  color: inherit;
+  text-shadow: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile > .tile-kicker {
+  color: color-mix(in srgb, var(--module-accent) 45%, #fff);
+  font-size: 0.7rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile > strong {
+  color: #fff;
+  font-size: 1rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile > small {
+  color: rgba(238, 243, 255, 0.78);
+  font-size: 0.8rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .module-tile-grid > a.tile > :not(.tile-kicker, strong, small) {
+  display: none;
+}
+
+/* ── Chapter bar + find in this subject ───────────────────────────────── */
+
+.shelf-nav {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.7rem;
+  padding: 0.55rem;
+  border-radius: 12px;
+  background: var(--module-deep, var(--surface-elevated));
+  color: var(--module-copy, var(--text));
+}
+.shelf-jump {
+  flex: 1 1 20rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  margin: 0;
+}
+.shelf-find { flex: 1 1 12rem; min-width: 0; }
+.shelf-nav :is(select, input, button) {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 8px;
+  background: var(--module-deep, #18263c);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.shelf-find input { width: 100%; }
+.shelf-find input::placeholder { color: #c6cfdd; }
+.shelf-nav button:disabled { opacity: 0.58; }
+.shelf-nav :is(select, input, button):focus-visible {
+  outline: 2px solid var(--module-accent, var(--accent));
+  outline-offset: 2px;
+}
+.shelf-find-status { flex-basis: 100%; font-size: 0.8rem; }
+.shelf-find-status:empty { display: none; }
+
+.module-section .shelf-miss {
+  display: none !important;
+}
+
+/* Only the open subject shows its bar (the directory and closed shelves don't). */
+.module-section:not(.catalog-active-module) .shelf-nav {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.lessons-view-index:not(.grade-band-k2) .lesson-pathway-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .shelf-nav,
+  .tile-badges,
+  .chapter-meta { display: none !important; }
+}
+
+/* ── Lesson and chapter icons ────────────────────────────────────────────
+   steam-module-index.js puts the lesson's emoji (data/lessons.json "icon") in a
+   .tile-icon slot at the start of each row, with the lesson's number in the
+   slot's corner, and a .chapter-icon beside each chapter title. The Blocky skin
+   redraws both as pixel items in inventory slots (skins/blocky.css). */
+
+.module-section .tile-icon,
+.module-section .chapter-icon {
+  display: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile {
+  grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+  column-gap: 0.65rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > .tile-icon {
+  position: relative;
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > strong {
+  grid-column: 2;
+  grid-row: 1;
+  padding-left: 0;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > strong::before {
+  content: none;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > .tile-badges {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+
+body.lessons-view-index:not(.grade-band-k2) .module-section .lesson-pathway-track a.tile > small {
+  grid-column: 2 / -1;
+  grid-row: 3;
+  padding-left: 0;
+}
+
+/* Chapter column: the icon sits beside the title. */
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label {
+  grid-template-columns: 3rem minmax(0, 1fr);
+  column-gap: 0.7rem;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label > :not(.chapter-icon, strong) {
+  grid-column: 1 / -1;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label > .chapter-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid color-mix(in srgb, var(--module-accent) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--module-accent) 22%, transparent);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+body.lessons-view-index:not(.grade-band-k2) .lesson-pathway .module-cluster-label > strong {
+  align-self: center;
+}
+
+/* Music shelf quickstart: three main doors with a line each, then instrument emojis. */
+#module-music .music-quickstart {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem 0.8rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+#module-music .music-quickstart-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+#module-music .music-quickstart-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem;
+}
+#module-music .music-quickstart-links a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+  align-items: start;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+#module-music .music-quickstart-links a > span { grid-row: span 2; font-size: 1.4rem; line-height: 1.2; }
+#module-music .music-quickstart-links strong { font-size: 0.98rem; }
+#module-music .music-quickstart-links small { color: var(--text-muted); font-size: 0.82rem; line-height: 1.4; }
+#module-music .music-quickstart-links a:hover,
+#module-music .music-quickstart-links a:focus-visible { border-color: var(--accent); }
+#module-music .music-quickstart-instruments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+}
+#module-music .music-quickstart-instruments > span {
+  margin-right: 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+#module-music .music-quickstart-instruments > a,
+#module-music .music-quickstart-folk summary {
+  display: inline-grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  font-size: 1.35rem;
+  text-decoration: none;
+}
+#module-music .music-quickstart-folk { position: relative; }
+#module-music .music-quickstart-folk summary {
+  cursor: pointer;
+}
+#module-music .music-quickstart-folk summary::-webkit-details-marker { display: none; }
+#module-music .music-quickstart-folk-options {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + .25rem);
+  z-index: 2;
+  min-width: 8rem;
+  padding: .25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: .75rem;
+  background: var(--surface-elevated, var(--bg));
+  color: var(--text);
+}
+#module-music .music-quickstart-folk-options a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .5rem;
+  border-radius: .5rem;
+  font-size: .9rem;
+}
+#module-music .music-quickstart-folk-options a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+#module-music .music-quickstart-instruments :is(a, summary):is(:hover, :focus-visible) { border-color: var(--accent); }
+@media (max-width: 480px) {
+  #module-music .music-quickstart-instruments { position: relative; }
+  #module-music .music-quickstart-instruments > span { flex-basis: 100%; }
+  #module-music .music-quickstart-folk { position: static; }
+}
+
+/* Robotics workcell and live-simulation previews */
+body.theme-liquid-woodland.theme-steam #module-robotics .module-banner,
+#module-robotics .module-banner {
+  min-height: 10rem;
+  padding: 1.1rem clamp(0.85rem, 2vw, 1.7rem);
+  border-color: #53a5ac;
+  border-left-color: #73d4e4;
+  background:
+    linear-gradient(90deg, #0b2634 0 calc(100% - 28rem), #0b263400 calc(100% - 22.2rem)),
+    url("../../images/robotics/robotics-workcell.webp") right center / auto 100% no-repeat,
+    #102935;
+  color: #f4fafc;
+  box-shadow: 0 8px 24px #11212f30;
+}
+
+#module-robotics .module-banner-title {
+  color: #f4fafc;
+  font-size: clamp(1.5rem, 3vw, 2.55rem);
+}
+
+#module-robotics .module-banner-sub {
+  max-width: 39ch;
+  color: #dcecf2;
+  line-height: 1.42;
+}
+
+#module-robotics .module-banner-level { color: #a9e3ef; }
+
+#module-robotics .module-chevron {
+  position: relative;
+  padding: 0.22em 0.53em;
+  border-radius: 7px;
+  background: #0d2333;
+  color: #dcf5fa;
+}
+
+body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile {
+  grid-template-columns: clamp(4.4rem, 8vw, 7.25rem) minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile > .tile-icon {
+  align-self: stretch;
+  width: 100%;
+  min-height: 3.65rem;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  background: var(--lesson-thumb) center / cover no-repeat, #213b48;
+  color: transparent;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile {
+  min-height: 14.75rem;
+  height: auto;
+  padding: 0.7rem 0.8rem;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  border-radius: 14px;
+  background: #08232d;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile::before {
+  content: "";
+  display: block;
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  height: 6.9rem;
+  width: 100%;
+  border: 1px solid #a7dbe535;
+  border-radius: 8px;
+  opacity: 1;
+  background: var(--lesson-thumb) center / cover no-repeat, #1c3544;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile::after {
+  content: none;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile > .tile-kicker {
+  display: none;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile > strong {
+  margin: 0.22rem 0 0;
+  line-height: 1.25;
+}
+
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile > small {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.35;
+  -webkit-line-clamp: 3;
+}
+
+@media (max-width: 700px) {
+  body.theme-liquid-woodland.theme-steam #module-robotics .module-banner,
+  #module-robotics .module-banner {
+    min-height: 8rem;
+    background:
+      linear-gradient(90deg, #0b2634 0 19%, #0b2634ed 54%, #0b263484 100%),
+      url("../../images/robotics/robotics-workcell.webp") right center / auto 100% no-repeat,
+      #0b2634;
+  }
+
+  body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+  }
+
+  body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile > .tile-icon {
+    align-self: start;
+    grid-row: 1 / span 3;
+    min-height: 2.9rem;
+  }
+
+  body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile > .tile-badges {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  body.lessons-view-index:not(.grade-band-k2) #module-robotics .lesson-pathway-track a.tile > small {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+#module-robotics .tile .robot-access {
+  display: block;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+body.lessons-view-cards #module-robotics .lesson-pathway-track a.tile > small {
+  display: block;
+  -webkit-line-clamp: unset;
 }

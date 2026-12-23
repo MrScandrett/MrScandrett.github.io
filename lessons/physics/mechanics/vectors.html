@@ -6,21 +6,18 @@
   <title>Vectors · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Physics Lesson — Vectors: explore components, vector addition, dot products, symmetry in physics, and why direction matters as much as magnitude." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --v-bg: #050810;
-      --v-panel: rgba(10,14,26,0.84);
-      --v-line: rgba(198,208,238,0.13);
-      --v-line-s: rgba(198,208,238,0.22);
-      --v-text: #e4eaf8;
-      --v-muted: rgba(228,234,248,0.68);
-      --v-dim: rgba(228,234,248,0.44);
+      --v-bg: var(--surface-elevated);
+      --v-panel: var(--surface-elevated);
+      --v-line: color-mix(in srgb, var(--text-primary) 17%, transparent);
+      --v-line-s: color-mix(in srgb, var(--text-primary) 29%, transparent);
+      --v-text: var(--text-primary);
+      --v-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
+      --v-dim: color-mix(in srgb, var(--text-primary) 78%, transparent);
       --v-pink: #ec4899;
       --v-blue: #60a5fa;
       --v-lime: #a3e635;
@@ -30,39 +27,37 @@
       --v-shadow: 0 24px 64px rgba(0,0,0,0.34);
     }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: var(--font-sans); color: var(--v-text);
-      background: linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.016) 1px,transparent 1px), linear-gradient(180deg,#050710 0%,#070a18 45%,#050810 100%);
-      background-size: 34px 34px, 34px 34px, auto; min-height: 100vh; }
+    body { margin: 0; font-family: var(--font-sans); color: var(--v-text); min-height: 100vh; }
     body::before { content:""; position:fixed; inset:0; pointer-events:none;
       background: linear-gradient(112deg,rgba(96,165,250,0.09),transparent 32%), linear-gradient(252deg,rgba(236,72,153,0.07),transparent 38%);
       mask-image: linear-gradient(180deg,#000,transparent 78%); }
     .v-shell { width: min(1280px,calc(100% - 2rem)); margin:0 auto; padding:1rem 0 4rem; display:grid; gap:1rem; }
-    .v-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:rgba(5,8,16,0.88); border-bottom:1px solid var(--v-line); }
+    .v-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:var(--surface-elevated); border-bottom:1px solid var(--v-line); }
     .v-topbar-inner { width:min(1280px,calc(100% - 2rem)); min-height:54px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-    .v-topbar a { color:#c0d2f4; text-decoration:none; font-size:0.82rem; font-weight:700; }
-    .v-topbar a:hover { color:#fff; }
-    .v-brand { color:#f0f4ff; font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+    .v-topbar a { color:color-mix(in srgb, #2664d9 38%, var(--text-primary)); text-decoration:none; font-size:0.82rem; font-weight:700; }
+    .v-topbar a:hover { color:var(--text-primary); }
+    .v-brand { color:var(--text-primary); font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
     .v-nav { display:flex; align-items:center; gap:0.2rem; overflow-x:auto; scrollbar-width:none; }
     .v-nav::-webkit-scrollbar { display:none; }
     .v-nav a { display:inline-flex; align-items:center; min-height:1.85rem; padding:0 0.55rem; border-radius:var(--v-radius); color:var(--v-dim); white-space:nowrap; }
-    .v-nav a:hover { color:var(--v-text); background:rgba(255,255,255,0.06); }
+    .v-nav a:hover { color:var(--v-text); background:color-mix(in srgb, var(--text-primary) 6%, transparent); }
     .v-pills { display:flex; gap:0.4rem; }
-    .v-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--v-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(96,165,250,0.36); background:rgba(96,165,250,0.12); color:#bfdbfe; }
-    .v-pill.pink { border-color:rgba(236,72,153,0.36); background:rgba(236,72,153,0.1); color:#fbcfe8; }
+    .v-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--v-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(96,165,250,0.36); background:rgba(96,165,250,0.12); color:color-mix(in srgb, #1373ec 38%, var(--text-primary)); }
+    .v-pill.pink { border-color:rgba(236,72,153,0.36); background:rgba(236,72,153,0.1); color:color-mix(in srgb, var(--text-primary) 86%, transparent); }
     @media (max-width:960px) { .v-brand { display:none; } }
     @media (max-width:740px) { .v-nav { display:none; } }
-    .v-hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,0.7fr); gap:1rem; align-items:stretch; min-height:min(520px,calc(100vh - 88px)); }
+    .v-hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,0.7fr); gap:1rem; align-items:stretch; min-height:min(min(520px,calc(100vh - 88px)), 26rem); }
     @media (max-width:700px) { .v-hero { grid-template-columns:1fr; } }
-    .v-hero-copy { border-radius:var(--v-radius); border:1px solid var(--v-line-s); background:linear-gradient(120deg,rgba(96,165,250,0.09),transparent 44%),linear-gradient(180deg,rgba(14,18,36,0.93),rgba(8,10,22,0.93)); box-shadow:var(--v-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
-    .v-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--v-blue); margin:0 0 0.65rem; }
-    .v-hero-copy h1 { margin:0 0 0.65rem; max-width:12ch; font-size:clamp(2.2rem,6vw,5.2rem); line-height:0.93; letter-spacing:-0.055em; color:#fff; }
-    .v-hero-copy h1 em { font-style:normal; color:var(--v-pink); }
+    .v-hero-copy { border-radius:var(--v-radius); border:1px solid var(--v-line-s); background:linear-gradient(120deg,rgba(96,165,250,0.09),transparent 44%),linear-gradient(180deg,var(--surface-elevated),var(--surface-elevated)); box-shadow:var(--v-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
+    .v-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); margin:0 0 0.65rem; }
+    .v-hero-copy h1 { margin:0 0 0.65rem; max-width:12ch; font-size:min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height:0.93; letter-spacing:-0.055em; color:var(--text-primary); }
+    .v-hero-copy h1 em { font-style:normal; color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); }
     .v-lede { max-width:72ch; color:var(--v-muted); font-size:clamp(0.93rem,1.4vw,1.04rem); line-height:1.72; margin:0 0 1rem; }
     .v-meta { display:flex; flex-wrap:wrap; gap:0.38rem; }
-    .v-quote-card { border-radius:var(--v-radius); border:1px solid rgba(163,230,53,0.24); background:linear-gradient(180deg,rgba(163,230,53,0.09),transparent 56%),rgba(10,14,26,0.82); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--v-shadow); }
-    .v-quote-mark { font-size:2.8rem; line-height:0.8; color:var(--v-lime); opacity:0.6; }
-    .v-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:#e8fadc; margin:0; }
-    .v-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--v-lime); opacity:0.9; }
+    .v-quote-card { border-radius:var(--v-radius); border:1px solid rgba(163,230,53,0.24); background:linear-gradient(180deg,rgba(163,230,53,0.09),transparent 56%),var(--surface-elevated); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--v-shadow); }
+    .v-quote-mark { font-size:2.8rem; line-height:0.8; color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); opacity:0.6; }
+    .v-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:var(--text-primary); margin:0; }
+    .v-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); opacity:0.9; }
     .v-card { border-radius:var(--v-radius); border:1px solid var(--v-line); background:var(--v-panel); backdrop-filter:blur(10px); padding:clamp(1.1rem,2vw,1.55rem); scroll-margin-top:72px; }
     .v-blue-acc { border-left:4px solid var(--v-blue); }
     .v-pink-acc { border-left:4px solid var(--v-pink); }
@@ -70,9 +65,9 @@
     .v-amber-acc { border-left:4px solid var(--v-amber); }
     .v-violet-acc { border-left:4px solid var(--v-violet); }
     .v-kicker { font-size:0.69rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; margin:0 0 0.4rem; }
-    .blue-k { color:var(--v-blue); } .pink-k { color:var(--v-pink); } .lime-k { color:var(--v-lime); } .amber-k { color:var(--v-amber); } .violet-k { color:var(--v-violet); }
-    .v-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:#fff; }
-    .v-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:#dce8f6; }
+    .blue-k { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); } .pink-k { color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); } .lime-k { color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); } .amber-k { color: color-mix(in srgb, var(--v-amber) 40%, var(--text-primary)); } .violet-k { color: color-mix(in srgb, var(--v-violet) 40%, var(--text-primary)); }
+    .v-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:var(--text-primary); }
+    .v-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:var(--text-primary); }
     .v-card p,.v-card li { color:var(--v-muted); font-size:0.9rem; line-height:1.72; margin:0 0 0.62rem; }
     .v-card p:last-child { margin-bottom:0; }
     .v-card ul { padding-left:1.35rem; margin:0.35rem 0 0.65rem; }
@@ -84,48 +79,48 @@
     .v-box.lime { background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.26); }
     .v-box.amber { background:rgba(245,158,11,0.09); border:1px solid rgba(245,158,11,0.26); }
     .v-box strong { display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; margin-bottom:0.32rem; }
-    .v-box.blue strong { color:var(--v-blue); } .v-box.pink strong { color:var(--v-pink); } .v-box.lime strong { color:var(--v-lime); } .v-box.amber strong { color:var(--v-amber); }
-    .v-box p { margin:0; font-size:0.87rem; color:rgba(228,234,248,0.8); line-height:1.65; }
-    .v-eq { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:clamp(0.95rem,2.2vw,1.32rem); color:var(--v-blue); text-align:center; padding:0.85rem; letter-spacing:0.04em; border-radius:var(--v-radius); border:1px solid rgba(96,165,250,0.22); background:rgba(96,165,250,0.07); margin:0.75rem 0; }
+    .v-box.blue strong { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); } .v-box.pink strong { color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); } .v-box.lime strong { color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); } .v-box.amber strong { color: color-mix(in srgb, var(--v-amber) 40%, var(--text-primary)); }
+    .v-box p { margin:0; font-size:0.87rem; color:color-mix(in srgb, var(--text-primary) 86%, transparent); line-height:1.65; }
+    .v-eq { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:clamp(0.95rem,2.2vw,1.32rem); color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); text-align:center; padding:0.85rem; letter-spacing:0.04em; border-radius:var(--v-radius); border:1px solid rgba(96,165,250,0.22); background:rgba(96,165,250,0.07); margin:0.75rem 0; }
     .v-table { width:100%; border-collapse:collapse; font-size:0.84rem; margin:0.75rem 0; }
-    .v-table th { color:var(--v-blue); font-size:0.7rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:0.5rem 0.7rem; border-bottom:1px solid var(--v-line); text-align:left; }
-    .v-table td { padding:0.45rem 0.7rem; color:var(--v-muted); border-bottom:1px solid rgba(255,255,255,0.05); }
+    .v-table th { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); font-size:0.7rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:0.5rem 0.7rem; border-bottom:1px solid var(--v-line); text-align:left; }
+    .v-table td { padding:0.45rem 0.7rem; color:var(--v-muted); border-bottom:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .v-table tr:last-child td { border-bottom:none; }
-    .v-sim { border-radius:var(--v-radius); border:1px solid var(--v-line); overflow:hidden; background:#020611; box-shadow:0 16px 48px rgba(0,0,0,0.28); scroll-margin-top:72px; }
-    .v-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,rgba(255,255,255,0.038),transparent); }
+    .v-sim { border-radius:var(--v-radius); border:1px solid var(--v-line); overflow:hidden; background:color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); box-shadow:0 16px 48px rgba(0, 0, 0, 0.13); scroll-margin-top:72px; }
+    .v-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,color-mix(in srgb, var(--text-primary) 4%, transparent),transparent); }
     .v-sim-hl { display:flex; flex-direction:column; gap:0.18rem; }
     .v-sim-title { font-size:0.77rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; }
-    .v-sim-sub { font-size:0.77rem; color:rgba(210,222,248,0.46); }
-    .v-sim canvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020611; background-size:28px 28px; }
-    .v-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:rgba(0,0,0,0.28); border-top:1px solid rgba(255,255,255,0.06); }
+    .v-sim-sub { font-size:0.77rem; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .v-sim canvas { display:block; width:100%; background:linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); background-size:28px 28px; }
+    .v-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:color-mix(in srgb, var(--text-primary) 6%, transparent); border-top:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .v-ctrl { display:flex; flex-direction:column; gap:0.2rem; min-width:110px; }
-    .v-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:rgba(210,222,248,0.46); }
+    .v-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
     .v-ctrl input[type="range"] { accent-color:var(--v-blue); cursor:pointer; width:100%; }
-    .v-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color:var(--v-blue); }
+    .v-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); }
     .v-readout { display:flex; flex-wrap:wrap; gap:0.42rem; padding:0.62rem 1.15rem; }
-    .v-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--v-radius); padding:0.42rem 0.62rem; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.028); }
-    .v-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:rgba(210,222,248,0.38); }
-    .v-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:#dce8f6; }
-    .v-footer { text-align:center; padding:2rem 1rem; color:var(--v-dim); font-size:0.78rem; border-top:1px solid var(--v-line); background:rgba(5,8,16,0.66); }
-    .v-footer a { color:var(--v-blue); text-decoration:none; }
+    .v-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--v-radius); padding:0.42rem 0.62rem; border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); background:color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .v-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .v-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:var(--text-primary); }
+    .v-footer { text-align:center; padding:2rem 1rem; color:var(--v-dim); font-size:0.78rem; border-top:1px solid var(--v-line); background:var(--surface-elevated); }
+    .v-footer a { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); text-decoration:none; }
 
     /* ── Unlocks grid ── */
     .v-unlock-intro { max-width:82ch; color:var(--v-muted); font-size:0.95rem; line-height:1.72; margin:0 0 1.25rem; }
-    .v-unlock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:0.85rem; }
-    .v-unlock-tile { border-radius:var(--v-radius); border:1px solid var(--v-line); background:rgba(8,11,22,0.7);
+    .v-unlock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px, 100%),1fr)); gap:0.85rem; }
+    .v-unlock-tile { border-radius:var(--v-radius); border:1px solid var(--v-line); background:var(--surface-elevated);
       padding:1.1rem 1.2rem; position:relative; overflow:hidden;
       transition:border-color 0.22s, transform 0.22s, box-shadow 0.22s; }
     .v-unlock-tile::before { content:''; position:absolute; inset:0; opacity:0.09;
       background:radial-gradient(circle at 18% 18%, var(--tc,#60a5fa), transparent 62%); pointer-events:none; }
-    .v-unlock-tile:hover { transform:translateY(-3px); border-color:rgba(255,255,255,0.18);
-      box-shadow:0 18px 48px rgba(0,0,0,0.34); }
+    .v-unlock-tile:hover { transform:translateY(-3px); border-color:color-mix(in srgb, var(--text-primary) 23%, transparent);
+      box-shadow:0 18px 48px rgba(0, 0, 0, 0.15); }
     .v-unlock-icon { font-size:1.65rem; margin-bottom:0.45rem; display:block; }
     .v-unlock-field { font-size:0.63rem; font-weight:800; letter-spacing:0.11em; text-transform:uppercase;
       color:var(--tc,var(--v-blue)); margin-bottom:0.22rem; }
-    .v-unlock-title { font-size:0.97rem; font-weight:800; color:#fff; margin:0 0 0.42rem; letter-spacing:-0.022em; }
+    .v-unlock-title { font-size:0.97rem; font-weight:800; color:var(--text-primary); margin:0 0 0.42rem; letter-spacing:-0.022em; }
     .v-unlock-body { font-size:0.81rem; color:var(--v-muted); line-height:1.65; margin:0 0 0.65rem; }
     .v-unlock-math { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.68rem;
-      color:var(--tc,var(--v-blue)); border-top:1px solid rgba(255,255,255,0.07);
+      color:var(--tc,var(--v-blue)); border-top:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
       padding-top:0.48rem; margin-top:0.15rem; opacity:0.88; }
 
     /* ── Scale of reality ── */
@@ -134,18 +129,50 @@
       background:linear-gradient(180deg,rgba(96,165,250,0.6),rgba(167,139,250,0.4),rgba(163,230,53,0.4)); border-radius:2px; }
     .v-scale-row { display:grid; grid-template-columns:40px 1fr; gap:1rem; align-items:start; padding:0.75rem 0; }
     .v-scale-dot { width:12px; height:12px; border-radius:50%; background:var(--sd,var(--v-blue));
-      border:2px solid rgba(255,255,255,0.12); margin-top:4px; position:relative; z-index:1; justify-self:center; }
+      border:2px solid color-mix(in srgb, var(--text-primary) 16%, transparent); margin-top:4px; position:relative; z-index:1; justify-self:center; }
     .v-scale-label { font-size:0.68rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;
       color:var(--sd,var(--v-blue)); margin-bottom:0.18rem; }
     .v-scale-text { font-size:0.86rem; color:var(--v-muted); line-height:1.62; margin:0; }
     .v-scale-math { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.7rem;
-      color:rgba(228,234,248,0.38); margin-top:0.22rem; display:block; }
+      color:color-mix(in srgb, var(--text-primary) 78%, transparent); margin-top:0.22rem; display:block; }
 
     /* ── Cross product ── */
     .v-violet-acc { border-left:4px solid var(--v-violet); }
-    #crossCanvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020611; background-size:28px 28px; }
-  </style>
+    #crossCanvas { display:block; width:100%; background:linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); background-size:28px 28px; }
+  .walk-controls,#walkMath { margin:0; padding:.55rem 1.15rem; font-size:.88rem; color:var(--text-primary); }
+    .walk-controls { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+    .walk-controls select { max-width:100%; border:1px solid #52677e; border-radius:6px; padding:.45rem; background:var(--surface-elevated); color:var(--text-primary); }
+    .v-sim-sub,.v-chip-label,.v-ctrl label { color:color-mix(in srgb, var(--text-primary) 86%, transparent); }
+    #addition .v-ctrl { flex:1 1 135px; }
+   .vector-model {position:relative;margin:.5rem 0}
+.vector-model svg {display:block;width:100%;height:auto;background:var(--surface-elevated);border-radius:8px;color: color-mix(in srgb, var(--tc) 40%, var(--text-primary))}
+.vector-model label {display:grid;gap:.15rem;color:var(--text-primary);font:13px/1.4 system-ui;margin-top:.6rem}
+.vector-model input {width:100%;accent-color:var(--tc);margin:0;height:26px}
+.vector-model output {display:block;color: color-mix(in srgb, var(--tc) 40%, var(--text-primary));font:600 13px/1.5 ui-monospace,monospace;min-height:3em}
+.v-unlock-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#vecCanvas,
+.vector-model > svg,
+#dotCanvas,
+#crossCanvas,
+#fieldCanvas {
+  --v-bg: #050810;
+  --v-panel: rgba(10,14,26,0.84);
+  --v-line: rgba(198,208,238,0.13);
+  --v-line-s: rgba(198,208,238,0.22);
+  --v-text: #e4eaf8;
+  --v-muted: rgba(228,234,248,0.68);
+  --v-dim: rgba(228,234,248,0.44);
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -190,6 +217,50 @@
 
 <div class="v-shell">
 
+  <!-- SIM 1: Vector Addition Lab -->
+  <div class="v-sim" id="addition">
+    <div class="v-sim-head">
+      <div class="v-sim-hl">
+        <span class="v-sim-title blue-k">Vector Addition Lab</span>
+        <span class="v-sim-sub">Walk A, then B. The green arrow joins your starting point to your finish. East is 0° and north is 90°.</span>
+      </div>
+    </div>
+    <div class="walk-controls"><label for="walkPreset">Walking route</label>
+      <select id="walkPreset">
+        <option value="corner">Turn a corner · 3 m east, 4 m north</option>
+        <option value="return">Return home · 4 m east, 4 m west</option>
+        <option value="straight">Keep going · 3 m east, 4 m east</option>
+        <option value="custom">Custom route</option>
+      </select>
+    </div>
+    <canvas role="img" aria-label="Tip-to-tail walking route and resultant displacement" id="vecCanvas" height="320"></canvas>
+    <div class="v-sim-controls">
+      <div class="v-ctrl">
+        <label for="amagSl">Vector A — Magnitude <span class="v-ctrl-val" id="amagLabel">80</span></label>
+        <input type="range" id="amagSl" min="0" max="12" step="0.5" value="3" />
+      </div>
+      <div class="v-ctrl">
+        <label for="aangSl">Vector A — Angle <span class="v-ctrl-val" id="aangLabel">30°</span></label>
+        <input type="range" id="aangSl" min="0" max="359" value="0" />
+      </div>
+      <div class="v-ctrl">
+        <label for="bmagSl">Vector B — Magnitude <span class="v-ctrl-val" id="bmagLabel">60</span></label>
+        <input type="range" id="bmagSl" min="0" max="12" step="0.5" value="4" />
+      </div>
+      <div class="v-ctrl">
+        <label for="bangSl">Vector B — Angle <span class="v-ctrl-val" id="bangLabel">110°</span></label>
+        <input type="range" id="bangSl" min="0" max="359" value="90" />
+      </div>
+    </div>
+    <p id="walkMath"></p>
+    <div class="v-readout">
+      <span class="v-chip"><span class="v-chip-label">Resultant |R|</span><span class="v-chip-val" id="rmagVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">Angle θ_R</span><span class="v-chip-val" id="rangVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">Rₓ</span><span class="v-chip-val" id="rxVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">R_y</span><span class="v-chip-val" id="ryVal">—</span></span>
+    </div>
+  </div>
+
   <div class="v-hero">
     <div class="v-hero-copy">
       <p class="v-eyebrow">Classical Mechanics · The Language of Direction</p>
@@ -219,74 +290,74 @@
   </div>
 
   <!-- Section 0: What Vectors Unlock -->
-  <div class="v-card" id="unlocks" style="border-color:rgba(245,158,11,0.28);background:linear-gradient(135deg,rgba(10,14,26,0.97),rgba(8,10,22,0.97));">
+  <div class="v-card" id="unlocks" style="border-color:rgba(245,158,11,0.28);background:linear-gradient(135deg,var(--surface-elevated),var(--surface-elevated));">
     <p class="v-kicker amber-k">The Big Picture · Why This Changes Everything</p>
     <h2>Master Vectors — Unlock an Entire Universe</h2>
     <p class="v-unlock-intro">Every technology below runs on the exact same rules you're about to learn: magnitude, direction, components, addition, and projection. This is not preparation for something harder. This <em>is</em> the thing that powers the modern world.</p>
     <div class="v-unlock-grid">
 
       <div class="v-unlock-tile" style="--tc:#60a5fa;">
-        <span class="v-unlock-icon">🎮</span>
         <div class="v-unlock-field">3D Graphics &amp; Games</div>
-        <div class="v-unlock-title">Every Frame Is Millions of Dot Products</div>
-        <div class="v-unlock-body">Your GPU computes the dot product of every surface normal with every light direction — billions of times per second. Shadows, reflections, ambient occlusion, and motion blur are all just <strong>cos(θ) at scale</strong>. Without vectors, there is no 3D world.</div>
+        <div class="v-unlock-title">Light a surface</div>
+        <div class="v-unlock-body">Rotate the light around a flat surface. The blue arrow points along its normal. Grazing light contributes less diffuse illumination.</div>
         <div class="v-unlock-math">lighting = max(0, normal · lightDir)</div>
+        <div class="vector-model" data-model="light"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#a78bfa;">
-        <span class="v-unlock-icon">🤖</span>
         <div class="v-unlock-field">AI &amp; Machine Learning</div>
-        <div class="v-unlock-title">Words Are Vectors in 1,536-Dimensional Space</div>
-        <div class="v-unlock-body">Large language models embed every word as a high-dimensional vector. "King − Man + Woman ≈ Queen" is <strong>literal vector subtraction</strong>. The attention mechanism that powers GPT is — at its core — scaled dot products between query and key vectors.</div>
+        <div class="v-unlock-title">Which token gets more weight?</div>
+        <div class="v-unlock-body">A unit query rotates between two perpendicular unit keys. Follow the weights as attention mixes their scalar values, 0 and 1.</div>
         <div class="v-unlock-math">attention = softmax(Q · Kᵀ / √d) · V</div>
+        <div class="vector-model" data-model="attention"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#34d399;">
-        <span class="v-unlock-icon">🚀</span>
         <div class="v-unlock-field">Orbital Mechanics</div>
-        <div class="v-unlock-title">Every Spacecraft Burn Is a Δv Vector</div>
-        <div class="v-unlock-body">Apollo, Voyager, and the James Webb telescope all navigate by solving vector differential equations. A rocket "burn" is a velocity vector added at exactly the right angle. Miss by 0.01° and you miss Mars by thousands of kilometers.</div>
+        <div class="v-unlock-title">Aim a spacecraft burn</div>
+        <div class="v-unlock-body">Both velocities have a speed of 5 km/s. The burn connects the tip of the current velocity to the tip of the target velocity.</div>
         <div class="v-unlock-math">Δv = v_target − v_current</div>
+        <div class="vector-model" data-model="burn"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#f59e0b;">
-        <span class="v-unlock-icon">⚡</span>
         <div class="v-unlock-field">Electromagnetism</div>
-        <div class="v-unlock-title">Maxwell's 4 Vector Equations Run the World</div>
-        <div class="v-unlock-body">Wi-Fi, electricity, MRI machines, electric motors, radio waves, and visible light — all governed by Maxwell's four vector field equations. Every photon that has ever traveled through space obeyed them. <strong>All of them.</strong></div>
+        <div class="v-unlock-title">Curl around a current</div>
+        <div class="v-unlock-body">Look down a wire carrying uniform current. Inside the wire, steady current density sets the magnetic curl. Positive current points toward you.</div>
         <div class="v-unlock-math">∇ × B = μ₀J + μ₀ε₀ ∂E/∂t</div>
+        <div class="vector-model" data-model="field"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#ec4899;">
-        <span class="v-unlock-icon">⚛️</span>
         <div class="v-unlock-field">Quantum Mechanics</div>
-        <div class="v-unlock-title">Quantum States Are Vectors in Infinite Dimensions</div>
-        <div class="v-unlock-body">An electron's quantum state is a vector in an infinite-dimensional Hilbert space. <strong>Measuring it is a projection</strong> — a dot product. Every chemical bond, every transistor switching inside this device right now, is linear algebra at the quantum level.</div>
+        <div class="v-unlock-title">Project a quantum state</div>
+        <div class="v-unlock-body">Rotate a normalized state in a real two-state amplitude plane. Its projection onto the horizontal measurement state gives the amplitude of that outcome.</div>
         <div class="v-unlock-math">⟨ψ|φ⟩ — dot product in Hilbert space</div>
+        <div class="vector-model" data-model="state"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#22d3ee;">
-        <span class="v-unlock-icon">🧭</span>
         <div class="v-unlock-field">GPS Navigation</div>
-        <div class="v-unlock-title">Your Position Is a 3D Vector Intersection</div>
-        <div class="v-unlock-body">GPS computes your exact position by intersecting spheres defined by signal timing from ≥4 satellites — all solved as a 3D vector system in real time. It also corrects for relativistic time dilation so the vectors stay accurate.</div>
+        <div class="v-unlock-title">Range a satellite</div>
+        <div class="v-unlock-body">One satellite gives a distance. The ring shows a slice through its range sphere. GPS combines several measurements to estimate position and clock offset.</div>
         <div class="v-unlock-math">‖r − sᵢ‖ = c · tᵢ (per satellite)</div>
+        <div class="vector-model" data-model="gps"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#f87171;">
-        <span class="v-unlock-icon">🎵</span>
         <div class="v-unlock-field">Sound &amp; Signal Processing</div>
-        <div class="v-unlock-title">Every Sound Is a Sum of Frequency Vectors</div>
-        <div class="v-unlock-body">The Fourier transform decomposes any sound into a sum of frequency basis vectors — pure tones that combine into music. Noise-canceling headphones compute and emit the <strong>exact opposite vector</strong>. Silence is vector subtraction.</div>
+        <div class="v-unlock-title">Build a tone from harmonics</div>
+        <div class="v-unlock-body">Add a second harmonic to a unit-amplitude fundamental. Watch the waveform change over two cycles as you adjust the overtone.</div>
         <div class="v-unlock-math">f(t) = Σ Aₙ cos(nωt + φₙ)</div>
+        <div class="vector-model" data-model="sound"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#a3e635;">
-        <span class="v-unlock-icon">🌊</span>
         <div class="v-unlock-field">Fluid Dynamics &amp; Weather</div>
-        <div class="v-unlock-title">The Atmosphere Is a Velocity Vector Field</div>
-        <div class="v-unlock-body">Weather simulation assigns a 3D velocity vector to every cubic kilometer of atmosphere and advances Newton's laws forward in time. A 10-day forecast runs vector calculus across <strong>~10 billion grid points</strong> per timestep.</div>
+        <div class="v-unlock-title">Accelerate air across a pressure gradient</div>
+        <div class="v-unlock-body">In this horizontal slice, air starts at rest with uniform density of 1 kg/m³. A pressure gradient accelerates it toward lower pressure. Arrows show velocity after one second.</div>
         <div class="v-unlock-math">∂v/∂t + (v·∇)v = −∇p/ρ + g + ν∇²v</div>
+        <div class="vector-model" data-model="wind"></div>
       </div>
 
     </div>
@@ -331,16 +402,16 @@
         </div>
       </div>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
-      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, rgba(198,208,238,0.13)); border-radius:var(--v-radius, 8px); overflow:hidden; background:rgba(10,14,26,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=600" alt="Portrait of American physicist and mathematician Josiah Willard Gibbs" style="width:100%; height:230px; object-fit:contain; background:#050810; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, #c0d2f4); border-top:1px solid var(--v-line, rgba(198,208,238,0.13)); flex-grow:1;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
+      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--v-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=600" alt="Portrait of American physicist and mathematician Josiah Willard Gibbs" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, color-mix(in srgb, #2664d9 38%, var(--text-primary))); border-top:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Josiah Willard Gibbs (1839&ndash;1903).</strong> American theoretical physicist at Yale who developed modern 3D vector analysis in the 1880s, creating the standard dot product (<strong>A</strong> &middot; <strong>B</strong>), cross product (<strong>A</strong> &times; <strong>B</strong>), and del operator (&nabla;) used across physics today. Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
-      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, rgba(198,208,238,0.13)); border-radius:var(--v-radius, 8px); overflow:hidden; background:rgba(10,14,26,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=600" alt="Portrait of Flemish mathematician and engineer Simon Stevin" style="width:100%; height:230px; object-fit:contain; background:#050810; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, #c0d2f4); border-top:1px solid var(--v-line, rgba(198,208,238,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--v-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=600" alt="Portrait of Flemish mathematician and engineer Simon Stevin" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, color-mix(in srgb, #2664d9 38%, var(--text-primary))); border-top:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Simon Stevin (1548&ndash;1620).</strong> Flemish mathematician and military engineer who first discovered the parallelogram rule of forces in 1586, demonstrating that two non-parallel force vectors combine geometrically into a single diagonal resultant. Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
@@ -387,48 +458,13 @@
     </div>
   </div>
 
-  <!-- SIM 1: Vector Addition Lab -->
-  <div class="v-sim" id="addition">
-    <div class="v-sim-head">
-      <div class="v-sim-hl">
-        <span class="v-sim-title blue-k">➕ Vector Addition Lab</span>
-        <span class="v-sim-sub">Set two vectors' magnitude and angle — watch the resultant form by tip-to-tail addition</span>
-      </div>
-    </div>
-    <canvas id="vecCanvas" height="320"></canvas>
-    <div class="v-sim-controls">
-      <div class="v-ctrl">
-        <label>Vector A — Magnitude <span class="v-ctrl-val" id="amagLabel">80</span></label>
-        <input type="range" id="amagSl" min="10" max="130" value="80" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector A — Angle <span class="v-ctrl-val" id="aangLabel">30°</span></label>
-        <input type="range" id="aangSl" min="0" max="359" value="30" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector B — Magnitude <span class="v-ctrl-val" id="bmagLabel">60</span></label>
-        <input type="range" id="bmagSl" min="10" max="130" value="60" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector B — Angle <span class="v-ctrl-val" id="bangLabel">110°</span></label>
-        <input type="range" id="bangSl" min="0" max="359" value="110" />
-      </div>
-    </div>
-    <div class="v-readout">
-      <span class="v-chip"><span class="v-chip-label">Resultant |R|</span><span class="v-chip-val" id="rmagVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">Angle θ_R</span><span class="v-chip-val" id="rangVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">Rₓ</span><span class="v-chip-val" id="rxVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">R_y</span><span class="v-chip-val" id="ryVal">—</span></span>
-    </div>
-  </div>
-
   <!-- Section 3: Dot Product -->
   <div class="v-card v-lime-acc" id="dot">
     <p class="v-kicker lime-k">Idea 3 · The Dot Product — How Much Do Vectors Agree?</p>
     <h2>Scalar Product: Projecting One Vector Onto Another</h2>
     <div class="v-two">
       <div>
-        <div class="v-eq">A · B = |A||B|cos(θ) = AₓBₓ + A_yB_y + A_zB_z</div>
+        <div class="v-eq" data-formula="dot-product">A · B = |A||B|cos(θ) = AₓBₓ + A_yB_y + A_zB_z</div>
         <p>
           The dot product takes two vectors and returns a <em>scalar</em> — a single number
           measuring "how much they point in the same direction." It has deep physical meaning:
@@ -466,19 +502,19 @@
     <canvas id="dotCanvas" height="280"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>|A| <span class="v-ctrl-val" id="dotALabel">100</span></label>
+        <label for="dotASl">|A| <span class="v-ctrl-val" id="dotALabel">100</span></label>
         <input type="range" id="dotASl" min="20" max="120" value="100" />
       </div>
       <div class="v-ctrl">
-        <label>Angle A <span class="v-ctrl-val" id="dotAAngLabel">0°</span></label>
+        <label for="dotAAngSl">Angle A <span class="v-ctrl-val" id="dotAAngLabel">0°</span></label>
         <input type="range" id="dotAAngSl" min="0" max="359" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>|B| <span class="v-ctrl-val" id="dotBLabel">80</span></label>
+        <label for="dotBSl">|B| <span class="v-ctrl-val" id="dotBLabel">80</span></label>
         <input type="range" id="dotBSl" min="20" max="120" value="80" />
       </div>
       <div class="v-ctrl">
-        <label>Angle B <span class="v-ctrl-val" id="dotBAngLabel">50°</span></label>
+        <label for="dotBAngSl">Angle B <span class="v-ctrl-val" id="dotBAngLabel">50°</span></label>
         <input type="range" id="dotBAngSl" min="0" max="359" value="50" />
       </div>
     </div>
@@ -496,11 +532,11 @@
     <div class="v-two">
       <div>
         <p>The dot product eats two vectors and spits out a <em>scalar</em> — a number measuring how parallel they are. The cross product eats two vectors and spits out a <em>new vector</em> — perpendicular to both. That's what makes 3D geometry work.</p>
-        <div class="v-eq">A × B = (AyBz−AzBy, AzBx−AxBz, AxBy−AyBx)</div>
-        <div class="v-eq">|A × B| = |A||B|sin(θ)</div>
+        <div class="v-eq" data-formula="cross-product-components">A × B = (AyBz−AzBy, AzBx−AxBz, AxBy−AyBx)</div>
+        <div class="v-eq" data-formula="cross-product-mag">|A × B| = |A||B|sin(θ)</div>
         <p>Maximum when perpendicular (sin 90° = 1). Zero when parallel (sin 0° = 0) — the mirror of the dot product's behavior.</p>
         <div class="v-box" style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.28);">
-          <strong style="color:#a78bfa;">The Right-Hand Rule</strong>
+          <strong style="color:color-mix(in srgb, #4a13ec 38%, var(--text-primary));">The Right-Hand Rule</strong>
           <p>Point fingers of your right hand along A, curl toward B — your thumb points along A × B. The direction is always perpendicular to the plane containing A and B.</p>
         </div>
       </div>
@@ -528,19 +564,19 @@
     <canvas id="crossCanvas" height="300"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>Lever Arm |r| <span class="v-ctrl-val" id="crLabel">100</span></label>
+        <label for="crSl">Lever Arm |r| <span class="v-ctrl-val" id="crLabel">100</span></label>
         <input type="range" id="crSl" min="20" max="130" value="100" />
       </div>
       <div class="v-ctrl">
-        <label>Arm Angle θ_r <span class="v-ctrl-val" id="crAngLabel">0°</span></label>
+        <label for="crAngSl">Arm Angle θ_r <span class="v-ctrl-val" id="crAngLabel">0°</span></label>
         <input type="range" id="crAngSl" min="0" max="359" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>Force |F| <span class="v-ctrl-val" id="cfLabel">80</span></label>
+        <label for="cfSl">Force |F| <span class="v-ctrl-val" id="cfLabel">80</span></label>
         <input type="range" id="cfSl" min="10" max="130" value="80" />
       </div>
       <div class="v-ctrl">
-        <label>Force Angle θ_F <span class="v-ctrl-val" id="cfAngLabel">90°</span></label>
+        <label for="cfAngSl">Force Angle θ_F <span class="v-ctrl-val" id="cfAngLabel">90°</span></label>
         <input type="range" id="cfAngSl" min="0" max="359" value="90" />
       </div>
     </div>
@@ -556,18 +592,18 @@
   <div class="v-sim" id="fields">
     <div class="v-sim-head">
       <div class="v-sim-hl">
-        <span class="v-sim-title" style="color:#22d3ee;">⊕ Vector Field Explorer</span>
+        <span class="v-sim-title" style="color:color-mix(in srgb, #13cfec 38%, var(--text-primary));">⊕ Vector Field Explorer</span>
         <span class="v-sim-sub">Click or drag to move the source — arrows show magnitude &amp; direction at every point in the field</span>
       </div>
     </div>
     <canvas id="fieldCanvas" height="360"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>Field Type <span class="v-ctrl-val" id="ftLabel">Gravity / Electric</span></label>
+        <label for="ftSl">Field Type <span class="v-ctrl-val" id="ftLabel">Gravity / Electric</span></label>
         <input type="range" id="ftSl" min="0" max="2" step="1" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>Strength <span class="v-ctrl-val" id="fsLabel">1.0×</span></label>
+        <label for="fsSl">Strength <span class="v-ctrl-val" id="fsLabel">1.0×</span></label>
         <input type="range" id="fsSl" min="0.2" max="3" step="0.1" value="1.0" />
       </div>
     </div>
@@ -612,7 +648,7 @@
   </div>
 
   <!-- Scale of Reality closer -->
-  <div class="v-card" style="border-color:rgba(167,139,250,0.22);background:linear-gradient(135deg,rgba(8,10,22,0.98),rgba(10,14,26,0.98));">
+  <div class="v-card" style="border-color:rgba(167,139,250,0.22);background:linear-gradient(135deg,var(--surface-elevated),var(--surface-elevated));">
     <p class="v-kicker violet-k">The Grand View · One Mathematical Language, Every Scale</p>
     <h2>From Quarks to Galaxy Clusters — It's All Vectors</h2>
     <p style="color:var(--v-muted);font-size:0.92rem;max-width:80ch;margin:0 0 0.3rem;">The same rules you learned today describe reality at every scale of existence. That's not a metaphor — these are the same equations:</p>
@@ -741,7 +777,7 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
   const ctx = cv.getContext('2d');
   const ids = ['amag','aang','bmag','bang'];
   const lbls = ['amagLabel','aangLabel','bmagLabel','bangLabel'];
-  const units = ['','°','','°'];
+  const units = [' m','°',' m','°'];
 
   function resize() { cv.width = cv.parentElement.clientWidth; cv.height = 320; }
   resize(); window.addEventListener('resize', resize);
@@ -760,7 +796,17 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
     });
     draw();
   }
-  ids.forEach(id => { document.getElementById(id + 'Sl').oninput = update; });
+  const preset = document.getElementById('walkPreset');
+  const routes = { corner: [3, 0, 4, 90], return: [4, 0, 4, 180], straight: [3, 0, 4, 0] };
+  preset.onchange = () => {
+    if (routes[preset.value]) ids.forEach((id, i) => {
+      document.getElementById(id + 'Sl').value = routes[preset.value][i];
+    });
+    update();
+  };
+  ids.forEach(id => {
+    document.getElementById(id + 'Sl').oninput = () => { preset.value = 'custom'; update(); };
+  });
   window.addEventListener('resize', update);
 
   function draw() {
@@ -773,8 +819,8 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
     const bx = bm * Math.cos(toRad(ba)), by = -bm * Math.sin(toRad(ba));
     const rx = ax + bx, ry = ay + by;
 
-    // Scale vectors on canvas so maximum resultant (|A| + |B| = 260) fits inside 320px height
-    const sc = 0.56;
+    const sc = Math.min((W / 2 - 24) / Math.max(6, Math.abs(ax), Math.abs(bx), Math.abs(rx)),
+      (H / 2 - 24) / Math.max(6, Math.abs(ay), Math.abs(by), Math.abs(ry)));
     const sax = ax * sc, say = ay * sc;
     const sbx = bx * sc, sby = by * sc;
     const srx = rx * sc, sry = ry * sc;
@@ -810,13 +856,18 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
       ctx.fillStyle = '#d9f99d'; ctx.fillText('R', cx + srx * 0.5 - 10, cy + sry * 0.5 - 8);
     }
 
+    const fmt = n => Number(n.toFixed(1)).toString();
+    document.getElementById('walkMath').textContent =
+      'Components (east, north) in metres: (' + fmt(ax) + ', ' + fmt(-ay) + ') + (' +
+      fmt(bx) + ', ' + fmt(-by) + ') ≈ (' + fmt(rx) + ', ' + fmt(-ry) +
+      '). Distance walked: ' + fmt(am + bm) + ' m.';
     const ang = ((toDeg(Math.atan2(-ry, rx)) + 360) % 360);
-    document.getElementById('rmagVal').textContent = mag.toFixed(1);
-    document.getElementById('rangVal').textContent = mag < 1e-4 ? '—' : ang.toFixed(1) + '°';
-    document.getElementById('rxVal').textContent = rx.toFixed(1);
-    document.getElementById('ryVal').textContent = (-ry).toFixed(1);
+    document.getElementById('rmagVal').textContent = fmt(mag) + ' m';
+    document.getElementById('rangVal').textContent = mag < 1e-4 ? 'Undefined' : ang.toFixed(1) + '°';
+    document.getElementById('rxVal').textContent = fmt(rx) + ' m';
+    document.getElementById('ryVal').textContent = fmt(-ry) + ' m';
   }
-  draw();
+  update();
 })();
 
 /* ── SIM 2: Dot Product ──────────────────────────── */
@@ -1000,166 +1051,10 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
   }
   update();
 })();
-
-/* ── SIM 4: Vector Field Explorer ───────────────── */
-(function () {
-  const cv = document.getElementById('fieldCanvas');
-  const ctx = cv.getContext('2d');
-  const TYPES = ['Gravity / Electric (1/r²)', 'Magnetic Dipole', 'Uniform Field'];
-  const LAWS  = ['F ∝ 1/r²  (inverse-square)', 'B ∝ (3(m̂·r̂)r̂ − m̂)/r³', 'F = constant'];
-
-  let sourceX = 0.5, sourceY = 0.5;
-  let fieldType = 0, strength = 1.0;
-  let mouseX = -1, mouseY = -1;
-  let rafId = null;
-
-  function resize() {
-    cv.width = cv.parentElement.clientWidth;
-    cv.height = 360;
-    sourceX = cv.width * 0.5;
-    sourceY = cv.height * 0.5;
-    schedDraw();
-  }
-
-  function fieldVec(px, py) {
-    const dx = px - sourceX, dy = py - sourceY;
-    const r2 = dx * dx + dy * dy;
-    const r = Math.sqrt(r2) || 0.001;
-
-    if (fieldType === 0) {
-      // Radial inverse-square (attractive gravity / negative point charge)
-      const mag = strength * 2200 / Math.max(r2, 64);
-      return { x: -dx / r * mag, y: -dy / r * mag };
-    }
-    if (fieldType === 1) {
-      // Magnetic dipole (north pole pointing up on screen, i.e. -y in canvas coords)
-      const rSafe2 = Math.max(r2, 144);
-      const rSafe = Math.sqrt(rSafe2);
-      const cosT = -dy / rSafe;
-      const sinT = dx / rSafe;
-      const bx = strength * 18000 * (3 * cosT * sinT) / (rSafe2 * rSafe);
-      // In math (+y up), B_y = (3 cos^2(theta) - 1)/r^3; negate for canvas (+y down)
-      const by = -strength * 18000 * (3 * cosT * cosT - 1) / (rSafe2 * rSafe);
-      return { x: bx, y: by };
-    }
-    // Uniform field rightward
-    return { x: strength * 40, y: 0 };
-  }
-
-  function schedDraw() {
-    if (rafId) SimKit.frame.cancel('#fieldCanvas', rafId);
-    rafId = SimKit.frame('#fieldCanvas', draw);
-  }
-
-  function draw() {
-    const W = cv.width, H = cv.height;
-    ctx.clearRect(0, 0, W, H);
-
-    const SPACING = 44;
-    const cols = Math.floor(W / SPACING) + 1;
-    const rows = Math.floor(H / SPACING) + 1;
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const px = c * SPACING + SPACING * 0.5;
-        const py = r * SPACING + SPACING * 0.5;
-        if (fieldType !== 2 && Math.hypot(px - sourceX, py - sourceY) < 16) continue;
-        const fv = fieldVec(px, py);
-        const mag = Math.sqrt(fv.x * fv.x + fv.y * fv.y);
-        if (!isFinite(mag) || mag < 0.01) continue;
-
-        const maxLen = SPACING * 0.42;
-        const len = Math.min(maxLen, Math.log1p(mag) * 5.5);
-        const ux = fv.x / mag, uy = fv.y / mag;
-        const intensity = Math.min(1, len / maxLen);
-
-        const r1 = Math.round(34 + intensity * 188);
-        const g1 = Math.round(211 + intensity * 24);
-        const b1 = Math.round(238 - intensity * 50);
-        const alpha = 0.28 + intensity * 0.58;
-
-        ctx.strokeStyle = `rgba(${r1},${g1},${b1},${alpha})`;
-        ctx.lineWidth = 1 + intensity * 1.5;
-        ctx.beginPath();
-        ctx.moveTo(px - ux * len * 0.4, py - uy * len * 0.4);
-        ctx.lineTo(px + ux * len * 0.6, py + uy * len * 0.6);
-        ctx.stroke();
-
-        // Arrowhead
-        const ex = px + ux * len * 0.6, ey = py + uy * len * 0.6;
-        const hs = 4 + intensity * 4;
-        const angle = Math.atan2(uy, ux);
-        ctx.fillStyle = `rgba(${r1},${g1},${b1},${alpha})`;
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(ex - hs * Math.cos(angle - 0.42), ey - hs * Math.sin(angle - 0.42));
-        ctx.lineTo(ex - hs * Math.cos(angle + 0.42), ey - hs * Math.sin(angle + 0.42));
-        ctx.closePath(); ctx.fill();
-      }
-    }
-
-    // Source glow (only for point/dipole sources, not uniform field)
-    if (fieldType !== 2) {
-      const grad = ctx.createRadialGradient(sourceX, sourceY, 2, sourceX, sourceY, 32);
-      grad.addColorStop(0, 'rgba(34,211,238,0.8)');
-      grad.addColorStop(1, 'rgba(34,211,238,0)');
-      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(sourceX, sourceY, 32, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(sourceX, sourceY, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = 'bold 10px Inter,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(fieldType === 1 ? 'DIPOLE (N↑ S↓)' : 'SOURCE', sourceX, sourceY + 20);
-      ctx.textAlign = 'left';
-    }
-
-    // Cursor readout (standard math angle: 0° = +x right, 90° = +y up)
-    if (mouseX >= 0) {
-      const fv = fieldVec(mouseX, mouseY);
-      const mag = Math.sqrt(fv.x * fv.x + fv.y * fv.y);
-      const dirDeg = ((toDeg(Math.atan2(-fv.y, fv.x)) + 360) % 360).toFixed(1);
-      document.getElementById('fCursorMag').textContent = isFinite(mag) ? mag.toFixed(1) : '∞';
-      document.getElementById('fCursorDir').textContent = isFinite(mag) && mag > 1e-4 ? dirDeg + '°' : '—';
-    }
-  }
-
-  function onMove(cx, cy) {
-    sourceX = cx; sourceY = cy;
-    schedDraw();
-  }
-
-  cv.addEventListener('mousemove', e => {
-    const r = cv.getBoundingClientRect();
-    mouseX = (e.clientX - r.left) * (cv.width / r.width);
-    mouseY = (e.clientY - r.top) * (cv.height / r.height);
-    if (e.buttons & 1) onMove(mouseX, mouseY);
-    schedDraw();
-  });
-  cv.addEventListener('click', e => {
-    const r = cv.getBoundingClientRect();
-    onMove((e.clientX - r.left) * (cv.width / r.width), (e.clientY - r.top) * (cv.height / r.height));
-  });
-  cv.addEventListener('touchmove', e => {
-    e.preventDefault();
-    const r = cv.getBoundingClientRect(); const t = e.touches[0];
-    onMove((t.clientX - r.left) * (cv.width / r.width), (t.clientY - r.top) * (cv.height / r.height));
-  }, { passive: false });
-
-  document.getElementById('ftSl').oninput = function() {
-    fieldType = +this.value;
-    document.getElementById('ftLabel').textContent = TYPES[fieldType];
-    document.getElementById('fLaw').textContent = LAWS[fieldType];
-    schedDraw();
-  };
-  document.getElementById('fsSl').oninput = function() {
-    strength = +this.value;
-    document.getElementById('fsLabel').textContent = strength.toFixed(1) + '×';
-    schedDraw();
-  };
-
-  resize();
-  window.addEventListener('resize', resize);
-  draw();
-})();
 </script>
+<script src="../../../assets/js/lessons/vector-field-explorer.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/vector-application-models.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>

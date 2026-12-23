@@ -1,0 +1,305 @@
+/* "Attention Is All You Need": a late-1960s op-art poster look. Cream paper, receding black
+   polka dots, wavy bands of blue/teal/green/yellow/orange, flat saturated colour with black
+   linework, and chunky extruded "LOVE"-style headings. Type stays plain and readable: a bold
+   serif for headings, a clean sans for reading. Scoped to body.att-groovy and screen only, so
+   the printout and the Seq2Seq lesson that shares attention-lessons.css are unchanged. */
+
+@font-face {
+  font-family: "Att Poster Serif";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../fonts/lesson-fonts/fraunces-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Att Poster Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../../fonts/lesson-fonts/dm-sans-latin.woff2") format("woff2");
+}
+
+@media screen {
+  .att-groovy {
+    --o-red: #d8261d;
+    --o-blue: #1f5fbf;
+    --o-teal: #0f8f8c;
+    --o-green: #2f8a3c;
+    --o-yellow: #f6c814;
+    --o-orange: #f0782a;
+    --o-pink: #e2539b;
+    --o-purple: #6a3fb5;
+    --o-ink: #161212;
+    --o-paper: #fbf3e1;
+    --o-card: #fffaf0;
+    --o-text: var(--o-ink);
+    --o-muted: #4a3f3a;
+    --o-line: var(--o-ink);
+    --o-waves: url("../../images/lessons/attention/poster-waves.svg");
+    --o-stripes: repeating-linear-gradient(90deg,
+      var(--o-red) 0 10px, var(--o-orange) 0 20px, var(--o-yellow) 0 30px, var(--o-green) 0 40px,
+      var(--o-teal) 0 50px, var(--o-blue) 0 60px, var(--o-purple) 0 70px, var(--o-pink) 0 80px);
+    --att-accent: var(--o-blue);
+    --att-hot: var(--o-red);
+    --att-cool: var(--o-blue);
+    --att-panel: var(--o-card);
+    --att-line: var(--o-line);
+    --att-muted: var(--o-muted);
+    background:
+      radial-gradient(color-mix(in srgb, var(--o-ink) 7%, transparent) 2px, transparent 2.5px) 0 0 / 26px 26px,
+      var(--o-paper);
+    color: var(--o-text);
+  }
+
+  html[data-lighting="night"] .att-groovy {
+    --o-red: #ff6b5e;
+    --o-blue: #7fb0ff;
+    --o-teal: #4fd6d0;
+    --o-green: #7fd88a;
+    --o-pink: #ff8ac4;
+    --o-purple: #b79bff;
+    --o-card: #221f3d;
+    --o-text: #fbf3e1;
+    --o-muted: #d9d2c4;
+    --o-line: #fbf3e1;
+    background:
+      radial-gradient(color-mix(in srgb, #fbf3e1 7%, transparent) 2px, transparent 2.5px) 0 0 / 26px 26px,
+      #14122b;
+  }
+
+  /* Readable type everywhere in the lesson body (the site's display font is a pixel face). */
+  .att-groovy main :where(p, li, dd, label, td, th, summary, figcaption, span, strong, em, a, button, select, input, h4, div, small, caption) {
+    font-family: "Att Poster Sans", "DM Sans", system-ui, sans-serif !important;
+  }
+  .att-groovy main { color: var(--o-text); font-size: 1.03rem; }
+  .att-groovy main :where(p, li, dd) { line-height: 1.6; }
+
+  /* ---------- Hero: cream poster, receding dots, wavy bands ---------- */
+  .att-groovy .att-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 1.25rem 12px 2rem 0;
+    padding: 2rem min(36%, 18rem) 2.5rem clamp(1.1rem, 3vw, 2.25rem);
+    text-align: left;
+    color: #161212;
+    background: #fbf3e1;
+    border: 4px solid #161212;
+    border-radius: 0.4rem;
+    box-shadow: 8px 8px 0 #161212;
+  }
+  .att-groovy .att-hero::before {
+    /* a floor of black ovals receding into the distance */
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -30%;
+    right: -12%;
+    width: 52%;
+    height: 150%;
+    background:
+      radial-gradient(ellipse 20px 11px, #161212 98%, transparent) 0 0 / 66px 40px,
+      radial-gradient(ellipse 20px 11px, #161212 98%, transparent) 33px 20px / 66px 40px;
+    transform: perspective(520px) rotateY(-38deg);
+    transform-origin: right center;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 35%);
+    mask: linear-gradient(90deg, transparent, #000 35%);
+  }
+  .att-groovy .att-hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.2rem;
+    background: var(--o-waves) 0 0 / 300px 100% repeat-x;
+  }
+  .att-groovy .att-hero > *,
+  .att-groovy .att-hero > p:last-of-type { max-width: 40rem; margin-inline: 0; }
+  .att-groovy .att-hero .eyebrow {
+    display: inline-block;
+    padding: 0.25rem 0.85rem;
+    border: 2px solid #161212;
+    border-radius: 999px;
+    background: #f6c814;
+    color: #161212;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .att-groovy .att-hero h1 {
+    font-family: "Att Poster Serif", "Fraunces", Georgia, serif !important;
+    font-weight: 900;
+    font-size: min(2.75rem, 1.25rem + 4.5vw);
+    line-height: 1.05;
+    letter-spacing: -0.005em;
+    margin: 0.7rem 0 0.8rem;
+    color: #d8261d;
+    text-shadow: 1px 1px 0 #161212, 2px 2px 0 #161212, 3px 3px 0 #161212, 4px 4px 0 #161212, 5px 5px 0 #f6c814;
+  }
+  .att-groovy .att-hero .lede { font-size: 1.15rem; font-weight: 500; color: #161212; }
+  .att-groovy .att-hero .lede strong { color: #1f5fbf; }
+  .att-groovy .att-hero .att-paper { color: #4a3f3a; margin-bottom: 0.6rem; }
+  .att-groovy .att-hero a { color: #1f5fbf; }
+
+  /* ---------- Sections: wave dividers and extruded headings ---------- */
+  .att-groovy .section { margin-top: 2.4rem; --o-head: var(--o-red); --o-pop: var(--o-yellow); }
+  .att-groovy .section:nth-of-type(5n + 3) { --o-head: var(--o-blue); --o-pop: var(--o-orange); }
+  .att-groovy .section:nth-of-type(5n + 4) { --o-head: var(--o-green); --o-pop: var(--o-yellow); }
+  .att-groovy .section:nth-of-type(5n) { --o-head: var(--o-purple); --o-pop: var(--o-pink); }
+  .att-groovy .section:nth-of-type(5n + 1) { --o-head: var(--o-teal); --o-pop: var(--o-yellow); }
+  .att-groovy .section::before {
+    content: "";
+    display: block;
+    height: 26px;
+    margin: 0 0 1.4rem;
+    background: var(--o-waves) 0 0 / 160px 100% repeat-x;
+  }
+
+  .att-groovy .section-head h2 {
+    font-family: "Att Poster Serif", "Fraunces", Georgia, serif !important;
+    font-weight: 850;
+    font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.05rem);
+    line-height: 1.15;
+    color: var(--o-head);
+    text-shadow: 1px 1px 0 var(--o-ink), 2px 2px 0 var(--o-ink), 3px 3px 0 var(--o-pop);
+  }
+  html[data-lighting="night"] .att-groovy .section-head h2 { text-shadow: 2px 2px 0 #000, 3px 3px 0 color-mix(in srgb, var(--o-pop) 60%, #000); }
+  .att-groovy .section-head p { color: var(--o-muted); max-width: 52rem; }
+
+  /* ---------- Cards: flat panels with black linework and coloured offsets ---------- */
+  .att-groovy .card,
+  .att-groovy .att-glossary div {
+    background: var(--o-card);
+    color: var(--o-text);
+    border: 3px solid var(--o-line);
+    border-radius: 0.9rem;
+    box-shadow: 6px 6px 0 var(--o-c, var(--o-blue));
+  }
+  .att-groovy .card { padding: 1rem 1.25rem 1.1rem; margin-right: 8px; }
+  .att-groovy .columns { gap: 1.3rem; margin-bottom: 1.3rem; }
+  .att-groovy .columns > .card:nth-child(2n + 1) { --o-c: var(--o-head); }
+  .att-groovy .columns > .card:nth-child(2n) { --o-c: var(--o-pop); }
+  .att-groovy .card h3 {
+    font-family: "Att Poster Serif", "Fraunces", Georgia, serif !important;
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: var(--o-head, var(--o-red));
+  }
+  .att-groovy .card li::marker { color: var(--o-head, var(--o-red)); }
+  .att-groovy main a:not(.btn) {
+    color: var(--o-blue);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .att-groovy main a:not(.btn):hover { text-decoration-style: wavy; text-decoration-color: var(--o-orange); }
+
+  .att-groovy .att-glossary div:nth-child(6n + 1) { --o-c: var(--o-red); }
+  .att-groovy .att-glossary div:nth-child(6n + 2) { --o-c: var(--o-yellow); }
+  .att-groovy .att-glossary div:nth-child(6n + 3) { --o-c: var(--o-green); }
+  .att-groovy .att-glossary div:nth-child(6n + 4) { --o-c: var(--o-blue); }
+  .att-groovy .att-glossary div:nth-child(6n + 5) { --o-c: var(--o-pink); }
+  .att-groovy .att-glossary div:nth-child(6n) { --o-c: var(--o-orange); }
+  .att-groovy .att-glossary dt {
+    font-family: "Att Poster Serif", "Fraunces", Georgia, serif !important;
+    font-weight: 800;
+  }
+
+  /* ---------- Labs: framed in rainbow stripes ---------- */
+  .att-groovy .att-lab {
+    color: var(--o-text);
+    border: 10px solid transparent;
+    border-radius: 1.1rem;
+    background:
+      linear-gradient(var(--o-card), var(--o-card)) padding-box,
+      var(--o-stripes) border-box;
+    box-shadow: 0 0 0 3px var(--o-ink), inset 0 0 0 3px var(--o-ink), 9px 9px 0 3px var(--o-ink);
+    margin: 1.25rem 14px 1.75rem 3px;
+  }
+  html[data-lighting="night"] .att-groovy .att-lab { box-shadow: 0 0 0 3px #000, inset 0 0 0 3px #000, 9px 9px 0 3px #000; }
+  .att-groovy .att-controls label { flex-wrap: wrap; max-width: 100%; }
+  .att-groovy .att-controls select,
+  .att-groovy .att-controls button,
+  .att-groovy .att-controls input[type="text"] {
+    border: 2px solid var(--o-line);
+    border-radius: 999px;
+    background: var(--o-card);
+    color: var(--o-text);
+    padding-inline: 0.9rem;
+  }
+  .att-groovy .att-controls input[type="text"] {
+    box-sizing: border-box;
+    min-width: 0;
+    flex: 0 1 auto;
+    width: min(22rem, calc(100vw - 6rem));
+  }
+  .att-groovy .att-controls button { font-weight: 700; box-shadow: 3px 3px 0 var(--o-line); }
+  .att-groovy .att-controls button:hover { background: color-mix(in srgb, var(--o-yellow) 45%, var(--o-card)); }
+  .att-groovy .att-controls button[aria-pressed="true"] { background: #1f5fbf; color: #fff; border-color: var(--o-line); }
+  .att-groovy .att-controls input[type="checkbox"],
+  .att-groovy .att-controls input[type="range"] { accent-color: var(--o-red); }
+
+  .att-groovy .att-chip {
+    border: 2px solid var(--o-line);
+    border-radius: 999px;
+    padding-inline: 0.85rem;
+    color: inherit;
+  }
+  .att-groovy .att-chip[aria-pressed="true"] { outline: 3px solid var(--o-red); outline-offset: 3px; }
+
+  .att-groovy .att-readout {
+    border: 2px solid var(--o-line);
+    border-left: 8px solid var(--o-red);
+    border-radius: 0.4rem 1rem 1rem 0.4rem;
+    background: color-mix(in srgb, var(--o-yellow) 28%, var(--o-card));
+    color: var(--o-text);
+  }
+  .att-groovy .att-step h4 {
+    display: inline-block;
+    padding: 0.1rem 0.65rem;
+    border: 2px solid var(--o-line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--o-teal) 22%, var(--o-card));
+  }
+  .att-groovy .att-bar-fill { background: var(--o-blue); }
+  .att-groovy .att-bar-fill.is-hot { background: var(--o-red); }
+
+  .att-groovy .att-formula {
+    color: var(--o-text);
+    background: var(--o-card);
+    border: 3px solid var(--o-line);
+    border-radius: 999px / 2.2rem;
+    box-shadow: 0 0 0 5px var(--o-yellow), 0 0 0 8px var(--o-line), 6px 6px 0 8px var(--o-red);
+    margin: 1.4rem 1rem 1.6rem 0.6rem;
+  }
+
+  .att-groovy .att-figure img,
+  .att-groovy .att-canvas {
+    border-radius: 0.6rem;
+    border: 3px solid var(--o-ink);
+    box-shadow: 6px 6px 0 var(--o-yellow);
+  }
+  .att-groovy .att-figure img { background: #fff; }
+  .att-groovy .att-figure figcaption { color: var(--o-text); }
+
+  .att-groovy details > summary { color: var(--o-blue); font-weight: 700; cursor: pointer; }
+  .att-groovy #sources .rhythm li > span { color: var(--o-red); font-weight: 700; }
+
+  .att-groovy .site-footer {
+    border-top: 0;
+    padding-top: 1.75rem;
+    background: var(--o-waves) 0 0 / 180px 22px repeat-x;
+  }
+
+  @media (max-width: 640px) {
+    .att-groovy .att-hero { padding-right: clamp(1.1rem, 3vw, 2.25rem); }
+    .att-groovy .att-hero::before { width: 30%; right: -8%; opacity: 0.35; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .att-groovy .card,
+    .att-groovy .att-glossary div { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .att-groovy .card:hover,
+    .att-groovy .att-glossary div:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 var(--o-c, var(--o-blue)); }
+  }
+}

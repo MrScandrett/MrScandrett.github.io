@@ -97,7 +97,7 @@
     }
 
     /* ── Timeline Overlay ── */
-    .timeline-overlay {
+    .tl-overlay {
       position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
       width: 80%; max-width: 600px;
       background: rgba(10,4,2,0.85); backdrop-filter: blur(8px);
@@ -652,7 +652,7 @@
     }
 
     /* Redesigned Mission Control Timeline Overlay */
-    .timeline-overlay {
+    .tl-overlay {
       position: absolute;
       bottom: 1rem;
       left: 50%;
@@ -1057,11 +1057,11 @@
       opacity: 0 !important;
       pointer-events: none !important;
     }
-    .vol-workspace.hud-hidden .timeline-overlay {
+    .vol-workspace.hud-hidden .tl-overlay {
       opacity: 0.2;
       transition: opacity 0.2s ease;
     }
-    .vol-workspace.hud-hidden .timeline-overlay:hover {
+    .vol-workspace.hud-hidden .tl-overlay:hover {
       opacity: 1.0;
     }
     .vol-workspace.hud-hidden .vol-overlay {
@@ -1077,7 +1077,7 @@
         background: #000; overflow: hidden;
       }
       .vol-overlay { position: absolute; top: 1rem; left: 1rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 10; pointer-events: none;}
-      .timeline-overlay {
+      .tl-overlay {
         position: relative; width: 100%; bottom: auto; left: auto; right: auto; transform: none; z-index: 10;
         background: rgba(8, 4, 2, 0.85); border: 1px solid rgba(255,120,40,0.3);
         padding: 1rem; border-radius: 12px; margin-top: -0.5rem; box-sizing: border-box;
@@ -1368,7 +1368,7 @@
       right: 0.5rem;
       width: 290px;
     }
-    .vol-workspace.view-split .timeline-overlay {
+    .vol-workspace.view-split .tl-overlay {
       width: clamp(340px, 45vw, 650px);
     }
     .vol-workspace.view-split .conduit-toolbar {
@@ -1617,9 +1617,13 @@
       .vs-topbar-inner { flex-wrap:wrap; }
     }
     #vol-print-still { display:none; }
+    .ll-sim { scroll-behavior: auto; }
+    .vol-poster { position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: opacity 0.25s ease; }
+    .vol-poster.is-ready { opacity: 0; }
+    .vol-poster-silhouette { width: 100%; height: 100%; display: block; }
     @media print {
       .vol-workspace { height:auto !important; min-height:0; padding:0; display:block; background:white; }
-      .volcano-outer, .conduit-outer, .timeline-overlay, .panel-left > .vs-card:first-child, .panel-right > .vs-card:not(:last-child), #event-video, .vei-bar-wrap, .drag-hint { display:none !important; }
+      .volcano-outer, .conduit-outer, .tl-overlay, .panel-left > .vs-card:first-child, .panel-right > .vs-card:not(:last-child), #event-video, .vei-bar-wrap, .drag-hint { display:none !important; }
       .blender-panel { position:static !important; width:100% !important; height:auto !important; overflow:visible !important; padding:0; margin:0; border:0; box-shadow:none; }
       .vs-card p, .vs-card details { font-size:9pt; line-height:1.25; }
       .panel-right details { display:none; }
@@ -1657,6 +1661,38 @@
       .tool-group { flex-wrap:wrap; flex-shrink:1; }
       .blender-panel { height:auto !important; max-height:none; overflow:visible; flex:none; }
       .vol-workspace { height:auto !important; }
+    }
+    /* Crowded bars wrap instead of running under the edge. */
+    .panel-header-bar { flex-wrap: wrap; }
+    .panel-tab-pills { flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+    .type-tabs { grid-template-columns: repeat(auto-fit, minmax(max(66px, 4.2rem), 1fr)); }
+    .ev-card { overflow-wrap: anywhere; }
+    @media (max-width: 1180px) { .vs-topbar-inner { flex-wrap: wrap; } }
+    @media (max-width: 720px) {
+      .view-mode-toggle { margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    }
+    /* Between the side panels the readouts scroll; they used to run underneath both. */
+    @media (min-width: 960px) and (max-width: 1700px) {
+      .vol-telemetry-hud { max-width: max(260px, calc(100% - 764px)); overflow-x: auto; scrollbar-width: thin; }
+      .telem-card { flex: none; }
+    }
+    @media (pointer: coarse) { .tl-pip, .tl-speed-chip, #btn-scroll-left, #btn-scroll-right { min-width: 26px; min-height: 26px; } }
+    @media (min-width: 960px) and (max-width: 1180px) {
+      .blender-panel { width: 270px; }
+      .vol-telemetry-hud, .cam-director-hud, .tl-overlay { max-width: calc(100% - 604px); box-sizing: border-box; }
+      .cam-director-hud { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+      .cam-director-hud > * { flex: none; }
+      .tl-overlay { width: 100%; }
+      .tl-overlay > * { flex-wrap: wrap; }
+    }
+    @media (max-width: 480px) { .tl-speed-group { flex-wrap: wrap; } }
+    @media (pointer: coarse) { .panel-tab, .preset-filter-chip { min-height: 26px; } }
+    /* Camera buttons stay big enough to tap. */
+    .cam-btn { min-height: 26px; }
+    /* Under 960px the camera bar sits in the page flow; drop the overlay offsets
+       (bottom: 9rem pushed it up over the telemetry readouts). */
+    @media (max-width: 959px) {
+      .cam-director-hud { bottom: auto; left: auto; transform: none; }
     }
   </style>
 </head>
@@ -1755,6 +1791,24 @@
     <!-- 3D Canvas (Full Screen) -->
     <div class="volcano-outer" id="vol-outer">
       <canvas id="vol-canvas"></canvas>
+      <div class="vol-poster" id="vol-poster" aria-hidden="true">
+        <svg class="vol-poster-silhouette" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="vp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#131928" />
+              <stop offset="65%" stop-color="#2b1912" />
+              <stop offset="100%" stop-color="#0b0606" />
+            </linearGradient>
+            <linearGradient id="vp-cone" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3c2f27" />
+              <stop offset="100%" stop-color="#120c08" />
+            </linearGradient>
+          </defs>
+          <rect width="800" height="320" fill="url(#vp-sky)" />
+          <path d="M0 320 L180 280 L345 120 L388 136 L422 116 L590 278 L800 320 Z" fill="url(#vp-cone)" />
+          <ellipse cx="395" cy="126" rx="22" ry="6" fill="#ff5a1f" opacity="0.35" />
+        </svg>
+      </div>
       <div class="vol-overlay">
         <span class="vol-badge" id="vol-name-badge">🌋 Mt Vesuvius — 79 AD</span>
         <span class="vei-badge" id="vei-badge">VEI 5 · Stratovolcano</span>
@@ -1821,7 +1875,7 @@
     </div>
 
     <!-- Timeline Overlay (Bottom Center) -->
-    <div class="timeline-overlay" id="timeline-overlay">
+    <div class="tl-overlay" id="timeline-overlay">
       <div class="tl-header">
         <div class="tl-phase-info">
           <span class="tl-phase-indicator" id="tl-phase-pill">PHASE 1</span>
@@ -1920,7 +1974,7 @@
           <details open><summary>Empirical Chronology &amp; Stratigraphic Evidence</summary><div id="historical-evidence"></div></details>
           <div class="event-desc" id="event-desc"></div>
           <figure id="event-photo-container" data-zoomable data-lightbox-group="volcano-evidence" style="margin-top: 1rem; margin-bottom: 0; display: none;">
-            <img id="event-photo" src="" alt="Event visualization" style="width: 100%; border-radius: 4px; object-fit: cover; max-height: 200px;">
+            <img id="event-photo" src="" alt="Event visualization" loading="lazy" style="width: 100%; border-radius: 4px; object-fit: cover; max-height: 200px;">
             <figcaption id="event-photo-caption"></figcaption>
           </figure>
           <div id="event-video" style="margin-top: 1rem;"></div>
@@ -2406,10 +2460,7 @@
 </div><!-- .ll-viewport -->
 
   <script src="../../assets/js/sim-kit.js"></script>
-  <script src="../../assets/js/liquid-engine.js"></script>
-  <script src="../../assets/js/cloud-engine.js"></script>
   <script src="../../assets/js/volcano-history.js"></script>
-  <script src="../../assets/js/volcano-conduit.js"></script>
   <script type="module" src="../../assets/js/lessons/volcano-simulator.mjs"></script>
   <script src="../../assets/js/classroom-animations.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>

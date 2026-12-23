@@ -18,7 +18,7 @@
   // ── General MIDI ─────────────────────────────────────────────────────────
   // The studio has a handful of built-in instruments; GM programs map onto them
   // on import, and each instrument exports as one representative GM program.
-  var INSTRUMENT_PROGRAM = { piano: 0, ePiano: 4, organ: 16, pluck: 24, bass: 33, strings: 48, synth: 80, pad: 89, drums: 0, violin: 40, viola: 41, cello: 42, contrabass: 43, harp: 46, trumpet: 56, horn: 60, sax: 65, oboe: 68, bassoon: 70, clarinet: 71, flute: 73, xylophone: 13 };
+  var INSTRUMENT_PROGRAM = { piano: 0, ePiano: 4, organ: 16, pluck: 24, bass: 33, strings: 48, synth: 80, 'analog-mono': 38, 'vintage-poly': 81, 'retro-fm': 5, 'semi-modular': 87, chiptune: 80, pad: 89, drums: 0, violin: 40, viola: 41, cello: 42, contrabass: 43, harp: 46, trumpet: 56, horn: 60, sax: 65, oboe: 68, bassoon: 70, clarinet: 71, flute: 73, xylophone: 13 };
 
   function instrumentForProgram(program) {
     var p = program | 0;

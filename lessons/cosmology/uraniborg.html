@@ -6,11 +6,10 @@
   <title>Uraniborg — Astronomy Before the Telescope · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta name="description" content="Space Science · History of Science — Europe's first great observatory was built in 1576 without a single lens. Explore how Uraniborg's brass instruments and naked-eye precision changed astronomy forever." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/components/photo-gallery.css" />
   <style>
     /* ── Page ─────────────────────────────────────────── */
     .ur-page { padding-bottom: 3.5rem; }
@@ -207,6 +206,8 @@
     }
     #ur-canvas { max-height: calc(100dvh - 200px); }
   </style>
+  <link rel="stylesheet" href="../../assets/css/ven.css">
+  <script type="module" src="../../assets/js/ven.mjs"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
 <div class="ll-viewport">
@@ -247,6 +248,19 @@
         <span>Grades 6–10</span>
       </div>
       <p class="ur-lede">Europe's first great purpose-built observatory had no telescope — it opened its doors 32 years before one was invented. Built on an island in 1576, Uraniborg measured the night sky with brass arcs and naked eyes to an accuracy the world had never seen. The data gathered there would launch the Scientific Revolution.</p>
+    </section>
+
+    <section id="ven" data-view="campus" aria-labelledby="ven-title">
+      <h2 id="ven-title">Explore the observatory grounds</h2>
+      <div class="ven-tools"></div>
+      <canvas aria-label="Interactive 3D reconstruction" tabindex="0"></canvas>
+      <div class="ven-controls">
+        <button type="button" data-reset>Reset view</button>
+        <label>Angle <input type="range" min="0" max="60" value="36"> <output>36°</output></label>
+        <span>Drag to orbit · Pinch or scroll to zoom · Arrow keys to rotate · + / − to zoom</span>
+      </div>
+      <div aria-live="polite" class="ven-note"></div>
+      <small>Interpretive models based on Brahe’s <i>Astronomiae Instauratae Mechanica</i> (1598). Shapes, colors and distances are approximate. <a href="https://doi.org/10.1017/CBO9780511665417.006">Estate layout</a> · <a href="pioneers/tycho-brahe.html#ven">Try the instruments →</a></small>
     </section>
 
     <!-- ── What Was Uraniborg? ── -->
@@ -332,6 +346,33 @@
       <p>Shortly after Uraniborg was completed, Brahe noticed a problem: his tower instruments swayed in the wind, introducing tiny measurement errors. His solution was radical — he built a second, underground observatory called <strong>Stjärneborg</strong> ("Star Castle") nearby in 1584.</p>
       <p>Stjärneborg's instruments were set into the ground in stone crypts, with rotating domes and sliding shutters above to allow observation. Shielded from wind, the measurements were noticeably more stable. Brahe ran both observatories simultaneously, cross-checking readings between them to verify accuracy.</p>
 
+      <div class="pg-grid">
+        <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="uraniborg">
+          <img src="../../assets/images/lessons/uraniborg/uraniborg-elevation.jpg" alt="Architectural elevation and floor plan woodcut of Tycho Brahe's Uraniborg observatory castle on Ven" loading="lazy" />
+          <figcaption>
+            <strong>Architectural Plan of Uraniborg (Ven, 1576)</strong>
+            <span>Built on an island in the Øresund, Brahe's research complex combined rotating roof turrets, alchemy labs, a printing press, and living quarters.</span>
+            <span class="pg-credit" data-no-glossary>Archival woodcut · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Uraniborgskiss_45.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+          </figcaption>
+        </figure>
+        <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="uraniborg">
+          <img src="../../assets/images/lessons/uraniborg/tycho-mural-quadrant.jpg" alt="Engraving from 1598 depicting Tycho Brahe sitting beside his giant wall-mounted brass mural quadrant with assistants reading sights and clocks" loading="lazy" />
+          <figcaption>
+            <strong>The Great Mural Quadrant (<em>Astronomiae Instauratae Mechanica</em>, 1598)</strong>
+            <span>Brahe's giant two-meter brass arc achieved ~1 arcminute precision by enlarging every degree division and mounting the frame onto solid masonry.</span>
+            <span class="pg-credit" data-no-glossary>Tycho Brahe (1598) · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Tycho-Brahe-Mural-Quadrant.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+          </figcaption>
+        </figure>
+        <figure class="pg-card" data-zoomable data-lightbox-group="uraniborg">
+          <img src="../../assets/images/lessons/uraniborg/tycho-brahe-portrait.jpg" alt="Painted portrait of astronomer Tycho Brahe wearing his ruff collar and Order of the Elephant medallion" loading="lazy" />
+          <figcaption>
+            <strong>Tycho Brahe (1546–1601)</strong>
+            <span>Working strictly with naked-eye brass sights, Brahe amassed 21 years of planetary tables accurate enough for Kepler to discover elliptical orbits.</span>
+            <span class="pg-credit" data-no-glossary>Eduard Ender (19th c.) · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Tycho_Brahe.JPG" target="_blank" rel="noopener noreferrer">source</a></span>
+          </figcaption>
+        </figure>
+      </div>
+
       <div class="ur-callout indigo">
         <strong>Design principle ahead of its time:</strong> Brahe's underground observatory anticipated a technique used in modern precision science — isolating instruments from vibration, temperature swings, and mechanical disturbance. Today's gravitational wave detectors and atomic clocks use the same logic.
       </div>
@@ -366,7 +407,7 @@
       <p>Furthermore, the comet's path crossed through regions of the sky where ancient astronomers believed solid crystalline spheres carried the planets. If those spheres existed, the comet would have shattered them. The spheres did not exist. The universe was open space.</p>
 
       <div class="ur-callout green">
-        <strong>1,000 stars cataloged:</strong> Over 21 years, Brahe's team measured the precise positions of more than 1,000 stars — the first truly accurate star catalog in history. Previous catalogs had errors of 10 arcminutes or more. Brahe's errors were under 1 arcminute. This wasn't just better data — it was a completely different quality of knowledge. When Kepler compared his theoretical orbital predictions to Brahe's star catalog, the tiny discrepancies pointed directly to elliptical orbits.
+        <strong>1,000 stars cataloged:</strong> Over 21 years, Brahe's team measured the precise positions of more than 1,000 stars — the first truly accurate star catalog in history. Previous catalogs had errors of 10 arcminutes or more. Brahe's errors were under 1 arcminute. That is at least ten times more precise. When Kepler compared his theoretical orbital predictions to Brahe's star catalog, the tiny discrepancies pointed directly to elliptical orbits.
       </div>
     </section>
 
@@ -394,6 +435,16 @@
           <p>This model matched all of Brahe's observations, avoided stellar parallax, and kept Earth in a privileged central position. It also naturally explained why Mercury and Venus are always seen near the Sun (they orbit it), and it eliminated the crystalline spheres.</p>
           <p>The Tychonic system was mathematically equivalent to Copernicus's — every prediction was identical. What differed was the reference point: Brahe said Earth is fixed; Copernicus said the Sun is. The universe didn't care which viewpoint you chose. Only later physics — specifically, the need for a gravitational force to explain orbital mechanics — would reveal that the Sun's enormous mass made it the true gravitational anchor.</p>
         </div>
+      </div>
+      <div class="pg-grid">
+        <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="uraniborg">
+          <img src="../../assets/images/lessons/uraniborg/tychonic-hybrid-model.svg" alt="Diagram of Tycho Brahe's hybrid geo-heliocentric universe with Moon and Sun orbiting a stationary Earth while five planets orbit the moving Sun" loading="lazy" />
+          <figcaption>
+            <strong>The Tychonic System: A Hybrid Geometry</strong>
+            <span>Because Mercury, Venus, Mars, Jupiter, and Saturn orbit the moving Sun, Mars's path crosses the Sun's orbit — explaining phases of Venus without requiring observable stellar parallax.</span>
+            <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -937,5 +988,6 @@
   <script src="../../assets/js/classroom-animations.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
 <script src="../../assets/js/lesson-print-button.js"></script>
+<script src="../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

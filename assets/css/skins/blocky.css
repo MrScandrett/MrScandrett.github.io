@@ -1,6 +1,6 @@
 /* Blocky skin — a classic voxel-game menu.
  *
- * Four materials, all theme-independent greys so every palette reads the same:
+ * Four silver and stone materials with theme-coloured inlays:
  *   panel   silver inventory (white lip top-left, dark lip bottom-right, black notched frame)
  *   control stone button (dithered grey, light/dark bevel, white label with a hard drop shadow;
  *           hover tints toward the theme accent, press sinks one step)
@@ -40,24 +40,42 @@ html[data-skin="blocky"] {
   --skin-panel-hi: white;
   --skin-panel-lo: color-mix(in srgb, white 33%, black);
   --skin-ink: color-mix(in srgb, white 25%, black);
-  --skin-ink-muted: color-mix(in srgb, white 30%, black);
+  --skin-ink-muted: color-mix(in srgb, white 25%, black);
+
+  /* Cast silver. Keep the grain faint behind lesson copy and concentrate
+     the machined details at the rim, outside the text area. */
+  --blocky-alloy:
+    repeating-conic-gradient(color-mix(in srgb, black 2%, transparent) 0 25%, transparent 0 50%) 0 0 / 8px 8px,
+    repeating-conic-gradient(color-mix(in srgb, white 10%, transparent) 0 25%, transparent 0 50%) 2px 0 / 18px 12px,
+    linear-gradient(180deg, color-mix(in srgb, white 24%, transparent), transparent 28px);
+  --blocky-pin: linear-gradient(to bottom, var(--skin-panel-lo) 50%, white 50%);
+  --blocky-frame:
+    var(--blocky-pin) left 5px top 5px / 4px 6px no-repeat,
+    var(--blocky-pin) right 5px top 5px / 4px 6px no-repeat,
+    var(--blocky-pin) left 5px bottom 5px / 4px 6px no-repeat,
+    var(--blocky-pin) right 5px bottom 5px / 4px 6px no-repeat,
+    var(--blocky-alloy), var(--skin-panel);
+  --blocky-inlay: color-mix(in srgb, var(--accent) 55%, white);
+  --blocky-ridge: repeating-linear-gradient(90deg,
+    var(--skin-slot-lo) 0 2px, var(--blocky-inlay) 2px 4px, transparent 4px 6px);
 
   /* Slots */
-  --skin-slot: color-mix(in srgb, white 55%, black);
+  --skin-slot: color-mix(in srgb, white 60%, black);
   --skin-slot-hover: color-mix(in srgb, white 74%, black);
   --skin-slot-lo: color-mix(in srgb, white 22%, black);
   --skin-slot-ink: color-mix(in srgb, white 9%, black);
 
   /* Stone buttons: white labels stay above 4.5:1 on every face below. */
-  --skin-button: color-mix(in srgb, white 44%, black);
+  --skin-button: color-mix(in srgb, white 41%, black);
   --skin-button-hi: color-mix(in srgb, white 67%, black);
   --skin-button-lo: color-mix(in srgb, white 30%, black);
-  --skin-button-hover: color-mix(in srgb, var(--accent) 25%, color-mix(in srgb, white 30%, black));
+  --skin-button-hover: color-mix(in srgb, var(--accent) 18%, color-mix(in srgb, white 30%, black));
   --skin-button-down: color-mix(in srgb, white 34%, black);
   --skin-button-off: color-mix(in srgb, white 20%, black);
   --skin-label-shadow: color-mix(in srgb, white 24%, black);
   /* Stone grain: three checkers of coprime periods interfere into an irregular speckle. */
   --skin-stone:
+    linear-gradient(180deg, transparent 44%, color-mix(in srgb, black 8%, transparent) 44%),
     repeating-conic-gradient(color-mix(in srgb, black 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 6px 6px,
     repeating-conic-gradient(color-mix(in srgb, white 5%, transparent) 0 25%, transparent 0 50%) 3px 0 / 10px 14px,
     repeating-conic-gradient(color-mix(in srgb, black 5%, transparent) 0 25%, transparent 0 50%) 0 3px / 22px 18px;
@@ -94,7 +112,8 @@ html[data-skin="blocky"] body :not(img, svg, svg *, canvas, video, iframe):not(:
 /* ── Chrome ─────────────────────────────────────────────────────────────── */
 html[data-skin="blocky"] body .site-header {
   --text: var(--skin-ink);
-  background: var(--skin-panel) !important;
+  background: var(--blocky-ridge) center bottom 3px / 46px 4px no-repeat,
+    var(--blocky-alloy), var(--skin-panel) !important;
   color: var(--skin-ink) !important;
   border-bottom: 0 !important;
   box-shadow:
@@ -110,7 +129,7 @@ html[data-skin="blocky"] body .site-header::after {
 html[data-skin="blocky"] body .nav-settings-panel {
   --text: var(--skin-ink);
   --muted: var(--skin-ink-muted);
-  background: var(--skin-panel) !important;
+  background: var(--blocky-frame) !important;
   color: var(--skin-ink) !important;
   border: 0 !important;
   box-shadow: var(--skin-notch), var(--skin-bevel), 6px 6px 0 var(--skin-px) color-mix(in srgb, black 45%, transparent) !important;
@@ -122,17 +141,23 @@ html[data-skin="blocky"] body [data-skin-surface="panel"]:not(:where([data-skin-
   --text: var(--skin-ink);
   --muted: var(--skin-ink-muted);
   --border: color-mix(in srgb, black 40%, transparent);
-  background: var(--skin-panel) !important;
+  background: var(--blocky-frame) !important;
   color: var(--skin-ink) !important;
   border-color: transparent !important;
-  box-shadow: var(--skin-notch), var(--skin-bevel) !important;
+  box-shadow: var(--skin-notch), var(--skin-bevel),
+    3px 5px 0 color-mix(in srgb, black 26%, transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 /* A panel inside a panel is a recessed section, the way an inventory nests its grids. */
 html[data-skin="blocky"] body [data-skin-surface="panel"] [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
-  background: color-mix(in srgb, white 71%, black) !important;
+  background: color-mix(in srgb, white 76%, black) !important;
   box-shadow: var(--skin-bevel-in) !important;
+}
+/* A full-size liner shares its parent's frame. */
+html[data-skin="blocky"] body [data-skin-surface="panel"] [data-skin-surface="panel"]:is([data-skin-shape="liner"], [data-skin-shape="wrap"]) {
+  background: transparent !important;
+  box-shadow: none !important;
 }
 /* Headings on silver use the inventory's flat dark-grey title ink, no glow. */
 html[data-skin="blocky"] body :is([data-skin-surface="panel"], .nav-settings-panel, .site-header) :is(h1, h2, h3, h4):not(:where([data-skin-keep], [data-skin-keep] *, [data-skin-surface="control"] *)) {
@@ -167,7 +192,11 @@ html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape
 /* Pressed or selected: the block sinks into its slot. */
 html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape="tile"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:disabled, [aria-disabled="true"]):active,
 html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape="tile"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], .is-active, .active) {
-  background: var(--skin-stone), var(--skin-button-down) !important;
+  /* Paired metal catches remain visible on a selected key. */
+  background:
+    linear-gradient(var(--blocky-inlay), var(--blocky-inlay)) left 5px top 5px / 6px 3px no-repeat,
+    linear-gradient(var(--blocky-inlay), var(--blocky-inlay)) right 5px bottom 5px / 6px 3px no-repeat,
+    var(--skin-stone), var(--skin-button-down) !important;
   box-shadow: var(--skin-notch),
     inset var(--skin-px) var(--skin-px) 0 0 color-mix(in srgb, black 50%, transparent),
     inset calc(var(--skin-px) * -1) calc(var(--skin-px) * -1) 0 0 color-mix(in srgb, white 30%, transparent) !important;
@@ -188,7 +217,9 @@ html[data-skin="blocky"] body [data-skin-surface="control"]:not(:where([data-ski
 html[data-skin="blocky"] body [data-skin-shape="tile"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
   --text: var(--skin-slot-ink);
   --muted: var(--skin-slot-ink);
-  background: var(--skin-slot) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, black 9%, transparent) 0 5px,
+    transparent 5px, transparent calc(100% - 5px), color-mix(in srgb, white 20%, transparent) 0),
+    var(--skin-slot) !important;
   color: var(--skin-slot-ink) !important;
   -webkit-text-fill-color: currentColor;
   border-color: transparent !important;
@@ -216,7 +247,8 @@ html[data-skin="blocky"] body [data-skin-surface="field"]:not(:where([data-skin-
 }
 html[data-skin="blocky"] body [data-skin-surface="field"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):focus {
   box-shadow: 0 0 0 2px white !important;
-  outline: none !important;
+  outline: 2px solid black !important;
+  outline-offset: 2px;
 }
 html[data-skin="blocky"] body [data-skin-surface="field"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *))::placeholder {
   color: color-mix(in srgb, white 52%, black);
@@ -242,11 +274,11 @@ html[data-skin="blocky"] body input[type="range"]:not([orient="vertical"]):not(:
 html[data-skin="blocky"] body input[type="range"]:not([orient="vertical"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"]) *))::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
+  width: 20px;
   height: 20px;
   border: 0;
   border-radius: 0;
-  background: var(--skin-stone), var(--skin-button-hi);
+  background: var(--blocky-ridge) center / 10px 8px no-repeat, var(--skin-stone), var(--skin-button-hi);
   box-shadow: inset 0 0 0 2px black, inset 4px 4px 0 0 color-mix(in srgb, white 45%, transparent), inset -4px -4px 0 0 color-mix(in srgb, black 35%, transparent);
   cursor: grab;
 }
@@ -262,11 +294,11 @@ html[data-skin="blocky"] body input[type="range"]:not([orient="vertical"]):not(:
   background: transparent;
 }
 html[data-skin="blocky"] body input[type="range"]:not([orient="vertical"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"]) *))::-moz-range-thumb {
-  width: 12px;
+  width: 20px;
   height: 20px;
   border: 0;
   border-radius: 0;
-  background: var(--skin-stone), var(--skin-button-hi);
+  background: var(--blocky-ridge) center / 10px 8px no-repeat, var(--skin-stone), var(--skin-button-hi);
   box-shadow: inset 0 0 0 2px black, inset 4px 4px 0 0 color-mix(in srgb, white 45%, transparent), inset -4px -4px 0 0 color-mix(in srgb, black 35%, transparent);
   cursor: grab;
 }
@@ -287,8 +319,10 @@ html[data-skin="blocky"] body :is(button, a, input, select, textarea, summary, [
   outline-offset: calc(var(--skin-px) * 2);
   box-shadow: 0 0 0 calc(var(--skin-px) * 3) black;
 }
-html[data-skin="blocky"] body [data-skin-surface]:focus-visible {
-  outline-offset: calc(var(--skin-px) * 2) !important;
+html[data-skin="blocky"] body [data-skin-surface]:is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid white !important;
+  outline-offset: var(--skin-px) !important;
+  box-shadow: 0 0 0 calc(var(--skin-px) + 4px) black !important;
 }
 
 /* Pixel headings. Body text keeps its readable font. */
@@ -297,4 +331,77 @@ html[data-skin="blocky"] body :is(main, .home-widget, .nav-settings-panel) :is(h
   font-weight: 700;
   letter-spacing: 0.01em;
   text-shadow: none;
+}
+
+/* ── Lesson library icons: items in chest slots ─────────────────────────────
+ * steam-module-index.js draws each lesson/chapter emoji as a 16×16 pixel item
+ * (--pixel-icon, .has-pixel); here every icon gets the inventory slot's sunk bevel
+ * and the lesson number becomes the item's stack count. */
+html[data-skin="blocky"] body :is(.tile-icon, .chapter-icon, .shelf-chapter-icon) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, color-mix(in srgb, black 9%, transparent) 0 5px,
+    transparent 5px, transparent calc(100% - 5px), color-mix(in srgb, white 20%, transparent) 0),
+    var(--skin-slot) !important;
+  box-shadow: var(--skin-bevel-in) !important;
+}
+html[data-skin="blocky"] body :is(.tile-icon, .chapter-icon, .shelf-chapter-icon).has-pixel {
+  color: transparent !important;
+  font-size: 0 !important;
+}
+html[data-skin="blocky"] body :is(.tile-icon, .chapter-icon, .shelf-chapter-icon).has-pixel::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  background: var(--pixel-icon) center / contain no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+html[data-skin="blocky"] body :is(.chapter-icon, .shelf-chapter-icon) {
+  position: relative;
+}
+html[data-skin="blocky"] body .shelf-chapter-icon {
+  min-width: 1.6rem !important;
+  height: 1.6rem !important;
+}
+/* Stack count: white pixel digits with a hard grey drop shadow, bottom right. */
+html[data-skin="blocky"] body .lesson-pathway-track a.tile > .tile-icon::after {
+  right: 0.12rem !important;
+  bottom: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: white !important;
+  font-family: var(--skin-font-ui) !important;
+  font-size: 0.95rem !important;
+  line-height: 1 !important;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: -1px 0 black, 1px 0 black, 0 -1px black, 0 1px black, 2px 2px black !important;
+}
+html[data-skin="blocky"] body .lesson-pathway-track a.tile:is(:hover, :focus-visible) > .tile-icon {
+  background: var(--skin-slot-hover) !important;
+}
+
+/* Fine edges leave more space between adjacent keys on small displays. */
+@media (max-width: 600px) {
+  html[data-skin="blocky"] {
+    --skin-px: 2px;
+    --blocky-frame: var(--blocky-alloy), var(--skin-panel);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="blocky"] body [data-skin-surface="control"]:active {
+    translate: none !important;
+  }
+}
+html[data-skin="blocky"][data-skin-motion="still"] body [data-skin-surface="control"]:active {
+  translate: none !important;
+}
+@media (forced-colors: active) {
+  html[data-skin="blocky"] body [data-skin-surface]:is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid Highlight !important;
+  }
 }

@@ -1,0 +1,992 @@
+/* ==========================================================================
+   Exodus Visual Infographic Suite (scoped to data-bible-lesson="exodus")
+   Papyrus/limestone, deep Nile lapis, brickwork terracotta & Sinai gold in
+   Day mode; warm slate-obsidian & luminous gold/sea-glass in Night mode.
+   ========================================================================== */
+
+#main-content[data-bible-lesson="exodus"] {
+  --ei-bg: #fffaf1;
+  --ei-canvas: #f2ead8;
+  --ei-canvas-border: #c9bfa7;
+  --ei-surface: #ffffff;
+  --ei-surface-alt: #f5eee0;
+  --ei-ink: #1b2f3c;
+  --ei-body: #304452;
+  --ei-muted: #536470;
+  --ei-line: #d4cab2;
+  --ei-navy: #193c52;
+  --ei-gold: #b88322;
+  --ei-gold-soft: #f7e3b0;
+  --ei-gold-ink: #6a470c;
+  --ei-egypt: #9c4623;
+  --ei-sea: #27667a;
+  --ei-wild: #806844;
+  --ei-sinai: #3a684b;
+  --ei-plans: #5e548a;
+  --ei-glory: #a8741c;
+  --ei-pharaoh: #a1412b;
+  --ei-lord: #26597c;
+  --ei-passive: #6d6558;
+  --ei-right: #2c6d44;
+  --ei-right-bg: #e7f4eb;
+  --ei-wrong: #a33e30;
+  --ei-wrong-bg: #fcebe8;
+  --ei-map-sea: #cfe2e8;
+  --ei-map-land: #e8dfc6;
+  --ei-map-stroke: #9b8f74;
+}
+
+html[data-lighting="night"] #main-content[data-bible-lesson="exodus"] {
+  --ei-bg: color-mix(in srgb, var(--surface-elevated, #22262c) 96%, #0d1419);
+  --ei-canvas: #161f26;
+  --ei-canvas-border: rgba(255, 255, 255, 0.16);
+  --ei-surface: #1d2730;
+  --ei-surface-alt: #24303a;
+  --ei-ink: #edf2f5;
+  --ei-body: #cbd5dc;
+  --ei-muted: #9eb0bc;
+  --ei-line: rgba(255, 255, 255, 0.14);
+  --ei-navy: #80c4e2;
+  --ei-gold: #e7be68;
+  --ei-gold-soft: rgba(231, 190, 104, 0.22);
+  --ei-gold-ink: #f3d794;
+  --ei-egypt: #e28d64;
+  --ei-sea: #68b8cc;
+  --ei-wild: #c8ae82;
+  --ei-sinai: #82bf93;
+  --ei-plans: #b0a3e2;
+  --ei-glory: #ecc46b;
+  --ei-pharaoh: #eb937c;
+  --ei-lord: #7dc0e3;
+  --ei-passive: #b5ada0;
+  --ei-right: #7dd19a;
+  --ei-right-bg: rgba(79, 175, 114, 0.18);
+  --ei-wrong: #f09586;
+  --ei-wrong-bg: rgba(214, 92, 74, 0.18);
+  --ei-map-sea: #1a2d36;
+  --ei-map-land: #2d3630;
+  --ei-map-stroke: #5b685f;
+}
+
+/* ---------- 1. Hero polish & KPI "At a Glance" strip ---------- */
+
+@media screen {
+  #main-content[data-bible-lesson="exodus"] .bpl-hero {
+    padding: 1.35rem 1.75rem;
+  }
+  #main-content[data-bible-lesson="exodus"] .bpl-hero h1 {
+    max-width: none;
+    font: 700 clamp(1.9rem, 3.2vw, 2.75rem) / 1.08 Georgia, "Times New Roman", serif;
+    letter-spacing: -0.025em;
+  }
+  #main-content[data-bible-lesson="exodus"] .bpl-hero .bpl-meta {
+    margin-top: 0.6rem;
+  }
+  #main-content[data-bible-lesson="exodus"] .bpl-hero .bpl-lede {
+    margin: 0.45rem 0 0;
+    max-width: 68ch;
+    font-size: 1rem;
+  }
+}
+
+#exodus-at-a-glance,
+#exo-pairs,
+#exo-arc,
+#exo-journey {
+  scroll-margin-top: 6rem;
+}
+
+.ei-glance {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+
+.ei-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 14px;
+  background: var(--ei-bg);
+  color: var(--ei-ink);
+  box-shadow: 0 6px 18px rgba(25, 38, 46, 0.05);
+}
+
+.ei-kpi__num {
+  font: 800 clamp(1.4rem, 2.4vw, 1.85rem) / 1.05 Georgia, serif;
+  color: var(--ei-navy);
+  letter-spacing: -0.02em;
+}
+
+.ei-kpi__label {
+  font: 800 0.68rem / 1.25 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ei-gold-ink);
+}
+
+.ei-kpi__sub {
+  font: 500 0.78rem / 1.4 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-ratio-bar {
+  display: flex;
+  height: 9px;
+  width: 100%;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--ei-line);
+  background: var(--ei-surface-alt);
+}
+
+.ei-ratio-bar__egypt { background: var(--ei-egypt); }
+.ei-ratio-bar__wild { background: var(--ei-wild); }
+.ei-ratio-bar__sinai { background: var(--ei-sinai); }
+
+.ei-ratio-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.45rem;
+  margin-top: 0.22rem;
+  font: 700 0.67rem / 1.2 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-ratio-legend b {
+  color: var(--ei-ink);
+}
+
+/* ---------- 2. Paired Reading Infographic (#exo-pairs) ---------- */
+
+#main-content[data-bible-lesson="exodus"] .exo-pairs {
+  margin: 0.9rem 0 1rem;
+  border: 1px solid var(--ei-canvas-border);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ei-bg);
+  color: var(--ei-ink);
+  box-shadow: 0 10px 26px rgba(25, 38, 46, 0.06);
+}
+
+.exo-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--ei-canvas-border);
+}
+
+.exo-choices button {
+  border: 0;
+  border-radius: 0;
+  min-height: 48px;
+  background: var(--ei-surface-alt);
+  color: var(--ei-ink);
+  font: 700 0.84rem / 1.2 system-ui, sans-serif;
+  padding: 0.5rem 0.55rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+}
+
+.exo-choices button small {
+  padding: 0;
+  margin: 0;
+  font: 700 0.65rem / 1.1 system-ui, sans-serif;
+  color: var(--ei-muted);
+  letter-spacing: 0.03em;
+}
+
+.exo-choices button:hover {
+  background: color-mix(in srgb, var(--ei-gold-soft) 55%, var(--ei-surface-alt));
+}
+
+.exo-choices button[aria-pressed="true"] {
+  background: #193c52;
+  color: #ffffff;
+  box-shadow: inset 0 -4px #e7be68;
+}
+
+.exo-choices button[aria-pressed="true"] small {
+  color: #f3d796;
+}
+
+.exo-choices button:focus-visible {
+  outline: 3px solid var(--ei-gold);
+  outline-offset: -3px;
+}
+
+.exo-study {
+  padding: 1rem clamp(1rem, 2vw, 1.5rem) 0.5rem;
+}
+
+.exo-study h2 {
+  margin: 0 0 0.75rem;
+  font: 600 clamp(1.25rem, 2vw, 1.55rem) / 1.22 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-pair-arc-wrap {
+  margin: 0 0 0.8rem;
+  padding: 0.55rem 0.75rem 0.45rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 12px;
+  background: var(--ei-canvas);
+}
+
+.ei-pair-arc-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.2rem;
+}
+
+.ei-pair-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  background: #193c52;
+  color: #ffffff;
+  font: 800 0.65rem / 1.2 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ei-pair-span {
+  font: 700 0.72rem / 1.2 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-pair-arc-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.exo-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.exo-spread article {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 12px;
+  background: var(--ei-surface);
+}
+
+.exo-spread a,
+.exo-study summary {
+  font: 700 0.88rem / 1.45 system-ui, sans-serif;
+  color: var(--ei-navy);
+  cursor: pointer;
+}
+
+.exo-spread p {
+  font: 1.05rem / 1.54 Georgia, serif;
+  color: var(--ei-ink);
+  margin: 0.38rem 0 0;
+}
+
+.exo-spread mark {
+  background: transparent;
+  color: inherit;
+  border-radius: 4px;
+  padding: 0.04rem 0.16rem;
+  transition: background-color 0.2s ease;
+}
+
+.exo-spread.revealed mark {
+  background: var(--ei-gold-soft);
+  color: var(--ei-ink);
+  box-shadow: inset 0 -2px var(--ei-gold);
+}
+
+.exo-study details {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--ei-line);
+  padding-top: 0.1rem;
+}
+
+.exo-study summary {
+  padding: 0.55rem 0;
+}
+
+.exo-study details p {
+  margin: 0 0 0.65rem;
+  font: 0.95rem / 1.58 system-ui, sans-serif;
+  color: var(--ei-body);
+}
+
+.exo-pairs > small {
+  display: block;
+  padding: 0 clamp(1rem, 2vw, 1.5rem) 0.85rem;
+  font: 500 0.75rem / 1.3 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+/* ---------- 3. Proportional 40-Chapter Structure Strip ---------- */
+
+.ei-struct {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.ei-struct-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  font: 700 0.74rem / 1.2 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-struct-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.ei-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.ei-act-bands {
+  display: grid;
+  grid-template-columns: 409fr 85fr 719fr;
+  gap: 4px;
+  margin-bottom: -0.45rem;
+  font: 800 0.66rem / 1.2 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ei-muted);
+}
+
+.ei-act-band {
+  padding: 0.2rem 0.45rem;
+  border-bottom: 2px solid var(--ei-line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ei-act-band--egypt { border-color: var(--ei-egypt); color: var(--ei-egypt); }
+.ei-act-band--wild { border-color: var(--ei-wild); color: var(--ei-wild); }
+.ei-act-band--sinai { border-color: var(--ei-sinai); color: var(--ei-sinai); }
+
+.ei-bookbar {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  min-height: 58px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--ei-canvas-border);
+  background: var(--ei-canvas);
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-bookbar button {
+  position: relative;
+  min-width: 18px;
+  min-height: 48px;
+  padding: 0.25rem 0.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 7px;
+  color: #ffffff;
+  font: 800 0.68rem / 1.1 system-ui, sans-serif;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-bookbar button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-bookbar button[aria-pressed="true"] {
+  outline: 3px solid var(--ei-ink);
+  outline-offset: 1px;
+  z-index: 2;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+
+.ei-bookbar button small {
+  font: 600 0.6rem / 1 system-ui, sans-serif;
+  opacity: 0.92;
+}
+
+.ei-struct-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 14px;
+  background: var(--ei-surface);
+  color: var(--ei-ink);
+}
+
+.ei-struct-quote {
+  padding: 0.8rem 0.9rem;
+  border-left: 4px solid var(--ei-gold);
+  border-radius: 0 10px 10px 0;
+  background: var(--ei-canvas);
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.ei-struct-quote__label {
+  font: 800 0.66rem / 1.2 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ei-gold-ink);
+}
+
+.ei-struct-quote blockquote {
+  margin: 0;
+  font: italic 0.98rem / 1.52 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-struct-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.ei-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.56rem;
+  border-radius: 999px;
+  font: 700 0.7rem / 1.2 system-ui, sans-serif;
+  background: var(--ei-surface-alt);
+  border: 1px solid var(--ei-line);
+  color: var(--ei-body);
+}
+
+/* ---------- 4. Interactive Ten Signs / Plagues Matrix ---------- */
+
+.ei-plagues {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.6rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--ei-canvas-border);
+  border-radius: 16px;
+  background: var(--ei-bg);
+  color: var(--ei-ink);
+}
+
+.ei-plagues-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.6rem 1rem;
+}
+
+.ei-plagues-head h3 {
+  margin: 0.15rem 0 0;
+  font: 700 clamp(1.12rem, 1.8vw, 1.38rem) / 1.2 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-plagues-head p {
+  margin: 0;
+  font: 0.9rem / 1.48 system-ui, sans-serif;
+  color: var(--ei-muted);
+  max-width: 56ch;
+}
+
+.ei-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-filter-btn {
+  min-height: 36px;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--ei-canvas-border);
+  background: var(--ei-surface);
+  color: var(--ei-ink);
+  font: 700 0.78rem / 1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-filter-btn[aria-pressed="true"] {
+  background: #193c52;
+  color: #ffffff;
+  border-color: #193c52;
+}
+
+.ei-plague-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-plague-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.28rem;
+  padding: 0.65rem 0.45rem 0.58rem;
+  min-height: 112px;
+  border: 1.5px solid var(--ei-line);
+  border-radius: 12px;
+  background: var(--ei-surface);
+  color: var(--ei-ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-plague-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--ei-gold);
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-plague-tile[aria-pressed="true"] {
+  border-color: var(--ei-navy);
+  border-width: 2.5px;
+  background: color-mix(in srgb, var(--ei-gold-soft) 35%, var(--ei-surface));
+  box-shadow: 0 8px 18px rgba(25, 38, 46, 0.1);
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-plague-tile.is-dimmed {
+  opacity: 0.36;
+}
+
+.ei-plague-num {
+  font: 800 0.64rem / 1 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ei-muted);
+}
+
+.ei-plague-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+}
+
+.ei-plague-icon svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+
+.ei-plague-name {
+  font: 800 0.84rem / 1.15 system-ui, sans-serif;
+  color: var(--ei-ink);
+}
+
+.ei-heart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  font: 800 0.6rem / 1.2 system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.ei-heart-chip--pharaoh { background: var(--ei-pharaoh); }
+.ei-heart-chip--lord { background: var(--ei-lord); }
+.ei-heart-chip--passive { background: var(--ei-passive); }
+.ei-heart-chip--goshen { background: var(--ei-sinai); }
+
+html[data-lighting="night"] .ei-heart-chip {
+  color: #11181f;
+}
+
+.ei-heart-track {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid var(--ei-line);
+  background: var(--ei-canvas);
+}
+
+.ei-heart-track__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 0.8rem;
+  font: 700 0.72rem / 1.25 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-heart-strip {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ei-heart-seg {
+  height: 11px;
+  border-radius: 4px;
+  opacity: 0.88;
+}
+
+.ei-heart-seg.is-active {
+  outline: 2px solid var(--ei-ink);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.ei-plague-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 12px;
+  background: var(--ei-surface);
+}
+
+.ei-plague-detail h4 {
+  margin: 0.12rem 0 0.35rem;
+  font: 700 1.12rem / 1.2 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-plague-detail p {
+  margin: 0;
+  font: 0.92rem / 1.5 system-ui, sans-serif;
+  color: var(--ei-body);
+}
+
+.ei-plague-facts {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--ei-canvas);
+  font: 0.82rem / 1.42 system-ui, sans-serif;
+}
+
+.ei-plague-facts strong {
+  color: var(--ei-ink);
+}
+
+/* ---------- 5. Visual Story Arc (#exo-arc) ---------- */
+
+.ei-arc-card {
+  display: grid;
+  gap: 0.85rem;
+  margin-block: 1rem 1.4rem;
+}
+
+.ei-arc-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.45rem 1rem;
+}
+
+.ei-arc-head h2 {
+  margin: 0.12rem 0 0;
+}
+
+.ei-arc-head > p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--ei-muted);
+}
+
+.ei-arc-graphic {
+  padding: 0.5rem 0.4rem 0.2rem;
+  border: 1px solid var(--ei-canvas-border);
+  border-radius: 14px;
+  background: var(--ei-canvas);
+}
+
+.ei-arc-graphic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ei-arc-stop {
+  cursor: pointer;
+}
+
+.ei-arc-stop:focus-visible {
+  outline: none;
+}
+
+.ei-arc-stop:focus-visible .ei-arc-ring {
+  stroke-width: 4.5;
+  stroke: var(--ei-gold);
+}
+
+.ei-arc-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.ei-arc-box {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--ei-line);
+  background: var(--ei-surface);
+}
+
+.ei-arc-box--tension {
+  border-left: 4px solid var(--ei-wrong);
+}
+
+.ei-arc-box--mercy {
+  border-left: 4px solid var(--ei-right);
+}
+
+.ei-arc-box__kicker {
+  margin: 0 0 0.2rem;
+  font: 800 0.68rem / 1.2 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ei-arc-box--tension .ei-arc-box__kicker { color: var(--ei-wrong); }
+.ei-arc-box--mercy .ei-arc-box__kicker { color: var(--ei-right); }
+
+.ei-arc-box h3 {
+  margin: 0 0 0.28rem;
+  font: 700 1.06rem / 1.25 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-arc-box p:last-child {
+  margin: 0;
+  font: 0.92rem / 1.5 system-ui, sans-serif;
+  color: var(--ei-body);
+}
+
+.ei-arc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font: 700 0.82rem / 1.3 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+.ei-arc-meta a {
+  color: var(--ei-navy);
+}
+
+/* ---------- 6. Real-Geography Route Map (#exo-journey) ---------- */
+
+.ei-journey-card {
+  display: grid;
+  gap: 0.85rem;
+  margin-block: 1rem 1.4rem;
+}
+
+.ei-journey-card h2 {
+  margin: 0.1rem 0 0;
+}
+
+.ei-journey-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-journey-step {
+  min-height: 38px;
+  padding: 0.35rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--ei-canvas-border);
+  background: var(--ei-surface-alt);
+  color: var(--ei-ink);
+  font: 700 0.8rem / 1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#main-content[data-bible-lesson="exodus"] .ei-journey-step[aria-pressed="true"] {
+  background: #193c52;
+  color: #ffffff;
+  border-color: #193c52;
+}
+
+.ei-toggle-alt {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  border: 1px dashed var(--ei-canvas-border);
+  background: var(--ei-canvas);
+  font: 700 0.75rem / 1.2 system-ui, sans-serif;
+  color: var(--ei-body);
+  cursor: pointer;
+}
+
+.ei-journey-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.ei-journey-map {
+  border: 1px solid var(--ei-canvas-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ei-map-sea);
+}
+
+.ei-journey-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ei-map-land {
+  fill: var(--ei-map-land);
+  stroke: var(--ei-map-stroke);
+  stroke-width: 1.1;
+}
+
+.ei-map-route {
+  fill: none;
+  stroke: var(--ei-muted);
+  stroke-width: 2.2;
+  stroke-dasharray: 5 4;
+  opacity: 0.55;
+}
+
+.ei-map-route--active {
+  stroke: var(--ei-egypt);
+  stroke-width: 3.6;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.ei-map-route--alt {
+  stroke: var(--ei-plans);
+  stroke-width: 2.4;
+  stroke-dasharray: 4 5;
+  opacity: 0.85;
+}
+
+.ei-map-uncertainty {
+  fill: var(--ei-gold-soft);
+  fill-opacity: 0.42;
+  stroke: var(--ei-gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.ei-map-label {
+  font: 700 12px / 1 system-ui, sans-serif;
+  fill: var(--ei-ink);
+  paint-order: stroke;
+  stroke: var(--ei-map-land);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.ei-map-detail {
+  display: grid;
+  gap: 0.48rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ei-line);
+  border-radius: 14px;
+  background: var(--ei-surface);
+  color: var(--ei-ink);
+}
+
+.ei-map-detail h3 {
+  margin: 0;
+  font: 700 1.16rem / 1.25 Georgia, serif;
+  color: var(--ei-ink);
+}
+
+.ei-map-detail p {
+  margin: 0;
+  font: 0.92rem / 1.5 system-ui, sans-serif;
+  color: var(--ei-body);
+}
+
+.ei-map-credit {
+  margin: 0;
+  font: 500 0.78rem / 1.45 system-ui, sans-serif;
+  color: var(--ei-muted);
+}
+
+/* ---------- Responsive & Print ---------- */
+
+@media (max-width: 900px) {
+  .ei-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ei-plague-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ei-struct-detail,
+  .ei-plague-detail,
+  .ei-journey-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 680px) {
+  .exo-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exo-choices button:last-child { grid-column: 1 / -1; }
+  .exo-spread,
+  .ei-arc-panel { grid-template-columns: minmax(0, 1fr); }
+  .ei-plague-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ei-act-bands { display: none; }
+  .ei-bookbar { overflow-x: auto; }
+  .ei-toggle-alt { margin-left: 0; }
+}
+
+@media (max-width: 480px) {
+  .ei-glance { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .exo-choices,
+  .ei-filter-row,
+  .ei-journey-steps,
+  .ei-toggle-alt {
+    display: none;
+  }
+}
+
+.ei-bookbar button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }

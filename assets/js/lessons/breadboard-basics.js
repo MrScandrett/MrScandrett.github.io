@@ -1,8 +1,6 @@
-/* Breadboard Basics lesson (lessons/engineering/arduino-and-electronics/breadboard-basics.html).
- * Moved out of the page's inline <script>, unchanged. */
   (function () {
     'use strict';
-    const { COLS, ROW_META, TIE_ROWS_TOP, TIE_ROWS_BOT, RAIL_ROWS, getConnected, pointMatches, connects, hasPoweredRails, hasResistor, hasLed, hasLoopWires, allowedEndpoints } = BreadboardCore;
+    const { ROW_META, pointMatches, connects, hasPoweredRails, hasResistor, hasLed, hasLoopWires, allowedEndpoints } = BreadboardCore;
 
     /* ═══════════════════════════════════════════════════════
        BREADBOARD CONSTANTS & HELPERS
@@ -24,11 +22,8 @@
       'rail-bot-plus':  384,
     };
 
-
-
     function holeX(col) { return LEFT_PAD + (col - 1) * COL_SP; }
     function holeY(row) { return Y[row]; }
-
 
     /* ═══════════════════════════════════════════════════════
        CALIBRATED EXPLORER
@@ -313,13 +308,6 @@
       chalComplete: [false, false, false, false], // per challenge
       ledOn: false,
     };
-
-
-
-
-
-
-
 
     function isAllowedStart(point) {
       return allowedEndpoints(state.challenge, state.selectedTool)

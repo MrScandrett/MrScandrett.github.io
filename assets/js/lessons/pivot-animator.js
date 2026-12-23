@@ -271,6 +271,8 @@
       selectedSegIndex: 4,
       fkChain: true,
       onionSkin: true,
+      showTrail: false,
+      traceOrigin: false,
       showCoM: false,
       showGrid: true,
       playing: false,
@@ -401,24 +403,39 @@
       document.getElementById("piv-btn-frame-earlier").disabled = state.frameIndex === 0;
       document.getElementById("piv-btn-frame-later").disabled = state.frameIndex === state.doc.frames.length - 1;
       document.getElementById("piv-btn-del-frame").disabled = state.doc.frames.length <= 1;
-      document.getElementById("piv-btn-tween").disabled = state.frameIndex === 0;
-      document.getElementById("piv-tween-hint").textContent = state.frameIndex === 0
-        ? "Select frame 2 or later."
-        : "Between frames " + state.frameIndex + " and " + (state.frameIndex + 1) + ".";
-      if (elFramesScroll) {
-        elFramesScroll.querySelectorAll(".piv-frame-thumb").forEach(function (thumb, index) {
-          var active = index === state.frameIndex;
-          thumb.classList.toggle("is-active", active);
-          thumb.setAttribute("aria-current", String(active));
-          if (active && follow) {
-            if (thumb.offsetLeft < elFramesScroll.scrollLeft) {
-              elFramesScroll.scrollLeft = thumb.offsetLeft;
-            } else if (thumb.offsetLeft + thumb.offsetWidth > elFramesScroll.scrollLeft + elFramesScroll.clientWidth) {
-              elFramesScroll.scrollLeft = thumb.offsetLeft + thumb.offsetWidth - elFramesScroll.clientWidth;
-            }
-          }
-        });
+      updateInsertTools();
+      if (!elFramesScroll) return;
+      var thumb = elFramesScroll.children[state.frameIndex];
+      if (activeThumb !== thumb) {
+        if (activeThumb) {
+          activeThumb.classList.remove("is-active");
+          activeThumb.removeAttribute("aria-current");
+        }
+        activeThumb = thumb;
+        if (thumb) {
+          thumb.classList.add("is-active");
+          thumb.setAttribute("aria-current", "true");
+        }
       }
+      if (thumb && follow) {
+        var left = thumb.offsetLeft, right = left + thumb.offsetWidth;
+        if (left < elFramesScroll.scrollLeft) elFramesScroll.scrollLeft = left;
+        else if (right > elFramesScroll.scrollLeft + elFramesScroll.clientWidth)
+          elFramesScroll.scrollLeft = right - elFramesScroll.clientWidth;
+      }
+    }
+
+    var activeThumb;
+    var insertMode = document.getElementById("piv-insert-mode");
+    insertMode.addEventListener("change", updateInsertTools);
+    function updateInsertTools() {
+      var hold = insertMode.value === "hold";
+      var first = state.frameIndex === 0;
+      document.getElementById("piv-tween-easing").disabled = hold;
+      document.getElementById("piv-btn-tween").disabled = first && !hold;
+      document.getElementById("piv-tween-hint").textContent = hold
+        ? "Copies after frame " + (state.frameIndex + 1)
+        : first ? "Select frame 2 or later." : "Frames " + state.frameIndex + " → " + (state.frameIndex + 1);
     }
     function setView(learn, skipHash) {
       stopPlayback();
@@ -572,6 +589,44 @@
       ctx.restore();
     }
 
+    // Stop each side at a missing pose so unrelated shots never get connected.
+    function drawTrail(fig) {
+      var seg = state.traceOrigin ? -1 : state.selectedSegIndex;
+      ctx.save();
+      ctx.lineWidth = 2;
+      [-1, 1].forEach(function (direction) {
+        var previous;
+        var color = direction < 0 ? "#1769cf" : "#bf6500";
+        for (var i = 0; i <= 12; i++) {
+          var frame = state.doc.frames[state.frameIndex + direction * i];
+          if (!frame) break;
+          var pose = frame.figures.find(function (f) { return f.id === fig.id && f.type === fig.type; });
+          if (!pose) break;
+          var point = pose;
+          if (seg >= 0 && seg < fig.angles.length) {
+            var joints = computeFigureJoints(state.doc, pose);
+            point = { x: joints.endX[seg], y: joints.endY[seg] };
+          }
+          if (previous) {
+            ctx.globalAlpha = 1 - i / 18;
+            ctx.strokeStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(previous.x, previous.y);
+            ctx.lineTo(point.x, point.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.stroke();
+          }
+          previous = point;
+        }
+      });
+      ctx.restore();
+    }
+
     function renderStage() {
       if (!sizing || !sizing.width || !sizing.height) return;
       var width = state.doc.width || STAGE_W, height = state.doc.height || STAGE_H;
@@ -631,6 +686,7 @@
           var isSelFig = fi === state.selectedFigIndex;
           var joints = computeFigureJoints(state.doc, fig);
 
+          if (isSelFig && state.showTrail) drawTrail(fig);
           if (isSelFig && state.showCoM) {
             drawCenterOfMass(fig, joints);
           }
@@ -749,6 +805,23 @@
         elScaleSlider.value = String(pct);
         elScaleVal.textContent = pct + "%";
       }
+      updatePoseSelect(fig);
+    }
+
+    // Rigs from the library carry named poses on their figure type.
+    function updatePoseSelect(fig) {
+      var row = document.getElementById("piv-pose-row"), hint = document.getElementById("piv-pose-hint"), sel = document.getElementById("piv-pose-select");
+      if (!row || !sel) return;
+      var type = state.doc.types[fig.type], poses = type && type.poses;
+      var usable = poses && Object.keys(poses).length > 1 && Object.keys(poses).every(function (name) { return poses[name].length === type.segments.length; });
+      row.hidden = hint.hidden = !usable;
+      if (!usable) return;
+      var names = Object.keys(poses), key = fig.type + ":" + names.join("|");
+      if (sel.dataset.key !== key) {
+        sel.innerHTML = '<option value="">Choose a pose…</option>' + names.map(function (n) { return "<option>" + n.replace(/[&<>"]/g, "") + "</option>"; }).join("");
+        sel.dataset.key = key;
+      }
+      sel.value = "";
     }
 
     function renderRigTree() {
@@ -865,6 +938,7 @@
       var hit = hitTestHandles(pt, e.pointerType === "touch");
       if (hit) {
         state.selectedFigIndex = hit.figIndex;
+        state.traceOrigin = hit.kind === "origin";
         state.selectedSegIndex = hit.segIndex;
         state.dragging = hit;
         var fig = currentFrame().figures[hit.figIndex];
@@ -938,6 +1012,7 @@
       elRigTree.addEventListener("click", function (e) {
         var item = e.target.closest("[data-seg-index]");
         if (!item) return;
+        state.traceOrigin = false;
         state.selectedSegIndex = parseInt(item.getAttribute("data-seg-index"), 10) || 0;
         renderStage();
         elRigTree.querySelectorAll("[data-seg-index]").forEach(function (button) {
@@ -958,15 +1033,28 @@
 
     // Preserve figure identity even when a character was removed or arrays changed order.
     function autoTweenFrames() {
+      var countInput = document.getElementById("piv-tween-count");
+      var steps = Math.max(1, Math.min(24, Math.round(Number(countInput.value) || 3)));
+      countInput.value = steps;
+      if (insertMode.value === "hold") {
+        var copies = Array.from({ length: steps }, function () { return cloneFrame(currentFrame()); });
+        state.doc.frames.splice(state.frameIndex + 1, 0, ...copies);
+        state.frameIndex += steps;
+        syncAll();
+        showToast("Held pose for an extra " + (steps / state.doc.fps).toFixed(2) + " s.");
+        return;
+      }
       if (state.frameIndex < 1) {
         showToast("Select Frame 2 or later so Auto-Tween has a previous keyframe to blend from.");
         return;
       }
       var prev = state.doc.frames[state.frameIndex - 1];
       var next = state.doc.frames[state.frameIndex];
-      var countInput = document.getElementById("piv-tween-count");
-      var steps = Math.max(1, Math.min(24, Math.round(Number(countInput.value) || 3)));
-      countInput.value = steps;
+      var jumper = insertMode.value === "arc" && selectedFigure();
+      if (insertMode.value === "arc" && (!jumper || !prev.figures.some(function (f) {
+        return f.id === jumper.id && f.type === jumper.type;
+      }))) return showToast("Select a figure present in both frames to create a jump.");
+      var lift = (state.doc.height || STAGE_H) * 0.18;
       var easing = document.getElementById("piv-tween-easing").value;
       var inserted = [];
       for (var step = 1; step <= steps; step++) {
@@ -991,7 +1079,7 @@
             color: pf.color && nf.color ? pf.color.map(function (c, i) { return Math.round(c + (nf.color[i] - c) * t); }) : pf.color,
             angles: angles,
             x: pf.x + (nf.x - pf.x) * t,
-            y: pf.y + (nf.y - pf.y) * t
+            y: pf.y + (nf.y - pf.y) * t - (nf === jumper ? 4 * lift * t * (1 - t) : 0)
           };
         });
         inserted.push(tween);
@@ -1096,6 +1184,13 @@
       showToast(state.fkChain ? "FK Chain ON: child limbs follow their parent." : "Single-Bone Mode: only the dragged segment rotates.");
     });
 
+    onClick("piv-btn-trail", function (e) {
+      state.showTrail = !state.showTrail;
+      e.currentTarget.setAttribute("aria-pressed", String(state.showTrail));
+      if (state.showTrail) showToast("Select a joint or hip. Blue shows past frames, amber shows future frames.");
+      renderStage();
+    });
+
     onClick("piv-btn-onion", function (e) {
       state.onionSkin = !state.onionSkin;
       e.currentTarget.setAttribute("aria-pressed", String(state.onionSkin));
@@ -1169,6 +1264,63 @@
       state.selectedSegIndex = 0;
       syncAll();
       showToast("Added Bouncing Sphere prop.");
+    });
+
+    onClick("piv-btn-rig-library", function () {
+      stopPlayback();
+      if (!window.PivotRigLibrary) { showToast("The rig library is still loading. Try again in a moment."); return; }
+      window.PivotRigLibrary.open({
+        selected: function () {
+          var fig = selectedFigure();
+          return fig ? { doc: state.doc, fig: fig } : null;
+        },
+        add: addRigFigure
+      });
+    });
+
+    // The spot on the stage farthest from every figure already there (centre first).
+    function roomiestX(fr, W) {
+      var best = W / 2, bestGap = -1;
+      [0.5, 0.25, 0.75, 0.38, 0.62, 0.14, 0.86].forEach(function (f) {
+        var x = W * f, gap = fr.figures.reduce(function (m, g) { return Math.min(m, Math.abs(g.x - x)); }, 1e9);
+        if (gap > bestGap + 1) { best = x; bestGap = gap; }
+      });
+      return best;
+    }
+
+    var DOCK_Y = { ground: 0.86, center: 0.5, top: 0.16, free: 0.64 };
+    function addRigFigure(built, poseName) {
+      var type = JSON.parse(JSON.stringify(built.type));
+      var typeIndex = state.doc.types.findIndex(function (t) { return t.rigId && t.rigId === type.rigId && JSON.stringify(t) === JSON.stringify(type); });
+      if (typeIndex < 0) { typeIndex = state.doc.types.length; state.doc.types.push(type); }
+      var fr = currentFrame(), n = fr.figures.length;
+      var angles = (built.poses[poseName] || built.angles).slice();
+      var W = state.doc.width || STAGE_W, H = state.doc.height || STAGE_H;
+      fr.figures.push({
+        id: nextFigureId(),
+        type: typeIndex,
+        scale: 1,
+        color: null,
+        angles: new Float64Array(angles),
+        x: roomiestX(fr, W),
+        y: H * (DOCK_Y[built.dock] || DOCK_Y.free)
+      });
+      fr.order.push(fr.figures.length - 1);
+      state.selectedFigIndex = fr.figures.length - 1;
+      state.selectedSegIndex = 0;
+      syncAll();
+      showToast("Added " + built.name + " to the stage. Drag its red joints to pose it.");
+    }
+
+    var elPoseSelect = document.getElementById("piv-pose-select");
+    if (elPoseSelect) elPoseSelect.addEventListener("change", function () {
+      var fig = selectedFigure(), name = elPoseSelect.value;
+      var type = fig && state.doc.types[fig.type];
+      if (!name || !type || !type.poses || !type.poses[name]) return;
+      stopPlayback();
+      fig.angles = new Float64Array(type.poses[name].map(function (a) { return fig.mirrored ? normAngle(Math.PI - a) : a; }));
+      syncAll();
+      showToast(name + " pose applied. Add a frame to keep it.");
     });
 
     onClick("piv-btn-duplicate-fig", function () {
@@ -1292,6 +1444,7 @@
       nextAngles.set(fig.angles);
       nextAngles[nextAngles.length - 1] = -2.4;
       fig.angles = nextAngles;
+      state.traceOrigin = false;
       state.selectedSegIndex = customType.segments.length - 1;
       syncAll();
       showToast("Attached new custom bone to Segment " + (parentOneBased - 1) + "!");
@@ -1306,8 +1459,8 @@
         stopPlayback();
         var fig = selectedFigure();
         if (!fig) return;
-        var parts = btn.getAttribute("data-rgb").split(",").map(Number);
-        fig.color = parts;
+        var rgbAttr = btn.getAttribute("data-rgb");
+        fig.color = rgbAttr ? rgbAttr.split(",").map(Number) : null;
         swatchWrap.querySelectorAll(".piv-swatch").forEach(function (s) {
           s.classList.toggle("is-active", s === btn);
         });
@@ -1431,8 +1584,8 @@
 
     // Export binary .piv file
     onClick("piv-btn-save-piv", function () {
-      if (state.doc.types.some(function(t){return t.segments.some(function(seg){return seg.artwork;});})) {
-        showToast("Use Save drawing project to keep your artwork and rig. .piv does not preserve cutout drawings."); return;
+      if (state.doc.types.some(function(t){return t.segments.some(function(seg){return seg.artwork || seg.attachX || seg.attachY;});})) {
+        showToast("Use Save drawing project to keep your artwork and rig. .piv keeps only the classic stick-figure bones, not cutouts or library rigs."); return;
       }
       var fileName = (elName.value.trim() || "my-stick-animation").replace(/[^a-z0-9_-]+/gi, "-") + ".piv";
       Piv.encodePiv(state.doc).then(function (bytes) {
@@ -1535,7 +1688,7 @@
       sizing.resize();
       if (on) { try { (fullBtn2 && getComputedStyle(root).position === "fixed" ? canvas : root).focus({ preventScroll: true }); } catch (err) {} }
       else { try { (fullBtn2 || fullBtn).focus({ preventScroll: true }); } catch (err) {} }
-      showToast(on ? "Full screen. Use the tabs below for Frames, Figure, Scene and File." : "Back to the lesson page.");
+      showToast(on ? "Full screen. Tabs hold Frames, Figure, Scene and File." : "Back to the lesson page.");
     }
     function toggleFull() { setFull(!root.classList.contains("is-expanded")); }
     onClick("piv-btn-focus", toggleFull);
@@ -1550,6 +1703,18 @@
     }
     tabButtons.forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-piv-tab")); }); });
     setTab("frames");
+    // Fit the studio to the screen: measure how far down the page it starts and let CSS use the rest.
+    function fitShell() {
+      if (root.classList.contains("is-expanded")) return;
+      var top = root.getBoundingClientRect().top + (window.pageYOffset || 0);
+      root.style.setProperty("--piv-top", Math.max(0, Math.round(top)) + "px");
+      if (sizing) sizing.resize();
+    }
+    window.addEventListener("resize", fitShell);
+    window.addEventListener("orientationchange", function () { setTimeout(fitShell, 300); });
+    if (window.ResizeObserver && root.parentElement) new ResizeObserver(function () { fitShell(); }).observe(document.body);
+    fitShell();
+    window.addEventListener("load", fitShell);
     onClick("piv-view-animate", function () { setView(false); });
     onClick("piv-view-learn", function () { setView(true); });
     document.addEventListener("click", function (e) {

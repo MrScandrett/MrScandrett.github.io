@@ -41,7 +41,7 @@
   letter-spacing: -.025em;
   color: #202629;
 }
-.piano-lesson .pno-hero h1 { font-size: clamp(2.5rem, 4.4vw, 3.8rem); line-height: 1.08; }
+.piano-lesson .pno-hero h1 { font-size: min(clamp(2.5rem, 4.4vw, 3.8rem), 2.75rem, 1.25rem + 4.5vw); line-height: 1.08; }
 .piano-lesson .eyebrow { text-transform: none; letter-spacing: .02em; font-size: .85rem; color: #58666d; font-weight: 600; }
 .piano-lesson .hero-lede { color: #465259; font-size: 1rem; line-height: 1.65; max-width: 46ch; }
 .piano-lesson .hero-actions a { box-shadow: none; border-radius: 4px; font-size: .9rem; transform: none; }
@@ -77,10 +77,29 @@
 .piano-lesson :is(.pc-builder-wrap,.pc-enc-wrap,.pc-hand-wrap,.pc-staff-wrap,.pc-piece-wrap,.pc-display-bar,.parp-workbench) { background: #f1f4f5; color: #202629; border: 1px solid #c9d2d6; border-radius: 5px; box-shadow: none; }
 .piano-lesson :is(.pc-enc-meta,.pc-builder-result,.pc-piece-card,.interval-grid article,.anatomy-grid article,.pc-hand-posture article) { background: #fff; color: #202629; border-color: #c9d2d6; border-radius: 4px; box-shadow: none; }
 .piano-lesson :is(.pc-kicker-label,.pc-display-bar label,.interval-grid h3) { color: #465259; text-transform: none; letter-spacing: normal; font-size: .85rem; }
-.piano-lesson :is(.pc-btn,.pc-pick-btn,.studio-controls select,.studio-controls input,.pc-display-bar select,.parp-controls select,.parp-controls input,#parpCustom select) { min-height: 44px; border-color: #9caeb7; color: #174b63; background: #fff; border-radius: 4px; }
+/* Keep IDs out of this :is(): one would outrank the selected and primary styles below. */
+.piano-lesson :is(.pc-btn,.pc-pick-btn,.studio-controls select,.studio-controls input,.pc-display-bar select,.parp-controls select,.parp-controls input), .piano-lesson #parpCustom select { min-height: 44px; border-color: #9caeb7; color: #174b63; background: #fff; border-radius: 4px; }
 .piano-lesson :is(.pc-btn,.pc-pick-btn):hover { background: #eaf2f5; }
 .piano-lesson :is(.pc-btn-primary,.pc-pick-btn.is-active) { background: #202629; color: #fff; border-color: #202629; }
 .piano-lesson :is(.pc-btn-primary,.pc-pick-btn.is-active):hover { background: #174b63; color: #fff; }
+.piano-lesson .pc-btn[aria-pressed="true"] { background: #202629; color: #fff; border-color: #202629; }
+/* The contrast guard leaves small wordless tiles alone, so short chips and bar cards need their own night colors.
+   (Literal, because .piano-lesson pins --text to its paper ink in every theme.) */
+html[data-lighting="night"] .piano-lesson :is(.pc-pick-btn, .pc-btn):not(.is-active, .pc-btn-primary, [aria-pressed="true"]),
+html[data-lighting="night"] .piano-lesson .studio-progression li { background: #2a2b30; color: #f5f5f7; border-color: #6b7a82; }
+html[data-lighting="night"] .piano-lesson .fs-route li { color: #f5f5f7; }
+html[data-lighting="night"] .piano-lesson .studio-progression:empty::before { color: #dddde4; }
+/* Leave the corner free for the ⛶ full-screen button. */
+@media screen {
+  .piano-lesson .sp-host .pc-coach-line { padding-right: 3rem; }
+  .hanon-ws .hs-sheet.sp-host .hs-head { padding-inline: 1.8rem; }
+}
+/* Land below the two sticky bars (site header, then the station rail or the studio toolbar). */
+.piano-lesson .instrument-workspace { scroll-margin-top: var(--iw-sticky-top, 0px); }
+.piano-lesson.piano-lesson :is(.ist, .instrument-workspace) .lesson-section { scroll-margin-top: calc(var(--iw-sticky-top, 0px) + 4.5rem); }
+/* VR mode makes every button 48px wide; piano keys keep their own widths or the black keys merge. */
+html[data-vr-mode="on"] .piano-lesson button:is(.pc-key, .parp-key, .fs-note, .fs-black) { min-width: 0; }
+html[data-vr-mode="on"] .piano-lesson .pc-ladder-chord .pc-key { min-height: 0; }
 .piano-lesson .section-content details > summary { padding: .7rem 0; cursor: pointer; color: #174b63; font-weight: 600; }
 .piano-lesson .music-section-navigation { margin-top: 1.5rem; padding-bottom: 0; font-size: .85rem; }
 .piano-lesson :is(.parp-family-chord,.parp-bar,.parp-challenge,.parp-controls select,.parp-controls input,.parp-connections) { border-color: #9caeb7; }
@@ -99,8 +118,6 @@
 .piano-lesson .music-references { margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid #202629; }
 .piano-lesson .music-resources { margin-top: 2rem; }
 .piano-lesson .music-resource-content { padding: 1.25rem; }
-.piano-lesson .pno-timeline > li { box-shadow: none; border-color: #c9d2d6; border-radius: 4px; }
-.piano-lesson .pno-timeline img { object-fit: contain; background: #f1f4f5; }
 .piano-lesson .pno-history-listen { background: #f1f4f5; }
 .piano-lesson .pno-shell :focus-visible { outline: 3px solid #245f78; outline-offset: 3px; }
 .piano-lesson .music-route :focus-visible { outline-color: #fff; }
@@ -128,3 +145,238 @@
 .piano-lesson .pc-piece-controls input[type="range"] { width: 140px !important; }
 .piano-lesson .pc-display-bar .pc-hint { font-weight: 400; }
 .piano-lesson .pc-display-bar .pc-builder-controls { gap: .65rem; }
+/* Piano teaching routes and self-contained printable technique sheets. */
+.piano-lesson .pno-development { margin: 1.5rem 0; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #c9d2d6; border-top: 4px solid #245f78; border-radius: 6px; background: #fff; scroll-margin-top: 12rem; }
+.piano-lesson .pno-development > h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; }
+.piano-lesson .pno-route-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 1.25rem 0; }
+.piano-lesson .pno-route-grid article { padding: 1.1rem; background: #f1f4f5; border: 1px solid #c9d2d6; border-radius: 5px; }
+.piano-lesson .pno-route-grid h3 { margin-top: 0; font-size: 1.1rem; }
+.piano-lesson .pno-route-grid p { font-size: .95rem; line-height: 1.6; }
+.piano-lesson .pno-route-grid a { display: inline-block; padding: .6rem 0; color: #174b63; font-weight: 600; }
+.pno-sheet-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.pno-sheet-controls select { max-width: 100%; min-height: 44px; font: inherit; background: #fff; color: #202629; }
+#pnoSheetPreview { margin-top: 1.5rem; }
+.pno-sheet { box-sizing: border-box; max-width: 7.3in; padding: .18in; margin: auto; background: #fff; color: #111; border: 1px solid #aaa; font: 10pt/1.25 Arial,sans-serif; }
+.pno-sheet * { box-sizing: border-box; color: inherit; }
+.pno-sheet h3 { font: bold 20pt/1.1 Arial,sans-serif !important; margin: .06in 0; }
+.pno-sheet h4 { font: bold 11pt/1.2 Arial,sans-serif !important; margin: .07in 0 .03in; }
+.pno-sheet p { font: inherit !important; margin: .05in 0; }
+.pno-sheet-task { border-top: 1px solid #888; break-inside: avoid; }
+.pno-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 9pt Arial,sans-serif; }
+.pno-sheet :is(th,td) { border: 1px solid #aaa; padding: .025in 0; text-align: center; }
+.pno-sheet caption { font-size: 8pt; text-align: left; }
+.pno-sheet-staff svg { display: block; width: 100%; height: .85in; min-width: 0; }
+.pno-sheet .pc-staff-line,.pno-sheet .pc-staff-ledger { stroke: #444; }
+.pno-sheet .pc-note-label { fill: #111; }
+.pno-sheet-credit { font-size: 8pt !important; }
+#pnoSheetPrintRoot { display: none; }
+@media (max-width: 650px) { .piano-lesson .pno-route-grid { grid-template-columns: 1fr; } .pno-sheet { padding: .1in; } }
+@media print {
+  @page piano-sheet { size: auto; margin: .4in; }
+  body.pno-printing-sheets { margin: 0 !important; padding: 0 !important; background: white !important; }
+  body.pno-printing-sheets > *:not(#pnoSheetPrintRoot) { display: none !important; }
+  body.pno-printing-sheets #pnoSheetPrintRoot { display: block !important; }
+  #pnoSheetPrintRoot .pno-sheet { page: piano-sheet; max-width: none; border: 0; padding: 0; break-after: page; break-inside: avoid; }
+  #pnoSheetPrintRoot .pno-sheet:last-child { break-after: auto; }
+}
+/* Preserve compact score dimensions against the shared full-lesson print rules. */
+.pno-sheet-staff svg { height: .85in !important; max-height: .85in !important; }
+@media print {
+  #pnoSheetPrintRoot .pno-sheet :is(p,td,th,caption) { font-family: Arial,sans-serif !important; }
+  #pnoSheetPrintRoot .pno-sheet table :is(td,th) { padding: .025in 0 !important; }
+}
+@media print {
+  #pnoSheetPrintRoot .pno-sheet { font-size: 9pt; line-height: 1.18; }
+  #pnoSheetPrintRoot .pno-sheet p { margin: .035in 0; }
+  #pnoSheetPrintRoot .pno-sheet-staff svg { height: .65in !important; max-height: .65in !important; }
+}
+
+/* Keep the piano's essential controls and print preview usable at phone widths. */
+.piano-lesson .iw-essential-controls { margin: .5rem; flex-wrap: wrap; }
+.piano-lesson .iw-essential-controls input[type="range"] { width: 8rem; }
+.piano-lesson .pc-key:focus-visible { outline: 3px solid var(--accent, #0066cc); outline-offset: -4px; z-index: 3; }
+@media screen {
+  .piano-lesson .pgd, .piano-lesson .pgd-preview { min-width: 0; max-width: 100%; }
+  .piano-lesson .pgd-scroll { contain: inline-size; max-width: 100%; box-sizing: border-box; }
+}
+@media screen {
+  /* Closed details must not contribute the paper-width sheet to page overflow. */
+  .piano-lesson .pgd-preview:not([open]) > .pgd-scroll { display: none; }
+}
+
+@media screen {
+  .piano-lesson #pnoSheetPreview { max-width: 100%; overflow-x: auto; }
+  .piano-lesson #pnoSheetPreview:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+/* Skill activities share the instrument workspace and its fullscreen controls. */
+.piano-coach [aria-pressed="true"] { background: #174b63; color: #fff; border-color: #174b63; }
+.piano-coach input[data-tempo] { width: 5rem; margin-inline: .5rem; }
+.piano-coach li { margin-block: .8rem; }
+.piano-coach li p { margin-block: .25rem; }
+
+.piano-coach .pc-level-hint { margin: .5rem 0 0; font-weight: 600; }
+.piano-coach .pc-plan { margin-block: .75rem; }
+.piano-coach .pc-plan summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+@media print { .piano-coach .pc-plan { display: none; } }
+
+/* Coach panels (scale, Hanon, repertoire): a compact working rhythm, not article spacing. */
+.piano-coach .section-content > h2 { margin-bottom: .25rem; }
+.piano-coach .section-content > p { margin-block: .2rem .5rem; max-width: 72ch; }
+.piano-coach .pc-coach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.piano-coach .pc-coach-bar > .pc-builder-controls { margin: 0; }
+.piano-coach .pc-level-hint { margin: .35rem 0 .15rem; }
+.piano-coach .pc-plan { margin-block: .15rem .35rem; }
+.piano-coach .pc-plan summary { padding-block: 0; }
+.piano-coach .pc-plan[open] > p { margin-block: .3rem; }
+.piano-coach [data-coach-content] > h3 { margin: .6rem 0 .2rem; font-size: 1.05rem; }
+.piano-coach [data-coach-content] > p { margin-block: .3rem; }
+.piano-coach [data-coach-content] > .se-figure { margin-block: .5rem; }
+.piano-coach [data-coach-content] > .pc-builder-controls { margin-block: .3rem; }
+.piano-coach li { margin-block: .45rem; }
+.piano-coach [data-coach-content] > p { font-size: .95rem; }
+.piano-coach .pc-plan summary { font-size: .9rem; }
+@media (pointer: fine) {
+  .piano-coach .pc-plan summary { min-height: 32px; }
+  .piano-coach .pc-btn { min-height: 36px; padding: .4rem .8rem; }
+}
+/* The score's keyboard-shortcut help is for the full score pages; in a short exercise it is noise. */
+.piano-coach .se-help { display: none; }
+.piano-coach .se-source { font-size: .8rem; opacity: .8; }
+.piano-coach .pc-recall-bar { margin-top: .6rem; }
+.piano-coach .pc-recall-keys [data-feedback] { margin-left: .4rem; font-weight: 600; }
+
+/* Coach bars: plan toggle shares the control row. */
+.piano-coach .pc-coach-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; margin-block: .3rem; }
+.piano-coach .pc-coach-line > p { margin: 0; }
+.piano-coach .pc-coach-line > label { font-size: .9rem; white-space: normal; }
+
+/* Hanon worksheet: an engraved sheet like a printed condensed Hanon, two exercises a row. */
+.hanon-ws .section-content > h2 { margin-bottom: .4rem; }
+.hanon-ws .hs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-bottom: .6rem; font-size: .92rem; }
+.hanon-ws .hs-bar label { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.hanon-ws .hs-bar select, .hanon-ws .hs-bar input[type=number], .hanon-ws .hs-bar input[type=text] { min-height: 36px; font: inherit; padding: .2rem .4rem; border: 1px solid #9caeb7; border-radius: 4px; background: var(--surface-elevated, #fff); color: inherit; }
+.hanon-ws .hs-bar input[type=number] { width: 4.2rem; }
+.hanon-ws .hs-bar input[type=text] { width: 11rem; }
+.hanon-ws .hs-bar .pc-btn { min-height: 36px; padding: .3rem .8rem; }
+.hanon-ws .hs-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
+.hanon-ws .hs-chips > span:first-child { margin-right: .2rem; }
+.hanon-ws [data-hs-chips] { display: inline-flex; flex-wrap: wrap; gap: .2rem; }
+.hanon-ws .hs-chip { min-width: 2rem; min-height: 32px; padding: 0 .3rem; border: 1px solid #9caeb7; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.hanon-ws .hs-chip[aria-pressed=true] { background: var(--text, #202629); border-color: var(--text, #202629); color: var(--bg, #fff); }
+.hanon-ws .hs-chip.hs-all { padding: 0 .6rem; }
+@media (pointer: coarse) { .hanon-ws .hs-chip { min-width: 2.6rem; min-height: 44px; } }
+
+.hanon-ws .hs-sheet { --hs-ink: #111; background: #fff; color: var(--hs-ink); border: 1px solid #d5d9dc; border-radius: 4px; padding: 1rem 1.25rem .7rem; font-family: "Times New Roman", Times, Georgia, serif; }
+.hanon-ws .hs-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 0 1rem; margin-bottom: .4rem; }
+.hanon-ws .hs-head h3 { grid-column: 2; margin: 0; font: 400 clamp(1.3rem, 1rem + 1.4vw, 1.9rem)/1.1 inherit; color: var(--hs-ink); text-align: center; }
+.hanon-ws .hs-tempo { grid-column: 1; grid-row: 1; font-weight: 700; font-size: .95rem; }
+.hanon-ws .hs-by { grid-column: 3; grid-row: 1; justify-self: end; font-size: .95rem; }
+.hanon-ws .hs-key { grid-column: 2; text-align: center; font-style: italic; font-size: 1rem; }
+.hanon-ws .hs-for { grid-column: 3; justify-self: end; font-style: italic; font-size: .95rem; }
+.hanon-ws .hs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 2.2rem; }
+.hanon-ws .hs-single .hs-grid { grid-template-columns: minmax(0, 1fr); max-width: 46rem; margin-inline: auto; }
+@media (max-width: 760px) { .hanon-ws .hs-grid { grid-template-columns: minmax(0, 1fr); } .hanon-ws .hs-sheet { padding-inline: .6rem; } }
+.hanon-ws .hs-ex { position: relative; margin: 0; padding-top: .1rem; }
+.hanon-ws .hs-ex svg { display: block; width: 100%; height: auto; overflow: visible; color: var(--hs-ink); }
+.hanon-ws .hs-num { position: absolute; left: 0; top: 0; z-index: 1; padding: 0 .2rem; min-height: 0; border: 0; border-radius: 3px; background: transparent; color: var(--hs-ink); font: 400 1.15rem/1 Helvetica, Arial, "Liberation Sans", sans-serif; cursor: pointer; }
+.hanon-ws .hs-num:hover, .hanon-ws .hs-num:focus-visible { background: #e9eef1; }
+.hanon-ws .hs-num.is-playing { background: #202629; color: #fff; }
+.hanon-ws .hs-num.is-playing::after { content: " ■"; font-size: .7em; }
+.hanon-ws .hs-line, .hanon-ws .hs-ledger { stroke: currentColor; stroke-width: 1.3; }
+.hanon-ws .hs-ledger { stroke-width: 1.6; }
+.hanon-ws .hs-stem { stroke: currentColor; stroke-width: 1.2; }
+.hanon-ws .hs-barline { stroke: currentColor; stroke-width: 1.4; }
+.hanon-ws .hs-beam, .hanon-ws .hs-final { fill: currentColor; }
+.hanon-ws .hs-brace { color: currentColor; }
+.hanon-ws .hs-fingers { font: 11.5px Helvetica, Arial, "Liberation Sans", sans-serif; text-anchor: middle; fill: currentColor; }
+.hanon-ws .hs-foot { display: flex; flex-wrap: wrap; gap: .1rem 1rem; justify-content: space-between; margin-top: .5rem; padding-top: .35rem; border-top: 1px solid #ccc; font-size: .8rem; font-style: italic; }
+.hanon-ws .hs-foot [data-hs-note]:empty { display: none; }
+
+/* Print worksheet: the sheet alone, on its own page. */
+@media print {
+  html[data-hanon-print] :is(body, [data-hanon-path]) > :not([data-hanon-path], .hs-sheet) { display: none !important; }
+  html[data-hanon-print] [data-hanon-path] { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; min-height: 0 !important; max-width: none !important; width: auto !important; }
+  .hanon-ws .hs-bar { display: none; }
+  .hanon-ws .hs-sheet { border: 0; padding: 0; }
+  .hanon-ws .hs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1.6rem; }
+  .hanon-ws .hs-num { background: none !important; color: #000 !important; }
+  .hanon-ws .hs-num.is-playing::after { content: none; }
+  .hanon-ws .hs-sheet > :not(header, .hs-grid, footer), .hanon-ws .hs-screen { display: none !important; }
+  .hanon-ws .hs-ex { break-inside: avoid; }
+  .hanon-ws .hs-head { margin-bottom: .1rem; }
+}
+
+/* The sheet is engraved paper: keep book type whatever the site skin or theme. */
+#hanon-coach .hs-sheet, #hanon-coach .hs-sheet :is(h3, span, button, header, footer) { font-family: "Times New Roman", Times, Georgia, serif !important; letter-spacing: 0; text-transform: none; }
+#hanon-coach .hs-sheet :is(.hs-fingers, .hs-num) { font-family: Helvetica, Arial, "Liberation Sans", sans-serif !important; }
+
+/* A checkbox in a row of labelled fields sits beside its words, at the fields' height. */
+.piano-lesson .studio-controls label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; }
+.piano-lesson .studio-controls input[type="checkbox"] { width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--pno-accent-deep, #4b3bb8); }
+
+/* Picture cards for intervals, chord types, and technique labs (kept crisp in night mode). */
+.pno-picture-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; margin-block: 1rem; }
+.pno-picture-grid article { display: grid; gap: .5rem; padding: .8rem; border: 1px solid #c9d2d6; border-radius: 6px; background: #fff; color: #202629; align-content: start; --text: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; }
+.pno-picture-grid small, .pno-tech-picture figcaption { font-size: .88rem; line-height: 1.4; color: #465259; }
+.pno-picture-grid .pc-btn { justify-self: start; }
+/* Capture site colors above the studio's score-paper overrides. */
+:root {
+  --diagram-paper: var(--bg, #fafcfb);
+  --diagram-ink: var(--text, #162d39);
+  --diagram-note: color-mix(in srgb, var(--accent, #177663) 27%, var(--bg, white));
+  --diagram-rest: color-mix(in srgb, var(--text, #162d39) 10%, var(--bg, white));
+  --diagram-crossing: color-mix(in srgb, #e7a327 38%, var(--bg, white));
+}
+.pno-tech-picture { margin: .5rem 0; padding: .4rem; border-radius: 8px; background: var(--diagram-paper); }
+.pno-tech-picture figcaption { margin-top: .35rem; color: var(--diagram-ink); }
+.pno-tech-audio { margin: .35rem 0 0; }
+#pnoTechStatus, #pnoChordTypeStatus { margin: .6rem 0 .8rem; }
+
+@media screen {
+  /* Two contrasting edges remain visible on both the black and white keys. */
+  .piano-lesson #main-content :is(button, select, a, input, summary, [tabindex]):focus-visible {
+    outline: 3px solid #14213d;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px white;
+  }
+  .piano-lesson #main-content button:is(.pc-key, .parp-key):focus-visible {
+    outline-offset: -5px;
+    box-shadow: inset 0 0 0 6px white;
+    z-index: auto;
+  }
+  .piano-lesson #main-content button:is(.pc-black, .parp-black):focus-visible { z-index: 4; }
+  .piano-lesson :is(#pcBuilderBoard, #pcAnatomyBoard, #pcReadBoard, #pcScaleBoard, #pcEncBoard, #pcVoiceBoard, #pcHandBoard) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .piano-lesson :is(#pcBuilderBoard, #pcAnatomyBoard, #pcReadBoard, #pcScaleBoard, #pcEncBoard, #pcVoiceBoard, #pcHandBoard) > .pc-keyboard {
+    min-width: 540px;
+  }
+  .piano-lesson .pc-keyboard .pc-white.is-active :is(.pc-key-tag, .pc-key-name),
+  .piano-lesson .pc-keyboard .pc-black.is-active .pc-key-name,
+  .piano-lesson .pc-keyboard .pc-finger-num {
+    color: #14213d;
+    background: #fff;
+    border-radius: .25rem;
+    padding-inline: .12rem;
+  }
+  .piano-lesson #main-content :is(.pc-btn, .pc-pick-btn, .hs-chip, .hs-bar select, .hs-bar input:not([type=checkbox]), .iw-jump select) {
+    min-height: 44px;
+  }
+  .piano-lesson #main-content :is(.hs-chip, .pc-pick-btn) { min-width: 44px; }
+  .piano-lesson .hs-bar label { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 48rem) {
+    .piano-lesson #main-content :is(select, input:not([type=checkbox])) { font-size: 1rem; }
+  }
+  @media (forced-colors: active) {
+    .piano-lesson #main-content :focus-visible { outline-color: Highlight !important; }
+    .piano-lesson #main-content [aria-pressed=true] { border: 3px solid Highlight; }
+  }
+}
+
+.piano-lesson #pcQuizLevel { min-height: 44px; max-width: 100%; font: inherit; }
+.piano-lesson #pcQuizNoteScore { font-size: 1rem; color: inherit; overflow-wrap: anywhere; }
+.piano-lesson #pcQuizLetters button[aria-disabled=true] { cursor: default; border-style: dashed; }
+.piano-lesson :is(#pcQuizReview, #pcQuizAdvance, #pcQuizSave, #pcQuizOpen)[hidden] { display: none; }

@@ -14,7 +14,7 @@
     .fl-hero { position: relative; padding: clamp(1rem, 3vw, 2rem); border: 1px solid color-mix(in srgb, var(--fl-accent) 24%, var(--line,#d2d2d7)); border-radius: 20px; background: radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--fl-accent-2) 16%, transparent), transparent 12rem), linear-gradient(135deg, color-mix(in srgb, var(--fl-accent) 8%, transparent), transparent 62%), var(--white,#fff); overflow: hidden; }
     .fl-hero::after { content: "4"; position: absolute; right: clamp(0.7rem, 3vw, 2.2rem); bottom: -0.5em; color: color-mix(in srgb, var(--fl-accent) 9%, transparent); font-size: clamp(10rem, 24vw, 18rem); font-weight: 900; line-height: 0.8; pointer-events: none; }
     .fl-hero > * { position: relative; z-index: 1; }
-    .fl-hero h1 { font-size: clamp(2.25rem, 6vw, 4.6rem); letter-spacing: -0.055em; }
+    .fl-hero h1 { font-size: min(clamp(2.25rem, 6vw, 4.6rem), 2.75rem, 1.25rem + 4.5vw); letter-spacing: -0.055em; }
     .fl-hero .fl-lede { max-width: 64ch; }
     .qv-hero-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 1.2rem 0 0; max-width: 680px; }
     .qv-hero-map div { padding: 0.7rem 0.65rem; border-top: 3px solid var(--qv-map-color); background: color-mix(in srgb, var(--qv-map-color) 8%, transparent); }
@@ -89,6 +89,24 @@
       .qv-next-lesson { grid-template-columns: 1fr; }
       .qv-next-lesson a { text-align: center; white-space: normal; }
     }
+    .fl-lab-buttons button[aria-pressed="true"] {
+      background: var(--fl-accent, #1d4ed8);
+      border-color: var(--fl-accent, #1d4ed8);
+      color: #fff;
+    }
+    :where(html[data-lighting="night"]) .fl-lab-buttons button[aria-pressed="true"] {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .fl-lab-controls select {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 8px;
+      padding: 0.35rem 0.6rem;
+      background: var(--surface-elevated, #fff);
+      color: var(--text, #1d1d1f);
+      font: inherit;
+    }
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -146,6 +164,7 @@
           <a href="#qv-sec-what">What Is It?</a>
           <a href="#qv-sec-four">The Four Arts</a>
           <a href="#qv-sec-order">Boethius's Logic</a>
+          <a href="#qv-sec-lab">Ratio Lab</a>
           <a href="#qv-sec-trivium">Seven Liberal Arts</a>
           <a href="#qv-sec-legacy">Legacy Today</a>
           <a href="#qv-sec-practice">Practice</a>
@@ -238,6 +257,41 @@
               <summary>Is this the same as modern astronomy or geometry?</summary>
               <div class="ll-accordion-body">Not exactly. Quadrivium astronomy relied on geometric models of the visible sky (often Earth-centered) rather than physics-based orbital mechanics, and quadrivium geometry followed Euclid's proofs rather than modern algebraic geometry. The four names carried forward, but the tools and theories inside each one were transformed by the scientific revolution centuries later.</div>
             </details>
+          </div>
+        </section>
+
+        <!-- Interactive Four-Arts Ratio Lab -->
+        <section class="fl-card" id="qv-sec-lab" style="--card-accent:#db2777;">
+          <p class="qv-section-kicker">03b · Interactive laboratory</p><h2>One Ratio Across All Four Arts</h2>
+          <p>Pick a classical ratio (or dial your own whole numbers) to watch <strong>one mathematical relationship</strong> appear simultaneously as pure arithmetic, a tiled rectangle in geometry, a plucked monochord interval in music, and an orbital resonance pattern in astronomy.</p>
+          <div class="fl-lab" id="qv-ratio-lab" data-present data-memory-ignore>
+            <h3>Four-Arts Ratio Explorer</h3>
+            <div class="fl-lab-buttons" id="qv-preset-bar" role="group" aria-label="Preset classical ratios"></div>
+            <div class="fl-lab-stage" style="margin-top:0.75rem;">
+              <canvas id="qv-canvas" aria-label="Live four-quadrant visualization showing Arithmetic, Geometry, Music, and Astronomy for the selected ratio"></canvas>
+            </div>
+            <div class="fl-lab-controls">
+              <label for="qv-num">Numerator A: <output id="qv-num-out" for="qv-num">3</output>
+                <input type="range" id="qv-num" min="1" max="16" step="1" value="3" />
+              </label>
+              <label for="qv-den">Denominator B: <output id="qv-den-out" for="qv-den">2</output>
+                <input type="range" id="qv-den" min="1" max="16" step="1" value="2" />
+              </label>
+              <label for="qv-base-hz">Root pitch
+                <select id="qv-base-hz">
+                  <option value="220" selected>A3 (220 Hz)</option>
+                  <option value="261.63">C4 (261.6 Hz)</option>
+                  <option value="329.63">E4 (329.6 Hz)</option>
+                </select>
+              </label>
+              <div class="fl-lab-buttons">
+                <button type="button" data-pluck="both">Pluck Both Strings</button>
+                <button type="button" data-pluck="root">Pluck Root</button>
+                <button type="button" data-pluck="ratio">Pluck Ratio</button>
+                <button type="button" id="qv-toggle-motion" aria-pressed="true">Pause Motion</button>
+              </div>
+            </div>
+            <p class="fl-lab-readout" id="qv-lab-readout" aria-live="polite"></p>
           </div>
         </section>
 
@@ -438,6 +492,9 @@
 
 <script src="../../assets/js/theme-registry.js"></script>
 <script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/sim-kit.js"></script>
+<script src="../../assets/js/lessons/quadrivium-core.js"></script>
+<script src="../../assets/js/lessons/quadrivium-lab.js"></script>
 <script src="../../assets/js/lesson-content.js"></script>
 <script src="../../assets/js/figure-lesson.js"></script>
 <script src="../../assets/js/lesson-print-button.js"></script>

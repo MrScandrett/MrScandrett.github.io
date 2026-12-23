@@ -1,0 +1,504 @@
+/* Pi Cosmos Visualizer — Infinite Ordered-Chaos Workspace */
+
+.pi-cosmos-studio {
+  background: var(--surface-elevated, var(--white, #ffffff));
+  border: 1px solid var(--line, #d2d2d7);
+  border-left: 3.5px solid #af52de;
+  border-radius: var(--radius, 18px);
+  box-shadow: var(--shadow, 0 12px 34px rgba(0, 0, 0, 0.08));
+  padding: 0.68rem clamp(0.72rem, 1.6vw, 1.15rem) 0.78rem;
+  margin-bottom: 1.05rem;
+  box-sizing: border-box;
+}
+
+[data-lighting="night"] .pi-cosmos-studio,
+[data-theme="vaporwave"] .pi-cosmos-studio,
+[data-theme="bark"] .pi-cosmos-studio {
+  color-scheme: dark;
+  background: var(--surface-elevated, #1c1c1e);
+}
+
+[data-lighting="day"] .pi-cosmos-studio {
+  color-scheme: light;
+}
+
+.pi-cosmos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  padding-right: 7.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.pi-cosmos-title-wrap {
+  min-width: 0;
+}
+
+.pi-cosmos-head .eyebrow {
+  margin: 0 0 0.08rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: light-dark(#8929b8, #d896ff);
+}
+
+.pi-cosmos-head h1 {
+  margin: 0;
+  font-size: clamp(1.22rem, 2.2vw, 1.65rem);
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  color: var(--text, #1d1d1f);
+}
+
+.pi-cosmos-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pi-engine-badge {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(175, 82, 222, 0.38);
+  background: rgba(175, 82, 222, 0.12);
+  color: light-dark(#7e22ce, #e9d5ff);
+  white-space: nowrap;
+}
+
+.pi-engine-badge.is-computing {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.16);
+  color: light-dark(#0369a1, #bae6fd);
+}
+
+#pi-cosmos-primary {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Mode Tabs ──────────────────────────────────────────────────────────── */
+.pi-cosmos-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+  margin-bottom: 0.45rem;
+}
+
+.pi-cosmos-tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 9px;
+  padding: 0.3rem 0.62rem;
+  min-height: 32px;
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pi-cosmos-tab:hover {
+  border-color: #af52de;
+}
+
+.pi-cosmos-tab[aria-selected="true"] {
+  background: #8b31bc;
+  border-color: #8b31bc;
+  color: #ffffff;
+}
+
+.pi-cosmos-tab:focus-visible,
+.pi-cosmos-studio button:focus-visible,
+.pi-cosmos-studio input:focus-visible,
+.pi-cosmos-studio select:focus-visible {
+  outline: 2.5px solid #c084fc;
+  outline-offset: 2px;
+}
+
+/* ── Dark Cosmic Instrument Bezel ───────────────────────────────────────── */
+.pi-cosmos-bezel {
+  border-radius: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background:
+    radial-gradient(circle at 18% 0%, rgba(168, 85, 247, 0.16), transparent 44%),
+    radial-gradient(circle at 86% 100%, rgba(56, 189, 248, 0.12), transparent 46%),
+    linear-gradient(180deg, #0b1121, #030712);
+  color: #f8fafc;
+  padding: 0.55rem;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.26);
+  box-sizing: border-box;
+}
+
+.pi-cosmos-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+.pi-visual-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.pi-canvas-box {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: 300px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: #02040b;
+  touch-action: none;
+  cursor: grab;
+}
+
+.pi-canvas-box:active {
+  cursor: grabbing;
+}
+
+.pi-canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pi-canvas-hint {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.72);
+  background: rgba(2, 6, 23, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  padding: 0.16rem 0.5rem;
+  pointer-events: none;
+}
+
+/* ── Digit Ribbon & 0–9 Frequency Strip ─────────────────────────────────── */
+.pi-digit-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pi-ribbon-tag {
+  font-weight: 800;
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.24);
+  border-radius: 5px;
+  padding: 0.08rem 0.34rem;
+  flex-shrink: 0;
+}
+
+.pi-ribbon-past {
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pi-ribbon-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  padding: 0.08rem 0.3rem;
+  border-radius: 5px;
+  color: #020617;
+  font-weight: 900;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+}
+
+.pi-ribbon-next {
+  color: #cbd5e1;
+  opacity: 0.8;
+}
+
+.pi-freq-strip {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.pi-freq-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.2rem 0.12rem;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.72);
+  overflow: hidden;
+  min-height: 44px;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.pi-freq-cell.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--cell-color, #a855f7) 65%, transparent);
+  transform: translateY(-1px);
+}
+
+.pi-freq-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--cell-color, #a855f7);
+  opacity: 0.24;
+  transition: height 140ms ease;
+  pointer-events: none;
+}
+
+.pi-freq-cell.is-active .pi-freq-bar {
+  opacity: 0.45;
+}
+
+.pi-freq-digit {
+  position: relative;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.05;
+}
+
+.pi-freq-note {
+  position: relative;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.58rem;
+  color: #e2e8f0;
+  opacity: 0.9;
+  line-height: 1.05;
+}
+
+.pi-freq-pct {
+  position: relative;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.57rem;
+  color: #cbd5e1;
+  line-height: 1.05;
+}
+
+.pi-pane-summary {
+  margin: 0;
+  font-size: 0.71rem;
+  line-height: 1.35;
+  color: #cbd5e1;
+}
+
+/* ── Controls Column ────────────────────────────────────────────────────── */
+.pi-controls-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 0.48rem 0.56rem;
+  box-sizing: border-box;
+}
+
+.pi-ctrl-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.pi-ctrl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+}
+
+.pi-ctrl-head output {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #e9d5ff;
+}
+
+.pi-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.pi-dark-btn {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 0.24rem 0.52rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pi-dark-btn:hover {
+  border-color: #c084fc;
+}
+
+.pi-dark-btn.is-primary,
+.pi-dark-btn[aria-pressed="true"] {
+  background: #7e22ce;
+  border-color: #a855f7;
+  color: #ffffff;
+}
+
+.pi-ctrl-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.pi-select {
+  width: 100%;
+  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #0f172a;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 0.2rem 0.4rem;
+}
+
+.pi-range {
+  width: 100%;
+  accent-color: #c084fc;
+  cursor: pointer;
+}
+
+/* ── Telemetry Readouts (2x2) ───────────────────────────────────────────── */
+.pi-tel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem;
+  margin-top: auto;
+}
+
+.pi-tel-stat {
+  padding: 0.28rem 0.42rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(2, 6, 23, 0.56);
+  min-width: 0;
+}
+
+.pi-tel-stat span {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.pi-tel-stat strong {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Fullscreen Mode Expansion ──────────────────────────────────────────── */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded).pi-cosmos-studio {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #pi-cosmos-primary {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .pi-cosmos-bezel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .pi-cosmos-grid {
+  flex: 1;
+  min-height: 0;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .pi-canvas-box {
+  flex: 1;
+  height: auto;
+  min-height: 320px;
+}
+
+/* ── Responsive Stacking & Mobile Fit ───────────────────────────────────── */
+@media (max-width: 940px) {
+  .pi-cosmos-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pi-canvas-box {
+    height: 270px;
+  }
+}
+
+@media (max-width: 540px) {
+  .pi-cosmos-head {
+    padding-right: 0;
+  }
+  .pi-cosmos-head .pi-cosmos-badges {
+    width: 100%;
+  }
+  .pi-freq-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .pi-canvas-box {
+    height: 235px;
+  }
+  .pi-ctrl-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

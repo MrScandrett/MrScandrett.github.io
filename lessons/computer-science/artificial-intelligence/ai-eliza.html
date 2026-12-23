@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ELIZA (1966) &amp; Evolution of LLMs · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore Joseph Weizenbaum's 1966 MIT Project MAC ELIZA machine inside and out—1966 Teletype and P31 CRT modes, live 6-stage MAD-SLIP X-Ray, 36-bit BCD memory hashing, editable rule lab, and a 6-era interactive evolution to modern LLMs." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/ai-eliza.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="eliza-lesson-main">
+    <section id="eliza-studio" class="eliza-studio creation-app" data-creation-app data-creation-fit aria-labelledby="eliza-studio-title">
+      <div class="eliza-studio__header">
+        <div class="eliza-studio__title-wrap">
+          <h1 id="eliza-studio-title">ELIZA (1966) · MIT Project MAC Lab</h1>
+          <span class="eliza-studio__sub">IBM 7094 CTSS · MAD-SLIP Pattern Engine</span>
+        </div>
+        <a class="eliza-studio__read-link" href="#lesson-reading">Read the lesson &darr;</a>
+      </div>
+
+      <div id="eliza-studio-primary" class="eliza-studio__primary" data-creation-primary>
+        <div class="eliza-mode-tabs" role="tablist" aria-label="ELIZA studio modes">
+          <button type="button" class="eliza-mode-tab is-active" role="tab" aria-selected="true" aria-controls="panel-console" id="tab-console" data-studio-tab="console">
+            1. 1966 Console &amp; X-Ray
+          </button>
+          <button type="button" class="eliza-mode-tab" role="tab" aria-selected="false" aria-controls="panel-scripts" id="tab-scripts" data-studio-tab="scripts">
+            2. Script Lab &amp; Challenges
+          </button>
+          <button type="button" class="eliza-mode-tab" role="tab" aria-selected="false" aria-controls="panel-evolution" id="tab-evolution" data-studio-tab="evolution">
+            3. 1966 &rarr; LLMs Lab
+          </button>
+        </div>
+
+        <!-- PANEL 1: CONSOLE + LIVE 6-STAGE X-RAY -->
+        <section id="panel-console" class="eliza-mode-panel" role="tabpanel" aria-labelledby="tab-console" data-studio-panel="console">
+          <div class="eliza-console-grid">
+            <div class="eliza-terminal-col" id="eliza-terminal-shell" data-surface="teletype">
+              <div class="eliza-toolbar" role="group" aria-label="1966 ELIZA console controls">
+                <div class="eliza-segmented" role="group" aria-label="Display surface mode">
+                  <button type="button" id="eliza-surface-teletype" class="is-active" aria-pressed="true">Teletype (1966)</button>
+                  <button type="button" id="eliza-surface-crt" aria-pressed="false">P31 CRT</button>
+                </div>
+                <label for="eliza-script">
+                  <span>Script</span>
+                  <select id="eliza-script" class="eliza-select" aria-label="Select ELIZA script">
+                    <option value="doctor-1966">1966 DOCTOR (Original)</option>
+                    <option value="doctor-classroom">DOCTOR + Classroom</option>
+                    <option value="pirate-counselor">Pirate Counselor</option>
+                    <option value="honest-parrot">Honest Rule Mirror</option>
+                    <option value="custom">Custom MAD-SLIP</option>
+                  </select>
+                </label>
+                <label for="eliza-speed">
+                  <span>Speed</span>
+                  <select id="eliza-speed" class="eliza-select" aria-label="Teletype print speed">
+                    <option value="fast">Fast</option>
+                    <option value="110baud">110 Baud (10 cps)</option>
+                    <option value="instant">Instant</option>
+                  </select>
+                </label>
+                <button type="button" id="eliza-audio-toggle" class="eliza-btn" aria-pressed="false">Audio: Off</button>
+                <button type="button" id="eliza-paper-step" class="eliza-btn eliza-btn--primary">&#9654; 1966 Paper (1/15)</button>
+                <button type="button" id="eliza-clear" class="eliza-btn">Clear</button>
+                <button type="button" id="eliza-reset" class="eliza-btn">Reset</button>
+              </div>
+
+              <div class="eliza-hw-strip" aria-label="IBM 7094 machine register status">
+                <div class="eliza-lamps" aria-label="4-turn LIMIT clock">
+                  <span class="eliza-lamps-label">LIMIT</span>
+                  <span id="eliza-lamp-1" class="eliza-lamp is-lit" title="Limit 1">1</span>
+                  <span id="eliza-lamp-2" class="eliza-lamp" title="Limit 2">2</span>
+                  <span id="eliza-lamp-3" class="eliza-lamp" title="Limit 3">3</span>
+                  <span id="eliza-lamp-4" class="eliza-lamp" title="Limit 4 (Memory Recall Gate)">4</span>
+                </div>
+                <div class="eliza-readouts">
+                  <span>KEYSTACK: <strong id="eliza-readout-keystack">READY</strong></span>
+                  <span>MEMORY Q: <strong id="eliza-readout-memory">0 STORED</strong></span>
+                  <span>BCD HASH: <strong id="eliza-readout-bcd">IDLE</strong></span>
+                </div>
+              </div>
+
+              <p id="eliza-paper-note" class="eliza-paper-note" hidden></p>
+
+              <div class="eliza-display-stage">
+                <canvas id="crt-overlay" aria-hidden="true"></canvas>
+                <div id="eliza-chat-log" class="eliza-chat-log" role="log" aria-live="polite" aria-label="ELIZA transcript (click to finish printing)"></div>
+              </div>
+
+              <div id="eliza-typing" class="eliza-typing" aria-live="polite" hidden>IBM 1050 CARRIAGE PRINTING... (CLICK PAPER TO SKIP)</div>
+
+              <form id="eliza-form" class="eliza-controls" autocomplete="off">
+                <label class="sr-only" for="eliza-input">Type a message to ELIZA</label>
+                <textarea id="eliza-input" name="message" maxlength="480" rows="1" placeholder="Type to ELIZA (Enter to send)..." required></textarea>
+                <button type="submit" class="eliza-btn eliza-btn--primary">Send</button>
+              </form>
+
+              <div id="eliza-starters" class="eliza-starters" role="group" aria-label="Quick test prompts">
+                <button type="button" class="eliza-starter" data-prompt="Men are all alike.">Men are all alike.</button>
+                <button type="button" class="eliza-starter" data-prompt="I feel nervous about a test tomorrow.">I feel nervous about a test.</button>
+                <button type="button" class="eliza-starter" data-prompt="I feel sad because my computer broke.">I feel sad because my computer broke.</button>
+                <button type="button" class="eliza-starter" data-prompt="You are helpful but my rocket exploded.">...but my rocket exploded.</button>
+                <button type="button" class="eliza-starter" data-prompt="Sorry.">Sorry.</button>
+              </div>
+            </div>
+
+            <aside class="eliza-xray-col" aria-label="Live 6-stage ELIZA machine X-Ray">
+              <div class="eliza-xray-head">
+                <div class="eliza-xray-title-row">
+                  <h2 style="margin:0;font-size:0.84rem;color:#86efac;">Machine X-Ray</h2>
+                  <span id="eliza-xray-turn-label" class="eliza-xray-turn-pill">Awaiting input</span>
+                </div>
+                <div class="eliza-xray-nav" role="group" aria-label="X-Ray pipeline stages">
+                  <button type="button" class="eliza-xray-stage-btn is-active" data-xray-stage="all" aria-pressed="true">All</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="1" aria-pressed="false">1.Clause</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="2" aria-pressed="false">2.Scan</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="3" aria-pressed="false">3.Stack</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="4" aria-pressed="false">4.Match</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="5" aria-pressed="false">5.Dial</button>
+                  <button type="button" class="eliza-xray-stage-btn" data-xray-stage="6" aria-pressed="false">6.BCD</button>
+                  <button type="button" id="eliza-xray-prev" class="eliza-xray-stage-btn" aria-label="Previous stage">&lsaquo;</button>
+                  <button type="button" id="eliza-xray-next" class="eliza-xray-stage-btn" aria-label="Next stage">&rsaquo;</button>
+                </div>
+              </div>
+              <div id="eliza-xray-body" class="eliza-xray-body"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- PANEL 2: BREAK CHALLENGES & MAD-SLIP SCRIPT LAB -->
+        <section id="panel-scripts" class="eliza-mode-panel" role="tabpanel" aria-labelledby="tab-scripts" data-studio-panel="scripts" hidden>
+          <div class="eliza-scripts-grid">
+            <div class="eliza-challenges-col">
+              <div class="eliza-col-head">
+                <h2>Break ELIZA Challenges</h2>
+                <span id="eliza-challenges-progress" class="eliza-progress-pill">0 / 5 Completed</span>
+              </div>
+              <div id="eliza-challenges-list" class="eliza-challenges-list"></div>
+            </div>
+
+            <div class="eliza-editor-col">
+              <div class="eliza-col-head">
+                <h2>MAD-SLIP Script Lab</h2>
+                <div class="eliza-segmented" role="group" aria-label="Script lab views">
+                  <button type="button" class="is-active" data-script-subtab="rules" aria-pressed="true">Rule Browser</button>
+                  <button type="button" data-script-subtab="builder" aria-pressed="false">+ Add Rule</button>
+                  <button type="button" data-script-subtab="raw" aria-pressed="false">Raw MAD-SLIP</button>
+                </div>
+              </div>
+
+              <div class="eliza-subpanel" data-script-subpanel="rules">
+                <label class="sr-only" for="eliza-rule-search">Filter script keywords</label>
+                <input id="eliza-rule-search" class="eliza-rule-search" type="search" placeholder="Filter rules by keyword, DLIST tag, or pattern (e.g. COMPUTER, FAMILY, MY)..." />
+                <div id="eliza-rule-browser" class="eliza-rule-browser"></div>
+              </div>
+
+              <div class="eliza-subpanel" data-script-subpanel="builder" hidden>
+                <form id="eliza-rule-builder" class="eliza-builder-form">
+                  <div class="eliza-builder-row">
+                    <label>
+                      <span>Keyword (single word)</span>
+                      <input id="eliza-builder-keyword" type="text" value="ROBOT" maxlength="24" required />
+                    </label>
+                    <label>
+                      <span>Rank (0–99)</span>
+                      <input id="eliza-builder-rank" type="number" min="0" max="99" value="60" required />
+                    </label>
+                  </div>
+                  <label>
+                    <span>Decomposition Pattern (0 = wildcard words)</span>
+                    <input id="eliza-builder-pattern" type="text" value="(0 ROBOT 0)" required />
+                  </label>
+                  <label>
+                    <span>Reassembly Replies (one per line; numbers insert slots e.g. 3)</span>
+                    <textarea id="eliza-builder-replies" rows="4" required>WHAT MAKES YOU MENTION A ROBOT
+DO ROBOTS HAVE ANYTHING TO DO WITH 3
+WHY DO YOU THINK ABOUT MACHINES LIKE THAT</textarea>
+                  </label>
+                  <div class="eliza-form-actions">
+                    <button type="submit" class="eliza-btn eliza-btn--primary">Compile &amp; Add Rule</button>
+                    <p id="eliza-builder-status" class="eliza-status-line" role="status"></p>
+                  </div>
+                </form>
+              </div>
+
+              <div class="eliza-subpanel" data-script-subpanel="raw" hidden>
+                <label class="sr-only" for="eliza-raw-script">MAD-SLIP S-expression script source</label>
+                <textarea id="eliza-raw-script" class="eliza-raw-textarea" spellcheck="false"></textarea>
+                <div class="eliza-form-actions">
+                  <button type="button" id="eliza-raw-compile" class="eliza-btn eliza-btn--primary">Compile &amp; Load</button>
+                  <button type="button" id="eliza-raw-revert" class="eliza-btn">Revert to 1966 DOCTOR</button>
+                  <p id="eliza-raw-status" class="eliza-status-line" role="status"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 3: 1966 -> MODERN LLMS EVOLUTION LAB -->
+        <section id="panel-evolution" class="eliza-mode-panel" role="tabpanel" aria-labelledby="tab-evolution" data-studio-panel="evolution" hidden>
+          <div id="eliza-evolution-mount" class="eliza-evolution-mount"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         EDITORIAL LESSON SECTIONS BELOW THE STUDIO
+         =================================================================== -->
+    <div id="lesson-reading" class="eliza-reading">
+      <section class="eliza-card" aria-labelledby="eliza-mac-title">
+        <h2 id="eliza-mac-title">Inside MIT Project MAC (1966): Real Hardware, Not Sci-Fi AI</h2>
+        <p>
+          Between 1964 and 1966 at MIT&rsquo;s Project MAC, computer scientist <strong>Joseph Weizenbaum</strong> built ELIZA to run on an <strong>IBM 7094 mainframe</strong> under the Compatible Time-Sharing System (CTSS). Users typed on clattering 110-baud electromechanical teletypes (such as the IBM 1050 or Model 33) onto green-bar tractor-feed paper—long before desktop monitors existed.
+        </p>
+        <p>
+          Weizenbaum wrote ELIZA in <strong>MAD-SLIP</strong> (Michigan Algorithm Decoder extended with his Symmetric List Processor). Crucially, the program&rsquo;s engine had <em>no built-in personality or therapy knowledge</em>. Its famous psychiatrist persona lived entirely inside a separate plain-text rule file called <strong>DOCTOR</strong>. Swap out that script file, as you can in Tab 2 above, and the exact same 1966 machine instantly becomes a pirate captain or a blunt rule debugger.
+        </p>
+        <p>
+          Why did Weizenbaum pick a Rogerian psychotherapist? Because a nondirective therapist can keep a dialogue flowing simply by turning a client&rsquo;s own phrasing back into an open question—needing zero real-world facts about weather, politics, or physics.
+        </p>
+
+        <div class="eliza-gallery">
+          <figure class="eliza-plate" data-zoomable data-lightbox-group="eliza-gallery">
+            <img src="../../../assets/images/lessons/operating-systems/history/nasa-mainframe-1962.jpg" alt="Engineers and operators working among tall IBM 7090 mainframe cabinets and operator consoles in 1962." loading="lazy" />
+            <figcaption>
+              <strong>The Mainframe Era (IBM 7090 / 7094):</strong> ELIZA ran on MIT&rsquo;s time-shared IBM 7094, where 36-bit machine words and precious magnetic core memory forced Weizenbaum to write lean list-processing rules rather than statistical models.
+              <span class="credit">NASA / U.S. National Archives (NAID 278195), Public Domain.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="eliza-plate" data-zoomable data-lightbox-group="eliza-gallery">
+            <img src="../../../assets/images/lessons/ai-eliza/eliza-pipeline-diagram.svg" alt="Schematic of ELIZA's six processing stages from clause guillotine to 36-bit BCD memory recall." loading="lazy" />
+            <figcaption>
+              <strong>Inside the 6-Stage MAD-SLIP Machine:</strong> Every reply follows a deterministic six-step pipeline—cutting clauses at punctuation or <code>BUT</code>, swapping pronouns, sorting keywords on <code>KEYSTACK</code>, matching wildcards, cycling templates, and hashing <code>MY</code> statements into a 4-turn clock.
+              <span class="credit">ClassroomOS Original Diagram (CC0 1.0).</span>
+            </figcaption>
+          </figure>
+
+          <figure class="eliza-plate" data-zoomable data-lightbox-group="eliza-gallery">
+            <img src="../../../assets/images/lessons/ai-eliza/llm-evolution-map.svg" alt="Six-era architectural evolution map comparing 1966 ELIZA rules through 2017-present Transformer self-attention." loading="lazy" />
+            <figcaption>
+              <strong>Six Eras of Language Machines:</strong> Moving from 0 learned weights in 1966 to parse trees (1972), N-grams (1990s), static Word2Vec geometry (2013), sequential RNN states (2014), and parallel Transformer self-attention (2017&ndash;present).
+              <span class="credit">ClassroomOS Original Diagram (CC0 1.0).</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="eliza-card" aria-labelledby="eliza-worked-title">
+        <h2 id="eliza-worked-title">Worked Machine Traces (Verified Against 1966 DOCTOR)</h2>
+        <p>
+          Walk step by step through two famous executions of Weizenbaum&rsquo;s exact January 1966 <em>Communications of the ACM</em> script—including the subtle hardware hash behind ELIZA&rsquo;s &ldquo;memory.&rdquo;
+        </p>
+
+        <div class="eliza-trace-grid">
+          <article class="eliza-trace-box">
+            <h3>Trace A: Precedence Hijack (&ldquo;I feel that my computer dislikes me.&rdquo;)</h3>
+            <ol>
+              <li><strong>Clause &amp; Scan:</strong> No comma or <code>BUT</code> splits the sentence. Pronoun rules swap <code>I &rarr; YOU</code>, <code>MY &rarr; YOUR</code>, and <code>ME &rarr; YOU</code>, yielding <code>YOU FEEL THAT YOUR COMPUTER DISLIKES YOU</code>.</li>
+              <li><strong>Why <code>FEEL</code> Does Not Win:</strong> In <code>DOCTOR_1966</code>, <code>FEEL</code> is defined only as <code>(FEEL DLIST(/BELIEF))</code>—rank <code>0</code> with zero templates—so it never enters <code>KEYSTACK</code>!</li>
+              <li><strong><code>KEYSTACK</code> Ordering:</strong> <code>I</code> (rank <code>0</code>) enters first, <code>MY</code> (rank <code>2</code>) jumps above it, and <code>COMPUTER</code> (rank <code>50</code>) jumps straight to the top: <code>COMPUTER(50), MY(2), I(0)</code>.</li>
+              <li><strong>Wildcard Sweep:</strong> <code>COMPUTER</code>&rsquo;s decomposition rule is simply <code>(0)</code>—absorbing the entire sentence and emitting reply #1: <strong>&ldquo;DO COMPUTERS WORRY YOU&rdquo;</strong>.</li>
+            </ol>
+          </article>
+
+          <article class="eliza-trace-box">
+            <h3>Trace B: Turn 3 &rarr; Turn 15 Memory (36-Bit BCD <code>SLIP HASH</code>)</h3>
+            <ol>
+              <li><strong>Turn 3 Input:</strong> <code>&ldquo;Well, my boyfriend made me come here.&rdquo;</code> Because <code>WELL</code> has no keyword before the comma, ELIZA skips it and keeps <code>MY BOYFRIEND MADE ME COME HERE</code>.</li>
+              <li><strong>36-Bit BCD Hash:</strong> When <code>MY(2)</code> fires, ELIZA inspects the last word <code>HERE</code>, pads it to 6 characters (<code>HERE  </code>), packs six 6-bit Hollerith codes into octal <code>302551256060</code>, squares the 35-bit magnitude, and extracts the middle 2 bits: <strong>Form #3</strong>.</li>
+              <li><strong>Silent Storage:</strong> It appends <code>&ldquo;DOES THAT HAVE ANYTHING TO DO WITH THE FACT THAT YOUR BOYFRIEND MADE YOU COME HERE&rdquo;</code> into the <code>MEMORY</code> queue while printing <code>&ldquo;YOUR BOYFRIEND MADE YOU COME HERE&rdquo;</code>.</li>
+              <li><strong>Turn 15 Callback:</strong> Twelve turns later, the user enters <code>&ldquo;Bullies.&rdquo;</code> Zero keywords match and the 4-turn <code>LIMIT</code> clock hits <code>4</code>—popping the stored Turn-3 sentence to create an eerie illusion of long-term empathy!</li>
+            </ol>
+          </article>
+        </div>
+
+        <div class="eliza-selfcheck-grid">
+          <div class="eliza-selfcheck-card" data-selfcheck-card>
+            <h3>Self-Check 1: Precedence Battle</h3>
+            <p>Input: <em>&ldquo;My mother worries about my computer.&rdquo;</em> Which keyword controls ELIZA&rsquo;s reply?</p>
+            <div class="eliza-selfcheck-opts">
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="MOTHER has rank 0 with only a DLIST(/FAMILY) tag, while MY has rank 2 and COMPUTER has rank 50.">MOTHER (rank 0)</button>
+              <button type="button" data-selfcheck-btn data-correct="true" data-explain="Exact! COMPUTER has precedence rank 50, pushing it to the top of KEYSTACK ahead of MY(2).">COMPUTER (rank 50)</button>
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="MY(2) enters KEYSTACK first, but COMPUTER(50) outranks it and moves to the top.">MY (rank 2)</button>
+            </div>
+            <p class="eliza-selfcheck-feedback" data-selfcheck-feedback hidden></p>
+          </div>
+
+          <div class="eliza-selfcheck-card" data-selfcheck-card>
+            <h3>Self-Check 2: The <code>BUT</code> Guillotine</h3>
+            <p>Input: <em>&ldquo;I am fine, but my laptop caught fire.&rdquo;</em> What does ELIZA read?</p>
+            <div class="eliza-selfcheck-opts">
+              <button type="button" data-selfcheck-btn data-correct="true" data-explain="Correct! Once I(0) and AM(0) enter KEYSTACK in clause 1, the comma cuts off 'but my laptop caught fire' completely.">Only &ldquo;I am fine&rdquo;</button>
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="Delimiters , . and BUT stop scanning immediately as soon as the earlier clause already found a keyword.">Only &ldquo;my laptop caught fire&rdquo;</button>
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="ELIZA never processes multiple keyword-bearing clauses in one turn.">Both clauses merged together</button>
+            </div>
+            <p class="eliza-selfcheck-feedback" data-selfcheck-feedback hidden></p>
+          </div>
+
+          <div class="eliza-selfcheck-card" data-selfcheck-card>
+            <h3>Self-Check 3: Word2Vec vs. Transformer</h3>
+            <p>Why does static Word2Vec struggle with <em>&ldquo;The bank by the river flooded&rdquo;</em>?</p>
+            <div class="eliza-selfcheck-opts">
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="Word2Vec uses ~300-dimensional vectors trained from corpora—it is not a pattern rule script.">It uses hand-coded MAD-SLIP templates</button>
+              <button type="button" data-selfcheck-btn data-correct="true" data-explain="Correct! Every vocabulary word gets one static vector, pulling 'bank' halfway between water and finance regardless of nearby words.">It assigns &ldquo;bank&rdquo; one frozen vector across all contexts</button>
+              <button type="button" data-selfcheck-btn data-correct="false" data-explain="Word2Vec sees words in a local training window, not a fixed 4-turn LIMIT clock.">It only remembers 4 turns at a time</button>
+            </div>
+            <p class="eliza-selfcheck-feedback" data-selfcheck-feedback hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="eliza-card" aria-labelledby="eliza-effect-title">
+        <h2 id="eliza-effect-title">The ELIZA Effect: 1966 vs. the Age of Modern LLMs</h2>
+        <p>
+          Soon after releasing DOCTOR, Weizenbaum was shaken when his own secretary—someone who had watched him build the rule list—asked him to leave the room so she could speak privately with ELIZA. Practicing psychiatrists even proposed deploying automated ELIZA stations to treat hundreds of patients an hour. Weizenbaum coined his warning in <em>Computer Power and Human Reason</em> (1976): humans possess a powerful instinct to project empathy, intent, and moral agency onto any system that answers in grammatical prose—a habit now known as <strong>the ELIZA Effect</strong>.
+        </p>
+        <p>
+          Modern Large Language Models (LLMs) built on Transformer architectures are genuinely light-years beyond ELIZA&rsquo;s tiny 1966 rule file. Trained across trillions of tokens, they form rich statistical representations of syntax, analogy, code structure, and context across tens of thousands of words. Yet they remain <strong>probabilistic next-token predictors</strong>, not conscious minds that feel care or verify truth by lived experience. Precisely because an LLM&rsquo;s grammar is almost indistinguishable from an expert human&rsquo;s, the ELIZA Effect grows <em>stronger</em>, not weaker: students and adults routinely mistake fluent confidence for factual verification or genuine emotional understanding.
+        </p>
+      </section>
+
+      <section class="eliza-card" aria-labelledby="eliza-evo-table-title">
+        <h2 id="eliza-evo-table-title">From ELIZA to LLMs: 60-Year Architecture Comparison</h2>
+        <div class="eliza-table-wrap">
+          <table class="eliza-table">
+            <thead>
+              <tr>
+                <th scope="col">Era</th>
+                <th scope="col">Core Mechanism</th>
+                <th scope="col">Learned Parameters</th>
+                <th scope="col">Context Window</th>
+                <th scope="col">Key Breakthrough</th>
+                <th scope="col">Fundamental Limit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1966 · ELIZA</strong></td>
+                <td>Ranked keyword rules + pronoun swaps</td>
+                <td>0 (hand-written S-expressions)</td>
+                <td>1 clause (cut at <code>,</code> <code>.</code> <code>BUT</code>)</td>
+                <td>Reflective mirror creates dialogue illusion</td>
+                <td>Zero meaning, zero world facts</td>
+              </tr>
+              <tr>
+                <td><strong>1972 · SHRDLU</strong></td>
+                <td>Symbolic grammar &amp; logic trees</td>
+                <td>0 (explicit rulebook)</td>
+                <td>Single parsed sentence</td>
+                <td>Tracks objects &amp; actions in micro-worlds</td>
+                <td>Shatters on idioms, slang, open domains</td>
+              </tr>
+              <tr>
+                <td><strong>1990s · N-Grams</strong></td>
+                <td>Corpus frequency tables</td>
+                <td>Millions of word counts</td>
+                <td>Last 1&ndash;4 tokens only</td>
+                <td>Learns real probabilities automatically</td>
+                <td>Forgets everything outside tiny window</td>
+              </tr>
+              <tr>
+                <td><strong>2013 · Word2Vec</strong></td>
+                <td>Static dense vector embeddings</td>
+                <td>~300 floats per word</td>
+                <td>Local co-occurrence bag</td>
+                <td>Semantic geometry &amp; vector analogies</td>
+                <td>Static vectors collide on polysemy (&ldquo;bank&rdquo;)</td>
+              </tr>
+              <tr>
+                <td><strong>2014 · RNN / LSTM</strong></td>
+                <td>Sequential recurrent hidden state</td>
+                <td>Millions of neural weights</td>
+                <td>Rolling state (decays over steps)</td>
+                <td>Processes variable-length ordered text</td>
+                <td>Early context fades in fixed-size bottleneck</td>
+              </tr>
+              <tr>
+                <td><strong>2017&ndash;Now · Transformer</strong></td>
+                <td>Parallel Q&middot;K&middot;V self-attention + softmax</td>
+                <td>Billions to trillions</td>
+                <td>Full context window (thousands–millions)</td>
+                <td>Dynamic context resolves pronouns &amp; tone</td>
+                <td>Fluent hallucinations amplify ELIZA Effect</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>AI &amp; Computing Timeline</h3>
+        <ul>
+          <li><strong>1950 &mdash; Turing Test:</strong> Alan Turing proposes evaluating machine behavior through text conversation.</li>
+          <li><strong>1964&ndash;1966 &mdash; ELIZA &amp; DOCTOR:</strong> Joseph Weizenbaum builds MAD-SLIP ELIZA on MIT&rsquo;s IBM 7094 CTSS.</li>
+          <li><strong>1972 &mdash; SHRDLU:</strong> Terry Winograd couples natural-language parsing to a virtual Blocks World.</li>
+          <li><strong>1990s &mdash; Statistical NLP:</strong> N-gram language models replace brittle hand-written grammars with corpus counts.</li>
+          <li><strong>2013 &mdash; Word2Vec:</strong> Mikolov et al. map words into continuous semantic vector spaces.</li>
+          <li><strong>2017&ndash;Present &mdash; Transformers:</strong> Vaswani et al. introduce self-attention, launching modern instruction-tuned LLMs.</li>
+        </ul>
+
+        <h3>Explore Related ClassroomOS Labs</h3>
+        <div class="eliza-crosslinks">
+          <a class="eliza-crosslink" href="turing-test.html">Turing Test</a>
+          <a class="eliza-crosslink" href="blocks-world-parser.html">Blocks World Parser (1972)</a>
+          <a class="eliza-crosslink" href="ngram-predictor.html">N-Gram Predictor (1990s)</a>
+          <a class="eliza-crosslink" href="expert-system.html">Expert Systems</a>
+          <a class="eliza-crosslink" href="perceptron-lab.html">Perceptron Lab</a>
+          <a class="eliza-crosslink" href="ai-hacking.html">AI Hacking &amp; Prompt Injection</a>
+          <a class="eliza-crosslink" href="../pioneers/ada-lovelace.html">Ada Lovelace</a>
+        </div>
+      </section>
+
+      <section class="eliza-card" aria-labelledby="eliza-sources-title">
+        <h2 id="eliza-sources-title">Primary Sources &amp; Historical Verification</h2>
+        <ul>
+          <li><strong>Weizenbaum, Joseph (1966).</strong> &ldquo;ELIZA&mdash;A Computer Program for the Study of Natural Language Communication Between Man and Machine.&rdquo; <em>Communications of the ACM</em>, 9(1), 36&ndash;45.</li>
+          <li><strong>Weizenbaum, Joseph (1976).</strong> <em>Computer Power and Human Reason: From Judgment to Calculation.</em> W. H. Freeman &amp; Co.</li>
+          <li><strong>Turing, Alan M. (1950).</strong> &ldquo;Computing Machinery and Intelligence.&rdquo; <em>Mind</em>, 59(236), 433&ndash;460.</li>
+          <li><strong>Mikolov, T. et al. (2013).</strong> &ldquo;Efficient Estimation of Word Representations in Vector Space&rdquo; (Word2Vec).</li>
+          <li><strong>Vaswani, A. et al. (2017).</strong> &ldquo;Attention Is All You Need&rdquo; (Transformer Architecture).</li>
+          <li><strong>Hay, Anthony.</strong> Historical MAD-SLIP reconstruction of the January 1966 CACM DOCTOR script (<code>github.com/anthay/ELIZA</code>), matching all 15 published paper exchanges word for word.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script type="module" src="../../../assets/js/lessons/eliza-demo.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

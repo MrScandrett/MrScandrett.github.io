@@ -213,7 +213,7 @@
     if (!cells.length) {
       setHtml(list, state.warnings == null && !isPractice() ? '<p class="sd-empty">Checking for tornado and severe thunderstorm warnings…</p>'
         : isNonUs ? '<p class="sd-empty">NWS storm warnings cover the United States. Use the practice storm to rehearse the math anywhere.</p>'
-        : `<p class="sd-empty">No tornado or severe thunderstorm warnings${state.meta ? ' in ' + esc(state.meta.state) : ''} right now. That is the normal state. Switch to <em>Practice storm</em> in Section 7 to rehearse one.</p>`);
+        : `<p class="sd-empty">No tornado or severe thunderstorm warnings${state.meta ? ' in ' + esc(state.meta.state) : ''} right now. That is the normal state. Switch to <em>Practice storm</em> on the storm map to rehearse one.</p>`);
     } else setHtml(list, cells.map(cellCard).join(''));
     if (practiceSlot) setHtml(practiceSlot, isPractice() && cells[0] ? `<article class="ww-alert-item severe sd-practice-alert"><strong>PRACTICE · ${esc(cells[0].event)}</strong><span>${esc(cells[0].approach && cells[0].approach.etaMin != null ? `ETA ≈ ${Math.round(cells[0].approach.etaMin)} min · ` : '')}simulated, not a real warning</span></article>` : '');
     lastCellSig = cells.map(c => c.id).join();
@@ -263,23 +263,23 @@
     if (down) { dist = 'Live feed unavailable'; detail = 'The community lightning network could not be reached. Use thunder: if you hear it, go in.'; }
     else if (homeFar) { dist = 'Outside feed area'; detail = 'The strike feed only covers about 4° around the selected location.'; }
     else if (connecting) { dist = 'Connecting…'; detail = 'Opening the live strike feed'; }
-    else if (!r.closest) { dist = 'No nearby strikes'; detail = isPractice() ? 'Simulated feed · past 10 minutes' : 'Live feed connected · past 10 minutes'; }
+    else if (!r.closest) { dist = 'No nearby strikes detected'; detail = isPractice() ? 'Simulated feed · past 10 minutes' : 'Live feed connected · past 10 minutes'; }
     else { dist = `${fmtMi(r.closest.mi)} mi`; detail = `Closest strike in 10 min · ${Math.max(0, Math.round((now() - r.closest.time) / 1000))} s ago`; }
     setBoth('ww-lightning-distance', dist); setBoth('ww-lightning-detail', detail); setBoth('lt-closest', r.closest ? `${fmtMi(r.closest.mi)} mi ${S.compass16(S.bearingDeg(p.lat, p.lon, r.closest.lat, r.closest.lon))}` : '—');
-    setBoth('lt-counts', `${r.r10} / ${r.r25} / ${r.r50}`);
+    setBoth('lt-counts', down || connecting || homeFar ? '—' : `${r.r10} / ${r.r25} / ${r.r50}`);
     const tr = r.trend;
     setBoth('lt-trend', tr.direction === 'unknown' ? 'Need more strikes' : tr.confidence === 'low' ? 'Too early to tell' : tr.direction === 'steady' ? 'Holding steady' : `${tr.direction === 'approaching' ? '▼ Approaching' : '▲ Receding'} ~${Math.round(Math.abs(tr.approachMph))} mph`);
     setBoth('lt-eta', tr.etaTo6Min != null ? `~${Math.round(tr.etaTo6Min)} min` : tr.confidence === 'low' ? 'Need a longer record' : tr.direction === 'approaching' && tr.fitDistMi <= 6 ? 'Already inside 6 mi' : '—');
     const danger = r.closest && r.closest.mi <= 6;
-    setBoth('ww-lightning-safety-text', danger ? 'Shelter now: lightning within 6 miles' : r.clock.status === 'hold' ? `Wait ${r.clock.remainingMin} more min` : r.closest ? 'Keep monitoring; thunder means shelter' : 'No strike detected nearby');
+    setBoth('ww-lightning-safety-text', down || connecting || homeFar ? 'Lightning feed not available for analysis' : danger ? 'Shelter now: lightning within 6 miles' : r.clock.status === 'hold' ? `Wait ${r.clock.remainingMin} more min` : r.closest ? 'Keep monitoring; thunder means shelter' : 'No strike detected nearby · not a clearance');
     const safety = $('ww-lightning-safety'); if (safety) safety.classList.toggle('is-danger', !!danger || r.clock.status === 'hold');
     const clock = $('lt-clock'), ct = $('lt-clock-text');
     if (clock && ct) {
-      clock.className = `sd-clock is-${down ? 'unknown' : r.clock.status}`;
-      setText(ct, down ? 'Feed unavailable. Use thunder: if you can hear it, wait 30 minutes after the last rumble.'
+      clock.className = `sd-clock is-${down || connecting || homeFar || r.clock.status==='clear' ? 'unknown' : r.clock.status}`;
+      setText(ct, down || homeFar ? 'Feed unavailable for this point. Shelter when thunder is heard; wait at least 30 minutes after the last thunder.'
         : r.clock.status === 'hold' ? `HOLD: ${r.clock.remainingMin} min left. A strike landed within 10 mi ${Math.round(r.clock.minSince)} min ago.`
         : r.clock.status === 'unknown' ? `Listening… ${Math.floor(r.clock.listenedMin)} of 30 min. Not enough history to call it safe.`
-        : 'Clear for 30 minutes: no strikes within 10 mi. Thunder still overrides.');
+        : 'No strike detected for 30 minutes within 10 mi. This does not establish safe conditions.');
     }
     setBoth('lt-status', `${isPractice() ? 'Simulated feed' : down ? 'Feed offline' : 'Feed: Blitzortung community network via LightningMaps'} · ${r.strikes.length} strikes in the last 30 min within range of the feed.`);
   }
@@ -408,17 +408,18 @@
       out = S.composeDailySummary({ dayName, dateStr: d.dateStr, hi: d.max, lo: d.min, rainChance: d.rainChance, precipIn: d.precipSum, gust: d.gustMax != null ? d.gustMax : 0, uv: d.uvMax, code: d.code, stormTier }, { voice: state.voice, prefs: state.prefs });
     }
 
-    setText(text, out.text);
+    const source = w.source==='example'?'Simulated classroom example. ':w.source==='cached'?'Cached model, not current conditions. ':'Model estimate. ';
+    setText(text, source + out.text);
     const safety = $('bf-safety');
     if (safety) {
-      safety.hidden = !out.safety;
-      setText(safety, out.safety || '');
+      safety.hidden = false;
+      setText(safety, (w.source==='example' || w.source==='cached' ? 'Not a current warning or safety assessment. ' : '') + 'Check official weather alerts for real-world decisions.');
     }
     const factsEl = $('bf-facts');
     if (factsEl) {
       setText(factsEl, JSON.stringify({
         horizon,
-        source: horizon === 'today' ? 'WeatherEngine current telemetry' : 'Open-Meteo daily forecast + model ingredients',
+        source: w.source, validAt: w.validAt, fetchedAt:w.savedAt, timezone:w.timezone,
         voice: out.voice,
         thresholds: state.prefs,
         facts: out.facts
@@ -488,7 +489,7 @@
         }, { voice: state.voice, prefs: state.prefs }) : null);
 
     if (!out || !out.text) return;
-    const spoken = out.text + (out.safety ? ` ${out.safety}` : '');
+    const spoken = (w.source==='example'?'Simulated classroom example. ':w.source==='cached'?'Cached model estimate. ':'Weather model estimate. ') + out.text + ' Check official weather alerts for real-world decisions.';
     const started = S.speakWeather(spoken, {
       voice: state.voice,
       onStart: () => updateBfListenUi(true, btn),

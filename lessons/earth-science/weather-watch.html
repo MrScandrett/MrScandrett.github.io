@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Weather Watch, the ClassroomOS weather service: read local conditions, explore radar and nowcasts, and test the science behind storms, forecasts, and daily decisions." />
-  <title>Weather Watch · ClassroomOS Weather Service</title>
+  <meta name="description" content="Weather Watch: check live weather anywhere, then learn the science behind dew point, clouds, fronts, storms, hurricanes, and everyday decisions like what to wear and whether to drive." />
+  <title>Weather Watch · ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
-  <link rel="stylesheet" href="../../assets/css/lessons/weather-watch.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-watch.css?v=20261128" />
   <link rel="stylesheet" href="../../assets/css/lessons/storm-desk.css" />
-  <link rel="stylesheet" href="../../assets/css/weatherwave.css" />
+  <link rel="stylesheet" href="../../assets/css/weatherwave.css?v=20261128" />
   <link rel="stylesheet" href="../../assets/css/lessons/weatherwave-sims.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-watch-workspace.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-station.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-atmosphere.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
 </head>
 <body>
@@ -38,128 +38,150 @@
   </header>
 
 
-    <!-- Top Navigation Bar -->
-    <nav class="ll-topbar" aria-label="Lesson navigation">
-      <div class="nav-wrap">
-        <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
-        <nav class="site-nav" aria-label="Primary">
-          <ul>
-            <li><a href="../../index.html">← Classroom Home</a></li>
-            <li><a href="../../steam-lessons.html">Earth Science</a></li>
-            <li><a href="water-cycle.html">Water Cycle</a></li>
-            <li><a href="rainbows.html">Rainbows</a></li>
-            <li><a href="climate-simulator.html">Climate Lab</a></li>
-          </ul>
-        </nav>
-      </div>
-    </nav>
-
     <!-- Stage Viewport -->
     <div class="ll-stage">
       <div class="ll-sim">
-        <main id="main-content" class="ww-page">
+        <main id="main-content" class="ww-page ww-workspace">
 
-          <!-- HERO BANNER & LOCATION CONTROLLER -->
           <header class="ww-hero">
-            <div class="ww-broadcast-label" aria-hidden="true"><strong>CLASSROOMOS WEATHER SERVICE</strong><span>LOCAL FORECAST / CHANNEL 08</span></div>
             <div class="ww-hero-main">
               <div class="ww-hero-copy">
-                <div class="ww-hero-top">
-                  <span class="ww-badge"><span class="ww-pulse" aria-hidden="true"></span> Live atmospheric engine</span>
-                  <span class="ww-badge ww-badge--source">Open-Meteo forecast model</span>
-                </div>
-                <h1>Weather Watch<span>The living atmosphere</span></h1>
-                <p class="ww-hero-lede">Read your local sky, follow a storm, and test the science behind the forecast. Start with a city, then investigate what the atmosphere is doing and why.</p>
-                <div class="ww-hero-shortcuts">
-                  <a href="#cockpit">Read conditions</a>
-                  <a href="#severe">Open storm map</a>
-                </div>
+                <h1>Weather Watch</h1>
+                <p class="ww-hero-lede">Observe the weather. Explore the science. Practice forecasting.</p>
               </div>
-              <div class="ww-broadcast-screen" aria-label="Local conditions from the selected weather station">
-                <div class="ww-screen-head"><span>LOCAL CONDITIONS</span><span class="ww-screen-signal"><i aria-hidden="true"></i> ON AIR</span></div>
-                <div class="ww-screen-radar" aria-hidden="true">
-                  <span class="ww-radar-ring ww-radar-ring--one"></span><span class="ww-radar-ring ww-radar-ring--two"></span><span class="ww-radar-ring ww-radar-ring--three"></span>
-                  <span class="ww-radar-return ww-radar-return--one"></span><span class="ww-radar-return ww-radar-return--two"></span><span class="ww-radar-cross"></span>
-                  <span class="ww-radar-caption">ILLUSTRATIVE ATMOSPHERE</span>
+              <div class="ww-now" aria-live="polite">
+                <div class="ww-now-place">
+                  <strong id="ww-hero-city">Longwood, FL</strong>
+                  <span id="ww-hero-condition">Connecting to model…</span>
                 </div>
-                <div class="ww-screen-readout">
-                  <div><span class="ww-screen-kicker">CURRENT STATION</span><strong id="ww-hero-city">Longwood, FL</strong><span id="ww-hero-condition">Loading local conditions…</span></div>
-                  <strong class="ww-screen-temp" id="ww-hero-temp">--°</strong>
-                </div>
-                <div class="ww-screen-footer"><span>SELECT A STATION BELOW</span><span>MODEL CONDITIONS</span></div>
+                <strong class="ww-now-temp" id="ww-hero-temp">--°</strong>
               </div>
             </div>
 
-            <!-- Search & Geolocation Bar -->
             <div class="ww-location-bar">
               <div class="ww-search-box">
                 <span class="ww-search-icon" aria-hidden="true">🔍</span>
-                <input type="search" id="ww-search-input" class="ww-search-input" placeholder="Search any city, town, zip, or country worldwide..." autocomplete="off" aria-label="Search city or location" />
+                <input type="search" id="ww-search-input" class="ww-search-input" placeholder="City or zip code" autocomplete="off" aria-label="Search city or location" />
                 <div id="ww-search-results" class="ww-search-results" role="listbox"></div>
               </div>
-              <button type="button" id="ww-geo-btn" class="ww-btn-geo" aria-label="Use current location">
-                📍 My Location
-              </button>
-              <div class="ww-presets-group">
-                <span class="ww-preset-label">Climate Stations:</span>
-                <button type="button" class="ww-preset-chip is-active" data-loc="longwood">Longwood, FL (Base)</button>
-                <button type="button" class="ww-preset-chip" data-loc="nyc">New York</button>
-                <button type="button" class="ww-preset-chip" data-loc="seattle">Seattle (Marine)</button>
-                <button type="button" class="ww-preset-chip" data-loc="denver">Denver (Mile-High)</button>
-                <button type="button" class="ww-preset-chip" data-loc="phoenix">Phoenix (Desert)</button>
-                <button type="button" class="ww-preset-chip" data-loc="chicago">Chicago (Windy)</button>
-                <button type="button" class="ww-preset-chip" data-loc="fairbanks">Fairbanks (Subarctic)</button>
-                <button type="button" class="ww-preset-chip" data-loc="honolulu">Honolulu (Tropical)</button>
-                <button type="button" class="ww-preset-chip" data-loc="london">London (Oceanic)</button>
-                <button type="button" class="ww-preset-chip" data-loc="tokyo">Tokyo</button>
-                <button type="button" class="ww-preset-chip" data-loc="alert">Alert (High Arctic)</button>
-              </div>
+              <button type="button" id="ww-geo-btn" class="ww-btn-geo">📍 My Location</button>
+              <label class="ww-climate-pick">
+                <span>Compare a climate</span>
+                <select id="ww-climate-select">
+                  <option value="longwood" selected>Longwood, FL (our class)</option>
+                  <option value="nyc">New York (humid continental)</option>
+                  <option value="seattle">Seattle (marine)</option>
+                  <option value="denver">Denver (high altitude)</option>
+                  <option value="phoenix">Phoenix (desert)</option>
+                  <option value="chicago">Chicago (lake effect)</option>
+                  <option value="fairbanks">Fairbanks (subarctic)</option>
+                  <option value="honolulu">Honolulu (tropical)</option>
+                  <option value="london">London (oceanic)</option>
+                  <option value="tokyo">Tokyo (humid subtropical)</option>
+                  <option value="alert">Alert, Nunavut (high Arctic)</option>
+                  <option value="" hidden>Another place</option>
+                </select>
+              </label>
             </div>
           </header>
 
-          <!-- SECTION JUMP NAVIGATION -->
-          <nav class="ll-lesson-steps" aria-label="Quick jump sections">
-            <a href="#cockpit">1 · Live Cockpit</a>
-            <a href="#driving">2 · Safe Driving Physics</a>
-            <a href="#clothing">3 · Wardrobe &amp; Layering</a>
-            <a href="#fronts">4 · Air Masses &amp; Fronts</a>
-            <a href="#clouds">5 · Moisture &amp; Cloud Lab</a>
-            <a href="#precipitation-lab">6 · Winter Precipitation</a>
-            <a href="#severe">7 · Live Storm Map</a>
-            <a href="#nowcast">8 · Nowcasting</a>
-            <a href="#storm-cells">9 · Cells &amp; Lightning</a>
-            <a href="#outlook">10 · Storm Outlook</a>
-            <a href="#tropics">11 · Tropical Desk</a>
-            <a href="#briefing">12 · Briefing</a>
-            <a href="#quiz">13 · Meteorologist Quiz</a>
-          </nav>
+          <div class="ww-workspace-navigation">
+            <nav class="ww-workspace-nav" aria-label="Weather workspaces">
+              <a href="#observatory" data-ww-workspace="station">Weather Station</a>
+              <a href="#atmosphere-column" data-ww-workspace="atmosphere">Atmosphere Lab</a>
+              <a href="#precipitation-lab" data-ww-workspace="systems">Weather Systems</a>
+              <a href="#severe" data-ww-workspace="storms">Storm Center</a>
+              <a href="#briefing" data-ww-workspace="forecast">Forecast Studio</a>
+              <a href="#glossary" data-ww-workspace="study">Study Guide</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="station" aria-label="Weather Station tools">
+              <a href="#observatory">Current conditions</a>
+              <a href="#station-forecast">Forecast</a>
+              <a href="#station-trends">Trends</a>
+              <a href="#station-compare">Compare places</a>
+              <a href="#sky-cycle">Sun & Moon</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="atmosphere" aria-label="Atmosphere Lab tools">
+              <a href="#atmosphere-column">Atmosphere explorer</a>
+              <a href="#clouds">Cloud simulator</a>
+              <a href="#cloud-base">Cloud base</a>
+              <a href="#cloud-atlas">Cloud atlas</a>
+              <a href="#instruments">Instruments</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="systems" aria-label="Weather Systems tools">
+              <a href="#precipitation-lab">Precipitation</a>
+              <a href="#fronts">Weather fronts</a>
+              <a href="#air-masses">Air masses</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="storms" aria-label="Storm Center tools">
+              <a href="#severe">Radar map</a>
+              <a href="#nowcast">Nowcast</a>
+              <a href="#outlook">Storm ingredients</a>
+              <a href="#storm-cells">Lightning & timing</a>
+              <a href="#tropics">Hurricanes</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="forecast" aria-label="Forecast Studio tools">
+              <a href="#briefing">Weather broadcast</a>
+            </nav>
+            <nav class="ww-tool-nav" data-ww-tools="study" aria-label="Study Guide tools">
+              <a href="#glossary">Glossary</a>
+              <a href="#clothing">What to wear</a>
+              <a href="#driving">Road weather</a>
+              <a href="#quiz">Knowledge check</a>
+            </nav>
+          </div>
 
-          <!-- ═════════ 1 · LIVE ATMOSPHERIC COCKPIT ═════════ -->
-          <section id="cockpit" class="ww-card" aria-labelledby="cockpit-title">
+          <section id="observatory" class="ww-card" data-ww-tool="station" aria-labelledby="observatory-title">
+            <span id="cockpit" class="ww-legacy-anchor" aria-hidden="true"></span>
+            <span id="cockpit-title" class="ww-legacy-anchor" aria-hidden="true"></span>
+            <div class="ww-station-top">
             <div class="ww-card-header">
-              <span class="ww-card-tag">Live model conditions</span>
-              <h2 id="cockpit-title">1 · Central Weather Cockpit</h2>
-              <p>Current conditions from Open-Meteo and classroom calculations derived from them.</p>
+              <h2 id="observatory-title">Today's weather</h2>
+              <p>Tap any reading to explore its instrument and science.</p>
             </div>
 
-            <div class="ww-cockpit-grid">
+            <div class="ww-station-toolbar" aria-label="Weather station status and unit controls">
+              <div class="ww-station-meta-strip">
+                <span class="ww-station-pill" id="ww-station-coords">28.70°N, 81.34°W · Humid Subtropical</span>
+                <span class="ww-station-pill ww-station-pill--feed" id="ww-station-feed">Connecting to model…</span>
+                <a href="#severe" class="ww-station-pill ww-alert-link" id="ww-station-alert">Alerts: checking</a>
+              </div>
+              <div class="ww-unit-toggle" role="group" aria-label="Weather station unit system">
+                <button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true" aria-label="US units: degrees Fahrenheit, miles per hour, inches of mercury" title="°F / mph / inHg">US · °F</button>
+                <button type="button" class="ww-unit-btn" data-unit-system="metric" aria-pressed="false" aria-label="SI units: degrees Celsius, kilometers per hour, hectopascals" title="°C / km/h / hPa">SI · °C</button>
+              </div>
+            </div>
+
+            </div>
+
+            <p id="ww-station-provenance" class="ww-source-note" role="status">Waiting for weather data. Values are model estimates, not instrument observations.</p>
+            <div class="ww-cockpit-grid ww-station-layout">
               <!-- Primary Reading Dial -->
-              <div class="ww-main-dial" id="temperature">
+              <div class="ww-main-dial" id="temperature" data-char-card="temperature">
                 <div class="ww-dial-sky" id="ww-dial-sky" aria-hidden="true"></div>
-                <div>
+                <div class="ww-dial-top">
                   <div class="ww-dial-loc">
-                    <span class="ww-dial-city" id="ww-dial-city">Longwood, FL</span>
-                    <span class="ww-dial-station" id="ww-dial-station">LW_FL_32750</span>
-                    <button type="button" class="ww-cockpit-speak-btn" id="ww-cockpit-speak" aria-label="Broadcast current conditions aloud" title="Listen to spoken weather report">
-                      <span aria-hidden="true">🔊</span> Broadcast
-                    </button>
+                    <div class="ww-dial-loc-info">
+                      <span class="ww-dial-city" id="ww-dial-city">Longwood, FL</span>
+                      <span class="ww-dial-station" id="ww-dial-station">Classroom model point</span>
+                    </div>
+                    <div class="ww-dial-actions">
+                      <button type="button" class="ww-cockpit-speak-btn" id="ww-cockpit-speak" aria-label="Read current conditions aloud" title="Read the weather aloud">
+                        <span aria-hidden="true">🔊</span> Read aloud
+                      </button>
+                      <button type="button" class="ww-stat-inspect-btn is-active" data-char-target="temperature" aria-pressed="true" aria-label="Inspect Air Temperature science">● Active</button>
+                    </div>
                   </div>
                   <div class="ww-dial-temp-row">
                     <span class="ww-dial-temp" id="ww-dial-temp">--°</span>
                     <span class="ww-dial-icon" id="ww-dial-icon" aria-hidden="true">🌤️</span>
                   </div>
                   <div class="ww-dial-condition" id="ww-dial-condition">Loading conditions...</div>
-                  <div class="ww-dial-feels" id="ww-dial-feels">FEELS LIKE --°</div>
+                  <div class="ww-dial-metrics">
+                    <span class="ww-dial-metric-pill" id="ww-dial-feels">Feels like --°</span>
+                    <span class="ww-dial-metric-pill" id="ww-dial-spread">Dew spread --°</span>
+                    <span class="ww-dial-metric-pill" id="ww-dial-rain">Rain chance --%</span>
+                  </div>
                 </div>
                 <div class="ww-dial-range">
                   <div class="ww-dial-lo">LO: <span id="ww-dial-lo">--°</span></div>
@@ -168,82 +190,158 @@
                 </div>
               </div>
 
-              <!-- High-Resolution Telemetry Grid -->
-              <div class="ww-telemetry-grid">
-                <!-- Dew Point Card -->
-                <div class="ww-telemetry-stat" id="humidity">
-                  <span class="ww-stat-label">Dew Point &amp; Comfort</span>
-                  <span class="ww-stat-value" id="ww-stat-dew">--°F</span>
-                  <span class="ww-stat-sub" id="ww-stat-dew-sub">Absolute moisture</span>
-                  <div class="ww-viz" data-viz="dew" aria-hidden="true"></div>
+              <!-- Grouped Instrument Topics -->
+              <div class="ww-telemetry-topics">
+                <!-- Topic 1: Moisture & Cloud Ceiling -->
+                <div class="ww-topic-group" data-topic="moisture" role="region" aria-labelledby="ww-topic-moisture">
+                  <div class="ww-topic-head">
+                    <div class="ww-topic-title-wrap">
+                      <span class="ww-topic-icon" aria-hidden="true">💧</span>
+                      <div>
+                        <h3 id="ww-topic-moisture">Moisture &amp; clouds</h3>
+                        <p class="ww-topic-sub">Water vapor mass, air saturation &amp; condensation height</p>
+                      </div>
+                    </div>
+                    <span class="ww-topic-tag">Thermodynamics</span>
+                  </div>
+                  <div class="ww-telemetry-grid">
+                    <!-- Dew Point Card -->
+                    <div class="ww-telemetry-stat" id="humidity" data-char-card="dew">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Dew Point</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="dew" aria-pressed="false" aria-label="Inspect Dew Point science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-dew">--°F</span>
+                      <span class="ww-stat-sub" id="ww-stat-dew-sub">Absolute moisture</span>
+                      <div class="ww-viz" data-viz="dew" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Relative Humidity Card -->
+                    <div class="ww-telemetry-stat" data-char-card="humidity">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Relative Humidity</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="humidity" aria-pressed="false" aria-label="Inspect Relative Humidity science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-humidity">--%</span>
+                      <span class="ww-stat-sub" id="ww-stat-humidity-sub">Air saturation ratio</span>
+                      <div class="ww-viz" data-viz="humidity" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Cloud Base LCL Card -->
+                    <div class="ww-telemetry-stat" data-char-card="cloudbase">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Cloud Base (LCL)</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="cloudbase" aria-pressed="false" aria-label="Inspect Cloud Base science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-cloudbase">-- FT</span>
+                      <span class="ww-stat-sub" id="ww-stat-cloudbase-sub">Condensation ceiling</span>
+                      <div class="ww-viz" data-viz="cloud" aria-hidden="true"></div>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Cloud Base LCL Card -->
-                <div class="ww-telemetry-stat">
-                  <span class="ww-stat-label">Cloud Base (LCL)</span>
-                  <span class="ww-stat-value" id="ww-stat-cloudbase">-- FT</span>
-                  <span class="ww-stat-sub" id="ww-stat-cloudbase-sub">Condensation ceiling</span>
-                  <div class="ww-viz" data-viz="cloud" aria-hidden="true"></div>
+                <!-- Topic 2: Wind, Pressure & Solar UV -->
+                <div class="ww-topic-group" data-topic="synoptic" role="region" aria-labelledby="ww-topic-synoptic">
+                  <div class="ww-topic-head">
+                    <div class="ww-topic-title-wrap">
+                      <span class="ww-topic-icon" aria-hidden="true">🧭</span>
+                      <div>
+                        <h3 id="ww-topic-synoptic">Wind, pressure &amp; UV</h3>
+                        <p class="ww-topic-sub">Pressure gradients, airflow &amp; shortwave radiation</p>
+                      </div>
+                    </div>
+                    <span class="ww-topic-tag">Dynamics &amp; Energy</span>
+                  </div>
+                  <div class="ww-telemetry-grid">
+                    <!-- Wind Telemetry -->
+                    <div class="ww-telemetry-stat" id="wind" data-char-card="wind">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Wind &amp; Gusts</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="wind" aria-pressed="false" aria-label="Inspect Wind science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-wind">-- MPH</span>
+                      <span class="ww-stat-sub" id="ww-stat-wind-sub">Beaufort index</span>
+                      <div class="ww-viz" data-viz="wind" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Barometer Card -->
+                    <div class="ww-telemetry-stat" data-char-card="pressure">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Barometer</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="pressure" aria-pressed="false" aria-label="Inspect Barometric Pressure science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-pressure">-- inHg</span>
+                      <span class="ww-stat-sub" id="ww-stat-pressure-sub">Air pressure</span>
+                      <div class="ww-viz" data-viz="pressure" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- UV Index Card -->
+                    <div class="ww-telemetry-stat" id="uv" data-char-card="uv">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Daily peak UV</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="uv" aria-pressed="false" aria-label="Inspect UV Radiation science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-uv">--</span>
+                      <span class="ww-stat-sub" id="ww-stat-uv-sub">Today’s modeled peak</span>
+                      <div class="ww-viz" data-viz="uv" aria-hidden="true"></div>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Wind Telemetry -->
-                <div class="ww-telemetry-stat" id="wind">
-                  <span class="ww-stat-label">Wind &amp; Gusts</span>
-                  <span class="ww-stat-value" id="ww-stat-wind">-- MPH</span>
-                  <span class="ww-stat-sub" id="ww-stat-wind-sub">Beaufort index</span>
-                  <div class="ww-viz" data-viz="wind" aria-hidden="true"></div>
-                </div>
+                <!-- Topic 3: Visibility, Air Quality & Pollen -->
+                <div class="ww-topic-group" data-topic="optical" role="region" aria-labelledby="ww-topic-optical">
+                  <div class="ww-topic-head">
+                    <div class="ww-topic-title-wrap">
+                      <span class="ww-topic-icon" aria-hidden="true">🌫️</span>
+                      <div>
+                        <h3 id="ww-topic-optical">Air &amp; visibility</h3>
+                        <p class="ww-topic-sub">Boundary-layer transparency, particulates &amp; aeroallergens</p>
+                      </div>
+                    </div>
+                    <span class="ww-topic-tag">Optical &amp; Aerosols</span>
+                  </div>
+                  <div class="ww-telemetry-grid">
+                    <!-- Visibility Card -->
+                    <div class="ww-telemetry-stat" data-char-card="visibility">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Visibility</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="visibility" aria-pressed="false" aria-label="Inspect Visibility science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-visibility">-- MI</span>
+                      <span class="ww-stat-sub" id="ww-stat-visibility-sub">Visual transparency</span>
+                      <div class="ww-viz" data-viz="visibility" aria-hidden="true"></div>
+                    </div>
 
-                <!-- Barometer Card -->
-                <div class="ww-telemetry-stat">
-                  <span class="ww-stat-label">Barometer</span>
-                  <span class="ww-stat-value" id="ww-stat-pressure">-- inHg</span>
-                  <span class="ww-stat-sub" id="ww-stat-pressure-sub">Atmospheric pressure</span>
-                  <div class="ww-viz" data-viz="pressure" aria-hidden="true"></div>
-                </div>
+                    <!-- Air Quality Card -->
+                    <div class="ww-telemetry-stat" id="air-quality" data-char-card="aerosols">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Air Quality (US AQI)</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="aerosols" aria-pressed="false" aria-label="Inspect Air Quality science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-aqi">Loading…</span>
+                      <span class="ww-stat-sub" id="ww-stat-aqi-sub">PM2.5 / ozone forecast</span>
+                      <div class="ww-viz" data-viz="aqi" aria-hidden="true"></div>
+                    </div>
 
-                <!-- UV Index Card -->
-                <div class="ww-telemetry-stat" id="uv">
-                  <span class="ww-stat-label">UV Index</span>
-                  <span class="ww-stat-value" id="ww-stat-uv">--</span>
-                  <span class="ww-stat-sub" id="ww-stat-uv-sub">Solar radiation</span>
-                  <div class="ww-viz" data-viz="uv" aria-hidden="true"></div>
-                </div>
-
-                <!-- Relative Humidity Card -->
-                <div class="ww-telemetry-stat">
-                  <span class="ww-stat-label">Relative Humidity</span>
-                  <span class="ww-stat-value" id="ww-stat-humidity">--%</span>
-                  <span class="ww-stat-sub">Air saturation</span>
-                  <div class="ww-viz" data-viz="humidity" aria-hidden="true"></div>
-                </div>
-
-                <!-- Visibility Card -->
-                <div class="ww-telemetry-stat">
-                  <span class="ww-stat-label">Visibility</span>
-                  <span class="ww-stat-value" id="ww-stat-visibility">-- MI</span>
-                  <span class="ww-stat-sub">Visual transparency</span>
-                  <div class="ww-viz" data-viz="visibility" aria-hidden="true"></div>
-                </div>
-
-                <!-- Pollen Outlook Card -->
-                <div class="ww-telemetry-stat" id="pollen">
-                  <span class="ww-stat-label">Seasonal Pollen</span>
-                  <span class="ww-stat-value" id="ww-stat-pollen">Loading…</span>
-                  <span class="ww-stat-sub" id="ww-stat-pollen-sub">Live regional forecast</span>
-                  <div class="ww-viz" data-viz="pollen" aria-hidden="true"></div>
-                </div>
-
-                <!-- Air Quality Card -->
-                <div class="ww-telemetry-stat" id="air-quality">
-                  <span class="ww-stat-label">Air Quality (US AQI)</span>
-                  <span class="ww-stat-value" id="ww-stat-aqi">Loading…</span>
-                  <span class="ww-stat-sub" id="ww-stat-aqi-sub">PM2.5 / ozone forecast</span>
-                  <div class="ww-viz" data-viz="aqi" aria-hidden="true"></div>
+                    <!-- Pollen Outlook Card -->
+                    <div class="ww-telemetry-stat" id="pollen" data-char-card="aerosols">
+                      <span class="ww-stat-head">
+                        <span class="ww-stat-label">Seasonal Pollen</span>
+                        <button type="button" class="ww-stat-inspect-btn" data-char-target="aerosols" aria-pressed="false" aria-label="Inspect Pollen and Aerosol science">Inspect</button>
+                      </span>
+                      <span class="ww-stat-value" id="ww-stat-pollen">Loading…</span>
+                      <span class="ww-stat-sub" id="ww-stat-pollen-sub">Regional model forecast</span>
+                      <div class="ww-viz" data-viz="pollen" aria-hidden="true"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
+          </section>
+
+          <section id="station-forecast" class="ww-card" data-ww-tool="station" aria-labelledby="station-forecast-title">
+            <div class="ww-card-header"><h2 id="station-forecast-title">Hourly and seven-day forecast</h2><p id="ww-forecast-provenance" class="ww-source-note">Waiting for model data…</p></div>
             <!-- 24-Hour Hourly Scrubber -->
             <div class="ww-hourly-wrap">
               <div class="ww-hourly-title">24-Hour Diurnal Progression &amp; Rain Potential</div>
@@ -253,17 +351,44 @@
             </div>
 
             <!-- 7-Day Synoptic Outlook -->
-            <div id="forecast">
+            <div id="forecast" class="ww-daily-wrap">
+              <div class="ww-hourly-title">7-Day Synoptic Outlook &amp; Temperature Range</div>
               <div class="ww-daily-grid" id="ww-daily-grid" role="list" aria-label="7-day forecast">
                 <!-- Injected via JavaScript -->
               </div>
             </div>
+          </section>
 
+          <section id="station-trends" class="ww-card" data-ww-tool="station" aria-labelledby="station-trends-title">
+            <div class="ww-card-header"><h2 id="station-trends-title">Weather trends</h2><p id="ww-trend-provenance" class="ww-source-note">Waiting for model data…</p></div>
+            <div class="ww-trend-tools">
+              <label>Reading <select id="ww-trend-variable"><option value="temperature">Temperature &amp; dew point</option><option value="pressure">Sea-level pressure</option><option value="humidity">Relative humidity</option><option value="wind">Wind &amp; gusts</option><option value="rain">Precipitation probability</option></select></label>
+              <label>Past window <select id="ww-trend-window"><option value="24">24 hours</option><option value="48">48 hours</option></select></label>
+              <div class="ww-unit-toggle" role="group" aria-label="Trend units"><button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true">US · °F</button><button type="button" class="ww-unit-btn" data-unit-system="metric" aria-pressed="false">SI · °C</button></div>
+            </div>
+            <div class="ww-trend-summary" id="ww-trend-summary"></div>
+            <div class="ww-trend-plot" id="ww-trend-plot" role="img" aria-label="Weather model time series"></div>
+            <div class="ww-trend-legend"><span><i class="ww-past-key"></i> Past model estimates</span><span><i class="ww-future-key"></i> Forecast</span><span id="ww-trend-series-key"></span></div>
+            <div class="ww-trend-scrub"><label for="ww-trend-time">Inspect an hour <output id="ww-trend-time-label">—</output></label><input id="ww-trend-time" type="range" min="0" max="0" value="0" disabled/><p id="ww-trend-value" role="status">Select an hour to inspect readings.</p></div>
+            <p class="ww-source-note">Past values are archived model estimates, not measurements from a physical weather station. Missing values leave gaps in the plot. <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo documentation</a>.</p>
+          </section>
+
+          <section id="station-compare" class="ww-card" data-ww-tool="station" aria-labelledby="station-compare-title">
+            <div class="ww-card-header"><h2 id="station-compare-title">Compare two places</h2><p>Compare weather at the selected location with another climate. A single day is weather, not climate.</p></div>
+            <div class="ww-compare-controls"><label>Compare with <select id="ww-compare-select"></select></label><button class="ww-btn-sim-tool" type="button" id="ww-compare-load">Fetch comparison</button><div class="ww-unit-toggle" role="group" aria-label="Comparison units"><button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true">US · °F</button><button type="button" class="ww-unit-btn" data-unit-system="metric" aria-pressed="false">SI · °C</button></div></div>
+            <p id="ww-compare-status" class="ww-source-note" role="status">Select a second location.</p>
+            <div id="ww-compare-results" class="ww-compare-results"></div>
+            <p class="ww-source-note">Compare the model valid times before interpreting any difference. Cached and example values are labeled separately.</p>
+          </section>
+
+          <section id="sky-cycle" class="ww-card" data-ww-tool="station" aria-labelledby="sky-cycle-title">
+            <div class="ww-card-header"><h2 id="sky-cycle-title">Sun and Moon</h2><p>Track daylight, sunrise, sunset and the lunar cycle.</p></div>
             <!-- Solar Arc & Lunar Phase -->
-            <div class="ww-ephemeris" id="sunlight">
+            <div class="ww-ephemeris" id="sunlight" data-char-card="ephemeris">
               <div class="ww-solar-track-wrap">
                 <div class="ww-solar-times">
                   <span>🌅 Sunrise: <strong id="ww-sunrise-time">--:-- AM</strong></span>
+                  <span class="ww-daylight-pill" id="ww-daylight-duration">Daylight: --h --m</span>
                   <span>🌇 Sunset: <strong id="ww-sunset-time">--:-- PM</strong></span>
                 </div>
                 <div class="ww-solar-bar" role="progressbar" aria-label="Daylight progress">
@@ -278,24 +403,852 @@
                   <span class="ww-lunar-name" id="ww-moon-name">Full Moon</span>
                   <span class="ww-lunar-illum" id="ww-moon-illum">100% lit</span>
                 </div>
+                <button type="button" class="ww-stat-inspect-btn" data-char-target="ephemeris" aria-pressed="false" aria-label="Inspect Solar and Lunar Cycle science">Inspect</button>
               </div>
             </div>
           </section>
 
-          <!-- ═════════ 2 · SAFE DRIVING & ROAD PHYSICS ENGINE ═════════ -->
-          <section id="driving" class="ww-card" aria-labelledby="driving-title">
+          <section id="atmosphere-column" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="atmosphere-column-title">
+            <div class="ww-card-header"><h2 id="atmosphere-column-title">Atmosphere explorer</h2><p>Follow energy from the surface to space, then investigate how air moves.</p></div>
+            <div class="ww-atm-lab">
+              <div class="ww-atm-toolbar" role="group" aria-label="Atmosphere experiment">
+                <button type="button" data-atm-mode="layers" aria-pressed="true">Atmosphere layers</button>
+                <button type="button" data-atm-mode="parcel" aria-pressed="false">Rising air</button>
+                <button type="button" data-atm-mode="winds" aria-pressed="false">Global winds</button>
+                <button type="button" data-atm-mode="rotation" aria-pressed="false">Coriolis effect</button>
+                <button type="button" id="ww-atm-reset" aria-label="Reset active experiment">Reset</button>
+              </div>
+              <div class="ww-atm-workbench">
+                <div class="ww-atm-scene">
+                  <div class="ww-atm-scene-head"><strong id="ww-atm-scene-title">Vertical cross-section</strong><span>Classroom model · SI</span></div>
+                  <div class="ww-atm-canvas-wrap"><canvas id="ww-atm-canvas" role="img" aria-label="Interactive atmosphere diagram; readings and controls follow."></canvas></div>
+                  <div id="ww-atm-legend" class="ww-atm-legend"></div>
+                </div>
+                <div class="ww-atm-side">
+                  <div data-atm-panel="layers">
+                    <label class="ww-atm-control" for="ww-atm-alt"><span>Altitude probe <output id="ww-atm-alt-out"></output></span><input type="range" id="ww-atm-alt" min="0" max="500" step="1" value="0" /></label>
+                    <div class="ww-atm-layer-picks" role="group" aria-label="Jump to an atmospheric layer">
+                      <button type="button" data-atm-layer="0">Troposphere</button><button type="button" data-atm-layer="1">Stratosphere</button><button type="button" data-atm-layer="2">Mesosphere</button><button type="button" data-atm-layer="3">Thermosphere</button><button type="button" data-atm-layer="4">Exosphere</button>
+                    </div>
+                  </div>
+                  <div data-atm-panel="parcel" hidden>
+                    <label class="ww-atm-control" for="ww-atm-heat"><span>Surface heating <output id="ww-atm-heat-out"></output></span><input type="range" id="ww-atm-heat" min="0" max="25" step="1" value="12" /></label>
+                    <label class="ww-atm-control" for="ww-atm-lift"><span>Lift parcel <output id="ww-atm-lift-out"></output></span><input type="range" id="ww-atm-lift" min="0" max="5" step="0.1" value="1" /></label>
+                    <label class="ww-atm-check"><input id="ww-atm-inversion" type="checkbox" /> Nighttime surface inversion</label>
+                  </div>
+                  <div data-atm-panel="winds" hidden>
+                    <label class="ww-atm-control" for="ww-atm-lat"><span>Inspect latitude <output id="ww-atm-lat-out"></output></span><input type="range" id="ww-atm-lat" min="-90" max="90" step="5" value="15" /></label>
+                    <div class="ww-atm-layer-picks" role="group" aria-label="Jump to latitude"><button type="button" data-atm-lat="-60">60° S</button><button type="button" data-atm-lat="-30">30° S</button><button type="button" data-atm-lat="0">Equator</button><button type="button" data-atm-lat="30">30° N</button><button type="button" data-atm-lat="60">60° N</button></div>
+                  </div>
+                  <div data-atm-panel="rotation" hidden>
+                    <label class="ww-atm-control" for="ww-atm-rotation-lat"><span>Latitude <output id="ww-atm-rotation-lat-out"></output></span><input type="range" id="ww-atm-rotation-lat" min="-85" max="85" step="5" value="45" /></label>
+                    <label class="ww-atm-control" for="ww-atm-time"><span>Elapsed time <output id="ww-atm-time-out"></output></span><input type="range" id="ww-atm-time" min="0" max="120" step="5" value="90" /></label>
+                    <label class="ww-atm-check"><input id="ww-atm-rotating" type="checkbox" checked /> Earth rotation enabled</label>
+                  </div>
+                  <div id="ww-atm-reading" class="ww-atm-reading" aria-live="polite"></div>
+                  <p id="ww-atm-challenge" class="ww-atm-challenge"></p>
+                </div>
+              </div>
+            </div>
+            <details class="ww-atm-notes"><summary>Model assumptions &amp; sources</summary>
+              <p>Altitude bands are enlarged to make the lower atmosphere visible; the diagram is not linearly scaled. Layer heights are approximate and vary with latitude, season and solar activity. The pressure and temperature readings use a simplified hydrostatic standard atmosphere through 80 km, not the selected city's current weather.</p>
+              <p>Rising air is modeled as a dry, unsaturated parcel cooling by 9.8 °C/km in a specified environment. Positive temperature difference suggests upward buoyancy at equal pressure; real clouds, latent heating, mixing and momentum can change the result. The inversion example is an idealized cool surface with warmer air above it.</p>
+              <p>Global circulation shows idealized annual-average cells and wind belts, not today's wind. The Coriolis experiment integrates an initially northward air motion at 20 m/s on a constant-latitude plane without friction or pressure gradients; it exaggerates a clean comparison rather than predicting a real parcel.</p>
+              <ul><li><a href="https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/" target="_blank" rel="noopener">NASA · Atmospheric layers</a></li><li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/" target="_blank" rel="noopener">NASA Glenn · Altitude-dependent atmospheric modeling</a></li><li><a href="https://forecast.weather.gov/glossary.php?word=d" target="_blank" rel="noopener">NWS · Dry adiabatic lapse rate</a></li><li><a href="https://www.weather.gov/source/zhu/ZHU_Training_Page/Miscellaneous/inversion/inversion.html" target="_blank" rel="noopener">NWS · Temperature inversions</a></li><li><a href="https://scied.ucar.edu/sites/default/files/media/documents/globe_wx_curriculum.pdf#page=105" target="_blank" rel="noopener">UCAR · Coriolis and global circulation</a></li></ul>
+            </details>
+            <p class="ww-atm-next">Next experiment: <a href="#clouds">watch rising moist air form clouds</a>.</p>
+          </section>
+
+          <section id="clouds" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="clouds-title">
             <div class="ww-card-header">
-              <span class="ww-card-tag">Road Physics &amp; Hazard Advisory</span>
-              <h2 id="driving-title">2 · Is It Okay to Drive? Road Safety Engine</h2>
-              <p>Translating atmospheric conditions into pavement friction, stopping distance, and vehicle safety.</p>
+              <h2 id="clouds-title">Cloud and gas laboratory</h2>
+              <p>Explore how moisture, air motion and rising parcels shape the sky.</p>
+            </div>
+
+            <!-- INTERACTIVE CLOUD & GAS SIMULATION LABORATORY -->
+            <div class="ww-cloud-lab" aria-label="Interactive atmospheric cloud and gas simulator">
+              <div class="ww-cloud-lab-header">
+                <div class="ww-cloud-lab-actions">
+                  <button type="button" class="ww-btn-sim-tool" id="ww-cloud-sync-btn" title="Sync simulator with current live weather station readings">
+                    📍 Sync with station
+                  </button>
+                  <button type="button" class="ww-btn-sim-tool" id="ww-cloud-lightning-btn" title="Discharge an intra-cloud lightning strike">
+                    ⚡ Lightning Flash
+                  </button>
+                </div>
+              </div>
+
+              <!-- Preset Selectors -->
+              <div class="ww-cloud-preset-bar" role="group" aria-label="Select cloud or gas simulation preset">
+                <button type="button" class="ww-cloud-chip is-active" data-preset="cumulus">☁️ Cumulus</button>
+                <button type="button" class="ww-cloud-chip" data-preset="cumulonimbus">⛈️ Cumulonimbus</button>
+                <button type="button" class="ww-cloud-chip" data-preset="stratus_fog">🌫️ Stratus / Fog</button>
+                <button type="button" class="ww-cloud-chip" data-preset="cirrus">❄️ Cirrus</button>
+                <button type="button" class="ww-cloud-chip" data-preset="chimney_smoke">🏭 Chimney Smoke</button>
+                <button type="button" class="ww-cloud-chip" data-preset="volcano_ash">🌋 Volcanic Eruption</button>
+                <button type="button" class="ww-cloud-chip" data-preset="steam_vent">♨️ Steam Jet</button>
+                <button type="button" class="ww-cloud-chip" data-preset="heavy_gas">🧪 Creeping Gas</button>
+              </div>
+
+              <!-- Atmospheric Parameter Controls -->
+              <div class="ww-cloud-controls-grid">
+                <div>
+                  <label for="ww-cloud-wind" class="ww-cloud-slider-label">
+                    <span>Horizontal Wind Speed:</span>
+                    <span id="ww-cloud-wind-val" style="color:var(--ww-cyan);">4.5 MPH</span>
+                  </label>
+                  <input type="range" id="ww-cloud-wind" class="ww-slider" min="0" max="30" step="0.5" value="4.5" />
+                </div>
+                <div>
+                  <label for="ww-cloud-turb" class="ww-cloud-slider-label">
+                    <span>Vortex Turbulence (Eddies):</span>
+                    <span id="ww-cloud-turb-val" style="color:var(--ww-cyan);">1.2x</span>
+                  </label>
+                  <input type="range" id="ww-cloud-turb" class="ww-slider" min="0" max="3.5" step="0.1" value="1.2" />
+                </div>
+              </div>
+
+              <!-- Canvas Stage -->
+              <div class="ww-sim-broadcast-grid ww-sim-broadcast-grid--cloud">
+                <div class="ww-cloud-canvas-wrap ww-sim-monitor">
+                  <canvas id="ww-cloud-canvas" class="ww-cloud-canvas" aria-label="Atmospheric cloud, smoke, and gas particle simulation"></canvas>
+                  <div class="ww-cloud-canvas-hint" aria-hidden="true">👆 Click or drag across the sky to make air rise and blow</div>
+                  <span class="ww-sim-monitor-foot" aria-hidden="true">PHYSICS MODEL <span>SIMULATED</span></span>
+                </div>
+                <figure class="ww-sim-reference" id="ww-cloud-reference" data-zoomable>
+                  <div class="ww-reference-photo"><img id="ww-cloud-reference-img" src="../../assets/images/lessons/weather-watch/cumulus-noaa.webp" alt="Puffy cumulus clouds with flat bases in a blue sky" loading="lazy" /></div>
+                  <figcaption><span class="ww-reference-kicker">FIELD REFERENCE / NOAA</span><strong id="ww-cloud-reference-title">Cumulus in the sky</strong><span id="ww-cloud-reference-description">Compare the photo's flat cloud bases and sunlit tops with the rising, condensing parcels in the model.</span><small class="ww-reference-credit">Photo: <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption>
+                </figure>
+              </div>
+
+              <!-- Interactive Physics Insight -->
+              <div class="ww-cloud-lab-note" id="ww-cloud-lab-note">
+                <strong>Cumulus:</strong> The sun warms the ground, which warms the air above it. Warm air is lighter, so bubbles of it rise. As they rise they spread out and cool, about 5.4°F every 1,000 ft. At the cloud base (<span id="ww-cloud-note-lcl">4,545 FT</span>) the water vapor turns into droplets and the cloud appears.
+              </div>
+            </div>
+
+            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
+              <em>Relative humidity</em> can mislead you, because warm air holds far more water than cold air. Air at 30°F and 90% humidity holds less water than air at 90°F and 50%. <strong>Dew point</strong> measures the water itself: it is the temperature the air must cool to before its water vapor turns into droplets.
+            </p>
+
+            <!-- LCL Cloud Base Calculator -->
+            <div class="ww-lcl-calc" id="cloud-base">
+              <h3 style="margin:0 0 0.5rem; font-size:1.15rem; color:#fff;">Cloud base calculator</h3>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin:0 0 1rem; line-height:1.4;">
+                Rising air cools about 5.4°F every 1,000 ft. Its dew point drops only about 1°F, so the gap closes by 4.4°F every 1,000 ft. The cloud starts where the gap reaches zero.
+              </p>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap:1.2rem;">
+                <div>
+                  <label for="ww-lcl-temp" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
+                    Surface Temperature: <span id="ww-lcl-temp-val" style="color:var(--ww-cyan);">75°F</span>
+                  </label>
+                  <input type="range" id="ww-lcl-temp" class="ww-slider" min="30" max="100" step="1" value="75" />
+                </div>
+                <div>
+                  <label for="ww-lcl-dew" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
+                    Surface Dew Point: <span id="ww-lcl-dew-val" style="color:var(--ww-cyan);">55°F</span>
+                  </label>
+                  <input type="range" id="ww-lcl-dew" class="ww-slider" min="20" max="80" step="1" value="55" />
+                </div>
+              </div>
+
+              <div class="ww-lcl-readout">
+                <div>
+                  <div style="font-size:0.8rem; font-family:var(--ww-font-mono); text-transform:uppercase; color:var(--ww-text-dim);">Estimated Cloud Base Height</div>
+                  <div style="font-size:0.85rem; color:#cbd5e1;">Height where cumulus clouds will form today</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="ww-lcl-val" id="ww-lcl-height-ft">4,545 FT</div>
+                  <div style="font-family:var(--ww-font-mono); font-size:0.8rem; color:#94a3b8;" id="ww-lcl-height-m">~1,385 M</div>
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <section id="cloud-atlas" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="cloud-atlas-title">
+            <div class="ww-card-header"><h2 id="cloud-atlas-title">Cloud atlas</h2><p>Compare cloud shapes, heights and conditions with real photographs.</p></div>
+            <!-- Zoomable Cloud Classification Figure -->
+            <figure class="ww-figure" data-zoomable>
+              <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Cloud_types_en.svg" alt="Diagram of cloud classification by altitude showing cirrus, cirrocumulus, altocumulus, cumulonimbus, stratus, and stratocumulus" />
+              <figcaption>
+                <strong>Cloud types by height:</strong> high clouds (cirrus) sit above 20,000 ft, middle clouds (alto-) from 6,500 to 20,000 ft, and low clouds (stratus) below 6,500 ft. Heaped clouds come from rising air; flat layers come from calm air.
+                <small>Source: Wikimedia Commons / Valentin de Bruyn, CC BY-SA 3.0</small>
+              </figcaption>
+            </figure>
+
+            <!-- Cloud Atlas Grid -->
+            <div class="ww-cloud-grid">
+              <div class="ww-cloud-card">
+                <span class="ww-cloud-alt">High Altitudes (>20,000 ft)</span>
+                <h4>Cirrus</h4>
+                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/cirrus-noaa.webp" alt="Thin, feathery cirrus clouds high in a blue sky" loading="lazy" /><figcaption>Cirrus: wispy ice crystals stretched by winds high in the atmosphere. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
+                <p>Thin wisps of ice. Often the first sign that a warm front is coming.</p>
+              </div>
+
+              <div class="ww-cloud-card">
+                <span class="ww-cloud-alt">Middle Altitudes (6,500–20,000 ft)</span>
+                <h4>Altocumulus</h4>
+                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/altocumulus-noaa.webp" alt="Bands of small altocumulus cloud patches across the sky" loading="lazy" /><figcaption>Altocumulus: patches and rolls reveal moisture and movement in the middle atmosphere. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
+                <p>Rows or patches of droplets, called a "mackerel sky". Moist, unsettled air in the middle levels.</p>
+              </div>
+
+              <div class="ww-cloud-card">
+                <span class="ww-cloud-alt">Low Altitudes (0–6,500 ft)</span>
+                <h4>Stratus</h4>
+                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/stratus-noaa.webp" alt="A low gray stratus sheet covering the landscape" loading="lazy" /><figcaption>Stratus: a broad, low layer that dulls the sky and can bring mist or drizzle. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
+                <p>A flat gray sheet across the sky. Brings drizzle, mist and poor visibility.</p>
+              </div>
+
+              <div class="ww-cloud-card">
+                <span class="ww-cloud-alt">Vertical Giant (1,000–50,000 ft)</span>
+                <h4>Cumulonimbus</h4>
+                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/cumulonimbus-noaa.webp" alt="A tall cumulonimbus thunderstorm cloud with a spreading upper edge" loading="lazy" /><figcaption>Cumulonimbus: strong updrafts build a deep tower and spreading top. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
+                <p>A tall storm cloud with a flat, icy top shaped like an anvil. Brings strong winds, hail, heavy rain and lightning.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="instruments" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="instruments-title">
+            <div class="ww-card-header"><h2 id="instruments-title">Weather instruments</h2><p>Choose an instrument to understand the reading and the science behind it.</p></div>
+            <!-- Interactive Weather Characteristics Field Guide -->
+            <div class="ww-char-inspector" id="ww-char-inspector" aria-labelledby="ww-char-guide-title">
+              <div class="ww-char-inspector-head">
+                <div>
+                  <h3 id="ww-char-guide-title">What each reading means</h3>
+                </div>
+                <p class="ww-char-hint">Pick a reading to see how it is measured and where this lesson explains it.</p>
+              </div>
+              <div class="ww-char-pills" role="group" aria-label="Select a weather characteristic to inspect">
+                <button type="button" class="ww-char-pill is-active" data-char="temperature" aria-pressed="true">🌡️ Temperature</button>
+                <button type="button" class="ww-char-pill" data-char="dew" aria-pressed="false">💧 Dew Point</button>
+                <button type="button" class="ww-char-pill" data-char="humidity" aria-pressed="false">💦 Relative Humidity</button>
+                <button type="button" class="ww-char-pill" data-char="cloudbase" aria-pressed="false">☁️ Cloud Base (LCL)</button>
+                <button type="button" class="ww-char-pill" data-char="pressure" aria-pressed="false">🧭 Barometric Pressure</button>
+                <button type="button" class="ww-char-pill" data-char="wind" aria-pressed="false">🌬️ Wind &amp; Gusts</button>
+                <button type="button" class="ww-char-pill" data-char="uv" aria-pressed="false">☀️ UV Radiation</button>
+                <button type="button" class="ww-char-pill" data-char="visibility" aria-pressed="false">🌫️ Visibility</button>
+                <button type="button" class="ww-char-pill" data-char="aerosols" aria-pressed="false">🌿 Air Quality &amp; Pollen</button>
+                <button type="button" class="ww-char-pill" data-char="ephemeris" aria-pressed="false">🌗 Solar &amp; Lunar Cycle</button>
+              </div>
+              <div class="ww-char-body" id="ww-char-inspector-body" aria-live="polite">
+                <!-- Populated dynamically by weather-watch.js -->
+              </div>
+            </div>
+          </section>
+
+          <section id="precipitation-lab" class="ww-card" data-ww-tool="systems" aria-labelledby="precip-title">
+            <div class="ww-card-header">
+              <h2 id="precip-title">Rain, snow, sleet or freezing rain?</h2>
+              <p>What lands on the ground depends on the temperature of each layer of air the drop falls through.</p>
+            </div>
+
+            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
+              Almost all rain starts high up as snow. Whether it lands as rain, sleet, freezing rain or snow depends on the warm and cold layers it falls through.
+            </p>
+
+            <!-- Interactive Vertical Troposphere Sounding Simulator -->
+            <div class="ww-sounding-lab" id="ww-sounding-lab">
+              <div class="ww-sounding-head">
+                <div>
+                  <h3>Change the temperature of each layer</h3>
+                </div>
+                <button type="button" class="ww-btn-sim-tool" id="ww-sounding-sync">📍 Sync Surface With Station</button>
+              </div>
+
+              <div class="ww-sounding-presets" role="group" aria-label="Select vertical temperature sounding preset">
+                <button type="button" class="ww-tab-btn is-active" data-sounding-preset="rain">🌧️ Rain (Warm Lower Column)</button>
+                <button type="button" class="ww-tab-btn" data-sounding-preset="freezing_rain">🧊 Freezing Rain (Warm Nose + Shallow Freeze)</button>
+                <button type="button" class="ww-tab-btn" data-sounding-preset="sleet">⚪ Sleet (Warm Nose + Deep Freeze)</button>
+                <button type="button" class="ww-tab-btn" data-sounding-preset="snow">❄️ Snow (All Sub-Freezing)</button>
+              </div>
+
+              <div class="ww-sounding-grid">
+                <div class="ww-sounding-visual">
+                  <svg id="ww-sounding-svg" class="ww-sounding-svg" viewBox="0 0 360 250" role="img" aria-label="Vertical atmospheric temperature profile from 12,000 feet to surface showing the 32°F freezing line and falling precipitation type"></svg>
+                </div>
+                <div class="ww-sounding-controls">
+                  <div class="ww-sounding-control">
+                    <label for="ww-sound-aloft" class="ww-cloud-slider-label">
+                      <span>Mid-Air "Warm Nose" (5,000 ft):</span>
+                      <span id="ww-sound-aloft-val" style="color:var(--ww-cyan);">44°F</span>
+                    </label>
+                    <input type="range" id="ww-sound-aloft" class="ww-slider" min="15" max="55" step="1" value="44" />
+                  </div>
+                  <div class="ww-sounding-control">
+                    <label for="ww-sound-surface" class="ww-cloud-slider-label">
+                      <span>Surface Air Temp (0–1,500 ft):</span>
+                      <span id="ww-sound-surface-val" style="color:var(--ww-cyan);">48°F</span>
+                    </label>
+                    <input type="range" id="ww-sound-surface" class="ww-slider" min="10" max="55" step="1" value="48" />
+                  </div>
+                  <div class="ww-sounding-control">
+                    <label for="ww-sound-depth" class="ww-cloud-slider-label">
+                      <span>Surface Cold Wedge Thickness:</span>
+                      <span id="ww-sound-depth-val" style="color:var(--ww-cyan);">1,200 FT</span>
+                    </label>
+                    <input type="range" id="ww-sound-depth" class="ww-slider" min="500" max="4000" step="100" value="1200" />
+                  </div>
+                  <div class="ww-sounding-verdict" id="ww-sounding-verdict" aria-live="polite">
+                    <!-- Populated dynamically by weather-watch.js -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ww-checklist-grid" id="precipitation">
+              <div class="ww-check-item" data-precip-type="rain">
+                <strong style="color:#60a5fa;">🌧️ Rain</strong>
+                <p>Snow falls into a deep warm layer (above 32°F), melts, and stays liquid all the way down.</p>
+              </div>
+              <div class="ww-check-item" data-precip-type="freezing_rain">
+                <strong style="color:#ec4899;">🧊 Freezing Rain (Glaze)</strong>
+                <p>Snow melts in a warm layer, then falls through a thin freezing layer near the ground. The drops stay liquid but freeze the moment they touch roads, trees and power lines.</p>
+              </div>
+              <div class="ww-check-item" data-precip-type="sleet">
+                <strong style="color:#a855f7;">⚪ Sleet (Ice Pellets)</strong>
+                <p>Snow melts in a warm layer, then falls through a <em>deep</em> freezing layer. The drops have time to refreeze into small ice pellets that bounce.</p>
+              </div>
+              <div class="ww-check-item" data-precip-type="snow">
+                <strong style="color:#38bdf8;">❄️ Snow</strong>
+                <p>The air stays below 32°F (0°C) from the cloud to the ground, so the snowflakes never melt.</p>
+              </div>
+            </div>
+
+          </section>
+
+          <section id="fronts" class="ww-card" data-ww-tool="systems" aria-labelledby="fronts-title">
+            <div class="ww-card-header">
+              <h2 id="fronts-title">Fronts and air pressure</h2>
+              <p>Air flows from high pressure to low. Where a cold and a warm air mass meet, you get a front, and fronts bring storms or steady rain.</p>
+            </div>
+
+            <!-- Interactive Canvas Simulator of Cold vs Warm Front -->
+            <div class="ww-lab-frame">
+              <div class="ww-front-controls" role="group" aria-label="Select front type to simulate">
+                <button type="button" class="ww-tab-btn is-active" id="ww-front-cold">❄️ Cold Front (Dense Wedge)</button>
+                <button type="button" class="ww-tab-btn" id="ww-front-warm">☀️ Warm Front (Gentle Inversion)</button>
+              </div>
+
+              <div class="ww-sim-broadcast-grid">
+                <div class="ww-front-canvas-wrap ww-sim-monitor">
+                  <canvas id="ww-front-canvas" class="ww-front-canvas" aria-label="Atmospheric front simulation cross-section"></canvas>
+                  <span class="ww-sim-monitor-foot" aria-hidden="true">SCHEMATIC CROSS-SECTION <span>SIMULATED</span></span>
+                </div>
+                <figure class="ww-sim-reference" id="ww-front-reference" data-zoomable>
+                  <div class="ww-reference-photo"><img id="ww-front-reference-img" src="../../assets/images/lessons/weather-watch/cumulonimbus-noaa.webp" alt="Towering cumulonimbus clouds rising above the horizon" loading="lazy" /></div>
+                  <figcaption><span class="ww-reference-kicker">FIELD REFERENCE / NOAA</span><strong id="ww-front-reference-title">Cold front sky</strong><span id="ww-front-reference-description">Deep uplift can build a cumulonimbus tower like this one; the model shows the air motion underneath.</span><small class="ww-reference-credit">Photo: <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption>
+                </figure>
+              </div>
+
+              <div class="ww-front-notes" id="ww-front-note">
+                <strong>Cold front:</strong> Heavy cold air pushes under warm, moist air like a snowplow. The warm air is shoved up fast, building tall <em>cumulonimbus</em> clouds, a line of storms, heavy rain and lightning. Behind the front it turns cooler and drier.
+              </div>
+            </div>
+
+          </section>
+
+          <section id="air-masses" class="ww-card" data-ww-tool="systems" aria-labelledby="air-masses-title">
+            <div class="ww-card-header"><h2 id="air-masses-title">Air masses and pressure</h2><p>Explore where air masses form and how pressure drives circulation.</p></div>
+            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
+              An <strong>air mass</strong> is a huge body of air, thousands of miles across, with the same temperature and moisture throughout. It takes them from where it formed: <em>continental polar</em> (cP) air is cold and dry, <em>maritime tropical</em> (mT) air is warm and humid. Two air masses don't mix easily, and the edge between them is a <strong>front</strong>.
+            </p>
+
+            <!-- Interactive Air Mass & Pressure Explorer -->
+            <div class="ww-airmass-explorer" id="ww-airmass-explorer">
+              <div class="ww-airmass-head">
+                <h3>Pick an air mass</h3>
+              </div>
+              <div class="ww-airmass-tabs" role="group" aria-label="Select an air mass or pressure system">
+                <button type="button" class="ww-tab-btn is-active" data-airmass="cP" aria-pressed="true">cP · Continental Polar</button>
+                <button type="button" class="ww-tab-btn" data-airmass="cA" aria-pressed="false">cA · Continental Arctic</button>
+                <button type="button" class="ww-tab-btn" data-airmass="mP" aria-pressed="false">mP · Maritime Polar</button>
+                <button type="button" class="ww-tab-btn" data-airmass="mT" aria-pressed="false">mT · Maritime Tropical</button>
+                <button type="button" class="ww-tab-btn" data-airmass="cT" aria-pressed="false">cT · Continental Tropical</button>
+                <button type="button" class="ww-tab-btn" data-airmass="pressure_coriolis" aria-pressed="false">⚖️ High vs. Low Pressure &amp; Coriolis</button>
+              </div>
+              <div class="ww-airmass-body" id="ww-airmass-detail" aria-live="polite">
+                <!-- Populated dynamically by weather-watch.js -->
+              </div>
+            </div>
+          </section>
+
+          <section id="severe" class="ww-card" data-ww-tool="storms" aria-labelledby="severe-title">
+            <div class="ww-card-header">
+              <h2 id="severe-title">Live storm map</h2>
+              <p>Satellites and radar show where storms are right now.</p>
+            </div>
+
+            <!-- LIVE RADAR / ALERT MAP -->
+            <div class="ww-storm-watch" aria-labelledby="ww-storm-watch-title">
+              <div class="ww-storm-watch-head">
+                <div>
+                  <span class="ww-map-kicker">Free live data · updates every 10 minutes</span>
+                  <h3 id="ww-storm-watch-title">What is overhead right now?</h3>
+                </div>
+                <button type="button" class="ww-map-refresh" id="ww-storm-refresh">↻ Refresh radar</button>
+              </div>
+              <div class="sd-controls">
+                <div class="sd-layers" id="ww-layer-toggles" role="group" aria-label="Map layers">
+                  <label><input type="checkbox" data-layer="radar" checked /> Radar</label>
+                  <label><input type="checkbox" data-layer="alerts" checked /> Alert areas</label>
+                  <label><input type="checkbox" data-layer="cells" checked /> Storm motion</label>
+                  <label><input type="checkbox" data-layer="lightning" checked /> Lightning &amp; range rings</label>
+                  <label><input type="checkbox" data-layer="outlook" /> SPC outlook</label>
+                  <label><input type="checkbox" data-layer="tropics" checked /> Tropics</label>
+                </div>
+                <div class="sd-scenario" id="sd-scenario" role="group" aria-label="Data source">
+                  <button type="button" class="sd-btn is-active" data-scenario="live" aria-pressed="true">● Live data</button>
+                  <button type="button" class="sd-btn" data-scenario="practice" aria-pressed="false">Practice storm</button>
+                  <label class="sd-speed" id="sd-speed-wrap" hidden>Speed <select id="sd-speed"><option value="1">×1</option><option value="10">×10</option><option value="30" selected>×30</option><option value="60">×60</option></select></label>
+                  <button type="button" class="sd-btn" id="sd-restart" hidden>↺ Restart</button>
+                </div>
+                <p class="sd-pin" id="sd-pin" aria-live="polite">Analysis point: the selected location. <em>Click the map to analyze anywhere else.</em> <button type="button" class="sd-linkbtn" id="sd-pin-reset" hidden>Reset to location</button></p>
+                <p class="sd-practice-note" id="sd-practice-note" hidden><strong>SIMULATED.</strong> A made-up severe storm is approaching from the west, driving the map, warning, lightning and nowcast below with the same code that handles live data. Real alerts still apply to the real world.</p>
+              </div>
+              <div class="ww-map-layout">
+                <div class="ww-radar-map" id="ww-radar-map" role="group" aria-roledescription="map" aria-label="Live precipitation radar map centered on the selected location" aria-describedby="ww-map-help" tabindex="0">
+                  <div class="ww-map-pane" id="ww-map-pane">
+                    <svg class="ww-alert-polygons" id="ww-alert-polygons" aria-hidden="true" focusable="false"></svg>
+                    <svg class="ww-layers" id="ww-layers" aria-hidden="true" focusable="false"></svg>
+                    <div class="ww-map-crosshair" id="ww-map-crosshair" aria-hidden="true"></div>
+                    <div class="ww-map-location" id="ww-map-location" aria-hidden="true"></div>
+                  </div>
+                  <div class="ww-map-loading" id="ww-map-loading">Loading radar…</div>
+                  <div class="ww-map-zoom" aria-label="Map controls">
+                    <button type="button" id="ww-map-zoom-in" aria-label="Zoom in">+</button>
+                    <button type="button" id="ww-map-zoom-out" aria-label="Zoom out">−</button>
+                    <button type="button" id="ww-map-recenter" aria-label="Recenter on home marker" title="Recenter">⌖</button>
+                    <button type="button" id="ww-map-fit" aria-label="Fit selected storm and home on the map" title="Fit storm and home">⤢</button>
+                  </div>
+                  <div class="ww-map-scale" id="ww-map-scale" aria-hidden="true"></div>
+                  <div class="ww-map-credit">Radar: RainViewer · basemap: OpenStreetMap · layers: NOAA</div>
+                </div>
+                <p class="sd-sr" id="ww-map-help">Drag or use arrow keys to pan. Plus and minus zoom. Zero recenters. Click the map to drop an analysis pin.</p>
+                <aside class="ww-alert-panel" aria-live="polite">
+                  <div class="ww-alert-panel-head">
+                    <span class="ww-map-kicker">Official alerts</span>
+                    <span class="ww-alert-count" id="ww-alert-count">—</span>
+                  </div>
+                  <div id="ww-practice-alert"></div>
+                  <div id="ww-alert-list" class="ww-alert-list">
+                    <p class="ww-alert-empty">Checking active alerts for this location…</p>
+                  </div>
+                </aside>
+              </div>
+              <div class="ww-radar-timeline" aria-label="Radar timeline controls">
+                <button type="button" class="ww-timeline-play" id="ww-radar-play" aria-pressed="false">▶ Play</button>
+                <input type="range" id="ww-radar-slider" min="0" max="0" value="0" step="1" aria-label="Choose radar time" />
+                <span id="ww-radar-frame-label">Latest frame</span>
+              </div>
+              <div class="ww-radar-legend" aria-label="Radar precipitation intensity legend">
+                <span>Radar return</span><i class="ww-legend-swatch ww-legend-light"></i><small>light</small><i class="ww-legend-swatch ww-legend-heavy"></i><small>heavy</small>
+                <span class="ww-radar-updated" id="ww-radar-updated">Not loaded</span>
+              </div>
+              <p class="ww-storm-watch-intro">
+                The map shows radar, official alerts, lightning, where storms are heading, NOAA's storm outlook and any hurricanes. Color on the radar means rain or snow is falling there. It does not by itself mean lightning, hail, a tornado or strong wind.
+              </p>
+              <p class="ww-map-source-note">Radar: <a href="https://www.rainviewer.com/api/weather-maps-api.html" target="_blank" rel="noopener">RainViewer</a>. Alerts: <a href="https://www.weather.gov/documentation/services-web-alerts" target="_blank" rel="noopener">NOAA/NWS</a> (United States only). AQI and pollen: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo / CAMS</a>. Lightning uses an experimental community feed and may be unavailable. Radar can lag or miss very small/weak precipitation.</p>
+              <div class="ww-live-storm-readouts">
+                <div class="ww-storm-readout">
+                  <span class="ww-map-kicker">Lightning distance</span>
+                  <strong id="ww-lightning-distance">Connecting…</strong>
+                  <small id="ww-lightning-detail">Live strike feed · last 10 minutes</small>
+                </div>
+                <div class="ww-storm-readout ww-storm-safety" id="ww-lightning-safety">
+                  <span class="ww-map-kicker">Lightning safety</span>
+                  <strong id="ww-lightning-safety-text">Waiting for strike data</strong>
+                  <small>Any thunder means shelter now; wait 30 minutes after the last thunder.</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- NOAA GOES-16 Video Embed -->
+            <figure data-video="hurricane-harvey-goes16">
+              <figcaption>NOAA GOES-16 satellite, Hurricane Harvey making landfall in Texas, August 25, 2017. Public domain (NOAA, U.S. government work), via Wikimedia Commons.</figcaption>
+            </figure>
+
+            <div class="ww-checklist-grid" style="margin-top:1.2rem;">
+              <div class="ww-check-item">
+                <strong>⚡ The 30/30 Lightning Safety Rule</strong>
+                <p>If thunder comes within 30 seconds of the flash, the lightning is within 6 miles. Go inside a building or a hard-top car now, and wait 30 minutes after the last thunder.</p>
+              </div>
+              <div class="ww-check-item">
+                <strong>🌀 Coriolis Deflection</strong>
+                <p>Earth's spin turns moving air to the right north of the equator and to the left south of it. That is why hurricanes in the north spin counter-clockwise.</p>
+              </div>
+            </div>
+
+            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1;">
+              Weather satellites like NOAA's GOES-East and GOES-West circle Earth once a day, as fast as it spins, so they stay over the same spot and photograph it every few minutes.
+            </p>
+
+          </section>
+
+          <section id="nowcast" class="ww-card" data-ww-tool="storms" aria-labelledby="nowcast-title">
+            <div class="ww-card-header">
+              <h2 id="nowcast-title">Will it rain in the next two hours?</h2>
+              <p>A forecast asks what the atmosphere will do tomorrow. A nowcast asks where the rain that already exists is heading, and when it gets here.</p>
+            </div>
+            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
+
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Live nowcast</span>
+                <p class="sd-headline" id="nc-headline" aria-live="polite">Loading the next two hours…</p>
+                <div class="sd-bars" id="nc-bars" role="img" aria-label="Rain intensity for the next two hours in 15-minute steps"></div>
+                <div class="sd-bars-axis" aria-hidden="true"><span>now</span><span>+30</span><span>+60</span><span>+90</span><span>+120 min</span></div>
+                <p class="sd-meta" id="nc-meta"></p>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">Make the call first</span>
+                <p class="sd-small">Meteorologists commit to a forecast, then check it. Hide the answer, predict, then see how close you were.</p>
+                <label class="sd-check"><input type="checkbox" id="nc-challenge" /> Hide the answer until I guess</label>
+                <div class="sd-row">
+                  <label for="nc-guess">Rain reaches this spot…</label>
+                  <select id="nc-guess">
+                    <option value="dry">not at all in 2 hours</option>
+                    <option value="now">it is raining now</option>
+                    <option value="30">within 30 minutes</option>
+                    <option value="60">in 30 to 60 minutes</option>
+                    <option value="120">in 60 to 120 minutes</option>
+                  </select>
+                  <button type="button" class="sd-btn" id="nc-check">Check my call</button>
+                </div>
+                <p class="sd-result" id="nc-result" aria-live="polite"></p>
+                <p class="sd-meta" id="nc-score"></p>
+              </div>
+            </div>
+
+            <div class="ww-checklist-grid">
+              <div class="ww-check-item">
+                <strong>Forecast vs nowcast</strong>
+                <p>A forecast model simulates the physics of the whole atmosphere hours ahead. A nowcast mostly slides today's radar picture forward along its motion. It is excellent for the first hour and fades fast, because storms also grow, split and die.</p>
+              </div>
+              <div class="ww-check-item">
+                <strong>Why one number is not enough</strong>
+                <p>The bars show <em>intensity</em>, not just yes or no. Light rain is under 2.5 mm/h, moderate is 2.5 to 7.6, heavy is over 7.6 (about 0.3 in/h). Ten heavy minutes can matter more than two light hours.</p>
+              </div>
+              <div class="ww-check-item">
+                <strong>Click the map, change the answer</strong>
+                <p>Drop a pin in <a href="#severe">the storm map</a> and every number here is recomputed for that spot. Rain 10 miles away can be dry where you stand.</p>
+              </div>
+            </div>
+
+            <h3 class="sd-h3">How radar turns echoes into rain rate</h3>
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Reflectivity → rain rate</span>
+                <p class="sd-small">Radar measures how much energy bounces back (dBZ). Drops are bigger in heavier rain, so <code>Z = 200 · R<sup>1.6</sup></code> converts echo to rain rate R (the Marshall–Palmer relation).</p>
+                <label for="dbz-range" class="sd-row"><span>Echo strength</span><output id="dbz-val">35 dBZ</output></label>
+                <input type="range" id="dbz-range" min="10" max="70" step="1" value="35" class="ww-slider" />
+                <p class="sd-headline sd-headline--sm" id="dbz-out" aria-live="polite"></p>
+                <p class="sd-meta">Above ~55 dBZ the radar is usually seeing hail, which reflects far more than rain does, so the formula overestimates.</p>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">What your radar cannot see</span>
+                <p class="sd-small" id="beam-intro">Finding the NEXRAD radar closest to this point…</p>
+                <label for="beam-elev" class="sd-row"><span>Lowest tilt</span>
+                  <select id="beam-elev"><option value="0.5">0.5°</option><option value="1.5">1.5°</option><option value="2.4">2.4°</option></select></label>
+                <svg class="sd-beam" id="beam-svg" viewBox="0 0 320 150" role="img" aria-label="Diagram of the radar beam climbing above the curved earth"></svg>
+                <p class="sd-meta" id="beam-out"></p>
+              </div>
+            </div>
+
+          </section>
+
+          <section id="outlook" class="ww-card" data-ww-tool="storms" aria-labelledby="outlook-title">
+            <div class="ww-card-header">
+              <h2 id="outlook-title">What a thunderstorm needs</h2>
+              <p>A thunderstorm needs moisture, rising air, energy to keep rising, and wind shear to organize it. Forecasters check all four.</p>
+            </div>
+            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
+
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Official outlook for this point (NOAA Storm Prediction Center)</span>
+                <div class="sd-days" id="ol-days"><p class="sd-empty">Loading the storm outlook…</p></div>
+                <div class="sd-legend" aria-label="Outlook categories">
+                  <span style="--c:#c1e9c1">TSTM · thunder</span><span style="--c:#7dc580">MRGL · marginal</span><span style="--c:#f6f67b">SLGT · slight</span><span style="--c:#e6c27e">ENH · enhanced</span><span style="--c:#e67e7e">MDT · moderate</span><span style="--c:#ff7eff">HIGH</span>
+                </div>
+                <p class="sd-meta">Categories describe how widespread and how intense severe storms are expected to be, not how likely rain is. A marginal day can still have a dangerous storm; a high-risk day is rare.</p>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">Model ingredients · <output id="ol-hour-label">now</output></span>
+                <div class="sd-meters" id="ol-meters"></div>
+                <label for="ol-hour" class="sd-row"><span>Hour</span></label>
+                <input type="range" id="ol-hour" min="0" max="47" value="0" class="ww-slider" aria-describedby="ol-notes" />
+                <div class="sd-strip" id="ol-strip" role="img" aria-label="Model severe-weather ingredient score for the next 48 hours"></div>
+                <p class="sd-meta" id="ol-notes" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="ww-checklist-grid">
+              <div class="ww-check-item"><strong>💧 Moisture</strong><p>Dew point of 60°F or more gives storms fuel. Under 55°F, there is not enough water vapor to condense and release heat.</p></div>
+              <div class="ww-check-item"><strong>🎈 Instability (CAPE)</strong><p>Convective Available Potential Energy, in J/kg: how hard a warm bubble keeps accelerating upward. Under 250 is weak; over 2,500 is explosive.</p></div>
+              <div class="ww-check-item"><strong>🔒 Lift and the cap (CIN)</strong><p>A warm layer aloft can act as a lid. Storms need a trigger (a front, a sea breeze, a hill) strong enough to punch through. Big CAPE with a strong cap often means a quiet, hot, dangerous-looking day.</p></div>
+              <div class="ww-check-item"><strong>🌀 Wind shear</strong><p>Wind that changes speed or direction with height tilts and organizes storms. This page uses the wind difference between the surface and 500 hPa (about 18,000 ft) as a stand-in for 0 to 6 km shear.</p></div>
+            </div>
+            <p class="sd-meta" id="ol-compare"></p>
+            <p class="sd-meta">The score here is a teaching model built from Open-Meteo model fields. It is <strong>not</strong> an official forecast. Where it disagrees with the SPC, ask why: the human forecaster sees things the grid cannot.</p>
+
+          </section>
+
+          <section id="storm-cells" class="ww-card" data-ww-tool="storms" aria-labelledby="cells-title">
+            <div class="ww-card-header">
+              <h2 id="cells-title">Lightning distance and storm timing</h2>
+              <p>The same arithmetic a forecaster uses when a warning goes out: where is it, how fast is it moving, and will it reach me?</p>
+            </div>
+            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
+
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Warned storm cells nearby</span>
+                <div id="sc-list" class="sd-cells" aria-live="polite"><p class="sd-empty">Checking for tornado and severe thunderstorm warnings…</p></div>
+                <p class="sd-meta">A warning polygon is drawn by a forecaster around a storm and carries its motion (direction it comes <em>from</em>, and speed). The page projects that motion forward to your spot.</p>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">Lightning tracker</span>
+                <div class="sd-stats">
+                  <div><small>Closest (10 min)</small><strong id="lt-closest">—</strong></div>
+                  <div><small>Strikes ≤ 10 / 25 / 50 mi</small><strong id="lt-counts">—</strong></div>
+                  <div><small>Trend</small><strong id="lt-trend">—</strong></div>
+                  <div><small>Reaches 6 mi in</small><strong id="lt-eta">—</strong></div>
+                </div>
+                <div class="sd-clock" id="lt-clock" aria-live="polite"><strong>30/30 clock</strong><span id="lt-clock-text">Listening for strikes…</span></div>
+                <p class="sd-meta" id="lt-status"></p>
+              </div>
+            </div>
+
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Steering flow</span>
+                <p class="sd-headline sd-headline--sm" id="sc-steer" aria-live="polite">Loading upper-air winds…</p>
+                <p class="sd-meta">Storms move with the average wind in the cloud layer, not the wind at your feet. The 700 hPa wind (about 10,000 ft) is a good first guess; compare it with the motion in the warning.</p>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">Try it by hand</span>
+                <div class="sd-row"><label for="eta-dist">Storm is</label><input type="number" id="eta-dist" min="1" max="300" value="24" /> <span>mi away, moving</span><input type="number" id="eta-speed" min="1" max="90" value="30" /> <span>mph straight at you</span></div>
+                <p class="sd-headline sd-headline--sm" id="eta-out" aria-live="polite"></p>
+                <div class="sd-row"><label for="f2b-sec">Flash-to-bang</label><input type="number" id="f2b-sec" min="0" max="90" value="15" /> <span>seconds</span></div>
+                <p class="sd-headline sd-headline--sm" id="f2b-out" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="ww-checklist-grid">
+              <div class="ww-check-item">
+                <strong>Where the 30/30 rule comes from</strong>
+                <p>Thunder is audible about 10 miles out, and strikes can land up to 10 miles from the storm. So "if you can hear it, you can be struck." The model clock tracks detected strikes within 10 miles for study. For real activities, follow NWS guidance: shelter when thunder is heard and wait at least 30 minutes after the last thunder.</p>
+              </div>
+              <div class="ww-check-item">
+                <strong>Why sound speed is a lab, too</strong>
+                <p>Light arrives instantly; sound takes about 5 seconds per mile at 68°F, a bit faster in hot air. The calculator uses today's temperature, not a rounded rule.</p>
+              </div>
+              <div class="ww-check-item">
+                <strong>Honest limits</strong>
+                <p>The community strike feed can miss lightning. A quiet feed never establishes safety. Follow <a href="https://www.weather.gov/safety/lightning-tips" target="_blank" rel="noopener">NWS lightning guidance</a> and your school’s safety procedures.</p>
+              </div>
+            </div>
+
+          </section>
+
+          <section id="tropics" class="ww-card" data-ww-tool="storms" aria-labelledby="tropics-title">
+            <div class="ww-card-header">
+              <h2 id="tropics-title">Reading a hurricane forecast</h2>
+              <p>Where is it, how strong is it, and what does the famous cone actually promise?</p>
+            </div>
+            <p class="sd-point">Distances measured from: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
+
+            <div class="sd-grid sd-grid--2">
+              <div class="sd-panel">
+                <span class="sd-kicker">Active tropical cyclones</span>
+                <div id="tr-list" class="sd-storms" aria-live="polite"><p class="sd-empty">Checking the Atlantic, East Pacific and Central Pacific…</p></div>
+                <div id="tr-gtwo" class="sd-meta"></div>
+              </div>
+              <div class="sd-panel">
+                <span class="sd-kicker">Your exposure</span>
+                <div id="tr-detail" class="sd-detail" aria-live="polite"><p class="sd-empty">Select a storm to compare its forecast with your location.</p></div>
+              </div>
+            </div>
+
+            <h3 class="sd-h3">Replay a real Florida hurricane</h3>
+            <p class="sd-small">Official NHC best-track data. The shaded circle is the radius of tropical-storm-force wind, drawn to scale on the <a href="#severe">storm map below</a>. If your location is inside it, you got those winds whether or not the center came near.</p>
+            <div class="sd-panel">
+              <div class="sd-row">
+                <label for="tr-replay">Storm</label>
+                <select id="tr-replay"><option value="">Choose a replay…</option></select>
+                <button type="button" class="sd-btn" id="tr-replay-play" aria-pressed="false">▶ Play</button>
+              </div>
+              <input type="range" id="tr-replay-slider" min="0" max="0" value="0" class="ww-slider" aria-label="Replay time" disabled />
+              <p class="sd-headline sd-headline--sm" id="tr-replay-out" aria-live="polite"></p>
+              <p class="sd-meta" id="tr-replay-blurb"></p>
+            </div>
+
+            <div class="ww-checklist-grid">
+              <div class="ww-check-item"><strong>The cone is not the storm</strong><p>The cone shows where the <em>center</em> may travel, drawn so it holds the center about two-thirds of the time. Wind, rain and surge reach far outside it. Charley (2004) is the classic lesson.</p></div>
+              <div class="ww-check-item"><strong>Category = wind only</strong><p>The Saffir–Simpson scale ranks maximum sustained wind (Cat 1 starts at 64 kt, 74 mph). It says nothing about rain or storm surge, which cause most hurricane deaths.</p></div>
+              <div class="ww-check-item"><strong>Watch vs warning</strong><p>A watch means hurricane conditions are <em>possible</em> within 48 hours; a warning means they are <em>expected</em> within 36. The warning arrives early on purpose: you need the time to prepare before winds reach tropical-storm force.</p></div>
+            </div>
+
+          </section>
+
+          <section id="briefing" class="ww-card" data-ww-tool="forecast" aria-labelledby="briefing-title">
+            <div class="ww-card-header">
+              <h2 id="briefing-title">Turn data into a forecast</h2>
+              <p>A weather app turns numbers into sentences. Change the day, the voice and the word thresholds, and see which parts are facts and which are choices.</p>
+            </div>
+            <div class="sd-panel">
+              <div class="sd-brief-toolbar">
+                <div class="sd-horizon-toggles" role="group" aria-label="Briefing horizon">
+                  <button type="button" class="sd-horizon-btn is-active" id="bf-btn-today" data-horizon="today">Today's Weather</button>
+                  <button type="button" class="sd-horizon-btn" id="bf-btn-tomorrow" data-horizon="tomorrow">Tomorrow's Outlook</button>
+                </div>
+                <button type="button" class="sd-listen-btn" id="bf-listen" aria-label="Listen to weather briefing out loud" title="Listen to forecast out loud">
+                  <span class="sd-listen-icon" aria-hidden="true">▶</span> <span class="sd-listen-text">Listen to Briefing</span>
+                </button>
+              </div>
+              <div class="sd-voices" id="bf-voices" role="group" aria-label="Voice"></div>
+              <p class="sd-brief" id="bf-text" aria-live="polite">Loading forecast…</p>
+              <p class="sd-safety" id="bf-safety" hidden></p>
+              <div class="sd-grid sd-grid--3">
+                <label class="sd-slider" for="bf-hot"><span>"Hot" starts at <output id="bf-hot-out">90°</output></span><input type="range" id="bf-hot" min="70" max="105" value="90" class="ww-slider" /></label>
+                <label class="sd-slider" for="bf-cold"><span>"Cold" is below <output id="bf-cold-out">55°</output></span><input type="range" id="bf-cold" min="20" max="70" value="55" class="ww-slider" /></label>
+                <label class="sd-slider" for="bf-rain"><span>Mention rain at <output id="bf-rain-out">30%</output></span><input type="range" id="bf-rain" min="10" max="80" step="5" value="30" class="ww-slider" /></label>
+              </div>
+              <details class="sd-facts"><summary>Show the data behind the sentence</summary><pre id="bf-facts"></pre></details>
+            </div>
+            <div class="ww-checklist-grid">
+              <div class="ww-check-item"><strong>What the voice may change</strong><p>Word choice, rhythm, jokes. The numbers always appear exactly as measured, and a safety warning is identical in every voice.</p></div>
+              <div class="ww-check-item"><strong>What the thresholds change</strong><p>Is 82°F "warm" or "hot"? That depends on who you ask: a Floridian in October or an Alaskan in July. Your sliders are a personal definition, and every app hides one.</p></div>
+            </div>
+
+          </section>
+
+          <section id="glossary" class="ww-card" data-ww-tool="study" aria-labelledby="glossary-title">
+            <div class="ww-card-header"><h2 id="glossary-title">Weather glossary</h2><p>Look up the vocabulary used across Weather Watch.</p></div>
+            <div id="ww-pane-vocab" class="ww-checklist-grid">
+            <div class="ww-check-item"><strong>Dew Point</strong>The temperature to which air must be cooled at constant pressure for water vapor to condense into liquid water.</div>
+            <div class="ww-check-item"><strong>Relative Humidity</strong>The percentage ratio of the current water vapor in air compared to the maximum water vapor that air could hold at that temperature.</div>
+            <div class="ww-check-item"><strong>Hydroplaning</strong>When a tire is separated from pavement by a layer of water, reducing traction and braking friction to near zero.</div>
+            <div class="ww-check-item"><strong>LCL (Lifting Condensation Level)</strong>The altitude at which a rising parcel of air cools to its dew point and begins forming cloud droplets.</div>
+            <div class="ww-check-item"><strong>Cold Front</strong>The leading edge of a cool, dense mass of air replacing at ground level a warmer mass of air.</div>
+            <div class="ww-check-item"><strong>Warm Front</strong>The leading edge of a warm air mass riding gently up and over a retreating cold air mass.</div>
+            <div class="ww-check-item"><strong>Freezing Rain</strong>Liquid raindrops that fall through a shallow sub-freezing layer near the ground and freeze instantly on contact with cold surfaces.</div>
+            <div class="ww-check-item"><strong>Sleet</strong>Small, translucent ice pellets formed when rain freezes solid before hitting the ground.</div>
+            <div class="ww-check-item"><strong>Nowcast</strong>A very short-range forecast (0 to 2 hours) made mostly by extrapolating the motion of radar echoes already observed.</div>
+            <div class="ww-check-item"><strong>Reflectivity (dBZ)</strong>How strongly a radar echo returns. Higher values mean bigger or more numerous drops; Z = 200·R^1.6 turns it into rain rate.</div>
+            <div class="ww-check-item"><strong>CAPE</strong>Convective Available Potential Energy (J/kg): the fuel for rising storm updrafts.</div>
+            <div class="ww-check-item"><strong>CIN</strong>Convective Inhibition: the energy needed to break through a warm "cap" so storms can start.</div>
+            <div class="ww-check-item"><strong>Wind shear</strong>Change of wind speed or direction with height. It organizes storms into long-lived, sometimes rotating, systems.</div>
+            <div class="ww-check-item"><strong>Steering flow</strong>The mean wind through a storm's depth, which carries the storm along.</div>
+            <div class="ww-check-item"><strong>Warning polygon</strong>The area a forecaster outlines as threatened by a tornado or severe thunderstorm, with the storm's motion attached.</div>
+            <div class="ww-check-item"><strong>Cone of uncertainty</strong>The area that contains the storm's center about two-thirds of the time. It is not the size of the storm.</div>
+            <div class="ww-check-item"><strong>Saffir–Simpson scale</strong>Category 1 to 5 ranking of a hurricane's maximum sustained wind.</div>
+            <div class="ww-check-item"><strong>Coriolis Effect</strong>The apparent deflection of moving air caused by Earth's rotation, turning winds to the right in the Northern Hemisphere.</div>
+            </div>
+          </section>
+
+          <section id="clothing" class="ww-card" data-ww-tool="study" aria-labelledby="clothing-title">
+            <div class="ww-card-header">
+              <h2 id="clothing-title">What to wear</h2>
+              <p>Dress for how the air feels, not just the thermometer: humidity, wind and sun all change it.</p>
+            </div>
+
+            <!-- Live Wardrobe Advisor Card -->
+            <div class="ww-wardrobe-summary" id="readiness">
+              <span class="ww-wardrobe-emoji" id="ww-wardrobe-emoji" aria-hidden="true">😎</span>
+              <div class="ww-wardrobe-text">
+                <h3 id="ww-wardrobe-title">Waiting for model data</h3>
+                <p id="ww-wardrobe-desc">Comfortable warmth. Ideal weather for single-layer breathable attire.</p>
+                <span class="ww-recess-pill" id="ww-recess-pill">Not a recess clearance</span>
+              </div>
+            </div>
+
+            <!-- 3-Layer System Visual Cards -->
+            <div class="ww-layers-grid">
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Layer 01 · Base Layer</span>
+                <h4>Base layer</h4>
+                <div class="ww-layer-recom" id="ww-layer-base">Short-sleeve cotton tee or technical polo</div>
+                <p class="ww-layer-science">Moves sweat off your skin. Synthetic or merino wool keeps wet skin from getting chilled.</p>
+              </div>
+
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Layer 02 · Middle Layer</span>
+                <h4>Warm middle layer</h4>
+                <div class="ww-layer-recom" id="ww-layer-mid">None needed / Light cardigan</div>
+                <p class="ww-layer-science">Holds the warm air your body makes. Fleece, wool and down trap it in tiny pockets.</p>
+              </div>
+
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Layer 03 · Outer Shell</span>
+                <h4>Outer shell</h4>
+                <div class="ww-layer-recom" id="ww-layer-outer">None needed</div>
+                <p class="ww-layer-science">Keeps wind and rain from stealing that warm air. It should breathe so sweat can escape.</p>
+              </div>
+
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Lower Body</span>
+                <h4>Legs</h4>
+                <div class="ww-layer-recom" id="ww-layer-lower">Jeans, chinos, or comfortable athletic pants</div>
+                <p class="ww-layer-science">Matches ambient thermal exposure and wind friction.</p>
+              </div>
+
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Footwear</span>
+                <h4>Shoes</h4>
+                <div class="ww-layer-recom" id="ww-layer-foot">Everyday breathable sneakers</div>
+                <p class="ww-layer-science">Cold ground pulls heat out through your soles, and wet feet lose heat about 25 times faster.</p>
+              </div>
+
+              <div class="ww-layer-card">
+                <span class="ww-layer-num">Accessories &amp; UV</span>
+                <h4>Hands, head and sun</h4>
+                <div class="ww-layer-recom" id="ww-layer-acc">Sunglasses · SPF 30+</div>
+                <p class="ww-layer-science">Ears, fingers, and nose have high surface-area-to-mass ratios and freeze first.</p>
+              </div>
+            </div>
+
+            <!-- Interactive Clothing Simulator -->
+            <div class="ww-clothing-sandbox">
+              <h3 style="margin:0 0 0.8rem; font-size:1.1rem; color:#fff;">Try different weather</h3>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin:0 0 1rem;">
+                Change the weather and see what you would need to wear:
+              </p>
+              <div class="ww-sandbox-controls">
+                <div>
+                  <label for="ww-sand-temp" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
+                    Temperature: <span id="ww-sand-temp-val" style="color:var(--ww-cyan);">45°F</span>
+                  </label>
+                  <input type="range" id="ww-sand-temp" class="ww-slider" min="-10" max="105" step="5" value="45" />
+                </div>
+                <div style="display:flex; gap:1.2rem; align-items:center;">
+                  <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; cursor:pointer;">
+                    <input type="checkbox" id="ww-sand-rain" /> 🌧️ Active Rain
+                  </label>
+                  <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; cursor:pointer;">
+                    <input type="checkbox" id="ww-sand-wind" /> 💨 Brisk Wind (25+ mph)
+                  </label>
+                </div>
+              </div>
+              <div id="ww-sand-result"></div>
+            </div>
+
+          </section>
+
+          <section id="driving" class="ww-card" data-ww-tool="study" aria-labelledby="driving-title">
+            <div class="ww-card-header">
+              <h2 id="driving-title">Road weather model</h2>
+              <p>Rain, ice and fog change how far a car needs to stop.</p>
             </div>
 
             <!-- Live Driving Status Banner -->
             <div class="ww-drive-banner good" id="ww-drive-banner">
               <div class="ww-drive-headline">
-                <span class="ww-drive-badge" id="ww-drive-badge">NOMINAL</span>
+                <span class="ww-drive-badge" id="ww-drive-badge">MODEL PENDING</span>
                 <div>
-                  <h3 class="ww-drive-title" id="ww-drive-title">Good Driving Conditions</h3>
+                  <h3 class="ww-drive-title" id="ww-drive-title">Waiting for model data</h3>
                   <div class="ww-drive-friction" id="ww-drive-friction">Surface: Dry Asphalt (Friction coefficient μ = 0.75)</div>
                 </div>
               </div>
@@ -309,11 +1262,11 @@
             <!-- Interactive Braking Distance & Friction Simulator -->
             <div class="ww-physics-box">
               <div class="ww-physics-head">
-                <h3 style="margin:0; font-size:1.15rem; color:#fff;">Interactive Braking Distance Physics</h3>
+                <h3 style="margin:0; font-size:1.15rem; color:#fff;">Braking distance</h3>
                 <span class="ww-physics-eq">Physics Equation: d = v² / (2μg)</span>
               </div>
               <p style="font-size:0.88rem; color:#cbd5e1; margin:0 0 1rem; line-height:1.5;">
-                Stopping distance is proportional to the square of your speed and inversely proportional to road surface friction (<span style="color:var(--ww-cyan);">μ</span>). When moisture, slush, or ice reduces friction, braking distances multiply dramatically.
+                Stopping distance grows with the <em>square</em> of your speed, and it grows when the road gets slippery (lower friction, <span style="color:var(--ww-cyan);">μ</span>). Water, slush or ice can make it many times longer.
               </p>
 
               <!-- Speed Slider -->
@@ -365,733 +1318,54 @@
             <div class="ww-checklist-grid">
               <div class="ww-check-item">
                 <strong>🚗 Hydroplaning Physics</strong>
-                <p>When water accumulates deeper than tire tread depth (~1/12 in), a water wedge lifts tires entirely off the pavement. Never use cruise control in the rain.</p>
+                <p>When water is deeper than your tire tread (about 1/12 in), the tires can ride up on it and lose touch with the road. Don't use cruise control in the rain.</p>
               </div>
               <div class="ww-check-item">
                 <strong>🌉 Bridge Freezing Law</strong>
-                <p>Bridges lose heat via convection from both above and underneath. Elevated bridge decks and overpasses freeze solid long before ground-level road surfaces!</p>
+                <p>Bridges lose heat from above and below, so they ice over before the road does.</p>
               </div>
               <div class="ww-check-item">
                 <strong>🌫️ Fog Light Science</strong>
-                <p>Never use high beams in fog. High beams bounce off water droplets right back into your eyes. Use low beams to cast light beneath the fog layer.</p>
+                <p>Don't use high beams in fog: the light bounces off the droplets back into your eyes. Low beams light the road under the fog.</p>
               </div>
               <div class="ww-check-item">
                 <strong>⏱️ 3-to-12 Second Rule</strong>
                 <p>Increase your following distance from 3 seconds on dry asphalt to 5–6 seconds in rain, and 8–12 seconds on packed snow or freezing drizzle.</p>
               </div>
             </div>
+
           </section>
 
-          <!-- ═════════ 3 · WARDROBE & THERMAL LAYERING ═════════ -->
-          <section id="clothing" class="ww-card" aria-labelledby="clothing-title">
+          <section id="quiz" class="ww-card" data-ww-tool="study" aria-labelledby="quiz-title">
             <div class="ww-card-header">
-              <span class="ww-card-tag">Thermal Physiology &amp; Layering</span>
-              <h2 id="clothing-title">3 · What Clothes to Wear: Outdoor Readiness</h2>
-              <p>Scientific thermal regulation based on apparent temperature, humidity, UV, and wind chill.</p>
+              <h2 id="quiz-title">Check yourself</h2>
+              <p>Ten questions from across the lesson.</p>
             </div>
 
-            <!-- Live Wardrobe Advisor Card -->
-            <div class="ww-wardrobe-summary" id="readiness">
-              <span class="ww-wardrobe-emoji" id="ww-wardrobe-emoji" aria-hidden="true">😎</span>
-              <div class="ww-wardrobe-text">
-                <h3 id="ww-wardrobe-title">Warm &amp; Comfortable</h3>
-                <p id="ww-wardrobe-desc">Comfortable warmth. Ideal weather for single-layer breathable attire.</p>
-                <span class="ww-recess-pill" id="ww-recess-pill">Full Outdoor Recess</span>
+            <div class="ww-quiz-scoreboard" id="ww-quiz-scoreboard" aria-live="polite">
+              <div class="ww-quiz-score-meta">
+                <span class="ww-quiz-score-label">Score</span>
+                <strong class="ww-quiz-score-val" id="ww-quiz-score">0 / 10 Answered</strong>
               </div>
-            </div>
-
-            <!-- 3-Layer System Visual Cards -->
-            <div class="ww-layers-grid">
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Layer 01 · Base Layer</span>
-                <h4>Next-to-Skin Moisture Control</h4>
-                <div class="ww-layer-recom" id="ww-layer-base">Short-sleeve cotton tee or technical polo</div>
-                <p class="ww-layer-science">Controls sweat. Synthetic fibers or merino wool wick moisture away so cold air does not chill wet skin.</p>
-              </div>
-
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Layer 02 · Middle Layer</span>
-                <h4>Insulation &amp; Trapped Air</h4>
-                <div class="ww-layer-recom" id="ww-layer-mid">None needed / Light cardigan</div>
-                <p class="ww-layer-science">Traps warm air warmed by your body metabolism. Fleece, wool, and down create micro air pockets that insulate.</p>
-              </div>
-
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Layer 03 · Outer Shell</span>
-                <h4>Weather Barrier (Wind &amp; Rain)</h4>
-                <div class="ww-layer-recom" id="ww-layer-outer">None needed</div>
-                <p class="ww-layer-science">Shields wind and water from stripping away your trapped warm air. Must be breathable to allow sweat vapor to escape.</p>
-              </div>
-
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Lower Body</span>
-                <h4>Leg Protection</h4>
-                <div class="ww-layer-recom" id="ww-layer-lower">Jeans, chinos, or comfortable athletic pants</div>
-                <p class="ww-layer-science">Matches ambient thermal exposure and wind friction.</p>
-              </div>
-
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Footwear</span>
-                <h4>Traction &amp; Thermal Barrier</h4>
-                <div class="ww-layer-recom" id="ww-layer-foot">Everyday breathable sneakers</div>
-                <p class="ww-layer-science">Cold ground conducts heat away through soles. Wet feet accelerate heat loss by 25 times.</p>
-              </div>
-
-              <div class="ww-layer-card">
-                <span class="ww-layer-num">Accessories &amp; UV</span>
-                <h4>Extremities &amp; Sun Defense</h4>
-                <div class="ww-layer-recom" id="ww-layer-acc">Sunglasses · SPF 30+</div>
-                <p class="ww-layer-science">Ears, fingers, and nose have high surface-area-to-mass ratios and freeze first.</p>
-              </div>
-            </div>
-
-            <!-- Interactive Clothing Simulator -->
-            <div class="ww-clothing-sandbox">
-              <h3 style="margin:0 0 0.8rem; font-size:1.1rem; color:#fff;">Interactive Wardrobe Sandbox</h3>
-              <p style="font-size:0.86rem; color:#cbd5e1; margin:0 0 1rem;">
-                Adjust environmental variables to test how thermal science changes what you must wear outside:
-              </p>
-              <div class="ww-sandbox-controls">
-                <div>
-                  <label for="ww-sand-temp" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
-                    Temperature: <span id="ww-sand-temp-val" style="color:var(--ww-cyan);">45°F</span>
-                  </label>
-                  <input type="range" id="ww-sand-temp" class="ww-slider" min="-10" max="105" step="5" value="45" />
-                </div>
-                <div style="display:flex; gap:1.2rem; align-items:center;">
-                  <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; cursor:pointer;">
-                    <input type="checkbox" id="ww-sand-rain" /> 🌧️ Active Rain
-                  </label>
-                  <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; cursor:pointer;">
-                    <input type="checkbox" id="ww-sand-wind" /> 💨 Brisk Wind (25+ mph)
-                  </label>
-                </div>
-              </div>
-              <div id="ww-sand-result"></div>
-            </div>
-          </section>
-
-          <!-- ═════════ 4 · ATMOSPHERIC MECHANICS & AIR MASSES ═════════ -->
-          <section id="fronts" class="ww-card" aria-labelledby="fronts-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Frontal Meteorology</span>
-              <h2 id="fronts-title">4 · Air Masses &amp; Weather Fronts</h2>
-              <p>How the collision of polar and tropical air masses generates precipitation and winds.</p>
-            </div>
-
-            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
-              An <strong>air mass</strong> is a massive body of air covering thousands of square miles with uniform temperature and moisture, acquired from its source region (e.g., <em>continental polar</em> cP = cold &amp; dry; <em>maritime tropical</em> mT = warm &amp; humid). When differing air masses collide, they do not mix easily because of density differences. The boundary between them is called a <strong>front</strong>.
-            </p>
-
-            <!-- Interactive Canvas Simulator of Cold vs Warm Front -->
-            <div class="ww-lab-frame">
-              <div class="ww-front-controls" role="group" aria-label="Select front type to simulate">
-                <button type="button" class="ww-tab-btn is-active" id="ww-front-cold">❄️ Cold Front (Dense Wedge)</button>
-                <button type="button" class="ww-tab-btn" id="ww-front-warm">☀️ Warm Front (Gentle Inversion)</button>
-              </div>
-
-              <div class="ww-sim-broadcast-grid">
-                <div class="ww-front-canvas-wrap ww-sim-monitor">
-                  <span class="ww-sim-channel" aria-hidden="true">WX 08 / AIR-MASS MODEL</span>
-                  <canvas id="ww-front-canvas" class="ww-front-canvas" aria-label="Atmospheric front simulation cross-section"></canvas>
-                  <span class="ww-sim-monitor-foot" aria-hidden="true">SCHEMATIC CROSS-SECTION <span>SIMULATED</span></span>
-                </div>
-                <figure class="ww-sim-reference" id="ww-front-reference" data-zoomable>
-                  <div class="ww-reference-photo"><img id="ww-front-reference-img" src="../../assets/images/lessons/weather-watch/cumulonimbus-noaa.webp" alt="Towering cumulonimbus clouds rising above the horizon" loading="lazy" /></div>
-                  <figcaption><span class="ww-reference-kicker">FIELD REFERENCE / NOAA</span><strong id="ww-front-reference-title">Cold front sky</strong><span id="ww-front-reference-description">Deep uplift can build a cumulonimbus tower like this one; the model shows the air motion underneath.</span><small class="ww-reference-credit">Photo: <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption>
-                </figure>
-              </div>
-
-              <div class="ww-front-notes" id="ww-front-note">
-                <strong>Cold Front Dynamics:</strong> Cold, dense polar air advances like a snowplow wedge under light, warm moist air.
-                The steep upward push forces vigorous vertical convection, generating towering <em>cumulonimbus clouds</em>, sharp squall lines,
-                intense downpours, lightning, and a sudden drop in temperature and dew point behind the front.
-              </div>
-            </div>
-
-            <!-- Zoomable Educational Figure -->
-            <figure class="ww-figure" data-zoomable>
-              <img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Cloud_types_en.svg" alt="Diagram of cloud classification by altitude showing cirrus, cirrocumulus, altocumulus, cumulonimbus, stratus, and stratocumulus" />
-              <figcaption>
-                <strong>Cloud Classification Across Atmospheric Heights:</strong> Clouds are categorized by altitude (high: cirrus >20,000 ft; middle: alto 6,500–20,000 ft; low: stratus &lt;6,500 ft) and physical mechanism (cumuliform convective heaps vs stratiform flat blankets).
-                <small>Source: Wikimedia Commons / Valentin de Bruyn, CC BY-SA 3.0</small>
-              </figcaption>
-            </figure>
-          </section>
-
-          <!-- ═════════ 5 · MOISTURE, DEW POINT & CLOUD LAB ═════════ -->
-          <section id="clouds" class="ww-card" aria-labelledby="clouds-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Thermodynamics Lab</span>
-              <h2 id="clouds-title">5 · Humidity, Dew Point &amp; Cloud Condensation</h2>
-              <p>Why dew point governs human comfort and how to calculate exact cloud base altitude.</p>
-            </div>
-
-            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
-              Most people look at <em>Relative Humidity (RH)</em>, but RH is deceptive because warm air holds vastly more water vapor than cold air (an RH of 90% at 30°F has far less water than an RH of 50% at 90°F!). <strong>Dew Point</strong> is the true measure of absolute moisture: it is the exact temperature air must cool down to for water vapor to condense into liquid droplets.
-            </p>
-
-            <!-- LCL Cloud Base Calculator -->
-            <div class="ww-lcl-calc">
-              <h3 style="margin:0 0 0.5rem; font-size:1.15rem; color:#fff;">Lifting Condensation Level (LCL) Cloud Base Calculator</h3>
-              <p style="font-size:0.86rem; color:#cbd5e1; margin:0 0 1rem; line-height:1.4;">
-                As rising air expands, it cools at the dry adiabatic lapse rate (~5.4°F per 1,000 ft) while dew point cools at ~1°F per 1,000 ft. The gap closes at 4.4°F per 1,000 ft. Clouds condense exactly where the air temperature cools to its dew point!
-              </p>
-
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1.2rem;">
-                <div>
-                  <label for="ww-lcl-temp" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
-                    Surface Temperature: <span id="ww-lcl-temp-val" style="color:var(--ww-cyan);">75°F</span>
-                  </label>
-                  <input type="range" id="ww-lcl-temp" class="ww-slider" min="30" max="100" step="1" value="75" />
-                </div>
-                <div>
-                  <label for="ww-lcl-dew" style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:0.3rem;">
-                    Surface Dew Point: <span id="ww-lcl-dew-val" style="color:var(--ww-cyan);">55°F</span>
-                  </label>
-                  <input type="range" id="ww-lcl-dew" class="ww-slider" min="20" max="80" step="1" value="55" />
-                </div>
-              </div>
-
-              <div class="ww-lcl-readout">
-                <div>
-                  <div style="font-size:0.8rem; font-family:var(--ww-font-mono); text-transform:uppercase; color:var(--ww-text-dim);">Estimated Cloud Base Height</div>
-                  <div style="font-size:0.85rem; color:#cbd5e1;">Height where cumulus clouds will form today</div>
-                </div>
-                <div style="text-align:right;">
-                  <div class="ww-lcl-val" id="ww-lcl-height-ft">4,545 FT</div>
-                  <div style="font-family:var(--ww-font-mono); font-size:0.8rem; color:#94a3b8;" id="ww-lcl-height-m">~1,385 M</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- INTERACTIVE CLOUD & GAS SIMULATION LABORATORY -->
-            <div class="ww-cloud-lab" aria-label="Interactive atmospheric cloud and gas simulator">
-              <div class="ww-cloud-lab-header">
-                <div>
-                  <span class="ww-badge"><span class="ww-pulse" aria-hidden="true"></span> Fluid &amp; Particle Game Engine</span>
-                  <h3 style="margin:0.4rem 0 0.2rem; font-size:1.25rem; color:#fff;">Atmospheric Cloud, Smoke &amp; Gas Laboratory</h3>
-                  <p style="margin:0; font-size:0.85rem; color:var(--ww-text-muted);">
-                    Watch water vapor condense at the Lifting Condensation Level (LCL), or simulate smoke plumes, volcanic eruptions, and creeping gases with live fluid turbulence.
-                  </p>
-                </div>
-                <div class="ww-cloud-lab-actions">
-                  <button type="button" class="ww-btn-sim-tool" id="ww-cloud-sync-btn" title="Sync simulator with current live cockpit telemetry">
-                    📍 Sync With Cockpit
-                  </button>
-                  <button type="button" class="ww-btn-sim-tool" id="ww-cloud-lightning-btn" title="Discharge an intra-cloud lightning strike">
-                    ⚡ Lightning Flash
-                  </button>
-                </div>
-              </div>
-
-              <!-- Preset Selectors -->
-              <div class="ww-cloud-preset-bar" role="group" aria-label="Select cloud or gas simulation preset">
-                <button type="button" class="ww-cloud-chip is-active" data-preset="cumulus">☁️ Cumulus (Puffy)</button>
-                <button type="button" class="ww-cloud-chip" data-preset="cumulonimbus">⛈️ Cumulonimbus (Storm &amp; Rain)</button>
-                <button type="button" class="ww-cloud-chip" data-preset="stratus_fog">🌫️ Stratus / Fog</button>
-                <button type="button" class="ww-cloud-chip" data-preset="cirrus">❄️ Cirrus (Ice Wisps)</button>
-                <button type="button" class="ww-cloud-chip" data-preset="chimney_smoke">🏭 Chimney Smoke</button>
-                <button type="button" class="ww-cloud-chip" data-preset="volcano_ash">🌋 Volcanic Eruption</button>
-                <button type="button" class="ww-cloud-chip" data-preset="steam_vent">♨️ Steam Jet</button>
-                <button type="button" class="ww-cloud-chip" data-preset="heavy_gas">🧪 Creeping Gas</button>
-              </div>
-
-              <!-- Canvas Stage -->
-              <div class="ww-sim-broadcast-grid ww-sim-broadcast-grid--cloud">
-                <div class="ww-cloud-canvas-wrap ww-sim-monitor">
-                  <span class="ww-sim-channel" aria-hidden="true">WX 08 / CLOUD CHAMBER</span>
-                  <canvas id="ww-cloud-canvas" class="ww-cloud-canvas" aria-label="Atmospheric cloud, smoke, and gas particle simulation"></canvas>
-                  <div class="ww-cloud-canvas-hint" aria-hidden="true">👆 Click or drag across the sky to generate convective updrafts and wind currents</div>
-                  <span class="ww-sim-monitor-foot" aria-hidden="true">PHYSICS MODEL <span>SIMULATED</span></span>
-                </div>
-                <figure class="ww-sim-reference" id="ww-cloud-reference" data-zoomable>
-                  <div class="ww-reference-photo"><img id="ww-cloud-reference-img" src="../../assets/images/lessons/weather-watch/cumulus-noaa.webp" alt="Puffy cumulus clouds with flat bases in a blue sky" loading="lazy" /></div>
-                  <figcaption><span class="ww-reference-kicker">FIELD REFERENCE / NOAA</span><strong id="ww-cloud-reference-title">Cumulus in the sky</strong><span id="ww-cloud-reference-description">Compare the photo's flat cloud bases and sunlit tops with the rising, condensing parcels in the model.</span><small class="ww-reference-credit">Photo: <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption>
-                </figure>
-              </div>
-
-              <!-- Atmospheric Parameter Controls -->
-              <div class="ww-cloud-controls-grid">
-                <div>
-                  <label for="ww-cloud-wind" class="ww-cloud-slider-label">
-                    <span>Horizontal Wind Speed:</span>
-                    <span id="ww-cloud-wind-val" style="color:var(--ww-cyan);">4.5 MPH</span>
-                  </label>
-                  <input type="range" id="ww-cloud-wind" class="ww-slider" min="0" max="30" step="0.5" value="4.5" />
-                </div>
-                <div>
-                  <label for="ww-cloud-turb" class="ww-cloud-slider-label">
-                    <span>Vortex Turbulence (Eddies):</span>
-                    <span id="ww-cloud-turb-val" style="color:var(--ww-cyan);">1.2x</span>
-                  </label>
-                  <input type="range" id="ww-cloud-turb" class="ww-slider" min="0" max="3.5" step="0.1" value="1.2" />
-                </div>
-              </div>
-
-              <!-- Interactive Physics Insight -->
-              <div class="ww-cloud-lab-note" id="ww-cloud-lab-note">
-                <strong>Cumulus Convection Dynamics:</strong> Sun-warmed ground heats parcels of surface air. Because warm air is buoyant, parcels accelerate upward. As they ascend into lower atmospheric pressure, they expand adiabatically and cool at 5.4°F per 1,000 ft until reaching the <em>Lifting Condensation Level</em> (<span id="ww-cloud-note-lcl">4,545 FT</span>). There, water vapor condenses into visible droplets, releasing latent heat and building towering cauliflower billows!
-              </div>
-            </div>
-
-            <!-- Cloud Atlas Grid -->
-            <div class="ww-cloud-grid">
-              <div class="ww-cloud-card">
-                <span class="ww-cloud-alt">High Altitudes (>20,000 ft)</span>
-                <h4>Cirrus</h4>
-                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/cirrus-noaa.webp" alt="Thin, feathery cirrus clouds high in a blue sky" loading="lazy" /><figcaption>Cirrus: wispy ice crystals stretched by winds high in the atmosphere. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
-                <p>Wispy strands of pure ice crystals. Often the first advance signal of an approaching warm front or jet stream shift.</p>
-              </div>
-
-              <div class="ww-cloud-card">
-                <span class="ww-cloud-alt">Middle Altitudes (6,500–20,000 ft)</span>
-                <h4>Altocumulus</h4>
-                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/altocumulus-noaa.webp" alt="Bands of small altocumulus cloud patches across the sky" loading="lazy" /><figcaption>Altocumulus: patches and rolls reveal moisture and movement in the middle atmosphere. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
-                <p>Rolls or patches of water droplets. A "mackerel sky" indicating instability and mid-level atmospheric moisture.</p>
-              </div>
-
-              <div class="ww-cloud-card">
-                <span class="ww-cloud-alt">Low Altitudes (0–6,500 ft)</span>
-                <h4>Stratus</h4>
-                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/stratus-noaa.webp" alt="A low gray stratus sheet covering the landscape" loading="lazy" /><figcaption>Stratus: a broad, low layer that dulls the sky and can bring mist or drizzle. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
-                <p>Featureless gray horizontal blanket covering the sky. Produces persistent drizzle, mist, and reduced visibility.</p>
-              </div>
-
-              <div class="ww-cloud-card">
-                <span class="ww-cloud-alt">Vertical Giant (1,000–50,000 ft)</span>
-                <h4>Cumulonimbus</h4>
-                <figure class="ww-atlas-photo" data-zoomable data-lightbox-group="weather-cloud-atlas"><img src="../../assets/images/lessons/weather-watch/cumulonimbus-noaa.webp" alt="A tall cumulonimbus thunderstorm cloud with a spreading upper edge" loading="lazy" /><figcaption>Cumulonimbus: strong updrafts build a deep tower and spreading top. <small class="ww-reference-credit"><a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/types-of-clouds" target="_blank" rel="noopener">NOAA/NESDIS</a> · public domain</small></figcaption></figure>
-                <p>Towering storm cloud with an anvil-shaped glaciated top. Hosts violent updrafts, hail, heavy rain, downbursts, and lightning.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- ═════════ 6 · WINTER PRECIPITATION PHYSICS ═════════ -->
-          <section id="precipitation-lab" class="ww-card" aria-labelledby="precip-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Vertical Troposphere Sounding</span>
-              <h2 id="precip-title">6 · Precipitation Formation &amp; Winter Physics</h2>
-              <p>How the vertical temperature profile determines whether rain, freezing rain, sleet, or snow hits the ground.</p>
-            </div>
-
-            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1; margin-bottom:1.2rem;">
-              Precipitation almost always begins as snow in the sub-freezing upper troposphere. What reaches your driveway depends on the temperature profile of the air layers it falls through on the way down:
-            </p>
-
-            <div class="ww-checklist-grid" id="precipitation">
-              <div class="ww-check-item">
-                <strong style="color:#60a5fa;">🌧️ Rain</strong>
-                <p>Snow falls into a deep warm layer (>32°F) and melts completely into water, remaining liquid all the way to the surface.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong style="color:#ec4899;">🧊 Freezing Rain (Glaze)</strong>
-                <p>Snow melts in a warm layer aloft, then falls through a shallow freezing layer near ground. The drops supercool and freeze on contact with roads, trees, and power lines!</p>
-              </div>
-              <div class="ww-check-item">
-                <strong style="color:#a855f7;">⚪ Sleet (Ice Pellets)</strong>
-                <p>Snow melts in a warm layer aloft, but then passes through a <em>deep</em> freezing layer near ground, giving the drops enough time to refreeze into tiny bouncing ice beads.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong style="color:#38bdf8;">❄️ Snow</strong>
-                <p>The entire atmospheric column remains below 32°F (0°C) from cloud to ground. Delicate ice crystals preserve their hexagonal symmetry without melting.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- ═════════ 7 · SPACE SATELLITES & SEVERE STORMS ═════════ -->
-          <section id="severe" class="ww-card" aria-labelledby="severe-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">GOES-16 Satellite Telemetry</span>
-              <h2 id="severe-title">7 · The Live Storm Map: Severe Weather, Satellites &amp; Space Observation</h2>
-              <p>Tracking high-energy atmospheric disturbances from 22,236 miles above the equator.</p>
-            </div>
-
-            <p style="font-size:0.95rem; line-height:1.6; color:#cbd5e1;">
-              Geostationary satellites (such as NOAA's GOES-East and GOES-West) orbit Earth at the exact same rotational rate as the planet, remaining parked over one hemisphere to capture visible, infrared, and water-vapor imagery every 30 seconds.
-            </p>
-
-            <!-- LIVE RADAR / ALERT MAP -->
-            <div class="ww-storm-watch" aria-labelledby="ww-storm-watch-title">
-              <div class="ww-storm-watch-head">
-                <div>
-                  <span class="ww-map-kicker">Free live data · updates every 10 minutes</span>
-                  <h3 id="ww-storm-watch-title">Storm Watch: What is overhead?</h3>
-                </div>
-                <button type="button" class="ww-map-refresh" id="ww-storm-refresh">↻ Refresh radar</button>
-              </div>
-              <p class="ww-storm-watch-intro">
-                This map layers recent weather-radar precipitation, official alerts, lightning, projected storm motion, NOAA's storm outlook and any tropical cyclones. A colored radar return means precipitation is detected there; it does not by itself prove lightning, hail, a tornado, or dangerous wind.
-              </p>
-              <div class="ww-map-layout">
-                <div class="ww-radar-map" id="ww-radar-map" role="group" aria-roledescription="map" aria-label="Live precipitation radar map centered on the selected location" aria-describedby="ww-map-help" tabindex="0">
-                  <div class="ww-map-pane" id="ww-map-pane">
-                    <svg class="ww-alert-polygons" id="ww-alert-polygons" aria-hidden="true" focusable="false"></svg>
-                    <svg class="ww-layers" id="ww-layers" aria-hidden="true" focusable="false"></svg>
-                    <div class="ww-map-crosshair" id="ww-map-crosshair" aria-hidden="true"></div>
-                    <div class="ww-map-location" id="ww-map-location" aria-hidden="true"></div>
-                  </div>
-                  <div class="ww-map-loading" id="ww-map-loading">Loading radar…</div>
-                  <div class="ww-map-zoom" aria-label="Map controls">
-                    <button type="button" id="ww-map-zoom-in" aria-label="Zoom in">+</button>
-                    <button type="button" id="ww-map-zoom-out" aria-label="Zoom out">−</button>
-                    <button type="button" id="ww-map-recenter" aria-label="Recenter on home marker" title="Recenter">⌖</button>
-                    <button type="button" id="ww-map-fit" aria-label="Fit selected storm and home on the map" title="Fit storm and home">⤢</button>
-                  </div>
-                  <div class="ww-map-scale" id="ww-map-scale" aria-hidden="true"></div>
-                  <div class="ww-map-credit">Radar: RainViewer · basemap: OpenStreetMap · layers: NOAA</div>
-                </div>
-                <p class="sd-sr" id="ww-map-help">Drag or use arrow keys to pan. Plus and minus zoom. Zero recenters. Click the map to drop an analysis pin.</p>
-                <aside class="ww-alert-panel" aria-live="polite">
-                  <div class="ww-alert-panel-head">
-                    <span class="ww-map-kicker">Official alerts</span>
-                    <span class="ww-alert-count" id="ww-alert-count">—</span>
-                  </div>
-                  <div id="ww-practice-alert"></div>
-                  <div id="ww-alert-list" class="ww-alert-list">
-                    <p class="ww-alert-empty">Checking active alerts for this location…</p>
-                  </div>
-                </aside>
-              </div>
-              <div class="sd-controls">
-                <div class="sd-layers" id="ww-layer-toggles" role="group" aria-label="Map layers">
-                  <label><input type="checkbox" data-layer="radar" checked /> Radar</label>
-                  <label><input type="checkbox" data-layer="alerts" checked /> Alert areas</label>
-                  <label><input type="checkbox" data-layer="cells" checked /> Storm motion</label>
-                  <label><input type="checkbox" data-layer="lightning" checked /> Lightning &amp; range rings</label>
-                  <label><input type="checkbox" data-layer="outlook" /> SPC outlook</label>
-                  <label><input type="checkbox" data-layer="tropics" checked /> Tropics</label>
-                </div>
-                <div class="sd-scenario" id="sd-scenario" role="group" aria-label="Data source">
-                  <button type="button" class="sd-btn is-active" data-scenario="live" aria-pressed="true">● Live data</button>
-                  <button type="button" class="sd-btn" data-scenario="practice" aria-pressed="false">Practice storm</button>
-                  <label class="sd-speed" id="sd-speed-wrap" hidden>Speed <select id="sd-speed"><option value="1">×1</option><option value="10">×10</option><option value="30" selected>×30</option><option value="60">×60</option></select></label>
-                  <button type="button" class="sd-btn" id="sd-restart" hidden>↺ Restart</button>
-                </div>
-                <p class="sd-pin" id="sd-pin" aria-live="polite">Analysis point: the selected location. <em>Click the map to analyze anywhere else.</em> <button type="button" class="sd-linkbtn" id="sd-pin-reset" hidden>Reset to location</button></p>
-                <p class="sd-practice-note" id="sd-practice-note" hidden><strong>SIMULATED.</strong> A made-up severe storm is approaching from the west, driving the map, warning, lightning and nowcast below with the same code that handles live data. Real alerts still apply to the real world.</p>
-              </div>
-              <div class="ww-radar-timeline" aria-label="Radar timeline controls">
-                <button type="button" class="ww-timeline-play" id="ww-radar-play" aria-pressed="false">▶ Play</button>
-                <input type="range" id="ww-radar-slider" min="0" max="0" value="0" step="1" aria-label="Choose radar time" />
-                <span id="ww-radar-frame-label">Latest frame</span>
-              </div>
-              <div class="ww-radar-legend" aria-label="Radar precipitation intensity legend">
-                <span>Radar return</span><i class="ww-legend-swatch ww-legend-light"></i><small>light</small><i class="ww-legend-swatch ww-legend-heavy"></i><small>heavy</small>
-                <span class="ww-radar-updated" id="ww-radar-updated">Not loaded</span>
-              </div>
-              <p class="ww-map-source-note">Radar: <a href="https://www.rainviewer.com/api/weather-maps-api.html" target="_blank" rel="noopener">RainViewer</a>. Alerts: <a href="https://www.weather.gov/documentation/services-web-alerts" target="_blank" rel="noopener">NOAA/NWS</a> (United States only). AQI and pollen: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo / CAMS</a>. Lightning uses an experimental community feed and may be unavailable. Radar can lag or miss very small/weak precipitation.</p>
-              <div class="ww-live-storm-readouts">
-                <div class="ww-storm-readout">
-                  <span class="ww-map-kicker">Lightning distance</span>
-                  <strong id="ww-lightning-distance">Connecting…</strong>
-                  <small id="ww-lightning-detail">Live strike feed · last 10 minutes</small>
-                </div>
-                <div class="ww-storm-readout ww-storm-safety" id="ww-lightning-safety">
-                  <span class="ww-map-kicker">Lightning safety</span>
-                  <strong id="ww-lightning-safety-text">Waiting for strike data</strong>
-                  <small>Any thunder means shelter now; wait 30 minutes after the last thunder.</small>
-                </div>
-              </div>
-            </div>
-
-            <!-- NOAA GOES-16 Video Embed -->
-            <figure data-video="hurricane-harvey-goes16">
-              <figcaption>NOAA GOES-16 satellite, Hurricane Harvey making landfall in Texas, August 25, 2017. Public domain (NOAA, U.S. government work), via Wikimedia Commons.</figcaption>
-            </figure>
-
-            <div class="ww-checklist-grid" style="margin-top:1.2rem;">
-              <div class="ww-check-item">
-                <strong>⚡ The 30/30 Lightning Safety Rule</strong>
-                <p>When thunder is heard within 30 seconds of a flash, lightning is within 6 miles. Immediately seek substantial enclosed shelter. Wait 30 full minutes after the last thunderclap before returning outside.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong>🌀 Coriolis Deflection</strong>
-                <p>Earth's rotation deflects moving air to the right in the Northern Hemisphere and to the left in the Southern Hemisphere. This is why tropical cyclones north of the equator spin counter-clockwise.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- ═════════ 8 · NOWCASTING ═════════ -->
-          <section id="nowcast" class="ww-card" aria-labelledby="nowcast-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Next 2 hours · 15-minute resolution</span>
-              <h2 id="nowcast-title">8 · Nowcasting: Will It Rain on Me in the Next Two Hours?</h2>
-              <p>A forecast asks what the atmosphere will do tomorrow. A nowcast asks where the rain that already exists is heading, and when it gets here.</p>
-            </div>
-            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
-
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Live nowcast</span>
-                <p class="sd-headline" id="nc-headline" aria-live="polite">Loading the next two hours…</p>
-                <div class="sd-bars" id="nc-bars" role="img" aria-label="Rain intensity for the next two hours in 15-minute steps"></div>
-                <div class="sd-bars-axis" aria-hidden="true"><span>now</span><span>+30</span><span>+60</span><span>+90</span><span>+120 min</span></div>
-                <p class="sd-meta" id="nc-meta"></p>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">Make the call first</span>
-                <p class="sd-small">Meteorologists commit to a forecast, then check it. Hide the answer, predict, then see how close you were.</p>
-                <label class="sd-check"><input type="checkbox" id="nc-challenge" /> Hide the answer until I guess</label>
-                <div class="sd-row">
-                  <label for="nc-guess">Rain reaches this spot…</label>
-                  <select id="nc-guess">
-                    <option value="dry">not at all in 2 hours</option>
-                    <option value="now">it is raining now</option>
-                    <option value="30">within 30 minutes</option>
-                    <option value="60">in 30 to 60 minutes</option>
-                    <option value="120">in 60 to 120 minutes</option>
-                  </select>
-                  <button type="button" class="sd-btn" id="nc-check">Check my call</button>
-                </div>
-                <p class="sd-result" id="nc-result" aria-live="polite"></p>
-                <p class="sd-meta" id="nc-score"></p>
-              </div>
-            </div>
-
-            <div class="ww-checklist-grid">
-              <div class="ww-check-item">
-                <strong>Forecast vs nowcast</strong>
-                <p>A forecast model simulates the physics of the whole atmosphere hours ahead. A nowcast mostly slides today's radar picture forward along its motion. It is excellent for the first hour and fades fast, because storms also grow, split and die.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong>Why one number is not enough</strong>
-                <p>The bars show <em>intensity</em>, not just yes or no. Light rain is under 2.5 mm/h, moderate is 2.5 to 7.6, heavy is over 7.6 (about 0.3 in/h). Ten heavy minutes can matter more than two light hours.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong>Click the map, change the answer</strong>
-                <p>Drop a pin in Section 7 and every number here is recomputed for that spot. Rain 10 miles away can be dry where you stand.</p>
-              </div>
-            </div>
-
-            <h3 class="sd-h3">How radar turns echoes into rain rate</h3>
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Reflectivity → rain rate</span>
-                <p class="sd-small">Radar measures how much energy bounces back (dBZ). Drops are bigger in heavier rain, so <code>Z = 200 · R<sup>1.6</sup></code> converts echo to rain rate R (the Marshall–Palmer relation).</p>
-                <label for="dbz-range" class="sd-row"><span>Echo strength</span><output id="dbz-val">35 dBZ</output></label>
-                <input type="range" id="dbz-range" min="10" max="70" step="1" value="35" class="ww-slider" />
-                <p class="sd-headline sd-headline--sm" id="dbz-out" aria-live="polite"></p>
-                <p class="sd-meta">Above ~55 dBZ the radar is usually seeing hail, which reflects far more than rain does, so the formula overestimates.</p>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">What your radar cannot see</span>
-                <p class="sd-small" id="beam-intro">Finding the NEXRAD radar closest to this point…</p>
-                <label for="beam-elev" class="sd-row"><span>Lowest tilt</span>
-                  <select id="beam-elev"><option value="0.5">0.5°</option><option value="1.5">1.5°</option><option value="2.4">2.4°</option></select></label>
-                <svg class="sd-beam" id="beam-svg" viewBox="0 0 320 150" role="img" aria-label="Diagram of the radar beam climbing above the curved earth"></svg>
-                <p class="sd-meta" id="beam-out"></p>
-              </div>
-            </div>
-          </section>
-
-          <!-- ═════════ 9 · STORM CELLS & LIGHTNING ═════════ -->
-          <section id="storm-cells" class="ww-card" aria-labelledby="cells-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Warnings · motion · lightning</span>
-              <h2 id="cells-title">9 · Storm Cells and Lightning: Distance ÷ Speed = Time</h2>
-              <p>The same arithmetic a forecaster uses when a warning goes out: where is it, how fast is it moving, and will it reach me?</p>
-            </div>
-            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
-
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Warned storm cells nearby</span>
-                <div id="sc-list" class="sd-cells" aria-live="polite"><p class="sd-empty">Checking for tornado and severe thunderstorm warnings…</p></div>
-                <p class="sd-meta">A warning polygon is drawn by a forecaster around a storm and carries its motion (direction it comes <em>from</em>, and speed). The page projects that motion forward to your spot.</p>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">Lightning tracker</span>
-                <div class="sd-stats">
-                  <div><small>Closest (10 min)</small><strong id="lt-closest">—</strong></div>
-                  <div><small>Strikes ≤ 10 / 25 / 50 mi</small><strong id="lt-counts">—</strong></div>
-                  <div><small>Trend</small><strong id="lt-trend">—</strong></div>
-                  <div><small>Reaches 6 mi in</small><strong id="lt-eta">—</strong></div>
-                </div>
-                <div class="sd-clock" id="lt-clock" aria-live="polite"><strong>30/30 clock</strong><span id="lt-clock-text">Listening for strikes…</span></div>
-                <p class="sd-meta" id="lt-status"></p>
-              </div>
-            </div>
-
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Steering flow</span>
-                <p class="sd-headline sd-headline--sm" id="sc-steer" aria-live="polite">Loading upper-air winds…</p>
-                <p class="sd-meta">Storms move with the average wind in the cloud layer, not the wind at your feet. The 700 hPa wind (about 10,000 ft) is a good first guess; compare it with the motion in the warning.</p>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">Try it by hand</span>
-                <div class="sd-row"><label for="eta-dist">Storm is</label><input type="number" id="eta-dist" min="1" max="300" value="24" /> <span>mi away, moving</span><input type="number" id="eta-speed" min="1" max="90" value="30" /> <span>mph straight at you</span></div>
-                <p class="sd-headline sd-headline--sm" id="eta-out" aria-live="polite"></p>
-                <div class="sd-row"><label for="f2b-sec">Flash-to-bang</label><input type="number" id="f2b-sec" min="0" max="90" value="15" /> <span>seconds</span></div>
-                <p class="sd-headline sd-headline--sm" id="f2b-out" aria-live="polite"></p>
-              </div>
-            </div>
-
-            <div class="ww-checklist-grid">
-              <div class="ww-check-item">
-                <strong>Where the 30/30 rule comes from</strong>
-                <p>Thunder is audible about 10 miles out, and strikes can land up to 10 miles from the storm. So "if you can hear it, you can be struck." The clock restarts at every strike within 10 miles, and you wait 30 minutes after the last one.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong>Why sound speed is a lab, too</strong>
-                <p>Light arrives instantly; sound takes about 5 seconds per mile at 68°F, a bit faster in hot air. The calculator uses today's temperature, not a rounded rule.</p>
-              </div>
-              <div class="ww-check-item">
-                <strong>Honest limits</strong>
-                <p>The strike feed is a community network and can have gaps, so this page never says "all clear" until it has listened for a full 30 minutes. Your ears and the NWS always outrank this page.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- ═════════ 10 · SEVERE OUTLOOK ═════════ -->
-          <section id="outlook" class="ww-card" aria-labelledby="outlook-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Ingredients-based forecasting</span>
-              <h2 id="outlook-title">10 · The Storm Outlook: Four Ingredients, One Risk</h2>
-              <p>Forecasters do not guess at storms. They check whether the ingredients are on the table, then ask whether anything will light the stove.</p>
-            </div>
-            <p class="sd-point">Analyzing: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
-
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Official outlook for this point (NOAA Storm Prediction Center)</span>
-                <div class="sd-days" id="ol-days"><p class="sd-empty">Loading the SPC convective outlooks…</p></div>
-                <div class="sd-legend" aria-label="Outlook categories">
-                  <span style="--c:#c1e9c1">TSTM · thunder</span><span style="--c:#7dc580">MRGL · marginal</span><span style="--c:#f6f67b">SLGT · slight</span><span style="--c:#e6c27e">ENH · enhanced</span><span style="--c:#e67e7e">MDT · moderate</span><span style="--c:#ff7eff">HIGH</span>
-                </div>
-                <p class="sd-meta">Categories describe how widespread and how intense severe storms are expected to be, not how likely rain is. A marginal day can still have a dangerous storm; a high-risk day is rare.</p>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">Model ingredients · <output id="ol-hour-label">now</output></span>
-                <div class="sd-meters" id="ol-meters"></div>
-                <label for="ol-hour" class="sd-row"><span>Hour</span></label>
-                <input type="range" id="ol-hour" min="0" max="47" value="0" class="ww-slider" aria-describedby="ol-notes" />
-                <div class="sd-strip" id="ol-strip" role="img" aria-label="Model severe-weather ingredient score for the next 48 hours"></div>
-                <p class="sd-meta" id="ol-notes" aria-live="polite"></p>
-              </div>
-            </div>
-
-            <div class="ww-checklist-grid">
-              <div class="ww-check-item"><strong>💧 Moisture</strong><p>Dew point of 60°F or more gives storms fuel. Under 55°F, there is not enough water vapor to condense and release heat.</p></div>
-              <div class="ww-check-item"><strong>🎈 Instability (CAPE)</strong><p>Convective Available Potential Energy, in J/kg: how hard a warm bubble keeps accelerating upward. Under 250 is weak; over 2,500 is explosive.</p></div>
-              <div class="ww-check-item"><strong>🔒 Lift and the cap (CIN)</strong><p>A warm layer aloft can act as a lid. Storms need a trigger (a front, a sea breeze, a hill) strong enough to punch through. Big CAPE with a strong cap often means a quiet, hot, dangerous-looking day.</p></div>
-              <div class="ww-check-item"><strong>🌀 Wind shear</strong><p>Wind that changes speed or direction with height tilts and organizes storms. This page uses the wind difference between the surface and 500 hPa (about 18,000 ft) as a stand-in for 0 to 6 km shear.</p></div>
-            </div>
-            <p class="sd-meta" id="ol-compare"></p>
-            <p class="sd-meta">The score here is a teaching model built from Open-Meteo model fields. It is <strong>not</strong> an official forecast. Where it disagrees with the SPC, ask why: the human forecaster sees things the grid cannot.</p>
-          </section>
-
-          <!-- ═════════ 11 · TROPICAL DESK ═════════ -->
-          <section id="tropics" class="ww-card" aria-labelledby="tropics-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">National Hurricane Center · live and replay</span>
-              <h2 id="tropics-title">11 · Tropical Desk: Reading a Hurricane Forecast</h2>
-              <p>Where is it, how strong is it, and what does the famous cone actually promise?</p>
-            </div>
-            <p class="sd-point">Distances measured from: <strong data-sd-point>Longwood, FL</strong> <span class="sd-badge" data-sd-badge>LIVE</span></p>
-
-            <div class="sd-grid sd-grid--2">
-              <div class="sd-panel">
-                <span class="sd-kicker">Active tropical cyclones</span>
-                <div id="tr-list" class="sd-storms" aria-live="polite"><p class="sd-empty">Checking the Atlantic, East Pacific and Central Pacific…</p></div>
-                <div id="tr-gtwo" class="sd-meta"></div>
-              </div>
-              <div class="sd-panel">
-                <span class="sd-kicker">Your exposure</span>
-                <div id="tr-detail" class="sd-detail" aria-live="polite"><p class="sd-empty">Select a storm to compare its forecast with your location.</p></div>
-              </div>
-            </div>
-
-            <h3 class="sd-h3">Replay a real Florida hurricane</h3>
-            <p class="sd-small">Official NHC best-track data. The shaded circle is the radius of tropical-storm-force wind, drawn to scale on the Section 7 map. If your location is inside it, you got those winds whether or not the center came near.</p>
-            <div class="sd-panel">
-              <div class="sd-row">
-                <label for="tr-replay">Storm</label>
-                <select id="tr-replay"><option value="">Choose a replay…</option></select>
-                <button type="button" class="sd-btn" id="tr-replay-play" aria-pressed="false">▶ Play</button>
-              </div>
-              <input type="range" id="tr-replay-slider" min="0" max="0" value="0" class="ww-slider" aria-label="Replay time" disabled />
-              <p class="sd-headline sd-headline--sm" id="tr-replay-out" aria-live="polite"></p>
-              <p class="sd-meta" id="tr-replay-blurb"></p>
-            </div>
-
-            <div class="ww-checklist-grid">
-              <div class="ww-check-item"><strong>The cone is not the storm</strong><p>The cone shows where the <em>center</em> may travel, drawn so it holds the center about two-thirds of the time. Wind, rain and surge reach far outside it. Charley (2004) is the classic lesson.</p></div>
-              <div class="ww-check-item"><strong>Category = wind only</strong><p>The Saffir–Simpson scale ranks maximum sustained wind (Cat 1 starts at 64 kt, 74 mph). It says nothing about rain or storm surge, which cause most hurricane deaths.</p></div>
-              <div class="ww-check-item"><strong>Watch vs warning</strong><p>A watch means hurricane conditions are <em>possible</em> within 48 hours; a warning means they are <em>expected</em> within 36. The warning arrives early on purpose: you need the time to prepare before winds reach tropical-storm force.</p></div>
-            </div>
-          </section>
-
-          <!-- ═════════ 12 · DAILY BRIEFING ═════════ -->
-          <section id="briefing" class="ww-card" aria-labelledby="briefing-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Data → language</span>
-              <h2 id="briefing-title">12 · Weather Briefing, With Attitude</h2>
-              <p>A forecast app is a program that turns numbers into sentences. Change the horizon, the voice, and the thresholds, and listen to what stays true and what is a choice.</p>
-            </div>
-            <div class="sd-panel">
-              <div class="sd-brief-toolbar">
-                <div class="sd-horizon-toggles" role="group" aria-label="Briefing horizon">
-                  <button type="button" class="sd-horizon-btn is-active" id="bf-btn-today" data-horizon="today">Today's Weather</button>
-                  <button type="button" class="sd-horizon-btn" id="bf-btn-tomorrow" data-horizon="tomorrow">Tomorrow's Outlook</button>
-                </div>
-                <button type="button" class="sd-listen-btn" id="bf-listen" aria-label="Listen to weather briefing out loud" title="Listen to forecast out loud">
-                  <span class="sd-listen-icon" aria-hidden="true">▶</span> <span class="sd-listen-text">Listen to Briefing</span>
-                </button>
-              </div>
-              <div class="sd-voices" id="bf-voices" role="group" aria-label="Voice"></div>
-              <p class="sd-brief" id="bf-text" aria-live="polite">Loading forecast…</p>
-              <p class="sd-safety" id="bf-safety" hidden></p>
-              <div class="sd-grid sd-grid--3">
-                <label class="sd-slider" for="bf-hot"><span>"Hot" starts at <output id="bf-hot-out">90°</output></span><input type="range" id="bf-hot" min="70" max="105" value="90" class="ww-slider" /></label>
-                <label class="sd-slider" for="bf-cold"><span>"Cold" is below <output id="bf-cold-out">55°</output></span><input type="range" id="bf-cold" min="20" max="70" value="55" class="ww-slider" /></label>
-                <label class="sd-slider" for="bf-rain"><span>Mention rain at <output id="bf-rain-out">30%</output></span><input type="range" id="bf-rain" min="10" max="80" step="5" value="30" class="ww-slider" /></label>
-              </div>
-              <details class="sd-facts"><summary>Show the data behind the sentence</summary><pre id="bf-facts"></pre></details>
-            </div>
-            <div class="ww-checklist-grid">
-              <div class="ww-check-item"><strong>What the voice may change</strong><p>Word choice, rhythm, jokes. The numbers always appear exactly as measured, and a safety warning is identical in every voice.</p></div>
-              <div class="ww-check-item"><strong>What the thresholds change</strong><p>Is 82°F "warm" or "hot"? That depends on who you ask: a Floridian in October or an Alaskan in July. Your sliders are a personal definition, and every app hides one.</p></div>
-            </div>
-          </section>
-
-          <!-- ═════════ 13 · METEOROLOGIST IN TRAINING QUIZ ═════════ -->
-          <section id="quiz" class="ww-card" aria-labelledby="quiz-title">
-            <div class="ww-card-header">
-              <span class="ww-card-tag">Formative Assessment</span>
-              <h2 id="quiz-title">13 · Meteorologist-in-Training Challenge</h2>
-              <p>Apply atmospheric physics and decision science to real-world weather scenarios.</p>
+              <button type="button" class="ww-btn-sim-tool" id="ww-quiz-reset">↺ Start over</button>
             </div>
 
             <div class="ww-quiz-container">
-              <!-- Q1 -->
-              <div class="ww-quiz-card" data-correct="2" data-explanation="Bridges lose heat via convection from both above and underneath their exposed deck, cooling twice as fast as ground-supported roadways.">
-                <p class="ww-quiz-q">1. It is 34°F outside with light rain. Why does a road sign warn 'BRIDGE FREEZES BEFORE ROAD'?</p>
+              <!-- Q1: Moisture & Dew Point -->
+              <div class="ww-quiz-card" data-correct="3" data-explanation="When the dew point exceeds 70°F, the atmosphere is saturated with water vapor; sweat cannot evaporate into the air to cool the body, elevating heat stress danger.">
+                <p class="ww-quiz-q">1. The thermometer reads 85°F, but the dew point is 74°F. Why does this feel oppressive and dangerous during athletic activity?</p>
                 <div class="ww-quiz-options">
-                  <button type="button" class="ww-quiz-opt">A) Bridge steel attracts cold water molecules</button>
-                  <button type="button" class="ww-quiz-opt">B) Bridges are higher up where air is always thinner</button>
-                  <button type="button" class="ww-quiz-opt">C) Cold air circulates both above and underneath bridge decks, accelerating convective heat loss</button>
-                  <button type="button" class="ww-quiz-opt">D) Bridges have lower friction coefficients</button>
+                  <button type="button" class="ww-quiz-opt">A) High dew points destroy ozone layers</button>
+                  <button type="button" class="ww-quiz-opt">B) The air pressure doubles at high dew points</button>
+                  <button type="button" class="ww-quiz-opt">C) Cold air makes lungs constrict</button>
+                  <button type="button" class="ww-quiz-opt">D) Sweat can barely evaporate into air that wet, and evaporating sweat is how your body cools down</button>
                 </div>
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q2 -->
-              <div class="ww-quiz-card" data-correct="1" data-explanation="High beams reflect off millions of suspended fog droplets directly back into the driver's eyes, causing glare. Low beams aim down onto the road beneath the fog.">
-                <p class="ww-quiz-q">2. You are driving into dense fog with visibility under 1/4 mile. Which headlight setting is safest?</p>
-                <div class="ww-quiz-options">
-                  <button type="button" class="ww-quiz-opt">A) High-beam headlights for maximum beam throw</button>
-                  <button type="button" class="ww-quiz-opt">B) Low-beam headlights or fog lights to prevent light back-scatter</button>
-                  <button type="button" class="ww-quiz-opt">C) Hazard flashers only with headlights turned off</button>
-                  <button type="button" class="ww-quiz-opt">D) Interior dome light</button>
-                </div>
-                <div class="ww-quiz-feedback"></div>
-              </div>
-
-              <!-- Q3 -->
+              <!-- Q2: Pressure & Fronts -->
               <div class="ww-quiz-card" data-correct="0" data-explanation="Rapidly falling barometric pressure indicates an approaching deep low-pressure system and strong frontal boundary with convergence, uplift, and storms.">
-                <p class="ww-quiz-q">3. Your classroom barometer reading drops sharply from 1018 hPa to 995 hPa in 6 hours. What does this indicate?</p>
+                <p class="ww-quiz-q">2. Your classroom barometer reading drops sharply from 1018 hPa to 995 hPa in 6 hours. What does this indicate?</p>
                 <div class="ww-quiz-options">
                   <button type="button" class="ww-quiz-opt">A) A strong low-pressure storm system or cold front is rapidly approaching</button>
                   <button type="button" class="ww-quiz-opt">B) Stable fair-weather high pressure is settling in</button>
@@ -1101,33 +1375,9 @@
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q4 -->
-              <div class="ww-quiz-card" data-correct="3" data-explanation="When the dew point exceeds 70°F, the atmosphere is saturated with water vapor; sweat cannot evaporate into the air to cool the body, elevating heat stress danger.">
-                <p class="ww-quiz-q">4. The thermometer reads 85°F, but the dew point is 74°F. Why does this feel oppressive and dangerous during athletic activity?</p>
-                <div class="ww-quiz-options">
-                  <button type="button" class="ww-quiz-opt">A) High dew points destroy ozone layers</button>
-                  <button type="button" class="ww-quiz-opt">B) The air pressure doubles at high dew points</button>
-                  <button type="button" class="ww-quiz-opt">C) Cold air makes lungs constrict</button>
-                  <button type="button" class="ww-quiz-opt">D) The vapor-saturated air severely slows down sweat evaporation, which is the body's primary cooling mechanism</button>
-                </div>
-                <div class="ww-quiz-feedback"></div>
-              </div>
-
-              <!-- Q5 -->
-              <div class="ww-quiz-card" data-correct="2" data-explanation="Stopping distance quadruples when velocity doubles (d ∝ v²). On wet pavement (μ=0.45), stopping distance from 55 mph increases from ~198 ft to ~275+ ft.">
-                <p class="ww-quiz-q">5. If you double your vehicle speed from 30 mph to 60 mph on wet pavement, how does your braking distance change?</p>
-                <div class="ww-quiz-options">
-                  <button type="button" class="ww-quiz-opt">A) It doubles (2x)</button>
-                  <button type="button" class="ww-quiz-opt">B) It increases by 50% (1.5x)</button>
-                  <button type="button" class="ww-quiz-opt">C) It quadruples (4x) due to the velocity-squared physics law</button>
-                  <button type="button" class="ww-quiz-opt">D) It remains unchanged because ABS brakes handle friction</button>
-                </div>
-                <div class="ww-quiz-feedback"></div>
-              </div>
-
-              <!-- Q6 -->
+              <!-- Q3: Nowcasting -->
               <div class="ww-quiz-card" data-correct="2" data-explanation="A nowcast mostly slides the current radar picture forward. That works while the storm keeps its size and speed, but over a couple of hours storms grow, split and die, and the assumption breaks down.">
-                <p class="ww-quiz-q">6. A radar nowcast is very reliable for the next 30 minutes and much less so at 2 hours. Why?</p>
+                <p class="ww-quiz-q">3. A radar nowcast is very reliable for the next 30 minutes and much less so at 2 hours. Why?</p>
                 <div class="ww-quiz-options">
                   <button type="button" class="ww-quiz-opt">A) Radar only scans for 30 minutes at a time</button>
                   <button type="button" class="ww-quiz-opt">B) Rain is invisible to radar after 30 minutes</button>
@@ -1137,9 +1387,21 @@
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q7 -->
+              <!-- Q4: Storm Ingredients -->
+              <div class="ww-quiz-card" data-correct="3" data-explanation="CIN is the lid. With lots of CAPE underneath, nothing may happen all afternoon, but if a front or sea breeze breaks the cap, the stored energy is released all at once.">
+                <p class="ww-quiz-q">4. A forecast shows huge CAPE, plenty of moisture, strong shear, but also a very strong cap (large CIN) and nothing to lift the air. What is the best description?</p>
+                <div class="ww-quiz-options">
+                  <button type="button" class="ww-quiz-opt">A) Storms are guaranteed by 2 PM</button>
+                  <button type="button" class="ww-quiz-opt">B) No storm risk at all, because CIN is negative</button>
+                  <button type="button" class="ww-quiz-opt">C) Only light drizzle is possible</button>
+                  <button type="button" class="ww-quiz-opt">D) Storms may never form, but if something breaks the cap they can explode quickly</button>
+                </div>
+                <div class="ww-quiz-feedback"></div>
+              </div>
+
+              <!-- Q5: Storm Cells ETA -->
               <div class="ww-quiz-card" data-correct="1" data-explanation="Time = distance ÷ speed = 24 mi ÷ 30 mph = 0.8 hours = 48 minutes. It only works because the storm is heading straight at you; an offset track would add a cross-track miss distance.">
-                <p class="ww-quiz-q">7. A warned storm is 24 miles west of you and moving east at 30 mph, straight toward you. About when does it arrive?</p>
+                <p class="ww-quiz-q">5. A warned storm is 24 miles west of you and moving east at 30 mph, straight toward you. About when does it arrive?</p>
                 <div class="ww-quiz-options">
                   <button type="button" class="ww-quiz-opt">A) In 24 minutes</button>
                   <button type="button" class="ww-quiz-opt">B) In 48 minutes</button>
@@ -1149,9 +1411,9 @@
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q8 -->
+              <!-- Q6: Flash-to-Bang -->
               <div class="ww-quiz-card" data-correct="1" data-explanation="Sound covers about a mile in 5 seconds, so 10 seconds is roughly 2 miles. Lightning can strike many miles from the storm, so anything inside 6 to 10 miles means go indoors now.">
-                <p class="ww-quiz-q">8. You count 10 seconds between a flash and its thunder. What should you do?</p>
+                <p class="ww-quiz-q">6. You count 10 seconds between a flash and its thunder. What should you do?</p>
                 <div class="ww-quiz-options">
                   <button type="button" class="ww-quiz-opt">A) Nothing: it is 10 miles away, so it is safe</button>
                   <button type="button" class="ww-quiz-opt">B) Go inside: it is only about 2 miles away, well within strike range</button>
@@ -1161,9 +1423,9 @@
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q9 -->
+              <!-- Q7: Hurricanes -->
               <div class="ww-quiz-card" data-correct="0" data-explanation="The cone is built from past forecast errors so it holds the center of the storm roughly two-thirds of the time. The storm itself, with its wind, rain and surge, is much wider than the cone.">
-                <p class="ww-quiz-q">9. What does the "cone of uncertainty" in a hurricane forecast show?</p>
+                <p class="ww-quiz-q">7. What does the "cone of uncertainty" in a hurricane forecast show?</p>
                 <div class="ww-quiz-options">
                   <button type="button" class="ww-quiz-opt">A) Where the center of the storm may travel; impacts reach well outside it</button>
                   <button type="button" class="ww-quiz-opt">B) The area that will receive hurricane-force winds</button>
@@ -1173,102 +1435,63 @@
                 <div class="ww-quiz-feedback"></div>
               </div>
 
-              <!-- Q10 -->
-              <div class="ww-quiz-card" data-correct="3" data-explanation="CIN is the lid. With lots of CAPE underneath, nothing may happen all afternoon, but if a front or sea breeze breaks the cap, the stored energy is released all at once.">
-                <p class="ww-quiz-q">10. A forecast shows huge CAPE, plenty of moisture, strong shear, but also a very strong cap (large CIN) and nothing to lift the air. What is the best description?</p>
+              <!-- Q8: Bridge Freezing -->
+              <div class="ww-quiz-card" data-correct="2" data-explanation="Bridges lose heat via convection from both above and underneath their exposed deck, cooling twice as fast as ground-supported roadways.">
+                <p class="ww-quiz-q">8. It is 34°F outside with light rain. Why does a road sign warn 'BRIDGE FREEZES BEFORE ROAD'?</p>
                 <div class="ww-quiz-options">
-                  <button type="button" class="ww-quiz-opt">A) Storms are guaranteed by 2 PM</button>
-                  <button type="button" class="ww-quiz-opt">B) No storm risk at all, because CIN is negative</button>
-                  <button type="button" class="ww-quiz-opt">C) Only light drizzle is possible</button>
-                  <button type="button" class="ww-quiz-opt">D) Storms may never form, but if something breaks the cap they can explode quickly</button>
+                  <button type="button" class="ww-quiz-opt">A) Bridge steel attracts cold water molecules</button>
+                  <button type="button" class="ww-quiz-opt">B) Bridges are higher up where air is always thinner</button>
+                  <button type="button" class="ww-quiz-opt">C) Cold air touches the bridge from above and below, so it loses heat faster</button>
+                  <button type="button" class="ww-quiz-opt">D) Bridges have lower friction coefficients</button>
+                </div>
+                <div class="ww-quiz-feedback"></div>
+              </div>
+
+              <!-- Q9: Fog Headlights -->
+              <div class="ww-quiz-card" data-correct="1" data-explanation="High beams reflect off millions of suspended fog droplets directly back into the driver's eyes, causing glare. Low beams aim down onto the road beneath the fog.">
+                <p class="ww-quiz-q">9. You are driving into dense fog with visibility under 1/4 mile. Which headlight setting is safest?</p>
+                <div class="ww-quiz-options">
+                  <button type="button" class="ww-quiz-opt">A) High-beam headlights for maximum beam throw</button>
+                  <button type="button" class="ww-quiz-opt">B) Low beams or fog lights, so less light bounces back at you</button>
+                  <button type="button" class="ww-quiz-opt">C) Hazard flashers only with headlights turned off</button>
+                  <button type="button" class="ww-quiz-opt">D) Interior dome light</button>
+                </div>
+                <div class="ww-quiz-feedback"></div>
+              </div>
+
+              <!-- Q10: Braking Distance -->
+              <div class="ww-quiz-card" data-correct="2" data-explanation="Stopping distance quadruples when velocity doubles (d ∝ v²). On wet pavement (μ=0.45), stopping distance from 55 mph increases from ~198 ft to ~275+ ft.">
+                <p class="ww-quiz-q">10. If you double your vehicle speed from 30 mph to 60 mph on wet pavement, how does your braking distance change?</p>
+                <div class="ww-quiz-options">
+                  <button type="button" class="ww-quiz-opt">A) It doubles (2x)</button>
+                  <button type="button" class="ww-quiz-opt">B) It increases by 50% (1.5x)</button>
+                  <button type="button" class="ww-quiz-opt">C) It quadruples (4x), because braking distance grows with speed squared</button>
+                  <button type="button" class="ww-quiz-opt">D) It remains unchanged because ABS brakes handle friction</button>
                 </div>
                 <div class="ww-quiz-feedback"></div>
               </div>
             </div>
+
           </section>
 
         </main>
       </div><!-- .ll-sim -->
 
-      <!-- Sidebar Panel -->
-      <aside class="ll-panel" aria-label="Lesson control panel">
-        <div class="ll-panel-head">
-          <div class="ll-tabs">
-            <button class="ll-tab is-active" aria-selected="true" data-pane="ww-pane-guide">Guide</button>
-            <button class="ll-tab" aria-selected="false" data-pane="ww-pane-vocab">Glossary</button>
-          </div>
-          <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
-        </div>
-
-        <div class="ll-panel-body">
-          <!-- Guide Pane -->
-          <div class="ll-pane is-active" id="ww-pane-guide">
-            <span class="ll-label">Active Station Telemetry</span>
-            <div class="ll-info"><strong id="ww-side-loc">Longwood, FL</strong><span id="ww-side-temp">--°</span></div>
-            <div class="ll-info"><strong>Atmosphere</strong><span id="ww-side-cond">--</span></div>
-            <div class="ll-info"><strong>Safety Readiness</strong><span id="ww-side-drive">--</span></div>
-
-            <span class="ll-label" style="margin-top:1.2rem;">Lesson Navigation</span>
-            <nav class="ww-sidebar-nav">
-              <a href="#cockpit" class="ww-sidebar-link">1 · Live Cockpit</a>
-              <a href="#driving" class="ww-sidebar-link">2 · Safe Driving Physics</a>
-              <a href="#clothing" class="ww-sidebar-link">3 · Wardrobe &amp; Layering</a>
-              <a href="#fronts" class="ww-sidebar-link">4 · Air Masses &amp; Fronts</a>
-              <a href="#clouds" class="ww-sidebar-link">5 · Moisture &amp; Cloud Lab</a>
-              <a href="#precipitation-lab" class="ww-sidebar-link">6 · Winter Precipitation</a>
-              <a href="#severe" class="ww-sidebar-link">7 · Live Storm Map</a>
-              <a href="#nowcast" class="ww-sidebar-link">8 · Nowcasting</a>
-              <a href="#storm-cells" class="ww-sidebar-link">9 · Cells &amp; Lightning</a>
-              <a href="#outlook" class="ww-sidebar-link">10 · Storm Outlook</a>
-              <a href="#tropics" class="ww-sidebar-link">11 · Tropical Desk</a>
-              <a href="#briefing" class="ww-sidebar-link">12 · Briefing</a>
-              <a href="#quiz" class="ww-sidebar-link">13 · Meteorologist Quiz</a>
-            </nav>
-          </div>
-
-          <!-- Glossary Pane -->
-          <div class="ll-pane" id="ww-pane-vocab">
-            <span class="ll-label">Atmospheric Science Terms</span>
-            <div class="ll-info"><strong>Dew Point</strong>The temperature to which air must be cooled at constant pressure for water vapor to condense into liquid water.</div>
-            <div class="ll-info"><strong>Relative Humidity</strong>The percentage ratio of the current water vapor in air compared to the maximum water vapor that air could hold at that temperature.</div>
-            <div class="ll-info"><strong>Hydroplaning</strong>When a tire is separated from pavement by a layer of water, reducing traction and braking friction to near zero.</div>
-            <div class="ll-info"><strong>LCL (Lifting Condensation Level)</strong>The altitude at which a rising parcel of air cools to its dew point and begins forming cloud droplets.</div>
-            <div class="ll-info"><strong>Cold Front</strong>The leading edge of a cool, dense mass of air replacing at ground level a warmer mass of air.</div>
-            <div class="ll-info"><strong>Warm Front</strong>The leading edge of a warm air mass riding gently up and over a retreating cold air mass.</div>
-            <div class="ll-info"><strong>Freezing Rain</strong>Liquid raindrops that fall through a shallow sub-freezing layer near the ground and freeze instantly on contact with cold surfaces.</div>
-            <div class="ll-info"><strong>Sleet</strong>Small, translucent ice pellets formed when rain freezes solid before hitting the ground.</div>
-            <div class="ll-info"><strong>Nowcast</strong>A very short-range forecast (0 to 2 hours) made mostly by extrapolating the motion of radar echoes already observed.</div>
-            <div class="ll-info"><strong>Reflectivity (dBZ)</strong>How strongly a radar echo returns. Higher values mean bigger or more numerous drops; Z = 200·R^1.6 turns it into rain rate.</div>
-            <div class="ll-info"><strong>CAPE</strong>Convective Available Potential Energy (J/kg): the fuel for rising storm updrafts.</div>
-            <div class="ll-info"><strong>CIN</strong>Convective Inhibition: the energy needed to break through a warm "cap" so storms can start.</div>
-            <div class="ll-info"><strong>Wind shear</strong>Change of wind speed or direction with height. It organizes storms into long-lived, sometimes rotating, systems.</div>
-            <div class="ll-info"><strong>Steering flow</strong>The mean wind through a storm's depth, which carries the storm along.</div>
-            <div class="ll-info"><strong>Warning polygon</strong>The area a forecaster outlines as threatened by a tornado or severe thunderstorm, with the storm's motion attached.</div>
-            <div class="ll-info"><strong>Cone of uncertainty</strong>The area that contains the storm's center about two-thirds of the time. It is not the size of the storm.</div>
-            <div class="ll-info"><strong>Saffir–Simpson scale</strong>Category 1 to 5 ranking of a hurricane's maximum sustained wind.</div>
-            <div class="ll-info"><strong>Coriolis Effect</strong>The apparent deflection of moving air caused by Earth's rotation, turning winds to the right in the Northern Hemisphere.</div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Panel Toggle Button -->
-      <button class="ll-open-btn" aria-label="Open panel">
-        <span class="ll-open-dot"></span>
-        <span class="ll-open-dot"></span>
-        <span class="ll-open-dot"></span>
-      </button>
     </div><!-- .ll-stage -->
 
   </div><!-- .ll-viewport -->
 
   <!-- Scripts -->
   <script src="../../assets/js/sim-kit.js"></script>
-  <script src="../../assets/js/weather-engine.js"></script>
+  <script src="../../assets/js/weather-engine.js?v=20261221-phase2"></script>
   <script src="../../assets/js/cloud-engine.js"></script>
+  <script src="../../assets/js/atmosphere-engine.js"></script>
   <script src="../../assets/js/storm-engine.js"></script>
   <script src="../../assets/js/lessons/weather-cockpit-viz.js"></script>
-  <script src="../../assets/js/lessons/weather-watch.js"></script>
-  <script src="../../assets/js/lessons/storm-desk.js"></script>
+  <script src="../../assets/js/lessons/weather-watch.js?v=20261221-phase2"></script>
+  <script src="../../assets/js/lessons/weather-station.js"></script>
+  <script src="../../assets/js/lessons/weather-atmosphere.js"></script>
+  <script src="../../assets/js/lessons/storm-desk.js?v=20261221-phase2"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
   <script src="../../assets/js/photo-lightbox.js"></script>
   <script src="../../assets/js/video-embed.js"></script>

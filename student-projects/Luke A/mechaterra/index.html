@@ -6,7 +6,7 @@
     <meta name="description" content="Mechaterra is a fast, destructible-terrain mech battle.">
     <title>Mechaterra</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
-    <link rel="stylesheet" href="src/styles.css?v=5">
+    <link rel="stylesheet" href="src/styles.css?v=6">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   </head>
   <body>
@@ -43,6 +43,11 @@
           </label>
         </div>
 
+        <div id="result" class="result hidden" role="status">
+          <strong>Match complete</strong>
+          <p></p>
+        </div>
+
         <button id="startButton" class="primary-button">Deploy squad</button>
         <p class="setup-note">You command Team Alpha's lead mech. When it falls, control transfers to the next surviving unit.</p>
       </section>
@@ -55,6 +60,9 @@
       </section>
 
       <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game" title="Pause game (P)">Ⅱ</button>
+      <button id="muteButton" class="icon-button mute-button" type="button" aria-label="Turn sound off" title="Sound on/off (M)">🔊</button>
+
+      <ol id="killFeed" class="kill-feed" aria-live="polite" aria-label="Eliminations"></ol>
 
       <section class="moves-panel" aria-label="Controls">
         <div><kbd>A</kbd><kbd>D</kbd><span>Stride</span></div>
@@ -63,6 +71,18 @@
         <div><kbd>Mouse</kbd><span>Aim / fire</span></div>
         <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Powers</span></div>
         <div><kbd>P</kbd><span>Pause</span></div>
+        <div><kbd>M</kbd><span>Sound</span></div>
+      </section>
+
+      <section id="touchPad" class="touch-pad" aria-label="Touch controls" hidden>
+        <div class="touch-group">
+          <button type="button" data-key="a" aria-label="Move left">◀</button>
+          <button type="button" data-key="d" aria-label="Move right">▶</button>
+        </div>
+        <div class="touch-group">
+          <button type="button" data-key=" " aria-label="Jump">Jump</button>
+          <button type="button" data-key="shift" aria-label="Jet glide">Jet</button>
+        </div>
       </section>
 
       <section class="weapon-dock" aria-label="Power selection">
@@ -86,15 +106,19 @@
         </div>
         <div class="meter">
           <span>Core</span>
-          <i id="healthFill"></i>
+          <b class="track"><i id="healthFill"></i></b>
         </div>
         <div class="meter">
           <span>Jetpack</span>
-          <i id="fuelFill"></i>
+          <b class="track"><i id="fuelFill"></i></b>
+        </div>
+        <div id="heatMeter" class="meter heat">
+          <span>Heat</span>
+          <b class="track"><i id="heatFill"></i></b>
         </div>
       </section>
     </main>
 
-    <script type="module" src="src/game.js?v=5"></script>
+    <script type="module" src="src/game.js?v=6"></script>
   </body>
 </html>

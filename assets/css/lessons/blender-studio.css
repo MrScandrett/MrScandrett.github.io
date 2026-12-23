@@ -1,0 +1,171 @@
+/* A consistent editing surface across lesson themes. */
+@media screen {
+  main:has(> .blender-studio) {
+    width: min(1440px, calc(100% - 1.5rem));
+    padding-top: .5rem;
+  }
+  .blender-studio {
+    --panel: #242a32;
+    --line: #485360;
+    --highlight: #ffc285;
+    --accent: var(--highlight);
+    --text: #edf1f5;
+    --border: var(--line);
+    --bg: #20262d;
+    color-scheme: dark;
+    font-family: system-ui, sans-serif;
+  }
+  .blender-studio .d3w.d3w-fit {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px #11182026;
+  }
+  .blender-studio[data-creation-fit] .d3w.d3w-fit .d3w-head {
+    padding: .3rem 15rem .5rem .6rem;
+    border-left: 3px solid var(--highlight);
+    border-bottom: 1px solid var(--line);
+  }
+  .blender-studio .d3w.d3w-fit .d3w-head :is(h1,h2) {
+    font: 650 clamp(1.1rem, 1.8vw, 1.5rem)/1.2 system-ui, sans-serif;
+    letter-spacing: -.02em;
+    margin: 0;
+  }
+  .blender-studio .creation-app-toolbar { gap: .35rem; align-items: center; }
+  .blender-studio .bl-studio-switcher { position: relative; pointer-events: auto; }
+  .blender-studio .bl-studio-switcher summary,
+  .blender-studio[data-creation-app] > .creation-app-toolbar .creation-app-fullscreen,
+  .blender-studio .d3w :is(button,select,input,textarea) {
+    color: #eef3f7;
+    background: #313945;
+    border: 1px solid #586574;
+    border-radius: 4px;
+    font-family: system-ui, sans-serif;
+  }
+  .bl-studio-switcher summary { cursor: pointer; font: 600 .8rem/1.4 system-ui; padding: .4rem .6rem; }
+  .bl-studio-switcher nav {
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 2;
+    background: #232a33; border: 1px solid var(--line); border-radius: 5px;
+    box-shadow: 0 8px 28px #0006; width: 13rem; padding: .3rem;
+    max-height: 60dvh; overflow: auto;
+  }
+  .bl-studio-switcher nav a { display: block; color: #eef3f7; padding: .45rem .6rem; font: 500 .85rem/1.35 system-ui; text-decoration: none; }
+  .bl-studio-switcher nav a:is(:hover,:focus-visible,[aria-current]) { color: var(--highlight); background: #343d49; }
+  .blender-studio .d3w.d3w-fit .d3w-layout { gap: .65rem; }
+  .blender-studio .d3w-view { border: 1px solid var(--line); border-radius: 4px; }
+  .blender-studio .d3w-controls { background: #1d232a; border: 1px solid var(--line); border-radius: 4px; padding: .5rem; align-self: start; }
+  .blender-studio .d3w.d3w-fit .d3w-controls > fieldset { border: 0; padding: .25rem; }
+  .blender-studio .d3w legend { color: var(--highlight); font: 650 .75rem/1.45 system-ui; letter-spacing: .04em; }
+  .blender-studio .d3w input[type=number] { font-variant-numeric: tabular-nums; background: #171d24; }
+  .blender-studio .d3w button:hover:enabled { background: #465261; }
+  .blender-studio .d3w button[aria-pressed=true] { background: #574230; border-color: var(--highlight); color: #ffe1bd; outline: 0; }
+  .blender-studio .d3w :focus-visible, .bl-studio-switcher :focus-visible { outline: 2px solid var(--highlight); outline-offset: 1px; }
+  .blender-studio .d3w-actions { border-top: 1px solid var(--line); padding-top: .4rem; }
+  .blender-studio .d3w-actions [data-action=save] { color: #18212a; background: #ffc285; border-color: #ffc285; }
+  .blender-studio .d3w-actions [data-action=save]:hover { background: #ffdab3; }
+  .blender-studio .d3w [data-status] { background: #171d24; border-color: var(--highlight); color: #dce4eb; }
+  @media (min-width: 731px) {
+    .blender-studio .d3w.d3w-fit[data-mode] .d3w-layout { grid-template-columns: minmax(0, 1.8fr) minmax(19rem, 1fr); }
+    .blender-studio .d3w.d3w-fit[data-mode] .d3w-view canvas { height: clamp(180px, 33dvh, 540px); }
+    .blender-studio .d3w-controls { max-height: clamp(245px, 44dvh, 640px); overflow: auto; scrollbar-gutter: stable; }
+  }
+  @media (max-width: 730px) {
+    .blender-studio[data-creation-fit]:not(:fullscreen,.creation-app-expanded) > .creation-app-toolbar {
+      position: relative; inset: auto; background: var(--panel); padding: .3rem;
+    }
+    .blender-studio[data-creation-fit] .d3w.d3w-fit .d3w-head { padding-right: .4rem; }
+    .blender-studio .d3w.d3w-fit :is(button,select), .bl-studio-switcher summary { min-height: 44px; box-sizing: border-box; }
+    .bl-studio-switcher summary { align-content: center; }
+  }
+}
+
+/* Dock the existing viewport tools beside the model on larger screens. */
+@media screen {
+  .blender-studio {
+    --panel: #303033;
+    --line: #505054;
+    --bg: #242426;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-layout { gap: 4px; }
+  .blender-studio .d3w.d3w-fit .d3w-controls {
+    background: #28282b;
+    border-radius: 2px;
+    border-top: 3px solid #636369;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-controls legend {
+    color: #f1f1f2;
+    letter-spacing: normal;
+  }
+  .blender-studio .d3w.d3w-fit button[aria-pressed=true] {
+    background: #34577d;
+    color: white;
+    border-color: #92beeb;
+  }
+  .blender-studio .d3w.d3w-fit button:focus-visible {
+    outline: 2px solid #ffd398;
+    outline-offset: 1px;
+  }
+}
+@media screen and (min-width: 900px) {
+  .blender-studio .d3w-stage {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-content: start;
+    gap: 3px;
+  }
+  .blender-studio .d3w-stage > * { grid-column: 1 / -1; }
+  .blender-studio .d3w-stage > .d3w-view {
+    grid-area: 1 / 2;
+    border-radius: 2px;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-stage > [aria-label="Quick sculpt tools"],
+  .blender-studio .d3w.d3w-fit .d3w-stage:not(:has([data-sculpt-tool])) > [aria-label="Camera views"] {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow: auto;
+    margin: 0;
+    padding: 4px;
+    gap: 3px;
+    background: #252528;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  .blender-studio .d3w-stage .d3w-toolbar button {
+    flex: none;
+    border-radius: 3px;
+  }
+  .blender-studio .d3w-stage [data-level-control] input { max-width: 100%; }
+}
+
+.blender-studio .d3w .bl-icon-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
+.bl-tool-hint {
+  position: absolute;
+  inset: .4rem auto auto .4rem;
+  padding: .25rem .5rem;
+  border-radius: 3px;
+  background: #202024;
+  color: white;
+  font: 600 .75rem/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+.bl-tool-hint:empty { display: none; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .blender-studio .bl-icon-tool > span { display: none; }
+  .blender-studio .d3w.d3w-fit .d3w-stage > [aria-label="Quick sculpt tools"] {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-content: start;
+  }
+  .blender-studio .d3w-stage [data-level-control] { grid-column: 1 / -1; }
+  .blender-studio .d3w-stage .bl-icon-tool { min-height: 32px; }
+}

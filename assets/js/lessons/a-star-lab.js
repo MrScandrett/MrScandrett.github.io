@@ -1541,31 +1541,100 @@ function describeCell(x, y, terrain, frame) {
   return desc;
 }
 
-function drawMarsLandmark(ctx, x, y, size, kind) {
+function drawMarsLandmark(ctx, x, y, size, kind, seed = 0) {
   ctx.save();
-  ctx.translate(x + size / 2, y + size * .57);
+  ctx.translate(x + size / 2, y + size * 0.54);
   ctx.scale(size / 60, size / 60);
   if (kind === "crater") {
-    ctx.fillStyle = "#66758a";
-    ctx.beginPath(); ctx.ellipse(0, 1, 21, 14, -.25, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#3e4d63";
-    ctx.beginPath(); ctx.ellipse(0, 0, 14, 8, -.25, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#d4dbe4"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 1, 21, 14, -.25, Math.PI, Math.PI * 1.8); ctx.stroke();
+    const angle = -0.28 + ((seed % 7) - 3) * 0.11;
+    const scale = 0.9 + (seed % 3) * 0.06;
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    // Cast shadow, illuminated northwest rim, terraced inner crater wall, and dark floor
+    for (const [dx, dy, rx, ry, color] of [
+      [2.5, 4.5, 23, 15.5, "rgba(8, 15, 28, 0.52)"],
+      [-1.2, -1.2, 22.5, 15, "#d8dee8"],
+      [0, 0.6, 22, 14.5, "#8795aa"],
+      [0.4, 0.8, 17.5, 11.2, "#243247"],
+      [2, 2.8, 13.5, 8.2, "#3a4b63"],
+      [3.5, 4.2, 8.5, 4.8, "#1b2638"]
+    ]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(-1, -1, 20.5, 13.5, 0, Math.PI * 0.95, Math.PI * 1.75);
+    ctx.stroke();
   } else if (kind === "rover") {
-    ctx.fillStyle = "#233c58";
-    for (const wheel of [-15, 0, 15]) { ctx.beginPath(); ctx.arc(wheel, 12, 5, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = "#1859a3"; ctx.fillRect(-20, -7, 40, 15);
-    ctx.fillStyle = "#bde8ff"; ctx.fillRect(-14, -5, 10, 8); ctx.fillRect(2, -5, 10, 8);
-    ctx.strokeStyle = "#233c58"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(10, -6); ctx.lineTo(10, -20); ctx.lineTo(17, -20); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(18, -20, 4, 0, Math.PI * 2); ctx.fill();
+    // Soft ground shadow
+    ctx.fillStyle = "rgba(10, 20, 38, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 19, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Rocker-bogie suspension struts
+    ctx.strokeStyle = "#1e3a5f";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, 11); ctx.lineTo(-7, 2); ctx.lineTo(0, 11);
+    ctx.moveTo(0, 11); ctx.lineTo(7, 2); ctx.lineTo(14, 11);
+    ctx.stroke();
+    // 6-wheel bogie treads
+    for (const wx of [-14, 0, 14]) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(wx, 11, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#93c5fd";
+      ctx.beginPath(); ctx.arc(wx, 11, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    // Solar deck + chassis body
+    ctx.fillStyle = "#1d4ed8";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-19, -5, 38, 11, 3) : ctx.rect(-19, -5, 38, 11);
+    ctx.fill();
+    ctx.fillStyle = "#60a5fa";
+    ctx.fillRect(-16, -3.5, 11, 5);
+    ctx.fillRect(-2, -3.5, 11, 5);
+    // Warm gold foil instrumentation core
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(11, -3, 5, 6);
+    // Mast & stereo camera head
+    ctx.strokeStyle = "#0f2744";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(9, -5); ctx.lineTo(9, -18); ctx.lineTo(16, -18); ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(12, -22, 9, 7, 2) : ctx.rect(12, -22, 9, 7); ctx.fill();
+    ctx.fillStyle = "#2563eb";
+    ctx.beginPath(); ctx.arc(18, -18.5, 1.8, 0, Math.PI * 2); ctx.fill();
   } else {
-    ctx.strokeStyle = "#176647"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 15); ctx.moveTo(-12, 15); ctx.lineTo(12, 15); ctx.stroke();
-    ctx.fillStyle = "#176647"; ctx.beginPath(); ctx.moveTo(2, -19); ctx.lineTo(21, -12); ctx.lineTo(2, -5); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#389365"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, -18, 12, Math.PI * 1.1, Math.PI * 1.8); ctx.stroke();
+    // Lander base & shadow
+    ctx.fillStyle = "rgba(6, 30, 22, 0.25)";
+    ctx.beginPath();
+    ctx.ellipse(0, 15, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Beacon mast & base
+    ctx.strokeStyle = "#065f46";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -17); ctx.lineTo(0, 13);
+    ctx.moveTo(-11, 13); ctx.lineTo(11, 13);
+    ctx.stroke();
+    // Pennant flag
+    ctx.fillStyle = "#10b981";
+    ctx.beginPath();
+    ctx.moveTo(1.5, -17); ctx.lineTo(20, -11); ctx.lineTo(1.5, -5); ctx.closePath();
+    ctx.fill();
+    // Glowing beacon emitter & concentric radar arcs
+    ctx.fillStyle = "#34d399";
+    ctx.beginPath(); ctx.arc(0, -17, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#059669";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, -17, 9, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+    ctx.beginPath(); ctx.arc(0, -17, 14, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
   }
   ctx.restore();
 }
@@ -1579,14 +1648,14 @@ function renderGrid(frame = state.currentFrame) {
   const isNight = document.documentElement.dataset.lighting === "night" || document.body.dataset.lighting === "night" || ["bark", "vaporwave", "night"].includes(document.documentElement.dataset.theme);
 
   const dpr = window.devicePixelRatio || 1;
-  const rect = gridEl.getBoundingClientRect();
   const cWidth = gridEl.clientWidth;
+  if (!cWidth) return;
   const cHeight = (cWidth / state.width) * state.height;
 
   if (gridEl.width !== Math.round(cWidth * dpr) || gridEl.height !== Math.round(cHeight * dpr)) {
     gridEl.width = Math.round(cWidth * dpr);
     gridEl.height = Math.round(cHeight * dpr);
-    gridEl.style.height = `${cHeight + 6}px`;
+    gridEl.style.height = `${cHeight + 4}px`;
   }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1594,11 +1663,10 @@ function renderGrid(frame = state.currentFrame) {
   ctx.save();
 
   const cellW = cWidth / state.width;
-  
-  const gap = 3;
+  const gap = Math.min(2.5, cellW * 0.055);
   const size = cellW - gap;
   const maxH = heuristicValue(state.heuristic, 0, 0, state.goal.x, state.goal.y) || 1;
-  
+
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   ctx.font = `${Math.max(10, Math.floor(size * 0.55))}px 'IBM Plex Mono', monospace`;
@@ -1608,63 +1676,95 @@ function renderGrid(frame = state.currentFrame) {
       const key = keyOf(x, y);
       const cx = x * cellW + gap / 2;
       const cy = y * cellW + gap / 2;
-      
+      const seed = x * 17 + y * 31 + x * y;
+
       const terrain = terrainAt(state.cells, x, y);
-      let bgColor = isNight ? "#1e293b" : "#f1f5f9";
-      
+      let bgColor = isNight ? "#1b2738" : "#f1f5f9";
+
       if (terrain === "blocked") {
-        bgColor = isNight ? "#53627a" : "#b1bac7"; 
+        bgColor = isNight ? "#334155" : "#9aa6b8";
       } else if (terrain === "sand") {
-        bgColor = isNight ? "#ac7428" : "#f3cc80"; 
+        bgColor = isNight ? "#8f581c" : "#f3c978";
+      } else if (state.showHeatmap) {
+        const hVal = heuristicValue(state.heuristic, x, y, state.goal.x, state.goal.y);
+        const intensity = Math.max(0, 1 - (hVal / maxH));
+        const hue = 215 - (intensity * 172); // Cobalt to Warm Gold
+        const light = isNight ? 18 + intensity * 20 : 90 - intensity * 20;
+        bgColor = `hsla(${hue}, 78%, ${light}%, 1)`;
       } else {
-        if (state.showHeatmap) {
-          const hVal = heuristicValue(state.heuristic, x, y, state.goal.x, state.goal.y);
-          const intensity = Math.max(0, 1 - (hVal / maxH));
-          const hue = 220 - (intensity * 175); // Blue to Gold
-          const light = isNight ? 20 + intensity * 20 : 90 - intensity * 20;
-          bgColor = `hsla(${hue}, 80%, ${light}%, 1)`;
-        } else {
-          bgColor = isNight ? (theme.bgDark || "#1e293b") : (theme.bg || "#f1f5f9");
-        }
+        bgColor = isNight ? (theme.bgDark || "#1e293b") : (theme.bg || "#f1f5f9");
       }
-      
+
       ctx.fillStyle = bgColor;
+      if (state.theme === "mars" && (terrain !== "clear" || !state.showHeatmap)) {
+        const relief = ctx.createLinearGradient(cx, cy, cx + size * 0.35, cy + size);
+        const warm = seed % 5 < 2;
+        const tones = terrain === "blocked"
+          ? (isNight ? ["#38475e", "#222c3c"] : ["#98a4b6", "#5e6c82"])
+          : terrain === "sand"
+          ? (isNight ? ["#b36c22", "#75410e"] : ["#ffe296", "#df8c30"])
+          : isNight
+          ? (warm ? ["#302127", "#21171c"] : ["#2b1f25", "#1d1419"])
+          : (warm ? ["#fbf0e1", "#edd0b3"] : ["#f8ead8", "#e8c6a6"]);
+        relief.addColorStop(0, tones[0]);
+        relief.addColorStop(1, tones[1]);
+        ctx.fillStyle = relief;
+      }
       if (ctx.roundRect) {
         ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill();
       } else {
         ctx.fillRect(cx, cy, size, size);
       }
 
-      // Terrain texture stays legible when search overlays appear.
+      // Subtle terrain relief texture that stays legible under search overlays
       ctx.save();
-      ctx.strokeStyle = terrain === "sand" ? (isNight ? "#efcb80" : "#b27a29") : (isNight ? "#e8b68c33" : "#b46e3630");
-      ctx.lineWidth = 1;
+      ctx.lineCap = "round";
       if (terrain === "sand") {
-        for (let stripe = 1; stripe < 4; stripe++) {
+        ctx.strokeStyle = isNight ? "rgba(253, 211, 117, 0.55)" : "rgba(138, 70, 16, 0.55)";
+        ctx.lineWidth = Math.max(1.2, size * 0.036);
+        for (let stripe = 0; stripe < 3; stripe++) {
+          const yBase = cy + size * (0.32 + stripe * 0.21);
           ctx.beginPath();
-          ctx.moveTo(cx + size * .12, cy + size * stripe / 4);
-          ctx.bezierCurveTo(cx + size * .4, cy + size * (stripe / 4 - .12), cx + size * .6, cy + size * (stripe / 4 + .12), cx + size * .88, cy + size * stripe / 4);
+          ctx.moveTo(cx + size * 0.14, yBase);
+          ctx.bezierCurveTo(
+            cx + size * 0.38, yBase - size * 0.09,
+            cx + size * 0.62, yBase + size * 0.09,
+            cx + size * 0.86, yBase
+          );
           ctx.stroke();
         }
       } else if (terrain === "clear" && state.theme === "mars") {
+        ctx.strokeStyle = isNight ? "rgba(234, 152, 108, 0.14)" : "rgba(168, 96, 52, 0.16)";
+        ctx.lineWidth = Math.max(1, size * 0.025);
+        if (seed % 3 === 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx + size * 0.16, cy + size * 0.72);
+          ctx.quadraticCurveTo(cx + size * 0.52, cy + size * 0.54, cx + size * 0.84, cy + size * 0.78);
+          ctx.stroke();
+        } else if (seed % 3 === 1) {
+          ctx.beginPath();
+          ctx.arc(cx + size * 0.68, cy + size * 0.66, size * 0.11, Math.PI * 0.2, Math.PI * 1.35);
+          ctx.stroke();
+        }
+        ctx.fillStyle = isNight ? "rgba(255, 220, 195, 0.12)" : "rgba(140, 75, 36, 0.15)";
         ctx.beginPath();
-        ctx.ellipse(cx + size * .7, cy + size * .72, size * .16, size * .06, -.3, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(cx + size * (0.28 + (seed % 4) * 0.12), cy + size * (0.35 + (seed % 3) * 0.14), Math.max(1, size * 0.024), 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
 
       if (frame?.closedSet?.has(key)) {
-        ctx.fillStyle = isNight ? "rgba(63, 132, 177, 0.35)" : "rgba(122, 182, 218, 0.4)";
-        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill(); } 
+        ctx.fillStyle = isNight ? "rgba(56, 189, 248, 0.22)" : "rgba(56, 146, 196, 0.25)";
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill(); }
         else { ctx.fillRect(cx, cy, size, size); }
       }
       if (frame?.openSet?.has(key)) {
-        ctx.fillStyle = isNight ? "rgba(59, 130, 246, 0.4)" : "rgba(59, 130, 246, 0.5)";
-        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill(); } 
+        ctx.fillStyle = isNight ? "rgba(59, 130, 246, 0.34)" : "rgba(59, 130, 246, 0.28)";
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill(); }
         else { ctx.fillRect(cx, cy, size, size); }
       }
       if (frame?.currentKey === key) {
-        ctx.fillStyle = "rgba(251, 191, 36, 0.9)";
+        ctx.fillStyle = "rgba(251, 191, 36, 0.85)";
         if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx, cy, size, size, 4); ctx.fill(); }
         else { ctx.fillRect(cx, cy, size, size); }
       }
@@ -1680,30 +1780,41 @@ function renderGrid(frame = state.currentFrame) {
       }
 
       ctx.save();
-      ctx.strokeStyle = isNight ? "#99d7ff" : "#175f99";
+      ctx.strokeStyle = isNight ? "#7dd3fc" : "#1557a0";
       ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = Math.max(1.5, size * .035);
+      ctx.lineWidth = Math.max(1.5, size * 0.036);
       if (frame?.openSet?.has(key)) {
-        ctx.beginPath(); ctx.arc(cx + size * .75, cy + size * .75, size * .09, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + size * 0.77, cy + size * 0.77, size * 0.09, 0, Math.PI * 2); ctx.stroke();
       } else if (frame?.closedSet?.has(key)) {
-        ctx.beginPath(); ctx.arc(cx + size * .75, cy + size * .75, size * .055, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + size * 0.77, cy + size * 0.77, size * 0.052, 0, Math.PI * 2); ctx.fill();
       }
       if (frame?.currentKey === key) {
-        ctx.strokeStyle = "#794a0b";
-        ctx.strokeRect(cx + 3, cy + 3, size - 6, size - 6);
-        ctx.beginPath(); ctx.moveTo(cx + size / 2, cy); ctx.lineTo(cx + size / 2, cy + size * .14);
-        ctx.moveTo(cx, cy + size / 2); ctx.lineTo(cx + size * .14, cy + size / 2); ctx.stroke();
+        const pad = 3;
+        const arm = size * 0.22;
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = Math.max(1.8, size * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(cx + pad, cy + pad + arm); ctx.lineTo(cx + pad, cy + pad); ctx.lineTo(cx + pad + arm, cy + pad);
+        ctx.moveTo(cx + size - pad - arm, cy + pad); ctx.lineTo(cx + size - pad, cy + pad); ctx.lineTo(cx + size - pad, cy + pad + arm);
+        ctx.moveTo(cx + pad, cy + size - pad - arm); ctx.lineTo(cx + pad, cy + size - pad); ctx.lineTo(cx + pad + arm, cy + size - pad);
+        ctx.moveTo(cx + size - pad - arm, cy + size - pad); ctx.lineTo(cx + size - pad, cy + size - pad); ctx.lineTo(cx + size - pad, cy + size - pad - arm);
+        ctx.stroke();
       }
       ctx.restore();
-      // Draw grid coordinates in a very subtle font
+
+      // Draw subtle grid coordinates
       ctx.save();
-      ctx.fillStyle = isNight ? "#f1f5f9" : "#334155";
-      ctx.font = `${Math.max(8, Math.floor(size * 0.22))}px 'IBM Plex Mono', monospace`;
+      ctx.fillStyle = isNight ? "rgba(226, 232, 240, 0.78)" : "rgba(30, 41, 59, 0.76)";
+      ctx.font = `600 ${Math.max(8, Math.floor(size * 0.21))}px 'IBM Plex Mono', monospace`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       const colLetter = String.fromCharCode(65 + x);
       const rowNum = y + 1;
-      ctx.fillText(`${colLetter}${rowNum}`, cx + 4, cy + 4);
+      if (size >= 34 && !isStart(x, y) && !isGoal(x, y)) {
+        if (terrain === "blocked") ctx.fillStyle = isNight ? "rgba(226, 232, 240, 0.78)" : "#101e34";
+        if (frame?.currentKey === key || (terrain === "sand" && state.theme === "mars" && !isNight)) ctx.fillStyle = "#442508";
+        ctx.fillText(`${colLetter}${rowNum}`, cx + 4, cy + 3);
+      }
       ctx.restore();
 
       const parentKey = frame?.cameFrom?.get(key);
@@ -1713,75 +1824,89 @@ function renderGrid(frame = state.currentFrame) {
         const pcy = py * cellW + cellW / 2;
         const ccx = x * cellW + cellW / 2;
         const ccy = y * cellW + cellW / 2;
-        
+
         ctx.beginPath();
         ctx.moveTo(ccx, ccy);
-        ctx.lineTo(ccx + (pcx - ccx) * 0.35, ccy + (pcy - ccy) * 0.35);
-        ctx.strokeStyle = isNight ? "rgba(255, 255, 255, 0.4)" : "rgba(0, 0, 0, 0.3)";
-        ctx.lineWidth = Math.max(1.5, size * 0.08);
+        ctx.lineTo(ccx + (pcx - ccx) * 0.34, ccy + (pcy - ccy) * 0.34);
+        ctx.strokeStyle = isNight ? "rgba(186, 230, 253, 0.45)" : "rgba(15, 23, 42, 0.32)";
+        ctx.lineWidth = Math.max(1.5, size * 0.07);
         ctx.lineCap = "round";
         ctx.stroke();
       }
-      
-      let symbol = "";
-      if (isStart(x, y)) symbol = theme.startSymbol;
-      else if (isGoal(x, y)) symbol = theme.goalSymbol;
-      else if (terrain === "blocked") symbol = theme.blockedSymbol;
-      else if (terrain === "sand") symbol = theme.slowSymbol;
-      
-      if (state.theme === "mars" && (isStart(x, y) || isGoal(x, y) || terrain === "blocked")) {
-        drawMarsLandmark(ctx, cx, cy, size, isStart(x, y) ? "rover" : isGoal(x, y) ? "beacon" : "crater");
-      } else if (symbol && !(state.theme === "mars" && terrain === "sand")) {
-        ctx.fillStyle = isNight ? "rgba(255, 255, 255, 0.9)" : "rgba(0, 0, 0, 0.8)";
-        ctx.fillText(symbol, cx + size/2, cy + size/2 + (size * 0.05));
+
+      if (isStart(x, y) || isGoal(x, y)) continue;
+      if (state.theme === "mars") {
+        if (terrain === "blocked") drawMarsLandmark(ctx, cx, cy, size, "crater", seed);
+      } else if (terrain !== "clear") {
+        ctx.fillText(terrain === "blocked" ? theme.blockedSymbol : theme.slowSymbol, cx + size / 2, cy + size * 0.58);
       }
     }
   }
 
   const path = frame?.pathArray || [];
-  if (path.length > 0) {
+  if (path.length) {
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = "round";
     ctx.beginPath();
-    ctx.strokeStyle = "#a855f7";
-    ctx.lineWidth = Math.max(4, size * 0.25);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    
-    ctx.shadowColor = "#a855f7";
-    ctx.shadowBlur = 8;
-    
-    for (let i = 0; i < path.length; i++) {
-      const { x, y } = coordsFromKey(path[i]);
-      const px = x * cellW + cellW / 2;
-      const py = y * cellW + cellW / 2;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    for (const key of path) {
+      const { x, y } = coordsFromKey(key);
+      ctx.lineTo((x + 0.5) * cellW, (y + 0.5) * cellW);
     }
+    const coreColor = isNight ? "#8b5cf6" : "#6d28d9";
+    for (const [color, width] of [["rgba(139, 92, 246, 0.32)", 0.34], ["#fcf7ff", 0.24], [coreColor, 0.15]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.5, size * width);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffffff";
+    for (const key of path) {
+      const { x, y } = coordsFromKey(key);
+      ctx.beginPath();
+      ctx.arc((x + 0.5) * cellW, (y + 0.5) * cellW, size * 0.048, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Keep both landmarks visible above the route and search overlays
+  for (const [point, start] of [[state.start, true], [state.goal, false]]) {
+    const x = (point.x + 0.5) * cellW;
+    const y = (point.y + 0.5) * cellW;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.44, 0, Math.PI * 2);
+    ctx.fillStyle = start ? "#e0f2fe" : "#d1fae5";
+    ctx.fill();
+    ctx.lineWidth = size * 0.075;
+    ctx.strokeStyle = start ? "#1557a0" : "#059669";
     ctx.stroke();
-    ctx.shadowBlur = 0;
-    const tip = coordsFromKey(path[path.length - 1]);
-    ctx.beginPath(); ctx.arc((tip.x + .5) * cellW, (tip.y + .5) * cellW, Math.max(5, size * .14), 0, Math.PI * 2);
-    ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#7134ae"; ctx.lineWidth = 3; ctx.stroke();
+    if (state.theme === "mars") {
+      drawMarsLandmark(ctx, x - size * 0.45, y - size * 0.45, size * 0.9, start ? "rover" : "beacon");
+    } else {
+      ctx.fillText(start ? theme.startSymbol : theme.goalSymbol, x, y + size * 0.04);
+    }
+    ctx.restore();
   }
 
   if (state.hoveredCell && inBounds(state.hoveredCell.x, state.hoveredCell.y)) {
     const { x, y } = state.hoveredCell;
     const key = keyOf(x, y);
-    ctx.strokeStyle = "#1859a3";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = isNight ? "#60a5fa" : "#1557a0";
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(x * cellW + 2, y * cellW + 2, cellW - 4, cellW - 4);
     const scores = frame?.nodeScores?.get(key);
-    
+
     if (scores) {
       const cx = x * cellW + gap / 2;
       const cy = y * cellW + gap / 2;
-      
-      const hudW = Math.max(70, size * 1.8);
-      const hudH = Math.max(54, size * 1.4);
+
+      const hudW = Math.max(76, size * 1.85);
+      const hudH = Math.max(56, size * 1.4);
       const hx = Math.min(cx, cWidth - hudW);
       const hy = Math.max(cy - hudH - 8, 0);
 
-      ctx.fillStyle = isNight ? "rgba(15, 23, 42, 0.95)" : "rgba(255, 255, 255, 0.95)";
-      ctx.shadowColor = "rgba(0,0,0,0.4)";
+      ctx.fillStyle = isNight ? "rgba(15, 24, 38, 0.96)" : "rgba(255, 255, 255, 0.96)";
+      ctx.shadowColor = "rgba(0,0,0,0.38)";
       ctx.shadowBlur = 12;
       if (ctx.roundRect) {
         ctx.beginPath(); ctx.roundRect(hx, hy, hudW, hudH, 6); ctx.fill();
@@ -1791,17 +1916,17 @@ function renderGrid(frame = state.currentFrame) {
       ctx.shadowBlur = 0;
 
       ctx.lineWidth = 1;
-      ctx.strokeStyle = isNight ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)";
+      ctx.strokeStyle = isNight ? "rgba(148, 184, 232, 0.25)" : "rgba(21, 87, 160, 0.22)";
       ctx.stroke();
 
       ctx.font = "bold 11px 'IBM Plex Mono', monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      
-      ctx.fillStyle = "#3b82f6";
+
+      ctx.fillStyle = isNight ? "#60a5fa" : "#1557a0";
       ctx.fillText(`g: ${scores.g.toFixed(1)}`, hx + 8, hy + 8);
-      
-      ctx.fillStyle = "#22c55e";
+
+      ctx.fillStyle = isNight ? "#fbbf24" : "#9c5308";
       ctx.fillText(`h: ${scores.h.toFixed(1)}`, hx + 8, hy + 22);
 
       ctx.beginPath();
@@ -1809,11 +1934,11 @@ function renderGrid(frame = state.currentFrame) {
       ctx.lineTo(hx + hudW - 8, hy + 37);
       ctx.stroke();
 
-      ctx.fillStyle = isNight ? "#f8fafc" : "#0f172a";
+      ctx.fillStyle = isNight ? "#c084fc" : "#6d28d9";
       ctx.fillText(`f: ${scores.f.toFixed(1)}`, hx + 8, hy + 41);
     }
   }
-  
+
   ctx.restore();
 }
 
@@ -1845,6 +1970,7 @@ buildGridBtn.addEventListener("click", () => {
   const ai = getAiName();
   stopAnimation();
   createDefaultGrid();
+  setActiveScenario("starter");
   keyboardCell = { x: 0, y: 0 };
   clearSearchOverlay();
   renderGrid();
@@ -2011,10 +2137,19 @@ if (unitMission) {
   document.getElementById("astar-live").insertAdjacentElement("afterend", unitMission);
 }
 
-new ResizeObserver(() => renderGrid()).observe(gridEl);
+new ResizeObserver(() => requestAnimationFrame(() => renderGrid())).observe(gridEl);
 new MutationObserver(() => renderGrid()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-lighting"] });
 
-for (const button of document.querySelectorAll("[data-scenario]")) {
+const scenarioButtons = Array.from(document.querySelectorAll("[data-scenario]"));
+function setActiveScenario(scenarioKey) {
+  for (const btn of scenarioButtons) {
+    const active = btn.dataset.scenario === scenarioKey;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+}
+
+for (const button of scenarioButtons) {
   button.addEventListener("click", () => {
     stopAnimation();
     themeEl.value = "mars"; state.theme = "mars";
@@ -2022,6 +2157,7 @@ for (const button of document.querySelectorAll("[data-scenario]")) {
     widthEl.value = "12"; heightEl.value = "8";
     createDefaultGrid();
     const scenario = button.dataset.scenario;
+    setActiveScenario(scenario);
     if (scenario !== "starter") {
       state.cells.fill("clear");
       if (scenario === "detour") {

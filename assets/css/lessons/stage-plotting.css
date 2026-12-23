@@ -1,17 +1,15 @@
-body.plot-page { background:#102d42; --te-accent:#ffd386; --te-muted:#cfdae5; }
 .plot-page .te-shell { width:min(1400px,calc(100% - 2rem)); }
-.plot-page a { color:#ffd386; }
-.plot-page .te-button.primary { color:#172638; }
+.plot-page a { color:var(--te-accent); }
 .plot-page p,.plot-page li { line-height:1.65; }
-.plot-hero { padding:1rem 0 2.5rem; max-width:850px; }
-.plot-hero h1 { font:700 clamp(2.8rem,7vw,5rem)/1.05 Georgia,serif; margin:.5rem 0 1rem; }
+.plot-hero { padding:.5rem 0 .6rem; max-width:850px; }
+.plot-hero h1 { font:700 min(clamp(2rem,4.5vw,3.2rem), 2.75rem, 1.25rem + 4.5vw)/1.05 Georgia,serif; margin:.3rem 0 .5rem; }
 .plot-hero>p { font-size:1.08rem; }
-.course-line,.source-note { font-size:.9rem!important; color:#cbdce9; }
+.course-line,.source-note { font-size:.9rem!important; color:var(--te-muted); }
 .plot-teaching { border-top:1px solid #4d6a80; padding:1.5rem 0; }
 .teaching-columns { display:grid; grid-template-columns:repeat(3,1fr); gap:2rem; }
-.teaching-columns h3 { color:#ffd386; }
+.teaching-columns h3 { color:var(--te-accent); }
 .plot-teaching ol { max-width:90ch; }
-.plot-page details { padding:1rem; background:#1d415b; margin-top:1rem; }
+.plot-page details { padding:1rem; background:var(--te-panel); margin-top:1rem; }
 .plot-page summary { cursor:pointer; font-weight:700; }
 #designer { padding:clamp(1rem,3vw,1.8rem); background:#e8f0f6; color:#172b3b; border-top:6px solid #ffd386; scroll-margin-top:65px; margin-top:1rem; }
 .designer-title { display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:baseline; }
@@ -58,7 +56,7 @@ body.plot-page { background:#102d42; --te-accent:#ffd386; --te-muted:#cfdae5; }
 .print-plot th,.print-plot td { border:1px solid #777; padding:.5rem; vertical-align:top; text-align:left; white-space:pre-wrap; }
 .print-plot .print-notes { white-space:pre-wrap; border:1px solid #777; padding:.75rem; min-height:3rem; }
 @media(max-width:1000px) { .plot-workspace { grid-template-columns:minmax(0,1fr) 255px; } .plot-meta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:760px) { .teaching-columns { grid-template-columns:1fr; gap:0; } .plot-workspace { grid-template-columns:1fr; } .stage-map { margin:0 -.5rem; } .plot-page .te-topbar { flex-wrap:wrap; position:static; } }
+@media(max-width:760px) { .teaching-columns { grid-template-columns:1fr; gap:0; } .plot-workspace { grid-template-columns:1fr; } .plot-page .te-topbar { flex-wrap:wrap; position:static; } }
 @media(max-width:460px) { .plot-meta { grid-template-columns:1fr; } }
 @media screen { .plot-page [hidden] { display:none!important; } }
 @page { size:letter landscape; margin:.45in; }
@@ -83,6 +81,7 @@ body.plot-page { background:#102d42; --te-accent:#ffd386; --te-muted:#cfdae5; }
 .plot-example-figure figcaption { font-size:.88rem; color:#cbdce9; margin-top:.5rem; }
 .plot-decode li { margin-bottom:.6rem; }
 .pe-plan { width:100%; height:auto; display:block; background:#0c2232; border:1px solid #4d6a80; border-radius:8px; }
+.pe-plan desc { color:#fff; } /* never drawn; keeps contrast checkers from reading it as dark on dark */
 .pe-stage { fill:#f6f3ea; stroke:#1d3a50; stroke-width:2; }
 .pe-grid line { stroke:#c9d4dc; stroke-width:1; }
 .pe-center { stroke:#4c6577; stroke-width:1.5; stroke-dasharray:8 6; }
@@ -94,15 +93,60 @@ body.plot-page { background:#102d42; --te-accent:#ffd386; --te-muted:#cfdae5; }
 .pe-clear { fill:#ddf0e8; stroke:#23674f; stroke-width:1.5; stroke-dasharray:6 4; }
 .pe-route { stroke:#23674f; stroke-width:3; fill:none; }
 .pe-actor { fill:#c7daef; stroke:#224e78; stroke-width:2; }
+.pe-num { background-color:#1d3a50; }
 .pe-num circle { fill:#1d3a50; stroke:#ffd386; stroke-width:2; }
-.pe-num text { fill:#fff; font:700 13px system-ui,sans-serif; text-anchor:middle; }
-.pe-label { fill:#1d3a50; font:600 13px system-ui,sans-serif; }
+.pe-num text { fill:#fff; color:#fff; font:700 13px system-ui,sans-serif; text-anchor:middle; }
+.pe-label { fill:#1d3a50; color:#1d3a50; background-color:#f6f3ea; font:600 13px system-ui,sans-serif; }
 .pe-small { font-size:11px; font-weight:500; }
-.pe-edge { fill:#ffd386; font:700 13px system-ui,sans-serif; letter-spacing:.08em; }
+.pe-edge { fill:#ffd386; color:#ffd386; font:700 13px system-ui,sans-serif; letter-spacing:.08em; }
 .pe-scale line { stroke:#cfdae5; stroke-width:2; }
-.pe-scale text { fill:#cfdae5; font:600 12px system-ui,sans-serif; }
+.pe-scale text { fill:#cfdae5; color:#cfdae5; font:600 12px system-ui,sans-serif; }
 .plot-item-table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.92rem; }
 .plot-item-table caption { text-align:left; font-weight:700; color:#ffd386; padding-bottom:.5rem; }
 .plot-item-table th,.plot-item-table td { border:1px solid #4d6a80; padding:.45rem .6rem; text-align:left; vertical-align:top; }
 .plot-item-table th { background:#17384f; color:#ffd386; }
 @media(max-width:900px) { .plot-example-grid { grid-template-columns:1fr; } .plot-item-table { display:block; overflow-x:auto; } }
+
+/* Full screen: the plan and its item panel come first, sized to the screen. */
+#designer > .creation-app-toolbar { background: #e8f0f6; color: #17334b; }
+#designer:is(:fullscreen, .creation-app-expanded) { margin: 0; background: #e8f0f6; color: #172b3b; border-top: 0; padding: 0 clamp(.5rem, 2vw, 1.2rem) 1rem; }
+#designer:is(:fullscreen, .creation-app-expanded) > .plot-toolbar { order: -9; margin: 0; }
+#designer:is(:fullscreen, .creation-app-expanded) > .plot-workspace { order: -8; }
+#designer:is(:fullscreen, .creation-app-expanded) > .designer-title h2 { font-size: 1.3rem; }
+#designer:is(:fullscreen, .creation-app-expanded) .stage-map svg { max-height: calc(100dvh - 9rem); }
+@media (orientation: landscape) and (min-width: 640px) {
+  #designer:is(:fullscreen, .creation-app-expanded) .plot-workspace { grid-template-columns: minmax(0, 1fr) minmax(230px, 28%); }
+  #designer:is(:fullscreen, .creation-app-expanded) .item-panel { position: sticky; top: 3.4rem; max-height: calc(100dvh - 4rem); overflow: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #designer:is(:fullscreen, .creation-app-expanded) .stage-map svg { max-height: calc(100dvh - 4.5rem); }
+  #designer:is(:fullscreen, .creation-app-expanded) .plot-workspace > .drawing-panel > .plot-help { display: none; }
+  .plot-workspace { grid-template-columns: minmax(0, 1fr) 230px; }
+}
+.plot-help-lead { color: #c2ccd6; font-size: .92rem; }
+@media (max-width: 760px) {
+  /* Phones: the designer starts on the first screen. The full intro is in the teaching sections below. */
+  .plot-hero > p:not(.course-line):not(.plot-help-lead) { display: none; }
+  #designer:is(:fullscreen, .creation-app-expanded) > .plot-toolbar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
+  #designer:is(:fullscreen, .creation-app-expanded) > .plot-toolbar .te-button { flex: 0 0 auto; min-height: 40px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #designer:is(:fullscreen, .creation-app-expanded) > .plot-toolbar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
+  #designer:is(:fullscreen, .creation-app-expanded) > .plot-toolbar .te-button { flex: 0 0 auto; min-height: 38px; }
+  #designer:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar { min-height: 0; padding: .2rem .5rem; }
+}
+
+#designer [hidden] { display:none!important; }
+#designer [aria-pressed="true"] { background:#1d5279; color:white; }
+#model-status:empty { display:none; }
+#stage-3d canvas,.stage-map svg { width:100%; height:clamp(220px,38vh,540px); display:block; }
+#stage-3d canvas { touch-action:none; }
+#stage-3d:not([hidden]) ~ .plot-help { display:none; }
+@media(min-width:800px) { .plot-workspace .item-panel { max-height:42vh; overflow:auto; } }
+.prop-orientation {display:flex;align-items:center;gap:.8rem;margin-top:1rem;}
+.prop-orientation p {font-size:.78rem;margin:.25rem 0;}
+#prop-wheel {position:relative;flex:0 0 60px;height:60px;box-sizing:border-box;border:4px solid #386583;border-radius:50%;background:repeating-conic-gradient(#546f83 0deg 2deg,transparent 2deg 30deg);touch-action:none;cursor:crosshair;}
+#prop-wheel::before {content:'';position:absolute;inset:5px;background:#e7eff5;border-radius:50%;}
+#prop-wheel i {position:absolute;left:calc(50% - 2px);bottom:50%;height:45%;width:4px;background:#944600;border-radius:5px;transform-origin:center bottom;transform:rotate(var(--turn,0deg));}
+.turn-buttons {display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:.3rem;margin-top:.35rem;}
+.turn-buttons .te-button {padding:.25rem .5rem;font-size:.8rem;min-height:0;}

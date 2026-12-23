@@ -190,3 +190,24 @@ test('QR: version, structure and capacity for a real groove link', () => {
   assert.throws(() => QR.encode('x'.repeat(500), 'M'), /will not fit/);
   assert.match(QR.toSvg(qr), /^<svg[^>]+viewBox="0 0 \d+ \d+"/);
 });
+
+test('homework and shared grooves preserve meter and the last hit of each bar', () => {
+  for (const [meter, steps] of [['2/4', 8], ['3/4', 12], ['5/4', 20], ['6/8', 12], ['12/8', 24]]) {
+    const tracks = { kick: '-'.repeat(steps - 1) + 'X' };
+    const pattern = G.makePattern({ meter, tracks, tempo: 74 });
+    assert.deepEqual(G.parseHash(G.hashFor(pattern)), { meter, tracks, tempo: 74 });
+  }
+  const counts = G.countLabels('eighth', {}, { steps: 12, compound: true, beats: 2 });
+  assert.equal(counts.labels.filter(Boolean).join(' '), '1 & a 2 & a');
+});
+
+test('homework links carry triplets, uneven kick parts, swing and feel, and old links still open', () => {
+  const beat = {
+    meter: '4/4', tempo: 96, tracks: { hat: 'x-xx-xx-x-x-xxx', snare: '---X-----x---g-', kick: 'x---x--x------x' },
+    splits: { hands: [3, 3, 4, 5], feet: [4, 3, 4, 4] }, swing: 65, swingUnit: 'sixteenth', feel: 'back',
+  };
+  const back = G.parseHash(G.hashFor(beat));
+  for (const key of ['tempo', 'splits', 'swing', 'swingUnit', 'feel', 'tracks']) assert.deepEqual(back[key], beat[key], key);
+  assert.deepEqual(G.parseHash('#g1=AAAAAAAAAAAAAAAAAAAAAFQAAAAAAAAAAAAAAAAAAAAAAAAAWg').tracks, { snare: 'xxx-------------' }, 'a link made before splits existed');
+  assert.equal(G.parseHash(G.hashFor(beat).replace(/split=[^&]*/, 'split=99.zz')), null, 'a damaged split is refused, not guessed at');
+});

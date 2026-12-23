@@ -3,7 +3,7 @@
  * with the same names and icons, on every other one.
  *
  * In a lesson:
- *   <div data-instrument-pathway="piano"></div>          where the pathway map goes
+ *   <div data-instrument-pathway="piano"></div>          station directory insertion point
  *   <section data-stage="read" data-stage-summary="…">   every section belongs to one stage;
  *                                                        the first one is the stage's entry and
  *                                                        carries the summary for this instrument
@@ -58,7 +58,6 @@
   }
   var store = load();
   function done(inst, stage) { return !!(store[inst] && store[inst][stage]); }
-  function count(inst) { return STAGES.filter(function (s) { return done(inst, s.id); }).length; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
   function set(stage, value) {
     store[me.id] = store[me.id] || {};
@@ -82,14 +81,6 @@
     var all = membersOf(stage);
     return all.filter(function (n) { return !inStudio(n); })[0] || all[0] || null;
   }
-  function summaryOf(stage) {
-    var withOne = membersOf(stage).filter(function (n) { return n.hasAttribute('data-stage-summary'); })[0];
-    return withOne ? withOne.getAttribute('data-stage-summary') : '';
-  }
-  function labelOf(node) {
-    var h = node.querySelector('h2');
-    return node.getAttribute('data-stage-label') || node.getAttribute('data-route-label') || (h ? h.textContent.trim() : node.id);
-  }
   function stageTitle(s) { return 'Stage ' + (STAGES.indexOf(s) + 1) + ' · ' + s.name; }
   function stageNumber(s, parent) {
     var n = el('span', 'ip-num', String(STAGES.indexOf(s) + 1), parent);
@@ -108,66 +99,6 @@
     toggles.push({ button: b, stage: s, long: long });
     return b;
   }
-
-  /* -------------------------------------------------------------- the map */
-  // Kept to a strip: a title row, one step per stage, and the per-stage detail folded away.
-  var map = el('section', 'ip-map');
-  map.id = 'instrument-pathway';
-  map.setAttribute('aria-labelledby', 'ipTitle');
-  var head = el('div', 'ip-head', null, map);
-  el('h2', null, me.name + ' pathway', head).id = 'ipTitle';
-  var status = el('p', 'ip-status', null, head);
-  status.setAttribute('role', 'status');
-  var cont = el('a', 'ip-continue', null, head);
-  var reset = el('button', 'ip-reset', 'Start over', head);
-  reset.type = 'button';
-  reset.addEventListener('click', function () { store[me.id] = {}; save(); render(); });
-
-  var sw = el('nav', 'ip-switch', null, head);
-  sw.setAttribute('aria-label', 'The same pathway on other instruments');
-  var chips = INSTRUMENTS.map(function (inst) {
-    var a = el('a', 'ip-chip', null, sw);
-    a.href = inst.id === me.id ? '#instrument-pathway' : dir + inst.file + '#instrument-pathway';
-    if (inst.id === me.id) a.setAttribute('aria-current', 'page');
-    el('span', null, inst.icon, a).setAttribute('aria-hidden', 'true');
-    return { inst: inst, a: a, small: el('small', null, null, a) };
-  });
-
-  var list = el('ol', 'ip-stages', null, map);
-  var steps = stages.map(function (s) {
-    var li = el('li', 'ip-step', null, list);
-    var a = el('a', null, null, li);
-    a.href = '#stage-' + s.id;
-    a.title = s.goal;
-    stageNumber(s, a);
-    stageIcon(s, a);
-    el('span', 'ip-step-name', s.name, a);
-    return { stage: s, li: li, a: a };
-  });
-
-  var more = el('details', 'ip-more', null, map);
-  el('summary', null, 'What each stage means on ' + me.name.toLowerCase(), more);
-  el('p', 'ip-lede', 'Each stage means the same thing on piano, guitar, violin, saxophone and drums, so this route is the map for your next instrument too.', more);
-  var rows = el('ol', 'ip-rows', null, more);
-  stages.forEach(function (s) {
-    var li = el('li', 'ip-row', null, rows);
-    var copy = el('div', null, null, li);
-    var t = el('p', 'ip-row-title', null, copy);
-    el('b', null, (STAGES.indexOf(s) + 1) + '. ' + s.name, t);
-    t.appendChild(document.createTextNode(' — ' + s.goal));
-    var here = summaryOf(s.id);
-    if (here) el('p', 'ip-here', 'On ' + me.name.toLowerCase() + ': ' + here, copy);
-    var links = el('p', 'ip-sections', null, copy);
-    membersOf(s.id).forEach(function (m, i) {
-      if (!m.id) return;
-      if (i) links.appendChild(document.createTextNode(' · '));
-      var a = el('a', null, labelOf(m), links);
-      a.href = '#' + m.id;
-    });
-    doneButton(s, li, false);
-  });
-
-  host.parentNode.replaceChild(map, host);
 
   /* ------------------------------------------- a signpost at every stage */
   // Inside a tab panel the signpost goes in the panel, so it shows with that tab.
@@ -213,33 +144,14 @@
     var finish = el('div', 'ip-sign ip-finish');
     var fp = el('p', 'ip-finish-copy', null, finish);
     fp.appendChild(document.createTextNode('End of the ' + me.name.toLowerCase() + ' pathway · '));
-    var back = el('a', null, 'See your progress', fp);
-    back.href = '#instrument-pathway';
+    var back = el('a', null, me.icon + ' Concepts', fp);
+    back.href = '#stations';
     otherLinks(STAGES[0], finish, 'Start on');
     doneButton(last, finish, true);
     place(finish, members[members.length - 1], true);
   }
 
   function render() {
-    var n = count(me.id), next = null;
-    stages.forEach(function (s) { if (!next && !done(me.id, s.id)) next = s; });
-    status.textContent = n + '/' + stages.length + ' done';
-    status.setAttribute('aria-label', n + ' of ' + stages.length + ' stages complete');
-    if (next) {
-      cont.href = '#stage-' + next.id;
-      cont.textContent = (n ? 'Continue: ' : 'Start: ') + next.name + ' →';
-    } else {
-      cont.href = '#stage-' + (entryOf('play') ? 'play' : stages[0].id);
-      cont.textContent = 'Keep playing →';
-    }
-    reset.hidden = !n;
-    steps.forEach(function (c) {
-      var d = done(me.id, c.stage.id);
-      c.li.classList.toggle('is-done', d);
-      c.li.classList.toggle('is-next', c.stage === next);
-      if (c.stage === next) c.a.setAttribute('aria-current', 'step'); else c.a.removeAttribute('aria-current');
-      c.a.setAttribute('aria-label', stageTitle(c.stage) + (d ? ', done' : ''));
-    });
     toggles.forEach(function (t) {
       var d = done(me.id, t.stage.id);
       t.button.setAttribute('aria-pressed', d ? 'true' : 'false');
@@ -247,12 +159,6 @@
         ? (d ? '✓ ' + t.stage.name + ' done' : 'Mark ' + t.stage.name + ' done')
         : (d ? '✓ Done' : 'Mark done');
       if (t.long) t.button.title = stageTitle(t.stage);
-    });
-    chips.forEach(function (c) {
-      var k = count(c.inst.id);
-      c.small.textContent = k ? k + '/' + STAGES.length : '';
-      c.a.setAttribute('aria-label', c.inst.name + ', ' + k + ' of ' + STAGES.length + ' stages');
-      c.a.title = c.inst.name;
     });
   }
   render();

@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Blackboard: Geometry &amp; 3D Nets Studio · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Inspired by AI smart blackboards: draw rough sketches to generate clean interactive geometry, deconstruct 2D triangles with altitudes and unknowns, unfold 3D solids and irregular prisms into flat nets, slice cones and spheres into 2D cross sections, and analyze conjoined composite surface areas." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <style>
+    .ll-viewport { --ll-panel-w: 304px; --ll-accent: #10b981; --ll-tab-active: #10b981; --ll-tab-active-bg: rgba(16,185,129,0.12); }
+    .tc-page { padding-bottom: 3.5rem; }
+
+    /* Blackboard Canvas & Workspace */
+    .bb-workspace { display: grid; align-items: start; grid-template-columns: minmax(0, 1.75fr) minmax(330px, 1.25fr); gap: 1rem; margin-bottom: 1.5rem; }
+    @media (max-width: 980px) { .bb-workspace { grid-template-columns: 1fr; } }
+
+    .bb-board-frame { position: relative; border-radius: 16px; border: 10px solid #2e1d11; background: #132a21; box-shadow: inset 0 0 40px rgba(0,0,0,0.6), 0 14px 38px rgba(0,0,0,0.3); overflow: hidden; display: flex; flex-direction: column; min-height: 580px; }
+    .bb-board-frame::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.04) 0%, transparent 70%); pointer-events: none; z-index: 1; }
+
+    .bb-toolbar { position: relative; z-index: 10; display: flex; flex-wrap: wrap; gap: 0.35rem 0.55rem; align-items: center; padding: 0.6rem 0.8rem; background: rgba(10, 22, 17, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .bb-tool-btn { padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: #ecfdf5; font: 600 0.78rem system-ui, sans-serif; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+    .bb-tool-btn:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.4); }
+    .bb-tool-btn.active { background: #10b981; border-color: #10b981; color: #022c22; font-weight: 750; box-shadow: 0 0 12px rgba(16,185,129,0.4); }
+    .bb-color-dot { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,0.6); cursor: pointer; display: inline-block; }
+    .bb-tool-btn:focus-visible, .bb-color-dot:focus-visible, .bb-voice-btn:focus-visible, .air-pip-mode-btn:focus-visible, .air-pip-close:focus-visible, #chalk-canvas:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    .bb-tool-btn[aria-pressed="true"] { border-color: #34d399; }
+    .bb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .bb-dims { border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 0.4rem 0.6rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .bb-dims legend { font: 700 0.74rem system-ui, sans-serif; padding: 0 0.3rem; }
+    .bb-dims label { display: flex; flex-direction: column; font: 600 0.74rem system-ui, sans-serif; gap: 0.15rem; }
+    .bb-dims input[type="number"] { width: 5.2rem; min-height: 2rem; }
+    .bb-dims-msg { font: 600 0.74rem system-ui, sans-serif; color: #fb7185; min-height: 1.1em; margin: 0; }
+    .bb-gesture-legend { font: 0.8rem/1.5 system-ui, sans-serif; border: 1px solid rgba(100,116,139,0.35); border-radius: 10px; padding: 0.5rem 0.7rem; }
+    .bb-gesture-legend summary { cursor: pointer; font-weight: 700; }
+    .bb-gesture-legend summary:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    .bb-gesture-legend ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+    .bb-gesture-toggle { display: flex; gap: 0.4rem; align-items: flex-start; margin-top: 0.4rem; }
+    @media (prefers-reduced-motion: reduce) { .bb-tool-btn, .ai-toast, .bb-voice-btn, .air-pinch-bar, .air-pip-dot { transition: none !important; animation: none !important; } }
+    .bb-color-dot.active { outline: 2px solid #fff; outline-offset: 1px; }
+
+    .bb-stage-wrap { position: relative; flex: 1; min-height: 520px; width: 100%; }
+    .bb-canvas-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #three-canvas { z-index: 2; }
+    #chalk-canvas { z-index: 3; cursor: crosshair; }
+    #air-cursor-canvas { z-index: 4; pointer-events: none; }
+
+    /* Comfortable touch targets, including displays that report a mouse pointer. */
+    #smart-blackboard-app button, #smart-blackboard-app select, #smart-blackboard-app input[type="number"] { min-height: 48px; touch-action: manipulation; }
+    .bb-tool-btn { font-size: 0.92rem; padding: 0.55rem 0.75rem; }
+    .bb-color-dot { min-width: 48px; width: 48px; height: 48px; background-clip: content-box !important; padding: 10px; box-sizing: border-box; }
+    .bb-toolbar { gap: 0.5rem; user-select: none; -webkit-user-select: none; }
+    .bb-deconstruct-ctrls { font-size: 0.95rem; }
+    .bb-deconstruct-ctrls select, .bb-deconstruct-ctrls input, .bb-deconstruct-ctrls textarea { font: inherit; max-width: 100%; box-sizing: border-box; }
+    .bb-deconstruct-ctrls label { flex-wrap: wrap; gap: 0.5rem; }
+    .bb-deconstruct-ctrls input[type="checkbox"], .bb-board-options input { width: 28px; height: 28px; flex-shrink: 0; }
+    #smart-blackboard-app input[type="range"] { height: 48px; margin: 0; cursor: pointer; touch-action: pan-y; }
+    #smart-blackboard-app input[type="range"]::-webkit-slider-thumb { width: 30px; height: 30px; }
+    #smart-blackboard-app input[type="range"]::-moz-range-thumb { width: 30px; height: 30px; }
+    .bb-step-buttons, .bb-view-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .bb-step-buttons button, .bb-view-buttons button { flex: 1; min-width: 60px; padding: 0.5rem; font: inherit; color: var(--text-main, #1d1d1f); background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-radius: 8px; }
+    .bb-step-buttons button { font-size: 1.2rem; font-weight: 700; }
+    .bb-board-options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.65rem 0; font-size: 0.95rem; }
+    .bb-board-options label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; cursor: pointer; }
+    .bb-board-options p { flex-basis: 100%; margin: 0; }
+    #air-tools-title + p { margin: 0; }
+    #air-calibrate-capture:disabled { opacity: 0.55; cursor: default; }
+    .bb-deconstruct-ctrls details summary { min-height: 48px; cursor: pointer; display: flex; align-items: center; }
+    .bb-device-status { border: 2px solid currentColor; border-radius: 8px; padding: 0.75rem; }
+    #smart-blackboard-app .bb-view-buttons[hidden] { display: none; }
+    .bb-board-frame, .bb-inspector { min-width: 0; }
+    #chalk-canvas, #three-canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #smart-blackboard-app.bb-board-mode .bb-inspector { font-size: 1.1rem; }
+    #smart-blackboard-app.bb-board-mode .bb-metric strong { font-size: 1.25rem; }
+    #smart-blackboard-app.bb-board-mode .bb-metric small { font-size: 0.85rem; }
+    #smart-blackboard-app.bb-board-mode .bb-step-card { font-size: 1rem; }
+    #smart-blackboard-app.bb-board-mode .bb-stage-wrap { min-height: 580px; }
+    #smart-blackboard-app.bb-board-mode .bb-tool-btn { font-size: 1.05rem; min-height: 56px; }
+    @media (min-width: 981px) {
+      #smart-blackboard-app:is(:fullscreen, .creation-app-expanded) .bb-board-frame { position: sticky; top: 72px; }
+      #smart-blackboard-app:is(:fullscreen, .creation-app-expanded) .bb-stage-wrap { min-height: 360px; height: calc(100dvh - 320px); flex: auto; }
+    }
+    @media (max-width: 600px) {
+      .bb-toolbar { padding: 0.5rem; }
+      .bb-tool-btn { flex-grow: 1; justify-content: center; }
+      .bb-inspector { padding: 0.85rem; }
+      .bb-board-frame { border-width: 6px; }
+    }
+
+    /* Air Chalk & Camera Hand Tracking Styles */
+    .bb-tool-btn.air-active {
+      background: #059669;
+      border-color: #34d399;
+      color: #fff;
+      font-weight: 750;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.55);
+      animation: airPulse 2s infinite ease-in-out;
+    }
+    @keyframes airPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(52, 211, 153, 0.4); }
+      50% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.85); }
+    }
+
+    .air-pip-widget {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      width: 196px;
+      background: rgba(10, 22, 17, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(52, 211, 153, 0.4);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .air-pip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.35rem 0.55rem;
+      background: rgba(0, 0, 0, 0.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      color: #ecfdf5;
+    }
+    .air-pip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      box-shadow: 0 0 6px #10b981;
+    }
+    .air-pip-widget[hidden], .air-pip-view[hidden], .air-pip-dot[hidden] { display: none; }
+    .air-pip-title {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .air-pip-mode-btn {
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #a7f3d0;
+      font: 600 0.65rem system-ui, sans-serif;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .air-pip-mode-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+    .air-pip-close {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 0 0.2rem;
+      line-height: 1;
+      border-radius: 4px;
+    }
+    .air-pip-close:hover {
+      color: #f87171;
+    }
+    .air-pip-view {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      background: #02120b;
+      overflow: hidden;
+    }
+    #air-video, #air-pip-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: fill;
+    }
+    #air-video { transform: scaleX(-1); }
+    .air-pip-help { margin: 0; padding: 0.45rem 0.55rem; color: #ecfdf5; font-size: 0.72rem; line-height: 1.35; }
+    .air-pip-close, .air-pip-mode-btn { min-height: 32px; }
+    .air-pip-close { min-width: 32px; }
+    .air-pip-overlay {
+      position: absolute;
+      bottom: 5px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .air-pip-status {
+      font: 700 0.66rem system-ui, sans-serif;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      backdrop-filter: blur(4px);
+    }
+    .air-pinch-bar-wrap {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      position: relative;
+    }
+    .air-pinch-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #facc15);
+      transition: width 0.05s linear;
+    }
+    .air-pinch-bar.active {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* AI Toast Notification */
+    .ai-toast { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 25; padding: 0.4rem 0.9rem; border-radius: 999px; background: rgba(16,185,129,0.92); color: #022c22; font: 750 0.82rem system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,0.4); pointer-events: none; transition: opacity 0.3s, transform 0.3s; opacity: 0; }
+    .ai-toast.show { opacity: 1; transform: translateX(-50%) translateY(5px); }
+
+    /* AI Tutor / Inspector Sidebar */
+    .bb-inspector { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-radius: 16px; padding: 1.1rem 1.3rem; display: flex; flex-direction: column; gap: 0.85rem; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+    .bb-insp-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line, #d2d2d7); padding-bottom: 0.6rem; }
+    .bb-insp-head h3 { margin: 0; font-size: 1.05rem; color: var(--text-main, #1d1d1f); display: flex; align-items: center; gap: 0.4rem; }
+    .bb-badge { font-size: 0.68rem; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(16,185,129,0.15); color: #047857; text-transform: uppercase; }
+
+    .bb-metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .bb-metric { padding: 0.5rem 0.7rem; border-radius: 10px; background: color-mix(in srgb, var(--accent, #10b981) 6%, var(--white, #fff)); border: 1px solid var(--line, #d2d2d7); }
+    .bb-metric small { display: block; font-size: 0.68rem; color: var(--text-muted, #64748b); text-transform: uppercase; font-weight: 700; margin-bottom: 0.15rem; }
+    .bb-metric strong { display: block; font-size: 0.95rem; color: var(--text-main, #1d1d1f); font-family: "IBM Plex Mono", monospace; }
+
+    /* Deconstruction & Sub-Controls */
+    .bb-deconstruct-ctrls { padding: 0.75rem; border-radius: 12px; border: 1px solid var(--line, #d2d2d7); background: color-mix(in srgb, var(--accent, #10b981) 4%, var(--white, #fff)); display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.82rem; }
+    .bb-deconstruct-ctrls label { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--text-main, #1d1d1f); }
+    .bb-deconstruct-ctrls input[type=range] { width: 100%; accent-color: #10b981; }
+    .bb-deconstruct-ctrls select { width: 100%; padding: 0.35rem 0.5rem; border-radius: 8px; border: 1px solid var(--line, #d2d2d7); background: var(--white, #fff); color: var(--text-main, #1d1d1f); font: 600 0.8rem system-ui, sans-serif; }
+
+    .bb-step-card { padding: 0.8rem; border-radius: 12px; background: rgba(100,116,139,0.06); border-left: 3px solid #10b981; font-size: 0.82rem; line-height: 1.55; color: var(--text-secondary, #3f4f65); }
+    .bb-step-card summary { cursor: pointer; }
+    .bb-step-card summary:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    .bb-step-card strong { color: var(--text-main, #1d1d1f); }
+
+    .bb-voice-btn { padding: 0.6rem 1rem; border-radius: 10px; border: 0; background: #10b981; color: #022c22; font: 750 0.86rem system-ui, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; transition: 0.15s ease; box-shadow: 0 4px 14px rgba(16,185,129,0.3); }
+    .bb-voice-btn:hover { background: #059669; color: #fff; }
+
+    [data-lighting="night"] .bb-inspector { background: var(--white, #2c2c2e); }
+    [data-lighting="night"] .bb-metric { background: rgba(255,255,255,0.06); }
+    [data-lighting="night"] .bb-insp-head h3, [data-lighting="night"] .bb-metric strong, [data-lighting="night"] .bb-deconstruct-ctrls label { color: rgba(245,245,247,0.92); }
+    [data-lighting="night"] .bb-step-card { background: rgba(255,255,255,0.06); }
+    [data-lighting="night"] .bb-deconstruct-ctrls { background: rgba(255,255,255,0.05); }
+    [data-lighting="night"] .bb-deconstruct-ctrls select { background: #1c1c1e; color: #f5f5f7; border-color: rgba(255,255,255,0.15); }
+
+    .tc-card { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-left: 3.5px solid var(--card-accent, #10b981); border-radius: var(--radius, 18px); box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
+    .tc-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .tc-card h3 { margin: 0.8rem 0 0.35rem; font-size: 1.02rem; }
+    .tc-card p, .tc-card li { color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
+    .tc-card a { color: #059669; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    [data-lighting="night"] .tc-card { background: var(--white, #2c2c2e); }
+    [data-lighting="night"] .tc-card p, [data-lighting="night"] .tc-card li { color: rgba(245,245,247,0.72); }
+    [data-lighting="night"] .tc-card a { color: #34d399; }
+  </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/smart-blackboard-studio.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="tc-page">
+
+        <!-- ══ CREATION APP: AI SMART BLACKBOARD WORKSPACE ═══════════════ -->
+        <section class="creation-app" data-creation-app data-creation-fit id="smart-blackboard-app">
+          <header class="bb-intro">
+            <h1 style="margin:0; font-size:clamp(1.25rem, 2.4vw, 1.65rem); letter-spacing:-0.02em;">Smart Blackboard: Geometry &amp; 3D Nets Studio</h1>
+            <p style="margin:0; font-size:0.86rem; color:var(--text-muted, #64748b);">Sketch clean 2D shapes, unfold 3D solids into flat nets, and slice cross-sections.</p>
+          </header>
+          <div class="bb-board-options" aria-label="Touchscreen options">
+            <label><input type="checkbox" id="bb-board-mode" /> Large board text</label>
+            <label><input type="checkbox" id="bb-pen-only" /> Drawing: pen only</label>
+            <p>Use one finger or pen to draw. In 3D, drag to rotate; use the view buttons to zoom or reset. Pen only works when your display identifies its stylus as a pen.</p>
+          </div>
+          <p id="bb-device-status" class="bb-device-status" role="status" hidden></p>
+          <div id="blackboard-stage" class="bb-workspace" data-creation-primary>
+
+            <!-- Blackboard Frame with Multi-Layer Canvas -->
+            <div class="bb-board-frame">
+              <!-- Toolbar -->
+              <div class="bb-toolbar" role="toolbar" aria-label="Smart Blackboard Controls">
+                <!-- Modes -->
+                <button type="button" class="bb-tool-btn active" id="btn-mode-draw" aria-pressed="true" title="Draw freehand shapes; Shape recognition snaps to clean geometry"><span aria-hidden="true">🖊️</span> Shape Sketch</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-triangle" aria-pressed="false" title="Dynamic 2D Triangle & Unknowns"><span aria-hidden="true">📐</span> Triangle</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-circle" aria-pressed="false" title="Dynamic Circle with Radians"><span aria-hidden="true">⭕</span> Circle</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-cube" aria-pressed="false" title="3D Rotatable Cube & Net"><span aria-hidden="true">🧊</span> Cube</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-cyl" aria-pressed="false" title="3D Cylinder & Lateral Unroll"><span aria-hidden="true">🥫</span> Cylinder</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-cone" aria-pressed="false" title="3D Cone: 2D Sector Net & Slices"><span aria-hidden="true">🍦</span> Cone</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-sphere" aria-pressed="false" title="3D Sphere: Cavalieri Slices & Archimedes Net"><span aria-hidden="true">🔮</span> Sphere</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-prism" aria-pressed="false" title="Irregular Polygonal Prism & Ribbon Net"><span aria-hidden="true">⬡</span> Prism</button>
+                <button type="button" class="bb-tool-btn" id="btn-mode-3d-conjoined" aria-pressed="false" title="Conjoined Composite Solids: Cylinder + Cone"><span aria-hidden="true">🚀</span> Conjoined</button>
+
+                <div style="flex:1;"></div>
+
+                <!-- Chalk Color Palette -->
+                <button type="button" class="bb-color-dot active" data-color="#f8fafc" style="background:#f8fafc;" aria-label="White Chalk" aria-pressed="true" title="White Chalk"></button>
+                <button type="button" class="bb-color-dot" data-color="#38bdf8" style="background:#38bdf8;" aria-label="Cyan Chalk" aria-pressed="false" title="Cyan Chalk"></button>
+                <button type="button" class="bb-color-dot" data-color="#facc15" style="background:#facc15;" aria-label="Yellow Chalk" aria-pressed="false" title="Yellow Chalk"></button>
+                <button type="button" class="bb-color-dot" data-color="#fb7185" style="background:#fb7185;" aria-label="Coral Chalk" aria-pressed="false" title="Coral Chalk"></button>
+                <button type="button" class="bb-color-dot" data-color="#4ade80" style="background:#4ade80;" aria-label="Emerald Chalk" aria-pressed="false" title="Emerald Chalk"></button>
+
+                <button type="button" class="bb-tool-btn" id="btn-undo" title="Undo last change (Ctrl+Z, or thumbs-down in Air Chalk)" aria-label="Undo last change" style="margin-left:0.4rem;"><span aria-hidden="true">↩️</span> Undo</button>
+                <button type="button" class="bb-tool-btn" id="btn-clear" title="Clear Blackboard" style="margin-left:0.4rem;"><span aria-hidden="true">🧹</span> Clear</button>
+                <button type="button" class="bb-tool-btn" id="btn-air-chalk" aria-pressed="false" aria-controls="air-pip" title="Toggle camera drawing with hand gestures"><span aria-hidden="true">📹</span> Camera Draw</button>
+              </div>
+
+              <!-- Canvas Staging Area -->
+              <div class="bb-stage-wrap" id="stage-wrap">
+                <div class="ai-toast" id="ai-toast">✨ Shape recognized: Triangle</div>
+                <!-- 3D Three.js Canvas Layer -->
+                <canvas id="three-canvas" class="bb-canvas-layer" role="img" aria-label="3D model view. Use the sliders and the measurements panel to explore this solid."></canvas>
+                <!-- 2D Interactive Chalkboard Canvas Layer -->
+                <canvas id="chalk-canvas" class="bb-canvas-layer" tabindex="0" role="application" aria-roledescription="geometry blackboard" aria-label="Interactive math blackboard. Draw rough shapes or drag geometric points." aria-describedby="bb-kbd-help"></canvas>
+                <p id="bb-kbd-help" class="bb-sr-only">Keyboard: in Triangle mode press A, B or C (or 1, 2, 3) to select a vertex, then arrow keys to move it by 5 pixels; hold Shift for 20, Alt for 1. In Circle mode, Left and Down arrows shrink the radius and Right and Up arrows grow it. You can also type exact sizes in the fields beside the board.</p>
+                <div id="bb-live" class="bb-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+                <!-- Real-Time Air Chalk Cursor & Gesture Feedback Layer -->
+                <canvas id="air-cursor-canvas" class="bb-canvas-layer" aria-hidden="true"></canvas>
+
+                <!-- Picture-in-Picture Vision Box -->
+                <div class="air-pip-widget" id="air-pip" hidden role="group" aria-label="Camera drawing preview">
+                  <div class="air-pip-header">
+                    <div style="display:flex; align-items:center; gap:0.35rem;">
+                      <span class="air-pip-dot" id="air-camera-dot" hidden></span>
+                      <span class="air-pip-title">Air Chalk</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.3rem;">
+                      <button type="button" class="air-pip-mode-btn" id="btn-air-mode-toggle" aria-label="Switch gesture mode: Auto (Pinch or Point), Pinch Hold, Index Point, or Pinch Tap" title="Cycle Gesture Mode: Auto (Pinch or Point) · Pinch Hold · Index Point · Pinch Tap">Auto</button>
+                      <button type="button" class="air-pip-mode-btn" id="air-settings" aria-label="Camera drawing settings">Settings</button>
+                      <button type="button" class="air-pip-close" id="btn-air-close" aria-label="Close camera drawing preview" title="Close camera preview">✕</button>
+                    </div>
+                  </div>
+                  <div class="air-pip-view" id="air-preview" hidden>
+                    <video id="air-video" playsinline muted autoplay aria-hidden="true"></video>
+                    <canvas id="air-pip-canvas" width="180" height="135" aria-hidden="true"></canvas>
+                    <div class="air-pip-overlay">
+                      <span class="air-pip-status" id="air-status" role="status">Searching hand...</span>
+                    </div>
+                  </div>
+                  <div class="air-pinch-bar-wrap" title="Pinch Distance: Thumb & Index together triggers pen">
+                    <div class="air-pinch-bar" id="air-pinch-meter"></div>
+                  </div>
+                  <p class="air-pip-help" id="air-camera-message" role="status">Camera off.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Live Analysis & Tutor Inspector -->
+            <aside class="bb-inspector" aria-label="Live Mathematical Analysis">
+              <div class="bb-insp-head">
+                <h3 id="entity-title">📐 Interactive Geometry</h3>
+                <span class="bb-badge" id="entity-badge">2D Euclidean</span>
+              </div>
+
+              <!-- Live Measurements Grid -->
+              <div class="bb-metrics-grid">
+                <div class="bb-metric">
+                  <small id="lbl-m1">Perimeter</small>
+                  <strong id="val-m1">12.00 cm</strong>
+                </div>
+                <div class="bb-metric">
+                  <small id="lbl-m2">Area</small>
+                  <strong id="val-m2">6.00 cm²</strong>
+                </div>
+                <div class="bb-metric">
+                  <small id="lbl-m3">Angle A / Radius</small>
+                  <strong id="val-m3">53.1°</strong>
+                </div>
+                <div class="bb-metric">
+                  <small id="lbl-m4">Angle B / Angle C</small>
+                  <strong id="val-m4">36.9° · 90.0°</strong>
+                </div>
+              </div>
+
+              <!-- 2D Triangle Altitude & Unknown Controls -->
+              <div class="bb-deconstruct-ctrls" id="circle-ctrls" style="display:none;">
+                <label for="in-radius"><span>Radius r (cm)</span>
+                  <input type="number" id="in-radius" min="0.8" max="12" step="0.1" inputmode="decimal" /></label>
+              </div>
+
+              <div class="bb-deconstruct-ctrls" id="triangle-ctrls" style="display:none;">
+                <fieldset class="bb-dims" id="tri-dims"><legend>Type exact side lengths (cm)</legend>
+                  <label for="in-side-a">a (BC)<input type="number" id="in-side-a" min="0.5" max="14" step="0.1" inputmode="decimal" /></label>
+                  <label for="in-side-b">b (AC)<input type="number" id="in-side-b" min="0.5" max="14" step="0.1" inputmode="decimal" /></label>
+                  <label for="in-side-c">c (AB)<input type="number" id="in-side-c" min="0.5" max="14" step="0.1" inputmode="decimal" /></label>
+                  <p class="bb-dims-msg" id="dims-msg" role="alert"></p>
+                </fieldset>
+                <label>
+                  <span>📐 Drop Altitude (h ⊥ base c)</span>
+                  <input type="checkbox" id="chk-altitude" style="width:auto;" />
+                </label>
+                <label style="flex-direction:column; align-items:flex-start; gap:0.25rem;">
+                  <span>❓ Solve Unknown Variable:</span>
+                  <select id="sel-unknown">
+                    <option value="none">None (Full Measurements)</option>
+                    <option value="side-c">Unknown Side c (x)</option>
+                    <option value="angle-b">Unknown Angle B (θ)</option>
+                    <option value="altitude-h">Unknown Altitude (h)</option>
+                  </select>
+                </label>
+              </div>
+
+              <!-- Interactive Deconstruction Controls (Dynamically shown) -->
+              <div class="bb-deconstruct-ctrls" id="deconstruct-panel">
+                <div id="wrap-unfold">
+                  <label for="unfold-slider">
+                    <span>✂️ Deconstruction: Unfold Net</span>
+                    <span id="unfold-pct" class="tc-mono">0%</span>
+                  </label>
+                  <input id="unfold-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Unfold 3D shape into 2D net" />
+                </div>
+
+                <div id="wrap-slice" style="margin-top:0.3rem;">
+                  <label for="slice-slider">
+                    <span>🔪 Slicing Plane (Cross-Section)</span>
+                    <span id="slice-h" class="tc-mono">Mid</span>
+                  </label>
+                  <input id="slice-slider" type="range" min="-100" max="100" step="1" value="0" aria-label="Adjust cross section slicing plane height" />
+                </div>
+
+                <div id="wrap-joint" style="display:none; margin-top:0.3rem;">
+                  <label for="joint-slider">
+                    <span>💥 Separate Conjoined Joint:</span>
+                    <span id="joint-pct" class="tc-mono" style="color:#f43f5e;">0%</span>
+                  </label>
+                  <input id="joint-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Separate conjoined solids to reveal hidden interface" />
+                  <small style="color:#f43f5e; font-weight:700; display:block; margin-top:0.15rem;">Hidden Internal Joint (-2·A_joint) disappears from exposed Surface Area!</small>
+                </div>
+              </div>
+
+              <div id="bb-view-controls" class="bb-view-buttons" role="group" aria-label="3D view controls" hidden>
+                <button type="button" id="bb-rotate-left" aria-label="Rotate model left">↶ Left</button>
+                <button type="button" id="bb-rotate-right" aria-label="Rotate model right">↷ Right</button>
+                <button type="button" id="bb-zoom-in">Zoom in</button>
+                <button type="button" id="bb-zoom-out">Zoom out</button>
+                <button type="button" id="bb-reset-view">Reset view</button>
+              </div>
+
+              <!-- Step-by-Step AI Analytical Proof Card -->
+              <details class="bb-step-card" id="ai-step-card">
+                <summary><strong>Show worked explanation</strong></summary>
+                <p id="ai-step-text" style="margin:0.35rem 0 0;">Draw any rough circle, triangle, or box on the board with your finger or stylus. A geometric rule-based recognizer estimates a clean shape from your strokes and computes its measurements. These are model units, not physical centimetres on your screen.</p>
+              </details>
+
+              <section class="bb-deconstruct-ctrls" aria-labelledby="investigation-title">
+                <h3 id="investigation-title" style="margin:0;">Predict → explore → explain</h3>
+                <label for="investigation">Choose an investigation</label>
+                <select id="investigation">
+                  <option value="cyl">1. Cylinder: predict the net width</option>
+                  <option value="cone">2. Cone: predict the sector angle</option>
+                  <option value="triangle">3. Obtuse triangle: add or subtract?</option>
+                </select>
+                <p id="investigation-prompt">A cylinder has radius 1.2 cm and height 2.4 cm. Predict the width of its rectangular wall when flat. Give your answer in cm.</p>
+                <label for="investigation-answer">Your prediction <input id="investigation-answer" type="number" step="any" inputmode="decimal" /></label>
+                <button type="button" class="bb-voice-btn" id="investigation-check">Check prediction</button>
+                <p id="investigation-feedback" role="status" aria-live="polite"></p>
+                <button type="button" class="bb-voice-btn" id="investigation-explore">Explore this model</button>
+                <label for="investigation-reason">Explain what stays the same, and why.</label>
+                <textarea id="investigation-reason" rows="3" placeholder="Use a length, angle, or area from the model as evidence."></textarea>
+                <p>Write a prediction first. Then explore the model and compare your reasoning with the worked explanation. Your notes stay here while this page is open.</p>
+              </section>
+
+              <!-- Virtual Voice Tutor Button -->
+              <button type="button" class="bb-voice-btn" id="btn-voice-tutor">
+                <span>🔊 Read Step-by-Step Explanation</span>
+              </button>
+
+              <section class="bb-deconstruct-ctrls" aria-labelledby="air-tools-title">
+                <h3 id="air-tools-title" style="margin:0;">Air Chalk studio</h3>
+                <p id="air-coach" role="status" aria-live="polite">Choose Camera Draw at the top of the board. Use Geometry to build shapes, Free Ink to annotate, or Laser to present.</p>
+                <div class="bb-view-buttons">
+                  <button type="button" id="air-pause" aria-pressed="false">Pause gestures</button>
+                  <button type="button" id="air-undo-ink">Undo ink</button>
+                  <button type="button" id="air-clear-ink">Clear ink</button>
+                </div>
+                <label for="air-tool">2D tool</label>
+                <select id="air-tool"><option value="geometry">Geometry: recognize shapes &amp; drag handles</option><option value="ink">Free Ink: freehand annotations</option><option value="erase">Eraser: remove ink strokes</option><option value="laser">Laser: point without changing the board</option></select>
+                <label for="air-input-mode">Pen gesture</label>
+                <select id="air-input-mode"><option value="auto">Auto: pinch or point</option><option value="hold">Hold pinch</option><option value="point">Point with index finger</option><option value="tap">Pinch tap: toggle pen on/off</option></select>
+                <label class="bb-gesture-toggle"><input type="checkbox" id="chk-air-commands" checked /> Enable gesture commands (hold the pose about 0.7 s, a ring fills to confirm)</label>
+                <label for="air-3d-action">3D action</label>
+                <select id="air-3d-action"><option value="orbit">Orbit: move left/right or up/down</option><option value="unfold">Unfold: move right to open, left to close</option><option value="slice">Slice: move up/down</option><option value="joint">Separate joint: move right/left</option><option value="zoom">Zoom: move up to zoom in</option></select>
+                <p>Choose one 3D action at a time. Laser works in every view; ink and eraser work on 2D views. Unfold, slice and joint actions require a compatible solid.</p>
+                <label for="air-ink-width">Ink width <output id="air-width-value" for="air-ink-width">4 px</output></label>
+                <input type="range" id="air-ink-width" min="2" max="16" step="1" value="4" />
+                <details>
+                  <summary>Tracking adjustments &amp; reach calibration</summary>
+                  <label for="air-smoothing">Smoothing <output id="air-smoothing-value" for="air-smoothing">Balanced</output></label>
+                  <input type="range" id="air-smoothing" min="0" max="100" value="50" />
+                  <label for="air-sensitivity">Movement sensitivity <output id="air-sensitivity-value" for="air-sensitivity">1.0×</output></label>
+                  <input type="range" id="air-sensitivity" min="50" max="200" step="10" value="100" />
+                  <label for="air-pinch">Pinch tolerance <output id="air-pinch-value" for="air-pinch">Normal</output></label>
+                  <input type="range" id="air-pinch" min="25" max="45" step="1" value="35" />
+                  <p>Higher smoothing steadies the cursor. Higher pinch tolerance needs less finger closure. Sensitivity changes 3D movement.</p>
+                  <div class="bb-view-buttons"><button type="button" id="air-calibrate">Calibrate reach</button><button type="button" id="air-calibrate-capture" disabled>Capture corner</button><button type="button" id="air-reset-settings">Reset tracking</button></div>
+                  <p id="air-calibration-help" role="status">Calibration maps your comfortable camera reach to the whole board. Keep your hand visible, position it, then tap Capture corner with your other hand.</p>
+                </details>
+              </section>
+
+              <details class="bb-gesture-legend" id="gesture-legend">
+                <summary>Air Chalk gestures &amp; shortcuts</summary>
+                <ul>
+                  <li><strong>☝️ Point</strong> or <strong>🤏 pinch</strong>: draw, drag a vertex or handle, orbit a 3D solid</li>
+                  <li><strong>✌️ Peace</strong>: laser pointer (pen up)</li>
+                  <li><strong>✊ Fist</strong>: pause the pen</li>
+                  <li><strong>👉 / 👈 Swipe open hand</strong>: next / previous tool</li>
+                  <li><strong>👍 Thumbs up</strong> (hold): read the explanation aloud</li>
+                  <li><strong>👎 Thumbs down</strong> (hold): undo ink in Ink/Eraser mode; undo geometry otherwise</li>
+                  <li><strong>🤟 Three fingers</strong> (hold): cycle the unknown in Triangle mode, or unfold/fold a 3D net</li>
+                  <li><strong>Keyboard</strong>: arrows move the selected vertex, A/B/C pick it, Ctrl+Z undoes</li>
+                </ul>
+              </details>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ══ LESSON CONTENT & CURRICULAR CONTEXT ═══════════════════════ -->
+        <section class="tc-card">
+          <h2>About this geometry studio</h2>
+          <p>Open Geometry labs at the upper left to construct a perpendicular bisector, move a triangle, build a proof or measure a box. Return to the board to rotate solids and explore cross-sections.</p>
+          <p>Sketch a shape or choose a model, then investigate how lengths and areas connect. Shape snapping uses geometric rules; the measurements and worked explanations use formulas. Air Chalk uses a trained MediaPipe hand-tracking model to turn camera landmarks into pointer movements.</p>
+          <p>Start with the three investigations beside the board. Predict before moving a slider, explore the transformation, and explain your result using measurements. The curved walls open continuously; blue bases move as rigid pieces to complete the net. Cross-sections apply to closed solids, so fold a net to 0% before slicing.</p>
+          <p>A sphere cannot unfold into an exact flat net without distortion. Its tool demonstrates cross-sections and surface-area relationships instead. All centimetres are model units rather than a calibration of your display.</p>
+        </section>
+
+        <section class="tc-card">
+          <h2>Real-Time Air Chalk: Computer Vision &amp; Spatial Gestures</h2>
+          <p>Choose <strong>Camera Draw</strong> at the top of the board to turn on your webcam and start hand tracking. Google MediaPipe estimates 21 hand landmarks in your browser:</p>
+          <ul>
+            <li><strong>Pinch Detection (Pen Down):</strong> The distance between your <em>Thumb Tip</em> (Landmark 4) and <em>Index Fingertip</em> (Landmark 8) is continuously measured and scaled to your hand size. Bringing your thumb and pointer finger together activates <strong>Chalk Down</strong> mode.</li>
+            <li><strong>Spatial Movement &amp; Smoothing:</strong> The midpoint of your pinch maps directly across the blackboard canvas in mirrored selfie space. An adaptive velocity filter removes natural hand tremors while preserving responsive stroke paths.</li>
+            <li><strong>Shape Snapping on Release:</strong> When you open your fingers (lifting the pen), the blackboard's geometric classifier analyzes the stroke path, automatically snapping rough air circles and triangles into clean Euclidean geometry.</li>
+            <li><strong>3D Spatial Manipulation:</strong> When viewing 3D solids (Cubes, Cylinders, Cones, Spheres), pinching in the air lets you tumble and rotate the 3D model, or choose a dedicated 3D action to unfold nets, move slicing planes, separate a composite solid, or zoom. Screen-space hand motion controls one action at a time.</li>
+          </ul>
+        </section>
+
+        <section class="tc-card">
+          <h2>How This Works With ClassroomOS Geometry Lessons</h2>
+          <p>This Smart Blackboard connects geometry, trigonometry, and 3D design lessons across the curriculum:</p>
+          <ul>
+            <li><strong><a href="pythagoras.html">Pythagoras &amp; Triangles</a>:</strong> Provides the right-triangle relationship <i>a</i><sup>2</sup> + <i>b</i><sup>2</sup> = <i>c</i><sup>2</sup> used when dropping altitudes, finding cone slant height <i>L</i> = √(<i>r</i><sup>2</sup> + <i>h</i><sup>2</sup>), and computing spherical slice radii <i>r</i>(<i>y</i>) = √(<i>R</i><sup>2</sup> − <i>y</i><sup>2</sup>).</li>
+            <li><strong><a href="soh-cah-toa.html">SOH-CAH-TOA Trigonometry</a>:</strong> Supplies sine, cosine, and tangent ratios to solve for unknown angles <i>θ</i> and missing sides <i>x</i> in split triangles and conical sectors.</li>
+            <li><strong><a href="pi.html">Pi &amp; Circles</a>:</strong> Explains circle circumference <i>C</i> = 2π<i>r</i>, area <i>A</i> = π<i>r</i><sup>2</sup>, and cylinder volume, directly proving why a cylinder net's rectangular width is 2π<i>r</i> and why a cone unrolls into a sector of arc length 2π<i>r</i>.</li>
+            <li><strong><a href="../foundations/area-perimeter-playground.html">Area &amp; Perimeter Playground</a>:</strong> Establishes the 2D polygon decomposition methods used here to calculate the base perimeter and area of irregular prisms.</li>
+            <li><strong><a href="unit-circle-waves.html">The Unit Circle &amp; Waves</a>:</strong> Connects radian arc length <i>s</i> = <i>r</i><i>θ</i> to the cone sector unrolling angle <i>θ</i> = 360° × (<i>r</i> / <i>L</i>).</li>
+            <li><strong><a href="../advanced-and-calculus/area-under-a-curve.html">Area Under a Curve &amp; Accumulation</a>:</strong> Demonstrates Cavalieri's principle and disc slicing: slicing a sphere into horizontal discs of area <i>A</i>(<i>y</i>) = π(<i>R</i><sup>2</sup> − <i>y</i><sup>2</sup>) that add up to <i>V</i> = (4/3)π<i>R</i><sup>3</sup>.</li>
+            <li><strong><a href="../../3d-design/cad-and-printing/blueprint-drafting.html">Blueprint Drafting &amp; Sheet Metal Nets</a>:</strong> Connects theoretical 2D nets to real-world CAD flat patterns, fold lines, and sheet-metal manufacturing.</li>
+          </ul>
+        </section>
+
+        <section class="tc-card">
+          <h2>5 Core Geometric Deconstructions</h2>
+          <ol>
+            <li><strong>Triangles with Unknowns:</strong> Dropping an altitude <i>h</i> perpendicular to base <i>c</i> forms right triangles Δ<i>ACD</i> and Δ<i>BCD</i>. If its foot D is inside the base, add their areas. If D lies outside the base, extend the base and subtract the smaller area from the larger. If D lands on A or B, the original triangle is already right-angled. Using the Pythagorean theorem and trigonometry, you can isolate and solve for any unknown side <i>x</i>, angle <i>θ</i>, or height <i>h</i>.</li>
+            <li><strong>Turning a Cone into Flat 2D Slices &amp; Sector Net:</strong>
+              <ul>
+                <li><em>2D Slicing:</em> For height <i>y</i> measured upward from the base, horizontal planes reveal circular discs whose radius tapers linearly: <i>r</i>(<i>y</i>) = <i>r</i>(1 − <i>y</i> / <i>h</i>). This tool shows horizontal cuts only; other conic sections require tilted planes and, for a hyperbola, both halves of a double cone.</li>
+                <li><em>2D Sector Net:</em> Slitting the slanted wall along slant height <i>L</i> = √(<i>r</i><sup>2</sup> + <i>h</i><sup>2</sup>) unfolds it into a pie-slice sector of radius <i>L</i> with central angle <i>θ</i> = 360° × (<i>r</i> / <i>L</i>) and arc length 2π<i>r</i>, plus the circular base disc of radius <i>r</i>.</li>
+              </ul>
+            </li>
+            <li><strong>Spheres &amp; Cavalieri Cross-Sections:</strong> A horizontal slice at height <i>y</i> yields a disc of radius <i>r</i> = √(<i>R</i><sup>2</sup> − <i>y</i><sup>2</sup>). Archimedes proved the sphere's surface area equals exactly 4 great circles (4π<i>R</i><sup>2</sup>), matching the curved side wall of a cylinder wrapped snugly around it.</li>
+            <li><strong>Irregular Prisms:</strong> An irregular polygon base with side lengths <i>s</i><sub>1</sub>, …, <i>s</i><sub><i>n</i></sub> unfolds into its top and bottom base polygons plus a continuous rectangular accordion ribbon of total length <i>P</i> = <i>s</i><sub>1</sub> + … + <i>s</i><sub><i>n</i></sub> and height <i>h</i>, proving <i>SA</i> = 2<i>B</i> + <i>P</i> · <i>h</i>.</li>
+            <li><strong>Conjoined Surface Areas (Composite Solids):</strong> When a cylinder and cone are joined together (such as a rocket or silo), the touching circular face is hidden inside. The exposed surface area is <i>SA</i><sub>total</sub> = <i>SA</i><sub>cyl</sub> + <i>SA</i><sub>cone</sub> − 2 · <i>A</i><sub>joint</sub>.</li>
+          </ol>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script type="module" src="../../../assets/js/lessons/smart-blackboard.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

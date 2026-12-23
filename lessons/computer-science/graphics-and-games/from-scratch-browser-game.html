@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>From Scratch: Build a Browser Game · Mr. Scandrett's ClassroomOS</title>
   <meta name="description" content="Game Design Lesson 2 — build a real browser game using only HTML5 Canvas and vanilla JavaScript, with a parallel path for building the same game in Scratch. Learn the game loop, input handling, and collision detection." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
@@ -191,9 +190,9 @@
     .blockly-js-out.open { display: block; }
     .blockly-js-out pre { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.6; color: #e2e8f0; white-space: pre-wrap; }
   </style>
-<link rel="stylesheet" href="../../../assets/css/lessons/web-blocks.css">
-<script src="../../../assets/js/lessons/web-blocks.js" defer></script>
-<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/from-scratch-browser-game.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -219,21 +218,347 @@
   <div class="ll-stage">
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
-<section class="wb-section" data-web-blocks="from-scratch-browser-game" id="website-blocks" aria-labelledby="website-blocks-title">
-<h2 id="website-blocks-title">Build this website with blocks</h2>
-<p>Try another way to build: snap together HTML, CSS and behavior blocks, change their fields, and watch your website update. Start with this lesson’s project or try a code example below.</p>
-<button type="button" data-wb-open>Open website blocks</button>
-<p data-wb-start-status role="status"></p>
-<noscript><p>Enable JavaScript to use the block editor. The written lesson and code examples remain available below.</p></noscript>
-</section>
-</div>
+        <!-- ===============================================================
+             PRIMARY CREATION APP — Canvas Game Studio (Blocks-first IDE)
+             =============================================================== -->
+        <section class="fs-studio-wrap" data-creation-app data-creation-fit aria-label="Interactive Canvas Game Studio with Scratch Blocks Editor">
+          <div class="fs-studio" id="game-studio-primary" data-creation-primary data-view="blocks">
+            <!-- Top Bar: View Switcher (Blocks | Stage | Code) + Templates + Transport -->
+            <div class="fs-topbar">
+              <span class="fs-brand"><span class="fs-brand-dot" aria-hidden="true"></span>Canvas Studio</span>
+
+              <div class="fs-seg fs-view-seg" role="tablist" aria-label="Studio workspace view">
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="true" data-view-tab="blocks">🧩 Blocks</button>
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="false" data-view-tab="stage">🎮 Stage</button>
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="false" data-view-tab="code">{ } Code</button>
+              </div>
+
+              <div class="fs-seg" role="tablist" aria-label="Scratch game templates">
+                <button type="button" class="fs-seg-btn is-active" role="tab" aria-selected="true" data-template="dodge">Dodge</button>
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="false" data-template="catch">Catch</button>
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="false" data-template="collector">Collector</button>
+                <button type="button" class="fs-seg-btn" role="tab" aria-selected="false" data-template="blank">Blank</button>
+              </div>
+
+              <div class="fs-transport">
+                <button type="button" class="fs-btn fs-btn-play" id="fs-btn-play" aria-pressed="true" title="Play or pause the game loop">⏸ Pause</button>
+                <button type="button" class="fs-btn" id="fs-btn-step" title="Advance one frame (16.67 ms)">⏭ Step</button>
+                <button type="button" class="fs-btn" id="fs-btn-reset" title="Reset game (R)">↺ Reset</button>
+                <button type="button" class="fs-btn fs-btn-toggle" id="fs-btn-sound" aria-pressed="false" title="Toggle Web Audio SFX">🔇 SFX</button>
+                <button type="button" class="fs-btn fs-btn-export" id="fs-btn-export" title="Download standalone HTML game">Export HTML</button>
+              </div>
+            </div>
+
+            <!-- 3-Pane IDE Shell (adapts seamlessly across Blocks | Stage | Code) -->
+            <div class="fs-shell">
+              <!-- LEFT DOCK A: Scratch Block Palette (Blocks View) -->
+              <aside class="fs-left-palette" aria-label="Scratch block palette">
+                <div class="fs-dock-head"><span>Block Palette</span><span>+ Add</span></div>
+                <div class="fs-pal-scroll" id="fs-pal-scroll"></div>
+                <div class="fs-pal-footer">
+                  <button type="button" class="fs-btn" id="fs-pal-reset" title="Reset template blocks">↺ Template</button>
+                  <button type="button" class="fs-btn" id="fs-pal-js" title="View generated JS code">{ } See JS</button>
+                </div>
+              </aside>
+
+              <!-- LEFT DOCK B: Build Steps + Files + Recipes (Stage / Code Views) -->
+              <aside class="fs-left-steps" aria-label="Build steps, project files, and quick recipes">
+                <div>
+                  <div class="fs-dock-head"><span>Build Steps</span><span>1–5</span></div>
+                  <div class="fs-step-list">
+                    <button type="button" class="fs-step-btn is-done" data-step="1"><span class="fs-step-num">1</span>Stage</button>
+                    <button type="button" class="fs-step-btn is-done" data-step="2"><span class="fs-step-num">2</span>Game Loop</button>
+                    <button type="button" class="fs-step-btn is-done" data-step="3"><span class="fs-step-num">3</span>Draw</button>
+                    <button type="button" class="fs-step-btn is-done" data-step="4"><span class="fs-step-num">4</span>Input</button>
+                    <button type="button" class="fs-step-btn is-active" data-step="5"><span class="fs-step-num">5</span>Collision</button>
+                  </div>
+                </div>
+
+                <div class="fs-left-divider">
+                  <div class="fs-dock-head"><span>Project Files</span><span>3</span></div>
+                  <div class="fs-file-list">
+                    <button type="button" class="fs-file-btn" data-file-select="index.html"><span>index.html</span><span class="fs-file-tag">Stage</span></button>
+                    <button type="button" class="fs-file-btn" data-file-select="style.css"><span>style.css</span><span class="fs-file-tag">Look</span></button>
+                    <button type="button" class="fs-file-btn is-active" data-file-select="game.js"><span>game.js</span><span class="fs-file-tag">Logic</span></button>
+                  </div>
+                </div>
+
+                <div class="fs-left-divider">
+                  <div class="fs-dock-head"><span>Quick Recipes</span></div>
+                  <div class="fs-recipe-grid">
+                    <button type="button" class="fs-recipe-btn" data-recipe="speed" aria-pressed="false">⚡ Speed Boost</button>
+                    <button type="button" class="fs-recipe-btn" data-recipe="catch" aria-pressed="false">⭐ Catch Mode</button>
+                    <button type="button" class="fs-recipe-btn" data-recipe="powerups" aria-pressed="false">💚 Power-Ups</button>
+                    <button type="button" class="fs-recipe-btn" data-recipe="xray" aria-pressed="false">🔍 X-Ray AABB</button>
+                    <button type="button" class="fs-recipe-btn" data-recipe="smear" aria-pressed="false">🖌 Smear Bug</button>
+                    <button type="button" class="fs-recipe-btn" data-recipe="sound" aria-pressed="false">🔊 Sound FX</button>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- MAIN SCREEN A: Scratch Blocks Visual Editor (DEFAULT) -->
+              <div class="fs-blocks-stage" aria-label="Scratch blocks script editor">
+                <div class="fs-blocks-bar">
+                  <div class="fs-stack-tabs" role="group" aria-label="Filter script stacks">
+                    <button type="button" class="fs-stack-tab" aria-pressed="true" data-stack-filter="all">All Scripts</button>
+                    <button type="button" class="fs-stack-tab" aria-pressed="false" data-stack-filter="setup">Setup</button>
+                    <button type="button" class="fs-stack-tab" aria-pressed="false" data-stack-filter="loop">Game Loop</button>
+                    <button type="button" class="fs-stack-tab" aria-pressed="false" data-stack-filter="collide">Collision</button>
+                  </div>
+                  <div class="fs-blocks-bar-right">
+                    <label class="fs-js-toggle"><input type="checkbox" id="fs-blocks-showjs" /> JS on blocks</label>
+                  </div>
+                </div>
+                <div class="fs-blocks-canvas" id="fs-blocks-canvas"></div>
+                <p class="fs-blocks-hint">Click any block in the left palette to add · Drag ⋮⋮ (or ▲▼) to reorder · Toggle ON/OFF to test what breaks!</p>
+              </div>
+
+              <!-- MAIN SCREEN B: Full Code Editor (Code View) -->
+              <div class="fs-code-stage" aria-label="JavaScript code editor">
+                <div class="fs-code-toolbar">
+                  <div class="fs-code-tabs" role="tablist" aria-label="Source files">
+                    <button type="button" class="fs-code-tab" role="tab" aria-selected="false" data-code-tab="index.html">index.html</button>
+                    <button type="button" class="fs-code-tab" role="tab" aria-selected="false" data-code-tab="style.css">style.css</button>
+                    <button type="button" class="fs-code-tab" role="tab" aria-selected="true" data-code-tab="game.js">game.js</button>
+                  </div>
+                  <button type="button" class="fs-btn fs-btn-play" id="fs-btn-run-code">▶ Run Code</button>
+                  <button type="button" class="fs-btn" id="fs-btn-copy-code">Copy</button>
+                  <button type="button" class="fs-btn" id="fs-btn-sync-code" hidden>↺ Sync from Blocks</button>
+                </div>
+                <p class="fs-code-note" id="fs-code-note"></p>
+                <p class="fs-code-error" id="fs-code-error" hidden></p>
+                <textarea id="fs-code-editor" class="fs-code-editor" spellcheck="false" aria-label="Live game source code editor"></textarea>
+              </div>
+
+              <!-- SHARED LIVE GAME PREVIEW (Always mounted — never loses state!) -->
+              <div class="fs-preview-pane">
+                <div class="fs-vp-bar">
+                  <span class="fs-vp-title"><span class="fs-vp-prefix">480×300 · </span><span class="fs-vp-mode" id="fs-vp-mode">LIVE SYNC</span><span class="fs-vp-sep"> · </span><span id="fs-vp-title">Dodge Squares</span></span>
+                  <div class="fs-vp-hud">
+                    <span class="fs-hud-score" id="fs-hud-score">Score: 0</span>
+                    <span class="fs-hud-best" id="fs-hud-best">Best: 0</span>
+                    <span class="fs-hud-lives" id="fs-hud-lives">♥♥♥</span>
+                    <span class="fs-hud-fps" id="fs-hud-fps">60 FPS</span>
+                  </div>
+                </div>
+
+                <div class="fs-canvas-well">
+                  <canvas id="fs-canvas" tabindex="0" aria-label="Playable browser game canvas. Click or press Arrow keys or WASD to play."></canvas>
+                  <iframe id="fs-sandbox-frame" class="fs-sandbox-frame" title="Custom game code sandbox" sandbox="allow-scripts" hidden></iframe>
+                </div>
+
+                <div class="fs-touch-bar" aria-label="Touch game controls">
+                  <div class="fs-dpad">
+                    <button type="button" class="fs-touch-btn" data-touch-dir="ArrowLeft" aria-label="Move left">◀</button>
+                    <button type="button" class="fs-touch-btn" data-touch-dir="ArrowUp" aria-label="Move up">▲</button>
+                    <button type="button" class="fs-touch-btn" data-touch-dir="ArrowDown" aria-label="Move down">▼</button>
+                    <button type="button" class="fs-touch-btn" data-touch-dir="ArrowRight" aria-label="Move right">▶</button>
+                  </div>
+                  <span style="font-size:0.66rem;color:#98a6be;">Tap canvas to play</span>
+                </div>
+
+                <div class="fs-console">
+                  <div class="fs-console-top">
+                    <div class="fs-loop-leds" aria-label="Game loop phase indicator">
+                      <span class="fs-led is-lit" id="fs-led-input">INP</span>
+                      <span class="fs-led" id="fs-led-update">UPD</span>
+                      <span class="fs-led" id="fs-led-collide">COL</span>
+                      <span class="fs-led" id="fs-led-render">RND</span>
+                    </div>
+                    <div class="fs-telemetry" id="fs-telemetry">F:<strong>0</strong> dt:<strong>16.7ms</strong></div>
+                  </div>
+                  <div class="fs-status-line" id="fs-status" role="status" aria-live="polite">Ready.</div>
+                </div>
+
+                <!-- Compact Live Inspector under Preview (Blocks & Code views) -->
+                <div class="fs-side-tabs-wrap">
+                  <div class="fs-side-tabs" role="tablist" aria-label="Preview inspector">
+                    <button type="button" class="fs-side-tab" role="tab" aria-selected="true" data-side-tab="explain">Live Math</button>
+                    <button type="button" class="fs-side-tab" role="tab" aria-selected="false" data-side-tab="js">JS Out</button>
+                    <button type="button" class="fs-side-tab" role="tab" aria-selected="false" data-side-tab="tune">Quick Tune</button>
+                  </div>
+                  <div class="fs-side-body">
+                    <div class="fs-side-pane" data-side-pane="explain">
+                      <div class="fs-group-title"><span>Live AABB Check</span><span>collides(a, b)</span></div>
+                      <div class="fs-aabb-checks" id="fs-side-aabb"><div class="fs-aabb-row"><span>Play to watch live AABB checks.</span></div></div>
+                      <div class="fs-group-title" style="margin-top:0.25rem;"><span>Keys Switchboard</span><span>keys{}</span></div>
+                      <div class="fs-key-board" aria-label="Live key lamps">
+                        <span class="fs-key-cap is-blank"></span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowUp,KeyW">↑</span>
+                        <span class="fs-key-cap is-blank"></span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowLeft,KeyA">←</span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowDown,KeyS">↓</span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowRight,KeyD">→</span>
+                      </div>
+                    </div>
+                    <div class="fs-side-pane" data-side-pane="js" hidden>
+                      <pre class="fs-js-preview" id="fs-js-preview"></pre>
+                    </div>
+                    <div class="fs-side-pane" data-side-pane="tune" hidden>
+                      <div class="fs-row-2">
+                        <label class="fs-field"><span class="fs-field-label">Speed <output id="fs-qt-speed-out">4</output></span><input type="range" id="fs-qt-speed" class="fs-range" min="1" max="12" step="1" value="4" /></label>
+                        <label class="fs-field"><span class="fs-field-label">Lives <output id="fs-qt-lives-out">3</output></span><input type="range" id="fs-qt-lives" class="fs-range" min="1" max="7" step="1" value="3" /></label>
+                      </div>
+                      <div class="fs-row-2">
+                        <label class="fs-field"><span class="fs-field-label">Fall <output id="fs-qt-fall-out">2.2</output></span><input type="range" id="fs-qt-fall" class="fs-range" min="1" max="6" step="0.2" value="2.2" /></label>
+                        <label class="fs-field"><span class="fs-field-label">Spawn <output id="fs-qt-rate-out">1s</output></span><input type="range" id="fs-qt-rate" class="fs-range" min="0.3" max="2.2" step="0.05" value="1" /></label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RIGHT DOCK: Stage View Inspector (Design | Explain) -->
+              <aside class="fs-stage-inspector" aria-label="Design and Explain inspector">
+                <div class="fs-dock-tabs" role="tablist" aria-label="Stage inspector tabs">
+                  <button type="button" class="fs-dock-tab" role="tab" aria-selected="true" data-dock-tab="design">Design</button>
+                  <button type="button" class="fs-dock-tab" role="tab" aria-selected="false" data-dock-tab="explain">Explain</button>
+                </div>
+
+                <div class="fs-dock-body">
+                  <!-- DESIGN TAB -->
+                  <div class="fs-pane" data-dock-pane="design">
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Game Identity</span></div>
+                      <label class="fs-field">
+                        <span class="fs-field-label">Title</span>
+                        <input type="text" id="fs-title-input" class="fs-input" value="Dodge Squares" maxlength="40" />
+                      </label>
+                      <div class="fs-row-2">
+                        <label class="fs-field">
+                          <span class="fs-field-label">Theme</span>
+                          <select id="fs-theme-select" class="fs-select">
+                            <option value="midnight">Midnight Grid</option>
+                            <option value="crt">Arcade CRT</option>
+                            <option value="sky">Sky Daylight</option>
+                            <option value="blueprint">Blueprint</option>
+                            <option value="forest">Forest Night</option>
+                          </select>
+                        </label>
+                        <label class="fs-field">
+                          <span class="fs-field-label">Mode</span>
+                          <select id="fs-scoremode-select" class="fs-select">
+                            <option value="time">Dodge (Time)</option>
+                            <option value="catch">Catch Stars</option>
+                            <option value="both">Dodge + Catch</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Player Sprite</span></div>
+                      <div class="fs-row-2">
+                        <label class="fs-field">
+                          <span class="fs-field-label">Shape</span>
+                          <select id="fs-shape-select" class="fs-select">
+                            <option value="robot">Robot</option>
+                            <option value="square">Square</option>
+                            <option value="circle">Circle</option>
+                            <option value="ship">Starship</option>
+                            <option value="cat">Pixel Cat</option>
+                          </select>
+                        </label>
+                        <div class="fs-field">
+                          <span class="fs-field-label">Color</span>
+                          <div class="fs-swatches" id="fs-swatches" role="group" aria-label="Player color"></div>
+                        </div>
+                      </div>
+                      <div class="fs-row-2">
+                        <label class="fs-field">
+                          <span class="fs-field-label">Speed <output id="fs-speed-out">4 px</output></span>
+                          <input type="range" id="fs-speed" class="fs-range" min="1" max="12" step="1" value="4" />
+                        </label>
+                        <label class="fs-field">
+                          <span class="fs-field-label">Size <output id="fs-size-out">28 px</output></span>
+                          <input type="range" id="fs-size" class="fs-range" min="16" max="48" step="2" value="28" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Rules &amp; Difficulty</span></div>
+                      <div class="fs-row-2">
+                        <label class="fs-field">
+                          <span class="fs-field-label">Lives <output id="fs-lives-out">3</output></span>
+                          <input type="range" id="fs-lives" class="fs-range" min="1" max="7" step="1" value="3" />
+                        </label>
+                        <label class="fs-field">
+                          <span class="fs-field-label">Fall <output id="fs-enemy-speed-out">2.2 px</output></span>
+                          <input type="range" id="fs-enemy-speed" class="fs-range" min="1" max="6" step="0.2" value="2.2" />
+                        </label>
+                      </div>
+                      <label class="fs-field">
+                        <span class="fs-field-label">Spawn Interval <output id="fs-spawn-rate-out">1 s</output></span>
+                        <input type="range" id="fs-spawn-rate" class="fs-range" min="0.3" max="2.2" step="0.05" value="1" />
+                      </label>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Engine Switches</span></div>
+                      <div class="fs-toggles">
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-clear" checked /> clearRect() every frame</label>
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-hitboxes" /> Show X-Ray AABB hitboxes</label>
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-particles" checked /> Particles &amp; screen shake</label>
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-powerups" /> Spawn green +1 heart power-ups</label>
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-dt" checked /> Frame-rate independent (dt)</label>
+                        <label class="fs-toggle"><input type="checkbox" id="fs-opt-hs" checked /> Save high score (localStorage)</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- EXPLAIN TAB -->
+                  <div class="fs-pane" data-dock-pane="explain" hidden>
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Live Step Guide</span></div>
+                      <p class="fs-explain-card"><strong id="fs-explain-step-title">Step 5 · AABB Collision</strong></p>
+                      <p class="fs-explain-card" id="fs-explain-step-body">Red squares fall from the top. When all 4 AABB checks turn true, a collision fires.</p>
+                      <button type="button" class="fs-btn fs-btn-export" id="fs-explain-try">Toggle X-Ray Hitboxes</button>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Live Keys Switchboard</span><span>keys{}</span></div>
+                      <div class="fs-key-board" aria-label="Live keyboard state indicators">
+                        <span class="fs-key-cap is-blank"></span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowUp,KeyW">↑</span>
+                        <span class="fs-key-cap is-blank"></span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowLeft,KeyA">←</span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowDown,KeyS">↓</span>
+                        <span class="fs-key-cap" data-key-lamp="ArrowRight,KeyD">→</span>
+                      </div>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Live AABB Math</span><span>collides(a, b)</span></div>
+                      <div class="fs-aabb-checks" id="fs-aabb-checks">
+                        <div class="fs-aabb-row"><span>Play to watch live AABB checks.</span></div>
+                      </div>
+                    </div>
+
+                    <div class="fs-group">
+                      <div class="fs-group-title"><span>Companion Lesson</span></div>
+                      <div class="fs-jump-links">
+                        <a class="fs-jump-link" href="#step-1-anatomy">1 Anatomy</a>
+                        <a class="fs-jump-link" href="#step-2-loop">2 Loop</a>
+                        <a class="fs-jump-link" href="#step-3-canvas">3 Drawing</a>
+                        <a class="fs-jump-link" href="#step-4-input">4 Input</a>
+                        <a class="fs-jump-link" href="#step-5-collision">5 Collision</a>
+                        <a class="fs-jump-link" href="#step-7-turn">7 Challenges</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
 
 
 
         <section class="hero cl-hero">
           <p class="eyebrow">Game Design &amp; Development · Lesson 2</p>
           <h1>From Scratch: Build a Browser Game</h1>
+<button type="button" data-code-hints>Code hints</button> <small class="syntax-guide">Hover or tap underlined code. Use ← → to explore and Enter to open a hint.</small>
           <div class="cl-hero-meta">
             <span>HTML5 Canvas</span><span class="dot"></span>
             <span>Game Loop</span><span class="dot"></span>
@@ -243,7 +568,7 @@
             <span>+ Scratch Path</span><span class="dot"></span>
             <span>Beginner Friendly</span>
           </div>
-          <p class="cl-lede">Before engines and libraries, every game was written from scratch. Understanding the foundations — the game loop, canvas drawing, input, and collision — makes you a better developer regardless of which tools you use later. Every section below shows the idea two ways: in typed JavaScript, and in Scratch's drag-and-drop blocks — so build it in whichever one fits you, or both.</p>
+          <p class="cl-lede">Before engines and libraries, every game was written from scratch. Understanding the foundations (the game loop, canvas drawing, input, and collision) makes you a better developer regardless of which tools you use later. Every section below shows the idea two ways: in typed JavaScript, and in Scratch's drag-and-drop blocks, so build it in whichever one fits you, or both.</p>
           <div class="lesson-download-card">
             <div><strong>Build alongside the lesson</strong><p>Download a runnable canvas game with WHAT / WHY / TRY THIS comments, checkpoints, challenges, troubleshooting, and a finished core reference.</p></div>
             <a href="../../../downloads/browser-game-builder-starter-pack.zip" download>Download Browser Game Pack</a>
@@ -255,11 +580,11 @@
         <!-- Scratch palette overview -->
         <section class="cl-card">
           <h2>🎨 Scratch's Block Categories, at a Glance</h2>
-          <p>Every block in Scratch lives in one of nine color-coded categories down the left side of the editor. You don't need to memorize this table — skim it once so the colors mean something, then come back to it whenever a "🧩 The Same Idea in Scratch" box below mentions a category by name.</p>
+          <p>Every block in Scratch lives in one of nine color-coded categories down the left side of the editor. You don't need to memorize this table. Skim it once so the colors mean something, then come back to it whenever a "🧩 The Same Idea in Scratch" box below mentions a category by name.</p>
           <div class="palette-grid">
             <div class="palette-card" style="--pc:#006bff;">
               <h4><span class="pc-swatch"></span>Motion</h4>
-              <p>Moves a sprite around the Stage — position, direction, gliding.</p>
+              <p>Moves a sprite around the Stage: position, direction, gliding.</p>
               <div class="palette-chips">
                 <span class="palette-chip">move (10) steps</span>
                 <span class="palette-chip">go to x: () y: ()</span>
@@ -269,7 +594,7 @@
             </div>
             <div class="palette-card" style="--pc:#884cff;">
               <h4><span class="pc-swatch"></span>Looks</h4>
-              <p>Controls how a sprite appears — costume, size, speech, visibility.</p>
+              <p>Controls how a sprite appears: costume, size, speech, visibility.</p>
               <div class="palette-chips">
                 <span class="palette-chip">switch costume to ()</span>
                 <span class="palette-chip">say () for (2) secs</span>
@@ -279,7 +604,7 @@
             </div>
             <div class="palette-card" style="--pc:#bb3abb;">
               <h4><span class="pc-swatch"></span>Sound</h4>
-              <p>Plays and mixes audio — sound effects, notes, volume.</p>
+              <p>Plays and mixes audio: sound effects, notes, volume.</p>
               <div class="palette-chips">
                 <span class="palette-chip">play sound () until done</span>
                 <span class="palette-chip">start sound ()</span>
@@ -299,7 +624,7 @@
             </div>
             <div class="palette-card" style="--pc:#FFAB19;--pc-ink:#1d1d1f">
               <h4><span class="pc-swatch"></span>Control</h4>
-              <p>Directs the flow of a script — loops, conditionals, waiting, cloning.</p>
+              <p>Directs the flow of a script: loops, conditionals, waiting, cloning.</p>
               <div class="palette-chips">
                 <span class="palette-chip">forever</span>
                 <span class="palette-chip">if () then</span>
@@ -329,7 +654,7 @@
             </div>
             <div class="palette-card" style="--pc:#FF8C1A;--pc-ink:#1d1d1f">
               <h4><span class="pc-swatch"></span>Variables</h4>
-              <p>Custom variables and lists you create to store data — score, lives, names.</p>
+              <p>Custom variables and lists you create to store data: score, lives, names.</p>
               <div class="palette-chips">
                 <span class="palette-chip">set () to ()</span>
                 <span class="palette-chip">change () by ()</span>
@@ -347,7 +672,7 @@
             </div>
           </div>
           <div class="callout blue">
-            <strong>Where the game loop lives:</strong> almost every category shows up somewhere in the dodge game — <strong>Events</strong> starts it, <strong>Control</strong> repeats it, <strong>Sensing</strong> checks input and collisions, <strong>Motion</strong>/<strong>Variables</strong> update state, and <strong>Looks</strong>/<strong>Sound</strong> give the player feedback. That's the whole architecture of a game, in nine colors.
+            <strong>Where the game loop lives:</strong> almost every category shows up somewhere in the dodge game: <strong>Events</strong> starts it, <strong>Control</strong> repeats it, <strong>Sensing</strong> checks input and collisions, <strong>Motion</strong>/<strong>Variables</strong> update state, and <strong>Looks</strong>/<strong>Sound</strong> give the player feedback. That's the whole architecture of a game, in nine colors.
           </div>
         </section>
 
@@ -367,19 +692,19 @@
         <!-- Reassurance -->
         <section class="cl-card">
           <h2>🧭 Before You Dive In</h2>
-          <p>This lesson has more code on the page than Lesson 1 did — and that can feel like a lot at once. You don't need to memorize any of it. Read a section once, then <strong>type the code yourself</strong> (or drag the matching blocks in Scratch) and watch it run. Getting something on screen is most of the learning; the rest comes from tinkering with it afterward.</p>
-          <p>If something breaks the first time, that's completely normal — it happens to professional developers every day. Reading the error message and fixing one small thing at a time <em>is</em> the skill, not a sign you're doing it wrong.</p>
+          <p>This lesson has more code on the page than Lesson 1 did, and that can feel like a lot at once. You don't need to memorize any of it. Read a section once, then <strong>type the code yourself</strong> (or drag the matching blocks in Scratch) and watch it run. Getting something on screen is most of the learning; the rest comes from tinkering with it afterward.</p>
+          <p>If something breaks the first time, that's completely normal. It happens to professional developers every day. Reading the error message and fixing one small thing at a time <em>is</em> the skill, not a sign you're doing it wrong.</p>
           <div class="callout blue">
-            <strong>Two meanings of "Scratch" in this lesson:</strong> building a game <strong>"from scratch"</strong> means writing every line yourself, with no libraries or engines — that's the JavaScript path below. <strong><a href="https://scratch.mit.edu/" target="_blank" rel="noreferrer noopener" style="color:var(--acc);">Scratch</a></strong> (capital S) is a specific, free tool from MIT where you build games by snapping together colored blocks instead of typing. They're two different things that happen to share a name — this lesson teaches the same ideas in both.
+            <strong>Two meanings of "Scratch" in this lesson:</strong> building a game <strong>"from scratch"</strong> means writing every line yourself, with no libraries or engines. That's the JavaScript path below. <strong><a href="https://scratch.mit.edu/" target="_blank" rel="noreferrer noopener" style="color:var(--acc);">Scratch</a></strong> (capital S) is a specific, free tool from MIT where you build games by snapping together colored blocks instead of typing. They're two different things that happen to share a name. This lesson teaches the same ideas in both.
           </div>
           <div class="callout blue">
-            <strong>What you need:</strong> for the JavaScript path, a code editor (<a href="../foundations/vscode-game-dev-setup.html" style="color:var(--acc);">VS Code works great</a>) and a web browser. For the Scratch path, just a free account at <a href="https://scratch.mit.edu/" target="_blank" rel="noreferrer noopener" style="color:var(--acc);">scratch.mit.edu</a> — no installs required either way. Budget 45–60 minutes.
+            <strong>What you need:</strong> for the JavaScript path, a code editor (<a href="../foundations/vscode-game-dev-setup.html" style="color:var(--acc);">VS Code works great</a>) and a web browser. For the Scratch path, just a free account at <a href="https://scratch.mit.edu/" target="_blank" rel="noreferrer noopener" style="color:var(--acc);">scratch.mit.edu</a>. Neither path requires installing a game engine. Budget 45–60 minutes.
           </div>
         </section>
 
         <!-- Anatomy -->
         <section class="cl-card" id="step-1-anatomy">
-          <h2><span class="step-badge">1</span>🧱 Anatomy of a Browser Game</h2>
+          <h2><span class="step-badge">1</span>🧱 Anatomy of a Browser Game <button type="button" class="fs-try-btn" data-studio-step="1" data-studio-tab="code">Try in Studio ↑</button></h2>
           <p>A browser game is just three files working together:</p>
           <div class="anatomy-grid">
             <div class="anatomy-box">
@@ -388,7 +713,7 @@
             </div>
             <div class="anatomy-box">
               <strong>🎨 style.css</strong>
-              <small>Optional. Makes the page look good around the canvas — background color, no scrollbars, centered layout.</small>
+              <small>Optional. Makes the page look good around the canvas: background color, no scrollbars, centered layout.</small>
             </div>
             <div class="anatomy-box">
               <strong>⚡ game.js</strong>
@@ -396,23 +721,23 @@
             </div>
           </div>
           <div class="code-block">
-            <pre><span class="cm">&lt;!-- index.html: the bare minimum --&gt;</span>
+            <pre data-explain data-language="html"><span class="cm">&lt;!-- index.html: the bare minimum --&gt;</span>
 <span class="kw">&lt;canvas</span> id=<span class="str">"gameCanvas"</span> width=<span class="str">"480"</span> height=<span class="str">"320"</span><span class="kw">&gt;&lt;/canvas&gt;</span>
 <span class="kw">&lt;script</span> src=<span class="str">"game.js"</span><span class="kw">&gt;&lt;/script&gt;</span></pre>
           </div>
           <div class="scratch-box">
             <h4>🧩 The Same Idea in Scratch</h4>
-            <p>Scratch skips the file setup entirely. Open a new project and you already have a <strong>Stage</strong> (the canvas), a default <strong>Sprite</strong> (the player), and a script area next to it — the equivalent of <code>index.html</code> and <code>game.js</code> already wired together for you.</p>
+            <p>Scratch skips the file setup entirely. Open a new project and you already have a <strong>Stage</strong> (the canvas), a default <strong>Sprite</strong> (the player), and a script area next to it: the equivalent of <code>index.html</code> and <code>game.js</code> already wired together for you.</p>
           </div>
           <div class="callout checkpoint">
-            <strong>✅ Checkpoint before moving on:</strong> you should be able to name the three files (or Scratch equivalents) and say what each one is responsible for. If you can, you're ready for Step 2 — the part that makes any of this move.
+            <strong>✅ Checkpoint before moving on:</strong> you should be able to name the three files (or Scratch equivalents) and say what each one is responsible for. If you can, you're ready for Step 2: the part that makes any of this move.
           </div>
         </section>
 
         <!-- The Game Loop -->
         <section class="cl-card" id="step-2-loop">
-          <h2><span class="step-badge">2</span>🔁 The Game Loop</h2>
-          <p>Think of a flipbook: each page looks a little different from the last, and flipping through them fast tricks your eye into seeing motion. Every game — from Pong to Cyberpunk 2077 — uses the exact same trick, just automated by the browser. That repeating cycle is called a <strong>game loop</strong>, and it fires about 60 times per second, doing two jobs each time:</p>
+          <h2><span class="step-badge">2</span>🔁 The Game Loop <button type="button" class="fs-try-btn" data-studio-step="2" data-studio-tab="explain">Step Loop in Studio ↑</button></h2>
+          <p>Think of a flipbook: each page looks a little different from the last, and flipping through them fast tricks your eye into seeing motion. Every game, from Pong to Cyberpunk 2077, uses the exact same trick, just automated by the browser. That repeating cycle is called a <strong>game loop</strong>, and it fires about 60 times per second, doing two jobs each time:</p>
 
           <div class="loop-diagram">
             <div class="loop-box">
@@ -432,36 +757,36 @@
           </div>
 
           <div class="code-block">
-            <pre><span class="kw">function</span> <span class="fn">gameLoop</span>() {
+            <pre data-explain data-language="js"><span class="kw">function</span> <span class="fn">gameLoop</span>() {
   <span class="fn">update</span>();  <span class="cm">// move everything, check input, collisions</span>
   <span class="fn">render</span>();  <span class="cm">// draw the current frame to the canvas</span>
   <span class="fn">requestAnimationFrame</span>(gameLoop); <span class="cm">// call again next frame</span>
 }
 <span class="fn">requestAnimationFrame</span>(gameLoop); <span class="cm">// start the loop</span></pre>
           </div>
-          <p><code>requestAnimationFrame</code> is the browser's built-in game loop. It syncs to your monitor's refresh rate (usually 60 fps) and pauses automatically when you switch tabs — saving battery and CPU.</p>
+          <p><code>requestAnimationFrame</code> is the browser's built-in game loop. It syncs to your monitor's refresh rate (usually 60 fps) and pauses automatically when you switch tabs, saving battery and CPU.</p>
 
           <div class="scratch-box">
             <h4>🧩 The Same Idea in Scratch</h4>
-            <p class="blockly-hint">Live blocks — drag them, click to select, or reveal the JS they translate to.</p>
+            <p class="blockly-hint">Live blocks: drag them, click to select, or reveal the JS they translate to.</p>
             <div class="blockly-mini" id="bk-loop"></div>
             <button class="blockly-showjs" data-target="bk-loop" data-outid="bk-loop-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-loop-out"><pre></pre></div>
+            <div class="blockly-js-out code-block" id="bk-loop-out"><pre data-explain data-language="js" data-code-live></pre></div>
             <p>"Green flag clicked" is Scratch's <code>requestAnimationFrame(gameLoop)</code> — the signal that starts everything. "Forever" is the loop itself: everything snapped inside it runs again and again, exactly like <code>update()</code> and <code>render()</code> firing every frame in the JS version. Scratch just hides the ~16ms timing math from you.</p>
           </div>
           <p>The loop you just wrote, the keys you will read in Step 4 and the overlap test you will write in Step 5 exist in every engine, under different names:</p>
           <div data-rosetta="loop.frame core.input col.overlap"></div>
           <div class="callout checkpoint">
-            <strong>✅ Checkpoint:</strong> type the <code>gameLoop</code> function into a blank <code>game.js</code> and confirm it doesn't crash (it won't draw anything yet — that's Step 3). If you're on the Scratch path, drag the block above into a real project and click the green flag.
+            <strong>✅ Checkpoint:</strong> type the <code>gameLoop</code> function into a blank <code>game.js</code> and confirm it doesn't crash (it won't draw anything yet; that's Step 3). If you're on the Scratch path, drag the block above into a real project and click the green flag.
           </div>
         </section>
 
         <!-- Canvas drawing -->
         <section class="cl-card" id="step-3-canvas">
-          <h2><span class="step-badge">3</span>🖌️ Drawing with Canvas</h2>
-          <p>Picture a whiteboard that gets wiped clean and redrawn from scratch every single frame — that's the Canvas API. It hands JavaScript a blank surface and lets you control every pixel. The one rule that trips people up at first: <strong>clear it, then redraw everything, every single frame</strong>.</p>
+          <h2><span class="step-badge">3</span>🖌️ Drawing with Canvas <button type="button" class="fs-try-btn" data-studio-step="3" data-studio-tab="design">See Smear Bug ↑</button></h2>
+          <p>Picture a whiteboard that gets wiped clean and redrawn from scratch every single frame. That's the Canvas API. It hands JavaScript a blank surface and lets you control every pixel. The one rule that trips people up at first: <strong>clear it, then redraw everything, every single frame</strong>.</p>
           <div class="code-block">
-            <pre><span class="kw">const</span> canvas = document.<span class="fn">getElementById</span>(<span class="str">'gameCanvas'</span>);
+            <pre data-explain data-language="js"><span class="kw">const</span> canvas = document.<span class="fn">getElementById</span>(<span class="str">'gameCanvas'</span>);
 <span class="kw">const</span> ctx = canvas.<span class="fn">getContext</span>(<span class="str">'2d'</span>);
 
 <span class="kw">function</span> <span class="fn">render</span>() {
@@ -484,19 +809,19 @@
 
           <div class="scratch-box">
             <h4>🧩 The Same Idea in Scratch</h4>
-            <p>Scratch has no equivalent code to write here at all — that's the trade-off. Every sprite just carries its own x/y position and current costume, and Scratch's engine automatically clears and redraws the whole Stage every frame for you. The "clear, then redraw" rule still happens underneath — you just never have to remember it yourself.</p>
+            <p>Scratch has no equivalent code to write here at all. That's the trade-off. Every sprite just carries its own x/y position and current costume, and Scratch's engine automatically clears and redraws the whole Stage every frame for you. The "clear, then redraw" rule still happens underneath. You just never have to remember it yourself.</p>
           </div>
           <div class="callout checkpoint">
-            <strong>✅ Checkpoint:</strong> call <code>render()</code> once from inside <code>gameLoop</code> and confirm you see a blue square and score text on your canvas. Nothing moves yet — that's expected, since nothing is changing <code>player.x</code>/<code>player.y</code> yet. Step 4 fixes that.
+            <strong>✅ Checkpoint:</strong> call <code>render()</code> once from inside <code>gameLoop</code> and confirm you see a blue square and score text on your canvas. Nothing moves yet. That's expected, since nothing is changing <code>player.x</code>/<code>player.y</code> yet. Step 4 fixes that.
           </div>
         </section>
 
         <!-- Input -->
         <section class="cl-card" id="step-4-input">
-          <h2><span class="step-badge">4</span>⌨️ Keyboard Input</h2>
-          <p>Think of each key like a light switch: pressing it flips the switch on, releasing it flips it back off. Instead of reacting to every single press and release, we just keep a little switchboard — a <strong>keys object</strong> — and check which switches are on during each update.</p>
+          <h2><span class="step-badge">4</span>⌨️ Keyboard Input <button type="button" class="fs-try-btn" data-studio-step="4" data-studio-tab="explain">Live Switchboard ↑</button></h2>
+          <p>Think of each key like a light switch: pressing it flips the switch on, releasing it flips it back off. Instead of reacting to every single press and release, we just keep a little switchboard (a <strong>keys object</strong>) and check which switches are on during each update.</p>
           <div class="code-block">
-            <pre><span class="kw">const</span> keys = {};
+            <pre data-explain data-language="js"><span class="kw">const</span> keys = {};
 <span class="kw">const</span> scrollKeys = [<span class="str">'ArrowLeft'</span>, <span class="str">'ArrowRight'</span>, <span class="str">'ArrowUp'</span>, <span class="str">'ArrowDown'</span>, <span class="str">'Space'</span>];
 
 document.<span class="fn">addEventListener</span>(<span class="str">'keydown'</span>, e => {
@@ -513,27 +838,27 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
 }</pre>
           </div>
           <div class="callout blue">
-            <strong>Common glitch:</strong> by default, the browser uses arrow keys and space to scroll the page. If you skip <code>e.preventDefault()</code> on those keys, the page will scroll up and down while someone is trying to play — breaking the controls. This one line is the fix for almost every "my arrow keys aren't working right" bug you'll hit.
+            <strong>Common glitch:</strong> by default, the browser uses arrow keys and space to scroll the page. If you skip <code>e.preventDefault()</code> on those keys, the page will scroll up and down while someone is trying to play, breaking the controls. This one line is the fix for almost every "my arrow keys aren't working right" bug you'll hit.
           </div>
-          <p>That's it — the same switchboard pattern runs every keyboard-controlled game you've ever played, from Mario's jump button to a rhythm game's tap keys.</p>
+          <p>That's it. The same switchboard pattern runs every keyboard-controlled game you've ever played, from Mario's jump button to a rhythm game's tap keys.</p>
 
           <div class="scratch-box">
             <h4>🧩 The Same Idea in Scratch</h4>
-            <p class="blockly-hint">Live blocks — try swapping the dropdown or the number, then reveal the JS.</p>
+            <p class="blockly-hint">Live blocks: try swapping the dropdown or the number, then reveal the JS.</p>
             <div class="blockly-mini" id="bk-input"></div>
             <button class="blockly-showjs" data-target="bk-input" data-outid="bk-input-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-input-out"><pre></pre></div>
-            <p>The hexagonal piece is a <strong>Sensing</strong> block called "key (_) pressed?" — a Boolean, just like the <code>true</code>/<code>false</code> values sitting inside our <code>keys</code> object. Snap it inside an "if … then" block, and it checks the exact same switch every single frame, since it lives inside the "forever" loop from before.</p>
+            <div class="blockly-js-out code-block" id="bk-input-out"><pre data-explain data-language="js" data-code-live></pre></div>
+            <p>The hexagonal piece is a <strong>Sensing</strong> block called "key (_) pressed?", a Boolean, just like the <code>true</code>/<code>false</code> values sitting inside our <code>keys</code> object. Snap it inside an "if … then" block, and it checks the exact same switch every single frame, since it lives inside the "forever" loop from before.</p>
           </div>
           <div class="callout checkpoint">
-            <strong>✅ Checkpoint:</strong> add the keys object and the two event listeners, call <code>update()</code> from your loop, and confirm the blue square actually moves with the arrow keys/WASD. This is the first moment the game feels alive — don't skip ahead until it moves.
+            <strong>✅ Checkpoint:</strong> add the keys object and the two event listeners, call <code>update()</code> from your loop, and confirm the blue square actually moves with the arrow keys/WASD. This is the first moment the game feels alive. Don't skip ahead until it moves.
           </div>
         </section>
 
         <!-- Collision -->
         <section class="cl-card" id="step-5-collision">
-          <h2><span class="step-badge">5</span>💥 Collision Detection</h2>
-          <p>Picture two picture frames hanging on a wall. They only overlap if they overlap left-to-right <em>and</em> top-to-bottom at the same time — lining up on just one direction isn't enough. That simple idea has a formal name — <strong>AABB</strong>, short for Axis-Aligned Bounding Box — and it's the collision check almost every simple 2D game relies on.</p>
+          <h2><span class="step-badge">5</span>💥 Collision Detection <button type="button" class="fs-try-btn" data-studio-step="5" data-studio-tab="explain">X-Ray Hitboxes ↑</button></h2>
+          <p>Picture two picture frames hanging on a wall. They only overlap if they overlap left-to-right <em>and</em> top-to-bottom at the same time; lining up on just one direction isn't enough. That simple idea has a formal name (<strong>AABB</strong>, short for Axis-Aligned Bounding Box), and it's the collision check almost every simple 2D game relies on.</p>
 
           <div class="aabb-visual">
             <svg viewBox="0 0 220 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two rectangles overlapping, illustrating AABB collision">
@@ -544,11 +869,11 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
               <text x="140" y="155" font-size="10" fill="#ef4444" font-family="'JetBrains Mono',monospace" font-weight="600">b (enemy)</text>
               <text x="95" y="83" font-size="9" fill="#422006" font-family="'JetBrains Mono',monospace" font-weight="700">overlap</text>
             </svg>
-            <p class="aabb-caption">The yellow region is where <strong>all four</strong> AABB conditions are true at once — that's the collision. Slide either box away in any direction and the yellow region (and the collision) disappears.</p>
+            <p class="aabb-caption">The yellow region is where <strong>all four</strong> AABB conditions are true at once. That's the collision. Slide either box away in any direction and the yellow region (and the collision) disappears.</p>
           </div>
 
           <div class="code-block">
-            <pre><span class="kw">function</span> <span class="fn">collides</span>(a, b) {
+            <pre data-explain data-language="js"><span class="kw">function</span> <span class="fn">collides</span>(a, b) {
   <span class="kw">return</span> a.x &lt; b.x + b.w &amp;&amp;  <span class="cm">// a's left is left of b's right</span>
          a.x + a.w &gt; b.x &amp;&amp;  <span class="cm">// a's right is right of b's left</span>
          a.y &lt; b.y + b.h &amp;&amp;  <span class="cm">// a's top is above b's bottom</span>
@@ -559,11 +884,11 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
 
           <div class="scratch-box">
             <h4>🧩 The Same Idea in Scratch</h4>
-            <p class="blockly-hint">Live blocks — edit the sprite name or the number, then reveal the JS.</p>
+            <p class="blockly-hint">Live blocks: edit the sprite name or the number, then reveal the JS.</p>
             <div class="blockly-mini" id="bk-collision"></div>
             <button class="blockly-showjs" data-target="bk-collision" data-outid="bk-collision-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-collision-out"><pre></pre></div>
-            <p>Scratch's "touching (_)?" block — another Sensing Boolean — <em>is</em> the whole <code>collides()</code> function above, already written for you. It's even more precise than AABB: it checks actual sprite shapes, not just rectangles. Same job, zero formula to type.</p>
+            <div class="blockly-js-out code-block" id="bk-collision-out"><pre data-explain data-language="js" data-code-live></pre></div>
+            <p>Scratch's "touching (_)?" block, another Sensing Boolean, <em>is</em> the whole <code>collides()</code> function above, already written for you. It's even more precise than AABB: it checks actual sprite shapes, not just rectangles. Same job, zero formula to type.</p>
             <a class="scratch-link" href="https://en.scratch-wiki.info/wiki/Making_Sprites_Detect_and_Sense_Other_Sprites" target="_blank" rel="noreferrer noopener">See the Scratch Wiki's guide to collision blocks →</a>
           </div>
           <div class="callout checkpoint">
@@ -573,27 +898,18 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
 
         <!-- Live game demo -->
         <section class="cl-card" id="step-6-play">
-          <h2><span class="step-badge">6</span>🎮 Play It — Dodge Game</h2>
-          <p>This complete dodge game was built using only the techniques above: Canvas, game loop, keyboard input, and AABB collision. Move with <strong>arrow keys or WASD</strong>. Avoid the red enemies. Score rises as you survive.</p>
-          <div class="game-wrap">
-            <div class="game-hud">
-              <span class="hud-score" id="g-score">Score: 0</span>
-              <span class="hud-hint">Arrow keys / WASD</span>
-              <span class="hud-lives" id="g-lives">♥ ♥ ♥</span>
-            </div>
-            <canvas id="dodge-canvas" width="480" height="220" tabindex="0" aria-label="Dodge game — use arrow keys or WASD to move"></canvas>
-            <button class="game-btn" id="g-restart" hidden>Restart ↺</button>
-          </div>
+          <h2><span class="step-badge">6</span>🎮 Play, Remix &amp; Export Your Game <button type="button" class="fs-try-btn" data-studio-step="5" data-studio-tab="design">Open Studio ↑</button></h2>
+          <p>The full live game now sits right at the top of this page inside <strong>Canvas Studio</strong> — so you never have to scroll past code to play, tweak, step frame-by-frame, or download your own standalone <code>.html</code> game! Try switching between <strong>Dodge</strong>, <strong>Catch</strong>, <strong>Collector</strong>, and <strong>Blank</strong>, editing the live <strong>Blocks</strong>, or opening the <strong>Code</strong> tab to write custom JavaScript and hit <strong>▶ Run</strong>.</p>
           <div class="callout blue" style="margin-top:0.5rem;">
-            <strong>What you see in the code:</strong> the game loop runs every frame via <code>requestAnimationFrame</code>. Enemies spawn at random X positions and fall from the top. AABB collision checks each enemy against the player every frame. The score ticks up with <code>Date.now()</code>.
+            <strong>What you see in the studio:</strong> the game loop runs every frame via <code>requestAnimationFrame</code>. Enemies (and optional gold stars or green hearts) fall from the top. AABB collision checks each object against the player every frame — turn on <strong>X-Ray AABB</strong> and open the <strong>Explain</strong> tab to watch all four checks flip true/false in real time.
           </div>
           <div class="callout blue">
-            <strong>Which tiny-loop archetype is this?</strong> This is the <strong>Dodging Game</strong> archetype from <a href="game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — one mechanic (move), one lose condition (collision), one climbing variable (score). Flip the collision logic — good items add score instead of costing a life — and you've rebuilt the <strong>Catch Game</strong> archetype using the exact same loop.
+            <strong>Which tiny-loop archetype is this?</strong> This is the <strong>Dodging Game</strong> archetype from <a href="game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a>: one mechanic (move), one lose condition (collision), one climbing variable (score). Click <strong>⭐ Catch Mode</strong> in Quick Recipes to flip the collision logic (good stars add score instead of costing a life) and rebuild the <strong>Catch Game</strong> archetype using the exact same loop.
           </div>
 
           <div class="scratch-box">
             <h4>🧩 Build This Exact Game in Scratch</h4>
-            <p>Scratch's own team built an official tutorial for this exact archetype — move a sprite, avoid (or chase) another one, and keep score. It walks you through the same green-flag → forever → touching → score pattern you just read above, one block at a time.</p>
+            <p>Scratch's own team built an official tutorial for this exact archetype: move a sprite, avoid (or chase) another one, and keep score. It walks you through the same green-flag → forever → touching → score pattern you just read above, one block at a time.</p>
             <a class="scratch-link" href="https://scratch.mit.edu/projects/editor/?tutorial=chase-game" target="_blank" rel="noreferrer noopener">Open the official Scratch Chase Game tutorial →</a>
           </div>
         </section>
@@ -601,14 +917,14 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
         <!-- Your Turn -->
         <section class="cl-card" id="step-7-turn">
           <h2><span class="step-badge">7</span>🛠️ Your Turn — Extend the Game</h2>
-          <p>Now that you've seen the pattern, try one of these small, safe edits to code that already works. Pick whichever sounds most fun — you don't need to do all six, and it's completely fine to keep the code above open while you work.</p>
+          <p>Now that you've seen the pattern, try one of these small, safe edits to code that already works. Pick whichever sounds most fun. You don't need to do all six, and it's completely fine to keep the code above open while you work.</p>
           <div class="concept-steps">
-            <div class="concept-step"><p><strong>Change player speed</strong> — find the <code>4</code> in the movement code and try <code>6</code> or <code>2</code>. How does this change the difficulty feel?</p></div>
-            <div class="concept-step"><p><strong>Add a score multiplier</strong> — make enemies worth more points the longer you survive (multiply score by a factor that increases over time).</p></div>
-            <div class="concept-step"><p><strong>Add a power-up</strong> — spawn a green square at random intervals. When the player collides with it, restore a life.</p></div>
-            <div class="concept-step"><p><strong>Add sound</strong> — use the Web Audio API to play a beep when the player is hit: <code>new AudioContext()</code> → create an oscillator → <code>start()</code> and <code>stop(0.1)</code>.</p></div>
-            <div class="concept-step"><p><strong>Add a high score</strong> — use <code>localStorage.setItem('highscore', score)</code> to save the best score between sessions.</p></div>
-            <div class="concept-step"><p><strong>Turn Dodge into Catch</strong> — in the collision check, instead of always subtracting a life, make half the falling squares "good" (green, +1 score) and half "bad" (red, −1 life). You've just built a second tiny-loop archetype from the same code.</p></div>
+            <div class="concept-step"><p><strong>Change player speed</strong>: find the <code>4</code> in the movement code and try <code>6</code> or <code>2</code>. How does this change the difficulty feel? <button type="button" class="fs-try-btn" data-studio-recipe="speed" data-studio-tab="blocks">Try Speed Boost ↑</button></p></div>
+            <div class="concept-step"><p><strong>Add a score multiplier</strong>: make enemies worth more points the longer you survive (multiply score by a factor that increases over time). <button type="button" class="fs-try-btn" data-studio-tab="code" data-studio-step="5">Fork game.js ↑</button></p></div>
+            <div class="concept-step"><p><strong>Add a power-up</strong>: spawn a green heart at random intervals. When the player collides with it, restore a life. <button type="button" class="fs-try-btn" data-studio-recipe="powerups" data-studio-tab="design">Enable Power-Ups ↑</button></p></div>
+            <div class="concept-step"><p><strong>Add sound</strong>: use the Web Audio API to play a beep when the player is hit: <code>new AudioContext()</code> → create an oscillator → <code>start()</code> and <code>stop(0.1)</code>. <button type="button" class="fs-try-btn" data-studio-recipe="sound" data-studio-tab="design">Turn On SFX ↑</button></p></div>
+            <div class="concept-step"><p><strong>Add a high score</strong>: use <code>localStorage.setItem('highscore', score)</code> to save the best score between sessions — already live in the studio's <strong>Best</strong> counter!</p></div>
+            <div class="concept-step"><p><strong>Turn Dodge into Catch</strong>: in the collision check, instead of always subtracting a life, make half the falling squares "good" (gold star, +10 score) and half "bad" (red, −1 life). You've just built a second tiny-loop archetype from the same code. <button type="button" class="fs-try-btn" data-studio-recipe="catch" data-studio-tab="blocks">Switch to Catch ↑</button></p></div>
           </div>
 
           <div class="scratch-box">
@@ -662,9 +978,9 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
             <li><code>addEventListener('keydown')</code></li>
           </ul>
           <p class="ll-pane-title" style="margin-top:1rem;">Delta Time</p>
-          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Real games use <em>delta time</em> — the milliseconds since the last frame — to make movement frame-rate independent. Multiply speed by <code>dt / 16.67</code> so the game runs the same on a 30 Hz tablet or a 144 Hz monitor.</p>
+          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Real games use <em>delta time</em>, the milliseconds since the last frame, to make movement frame-rate independent. Multiply speed by <code>dt / 16.67</code> so the game runs the same on a 30 Hz tablet or a 144 Hz monitor.</p>
           <p class="ll-pane-title" style="margin-top:1rem;">Next Step</p>
-          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Once you understand the from-scratch approach (in code, in Scratch, or both), you're ready for <a href="2d-game-engines.html" style="color:var(--acc);">2D Game Engines</a> — they automate the loop, canvas, and input so you can focus on game design.</p>
+          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Once you understand the from-scratch approach (in code, in Scratch, or both), you're ready for <a href="2d-game-engines.html" style="color:var(--acc);">2D Game Engines</a>. They automate the loop, canvas, and input so you can focus on game design.</p>
         </div>
         <div class="ll-pane" id="pane-vocab">
           <p class="ll-pane-title">Key Vocabulary</p>
@@ -672,19 +988,19 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
             <dt style="font-weight:700;margin-top:0.6rem;">Game Loop</dt>
             <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">The repeating cycle (update → render → wait) that drives every frame of a game.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">requestAnimationFrame</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Browser API that calls a function before the next display repaint — the standard way to run a game loop in JS.</dd>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Browser API that calls a function before the next display repaint: the standard way to run a game loop in JS.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">Canvas 2D Context</dt>
             <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">The drawing API you get from <code>canvas.getContext('2d')</code> — used to draw rectangles, paths, images, and text.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">AABB Collision</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Axis-Aligned Bounding Box — the simple, fast check that two non-rotated rectangles overlap.</dd>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Axis-Aligned Bounding Box: the simple, fast check that two non-rotated rectangles overlap.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">Delta Time (dt)</dt>
             <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">The time elapsed since the last frame. Used to normalize movement speed across different hardware.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">Sprite</dt>
             <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A 2D game object with a position and image. Our from-scratch JS game uses colored rectangles instead of images; in Scratch, every character or object on the Stage is officially called a Sprite.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">Hat Block</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A rounded Scratch block that starts a script, like "when green flag clicked" — the block-based equivalent of calling <code>requestAnimationFrame(gameLoop)</code> to kick things off.</dd>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A rounded Scratch block that starts a script, like "when green flag clicked": the block-based equivalent of calling <code>requestAnimationFrame(gameLoop)</code> to kick things off.</dd>
             <dt style="font-weight:700;margin-top:0.6rem;">Boolean Block</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A hexagon-shaped Scratch block that's always either true or false, like "key (_) pressed?" or "touching (_)?" — the same idea as a JS expression that evaluates to <code>true</code>/<code>false</code>.</dd>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A hexagon-shaped Scratch block that's always either true or false, like "key (_) pressed?" or "touching (_)?", the same idea as a JS expression that evaluates to <code>true</code>/<code>false</code>.</dd>
           </dl>
         </div>
       </div>
@@ -694,143 +1010,8 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
 </div><!-- /.ll-viewport -->
 
 <script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/js/lessons/from-scratch-browser-game.js"></script>
 <script>
-/* ── Dodge Mini-Game ───────────────────────────────────── */
-(function() {
-  const canvas = document.getElementById('dodge-canvas');
-  const ctx = canvas.getContext('2d');
-  const scoreEl = document.getElementById('g-score');
-  const livesEl = document.getElementById('g-lives');
-  const restartBtn = document.getElementById('g-restart');
-
-  const W = canvas.width, H = canvas.height;
-  const keys = {};
-  let player, enemies, score, lives, started, over, frameId, startTime, lastSpawn;
-
-  function init() {
-    player = { x: W/2 - 14, y: H - 40, w: 28, h: 28, speed: 4 };
-    enemies = [];
-    score = 0;
-    lives = 3;
-    started = false;
-    over = false;
-    lastSpawn = 0;
-    startTime = Date.now();
-    restartBtn.hidden = true;
-    render();
-  }
-
-  function spawnEnemy() {
-    const w = 18 + Math.random() * 20;
-    enemies.push({ x: Math.random() * (W - w), y: -w, w, h: w, speed: 1.5 + Math.random() * 2 });
-  }
-
-  function collides(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  }
-
-  function update() {
-    if (!started) return;
-    const now = Date.now();
-    score = Math.floor((now - startTime) / 100);
-
-    if (keys['ArrowLeft']  || keys['KeyA']) player.x -= player.speed;
-    if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
-    if (keys['ArrowUp']    || keys['KeyW']) player.y -= player.speed;
-    if (keys['ArrowDown']  || keys['KeyS']) player.y += player.speed;
-    player.x = Math.max(0, Math.min(W - player.w, player.x));
-    player.y = Math.max(0, Math.min(H - player.h, player.y));
-
-    const spawnInterval = Math.max(600, 1800 - score * 3);
-    if (now - lastSpawn > spawnInterval) { spawnEnemy(); lastSpawn = now; }
-
-    enemies.forEach(e => { e.y += e.speed; });
-    enemies = enemies.filter(e => e.y < H + 40);
-
-    for (const e of enemies) {
-      if (collides(player, e)) {
-        enemies.splice(enemies.indexOf(e), 1);
-        lives--;
-        if (lives <= 0) { over = true; started = false; restartBtn.hidden = false; }
-        break;
-      }
-    }
-
-    scoreEl.textContent = 'Score: ' + score;
-    livesEl.textContent = '♥ '.repeat(Math.max(0,lives)).trim() || '💀';
-  }
-
-  function render() {
-    ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(0, 0, W, H);
-
-    /* grid lines */
-    ctx.strokeStyle = 'rgba(59,130,246,0.07)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-
-    /* enemies */
-    enemies.forEach(e => {
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.roundRect(e.x, e.y, e.w, e.h, 4);
-      ctx.fill();
-    });
-
-    /* player */
-    ctx.fillStyle = over ? '#475569' : '#3b82f6';
-    ctx.beginPath();
-    ctx.roundRect(player.x, player.y, player.w, player.h, 5);
-    ctx.fill();
-    ctx.fillStyle = '#93c5fd';
-    ctx.fillRect(player.x + 7, player.y + 6, 5, 5);
-    ctx.fillRect(player.x + 16, player.y + 6, 5, 5);
-
-    if (!started && !over) {
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 20px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Press any arrow key to start', W/2, H/2);
-      ctx.font = '13px Inter, sans-serif';
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillText('Dodge the red squares — stay alive!', W/2, H/2 + 26);
-      ctx.textAlign = 'left';
-    }
-
-    if (over) {
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold 22px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Game Over', W/2, H/2 - 10);
-      ctx.fillStyle = '#fff';
-      ctx.font = '14px Inter, sans-serif';
-      ctx.fillText('Final Score: ' + score, W/2, H/2 + 16);
-      ctx.textAlign = 'left';
-    }
-  }
-
-  function loop() {
-    update();
-    render();
-    if (!over) frameId = SimKit.frame(canvas, loop);
-  }
-
-  document.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-    if (!started && !over) { started = true; startTime = Date.now(); loop(); }
-  });
-  document.addEventListener('keyup', e => keys[e.code] = false);
-
-  restartBtn.addEventListener('click', () => { SimKit.frame.cancel(canvas, frameId); init(); });
-  init();
-})();
-
 /* Panel tabs */
 document.querySelectorAll('.ll-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -941,5 +1122,6 @@ document.querySelectorAll('.ll-tab').forEach(tab => {
 <script src="../../../assets/js/tool-rosetta.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/script-explainer.js"></script>
 </body>
 </html>

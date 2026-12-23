@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Senses &amp; Braking · Mr. Scandrett's ClassroomOS</title>
+<meta name="description" content="Stop 20 cm from the shelf. When should the rover start braking?">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/robotics-lab.css">
+<script src="../../../assets/js/creation-app.js" defer></script>
+<script src="../../../assets/js/photo-lightbox.js" defer></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/js/lessons/robot-foundations.mjs" type="module"></script>
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+  <link rel="stylesheet" href="../../../assets/css/lessons/robot-foundations.css">
+</head>
+<body class="theme-liquid-woodland theme-steam">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav" aria-label="Primary"><ul><li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li></ul></nav></div></header>
+<main id="main-content">
+<div class="creation-app" data-creation-app data-creation-fit aria-label="Robot Senses &amp; Braking experiment">
+<section id="rover" data-creation-primary data-experiment="sensors">
+  <div class="tools">
+    <h1>Robot Senses &amp; Braking</h1>
+    <label>View <select id="view"><option value="top">Overhead</option><option value="orbit">Orbit</option><option value="follow">Follow</option></select></label>
+    <button id="pause" disabled>Pause</button><button id="reset">Reset</button>
+  </div>
+  <div class="bench">
+    <div class="viewport">
+      <canvas id="field" aria-label="Rover on a 50 centimeter grid. Measurements appear beside the mat."></canvas>
+      <div id="status" role="status">Ready</div>
+      <div id="scale">50 cm grid · Blue trail · Amber range beam</div>
+    </div>
+    <div class="pilot">
+      <strong>Stop 20 cm from the shelf. When should the rover start braking?</strong>
+      <fieldset id="settings"><legend class="sr-only">Experiment settings</legend><label>Speed <output id="speedValue">50 cm/s</output><input id="speed" data-unit=" cm/s" type="range" min="20" max="100" step="10" value="50"></label><label>Brake at <output id="limitValue">20 cm</output><input id="limit" data-unit=" cm" type="range" min="5" max="90" step="5" value="20"></label></fieldset>
+      <button id="trial">Run from start</button>
+      <div id="reading"></div>
+      <div id="result" role="status"></div>
+    </div>
+  </div>
+</section>
+</div>
+<article class="rover-notes">
+  <h2>What makes it work?</h2><p>The amber beam measures from the bumper to the first surface straight ahead. The controller checks 120 times a second. When the gap reaches your threshold, it tells both motors to slow to zero.</p>
+  <h3>Predict, then test</h3><p>Keep the threshold at 20 cm. Try 50 cm/s, then 100 cm/s. Compare the gap when braking began with the gap when the rover stopped. Increase the threshold to compensate.</p>
+  <h3>Explain your result</h3><p>The model slows by 300 cm/s each second. Doubling speed roughly quadruples braking distance at this constant deceleration. Real distance sensors also have blind spots and measurement noise.</p>
+  <a href="robotics-lab.html">Try manual driving in the 3D Robotics Lab →</a>
+</article>
+</main>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

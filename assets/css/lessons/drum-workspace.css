@@ -1,0 +1,165 @@
+/* The drum workspace: four rooms in the toolbar and one settings sidebar (drum-workspace.js).
+   Loaded by drums.html after instrument-workspace.css. */
+[data-drum-workspace] { --dw-line: color-mix(in srgb, currentColor 22%, transparent); --dw-soft: color-mix(in srgb, currentColor 7%, transparent); }
+.dw-settings[hidden], .dw-settings [hidden], .dw-gear[hidden] { display: none !important; }
+
+/* ---------- toolbar ---------- */
+@media screen {
+  .dw-rooms { display: inline-flex; border: 1px solid var(--dw-line); border-radius: .6rem; overflow: hidden; }
+  #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room.dw-room {
+    flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; text-decoration: none; white-space: nowrap; padding-inline: .85rem;
+  }
+  #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room + .dw-room { border-inline-start: 1px solid var(--dw-line); }
+  #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room:hover { background: var(--dw-soft); }
+  #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast, #fff); font-weight: 700; }
+  #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  #main-content.dr-shell .creation-app-toolbar .dw-gear[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  /* Each room keeps only the links that belong to it, so the bar stays one row. */
+  #main-content.dr-shell [data-drum-workspace]:is([data-dw-room="practice"], [data-dw-room="compose"], [data-dw-room="studio"]) > .creation-app-toolbar .iw-lesson-link.iw-lesson-link,
+  #main-content.dr-shell [data-drum-workspace]:is([data-dw-room="learn"], [data-dw-room="compose"], [data-dw-room="studio"]) > .creation-app-toolbar > .pr-entry.pr-entry,
+  #main-content.dr-shell [data-drum-workspace][data-dw-room="practice"] > .creation-app-toolbar > .pr-entry a:not(.pr-entry-go) { display: none !important; }
+  #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar > .creation-app-fullscreen { margin-inline-start: auto; }
+  #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar > .pr-entry + .creation-app-fullscreen { margin-inline-start: 0; }
+  #main-content.dr-shell [data-drum-workspace]:is([data-dw-room="learn"], [data-dw-room="compose"], [data-dw-room="studio"]) > .creation-app-toolbar > .creation-app-fullscreen.creation-app-fullscreen { margin-inline-start: auto; }
+  /* These say "chosen" with their fill; the site's ring on top would be cut off by its neighbour. */
+  #main-content.dr-shell :is(.dw-room, .dr-cell, .dr-strength-btn, .px-seg-btn)[aria-pressed="true"]:not(:focus-visible) { outline: 0; }
+  .dw-gear .dw-short { display: none; }
+  @container (max-width: 56rem) {
+    .dw-gear .dw-long { display: none; }
+    .dw-gear .dw-short { display: inline; }
+    #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar :is(.iw-back, .dw-room, [aria-label="Stop sound"], .dw-gear, .creation-app-fullscreen):is(button) { padding-inline: .55rem; }
+  }
+  @container (min-width: 38.01rem) {
+    #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar .iw-navigation { flex: 0 1 auto; }
+    #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar :is(.iw-back, [aria-label="Stop sound"], .dw-gear, .creation-app-fullscreen) { flex: 0 0 auto; }
+  }
+  @container (max-width: 38rem) {
+    .dw-wide { display: none; }
+    #main-content.dr-shell .creation-app-toolbar .dw-rooms { flex: 1 0 100%; order: -1; }
+    #main-content.dr-shell .creation-app-toolbar .dw-rooms .dw-room.dw-room { flex: 1 1 0; padding-inline: .2rem; }
+    #main-content.dr-shell [data-drum-workspace] > .creation-app-toolbar :is(.iw-back, [aria-label="Stop sound"], .dw-gear, .creation-app-fullscreen):not([hidden]) { flex: 1 1 auto; font-size: .8rem; padding-inline: .3rem; }
+  }
+}
+
+/* ---------- sidebar beside the work ---------- */
+@media screen {
+  [data-drum-workspace][data-dw-open="true"], [data-drum-workspace][data-dw-open="true"]:is(:fullscreen, .creation-app-expanded) {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 27%, 330px); align-items: start; align-content: start;
+  }
+  [data-drum-workspace][data-dw-open="true"] > * { grid-column: 1; min-width: 0; }
+  [data-drum-workspace][data-dw-open="true"] > .creation-app-toolbar { grid-column: 1 / -1; }
+  [data-drum-workspace] > .dw-settings {
+    grid-column: 2; grid-row: 2 / span 12; position: sticky; top: var(--dw-bar, 0px); box-sizing: border-box;
+    max-height: calc(100dvh - 9.5rem); overflow: auto; overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--dw-line);
+  }
+  [data-drum-workspace]:is(:fullscreen, .creation-app-expanded) > .dw-settings { max-height: calc(100dvh - 4.6rem); }
+}
+.dw-settings { padding: 0 .85rem 1rem; color: var(--text); font-size: .92rem; line-height: 1.4; }
+.dw-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .3rem; padding: .55rem 0 .4rem; background: var(--bg, #fff); }
+.dw-settings .dw-head h2 { flex: 1; margin: 0; font-size: 1.1rem; }
+.dw-settings h3 { margin: 0 0 .1rem; font-size: .95rem; }
+.dw-group { display: grid; gap: .45rem; padding: .75rem 0; border-top: 1px solid var(--dw-line); }
+.dw-note { margin: 0; font-size: .82rem; line-height: 1.4; color: var(--text-secondary, inherit); }
+.dw-said:empty { display: none; }
+p.dw-said { margin: 0 0 .5rem; font-size: .85rem; font-weight: 600; }
+
+.dw-icon { flex: none; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: .2rem .5rem; border: 1px solid var(--dw-line); border-radius: .55rem;
+  background: var(--surface-elevated, transparent); color: var(--text); font: 700 1.05rem/1 system-ui, sans-serif; cursor: pointer; }
+.dw-icon:hover:not([aria-disabled="true"]) { border-color: currentColor; }
+.dw-icon[aria-disabled="true"] { opacity: .45; cursor: default; }
+.dw-row { display: flex; align-items: center; justify-content: space-between; gap: .3rem .6rem; font-weight: 600; }
+.dw-row select { flex: 0 1 auto; min-width: 0; min-height: 40px; padding: .25rem .5rem; border: 1px solid var(--dw-line); border-radius: .5rem; background: var(--surface-elevated, #fff); color: var(--text); font: inherit; font-weight: 500; }
+.dw-slide { display: grid; grid-template-columns: 1fr auto; }
+.dw-slide input { grid-column: 1 / -1; width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); }
+.dw-slide output { font-variant-numeric: tabular-nums; }
+.dw-slide:has(input:disabled) { opacity: .55; }
+.dw-check { display: flex; align-items: center; gap: .55rem; min-height: 32px; font-weight: 600; cursor: pointer; }
+.dw-check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
+.dw-check:has(input:disabled) { opacity: .55; cursor: default; }
+@media (pointer: coarse) { .dw-check, .dw-row select, .dw-slide input { min-height: 44px; } }
+
+.dw-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .35rem; }
+.dw-preset, .dw-beat { display: grid; gap: .05rem; min-height: 44px; padding: .4rem .6rem; text-align: start; border: 1px solid var(--dw-line); border-radius: .55rem;
+  background: var(--surface-elevated, transparent); color: var(--text); font: inherit; cursor: pointer; }
+.dw-preset:hover, .dw-beat:hover { border-color: currentColor; }
+.dw-preset[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.dw-preset[aria-pressed="true"] strong::after { content: ' ✓'; }
+.dw-preset small, .dw-beat small { font-size: .82rem; line-height: 1.35; color: var(--text-secondary, inherit); }
+.dw-save { display: flex; gap: .35rem; }
+.dw-save input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: .3rem .6rem; border: 1px solid var(--dw-line); border-radius: .5rem; background: var(--surface-elevated, #fff); color: var(--text); font: inherit; }
+.dw-beats { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.dw-beats:empty { display: none; }
+.dw-beats li { display: flex; gap: .3rem; }
+.dw-beat { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dw-beats .dw-icon { font-size: .85rem; }
+.dw-resets { display: flex; flex-wrap: wrap; gap: .35rem; }
+.dw-settings .dr-mini { min-height: 44px; border-color: var(--dw-line); background: var(--surface-elevated, transparent); color: var(--text); font-size: .88rem; }
+
+/* The drum sound editor, folded under the kit choice */
+.dw-settings .drum-studio { margin: 0; padding: 0; border: 0; background: transparent; }
+.dw-settings .drum-studio-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.dw-settings .drum-studio > .drum-studio-top > label { grid-column: 1 / -1; }
+.dw-settings .drum-studio-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .8rem; margin-top: .6rem; }
+.dw-settings .drum-studio :is(select, button) { width: 100%; }
+.drum-studio-fold > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; }
+.drum-studio-fold > summary::after { content: '+'; font-size: 1.2rem; }
+.drum-studio-fold[open] > summary::after { content: '−'; }
+
+/* ---------- sheet over the page (phones, narrow windows) ---------- */
+.dw-sheet { box-sizing: border-box; width: min(34rem, 100%); max-width: 100%; max-height: 78dvh; margin: auto auto 0; padding: 0; border: 1px solid var(--dw-line); border-bottom: 0; border-radius: 16px 16px 0 0;
+  background: var(--bg, #fff); color: var(--text); overflow: auto; overscroll-behavior: contain; }
+.dw-sheet::backdrop { background: rgb(0 0 0 / .4); }
+.dw-sheet .dw-settings { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- Compose: play, speed and undo on one row, then the squares ---------- */
+#build .dr-transport { gap: .5rem .9rem; }
+#build .dr-play { min-height: 44px; box-shadow: none; }
+#build .dr-transport > .dr-status { order: 5; color: var(--text-secondary, inherit); font-size: .85rem; }
+#build .dr-transport > .dr-status:empty { display: none; }
+.dw-undo { display: inline-flex; align-items: center; gap: .3rem; margin-inline-start: auto; }
+.dw-undo .dw-said { order: -1; margin-inline-end: .3rem; font-size: .85rem; font-weight: 600; }
+#build .dr-grid-tools { align-items: center; }
+#build .dr-grid-tools select { min-height: 44px; }
+.dr-strength { display: inline-flex; border: 1px solid var(--dw-line); border-radius: .6rem; overflow: hidden; }
+.dr-strength-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: .25rem .7rem .25rem .5rem; border: 0; background: transparent; color: var(--text); font: 600 .88rem/1.2 inherit; font-family: inherit; cursor: pointer; }
+.dr-strength-btn + .dr-strength-btn { border-inline-start: 1px solid var(--dw-line); }
+.dr-strength-btn:hover { background: var(--dw-soft); }
+.dr-strength-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 700; }
+#build .dr-strength-btn:focus-visible { outline-offset: -3px; }
+.dr-strength-mark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 5px; color: #fff; font-weight: 800; font-size: .8rem; }
+.dr-strength-mark.on-x { background: var(--dr-accent-deep); }
+.dr-strength-mark.on-X { background: #7a2a06; }
+.dr-strength-mark.on-g { background: #ecd0b8; color: #7a2a06; }
+#build .dr-after-grid { justify-content: flex-start; }
+#build .dr-sheet-link { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 600px) {
+  #build .dr-desc { display: none; }
+  #build .dr-title { font-size: 1.1rem; }
+  /* Play and undo share the first row, speed takes the second. */
+  #build .dr-transport > .dr-tempo { order: 4; flex: 1 1 100%; flex-wrap: nowrap; }
+  #build .dr-play { min-width: 104px; }
+  #build .dr-starter { flex: 1 1 100%; }
+  #build .dr-strength { flex: 1 1 100%; }
+  #build .dr-strength-btn { flex: 1; justify-content: center; }
+}
+
+/* ---------- Practice: the list beside the exercise ---------- */
+.dx-chooser > summary { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; padding: .3rem .8rem; border: 1px solid var(--px-line); border-radius: var(--px-radius); list-style: none; }
+.dx-chooser > summary::-webkit-details-marker { display: none; }
+.dx-chooser-hint { font-size: .85rem; font-weight: 600; }
+.dx-chooser-hint::after { content: ' ▾'; }
+.dx-chooser[open] .dx-chooser-hint::after { content: ' ▴'; }
+.dx-chooser .px-presets { margin-top: .6rem; }
+.px.dx-wide .px-main { grid-template-columns: 14.5rem minmax(0, 1fr); }
+.px.dx-wide .dx-chooser { position: sticky; top: calc(var(--dw-bar, 0px) + .5rem); max-height: calc(100dvh - 10rem); overflow: auto; overscroll-behavior: contain; padding-inline-end: .35rem; }
+.px.dx-wide .dx-chooser > summary { display: none; }
+.px.dx-wide .dx-chooser .px-presets { margin-top: 0; }
+.px.dx-wide .dx-chooser .px-nav { grid-template-columns: minmax(0, 1fr); margin: .75rem 0 0; }
+.px.dx-wide .px-preset-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.px.dx-wide .px-preset { min-height: 40px; align-items: center; padding: .25rem .5rem; }
+.px.dx-wide .px-preset-copy { flex: 1; }
+.px.dx-wide .px-preset-copy > span:not(.px-preset-meta) { display: none; }
+.px.dx-wide .px-preset-copy .px-preset-meta { white-space: nowrap; }
+
+@media print { .dw-settings, .dw-sheet, .dw-undo, .dx-chooser { display: none !important; } }

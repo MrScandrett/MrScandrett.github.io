@@ -3,12 +3,14 @@
 // Each score must parse, every bar must add up to the time signature, and it must
 // engrave without errors at phone and desktop widths. Pages that embed a score must
 // load the notation, synth and score engines.
+import { barsOf } from '../src/score-engine/performances.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 require(join(ROOT, 'assets/js/music-notation.js'));
 require(join(ROOT, 'assets/js/score-engine.js'));
 const { ScoreEngine } = globalThis;
@@ -17,13 +19,32 @@ const errors = [];
 const lib = JSON.parse(readFileSync(join(ROOT, 'data/score-library.json'), 'utf8'));
 const ids = Object.keys(lib.scores || {});
 
+const tracks = new Map(JSON.parse(readFileSync(new URL('../data/recording-library.json', import.meta.url), 'utf8')).tracks.map(t => [t.id, t]));
 for (const id of ids) {
   const score = { ...lib.scores[id], id };
   try {
     if (!score.title) throw new Error(`${id}: needs a title`);
     if (!score.source || !score.source.url || !score.source.license) throw new Error(`${id}: needs source.url and source.license`);
     const model = ScoreEngine.prepare(score);
+    const mark = /(♩|♪|half note)(\.{0,3})\s*=\s*(\d+(?:\.\d+)?)/i.exec(score.tempoText || '');
+    if (mark) {
+      const beat = { 'half note': 2, '♩': 1, '♪': 0.5 }[mark[1].toLowerCase()];
+      const markedQpm = Number(mark[3]) * beat * (2 - 0.5 ** mark[2].length);
+      if (Math.abs(model.baseQpm - markedQpm) > 1e-6) {
+        throw new Error(`${id}: displayed tempo ${mark[0]} does not match playback (${model.baseQpm} quarter notes/minute)`);
+      }
+    }
     ScoreEngine.analyse(model);
+    for (const t of score.tune || []) {
+      const ends = /^(\d+):([\d.]+)-(\d+):([\d.]+)$/.exec(t.at || '');
+      if (!ends || +ends[1] < 1 || +ends[3] > model.count + 1 || t.staff >= model.staves.length) throw new Error(`${id}: "tune" passage ${JSON.stringify(t)} should be { at: "measure:beat-measure:beat", staff, voice? } inside the score`);
+    }
+    for (const r of score.recordings || []) {
+      const t = tracks.get(r.track); if (!t) throw new Error(`${id}: recording "${r.track}" is not in data/recording-library.json`);
+      for (const [a, b] of [['title', 'title'], ['credit', 'credit'], ['source', 'source'], ['src', 'src'], ['fallback', 'fallback'], ['local', 'classroomCopy']]) if (r[a] !== t[b]) throw new Error(`${id}: recording "${r.track}" has a different ${a} from data/recording-library.json; run scripts/score-import/align-recording.mjs again`);
+      const order = barsOf(r.order);
+      if (!r.by || order.some(b => !(b >= 0 && b < model.count)) || r.bars.length !== order.length + 1 || r.bars.some((s, i) => !(s >= 0) || i && s <= r.bars[i - 1])) throw new Error(`${id}: recording "${r.track}" needs one rising time per bar`);
+    }
     const notes = ScoreEngine.playList(model);
     if (!notes.length) throw new Error(`${id}: has no notes to play`);
     for (const width of [320, 700, 1100]) {
@@ -94,6 +115,8 @@ for (const [composer, workspace] of Object.entries(workspaces)) {
   const file = `lessons/music/pioneers/${composer}.html`;
   const html = readFileSync(join(ROOT, file), 'utf8');
   if (!workspace.scores.length) errors.push(`${file}: no workspace scores`);
+  const initialScore = html.match(/\bdata-initial-score="([^"]+)"/)?.[1];
+  if (!workspace.scores.includes(initialScore)) errors.push(`${file}: choose an opening score from the workspace catalogue`);
   for (const id of workspace.scores) {
     if (!lib.scores[id]) errors.push(`${file}: unknown workspace score ${id}`);
     else lessonStandard(file, id, lib.scores[id]);

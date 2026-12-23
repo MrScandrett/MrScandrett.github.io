@@ -465,10 +465,11 @@ class Studio {
     this.stlBtn = el('button', { type: 'button', class: 'ms-btn ms-primary', onclick: () => this.exportSculpture('stl') }, 'Download STL');
     this.objBtn = el('button', { type: 'button', class: 'ms-btn', onclick: () => this.exportSculpture('obj') }, 'Download OBJ');
     this.prepBtn = el('button', { type: 'button', class: 'ms-btn', onclick: () => this.sendToPrintPrep() }, 'Send to Print Prep');
+    this.bobbleBtn = el('button', { type: 'button', class: 'ms-btn', title: 'Open your carving in Forge as the head of a bobble head that balances on a point', onclick: () => this.sendToBobble() }, 'Make a bobble head');
     const exports = el('section', { class: 'ms-panel ms-export', 'aria-label': 'Export sculpture' },
       el('h3', {}, 'Export your sculpture'),
       el('label', { class: 'ms-field' }, el('span', {}, 'Height'), this.heightSel),
-      el('div', { class: 'ms-row' }, this.stlBtn, this.objBtn, this.prepBtn),
+      el('div', { class: 'ms-row' }, this.stlBtn, this.objBtn, this.prepBtn, this.bobbleBtn),
       el('p', { class: 'ms-note' }, 'STL for 3D printing · OBJ for your 3D projects. Both export your current carving in millimetres, Z-up, with its bottom at zero.'),
       el('p', { class: 'ms-note' }, 'Shape only: marble veins, polish effects and the stand are not included. Check size, thin parts and supports in your slicer; set OBJ import units to millimetres.'),
       this.exportStatus = el('p', { class: 'ms-note', role: 'status', 'aria-live': 'polite' }));
@@ -1497,6 +1498,20 @@ class Studio {
       const data = M.exportSTL(this.stone, { heightMm: this.heightMm });
       await sendAndOpen(new URL('../../../print-prep.html', location.href).href, { bytes: new Uint8Array(data), filename: `my-sculpture-${this.heightMm}mm.stl`, from: 'Marble Studio' });
       this.say('Opened in Print Prep.');
+    } catch (err) {
+      this.exportStatus.textContent = err.message;
+      this.say(err.message);
+    }
+  }
+
+  /* The carving as the head of a Forge bobble head (forge.html cuts it flat, drills the balance hole
+     through its centre of mass and checks it balances). */
+  async sendToBobble() {
+    this.stopAuto();
+    try {
+      const data = M.exportSTL(this.stone, { heightMm: this.heightMm });
+      await sendAndOpen(new URL('../../../forge.html?part=bobble-head', location.href).href, { bytes: new Uint8Array(data), filename: 'my-marble-head.stl', from: 'Marble Studio' });
+      this.say('Opened in Forge as a bobble head.');
     } catch (err) {
       this.exportStatus.textContent = err.message;
       this.say(err.message);

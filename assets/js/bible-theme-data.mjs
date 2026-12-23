@@ -1,0 +1,222 @@
+// Whole-Bible thematic trails. These follow literary/story order, not a dated
+// archaeological chronology. The connections distinguish the original setting,
+// explicit later quotations, typology, echoes and broader thematic resonances.
+// References are local public-domain Berean Standard Bible passage ranges.
+const stop=(id,title,era,passage,lesson,context,notice,covenant=null)=>({id,title,era,passage,lesson,context,notice,covenant});
+const covenant=(recipient,promise,response,sign)=>({recipient,promise,response,sign});
+const trail=(title,description,question,stops)=>({title,description,question,stops});
+export const themes={
+  covenant:trail('Covenant & promise','Follow God’s commitments from the flood and Abraham through Sinai, David, the prophets and the New Testament.','Who receives the promise? What does God commit to, what response is called for, and what changes between these passages?',[
+    stop('noah','Noah','Origins',['genesis',9,8,13],'genesis','After the flood, God makes a covenant with Noah, his descendants and every living creature.','Notice the scope of the promise and the sign in the clouds.',covenant('Noah, his descendants, and living creatures','No flood will again destroy all flesh.','The passage announces God’s commitment; Genesis 9:1–7 also addresses life and responsibility.','Rainbow (Genesis 9:12–13).')),
+    stop('abraham','Abraham','Patriarchs',['genesis',17,4,11],'genesis','God names Abraham, promises descendants, nations and land, and gives a covenant sign.','Distinguish the covenant commitment from its sign and instruction.',covenant('Abraham and his descendants','God establishes an enduring covenant and promises the land and descendants.','Abraham and his household are to keep the covenant.','Circumcision (Genesis 17:10–11).')),
+    stop('sinai','Sinai','Exodus & wilderness',['exodus',19,3,6],'exodus','The people have been brought out of Egypt before receiving the covenant instructions.','Find the description of Israel’s vocation and the call to obey.',covenant('Israel at Sinai','A treasured possession, kingdom of priests and holy nation in covenant relationship.','Listen to God’s voice and keep his covenant.','Exodus 31:13–17 calls the Sabbath a sign; Exodus 24 describes covenant ratification.')),
+    stop('david','David','Kingdom',['2-samuel',7,12,16],'joshua-to-david','God answers David’s desire to build a house with a promise concerning David’s own house.','Notice the descendant, discipline and enduring throne.',covenant('David and his royal house','A descendant, dynasty and enduring throne.','The promised son can be disciplined for wrongdoing; the passage stresses enduring loyal love.','No ritual sign is specified in this excerpt.')),
+    stop('jeremiah','A new covenant promised','Exile & hope',['jeremiah',31,31,34],'jeremiah','Jeremiah speaks amid judgment and promised restoration for Israel and Judah.','Find what God says he will write, forgive and make known.',covenant('The house of Israel and the house of Judah','Instruction written on the heart, restored relationship, forgiveness.','The people will know the LORD; the promise addresses the former covenant’s breach.','No external sign is named in this passage.')),
+    stop('supper','The new covenant cup','Jesus',['luke',22,19,20],'holy-week','At the meal before his death, Jesus gives bread and a cup to his disciples.','Identify what Jesus says about his body, blood and the covenant.',covenant('Jesus’ disciples at the meal','Jesus names the cup the new covenant in his blood.','Remember him in the sharing of the meal.','The bread and cup are given in remembrance.')),
+    stop('hebrews','The mediator','Early Church',['hebrews',8,6,13],'epistles','Hebrews contrasts covenants and directly quotes Jeremiah’s new-covenant promise.','Find the quoted promise and the author’s claim about Jesus.',covenant('Hebrews’ readers; the quoted promise names Israel and Judah','A better covenant mediated by Jesus, with inner transformation and forgiveness.','Read Hebrews’ wider encouragement to persevere; this excerpt emphasizes the promise.','The author speaks of mediation, not a new ritual sign in this excerpt.'))
+  ]),
+  presence:trail('Presence & sacred space','Trace dwelling, holiness and access from Eden to the tabernacle, temple, Christ and new creation.','Compare where God’s presence is pictured and how people relate to it. What is continuous, and what is new?',[
+    stop('eden','The guarded garden','Origins',['genesis',3,22,24],'genesis','The humans are sent out of the garden after disobedience.','Notice the tree of life and the guarded way.'),
+    stop('tabernacle','Dwelling among Israel','Exodus & wilderness',['exodus',25,8,9],'the-tabernacle','God gives instructions for a sanctuary among the people.','Find the purpose of the sanctuary and the instruction to follow a pattern.'),
+    stop('temple','The house of prayer','Kingdom',['1-kings',8,27,30],'temple-and-gods-presence','Solomon dedicates the temple while acknowledging that even heaven cannot contain God.','Identify the place of prayer and God’s hearing from heaven.'),
+    stop('restored','Restored dwelling','Exile & hope',['ezekiel',37,26,28],'ezekiel','Ezekiel describes restored relationship, covenant and a sanctuary among the people.','Notice the covenant of peace, dwelling and the nations’ knowledge.'),
+    stop('word','The Word dwells among us','Jesus',['john',1,14,18],'jesus-ministry','John’s prologue presents the Word becoming flesh and revealing the Father.','Find the connection between dwelling, glory, grace and revelation.'),
+    stop('church','A community as temple','Early Church',['1-corinthians',3,16,17],'epistles','Paul addresses the Corinthian community in a passage about how it is built up.','Notice who is addressed and what dwelling means for community holiness.'),
+    stop('city','God and the Lamb','New creation',['revelation',21,22,25],'revelation','John’s vision of the city describes no separate temple building.','Find what fills the role of temple and what gives the city light.')
+  ]),
+  kingdom:trail('Kingdom & kingship','Follow humanity’s calling, Israel’s monarchy, prophetic hope, Jesus’ kingdom teaching and Revelation.','What kind of rule is pictured? Who exercises it, who is served, and where does the passage locate hope?',[
+    stop('image','Humanity’s vocation','Origins',['genesis',1,26,28],'genesis','Humanity is created in God’s image and entrusted with responsibility in creation.','Notice the blessing and the scope of the commission.'),
+    stop('king','Israel asks for a king','Judges to kingdom',['1-samuel',8,4,9],'joshua-to-david','Israel’s elders request a king; Samuel receives a warning about their choice.','Compare the elders’ reason with God’s response.'),
+    stop('throne','David’s promised house','Kingdom',['2-samuel',7,12,16],'kingdoms-prophets-exile','The promise concerns David’s descendant, house and throne.','Notice how discipline and enduring commitment appear together.'),
+    stop('son','One like a son of man','Exile & hope',['daniel',7,13,14],'daniel','In Daniel’s vision, a humanlike figure receives dominion from the Ancient of Days.','Find who receives rule and how long it lasts.'),
+    stop('birth','The Savior is announced','Jesus’ birth',['luke',2,8,14],'birth-of-jesus-nativity','Luke describes an announcement to shepherds of the birth of a Savior, Christ the Lord.','Find the titles of the child and the announcement of peace.'),
+    stop('near','The kingdom has drawn near','Jesus',['mark',1,14,15],'jesus-ministry','Mark introduces Jesus’ proclamation in Galilee.','Identify the announcement and the requested response.'),
+    stop('seed','The seed and the leaven','Jesus',['matthew',13,31,33],'jesus-parables-lab','Jesus compares the kingdom with small beginnings and growth.','Observe the ordinary images and what changes within each.'),
+    stop('reign','The kingdom of our Lord','Apocalyptic vision',['revelation',11,15,18],'revelation','The seventh trumpet announces God’s reign and judgment.','Notice the language of kingdom, worship and justice.')
+  ]),
+  redemption:trail('Rescue, sacrifice & redemption','Follow rescue from slavery, worship and atonement, the suffering servant, the Last Supper and later Christian reflection.','What problem is named in each passage? How does God’s rescue, forgiveness or reconciliation address it?',[
+    stop('passover','Remember the Passover','Exodus',['exodus',12,24,27],'feasts-of-israel','Israel is told to remember deliverance through a recurring observance.','Find the question children ask and the answer about God’s rescue.'),
+    stop('sea','Rescue at the sea','Exodus',['exodus',14,30,31],'exodus','The story concludes a scene of danger, deliverance and trust.','Identify who rescues Israel and how the people respond.'),
+    stop('atonement','Day of Atonement','Wilderness',['leviticus',16,29,34],'leviticus','The yearly day brings purification, rest and atonement into Israel’s worship.','Notice the persons and spaces involved in the rites.'),
+    stop('servant','The suffering servant','Prophetic hope',['isaiah',53,4,6],'isaiah','The poem presents a servant suffering and an interpretation of that suffering.','Look at the repeated contrast between the servant and “we.”'),
+    stop('meal','Bread and cup','Jesus',['luke',22,19,20],'holy-week','Jesus gives the disciples a meal of remembrance and names the new covenant.','Read what Jesus associates with the bread and cup.'),
+    stop('passover-christ','Christ our Passover','Early Church',['1-corinthians',5,7,8],'epistles','Paul uses festival and sacrifice imagery while addressing the community’s conduct.','Find both the Passover image and the ethical response.'),
+    stop('priest','Christ and the sanctuary','Early Church',['hebrews',9,11,14],'temple-and-gods-presence','Hebrews uses the language of priesthood and sanctuary to interpret Christ’s saving work.','Compare the earlier ritual imagery with the author’s description of Christ.')
+  ]),
+  justice:trail('Wisdom, holiness & neighbor-love','Connect instruction, concrete acts of justice, prophetic critique, Jesus’ teaching and faithful action.','Compare the outward action and the underlying disposition. What does obedience look like in relationships?',[
+    stop('shema','Love and remember','Wilderness',['deuteronomy',6,4,9],'deuteronomy','Israel is called to love God and teach these words in everyday life.','Find the heart, embodied practices and settings for teaching.'),
+    stop('neighbor','Holy love of neighbor','Wilderness',['leviticus',19,9,13],'leviticus','Holiness includes the way land, crops and workers are treated.','Identify how the commands protect people with less power.'),
+    stop('wisdom','The beginning of knowledge','Wisdom',['proverbs',1,1,7],'proverbs','The collection introduces wisdom, instruction, justice and discernment.','Notice the intended learners and the foundation of knowledge.'),
+    stop('prophet','Learn to do right','Prophets',['isaiah',1,16,17],'isaiah','Amid a critique of worship and injustice, Isaiah calls for changed conduct.','Find the specific people and actions named.'),
+    stop('samaritan','Become a neighbor','Jesus',['luke',10,30,37],'good-samaritan','Jesus answers a question about neighbor-love with a story of costly care.','Notice actions rather than assigning motives the story does not give.'),
+    stop('enemies','Love your enemies','Jesus',['matthew',5,43,48],'sermon-on-the-mount','Jesus widens the demand of love in the Sermon on the Mount.','Identify the reason Jesus gives for this teaching.'),
+    stop('works','Faith and action','Early Church',['james',2,14,17],'epistles','James presents a concrete example of someone lacking clothing or food.','Compare speech without help and the action the passage calls for.')
+  ]),
+  mission:trail('Nations & mission','Trace peoples and lands, blessing to the nations, prophetic hope, Jesus’ commission, Acts and a multinational vision.','How do the texts describe Israel, the nations and the people of God? Distinguish what each passage actually says about their relationship.',[
+    stop('peoples','Families, nations and lands','Origins',['genesis',10,31,32],'genesis-10-table-of-nations','The Table of Nations groups peoples by families, languages and lands.','Notice the categories; this is not a modern racial or genetic map.'),
+    stop('blessing','Blessing through Abram','Patriarchs',['genesis',12,1,3],'world-of-the-bible','God calls Abram to leave and promises blessing for families of the earth.','Identify the personal call and the wider horizon of blessing.'),
+    stop('light','A light for the nations','Prophetic hope',['isaiah',49,5,6],'isaiah','Isaiah describes the servant’s vocation toward Israel and the nations.','Find how the scope extends beyond restoring Jacob.'),
+    stop('outsiders','Elijah and the widow','Jesus looks back',['luke',4,24,27],'elijah','At Nazareth, Jesus recalls episodes involving Elijah, Elisha and outsiders.','Identify the examples and read their earlier stories in 1 Kings 17 and 2 Kings 5.'),
+    stop('commission','Make disciples','Jesus',['matthew',28,18,20],'jesus-ministry','The risen Jesus commissions disciples and promises his presence.','Notice authority, nations, teaching and presence.'),
+    stop('witness','Witness to the ends of the earth','Early Church',['acts',1,6,8],'acts-jerusalem-to-nations','Jesus redirects the disciples’ question toward Spirit-empowered witness.','Find the sequence of places and the source of empowerment.'),
+    stop('antioch','A mission beyond one city','Early Church',['acts',13,46,49],'pauls-missionary-journeys','Paul and Barnabas quote the light-to-the-nations passage as they describe their mission.','Identify the quotation and the response in the region.'),
+    stop('one','One in Christ','Early Church',['galatians',3,26,29],'epistles','Paul connects faith, baptism, unity and inheritance with Abraham’s promise.','Find the differences Paul names and what unity means here.'),
+    stop('multitude','From every nation','Apocalyptic vision',['revelation',7,9,10],'revelation','John sees a multitude from nations, tribes, peoples and languages worshiping.','Compare the continuing diversity of the crowd with their shared worship.')
+  ]),
+  prayer:trail('Trust, suffering & prayer','Read wilderness trust, prophetic exhaustion, wisdom, lament, Jesus’ prayer and the invitation to approach God.','What does faithful speech or action look like when circumstances are difficult? Avoid forcing every suffering story into the same explanation.',[
+    stop('wilderness','Trust in the wilderness','Wilderness',['numbers',14,6,9],'numbers','Joshua and Caleb respond to the people’s fear after the report about the land.','Notice the reason given for their courage.'),
+    stop('elijah','Care in exhaustion','Kingdom',['1-kings',19,3,8],'elijah','Elijah flees, becomes exhausted and receives food and rest.','Observe what is provided before further instructions.'),
+    stop('job','Human knowledge and limits','Wisdom',['job',42,1,6],'job','Job responds to God after the speeches in the closing chapters.','Find what Job acknowledges; compare this with the book’s earlier questions.'),
+    stop('psalm','How long?','Prayer & poetry',['psalms',13,1,6],'psalms','The psalm moves from distress and petition toward trust.','Identify what changes in the speaker’s address to God.'),
+    stop('lament','Hope amid grief','Exile & lament',['lamentations',3,19,26],'lamentations','A speaker remembers affliction and also calls God’s steadfast love to mind.','Do not skip the grief before the statement of hope.'),
+    stop('father','Pray to the Father','Jesus',['matthew',6,9,13],'lords-prayer','Jesus teaches a pattern of prayer in the Sermon on the Mount.','Notice the order: God’s name and kingdom, then human needs.'),
+    stop('approach','Approach with confidence','Early Church',['hebrews',4,14,16],'epistles','Hebrews describes Jesus as high priest and invites confident approach to grace.','Find the connection between sympathy, mercy and help.')
+  ]),
+  creation:trail('Creation & new creation','Trace the goodness of creation, restoration imagery, renewal in Christ, and Revelation’s city and garden.','What is being renewed in each passage: land, community, people, or the whole creation? Respect each genre and horizon.',[
+    stop('good','Creation is good','Origins',['genesis',1,26,31],'genesis','Humanity receives a vocation within a creation God calls very good.','Identify what God blesses and evaluates.'),
+    stop('bones','Dry bones and restoration','Exile & hope',['ezekiel',37,11,14],'ezekiel','The vision’s explanation identifies the bones as the house of Israel and speaks of restored life and hope.','Locate the interpretation given inside the passage.'),
+    stop('heavens','New heavens and earth','Prophetic hope',['isaiah',65,17,19],'isaiah','Isaiah’s vision speaks of new creation, joy and restored Jerusalem.','Notice Jerusalem, memory and the imagery of joy.'),
+    stop('groaning','Creation groans','Early Church',['romans',8,18,23],'epistles','Paul speaks of suffering, creation’s longing and future freedom.','Distinguish present groaning from future hope.'),
+    stop('new','New creation in Christ','Early Church',['2-corinthians',5,17,21],'epistles','Paul relates new creation to reconciliation through Christ.','Find what has passed, what is new and the ministry entrusted to people.'),
+    stop('city','All things made new','New creation',['revelation',21,1,5],'revelation','John sees a new heaven and earth, a city and God dwelling with people.','Notice what disappears and what God says he makes new.'),
+    stop('garden','River and tree of life','New creation',['revelation',22,1,5],'sacred-measurements-and-numbers','The final vision uses the river and tree of life within the city of God.','Compare this imagery with Genesis without turning every image or number into a hidden code.')
+  ]),
+  witness:trail('Scripture, witness & interpretation','Explore how biblical texts speak of writing, investigation, reading, interpretation, teaching and testimony.','What kind of witness or reading is described? Distinguish the passage’s own statement from later claims about manuscripts or canon.',[
+    stop('writing','Words written and kept','Wilderness',['deuteronomy',31,24,26],'how-the-bible-reached-us','Moses completes writing instruction and it is placed beside the ark.','Find what is preserved, where and for what purpose.'),
+    stop('orderly','An orderly account','Jesus era',['luke',1,1,4],'world-of-jesus','Luke describes earlier accounts, witnesses and his purpose in writing.','Notice the sources and the intended reader’s confidence.'),
+    stop('emmaus','Reading the Scriptures together','Jesus',['luke',24,25,27],'holy-week','On the road to Emmaus, the risen Jesus explains the Scriptures concerning himself.','Identify who interprets and whom the explanation concerns.'),
+    stop('berea','Examining the Scriptures','Early Church',['acts',17,10,12],'pauls-missionary-journeys','The Bereans receive Paul’s message and examine the Scriptures.','Notice both eagerness and examination.'),
+    stop('teaching','Scripture for teaching','Early Church',['2-timothy',3,14,17],'how-the-bible-reached-us','The letter encourages continued learning and describes Scripture’s usefulness.','Find the purposes and the stated aim of preparation.'),
+    stop('testimony','A book of testimony','Apocalyptic vision',['revelation',1,1,3],'revelation','Revelation begins with a chain of communication and a blessing for reading and hearing.','Notice the kind of work named and the response requested.')
+  ])
+};
+
+export const relationshipTypes={
+  citation:{title:'Explicit citation & application',description:'The later passage names, quotes or interprets the earlier passage. Read how the later writer applies it.'},
+  pattern:{title:'Typological reuse',description:'A person, event or practice from an earlier passage becomes a pattern applied in a later passage. This need not mean the earlier passage was only a prediction.'},
+  echo:{title:'Scriptural echo',description:'The later text uses recognizable earlier language or imagery without an explicit quotation formula. Consider the possibility of multiple sources.'},
+  theme:{title:'Shared imagery or theme',description:'The passages can illuminate each other through related images or ideas; the relationship is not proof of a direct quotation or prediction.'}
+};
+const connection=(id,title,type,earlier,later,contextA,contextB,question,model,limit,lessons)=>({id,title,type,earlier,later,contextA,contextB,question,model,limit,lessons});
+export const connections=[
+  connection('immanuel','Immanuel','citation',['isaiah',7,10,14],['matthew',1,22,23],
+    'Isaiah addresses Ahaz amid a crisis facing Judah. The sign belongs first to that setting.',
+    'Matthew’s birth narrative explicitly introduces the quotation as fulfillment.',
+    'What belongs to Isaiah’s immediate setting, and what does Matthew say the name means?',
+    'Isaiah gives a sign in Ahaz’s crisis. Matthew reads the wording in relation to Jesus’ birth and identifies the name with God’s presence. The connection is explicit in Matthew.',
+    'Readers differ on aspects of the sign’s original reference and Christian fulfillment. Do not detach Isaiah from Ahaz’s setting.', ['isaiah','world-of-jesus','birth-of-jesus-nativity']),
+  connection('bethlehem','Bethlehem and a ruler','citation',['micah',5,2,4],['matthew',2,4,6],
+    'Micah speaks of a ruler from Bethlehem in the context of hope for Israel.',
+    'Matthew’s narrative presents the chief priests and scribes answering Herod with prophetic wording.',
+    'What does the earlier text say about rule, and what does the quotation establish in the narrative?',
+    'Both name Bethlehem in connection with a ruler. Matthew uses the prophetic text to answer the location question.',
+    'Matthew’s wording is not identical to every translation of Micah and draws on shepherd-ruler language. Compare the two settings before treating every detail as identical.', ['world-of-jesus','joshua-to-david','birth-of-jesus-nativity']),
+  connection('wilderness-voice','A voice in the wilderness','citation',['isaiah',40,3,5],['mark',1,1,4],
+    'Isaiah’s comfort section announces a way prepared for the LORD and the revelation of his glory.',
+    'Mark introduces John the Baptist by citing the prophets and describing his ministry.',
+    'Which language connects the passages, and how is it applied in Mark?',
+    'Mark presents John’s wilderness ministry through the language of preparing the Lord’s way.',
+    'Mark combines prophetic wording; the beginning of the quotation also echoes Malachi 3:1. Isaiah’s context of consolation remains relevant.', ['isaiah','jesus-ministry']),
+  connection('out-of-egypt','Out of Egypt','pattern',['hosea',11,1,4],['matthew',2,13,15],
+    'Hosea looks back on God’s love for Israel and Israel’s responses.',
+    'Matthew describes Jesus’ family in Egypt and explicitly applies Hosea’s wording to Jesus.',
+    'Is Hosea looking forward or recalling an earlier event? How does Matthew reuse that pattern?',
+    'Hosea recalls the exodus of Israel, while Matthew calls Jesus’ return from Egypt fulfillment. It is a typological correspondence: the later narrative applies Israel’s earlier story to Jesus.',
+    'Hosea 11:1 is retrospective in context, not simply a stand-alone future forecast; Matthew’s fulfillment usage gives the pattern a new application.', ['exodus','genesis','world-of-jesus','birth-of-jesus-nativity']),
+  connection('passover','Passover and Christ','pattern',['exodus',12,5,7],['1-corinthians',5,7,8],
+    'Exodus gives instructions for the Passover meal before the rescue from Egypt.',
+    'Paul applies Passover and unleavened-bread language to Christ and the community’s conduct.',
+    'How does Paul use an earlier practice to explain both Christ and a community’s ethical response?',
+    'Paul explicitly calls Christ the Passover sacrifice and uses the festival’s imagery to urge sincerity and truth.',
+    'Exodus describes an observance in Israel’s deliverance story. Paul’s application does not erase that original setting or Jewish practice.', ['feasts-of-israel','exodus','holy-week','epistles']),
+  connection('lament-cross','A psalm of lament on the cross','citation',['psalms',22,1,5],['matthew',27,45,46],
+    'Psalm 22 begins with anguished prayer and remembrance of God’s past faithfulness.',
+    'Matthew records Jesus’ cry from the cross using the psalm’s opening words.',
+    'What are the words of lament, and how does the Gospel scene use them?',
+    'Jesus voices the opening of Psalm 22. Reading the entire psalm keeps both real anguish and its wider movement toward praise in view.',
+    'The quotation is not permission to assign a single meaning to every detail of the psalm or to invent Jesus’ private thoughts.', ['psalms','holy-week','lamentations']),
+  connection('servant','Who is the suffering servant?','citation',['isaiah',53,7,8],['acts',8,30,35],
+    'Isaiah’s servant poem describes suffering and injustice in poetic language.',
+    'Acts portrays a reader asking whom the prophet means and Philip starting from this Scripture to proclaim Jesus.',
+    'What question does the reader ask, and how does Philip respond?',
+    'Acts explicitly describes a Christian interpretation of Isaiah’s servant passage as the starting point for proclaiming Jesus.',
+    'The servant’s identity has been interpreted differently in Jewish and Christian traditions. The Christian reading here is explicitly narrated by Acts.', ['isaiah','acts-jerusalem-to-nations','holy-week']),
+  connection('spirit','The Spirit poured out','citation',['joel',2,28,32],['acts',2,16,21],
+    'Joel speaks of God’s Spirit, a widened prophetic witness and the day of the LORD.',
+    'At Pentecost, Peter introduces Joel’s words to interpret what the crowd witnesses.',
+    'Compare who receives the Spirit and the way Peter introduces the quotation.',
+    'Acts directly identifies the Pentecost scene with Joel’s announcement. The promise includes people of different ages and social positions.',
+    'The quotation includes more imagery than Acts 2 narrates occurring in that scene; do not assume every prophetic detail has the same temporal horizon.', ['acts-jerusalem-to-nations','kingdoms-prophets-exile']),
+  connection('new-covenant','The promised new covenant','citation',['jeremiah',31,31,34],['hebrews',8,8,13],
+    'Jeremiah promises a covenant for the houses of Israel and Judah after covenant breach.',
+    'Hebrews quotes Jeremiah while explaining Jesus’ superior ministry and covenant.',
+    'Which promises persist in the quotation, and how does Hebrews frame them?',
+    'Hebrews explicitly quotes the promise of internalized instruction, relationship and forgiveness as it interprets the new covenant.',
+    'Read the promise’s named recipients and the later Christian framing carefully; the comparison is not a claim that Jewish covenant history is irrelevant.', ['jeremiah','epistles','temple-and-gods-presence']),
+  connection('son-of-man','The Son of Man','echo',['daniel',7,13,14],['mark',14,61,62],
+    'Daniel’s vision depicts one like a son of man coming with clouds and receiving dominion.',
+    'In Mark’s trial narrative, Jesus speaks of the Son of Man, power and clouds.',
+    'Which images echo Daniel, and what additional language appears in Mark?',
+    'The cloud-coming Son of Man evokes Daniel’s vision; sitting at the right hand also recalls Psalm 110:1.',
+    'The Gospel language combines scriptural imagery. Daniel’s vision and the Gospel scene have distinct settings.', ['daniel','kingdoms-prophets-exile','holy-week']),
+  connection('garden-city','Garden and city','theme',['genesis',2,8,10],['revelation',22,1,5],
+    'Genesis describes the garden, trees including the tree of life, and a river.',
+    'Revelation’s final city includes a river of life, the tree of life and God’s presence.',
+    'What images recur, and what changes when a garden is expressed within a city?',
+    'The tree and river connect the imagery of life in the garden and the renewed creation. Revelation associates these images with God and the Lamb.',
+    'This is a thematic reading of imagery across genres; it does not convert Genesis into a coded blueprint of the city.', ['genesis','sacred-measurements-and-numbers','revelation']),
+  connection('love-command','Love God and neighbor','citation',['deuteronomy',6,4,5],['mark',12,28,31],
+    'Deuteronomy calls Israel to hear and love the LORD with the whole self.',
+    'Jesus quotes this instruction and joins it with Leviticus 19:18 in answering the question about the greatest commandment.',
+    'What does Jesus preserve from Deuteronomy and what additional commandment does he name?',
+    'Jesus brings together love of God and love of neighbor as the central commands. The earlier texts are directly quoted.',
+    'Read both Torah contexts and their Gospel use rather than treating the two commands as competing priorities.', ['deuteronomy','leviticus','sermon-on-the-mount','jesus-ministry','good-samaritan']),
+  connection('light-nations','A light for the nations','citation',['isaiah',49,5,6],['acts',13,46,49],
+    'Isaiah describes the servant’s vocation involving Israel and salvation to the nations.',
+    'Paul and Barnabas cite the light-to-the-nations language to interpret their mission.',
+    'Who is described in Isaiah, and how do the messengers apply the words in Acts?',
+    'The language of a wider mission is taken up explicitly as the messengers address Gentiles.',
+    'Acts applies the servant language in a particular mission setting; it should not erase Isaiah’s reference to Israel.', ['isaiah','pauls-missionary-journeys','acts-jerusalem-to-nations'])
+];
+
+// Every published pathway lesson has at least one intentional, lesson-specific
+// jump into a trail. An optional third field specifies a distinct comparison stop.
+// The node chosen anchors the comparison rather than merely
+// sending students to the beginning of a generic topic.
+export const lessonThreads={
+  'world-of-the-bible':[['mission','blessing'],['kingdom','image']],
+  'genesis':[['creation','good'],['covenant','abraham'],['presence','eden']],
+  'how-the-bible-reached-us':[['witness','writing'],['witness','writing','berea']],
+  'genesis-10-table-of-nations':[['mission','peoples'],['mission','multitude']],
+  'exodus':[['covenant','sinai'],['redemption','sea']],
+  'the-tabernacle':[['presence','tabernacle'],['redemption','priest']],
+  'leviticus':[['redemption','atonement'],['justice','neighbor']],
+  'numbers':[['prayer','wilderness'],['covenant','sinai']],
+  'deuteronomy':[['justice','shema'],['witness','writing']],
+  'temple-and-gods-presence':[['presence','temple'],['presence','city']],
+  'sacred-measurements-and-numbers':[['presence','tabernacle'],['creation','garden']],
+  'feasts-of-israel':[['redemption','passover'],['redemption','passover','meal']],
+  'joshua-to-david':[['kingdom','king'],['covenant','david']],
+  'kingdoms-prophets-exile':[['kingdom','throne'],['covenant','jeremiah']],
+  'elijah':[['prayer','elijah'],['mission','outsiders']],
+  'isaiah':[['redemption','servant'],['mission','light'],['creation','heavens']],
+  'jeremiah':[['covenant','jeremiah'],['covenant','jeremiah','supper']],
+  'lamentations':[['prayer','lament'],['prayer','lament','job']],
+  'ezekiel':[['presence','restored'],['creation','bones']],
+  'daniel':[['kingdom','son'],['kingdom','reign']],
+  'world-of-jesus':[['witness','orderly'],['mission','outsiders']],
+  'jesus-ministry':[['kingdom','near'],['presence','word'],['mission','commission']],
+  'jesus-parables-lab':[['kingdom','seed'],['justice','samaritan']],
+  'birth-of-jesus-nativity':[['kingdom','birth'],['presence','word']],
+  'good-samaritan':[['justice','samaritan'],['justice','samaritan','enemies']],
+  'holy-week':[['covenant','supper'],['redemption','meal'],['witness','emmaus']],
+  'acts-jerusalem-to-nations':[['mission','witness'],['witness','berea']],
+  'pauls-missionary-journeys':[['mission','antioch'],['witness','berea']],
+  'epistles':[['covenant','hebrews'],['presence','church'],['mission','one']],
+  'psalms':[['prayer','psalm'],['prayer','psalm','approach']],
+  'proverbs':[['justice','wisdom'],['justice','shema']],
+  'job':[['prayer','job'],['prayer','psalm']],
+  'sermon-on-the-mount':[['justice','enemies'],['prayer','father']],
+  'lords-prayer':[['prayer','father'],['kingdom','near']],
+  'revelation':[['creation','garden'],['presence','city'],['mission','multitude']]
+};

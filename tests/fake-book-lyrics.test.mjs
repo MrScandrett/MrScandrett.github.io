@@ -1,3 +1,11 @@
+import * as tabDisplay from "../src/fake-book/tab-display.mjs";
+import * as pitches from "../src/fake-book/pitches.mjs";
+import * as chords from "../src/fake-book/chords.mjs";
+import * as measures from "../src/fake-book/measures.mjs";
+import * as engrave from "../src/fake-book/engrave.mjs";
+import * as melody from "../src/fake-book/melody.mjs";
+import * as band from "../src/fake-book/band.mjs";
+import * as voicing from "../src/fake-book/voicing.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -189,7 +197,7 @@ test('OpenScore vocal MusicXML fixtures extract aligned lyrics with zero errors'
 });
 
 test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse numbers and toggle support', () => {
-  const fbSource = readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
+  const fbSource = readFileSync(new URL('../src/fake-book/index.mjs', import.meta.url), 'utf8');
   const mnSource = readFileSync(new URL('../assets/js/music-notation.js', import.meta.url), 'utf8');
 
   let sheetHtml = '';
@@ -223,8 +231,8 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
   ctx.MN = win.MusicNotation;
 
   // Load fake-book helpers and renderSheet into our VM context
-  const slice1 = fbSource.slice(fbSource.indexOf('  var LETTERS ='), fbSource.indexOf('  /* ================================================================ state */'));
-  const slice2 = fbSource.slice(fbSource.indexOf('  var NOTE_D ='), fbSource.indexOf('  /* ================================================================ transport */'));
+  Object.assign(ctx, tabDisplay, pitches, chords, measures, engrave, melody, band, voicing, { NAME_COLORS: ctx.MN.namedHeadColors });
+  const engraving = fbSource.slice(fbSource.indexOf('  var sheetEl'), fbSource.indexOf('  /* ================================================================ print notation */'));
   ctx.root = fakeRoot;
   ctx.el = () => null;
   ctx.els = () => [];
@@ -255,7 +263,7 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
     guitarVoicing: 'smooth'
   };
   ctx.lyricsOn = () => !!(ctx.opts.showLyrics && ctx.tune && ctx.tune.lyrics && ctx.tune.lyrics.verses && ctx.tune.lyrics.verses.length);
-  vm.runInContext(slice1 + '\n' + slice2, ctx);
+  vm.runInContext(engraving, ctx);
 
   // Test multi-verse rendering using a 2-verse fixture based on amazing-grace
   const twoVerseRaw = {
@@ -268,12 +276,14 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
       ]
     }
   };
-  ctx.tune = ctx.parseTune(twoVerseRaw);
+  ctx.tune = ctx.parseTune(twoVerseRaw, win);
   assert.ok(ctx.tune.lyrics, 'parseTune attaches FakeBookLyrics');
   assert.equal(ctx.tune.lyrics.verses.length, 2);
 
   ctx.shapesRowOn = () => false;
+  ctx.planShapes = () => null;
   ctx.sizeMeasureDiagrams = () => {};
+  ctx.diagramScale = () => 1;
   ctx.afterTabRender = () => {};
   ctx.chordSel = 0;
   ctx.sheetChordLabels = (c) => ({ main: ctx.chordName(c), fn: '' });

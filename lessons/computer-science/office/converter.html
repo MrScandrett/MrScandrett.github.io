@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>File Converter · OfficeOS</title>
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/converter.css">
+<style id="paper"></style>
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<header><a href="office-os.html">← OfficeOS</a> / File Converter</header>
+<main>
+<section class="creation-app waiting" id="converter" data-creation-app data-creation-fit aria-label="File Converter">
+<div data-creation-primary>
+<div class="tools">
+<h1>File Converter</h1>
+<p class="private">Files stay on this device.</p>
+<label class="step" for="goal">1 · Choose a goal</label>
+<select id="goal">
+<option value="auto">Detect my file type</option>
+<optgroup label="Convert a file">
+<option value="print3d">3D printing · STL</option><option value="edit">Edit a PDF · Word</option>
+<option value="share">Share audio · MP3</option><option value="photo">Share a photo · JPG</option>
+<option value="paper">Turn in a paper · PDF</option><option value="movie">Make a loop · GIF</option>
+<option value="table">Open data in Excel</option></optgroup>
+<optgroup label="ZIP archives"><option value="pack">Create a ZIP</option><option value="unpack">Open a ZIP</option></optgroup>
+</select>
+<p id="lessonTip"></p>
+<span class="step">2 · Add your files</span>
+<p id="sourceSummary"></p>
+<label class="drop"><span id="dropText">Drop files here or browse</span>
+<input type="file" aria-label="Choose files for the converter" multiple accept=".zip,.stl,.obj,.glb,.gltf,.ply,.bin,.csv,.tsv,.json,.xml,.mp4,.mov,.webm,.avi,.mkv,.m4v,.mp3,.wav,.ogg,.oga,.opus,.flac,.aac,.m4a,.aif,.aiff,.weba,.xlsx,.pptx,.pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,.bmp,.gif,.ico,.svg,.avif,.heic,.heif"></label>
+<span class="step">3 · Choose what to save</span>
+<div id="zipTools" hidden>
+<label>ZIP name <input id="zipName" type="text" maxlength="70" value="Project"></label>
+<label>Compression <select id="zipLevel"><option value="0">None · fastest</option><option value="6" selected>Balanced</option><option value="9">Maximum</option></select></label>
+</div>
+<div id="modelTools" hidden>
+<label>Convert to <select id="modelFormat">
+<option value="glb">GLB</option><option value="gltf">glTF</option><option value="stl">STL</option><option value="obj">OBJ</option><option value="ply">PLY</option>
+</select></label>
+<label>Export scale <select id="modelScale">
+<option value="1">Keep size</option><option value="1000">m → mm</option><option value="0.001">mm → m</option><option value="25.4">in → mm</option><option value="0.0254">in → m</option>
+</select></label>
+<p id="modelSize"></p>
+</div>
+<div id="dataTools" hidden>
+<label>Convert to <select id="dataFormat">
+<option value="csv">CSV</option><option value="tsv">TSV</option>
+<option value="json">JSON</option><option value="xml">XML</option>
+<option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF</option>
+</select></label>
+<label id="worksheetRow">Worksheet <select id="worksheet"></select></label>
+<label id="headerRow"><input type="checkbox" id="dataHeader" checked> First row contains field names</label>
+</div>
+<div id="videoTools" hidden>
+<label>Task <select id="videoTask"><option value="convert">Convert video</option><option value="audio">Extract audio</option><option value="still">Current frame</option><option value="sequence">Frames to ZIP</option></select></label>
+<label hidden>Audio format <select id="trackFormat"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option><option value="ogg">OGG</option><option value="aac">AAC</option><option value="m4a">M4A</option></select></label>
+<label hidden>Audio bitrate <select id="trackRate"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option></select></label>
+<label hidden>Image format <select id="frameType"><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
+<label hidden>Interval <select id="frameStep"><option value="0.25">0.25 sec</option><option value="0.5">0.5 sec</option><option value="1" selected>1 second</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+<label hidden>Frame limit <select id="frameCount"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></label>
+<label>Convert to <select id="videoFormat"><option value="mp4">MP4</option><option value="mov">MOV</option><option value="webm">WebM</option><option value="avi">AVI</option><option value="mkv">MKV</option><option value="gif">GIF</option></select></label>
+<label>Longest side <select id="videoEdge"><option value="0">Original</option><option value="1920">1920 px</option><option selected value="1280">1280 px</option><option value="854">854 px</option><option value="640">640 px</option><option value="320">320 px</option></select></label>
+<label>Frame rate <select id="videoFps"><option value="0">Original</option><option value="12">12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+<label>Target bitrate <select id="videoBitrate"><option value="800">0.8 Mbps</option><option selected value="2500">2.5 Mbps</option><option value="5000">5 Mbps</option><option value="8000">8 Mbps</option></select></label>
+<label>Audio <select id="videoSound"><option value="keep">Keep</option><option value="mute">Mute</option></select></label>
+</div>
+<div id="audioTools" hidden>
+<label>Convert to <select id="audioFormat"><option value="wav">WAV</option></select></label>
+<label>Sample rate <select id="audioRate"><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option></select></label>
+<label>Channels <select id="audioChannels"><option value="auto">Original</option><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+<label id="depthRow">Bit depth <select id="audioDepth"><option value="16">16-bit PCM</option><option value="32">32-bit float</option></select></label>
+<label id="bitrateRow" hidden>Bitrate <select id="audioBitrate"><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="192">192 kbps</option><option value="256">256 kbps</option></select></label>
+</div>
+<div id="pdfTools" hidden>
+<label>PDF output
+<select id="mode">
+<option value="merge">Merge / extract</option>
+<option value="split">Split into ZIP</option>
+<option value="compress">Compress</option>
+<optgroup label="Editable text">
+<option value="docx">Word (.docx)</option>
+<option value="txt">Plain text (.txt)</option>
+<option value="md">Markdown (.md)</option>
+<option value="html">Web page (.html)</option>
+</optgroup>
+<optgroup label="Page images">
+<option value="png">PNG</option>
+<option value="jpg">JPG</option>
+</optgroup>
+</select></label>
+<label id="pdfScaleRow" hidden>Image resolution
+<select id="pdfScale"><option value="1">72 dpi</option><option value="2" selected>144 dpi</option><option value="4">288 dpi</option></select></label>
+<div class="actions"><button id="all">All</button><button id="none">None</button><button id="turn">Rotate 90° ↻</button></div>
+<p id="count"></p>
+</div>
+<label id="formatRow" hidden>Convert to
+<select id="format"><option>PDF</option><option>PNG</option><option>JPG</option><option hidden disabled>WebP</option><option>BMP</option><option>GIF</option><option>ICO</option><option>SVG</option><option hidden disabled>AVIF</option><option hidden disabled>HEIC</option></select></label>
+<label id="limitRow" hidden>Longest side
+<select id="limit"><option value="0">Original</option><option value="4096">4096 px</option><option value="2048">2048 px</option><option value="1280">1280 px</option><option value="640">640 px</option><option value="256">256 px</option></select></label>
+<label id="qualityRow" hidden>Quality <output id="percent" for="quality">92%</output>
+<input id="quality" type="range" min="10" max="100" value="92"></label>
+<label id="paperRow">Paper size
+<select id="size"><option>Letter</option><option>A4</option></select></label>
+<p role="status">Choose an output, check the preview, then download a copy. Your original stays unchanged.</p>
+<div class="actions"><button id="save" disabled>Print / Save as PDF</button>
+<button id="clear" disabled>Clear file</button></div>
+<p id="hint">Choose <b>Save as PDF</b> in Print. Turn off browser headers and footers. On Mac, use the PDF menu.</p>
+<button id="compare" type="button">How do these formats differ?</button>
+</div>
+<div class="desk" tabindex="0" aria-label="File preview">
+<div id="startGuide">
+<div class="guideTitle">
+<input id="findGoal" type="search" aria-label="Filter conversion examples by format or task" placeholder="Find a task or format…" autocomplete="off"><span>FORMAT GUIDE</span><h2>What do you want to do?</h2>
+<p>Choose a goal to set up the converter, or drop a file to see its options.</p></div>
+<p id="matches" aria-live="polite"></p>
+<div id="routes">
+<button data-goal="print3d" class="route blue">
+<svg viewBox="0 0 200 68" aria-hidden="true"><path fill="white" d="M10 19 37 6 64 19V49L37 62 10 49Z"/><path fill="#83baff" d="M10 19 37 32V62L10 49Z"/><path fill="#437deb" d="M37 32 64 19V49L37 62Z"/><path fill="#ffc34f" d="M10 19 37 6 64 19 37 32Z"/><path stroke-width="3" d="M84 34H114M106 26L114 34 106 42"/><g transform="translate(126)"><path fill="white" d="M10 19 37 6 64 19V49L37 62 10 49Z"/><path fill="#83baff" d="M10 19 37 32V62L10 49Z"/><path fill="#437deb" d="M37 32 64 19V49L37 62Z"/><path stroke="white" d="M10 19 37 62 64 19M37 6V32"/></g></svg>
+<b>3D printing</b><strong>OBJ → STL</strong>
+<span>OBJ can reference colors and textures. STL keeps the triangle surface a slicer uses to plan a print.</span>
+<em>Check the size in millimeters.</em></button>
+<button data-goal="edit" class="route coral">
+<svg viewBox="0 0 200 68" aria-hidden="true"><path fill="white" d="M16 5H46L58 17V62H16Z"/><path fill="#ffa186" d="M46 5V17H58Z"/><path d="M24 36H50M24 43H50M24 50H40"/><rect x="8" y="15" width="33" height="14" rx="2" fill="#ed674b"/><path stroke="white" d="M15 22H33"/><path stroke-width="3" d="M84 34H114M106 26L114 34 106 42"/><g transform="translate(126)"><path fill="white" d="M16 5H46L58 17V62H16Z"/><path fill="#ffa186" d="M46 5V17H58Z"/><path d="M24 36H50M24 43H50M24 50H40"/><path d="M24 23H38M42 17V29M39 17H45M39 29H45"/><path fill="#ffbd44" d="M40 56 42 47 64 25 71 32 49 54Z"/></g></svg>
+<b>Edit a PDF</b><strong>PDF → DOCX</strong>
+<span>PDF keeps a page looking the same. DOCX is a Word document where you can rewrite the text.</span>
+<em>Scanned pages need text recognition.</em></button>
+<button data-goal="share" class="route mint">
+<svg viewBox="0 0 200 68" aria-hidden="true"><path stroke-width="3" d="M7 32v4M12 27v14M17 21v26M22 29v10M27 15v38M32 24v20M37 9v50M42 19v30M47 29v10M52 23v22M57 17v34M62 28v12M67 32v4"/><path stroke-width="3" d="M84 34H114M106 26L114 34 106 42"/><g transform="translate(126)"><path stroke-width="3" d="M22 31v6M27 24v20M32 29v10M37 19v30M42 25v18M47 30v8M52 26v16"/><path fill="#42cda0" d="M34 8H56V21A5 5 0 1 1 52 16V13H38V24A5 5 0 1 1 34 19Z"/></g></svg>
+<b>Share a recording</b><strong>WAV → MP3</strong>
+<span>WAV keeps detailed audio for editing. MP3 removes some sound detail to make a smaller file.</span>
+<em>Keep your WAV as the original.</em></button>
+</div>
+<h3 id="moreGoals">More ways to convert</h3>
+<div class="shortcuts">
+<button data-goal="photo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V20H3ZM3 16L9 10 14 15 17 12 21 16M16 8h1"/></svg><b>Share a photo</b><span>PNG → JPG</span></button>
+<button data-goal="paper"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2H14L19 7V22H5ZM9 11H15M9 15H15"/></svg><b>Turn in a paper</b><span>Word → PDF</span></button>
+<button data-goal="movie"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5H21V19H3ZM10 9L15 12 10 15Z"/></svg><b>Make a looping clip</b><span>Video → GIF</span></button>
+<button data-goal="table"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V20H3ZM3 9H21M3 14H21M10 9V20"/></svg><b>Organize a table</b><span>CSV → Excel</span></button>
+<button data-goal="pack"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8L12 3 21 8V17L12 22 3 17ZM3 8L12 13 21 8M12 13V22"/></svg><b>Bundle a project</b><span>Files → ZIP</span></button>
+<button data-goal="unpack"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13V20H20V13M12 15V3M7 8L12 3 17 8"/></svg><b>Get files out</b><span>ZIP → Files</span></button>
+</div>
+</div>
+<div id="archivePreview" hidden>
+<h2>Project files</h2><p id="archiveInfo"></p>
+<div class="archiveBar"><button id="zipAll">Select all</button><button id="zipNone">Select none</button><button id="zipAdd">Add files</button></div>
+<div id="archiveList"></div>
+</div>
+
+<div id="movie" hidden>
+<h2 id="movieName">Video</h2>
+<video controls playsinline preload="auto" aria-label="Original video"></video>
+<p id="movieInfo"></p>
+</div>
+<div id="sound" hidden>
+<h2 id="trackName">Audio</h2>
+<p id="trackInfo"></p>
+<canvas id="wave" width="1200" height="220" aria-label="Audio waveform"></canvas>
+<audio controls id="player" aria-label="Source audio"></audio>
+<div id="encoderPanel">
+<strong>MP3 · FLAC · OGG · AAC · M4A</strong>
+<p id="engineInfo">WAV works offline. Load FFmpeg from jsDelivr (about 31 MB) for more formats. Your audio stays in this browser.</p>
+<button id="engine">Load more formats</button>
+</div>
+</div>
+<div id="pages" hidden></div>
+<div id="modelPreview" hidden>
+<div><button id="modelHome">Reset view</button><button id="modelWire" aria-pressed="false">Wireframe</button></div>
+<canvas aria-label="3D model preview. Drag to rotate and scroll or pinch to zoom."></canvas>
+<p id="modelInfo"></p>
+</div>
+<div id="dataPreview" hidden><h2>Data preview</h2><p></p><table></table></div>
+<article id="sheet" dir="auto"></article>
+</div>
+</div>
+<dialog id="guideDialog" aria-labelledby="guideHeading">
+<form method="dialog"><button>Close</button></form>
+<h2 id="guideHeading">Which file should I use?</h2>
+<p>A file extension is the ending after the dot in a name like <b>song.wav</b>. Renaming the ending does not convert the file.</p>
+<h3>STL or OBJ for a 3D model?</h3>
+<p><b>STL</b> describes a surface with triangles. Use it for a single-color 3D print. It has no built-in units, so check your slicer’s measurements.</p>
+<p><b>OBJ</b> can store faces and texture coordinates and refer to a separate material file. This converter reads OBJ geometry only. Use GLB for a model with embedded textures.</p>
+<h3>PDF or Word for a report?</h3>
+<p><b>PDF</b> preserves page layout for reading and printing. <b>DOCX</b> is the current Word format. Use it to revise paragraphs. The older .doc format is different and isn’t supported.</p>
+<p>Try selecting a word in the PDF. If the page is just a photo, you need optical character recognition (OCR) to turn it into editable text. Check columns and tables after conversion.</p>
+<h3>WAV or MP3 for a song?</h3>
+<p><b>WAV</b> here stores uncompressed samples. Keep it for recording and mixing. <b>MP3</b> discards some detail for a smaller download. Try 128 kbps for speech or 192 kbps for music. Converting back to WAV cannot restore lost sound.</p>
+<h3>What else can I make?</h3>
+<dl>
+<dt>Pictures</dt><dd>PNG keeps transparency. JPG works well for photos but turns transparent areas white. WebP can keep transparency with a small file. GIF exports from images are still pictures.</dd>
+<dt>Video</dt><dd>MP4 is useful for sharing video with sound. A GIF loops without audio. Use Current frame for one picture or Frames to ZIP for a sequence.</dd>
+<dt>Data</dt><dd>CSV separates columns with commas. TSV uses tabs. Excel (XLSX) holds worksheets. JSON and XML label values for software to read.</dd>
+<dt>Projects</dt><dd>ZIP puts files in one package. Extracting returns the original bytes. Photos, music and video may already be compressed, so a ZIP may be just as large.</dd>
+</dl>
+</dialog>
+</section>
+</main>
+<script src="../../../assets/js/music-daw-io.js"></script>
+<script src="../../../assets/vendor/jszip.min.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
+<script type="module" src="../../../assets/js/office/converter.mjs"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

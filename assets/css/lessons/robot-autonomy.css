@@ -1,17 +1,17 @@
-/* Shared styles for the Robot Autonomy lessons (lessons/engineering/robotics/).
+/* Shared styles for the Robot Autonomy lessons (lessons/computer-science/robotics/).
    Visual language matches robotics-engineering-intro.html (rei-*). */
 :root {
-  --ra-ink: #12202a;
-  --ra-paper: #eef5f3;
-  --ra-panel: #fffdfa;
+  --ra-ink: var(--text-primary);
+  --ra-paper: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated));
+  --ra-panel: var(--surface-elevated);
   --ra-copper: #c65e2e;
   --ra-blue: #146b8c;
   --ra-lime: #b8d84b;
   --ra-yellow: #f2bf3f;
   --ra-red: #d94b41;
-  --ra-line: rgba(18, 32, 42, 0.18);
-  --ra-grid: rgba(20, 107, 140, 0.08);
-  --ra-muted: #4d626b;
+  --ra-line: color-mix(in srgb, var(--text-primary) 22%, var(--surface-elevated));
+  --ra-grid: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ra-muted: color-mix(in srgb, var(--text-primary) 80%, var(--surface-elevated));
 }
 body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
 .ra-page { padding-bottom: 1.5rem; color: var(--ra-ink); }
@@ -24,7 +24,7 @@ body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
   position: relative; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr);
   gap: clamp(1.2rem, 4vw, 3rem); align-items: center;
-  margin: .45rem 0 1rem; padding: clamp(1.35rem, 4vw, 2.6rem);
+  margin: .45rem 0 1rem; padding: min(clamp(1.35rem, 4vw, 2.6rem), 2.5rem) clamp(1.35rem, 4vw, 2.6rem);
   border: 1px solid var(--ra-line); border-radius: 10px;
   background-color: var(--ra-paper);
   background-image: linear-gradient(var(--ra-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ra-grid) 1px, transparent 1px);
@@ -34,7 +34,7 @@ body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
 .ra-kicker, .ra-label { font: 700 .73rem/1.2 "IBM Plex Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
 .ra-kicker { color: var(--ra-copper); margin: 0; }
 .ra-label { color: var(--ra-muted); margin: 0 0 .3rem; }
-.ra-hero h1 { max-width: 13ch; margin: .3rem 0 .75rem; font: 800 clamp(2.4rem, 6.5vw, 4.8rem)/.85 "Barlow Condensed", sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
+.ra-hero h1 { max-width: 13ch; margin: .3rem 0 .75rem; font: 800 min(clamp(2.4rem, 6.5vw, 4.8rem), 2.75rem, 1.25rem + 4.5vw)/.85 "Barlow Condensed", sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
 .ra-hero h1 span { display: block; color: var(--ra-blue); }
 .ra-lede { max-width: 60ch; margin: 0 0 1rem; font-size: 1rem; line-height: 1.7; }
 .ra-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin: .8rem 0 1.05rem; }
@@ -52,7 +52,7 @@ body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
 .ra-card > p { max-width: 80ch; }
 .ra-card code { font-family: "IBM Plex Mono", monospace; font-size: .88em; background: rgba(20,107,140,.08); padding: .05em .3em; border-radius: 3px; }
 
-.ra-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; margin-top: .8rem; }
+.ra-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .75rem; margin-top: .8rem; }
 .ra-cols article { padding: 1rem; border: 1px solid var(--ra-line); border-left: 5px solid var(--ra-accent, var(--ra-blue)); background: #f4f8f6; }
 .ra-cols article p { margin: 0; font-size: .9rem; }
 .ra-cols article p + p { margin-top: .5rem; }
@@ -135,7 +135,7 @@ html:not([data-ra-level]) [data-ra-for]:not([data-ra-for~="builder"]),
 .ra-diagram { display: block; width: 100%; height: auto; margin: .8rem 0 0; border-radius: 10px; }
 
 /* Figures (lightbox) */
-.ra-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; margin-top: .9rem; }
+.ra-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .9rem; margin-top: .9rem; }
 .ra-figs figure { margin: 0; border: 1px solid var(--ra-line); background: #f4f8f6; cursor: zoom-in; }
 .ra-figs img { display: block; width: 100%; height: 190px; object-fit: cover; }
 .ra-figs figcaption { padding: .55rem .7rem; font-size: .8rem; line-height: 1.5; }
@@ -151,7 +151,7 @@ html:not([data-ra-level]) [data-ra-for]:not([data-ra-for~="builder"]),
 
 /* Quiz */
 .ra-quiz { display: grid; gap: .85rem; margin-top: 1rem; }
-.ra-question { padding: 1rem; border: 1px solid var(--ra-line); background: #f5f8f4; }
+.ra-question { padding: 1rem; border: 1px solid var(--ra-line); background: var(--ra-paper); }
 .ra-question > p { font-weight: 700; }
 .ra-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .ra-option { min-height: 2.75rem; padding: .65rem; border: 1px solid var(--ra-line); background: white; color: var(--ra-ink); text-align: left; }
@@ -160,7 +160,6 @@ html:not([data-ra-level]) [data-ra-for]:not([data-ra-for~="builder"]),
 .ra-option.is-wrong { border-color: #b5352e; background: #ffe2dc; }
 .ra-feedback { min-height: 1.4em; margin: .55rem 0 0; font-size: .84rem; font-weight: 600; }
 
-[data-lighting="night"] .ra-page, [data-theme="vaporwave"] .ra-page, [data-theme="bark"] .ra-page { --ra-ink: #edf5f2; --ra-panel: #16272e; --ra-paper: #18313a; --ra-line: rgba(228,242,237,.2); --ra-grid: rgba(112,200,229,.1); --ra-muted: #b9cbc7; }
 [data-lighting="night"] .ra-cols article, [data-lighting="night"] .ra-question, [data-lighting="night"] .ra-figs figure, [data-lighting="night"] .ra-series a,
 [data-theme="vaporwave"] .ra-cols article, [data-theme="vaporwave"] .ra-question, [data-theme="vaporwave"] .ra-figs figure, [data-theme="vaporwave"] .ra-series a,
 [data-theme="bark"] .ra-cols article, [data-theme="bark"] .ra-question, [data-theme="bark"] .ra-figs figure, [data-theme="bark"] .ra-series a { background: rgba(255,255,255,.04); }
@@ -193,3 +192,13 @@ html:not([data-ra-level]) [data-ra-for]:not([data-ra-for~="builder"]),
 }
 @media (prefers-reduced-motion: reduce) { .ra-page *, .ra-page *::before, .ra-page *::after { transition: none !important; animation: none !important; } }
 @media print { .ra-levels, .ra-say { display: none !important; } .ra-sim, .ll-panel, .ll-open-btn { display: none !important; } .ra-card { break-inside: avoid; box-shadow: none; } }
+
+/* Sensor Fusion: which estimate the robot body is drawn from */
+.sf-believe { margin: 0 0 .6rem; }
+.sf-believe-label { display: block; margin-bottom: .35rem; font: 700 .7rem/1.3 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: #d4e0df; }
+.sf-believe-btn { border-color: var(--sf-c, #e7f0ee); }
+.sf-believe-btn[aria-pressed="true"] { background: var(--sf-c, var(--ra-yellow)); border-color: var(--sf-c, var(--ra-yellow)); color: #10201f; }
+
+/* Mapping: replay-one-scan nudge pad */
+.replay-nudge .ra-btn { min-width: 2.75rem; padding-inline: .5rem; font-size: 1rem; }
+.ra-btn:disabled { opacity: .5; cursor: not-allowed; }

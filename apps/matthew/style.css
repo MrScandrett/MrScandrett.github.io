@@ -92,7 +92,9 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
 
 .game-logo {
   position: relative;
-  display: inline-grid;
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
   justify-items: center;
   align-items: center;
   gap: 0.15rem;
@@ -126,7 +128,7 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
 }
 
 .logo-top {
-  color: #ff9da6;
+  color: #d95062;
   font-size: clamp(1.55rem, 3.1vw, 2.25rem);
   text-shadow:
     -2px -2px 0 #231512,
@@ -205,6 +207,19 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
   font-size: 0.9rem;
 }
 
+.inv-item.low {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.inv-item.empty {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 700;
+}
+
 .center-panel {
   position: relative;
   display: grid;
@@ -215,10 +230,17 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
     linear-gradient(180deg, #b8c3d4 0 62%, #7d838b 62%);
 }
 
+.pizza-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-bottom: 18px;
+}
+
 .counter {
   position: absolute;
   left: 50%;
-  bottom: 82px;
+  bottom: 0;
   transform: translateX(-50%);
   width: 220px;
   height: 50px;
@@ -231,7 +253,9 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
   height: 260px;
   border-radius: 50%;
   position: relative;
+  z-index: 1;
   overflow: hidden;
+  transition: filter 0.2s ease, border-color 0.2s ease;
   background:
     radial-gradient(circle at 26% 20%, rgba(255, 250, 236, 0.9) 0 16%, rgba(255, 250, 236, 0) 36%),
     radial-gradient(circle at 73% 31%, rgba(243, 228, 195, 0.62) 0 19%, rgba(243, 228, 195, 0) 44%),
@@ -243,6 +267,26 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
     0 10px 20px rgba(0, 0, 0, 0.25),
     inset 0 1px 0 rgba(255, 252, 243, 0.7),
     inset 0 -2px 2px rgba(166, 138, 98, 0.32);
+}
+
+.pizza-view[data-bake="baking"] {
+  border-color: #c29357;
+  filter: saturate(1.06) brightness(0.98);
+}
+
+.pizza-view[data-bake="perfect"] {
+  border-color: #b47835;
+  filter: saturate(1.12) contrast(1.04) brightness(0.96);
+}
+
+.pizza-view[data-bake="overdone"] {
+  border-color: #7d4a22;
+  filter: saturate(0.95) contrast(1.08) brightness(0.84);
+}
+
+.pizza-view[data-bake="burned"] {
+  border-color: #362216;
+  filter: saturate(0.65) contrast(1.18) brightness(0.64);
 }
 
 .pizza-view::before {
@@ -774,7 +818,9 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
   left: 0;
   width: 4px;
   height: 100%;
+  transform: translateX(-50%);
   background: #1d1d1d;
+  z-index: 2;
 }
 
 .ovenTarget {
@@ -814,6 +860,11 @@ h1, h2, h3 { margin: 0.15rem 0 0.65rem; }
 .ticket-item {
   border-bottom: 1px dotted #d4b59a;
   padding: 0.2rem 0;
+}
+
+.ticket-item.done {
+  color: var(--ok);
+  font-weight: 700;
 }
 
 .drink-panel {
@@ -958,9 +1009,23 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 
 .shop-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   gap: 0.45rem;
 }
+
+#bailoutBtn {
+  margin-bottom: 0.55rem;
+  background: linear-gradient(180deg, #bbf7d0, #4ade80);
+  border-color: #15803d;
+  color: #14532d;
+}
+
+#restartBtn.confirming {
+  background: linear-gradient(180deg, #fecaca, #f87171);
+  border-color: #b91c1c;
+  color: #450a0a;
+}
+
 .delivery-box,
 .employee-box,
 .recipe-box {
@@ -993,15 +1058,6 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .good { color: var(--ok); }
 .bad { color: var(--bad); }
 
-@media (max-width: 980px) {
-  .kitchen { grid-template-columns: 1fr; }
-  .shop-grid { grid-template-columns: 1fr; }
-  .game-logo {
-    width: 100%;
-    max-width: 460px;
-  }
-}
-
 /* The kitchen's fixed columns (240 + 250 + 210 plus a flexible one) need about
    1042px, so an iPad in portrait at 1024 sat just above the old 980 breakpoint
    and scrolled sideways. Drop to two columns for tablets, one for phones. */
@@ -1022,5 +1078,14 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 @media (max-width: 760px) {
   .kitchen {
     grid-template-columns: 1fr;
+  }
+
+  .shop-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-logo {
+    width: 100%;
+    max-width: 460px;
   }
 }

@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vector Drawing Studio · ClassroomOS</title><meta name="description" content="Draw shapes, edit Bézier handles, arrange objects and build an original emblem in Path Studio, an in-browser vector editor."><link rel="icon" href="../../assets/images/favicon.svg"><link rel="stylesheet" href="../../assets/css/classroom-home.css"><link rel="stylesheet" href="../../assets/css/lesson-layout.css"><link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print"><link rel="stylesheet" href="../../assets/css/lessons/vector-drawing-studio.css"><link rel="stylesheet" href="../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../assets/css/creative-workspace.css">
 </head>
 <body class="theme-liquid-woodland theme-steam"><a class="skip-link" href="#main-content">Skip to content</a><header class="site-header">
     <div class="nav-wrap">
@@ -19,15 +20,14 @@
   </header>
 
 <main id="main-content" class="vs-lesson">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
-<section class="vs-workshop" aria-labelledby="studio-title"><div class="vs-section-head"><div><p class="vs-eyebrow">Your working space</p><h2 id="studio-title">Path Studio</h2></div><p>Real vector objects. Your own composition.<br>Start with the badge or choose New to begin.</p></div>
-<p>Choose a tool, then drag on the artboard. Use <b>Select</b> to move, resize and rotate objects, the <b>Pen</b> to draw curves, and <b>Points</b> to reshape any path. Changes save automatically in this browser when storage is available; download a project to keep an editable copy.</p>
-<div id="path-studio" class="vs-editor" data-contrast-guard-skip data-present="off" tabindex="0" aria-label="Path Studio vector editor">
+<div class="creation-app" data-creation-app data-creation-fit aria-label="Creation workspace">
+<section class="vs-workshop" aria-labelledby="studio-title"><div id="path-studio" data-creation-primary class="vs-editor" data-contrast-guard-skip data-present="off" tabindex="0" aria-label="Path Studio vector editor">
 <div class="vs-topbar"><b class="vs-wordmark">◈ PATH <span>STUDIO</span></b><span class="vs-doc">Untitled emblem · 640 × 480</span><button data-command="fullscreen">Full screen</button></div>
-<div class="vs-menubar">
+<div class="vs-menubar" role="group" aria-label="Project and editing tools">
 <button data-command="new">New</button><button data-command="starter">Starter badge</button><button data-command="open">Open project</button><button data-command="save">Save project</button><span class="vs-divider"></span>
 <button data-command="undo" title="Undo (Ctrl/⌘ Z)">Undo</button><button data-command="redo" title="Redo (Ctrl/⌘ Shift Z)">Redo</button><span class="vs-divider"></span>
 <button data-command="svg">Export SVG</button><button data-command="png">Export PNG</button>
+<button type="button" class="studio-toggle" data-dock="vector" aria-controls="vs-inspector-dock" aria-expanded="true">Properties</button>
 </div>
 <div class="vs-options"><span id="vs-tool-tip">Select an object to move it or edit its properties.</span><label><input id="vs-grid" type="checkbox" checked> Grid</label><label><input id="vs-snap" type="checkbox"> Snap</label><label>Zoom <select id="vs-zoom"><option value="0.75">75%</option><option value="1" selected>Fit</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></label></div>
 <div class="vs-workspace">
@@ -43,7 +43,7 @@
 <div class="vs-canvas-wrap"><div class="vs-artboard-label">ARTBOARD 01 <span>640 × 480 / SVG</span></div>
 <div class="vs-canvas-scroll"><div class="vs-paper"><svg id="vs-canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Editable vector artboard. Use drawing tools to add objects and the Objects panel to select them." tabindex="0"><defs><pattern id="vs-grid-pattern" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d8e1e4" stroke-width=".7"/></pattern></defs><rect width="640" height="480" fill="#fffdf7"/><rect id="vs-grid-art" width="640" height="480" fill="url(#vs-grid-pattern)"/><g id="vs-objects"></g><g id="vs-guides"></g></svg></div></div>
 <div class="vs-canvas-foot"><span id="vs-foot-tip">Drag to draw · Shift keeps proportions · Alt draws from the centre</span><button data-command="fit">Fit artboard</button></div></div>
-<aside class="vs-inspector" aria-label="Object properties and layers">
+<aside class="vs-inspector" id="vs-inspector-dock" aria-label="Object properties and layers">
 <div class="vs-panel-head"><h3>Design properties</h3><span id="vs-selection-label">No selection</span></div>
 <div class="vs-fields">
 <label class="vs-wide">Object name<input id="vs-name" type="text" maxlength="60" placeholder="Select an object"></label>
@@ -123,7 +123,10 @@
 </div>
 <div class="vs-statusbar"><span id="vs-status" role="status">Ready to make your mark.</span><span id="vs-save-status">Local workspace</span></div>
 <input id="vs-project-file" type="file" accept=".json,application/json" hidden>
-</div><p class="vs-workshop-note"><b>Pen tip:</b> click to place a corner, or press and drag to pull out a curve; click the first point to close the shape, or press Enter for an open path. <b>Points tip:</b> any shape becomes editable points: double-click it, then drag the square points and round handles. Scroll the workspace when zoomed in.</p></section>
+</div>
+<div class="vs-section-head"><div><p class="vs-eyebrow">Your working space</p><h2 id="studio-title">Path Studio</h2></div><p>Real vector objects. Your own composition.<br>Start with the badge or choose New to begin.</p></div>
+<p>Choose a tool, then drag on the artboard. Use <b>Select</b> to move, resize and rotate objects, the <b>Pen</b> to draw curves, and <b>Points</b> to reshape any path. Changes save automatically in this browser when storage is available; download a project to keep an editable copy.</p>
+<p class="vs-workshop-note"><b>Pen tip:</b> click to place a corner, or press and drag to pull out a curve; click the first point to close the shape, or press Enter for an open path. <b>Points tip:</b> any shape becomes editable points: double-click it, then drag the square points and round handles. Scroll the workspace when zoomed in.</p></section>
 </div>
 
 
@@ -142,4 +145,5 @@
 <section class="vs-concepts" aria-labelledby="concepts-title"><div><p class="vs-eyebrow">Know what you’re moving</p><h2 id="concepts-title">The ideas behind the tools</h2><p><b>Fill &amp; stroke.</b> Fill colors a shape’s inside. Stroke traces its edge. An open curve can still have a fill: the renderer connects its endpoints to close the filled area.</p><p><b>Anchors &amp; handles.</b> Square anchors are points the path passes through; round handles pull the tangent direction and bend of the cubic Bézier curve on each side. A <i>smooth</i> point keeps its two handles in a straight line, so the curve flows through it; a <i>corner</i> point lets them turn independently. Handles guide the path without sitting on it.</p></div><div><p><b>Objects &amp; layers.</b> Each shape is independent. The stack controls what covers what. Overlapping same-colored shapes can look like one silhouette, but they remain separate editable objects here.</p><p><b>Boolean operations.</b> Unite combines areas, Minus front cuts the front shapes out of the back one, Intersect keeps only their overlap, and Exclude keeps everything except the overlap. The result is one new path with its own editable points, the same idea as Illustrator’s Pathfinder or Inkscape’s Path menu. Overlapping shapes are still a good way to sketch: combine them once the silhouette works.</p><p><b>Vector &amp; raster.</b> SVG keeps drawing instructions and editable shapes. PNG turns the result into pixels. Choose SVG for a scalable logo and PNG when an app needs an ordinary image. Text in SVG uses the receiving computer’s available fonts.</p></div></section>
 <section class="vs-reflection" aria-labelledby="reflection-title"><p class="vs-eyebrow">Critique &amp; revision</p><h2 id="reflection-title">Explain the choices, not just the tools.</h2><label for="design-notes">Who is your emblem for? What did your partner recognize? What did you change?</label><textarea id="design-notes" placeholder="Audience and message: …&#10;My edited curve communicates: …&#10;Partner feedback: …&#10;Before → after, and why: …&#10;When I would choose raster instead: …&#10;Artwork credits: …"></textarea><button id="export-notes" type="button">Download reflection</button><p><b>Finish when:</b> you have an original emblem, a deliberately edited curve, an SVG, an editable project, and a reason for your choices. For a younger designer, build with a partner and explain aloud. Extend by adapting your emblem for a second audience.</p></section>
 </main><script src="../../assets/js/theme-registry.js"></script><script src="../../assets/js/nav-mobile.js"></script><script src="../../assets/js/lesson-print-button.js"></script><script src="../../assets/js/photo-lightbox.js"></script><script type="module" src="../../assets/js/lessons/vector-drawing-studio.mjs"></script><script src="../../assets/js/creation-app.js"></script>
+<script type="module" src="../../assets/js/workspace-ribbon.mjs"></script>
 </body></html>

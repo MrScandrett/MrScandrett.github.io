@@ -1,5 +1,8 @@
 /* nav-mobile.js — shared nav controls + universal lighting settings */
 (function () {
+  var navCurrentScript = document.currentScript || document.querySelector('script[src*="nav-mobile.js"]');
+  var navScriptBase = navCurrentScript ? navCurrentScript.src : '/assets/js/nav-mobile.js';
+
   // Restore before shared chrome is constructed; OS preferences remain authoritative.
   var GLASS_PREF = "classroomos-reduce-transparency";
   try {
@@ -10,7 +13,7 @@
 
   function ensureClassroomRangeSkin() {
     if (window.ClassroomOSRangeSkin) {
-      window.ClassroomOSRangeSkin();
+      if (!window.__classroomosRangeObserver) window.ClassroomOSRangeSkin();
       return;
     }
 
@@ -115,11 +118,11 @@
       return slider.getAttribute("orient") === "vertical" || writingMode.indexOf("vertical") === 0;
     }
 
-    function syncSlider(slider) {
+    function syncSlider(slider, vertical) {
       if (!slider || slider.dataset.rangeSkin === "native") return;
 
       slider.classList.remove(LEGACY_RANGE_CLASS);
-      if (isVerticalRange(slider)) {
+      if (vertical ?? isVerticalRange(slider)) {
         slider.classList.remove(RANGE_CLASS);
         slider.style.removeProperty("--base");
         slider.style.removeProperty("--light");
@@ -141,6 +144,15 @@
       var accent = getInlineAccent(slider);
       if (accent) slider.style.setProperty("--cos-range-accent", accent);
 
+      updateProgress(slider);
+      if (!slider.dataset.cosRangeBound) {
+        slider.dataset.cosRangeBound = "true";
+        slider.addEventListener("input", function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+        slider.addEventListener("change", function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+      }
+    }
+
+    function updateProgress(slider) {
       var min = parseFloat(slider.min);
       var max = parseFloat(slider.max);
       var value = parseFloat(slider.value);
@@ -151,20 +163,18 @@
       var percent = max === min ? 0 : ((value - min) / (max - min)) * 100;
       percent = Math.max(0, Math.min(100, percent));
       slider.style.setProperty("--cos-range-progress", percent.toFixed(3) + "%");
+    }
 
-      if (!slider.dataset.cosRangeBound) {
-        slider.dataset.cosRangeBound = "true";
-        slider.addEventListener("input", function () { syncSlider(slider); });
-        slider.addEventListener("change", function () { syncSlider(slider); });
-      }
+    // Read writing modes before changing any styles. One mutation batch can
+    // contain the same slider many times when a mixer or inspector is rebuilt.
+    function syncRanges(sliders) {
+      var list = Array.from(sliders);
+      var vertical = list.map(isVerticalRange);
+      list.forEach(function (slider, i) { syncSlider(slider, vertical[i]); });
     }
 
     function applyToRoot(root) {
-      if (!root || !root.querySelectorAll) return;
-      root.querySelectorAll(RANGE_SELECTOR).forEach(syncSlider);
-      if (root.matches && root.matches(RANGE_SELECTOR)) {
-        syncSlider(root);
-      }
+      syncRanges(root.querySelectorAll(RANGE_SELECTOR));
     }
 
     window.ClassroomOSRangeSkin = function () {
@@ -177,14 +187,19 @@
 
     if (!window.__classroomosRangeObserver) {
       window.__classroomosRangeObserver = new MutationObserver(function (mutations) {
+        var sliders = new Set();
         mutations.forEach(function (mutation) {
-          mutation.addedNodes.forEach(function (node) {
-            if (node && node.nodeType === 1) applyToRoot(node);
-          });
-          if (mutation.type === "attributes" && mutation.target && mutation.target.matches && mutation.target.matches(RANGE_SELECTOR)) {
-            syncSlider(mutation.target);
+          if (mutation.type === 'attributes') {
+            if (mutation.target.isConnected && mutation.target.matches(RANGE_SELECTOR)) sliders.add(mutation.target);
+            return;
           }
+          mutation.addedNodes.forEach(function (node) {
+            if (node.nodeType !== 1 || !node.isConnected) return;
+            if (node.matches(RANGE_SELECTOR)) sliders.add(node);
+            if (node.childElementCount) node.querySelectorAll(RANGE_SELECTOR).forEach(function (input) { sliders.add(input); });
+          });
         });
+        if (sliders.size) syncRanges(sliders);
       });
 
       window.__classroomosRangeObserver.observe(document.documentElement, {
@@ -195,9 +210,7 @@
       });
     }
 
-    window.addEventListener("classroomos:lightingchange", function () {
-      applyToRoot(document);
-    });
+    // Lighting is handled by the theme selectors in the injected stylesheet.
   }
 
   ensureClassroomRangeSkin();
@@ -243,9 +256,10 @@
       '.nav-auto-note.is-visible { display: block; }' +
       '.nav-theme-chip[aria-disabled="true"], .nav-tone-pill[aria-disabled="true"] { cursor: not-allowed; }' +
       /* Keep shared chrome readable across page styles, laptop widths and zoom. */
-      'html body .site-header .nav-wrap { column-gap: clamp(0.4rem, 0.8vw, 1rem); }' +
+      'html body .site-header .nav-wrap { column-gap: clamp(0.4rem, 0.8vw, 0.7rem); }' +
       'html body .site-header .brand { gap: 0.35rem; }' +
-      '@media (min-width: 1281px) { html body .site-header .site-nav { flex: 1 0 auto; } html body .site-header .nav-wrap > :is(.nav-search, .nav-music, .nav-settings) { flex-shrink: 0; } }' +
+      '@media (min-width: 1281px) { html body .site-header .site-nav { flex: 1 0 auto; } html body .site-header .nav-wrap > :is(.nav-search, .nav-music, .nav-whiteboard, .nav-settings) { flex-shrink: 0; } }' +
+      '@media (max-width: 900px) { .nav-whiteboard-text, .nav-whiteboard-btn .nav-search-kbd { display: none; } }' +
       '@media (min-width: 1281px) and (max-width: 1700px) { html body .site-header .home-brand-prefix { display: none; } }' +
       'html body .nav-settings-panel { position: fixed !important; top: var(--nav-settings-top, 4rem) !important; right: var(--nav-settings-right, 1rem) !important; left: auto !important; bottom: auto !important; width: min(480px, calc(100vw - 1.5rem)) !important; max-height: var(--nav-settings-max-height, calc(100dvh - 5rem)) !important; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }' +
       '.nav-settings-panel[hidden] { display: none !important; }' +
@@ -313,6 +327,13 @@
       '.nav-settings-tab[aria-selected="true"] { opacity: 1; background: var(--theme-accent, #0071e3); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }' +
       '.nav-settings-tab:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
       '.nav-settings-pane[hidden] { display: none !important; }' +
+      '.nav-vr-lab { display: block; margin-top: 0.45rem; font-size: 0.78rem; font-weight: 600; color: var(--theme-accent, #0071e3); text-decoration: none; }' +
+      '.nav-vr-lab:hover { text-decoration: underline; }' +
+      '.nav-queue-builder-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.85rem; border: 1px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 12px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }' +
+      '.nav-queue-builder-btn strong { font-size: 0.84rem; }' +
+      '.nav-queue-builder-btn small { font-size: 0.75rem; opacity: 0.85; }' +
+      '.nav-queue-builder-btn:hover { border-color: var(--theme-accent, #0071e3); background: color-mix(in srgb, var(--theme-accent, #0071e3) 10%, transparent); }' +
+      '.nav-queue-builder-btn:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
       '.nav-editor-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0.5rem 1.1rem; border-radius: 999px; background: var(--theme-accent, #0071e3); color: #fff; font-weight: 700; text-decoration: none; margin-top: 0.4rem; }' +
       '.nav-editor-link:hover { filter: brightness(1.1); }' +
       '.nav-editor-link:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
@@ -330,8 +351,13 @@
       '.nav-settings-pane .nav-skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }' +
       '.nav-settings-pane .nav-skin-grid .nav-theme-chip { min-height: 0; padding: 0.55rem; gap: 0.55rem; border-radius: 14px; grid-template-columns: auto minmax(0, 1fr); align-items: center; }' +
       '@media (max-width: 680px) { html body .nav-settings-panel { left: max(0.75rem, env(safe-area-inset-left)) !important; right: max(0.75rem, env(safe-area-inset-right)) !important; width: auto !important; } }' +
-      'html body .nav-settings-panel .nav-settings-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 16px; overflow: visible; }' +
-      'html body .nav-settings-panel .nav-settings-tab { min-width: 0; padding-inline: 0.3rem; border-radius: 10px; }' +
+      /* Two rows of three settings tabs. */
+      'html body .nav-settings-panel .nav-settings-tabs { display: flex; flex-wrap: wrap; border-radius: 16px; overflow: visible; }' +
+      'html body .nav-settings-panel .nav-settings-tab { flex: 1 1 28%; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; padding-inline: 0.3rem; border-radius: 10px; }' +
+      '.nav-settings-tab [data-memory-avatar]:empty { display: none; }' +
+      '.nav-settings-tab .memory-avatar { width: 1.25rem; height: 1.25rem; box-shadow: 0 0 0 1.5px currentColor; }' +
+      /* The theme readout only matters on the appearance tabs; elsewhere the heading names the tab. */
+      '.nav-settings-panel[data-settings-tab="access"] .nav-settings-current, .nav-settings-panel[data-settings-tab="mine"] .nav-settings-current, .nav-settings-panel[data-settings-tab="editor"] .nav-settings-current { display: none; }' +
       'html body .nav-settings-panel .nav-skin-grid .nav-theme-chip { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; min-width: 0; padding: 0.75rem; }' +
       'html body .nav-settings-panel .nav-theme-label { min-width: 0; overflow-wrap: anywhere; }' +
       'html body .nav-settings-panel .nav-skin-grid .nav-theme-label small { display: block; line-height: 1.4; }' +
@@ -363,39 +389,89 @@
 
   var themeRegistry = window.ClassroomOSThemeRegistry || {
     THEMES: [
-      { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
+      { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", pair: "night", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
       { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150] },
-      { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
-      { id: "emerald",     label: "Emerald",     detail: "Fresh leaf green — calm and easy on the eyes.",          tone: "light", swatch: ["#f4fff7", "#50db82"],                     accentRGB: [50, 180, 100] },
+      { id: "diamond",     label: "Diamond",     detail: "Brilliant silver facets with flashes of spectral color.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
+      { id: "emerald",     label: "Emerald",     detail: "A single emerald with deep green facets and shifting light.",          tone: "light", swatch: ["#89ffb1", "#005637"],                     accentRGB: [50, 180, 100] },
       { id: "topaz",       label: "Honey",       detail: "Warm amber — like afternoon sunlight through a window.", tone: "light", swatch: ["#fff9e3", "#ffb900"],                     accentRGB: [255, 185, 0] },
       { id: "goldfish",    label: "Goldfish",    detail: "Saturated goldfish orange with graceful swimming fish and a scale-textured glow.",  tone: "light", swatch: ["#fff3e6", "#ff6a1a"],                     accentRGB: [255, 106, 26] },
       { id: "cobblestone", label: "Cobblestone", detail: "Light grey stone tones — quiet and understated.",        tone: "light", swatch: ["#f3f2f1", "#8a8d91"],                     accentRGB: [138, 141, 145] },
       { id: "bark",        label: "Bark",        detail: "Warm dark wood tones with a rough bark texture.",        tone: "dark",  swatch: ["#241a12", "#d99a54"],                     accentRGB: [217, 154, 84] },
-      { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255] },
-      { id: "vaporwave",   label: "Vaporwave",   detail: "Neon magenta and cyan — retro synthwave vibes.",         tone: "dark",  swatch: ["#050505", "#ff00ff", "#00ffff"],          accentRGB: [255, 0, 255] },
+      { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  pair: "day", swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255] },
+      {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"], "preview": ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"], "family": "expressive"},
+      {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"], "preview": ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"], "family": "quiet"},
+      {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"], "preview": ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"], "family": "quiet"},
+      { id: "vaporwave",   label: "Vaporwave",   detail: "Pastel twilight, tiled horizons, and soft CRT phosphor.",         tone: "dark",  swatch: ["#211e43", "#efafcb", "#ade8df"],          accentRGB: [239, 175, 203] },
       { id: "mandelbrot",  label: "Mandelbrot",  detail: "A slowly revolving fractal spiral in violet and molten gold.", tone: "dark", swatch: ["#05010f", "#6a0dad", "#ff8c00"],   accentRGB: [255, 140, 0] },
+      {"id": "blueprint", "label": "Blueprint", "detail": "Precision drafting grid and rotating gears.", "tone": "dark", "swatch": ["#082f54", "#92edff", "#bdf6ff"], "accentRGB": [146, 237, 255], "mandelSwatch": ["#082f54", "#14578e", "#92edff", "#bdf6ff"], "preview": ["#082f54", "#103e65", "#edfaff", "#92edff", "#082639"], "family": "quiet"},
+      {"id": "oceanic-day", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "light", "pair": "oceanic", "swatch": ["#bfeaf3", "#00718c", "#f2fcff"], "accentRGB": [0, 96, 122], "mandelSwatch": ["#04283b", "#00718c", "#4fc3dd", "#f2fcff"], "preview": ["#bfeaf3", "#f2fcff", "#06283b", "#00607a", "#ffffff"], "family": "expressive"},
+      {"id": "oceanic", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "dark", "pair": "oceanic-day", "swatch": ["#021320", "#59efdb", "#98fff0"], "accentRGB": [89, 239, 219], "mandelSwatch": ["#021320", "#076477", "#59efdb", "#98fff0"], "preview": ["#021320", "#06293a", "#e1ffff", "#59efdb", "#002c31"], "family": "expressive"},
+      {"id": "cathedral-day", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "light", "pair": "cathedral", "swatch": ["#efe6d4", "#a3122e", "#1c4fb8"], "accentRGB": [163, 18, 46], "mandelSwatch": ["#2a1030", "#1c4fb8", "#a3122e", "#ffd067"], "preview": ["#efe6d4", "#fffaf0", "#2b1a33", "#981530", "#ffffff"], "family": "expressive"},
+      {"id": "cathedral", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "dark", "pair": "cathedral-day", "swatch": ["#0d1230", "#ffc56b", "#ffe0a8"], "accentRGB": [255, 197, 107], "mandelSwatch": ["#0d1230", "#2a3f9c", "#ffc56b", "#ffe0a8"], "preview": ["#0d1230", "#1a2148", "#f7f0e2", "#ffc56b", "#2a1605"], "family": "expressive"},
+      {"id": "analog", "label": "Analog", "detail": "Walnut, brushed aluminum, turning tape reels and amber VU meters.", "tone": "dark", "swatch": ["#231c18", "#ffb460", "#ffd9a0"], "accentRGB": [255, 180, 96], "mandelSwatch": ["#231c18", "#754128", "#ffb460", "#ffd9a0"], "preview": ["#231c18", "#382d24", "#fff2dc", "#ffb460", "#281700"], "family": "expressive"},
+      {"id": "planetarium", "label": "Planetarium", "detail": "A rotating northern sky chart with nine constellation patterns and an engraved brass meridian.", "tone": "dark", "swatch": ["#091e2c", "#f8d59a", "#ffeace"], "accentRGB": [248, 213, 154], "mandelSwatch": ["#091e2c", "#21536b", "#f8d59a", "#ffeace"], "preview": ["#091e2c", "#122e40", "#eff9ff", "#f8d59a", "#172129"], "family": "quiet"},
+      {"id": "autumn", "label": "Autumn", "detail": "Copper maple leaves drifting over warm cream.", "tone": "light", "swatch": ["#f6e3c4", "#893213", "#682508"], "accentRGB": [137, 50, 19], "mandelSwatch": ["#f6e3c4", "#e3a76b", "#893213", "#682508"], "preview": ["#f6e3c4", "#fff8ec", "#472319", "#893213", "#ffffff"], "family": "quiet"},
+      {"id": "snowfall", "label": "Snowfall", "detail": "Snow drifting over blue spruce.", "tone": "light", "swatch": ["#dcebf6", "#205784", "#123f69"], "accentRGB": [32, 87, 132], "mandelSwatch": ["#dcebf6", "#a6c5e2", "#205784", "#123f69"], "preview": ["#dcebf6", "#f7fcff", "#16304b", "#205784", "#ffffff"], "family": "quiet"},
       { id: "lavalamp",    label: "Lava Lamp",   detail: "Hypnotic molten red wax drifting with glowing neon depth.", tone: "dark", swatch: ["#0a0103", "#ff1a40", "#ff6b81"],      accentRGB: [255, 42, 77] }
     ],
     normalize: function (theme) { return theme === "night" ? "night" : (theme || "day"); },
-    isDark: function (theme) { return theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
+    isDark: function (theme) { return ["blueprint", "oceanic", "cathedral", "analog", "planetarium"].includes(theme) || theme === "cosmos" || theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
     getLabel: function (theme) { return theme || "Day"; }
   };
   var THEME_OPTIONS = themeRegistry.THEMES;
+  function themeOption(id) { return THEME_OPTIONS.find(function (option) { return option.id === id; }); }
+  /* Day / Night buttons: the current theme's own day or night version, or plain Day / Night if it has only one. */
+  function themeForTone(id, tone) {
+    var theme = themeOption(id);
+    var wanted = tone === "night" ? "dark" : "light";
+    if (!theme || !theme.pair) return tone;
+    return theme.tone === wanted ? theme.id : theme.pair;
+  }
 
   var CANVAS_OPTIONS = [
     { id: "none",      label: "None",      detail: "Static background.",          icon: "◻" },
     { id: "mesh",      label: "Mesh",      detail: "Drifting gradient blobs.",    icon: "◉" },
+    { id: "schematic", label: "Cyanotype", detail: "Precision drafting grid and rotating gears.", icon: "⚙" },
+    { id: "abyss", label: "Living Ocean", detail: "A sunlit reef in light themes, the glowing abyss in dark ones.", icon: "◌" },
+    { id: "rosewindow", label: "Rose Window", detail: "Stained glass: blazing sun in light themes, moon and candles in dark ones.", icon: "❖" },
+    { id: "meters", label: "Tape Deck", detail: "Walnut, brushed aluminum, turning tape reels and amber VU meters.", icon: "◉" },
+    { id: "atlas", label: "Star Atlas", detail: "A rotating northern sky chart with nine constellation patterns and an engraved brass meridian.", icon: "✧" },
+    { id: "maples", label: "Maple Grove", detail: "Copper maple leaves drifting over warm cream.", icon: "❧" },
+    { id: "flurries", label: "Winter Woods", detail: "Snow drifting over blue spruce.", icon: "❄" },
     { id: "particles", label: "Particles", detail: "Connected floating dots.",    icon: "⁕" },
     { id: "aurora",    label: "Aurora",    detail: "Flowing light bands.",        icon: "≋" },
-    { id: "petals",    label: "Petals",    detail: "Falling blossoms drifting on the wind.", icon: "❀" },
-    { id: "hive",      label: "Bee Hive",  detail: "Bees crawling the hive walls.", icon: "🐝" },
-    { id: "goldfish",  label: "Goldfish",  detail: "Graceful goldfish swimming through calm water.", icon: "🐟" },
+    { id: "orbit", label: "Orbit", detail: "Orbiting moons, eclipses and Voyager. Solar System Scope, NASA/JPL, ESA and ESO/S. Brunier.", icon: "◉" },
+    { id: "herbarium", label: "Herbarium", detail: "Pressed wildflowers, fern studies and drifting butterflies.", icon: "❧" },
+    { id: "drafting", label: "Drafting Table", detail: "A compass traces a six-petal rosette.", icon: "⚙" },
+    { id: "harbor", label: "Neon Harbor", detail: "A striped sunset over shimmering city lights on water.", icon: "≋" },
+    { id: "daylight", label: "Daylight", detail: "Sunlit clouds drifting over a green valley.", icon: "☀" },
+    { id: "starlight", label: "Starlight", detail: "The daylight valley by moonlight, with stars and village lights.", icon: "✧" },
+    { id: "facets", label: "Emerald Facets", detail: "Light moving through a single cut emerald.", icon: "♢" },
+    { id: "canopy", label: "Canopy", detail: "Sunlit leaves and drifting pollen.", icon: "❧" },
+    { id: "prism", label: "Prism", detail: "Diamond cuts with shifting reflections and rainbow glints.", icon: "◇" },
+    { id: "ivy", label: "Ivy", detail: "Climbing ivy in dappled forest sunlight.", icon: "☘" },
+    { id: "study", label: "Study", detail: "Brass compass roses in warm lamplight.", icon: "✧" },
+    { id: "cloister", label: "Cloister", detail: "Carved stone arches with trailing ivy.", icon: "⌒" },
+    { id: "petals",    label: "Petals",    detail: "Windblown petals over misty hills in Sakura.", icon: "❀" },
+    { id: "hive",      label: "Bee Hive",  detail: "Bees exploring amber cells in Honey.", icon: "🐝" },
+    { id: "goldfish",  label: "Goldfish",  detail: "Goldfish swimming through calm water (koi under Sakura).", icon: "🐟" },
     { id: "mandelbrot", label: "Mandelbrot", detail: "A live fractal, slowly revolving.", icon: "◈" },
     { id: "lavalamp",  label: "Lava Lamp",  detail: "Molten wax that follows your theme palette.", icon: "♨" }
   ];
 
-  var CANVAS_THEME_DEFAULT = { sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+  var CANVAS_THEME_DEFAULT = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting",
+    blueprint: "schematic",
+    oceanic: "abyss",
+    "oceanic-day": "abyss",
+    cathedral: "rosewindow",
+    "cathedral-day": "rosewindow",
+    analog: "meters",
+    planetarium: "atlas",
+    autumn: "maples",
+    snowfall: "flurries",
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "facets", diamond: "prism", bark: "ivy", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
+  var ENV_KEY = "classroomos-environment-v1";
   var STORAGE_CANVAS = "classroomos-canvas-bg";
   var CANVAS_EVENT   = "classroomos:canvasbgchange";
 
@@ -444,6 +520,17 @@
     (document.body && document.body.dataset.themeScope) || "";
   var isThemeIndependent = themeScope === "independent";
 
+  var FOCUS_KEY = "classroomos-focus";
+  function syncFocus(enabled) {
+    if (isThemeIndependent) return;
+    var html = document.documentElement;
+    if (focusControl) focusControl.checked = enabled;
+    if (html.hasAttribute("data-classroom-focus") === enabled) return;
+    html.toggleAttribute("data-classroom-focus", enabled);
+    window.dispatchEvent(new CustomEvent("classroomos:focuschange"));
+    refreshStudio();
+  }
+  syncFocus(readStorage(FOCUS_KEY) === "on");
   var rootPrefix = getRootPrefix();
 
   // Ensure classroom-home.css is loaded if missing
@@ -574,7 +661,7 @@
         targetFile = "showcase.html";
       } else if (currentPath.indexOf("library") !== -1 || currentPath.indexOf("reader") !== -1 || currentPath.indexOf("bible") !== -1 || currentPath.indexOf("watch") !== -1) {
         targetFile = "library.html";
-      } else if (currentPath.indexOf("applications") !== -1 || currentPath.indexOf("forge") !== -1 || currentPath.indexOf("print-prep") !== -1 || currentPath.indexOf("music-lab") !== -1) {
+      } else if (currentPath.indexOf("applications") !== -1 || currentPath.indexOf("forge") !== -1 || currentPath.indexOf("print-prep") !== -1 || currentPath.indexOf("game-studio") !== -1 || currentPath.indexOf("music-lab") !== -1 || currentPath.indexOf("practice-room") !== -1) {
         targetFile = "applications.html";
       } else if (currentPath.indexOf("paths") !== -1) {
         targetFile = "paths.html";
@@ -650,6 +737,93 @@
   });
   nav.parentNode.appendChild(musicContainer);
 
+  /* AI Smart Blackboard: only available in Mathematics, Physics and Chemistry lessons, never interrupts music */
+  function isMathOrPhysicsLesson() {
+    var p = (location.pathname || '').toLowerCase();
+    if (/(^|\/)lessons\/(mathematics|physics|applied-physics-materials|chemistry)\//.test(p)) {
+      return true;
+    }
+    var mod = (document.body && document.body.dataset && document.body.dataset.module) || '';
+    return /math|physic|chem/i.test(mod);
+  }
+
+  if (isMathOrPhysicsLesson()) {
+    var whiteboardContainer = document.createElement("div");
+    whiteboardContainer.className = "nav-whiteboard";
+    whiteboardContainer.innerHTML =
+      '<button type="button" class="nav-search-btn nav-whiteboard-btn" aria-label="Open AI Smart Blackboard (Shift+W)" title="AI Smart Blackboard (⇧W)">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-5"/>' +
+        '</svg>' +
+        '<span class="nav-whiteboard-text">Board</span>' +
+        '<kbd class="nav-search-kbd" aria-hidden="true">⇧W</kbd>' +
+      '</button>';
+
+    var wbWaiters = [];
+    function ensureSmartWhiteboard(cb) {
+      if (window.SmartBlackboardDock) {
+        if (cb) cb(window.SmartBlackboardDock, false);
+        return;
+      }
+      if (cb) wbWaiters.push(cb);
+      // Inject CSS
+      if (!document.getElementById("smart-whiteboard-dock-css")) {
+        var css = document.createElement("link");
+        css.id = "smart-whiteboard-dock-css";
+        css.rel = "stylesheet";
+        css.href = navScriptBase ? new URL("../css/components/smart-whiteboard-dock.css", navScriptBase).href : "/assets/css/components/smart-whiteboard-dock.css";
+        document.head.appendChild(css);
+      }
+      // Inject JS
+      var wbScript = document.querySelector('script[data-smart-whiteboard="true"]');
+      if (!wbScript) {
+        wbScript = document.createElement("script");
+        wbScript.src = navScriptBase ? new URL("smart-whiteboard-dock.js", navScriptBase).href : "/assets/js/smart-whiteboard-dock.js";
+        wbScript.dataset.smartWhiteboard = "true";
+        wbScript.addEventListener("load", function () {
+          var pending = wbWaiters.splice(0, wbWaiters.length);
+          if (!window.SmartBlackboardDock) return;
+          for (var i = 0; i < pending.length; i++) {
+            pending[i](window.SmartBlackboardDock, true);
+          }
+        }, { once: true });
+        document.head.appendChild(wbScript);
+      }
+    }
+    window.ClassroomOSEnsureSmartWhiteboard = ensureSmartWhiteboard;
+
+    function openOrToggleWhiteboard() {
+      ensureSmartWhiteboard(function (dock, loadedNow) {
+        if (loadedNow) dock.open();
+        else dock.toggle();
+      });
+    }
+
+    whiteboardContainer.querySelector(".nav-whiteboard-btn").addEventListener("click", openOrToggleWhiteboard);
+    nav.parentNode.appendChild(whiteboardContainer);
+
+    // Global Shift+W shortcut (only active on math/physics/chemistry lessons;
+    // once smart-whiteboard-dock.js is loaded, its own keydown handler takes over).
+    window.addEventListener("keydown", function (e) {
+      if (window.SmartBlackboardDock) return;
+      if ((e.key === "W" || e.key === "w") && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        var tag = (e.target && e.target.tagName) || "";
+        if (!/INPUT|TEXTAREA|SELECT/.test(tag)) {
+          e.preventDefault();
+          openOrToggleWhiteboard();
+        }
+      }
+    });
+
+    // Restore open state only if the user left the board open; otherwise lazy-load on demand.
+    try {
+      var savedWb = JSON.parse(localStorage.getItem("classroomos-smart-wb-state"));
+      if (savedWb && savedWb.isOpen) {
+        ensureSmartWhiteboard(function (dock) { dock.open(); });
+      }
+    } catch (_) {}
+  }
+
   function readStorage(key) {
     try {
       return localStorage.getItem(key);
@@ -695,7 +869,7 @@
     if (!document.documentElement) return;
     if (typeof document.startViewTransition === "function") return; // Handled smoothly by View Transitions in theme-lighting
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (reducedMotionOverride() || document.documentElement.hasAttribute("data-classroom-presentation")) return;
+    if (reducedMotionOverride() || document.documentElement.hasAttribute("data-classroom-focus") || document.documentElement.hasAttribute("data-classroom-presentation")) return;
     var html = document.documentElement;
     clearTimeout(html._cosThemeTimer);
     html.classList.add("theme-transitioning");
@@ -836,6 +1010,7 @@
 
   var lighting = isThemeIndependent ? null : ensureLightingApi();
 
+  var studio = null;
   var settingsContainer = null;
   var settingsToggle = null;
   var settingsPanel = null;
@@ -856,15 +1031,13 @@
     settingsContainer.className = "nav-settings nav-settings--lighting";
 
     var panelId = nav.id + "-settings-panel";
-    /* OSeditor only exists on the local dev server; never offer it on the published site. */
-    var isLocalDev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
     settingsContainer.innerHTML =
-      '<button type="button" class="nav-settings-toggle" aria-expanded="false" aria-haspopup="dialog" aria-controls="' + panelId + '">' +
+      '<button type="button" class="nav-settings-toggle" aria-label="Settings" aria-expanded="false" aria-haspopup="dialog" aria-controls="' + panelId + '">' +
         ICON_SETTINGS +
         '<span>Settings</span>' +
         '<span class="nav-settings-status" aria-hidden="true"></span>' +
       "</button>" +
-      '<div class="nav-settings-panel" id="' + panelId + '" role="dialog" aria-modal="true" aria-label="Settings" hidden>' +
+      '<div class="nav-settings-panel" id="' + panelId + '" role="dialog" aria-modal="true" aria-label="Settings" data-settings-tab="theme" hidden>' +
         '<button type="button" class="nav-settings-close" aria-label="Close settings">&times;</button>' +
         '<div class="nav-settings-head">' +
           '<p class="nav-settings-eyebrow">Theme Controller</p>' +
@@ -875,8 +1048,8 @@
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-skin" data-tab="skin" aria-controls="' + panelId + '-pane-skin" aria-selected="false" tabindex="-1">Skin</button>' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-background" data-tab="background" aria-controls="' + panelId + '-pane-background" aria-selected="false" tabindex="-1">Background</button>' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-access" data-tab="access" aria-controls="' + panelId + '-pane-access" aria-selected="false" tabindex="-1">Access</button>' +
-          '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-mine" data-tab="mine" aria-controls="' + panelId + '-pane-mine" aria-selected="false" tabindex="-1">My Stuff</button>' +
-          (isLocalDev ? '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-editor" data-tab="editor" aria-controls="' + panelId + '-pane-editor" aria-selected="false" tabindex="-1">Editor</button>' : '') +
+          '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-mine" data-tab="mine" aria-controls="' + panelId + '-pane-mine" aria-selected="false" tabindex="-1"><span data-memory-avatar aria-hidden="true"></span>My Stuff</button>' +
+          '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-editor" data-tab="editor" aria-controls="' + panelId + '-pane-editor" aria-selected="false" tabindex="-1">Remix</button>' +
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="theme" id="' + panelId + '-pane-theme" aria-labelledby="' + panelId + '-tab-theme">' +
         '<div class="nav-settings-section">' +
@@ -887,11 +1060,11 @@
           '</div>' +
           '<p class="nav-auto-note" role="status" aria-live="polite">Following local time — choosing a theme switches to <strong>Manual</strong>.</p>' +
           '<div class="nav-tone-rail" role="group" aria-label="Quick tone">' +
-            '<button type="button" class="nav-tone-pill" data-tone="day" aria-label="Use day theme">' +
+            '<button type="button" class="nav-tone-pill" data-tone="day" aria-label="Day version">' +
               '<span class="nav-tone-icon" aria-hidden="true">&#9728;</span>' +
               '<span class="nav-tone-copy">Day</span>' +
             '</button>' +
-            '<button type="button" class="nav-tone-pill" data-tone="night" aria-label="Use night theme">' +
+            '<button type="button" class="nav-tone-pill" data-tone="night" aria-label="Night version">' +
               '<span class="nav-tone-icon" aria-hidden="true">&#9789;</span>' +
               '<span class="nav-tone-copy">Night</span>' +
             '</button>' +
@@ -922,9 +1095,19 @@
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="background" id="' + panelId + '-pane-background" aria-labelledby="' + panelId + '-tab-background" hidden>' +
         '<div class="nav-settings-section">' +
-          '<p class="nav-settings-eyebrow">Page Background</p>' +
-          '<p class="nav-settings-note">Animated canvas behind the site. The choice follows you across shared pages.</p>' +
-          '<div class="nav-canvas-grid" role="list"></div>' +
+          '<div class="appearance-studio" data-skin-keep>' +
+            '<strong>Appearance Studio</strong>' +
+            '<div class="studio-view"><canvas width="480" height="200" aria-hidden="true"></canvas>' +
+            '<span class="studio-status" role="status"></span></div>' +
+            '<label>Intensity <input type="range" min="0" max="100" step="1" value="42" aria-label="Background intensity"><output aria-live="off">42%</output></label>' +
+            '<label><input type="checkbox" data-auto checked>Adjust intensity by activity</label>' +
+            '<label>Motion <select aria-label="Background motion"><option value="still">Still</option><option value="gentle">Gentle</option><option value="normal">Normal</option></select></label>' +
+            '<label><input type="checkbox" data-pointer checked>Pointer effects</label>' +
+            '<label><input type="checkbox" data-economy>Save power (lower frame rate)</label>' +
+            '<p>These settings apply across themes. Pick a background below for this theme only.</p>' +
+            '<div class="studio-actions"><button type="button" data-reset>Reset effects</button><button type="button" data-follow>Use theme default</button></div>' +
+          '</div>' +
+          '<div class="nav-canvas-grid" role="group" aria-label="Background choices"></div>' +
         '</div>' +
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="access" id="' + panelId + '-pane-access" aria-labelledby="' + panelId + '-tab-access" hidden>' +
@@ -933,9 +1116,14 @@
           '<label class="nav-motion-toggle">' +
             '<input type="checkbox" class="nav-presentation-checkbox" />' +
             '<span class="nav-motion-copy"><strong>Present to the class</strong>' +
-              '<small>Larger text, solid reading panels, and quiet backgrounds. Turn off to return to your usual preferences.</small></span>' +
+              '<small>Larger text, solid panels, section stepper (Shift+P, then [ or ]). Turn off to return to your usual preferences.</small></span>' +
           '</label>' +
           '<p class="nav-settings-eyebrow">Accessibility</p>' +
+          '<label class="nav-motion-toggle">' +
+            '<input type="checkbox" class="nav-focus-checkbox" />' +
+            '<span class="nav-motion-copy"><strong>Focus mode</strong>' +
+            '<small>Hide decorative backgrounds and pause page effects. Keep lessons, music and simulations running.</small></span>' +
+          '</label>' +
           '<label class="nav-motion-toggle">' +
             '<input type="checkbox" class="nav-transparency-checkbox" />' +
             '<span class="nav-motion-track" aria-hidden="true"><span class="nav-motion-thumb"></span></span>' +
@@ -963,22 +1151,24 @@
           '</label>' +
           '<a class="nav-vr-lab" href="/vr.html">VR Lab: immersive experiences →</a>' +
         '</div>' +
+        '<div class="nav-settings-section">' +
+          '<p class="nav-settings-eyebrow">Teacher tools</p>' +
+          '<button type="button" class="nav-queue-builder-btn">' +
+            '<strong>Build Today\u2019s Class Queue</strong>' +
+            '<small>Pick lessons and copy one link for class.</small>' +
+          '</button>' +
+        '</div>' +
         '</div>' +
         /* Filled by visitor-memory.js: history, favorites, books, saved answers, liked projects. */
         '<div class="nav-settings-pane" role="tabpanel" data-pane="mine" id="' + panelId + '-pane-mine" aria-labelledby="' + panelId + '-tab-mine" hidden>' +
           '<div class="memory-profile" data-memory-profile></div>' +
         '</div>' +
-        (isLocalDev ? (
         '<div class="nav-settings-pane" role="tabpanel" data-pane="editor" id="' + panelId + '-pane-editor" aria-labelledby="' + panelId + '-tab-editor" hidden>' +
         '<div class="nav-settings-section">' +
-          '<p class="nav-settings-eyebrow">OSeditor</p>' +
-          '<p class="nav-settings-note">Open the visual editor on the page you are viewing. Once inside, you can switch to any other page from the editor\'s page picker.</p>' +
-          '<a class="nav-editor-link" href="/OSeditor.html">Edit this page</a>' +
-          '<p class="nav-editor-status" role="status" aria-live="polite"></p>' +
-        '</div>' +
-        '</div>'
-        ) : '') +
-      "</div>";
+          '<p class="nav-settings-eyebrow">Page Remix</p>' +
+          '<p class="nav-settings-note">Rewrite a headline or invent a new color scheme. Your copy stays on this device.</p>' +
+          '<a class="nav-editor-link" href="/remix.html">Remix this page</a>' +
+        '</div></div></div>';
 
     /* Settings always lives in the nav-wrap row, never inside the hamburger */
     nav.parentNode.appendChild(settingsContainer);
@@ -996,9 +1186,12 @@
     vrSelect = settingsContainer.querySelector(".nav-vr-select");
 
     THEME_OPTIONS.forEach(function (option) {
+      // A day/night pair is one theme, shown once by its day version.
+      if (option.pair && option.tone === "dark") return;
       var optionBtn = document.createElement("button");
       optionBtn.type = "button";
       optionBtn.className = "nav-theme-chip";
+      if (option.pair) optionBtn.setAttribute("data-pair", option.pair);
       optionBtn.setAttribute("data-theme", option.id);
       optionBtn.setAttribute("data-tone", option.tone || "light");
       optionBtn.setAttribute("data-family", option.family || "quiet");
@@ -1014,12 +1207,14 @@
           '<span class="nav-theme-preview-card"><span>Read &amp; explore</span>' +
           '<span class="nav-theme-preview-line"></span><span class="nav-theme-preview-action">Start</span></span>' +
         '</span>' +
-        '<span class="nav-theme-label"><strong>' + option.label + '</strong><small>' + option.detail + '</small></span>' +
+        '<span class="nav-theme-label"><strong>' + (option.id === "day" ? "Day &amp; Night" : option.label) + '</strong><small>' + option.detail + '</small></span>' +
         '<span class="nav-theme-selected" aria-hidden="true">✓</span>';
       optionBtn.addEventListener("click", function () {
         cosTransition();
-        if (typeof lighting.setTheme === "function") lighting.setTheme(option.id);
-        else lighting.setPhase(option.id);
+        // Choosing a paired theme keeps the light you are in.
+        var id = option.pair && document.documentElement.dataset.lighting === "night" ? option.pair : option.id;
+        if (typeof lighting.setTheme === "function") lighting.setTheme(id);
+        else lighting.setPhase(id);
         syncLightingUi();
       });
       themeGrid.appendChild(optionBtn);
@@ -1037,7 +1232,7 @@
         var chips = themeGrid.querySelectorAll(".nav-theme-chip");
         chips.forEach(function (chip) {
           var chipTone = chip.getAttribute("data-tone") || "light";
-          chip.style.display = (targetTone === "all" || chipTone === targetTone || chip.getAttribute("data-family") === targetTone) ? "" : "none";
+          chip.style.display = (targetTone === "all" || chipTone === targetTone || (chip.hasAttribute("data-pair") && (targetTone === "light" || targetTone === "dark")) || chip.getAttribute("data-family") === targetTone) ? "" : "none";
         });
       });
     });
@@ -1081,20 +1276,21 @@
           var tone = button.getAttribute("data-tone");
           if (!tone) return;
           cosTransition();
-          if (typeof lighting.setTheme === "function") lighting.setTheme(tone);
-          else lighting.setPhase(tone);
+          var target = themeForTone(lighting.getCurrentTheme(), tone);
+          if (typeof lighting.setTheme === "function") lighting.setTheme(target);
+          else lighting.setPhase(target);
           syncLightingUi();
         });
       });
     }
 
+    bindStudio();
     // Canvas background options
     CANVAS_OPTIONS.forEach(function (opt) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "nav-theme-chip nav-canvas-chip";
       btn.setAttribute("data-canvas-bg", opt.id);
-      btn.setAttribute("role", "listitem");
       btn.setAttribute("aria-pressed", "false");
       btn.setAttribute("aria-label", opt.label + " canvas background \u2014 " + opt.detail);
       btn.innerHTML =
@@ -1109,7 +1305,7 @@
           : (document.documentElement.dataset.theme || "day");
         writeCanvasPref(theme, opt.id);
         // Notify canvas-bg.js if loaded on this page
-        if (window.ClassroomOSCanvasBg) window.ClassroomOSCanvasBg.set(opt.id);
+
         var ev;
         if (typeof window.CustomEvent === "function") {
           ev = new CustomEvent(CANVAS_EVENT, { detail: { bg: opt.id } });
@@ -1127,6 +1323,15 @@
     // so pages in the default skin never fetch skin-registry.js.
     if (document.documentElement.getAttribute("data-skin") && document.documentElement.getAttribute("data-skin") !== "glass") withSkins(buildSkinUi);
 
+    var focusControl = settingsContainer.querySelector(".nav-focus-checkbox");
+    focusControl.checked = document.documentElement.hasAttribute("data-classroom-focus");
+    focusControl.addEventListener("change", function () {
+      writeStorage(FOCUS_KEY, focusControl.checked ? "on" : "off");
+      syncFocus(focusControl.checked);
+    });
+    window.addEventListener("storage", function (event) {
+      if (event.key === FOCUS_KEY || event.key === null) syncFocus(readStorage(FOCUS_KEY) === "on");
+    });
     var presentationControl = settingsContainer.querySelector(".nav-presentation-checkbox");
     function syncPresentationControl() {
       presentationControl.checked = Boolean(themeRegistry.isPresentation && themeRegistry.isPresentation());
@@ -1134,8 +1339,17 @@
     syncPresentationControl();
     presentationControl.addEventListener("change", function () {
       if (themeRegistry.setPresentation) themeRegistry.setPresentation(presentationControl.checked);
+      if (presentationControl.checked && window.ClassroomOSLoadPresenter) window.ClassroomOSLoadPresenter();
     });
     window.addEventListener("classroomos:presentationchange", syncPresentationControl);
+
+    var queueBuilderBtn = settingsContainer.querySelector(".nav-queue-builder-btn");
+    if (queueBuilderBtn) {
+      queueBuilderBtn.addEventListener("click", function () {
+        closeSettings();
+        if (window.ClassroomOSOpenQueueBuilder) window.ClassroomOSOpenQueueBuilder();
+      });
+    }
 
     var transparencyControl = settingsContainer.querySelector(".nav-transparency-checkbox");
     transparencyControl.checked = document.documentElement.dataset.reduceTransparency === "true";
@@ -1156,6 +1370,11 @@
     var TAB_KEY = "classroomos-settings-tab";
     var tabButtons = Array.prototype.slice.call(settingsContainer.querySelectorAll(".nav-settings-tab"));
     var tabPanes = Array.prototype.slice.call(settingsContainer.querySelectorAll(".nav-settings-pane"));
+    var settingsEyebrow = settingsContainer.querySelector(".nav-settings-head .nav-settings-eyebrow");
+    var TAB_HEADINGS = {
+      theme: "Theme Controller", skin: "Skin", background: "Page Background",
+      access: "Access & presentation", mine: "My Stuff", editor: "Remix"
+    };
     function selectSettingsTab(name, focus) {
       tabButtons.forEach(function (tab) {
         var on = tab.getAttribute("data-tab") === name;
@@ -1164,26 +1383,16 @@
         if (on && focus) tab.focus();
       });
       tabPanes.forEach(function (pane) { pane.hidden = pane.getAttribute("data-pane") !== name; });
+      settingsPanel.setAttribute("data-settings-tab", name);
+      if (settingsEyebrow) settingsEyebrow.textContent = TAB_HEADINGS[name] || "Settings";
       writeStorage(TAB_KEY, name);
+      refreshStudio();
       if (name === "skin") withSkins(buildSkinUi);
       if (name === "editor" && editorLink) refreshEditorLink();
     }
     var editorLink = settingsContainer.querySelector(".nav-editor-link");
-    var editorStatus = settingsContainer.querySelector(".nav-editor-status");
     function refreshEditorLink() {
-      var page = window.location.pathname || "/";
-      editorLink.setAttribute("href", "/OSeditor.html?page=" + encodeURIComponent(page));
-      editorLink.textContent = page === "/" || /\/index\.html$/.test(page) ? "Edit this page (Home)" : "Edit this page";
-      editorStatus.textContent = "Checking for the local editor server\u2026";
-      editorLink.removeAttribute("aria-disabled");
-      fetch("/api/editor-config", { cache: "no-store" }).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        editorStatus.textContent = "";
-      }).catch(function () {
-        editorLink.setAttribute("aria-disabled", "true");
-        editorLink.removeAttribute("href");
-        editorStatus.textContent = "OSeditor runs from the local server. Start it with node serve-local.js, then open this page from localhost.";
-      });
+      editorLink.href = new URL('../../remix.html', new URL(navScriptBase, location.href)).href + '?page=' + encodeURIComponent(location.pathname);
     }
     tabButtons.forEach(function (tab, i) {
       tab.addEventListener("click", function () { selectSettingsTab(tab.getAttribute("data-tab")); });
@@ -1235,9 +1444,11 @@
 
   function openSettings() {
     if (!settingsContainer) return;
+    if (nav.classList.contains("is-open")) closeNav();
     settingsContainer.classList.add("is-open");
     settingsToggle.setAttribute("aria-expanded", "true");
     settingsPanel.hidden = false;
+    refreshStudio();
     positionSettingsPanel();
     settingsViewportHandler = function () { positionSettingsPanel(); };
     window.addEventListener("resize", settingsViewportHandler);
@@ -1273,6 +1484,7 @@
     settingsContainer.classList.remove("is-open");
     settingsToggle.setAttribute("aria-expanded", "false");
     settingsPanel.hidden = true;
+    refreshStudio();
     if (settingsViewportHandler) {
       window.removeEventListener("resize", settingsViewportHandler);
       window.removeEventListener("scroll", settingsViewportHandler, true);
@@ -1301,7 +1513,9 @@
     var edge = 12;
     var top = Math.max(viewportTop + edge, rect.bottom + gap);
     var right = Math.max(edge, viewportWidth + viewportLeft - rect.right);
-    var availableHeight = Math.max(180, viewportTop + viewportHeight - top - edge);
+    var panelWidth = Math.min(480, Math.max(0, viewportWidth - edge * 2));
+    right = Math.max(edge, Math.min(right, viewportWidth - panelWidth - edge));
+    var availableHeight = Math.max(0, viewportTop + viewportHeight - top - edge);
     settingsPanel.style.setProperty("--nav-settings-top", top + "px");
     settingsPanel.style.setProperty("--nav-settings-right", right + "px");
     settingsPanel.style.setProperty("--nav-settings-max-height", availableHeight + "px");
@@ -1345,7 +1559,7 @@
 
     toneButtons.forEach(function (button) {
       var tone = button.getAttribute("data-tone");
-      var isActive = tone === activeId;
+      var isActive = !!(themeOption(activeId) || {}).pair && themeForTone(activeId, tone) === activeId;
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.classList.toggle("is-active", isActive);
       button.classList.remove("is-muted");
@@ -1359,7 +1573,7 @@
     });
 
     themeButtons.forEach(function (button) {
-      var isActive = button.getAttribute("data-theme") === activeId;
+      var isActive = button.getAttribute("data-theme") === activeId || button.getAttribute("data-pair") === activeId;
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.classList.toggle("is-active", isActive);
       button.classList.remove("is-muted");
@@ -1384,7 +1598,82 @@
     updateSettingsUi(mode, current || activeId);
   }
 
+
+
+
+  function refreshStudio() {
+    if (!studio) return;
+    var engine = window.ClassroomOSCanvasBg;
+    var open = !settingsPanel.hidden && settingsPanel.dataset.settingsTab === "background";
+    var theme = document.documentElement.dataset.theme || "day";
+    var bg = canvasBgForTheme(theme);
+    var mode = CANVAS_OPTIONS.find(function (item) { return item.id === bg; });
+    var focused = document.documentElement.hasAttribute("data-classroom-focus");
+    var paused = focused || reducedMotionOverride() || window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.hasAttribute("data-classroom-presentation") ||
+      document.documentElement.hasAttribute("data-classroom-board") || navigator.hardwareConcurrency <= 2;
+    var state = engine && engine.environment ? engine.environment() : {};
+    var canvas = document.getElementById("site-canvas-bg") || document.getElementById("hero-canvas");
+    var amount = state.intensity == null ? (canvas ? Math.round(Number(getComputedStyle(canvas).opacity) * 100) : 42) : state.intensity;
+    var slider = studio.querySelector("input[type=range]");
+    slider.value = amount;
+    slider.setAttribute("aria-valuetext", amount + "%");
+    studio.querySelector("output").textContent = amount + "%";
+    studio.querySelector("[data-auto]").checked = state.intensity == null;
+    studio.querySelector("select").value = state.motion || "normal";
+    studio.querySelector("[data-pointer]").checked = state.interactive !== false;
+    studio.querySelector("[data-economy]").checked = !!state.economy;
+    var screen = studio.querySelector("canvas");
+    var note = studio.querySelector(".studio-status");
+    var label = mode ? mode.label : bg;
+    note.textContent = focused ? "Focus mode is on. Turn it off in Access to show backgrounds." : paused ? "Background paused by accessibility or device settings." :
+      !engine ? "Loading background…" : bg === "none" ? "Choose a background below." :
+      amount === 0 ? "Raise intensity to show " + label + "." :
+      label + " · " + (state.motion === "still" ? "Still preview" : "Live preview");
+    screen.hidden = paused || bg === "none" || amount === 0;
+    if (engine && engine.preview) engine.preview(open && !screen.hidden ? screen : null);
+  }
+
+  function bindStudio() {
+    studio = settingsPanel.querySelector(".appearance-studio");
+    function apply(options) {
+      writeStorage(ENV_KEY, JSON.stringify(options));
+      var engine = window.ClassroomOSCanvasBg;
+      if (engine && engine.configure) engine.configure(options);
+      refreshStudio();
+    }
+    studio.addEventListener("input", function (event) {
+      var target = event.target;
+      var engine = window.ClassroomOSCanvasBg;
+      var options = engine && engine.environment ? engine.environment() : {};
+      if (target.type === "range") options.intensity = Number(target.value);
+      else if (target.hasAttribute("data-auto")) options.intensity = target.checked ? null : Number(studio.querySelector("input[type=range]").value);
+      else if (target.tagName === "SELECT") options.motion = target.value;
+      else if (target.hasAttribute("data-pointer")) options.interactive = target.checked;
+      else if (target.hasAttribute("data-economy")) options.economy = target.checked;
+      else return;
+      apply(options);
+    });
+    studio.querySelector("[data-reset]").addEventListener("click", function () { apply({}); });
+    studio.querySelector("[data-follow]").addEventListener("click", function () {
+      var theme = document.documentElement.dataset.theme || "day";
+      var prefs = readCanvasPrefs();
+      delete prefs[theme];
+      writeStorage(STORAGE_CANVAS, JSON.stringify(prefs));
+      window.dispatchEvent(new CustomEvent(CANVAS_EVENT, { detail: { bg: canvasBgForTheme(theme) } }));
+      syncCanvasUi();
+    });
+    window.addEventListener("classroomos:canvasready", refreshStudio);
+    window.addEventListener("classroomos:presentationchange", refreshStudio);
+    window.addEventListener(REDUCED_MOTION_EVENT, refreshStudio);
+    window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", refreshStudio);
+    window.addEventListener("storage", function (event) {
+      if ([STORAGE_CANVAS, ENV_KEY, STORAGE_REDUCED_MOTION].includes(event.key)) requestAnimationFrame(syncCanvasUi);
+    });
+  }
+
   function syncCanvasUi() {
+    refreshStudio();
     if (!canvasGrid) return;
     var theme = (lighting && typeof lighting.getCurrentTheme === "function")
       ? lighting.getCurrentTheme()
@@ -1477,6 +1766,8 @@
   }
 
   function ensureCanvasBackgroundEngine() {
+    if (document.documentElement.hasAttribute("data-classroom-board")) return;
+    if (document.querySelector('script[src*="/canvas-bg.js"]')) return;
     if (isThemeIndependent || window.ClassroomOSCanvasBg || document.querySelector('script[data-classroomos-canvas-bg="true"]')) return;
 
     var src = "assets/js/canvas-bg.js";
@@ -1495,7 +1786,70 @@
     document.head.appendChild(script);
   }
 
+  // Keep the original buttons and their listeners when moving shortcuts.
+  var narrowHeader = window.matchMedia("(max-width: 560px)");
+  var shortcuts = [musicContainer, whiteboardContainer].filter(Boolean);
+  var slots = shortcuts.map(function (tool) {
+    var slot = document.createComment("header shortcut");
+    tool.before(slot);
+    tool.addEventListener("click", function () {
+      if (nav.contains(tool)) closeNav();
+    });
+    return slot;
+  });
+  function placeShortcuts() {
+    shortcuts.forEach(function (tool, i) {
+      if (narrowHeader.matches) nav.appendChild(tool);
+      else slots[i].after(tool);
+    });
+  }
+  placeShortcuts();
+  narrowHeader.addEventListener("change", placeShortcuts);
+
+  // Rebuild on demand so late-loaded headings and hidden lesson tabs stay in sync.
+  var lessonPage = /(?:^|\/)lessons\//.test(location.pathname);
+  if (lessonPage) document.body.classList.add("cos-lesson");
+
+  function updateSectionJump() {
+    var old = nav.querySelector(".cos-section-jump");
+    if (old) old.remove();
+    if (!lessonPage || window.innerWidth > 1280) return;
+    var headings = Array.from(document.querySelectorAll("main h2, .ll-sim h2")).filter(function (h) {
+      return h.textContent.trim() && !h.closest(
+        "[data-creation-app], .ll-panel, dialog, [role=dialog], [aria-hidden=true], [hidden], [inert], [contenteditable]"
+      ) && h.getClientRects().length && getComputedStyle(h).visibility === "visible";
+    });
+    if (headings.length < 2) return;
+    var jump = document.createElement("select");
+    jump.className = "cos-section-jump";
+    jump.setAttribute("aria-label", "Jump to lesson section");
+    jump.add(new Option("In this lesson", ""));
+    headings.forEach(function (h, index) {
+      jump.add(new Option((index + 1) + ". " + h.textContent.trim().replace(/\s+/g, " "), String(index)));
+    });
+    jump.addEventListener("change", function () {
+      if (!jump.value) return;
+      var target = headings[Number(jump.value)];
+      closeNav();
+      if (!target.hasAttribute("tabindex")) {
+        target.tabIndex = -1;
+        target.addEventListener("blur", function () { target.removeAttribute("tabindex"); }, { once: true });
+      }
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    nav.prepend(jump);
+  }
+
+  var collapsedNav = window.matchMedia("(max-width: 1280px)");
+  collapsedNav.addEventListener("change", function () {
+    if (nav.classList.contains("is-open")) closeNav();
+  });
+
   function openNav() {
+    closeSettings();
+    nav.scrollTop = 0;
+    updateSectionJump();
     nav.classList.add("is-open");
     btn.setAttribute("aria-expanded", "true");
     btn.setAttribute("aria-label", "Close navigation");
@@ -1540,8 +1894,9 @@
         closeSettings();
         e.preventDefault();
         e.stopPropagation();
-      } else if (nav.classList.contains("is-open")) {
+      } else if (nav.classList.contains("is-open") && !nav.querySelector(".nav-dd-wrap.is-open")) {
         closeNav();
+        btn.focus();
         e.preventDefault();
         e.stopPropagation();
       }
@@ -1569,7 +1924,19 @@
     });
   }
 
-  ensureCanvasBackgroundEngine();
+  // Avoid downloading the animation engine when the current background is off.
+  // The engine reads the latest saved preference during its own initialization.
+  function loadEnabledBackground() {
+    if (canvasBgForTheme(document.documentElement.dataset.theme || "day") === "none") return;
+    ensureCanvasBackgroundEngine();
+    window.removeEventListener(CANVAS_EVENT, loadEnabledBackground);
+    window.removeEventListener(LIGHTING_EVENT, loadEnabledBackground);
+    window.removeEventListener("storage", loadEnabledBackground);
+  }
+  window.addEventListener(CANVAS_EVENT, loadEnabledBackground);
+  window.addEventListener(LIGHTING_EVENT, loadEnabledBackground);
+  window.addEventListener("storage", loadEnabledBackground);
+  loadEnabledBackground();
 }());
 
 // ── Nav dropdowns ───────────────────────────────────────────────────
@@ -1599,9 +1966,11 @@
     "Apps": {
       items: [
         { label: "🎛️ Music Lab (DAW)", href: "/music-lab.html" },
+        { label: "🎶 Practice Room",   href: "/practice-room.html" },
         { label: "🧱 3D Workbench",    href: "/workbench.html" },
         { label: "⚙️ Forge Fab Studio", href: "/forge.html" },
         { label: "🖨️ Print Prep",       href: "/print-prep.html" },
+        { label: "🎮 Game Studio 3D",   href: "/game-studio.html" },
         { divider: true },
         { label: "🧩 Scratch",         href: "https://scratch.mit.edu/", external: true },
         { label: "📝 VS Code",         href: "https://vscode.dev/",     external: true },
@@ -1794,6 +2163,13 @@
 
     var links = siteNav.querySelectorAll("a[href]");
     var openDd = null;
+    var collapsedNav = window.matchMedia("(max-width: 1280px)");
+    collapsedNav.addEventListener("change", function () {
+      if (!openDd) return;
+      openDd.classList.remove("is-open");
+      openDd.querySelector(".nav-dd-trigger").setAttribute("aria-expanded", "false");
+      openDd = null;
+    });
 
     links.forEach(function (link) {
       var label = link.textContent.trim();
@@ -1881,6 +2257,38 @@
   window.ClassroomOSLoadVrMode = function () {
     withPageModules(function (modules) { modules.load('vr-mode', base); });
   };
+  window.ClassroomOSLoadPresenter = function () {
+    withPageModules(function (modules) { modules.load('presenter-mode', base); });
+  };
+  window.ClassroomOSOpenQueueBuilder = function () {
+    withPageModules(function (modules) {
+      modules.load('class-queue', base);
+      var tries = 0;
+      (function waitOpen() {
+        if (window.ClassroomOSQueue && typeof window.ClassroomOSQueue.openBuilder === 'function') {
+          window.ClassroomOSQueue.openBuilder();
+          return;
+        }
+        if (++tries < 40) window.setTimeout(waitOpen, 60);
+      }());
+    });
+  };
+  if (!window.__classroomosPresentKeyBound) {
+    window.__classroomosPresentKeyBound = true;
+    document.addEventListener('keydown', function (e) {
+      if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'P' && e.key !== 'p')) return;
+      var t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.documentElement.dataset.themeScope === 'independent' ||
+          (document.body && document.body.dataset.themeScope === 'independent')) return;
+      var reg = window.ClassroomOSThemeRegistry;
+      if (!reg || typeof reg.setPresentation !== 'function') return;
+      e.preventDefault();
+      var next = !(reg.isPresentation && reg.isPresentation());
+      reg.setPresentation(next);
+      if (next && window.ClassroomOSLoadPresenter) window.ClassroomOSLoadPresenter();
+    });
+  }
   withPageModules(function (modules) { modules.boot('site', base); });
 }());
 
@@ -1967,13 +2375,14 @@
   }
   function check() {
     var tables = document.querySelectorAll("main table, .ll-sim table");
-    for (var i = 0; i < tables.length; i++) {
-      var t = tables[i];
-      t.classList.remove("cos-table-scroll");
-      var box = t.parentElement;
-      if (!box || !t.offsetWidth || t.closest("svg, [data-score], .tl") || scrolls(t)) continue;
-      if (t.offsetWidth > box.clientWidth + 2) t.classList.add("cos-table-scroll");
-    }
+    // Restore natural widths together, measure once, then apply scrolling.
+    tables.forEach(function (table) { table.classList.remove("cos-table-scroll"); });
+    var wide = Array.from(tables).filter(function (table) {
+      var box = table.parentElement;
+      return box && table.offsetWidth > box.clientWidth + 2 &&
+        !table.closest("svg, [data-score], .tl") && !scrolls(table);
+    });
+    wide.forEach(function (table) { table.classList.add("cos-table-scroll"); });
   }
   var timer = 0;
   function later() { window.clearTimeout(timer); timer = window.setTimeout(check, 250); }

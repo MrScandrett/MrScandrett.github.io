@@ -7,124 +7,15 @@
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta
     name="description"
-    content="A Language &amp; Literature lesson on William Blake — read The Lamb and The Tyger as a pair of contraries, close-read London, explore Blake's Christianity through his paired poems, the hymn Jerusalem, and his Book of Job engravings, and see how one artist wrote, drew, and printed his own poems."
+    content="A Language &amp; Literature lesson on William Blake — read The Lamb and The Tyger as a pair of contraries, close-read London, explore Blake's Christianity through his paired poems, the hymn Jerusalem, and his Book of Job engravings, compare Job's plates with an interactive slider, and design your own illuminated plate."
   />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    :root {
-      --bk-ink: #241c2e;
-      --bk-muted: #5b4f68;
-      --bk-line: rgba(91, 60, 120, 0.22);
-      --bk-panel: rgba(252, 248, 255, 0.94);
-      --bk-panel-soft: rgba(243, 235, 250, 0.92);
-      --bk-violet: #5b3a86;
-      --bk-gold: #8a5a10;
-      --bk-red: #a3322a;
-      --bk-green: #1f6b4f;
-      --bk-shadow: 0 20px 48px rgba(36, 28, 46, 0.14);
-    }
-
-    .bk-main { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 3rem; display: grid; gap: 1.4rem; color: var(--bk-ink); }
-    .bk-card { background: var(--bk-panel); color: var(--bk-ink); border: 1px solid var(--bk-line); border-radius: 22px; padding: clamp(1.1rem, 2.4vw, 2rem); box-shadow: var(--bk-shadow); }
-    .bk-card h2 { font-family: "Fraunces", Georgia, serif; font-size: clamp(1.4rem, 2.6vw, 1.9rem); margin: 0 0 0.5rem; color: var(--bk-violet); }
-    .bk-card h3 { font-family: "Fraunces", Georgia, serif; margin: 0 0 0.35rem; color: var(--bk-ink); }
-    .bk-card p { line-height: 1.6; }
-    .bk-card-intro { color: var(--bk-muted); margin: 0 0 1rem; max-width: 62ch; }
-
-    .bk-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); gap: 1.6rem; }
-    @media (max-width: 820px) { .bk-hero { grid-template-columns: 1fr; } }
-    .bk-eyebrow { font: 700 0.78rem/1 "Inter", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bk-gold); margin: 0 0 0.6rem; }
-    .bk-hero h1 { font-family: "Fraunces", Georgia, serif; font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.05; margin: 0; color: var(--bk-ink); }
-    .bk-hero-sub { font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--bk-muted); margin: 0.4rem 0 1rem; font-size: 1.15rem; }
-    .bk-chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1rem 0; }
-    .bk-chip { background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 999px; padding: 0.28rem 0.75rem; font-size: 0.82rem; font-weight: 600; color: var(--bk-violet); }
-    .bk-big-idea { border-left: 5px solid var(--bk-gold); background: var(--bk-panel-soft); padding: 0.8rem 1rem; border-radius: 0 14px 14px 0; }
-    .bk-big-idea strong { color: var(--bk-gold); }
-    .bk-big-idea p { margin: 0.3rem 0 0; }
-    .bk-facts h2 { font-size: 1.15rem; }
-    .bk-fact-list { display: grid; gap: 0.6rem; }
-    .bk-fact { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; background: var(--bk-panel-soft); border-radius: 12px; border: 1px solid var(--bk-line); }
-    .bk-fact strong { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bk-violet); }
-    .bk-fact span { font-size: 0.95rem; }
-
-    .bk-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin: 0; }
-    .bk-fig { margin: 0; background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 16px; overflow: hidden; display: grid; grid-template-rows: 270px auto; }
-    .bk-fig img { width: 100%; height: 270px; object-fit: contain; background: #efe6dc; display: block; }
-    .bk-fig figcaption { padding: 0.7rem 0.85rem 0.9rem; font-size: 0.9rem; line-height: 1.45; color: var(--bk-ink); }
-    .bk-kind { display: block; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bk-violet); }
-    .bk-credit { display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--bk-muted); }
-
-    .bk-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
-    .bk-tab { font: 700 0.88rem "Inter", sans-serif; border: 1px solid var(--bk-line); background: var(--bk-panel-soft); color: var(--bk-violet); padding: 0.5rem 0.95rem; border-radius: 999px; cursor: pointer; }
-    .bk-tab[aria-selected="true"] { background: var(--bk-violet); color: #fff; border-color: var(--bk-violet); }
-    .bk-tab:focus-visible { outline: 3px solid var(--bk-gold); outline-offset: 2px; }
-    .bk-panel[hidden] { display: none; }
-
-    .bk-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    @media (max-width: 760px) { .bk-pair { grid-template-columns: 1fr; } }
-    .bk-poem-card { border-radius: 16px; border: 1px solid var(--bk-line); padding: 1rem 1.2rem; }
-    .bk-poem-card.innocence { background: #f3f8ee; border-top: 6px solid var(--bk-green); }
-    .bk-poem-card.experience { background: #faf0ee; border-top: 6px solid var(--bk-red); }
-    .bk-poem-card h3 { margin: 0 0 0.1rem; }
-    .bk-poem-tag { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-    .innocence .bk-poem-tag { color: var(--bk-green); }
-    .experience .bk-poem-tag { color: var(--bk-red); }
-    .bk-poem { font-family: "Fraunces", Georgia, serif; font-size: 1.02rem; line-height: 1.6; margin: 0.6rem 0 0; white-space: pre-line; }
-    .bk-poem-stanza { margin: 0 0 0.9rem; }
-
-    .bk-note { margin-top: 0.9rem; border-left: 5px solid var(--bk-violet); background: var(--bk-panel-soft); padding: 0.8rem 1rem; border-radius: 0 14px 14px 0; }
-    .bk-note p { margin: 0.3rem 0 0; }
-    .bk-note strong { color: var(--bk-violet); }
-    .bk-stanza-poem { font-family: "Fraunces", Georgia, serif; font-size: 1.15rem; line-height: 1.65; background: #fbf7ff; border: 1px solid var(--bk-line); border-radius: 14px; padding: 1rem 1.25rem; white-space: pre-line; margin: 0; }
-
-    .bk-quiz { display: grid; gap: 0.8rem; }
-    .bk-quiz-line { font-family: "Fraunces", Georgia, serif; font-size: clamp(1.15rem, 2.5vw, 1.5rem); font-style: italic; padding: 0.9rem 1.1rem; background: var(--bk-panel-soft); border-radius: 14px; border: 1px solid var(--bk-line); min-height: 3.2rem; }
-    .bk-quiz-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-    .bk-btn { font: 700 0.95rem "Inter", sans-serif; border-radius: 12px; padding: 0.6rem 1.1rem; cursor: pointer; border: 2px solid var(--bk-violet); background: #fff; color: var(--bk-violet); }
-    .bk-btn:hover { background: var(--bk-violet); color: #fff; }
-    .bk-btn:focus-visible { outline: 3px solid var(--bk-gold); outline-offset: 2px; }
-    .bk-btn.solid { background: var(--bk-violet); color: #fff; }
-    .bk-feedback { min-height: 3rem; padding: 0.6rem 0.9rem; border-radius: 12px; background: #fff; border: 1px dashed var(--bk-line); }
-    .bk-score { font-weight: 700; color: var(--bk-violet); }
-
-    .bk-tech-grid, .bk-prompt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
-    .bk-tech, .bk-prompt { background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 14px; padding: 0.85rem 1rem; }
-    .bk-tech strong, .bk-prompt strong { color: var(--bk-violet); display: block; margin-bottom: 0.2rem; }
-    .bk-tech p, .bk-prompt p { margin: 0; font-size: 0.94rem; }
-
-    .bk-timeline { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; border-left: 3px solid var(--bk-line); }
-    .bk-timeline li { padding: 0 0 0 1rem; position: relative; }
-    .bk-timeline li::before { content: ""; position: absolute; left: -9px; top: 0.4rem; width: 13px; height: 13px; border-radius: 50%; background: var(--bk-gold); }
-    .bk-timeline strong { color: var(--bk-violet); }
-    .bk-source-note { font-size: 0.85rem; color: var(--bk-muted); margin-top: 1rem; }
-    .bk-source-note a { color: var(--bk-violet); }
-
-    .bk-fig-tall { grid-template-rows: 460px auto; align-self: start; }
-    .bk-fig-tall img { height: 460px; }
-    .bk-job { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    @media (max-width: 760px) { .bk-job { grid-template-columns: 1fr; } .bk-fig-tall { grid-template-rows: 380px auto; } .bk-fig-tall img { height: 380px; } }
-    .bk-details { margin-top: 1rem; background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 14px; padding: 0.8rem 1rem; }
-    .bk-details summary { cursor: pointer; font-weight: 700; color: var(--bk-violet); }
-    .bk-details summary:focus-visible { outline: 3px solid var(--bk-gold); outline-offset: 2px; }
-    .bk-details ul { margin: 0.7rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; line-height: 1.55; }
-    .bk-details strong { color: var(--bk-violet); }
-    .bk-poem-excerpt { display: block; font-size: 0.8rem; color: var(--bk-muted); margin-top: 0.15rem; }
-    .bk-vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
-    .bk-vocab-card { background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 14px; padding: 0.9rem 1rem; }
-    .bk-vocab-term { font-family: "Fraunces", Georgia, serif; font-size: 1.1rem; color: var(--bk-violet); margin: 0 0 0.15rem; font-weight: 700; }
-    .bk-vocab-pronounce { font-size: 0.8rem; font-family: "IBM Plex Mono", monospace; color: var(--bk-muted); margin-bottom: 0.4rem; display: block; }
-    .bk-vocab-def { font-size: 0.93rem; margin: 0; line-height: 1.5; }
-    .bk-tiered-track { background: var(--bk-panel-soft); border: 1px solid var(--bk-line); border-radius: 14px; padding: 1rem 1.2rem; margin-top: 0.9rem; }
-    .bk-tiered-track h3 { color: var(--bk-violet); margin: 0 0 0.4rem; font-size: 1.1rem; }
-    .bk-tiered-track ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
-    .bk-tiered-track li { font-size: 0.95rem; line-height: 1.5; }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/components/era-text.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/william-blake.css" />
 </head>
-<body class="theme-liquid-woodland theme-steam bk-page">
+<body class="theme-liquid-woodland theme-steam bk-page" data-era="baskerville">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="site-header">
@@ -146,7 +37,7 @@
 
   <main id="main-content" class="bk-main">
 
-    <section class="bk-card bk-hero">
+    <section class="bk-card bk-hero" id="top-overview">
       <div>
         <p class="bk-eyebrow">Language &amp; Literature · Poetry &amp; Visual Art · Grades 7–12</p>
         <h1>William Blake</h1>
@@ -156,10 +47,10 @@
         </p>
         <div class="bk-chip-row">
           <span class="bk-chip">Grades 7–8: Animal Contraries &amp; Lyric Rhythm</span>
-          <span class="bk-chip">Grades 9–12: The Contraries &amp; Industrial Social Protest</span>
+          <span class="bk-chip">Grades 9–12: Contraries &amp; Social Protest</span>
           <span class="bk-chip">Word and image</span>
-          <span class="bk-chip">Questions without answers</span>
           <span class="bk-chip">Relief etching</span>
+          <span class="bk-chip">Interactive Plate Studio</span>
         </div>
         <div class="bk-big-idea">
           <strong>Big Idea</strong>
@@ -167,41 +58,63 @@
         </div>
       </div>
 
-      <aside class="bk-facts" aria-label="Quick facts about William Blake">
-        <h2>Quick Facts</h2>
-        <div class="bk-fact-list">
-          <div class="bk-fact"><strong>Born</strong><span>November 28, 1757, London</span></div>
-          <div class="bk-fact"><strong>Died</strong><span>August 12, 1827, London, age 69</span></div>
-          <div class="bk-fact"><strong>Trained as</strong><span>Engraver, apprenticed at 14 to James Basire</span></div>
-          <div class="bk-fact"><strong>Method</strong><span>Relief etching: text and image on one copper plate, printed and hand-colored by Blake</span></div>
-          <div class="bk-fact"><strong>Faith</strong><span>A Christian on his own terms: devoted to Jesus and the Bible, fierce against state religion</span></div>
-          <div class="bk-fact"><strong>Known in life</strong><span>Barely. Most of his fame came decades after his death.</span></div>
+      <div class="bk-hero-side">
+        <div class="bk-hero-folio" aria-label="Blake's paired illuminated plates for The Lamb and The Tyger">
+          <figure class="bk-folio-plate is-inn" data-zoomable data-lightbox-group="blake-hero" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=500" alt="Blake's illuminated plate for The Lamb, showing a child and a lamb beneath a curling tree" />
+            <figcaption><span class="bk-kind">Innocence · 1789</span>The Lamb<span class="bk-credit">Public domain, via Wikimedia Commons</span></figcaption>
+          </figure>
+          <figure class="bk-folio-plate is-exp" data-zoomable data-lightbox-group="blake-hero" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=500" alt="Blake's illuminated plate for The Tyger, showing the tiger under a bare tree" />
+            <figcaption><span class="bk-kind">Experience · 1794</span>The Tyger<span class="bk-credit">Met Museum (copy Y), Public domain</span></figcaption>
+          </figure>
         </div>
-      </aside>
+        <aside class="bk-facts-compact" aria-label="Quick facts about William Blake">
+          <div class="bk-fact"><strong>Born · Died</strong><span>1757 – 1827, London (age 69)</span></div>
+          <div class="bk-fact"><strong>Trained as</strong><span>Engraver (apprenticed at 14)</span></div>
+          <div class="bk-fact"><strong>Method</strong><span>Relief etching &amp; hand watercolor</span></div>
+          <div class="bk-fact"><strong>Faith</strong><span>Devoted to Jesus; fierce against state church</span></div>
+        </aside>
+      </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="why-blake">
-      <h2 id="why-blake">Why Blake Matters Today: The DIY Indie Creator of the 1790s</h2>
+    <nav class="bk-jump-nav" id="bk-jump-nav" aria-label="Jump to lesson section">
+      <a href="#why-blake">Why Blake</a>
+      <a href="#blake-jargon">Vocab</a>
+      <a href="#sec-gallery">Plates</a>
+      <a href="#sec-pair">Lamb &amp; Tyger</a>
+      <a href="#sec-tyger-close">Beats</a>
+      <a href="#sec-london">London</a>
+      <a href="#blake-and-christianity">Faith</a>
+      <a href="#sec-faith-pairs">Faith Pairs</a>
+      <a href="#sec-jerusalem">Jerusalem</a>
+      <a href="#sec-job">Job Slider</a>
+      <a href="#sec-studio">Studio</a>
+      <a href="#sec-reflect">Inquiry</a>
+    </nav>
+
+    <section class="bk-card" id="why-blake" aria-labelledby="why-blake-h">
+      <h2 id="why-blake-h">Why Blake Matters Today: The DIY Indie Creator of the 1790s</h2>
       <p class="bk-card-intro">Long before graphic novelists, indie zine makers, and multimedia creators, William Blake refused to surrender control of his art to commercial publishers.</p>
-      <div class="bk-tech-grid">
+      <div class="bk-grid-3">
         <div class="bk-tech">
           <strong>Word and Image as One Unit</strong>
           <p>Commercial printers in London split poetry and illustrations: a typesetter set the text, while an illustrator’s drawing was pushed to a separate plate. Blake said no. He treated the poem and its visual border as a single unified art form, anticipating modern graphic novels and album art.</p>
         </div>
         <div class="bk-tech">
           <strong>The Kitchen Workshop Press</strong>
-          <p>Blake didn't have a corporate publisher or corporate sponsors. He and his wife Catherine mixed their own acid-resistant varnish, etched copper plates over their fireplace, turned their own wooden press, and watercolored every single copy by hand. Fewer than 30 original copies of <em>Songs of Innocence and of Experience</em> were ever made in his lifetime!</p>
+          <p>Blake didn't have a corporate publisher or corporate sponsors. He and his wife Catherine mixed their own acid-resistant varnish, etched copper plates over their fireplace, turned their own wooden press, and watercolored every single copy by hand. Fewer than 30 original copies of <em>Songs of Innocence and of Experience</em> were ever made in his lifetime.</p>
         </div>
         <div class="bk-tech">
           <strong>A Radical Voice for the Powerless</strong>
-          <p>London in the 1790s was undergoing the brutal early stages of the Industrial Revolution. While politicians celebrated wealth, Blake looked into the soot-filled alleys and wrote about 6-year-old child chimney sweeps, abandoned orphans, and the mental chains ("mind-forg'd manacles") that kept people obedient.</p>
+          <p>London in the 1790s was undergoing the brutal early stages of the Industrial Revolution. While politicians celebrated wealth, Blake looked into the soot-filled alleys and wrote about young child chimney sweeps, abandoned orphans, and the mental chains ("mind-forg'd manacles") that kept people obedient.</p>
         </div>
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="blake-jargon">
-      <h2 id="blake-jargon">Student Jargon Buster: Words to Know Before You Read</h2>
-      <p class="bk-card-intro">Unlock Blake's poetic vocabulary and historical context.</p>
+    <section class="bk-card" id="blake-jargon" aria-labelledby="blake-jargon-h">
+      <h2 id="blake-jargon-h">Student Jargon Buster: Words to Know Before You Read</h2>
+      <p class="bk-card-intro">Unlock Blake's poetic vocabulary and historical context before diving into the poems.</p>
       <div class="bk-vocab-grid">
         <div class="bk-vocab-card">
           <div class="bk-vocab-term">The Contraries</div>
@@ -236,42 +149,55 @@
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-gallery-title">
+    <section class="bk-card" id="sec-gallery" aria-labelledby="bk-gallery-title">
       <h2 id="bk-gallery-title">The Poet Who Was Also the Printer</h2>
-      <p class="bk-card-intro">Click any image to enlarge it for the whole class. In Blake's books the picture is part of the poem, so look at the images before you read.</p>
-      <div class="bk-gallery">
-        <figure class="bk-fig" data-zoomable data-lightbox-group="blake">
+      <p class="bk-card-intro">Click any image to enlarge it for the whole class. In Blake's books the picture is part of the poem, so look closely at each plate before you read.</p>
+      <div class="bk-gallery-feature">
+        <figure class="bk-fig bk-fig-portrait" data-zoomable data-lightbox-group="blake">
           <img src="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_by_Thomas_Phillips.jpg?width=500" alt="Portrait of William Blake by Thomas Phillips, 1807" loading="lazy" />
           <figcaption><span class="bk-kind">The man</span>Blake at about 50, painted by Thomas Phillips in 1807. He earned his living as an engraver while writing poems few people read.<span class="bk-credit">Thomas Phillips, 1807. Public domain, via Wikimedia Commons.</span></figcaption>
         </figure>
-        <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=1400">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=500" alt="Blake's illuminated plate for The Lamb, showing a child and a lamb beneath a curling tree" loading="lazy" />
-          <figcaption><span class="bk-kind">Innocence</span>The Lamb: soft curves, a child and an animal face to face, and text that trails like vines. The picture already says the world is gentle.<span class="bk-credit">William Blake, Songs of Innocence, 1789 (this copy c. 1794). Public domain, via Wikimedia Commons.</span></figcaption>
-        </figure>
-        <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=1400">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=500" alt="Blake's illuminated plate for The Tyger, showing the tiger under a bare tree" loading="lazy" />
-          <figcaption><span class="bk-kind">Experience</span>The Tyger: a darker, heavier page. Many readers find Blake's tiger oddly mild-looking. Ask whether the picture agrees with the terror in the words.<span class="bk-credit">William Blake, Songs of Experience, 1794 (copy Y, 1825, Metropolitan Museum of Art). Public domain, via Wikimedia Commons.</span></figcaption>
-        </figure>
-        <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Blake_Chimney_Sweeper_(1794).jpg?width=1400">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Blake_Chimney_Sweeper_(1794).jpg?width=500" alt="Blake's plate for The Chimney Sweeper from Songs of Experience" loading="lazy" />
-          <figcaption><span class="bk-kind">Protest</span>The Chimney Sweeper: children were sent up soot-black chimneys in London. Blake wrote one version for each book, so the same suffering appears in both states.<span class="bk-credit">William Blake, Songs of Experience, 1794. Public domain, via Wikimedia Commons.</span></figcaption>
-        </figure>
-        <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Europe_a_Prophecy_copy_K_plate_01.jpg?width=1400">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Europe_a_Prophecy_copy_K_plate_01.jpg?width=500" alt="The Ancient of Days, Blake's image of a bearded figure leaning out of a sun disc to measure the world with compasses" loading="lazy" />
-          <figcaption><span class="bk-kind">The big picture</span>The Ancient of Days: a creator measuring the world with compasses. Blake worried that cold, mechanical reasoning could shrink the imagination, and he drew that worry here.<span class="bk-credit">William Blake, frontispiece to <em>Europe a Prophecy</em>, 1794. Public domain, via Wikimedia Commons.</span></figcaption>
-        </figure>
+        <div class="bk-gallery-feature-grid">
+          <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/William_Blake_-_Songs_of_Innocence_and_Experience_-_The_Lamb.jpg?width=500" alt="Blake's illuminated plate for The Lamb, showing a child and a lamb beneath a curling tree" loading="lazy" />
+            <figcaption><span class="bk-kind">Innocence</span>The Lamb: soft curves, a child and an animal face to face, and text that trails like vines.<span class="bk-credit">William Blake, Songs of Innocence, 1789 (copy c. 1794). Public domain, via Wikimedia Commons.</span></figcaption>
+          </figure>
+          <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=500" alt="Blake's illuminated plate for The Tyger, showing the tiger under a bare tree" loading="lazy" />
+            <figcaption><span class="bk-kind">Experience</span>The Tyger: darker and heavier—yet the painted tiger looks oddly mild. Does the picture agree with the terror in the words?<span class="bk-credit">William Blake, Songs of Experience, 1794 (copy Y, 1825, Met Museum). Public domain, via Wikimedia Commons.</span></figcaption>
+          </figure>
+          <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Blake_Chimney_Sweeper_(1794).jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Blake_Chimney_Sweeper_(1794).jpg?width=500" alt="Blake's plate for The Chimney Sweeper from Songs of Experience" loading="lazy" />
+            <figcaption><span class="bk-kind">Protest</span>The Chimney Sweeper: children climbed soot-black London chimneys. Blake wrote one version for each book.<span class="bk-credit">William Blake, Songs of Experience, 1794. Public domain, via Wikimedia Commons.</span></figcaption>
+          </figure>
+          <figure class="bk-fig" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Europe_a_Prophecy_copy_K_plate_01.jpg?width=1400">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Europe_a_Prophecy_copy_K_plate_01.jpg?width=500" alt="The Ancient of Days, Blake's image of a bearded figure leaning out of a sun disc to measure the world with compasses" loading="lazy" />
+            <figcaption><span class="bk-kind">The big picture</span>The Ancient of Days: a creator measuring the world with compasses—Blake's warning that cold, mechanical reasoning can shrink imagination.<span class="bk-credit">William Blake, frontispiece to <em>Europe a Prophecy</em>, 1794. Public domain, via Wikimedia Commons.</span></figcaption>
+          </figure>
+        </div>
       </div>
+      <figure class="book-plate" data-zoomable data-lightbox-group="blake">
+        <img src="../../../assets/images/lessons/william-blake/relief-etching-process.svg" alt="Four-stage cross-section diagram of William Blake's 1788 relief-etching method: mirror-writing in varnish, nitric acid bath, rolling press printing, and watercolor hand-tinting." loading="lazy" />
+        <figcaption><span class="book-plate-kicker">Plate I · Relief Etching Studio</span>Instead of paying a commercial printer, Blake invented a method that let poem and picture rise together from a single acid-bitten copper plate.<span class="book-plate-credit">ClassroomOS Textbook Plate · Blake’s 1788 Illuminated Printing Process.</span></figcaption>
+      </figure>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-pair-title">
+    <section class="bk-card" id="sec-pair" aria-labelledby="bk-pair-title">
       <h2 id="bk-pair-title">Two Contrary States: The Lamb and The Tyger</h2>
-      <p class="bk-card-intro">Blake published these poems in different books, one for each state. They ask the same question about the maker in opposite ways.</p>
-      <div class="bk-pair">
-        <article class="bk-poem-card innocence" aria-labelledby="bk-lamb-title">
-          <span class="bk-poem-tag">Songs of Innocence · 1789</span>
-          <h3 id="bk-lamb-title">The Lamb</h3>
-          <p class="bk-poem bk-poem-stanza">Little Lamb who made thee
-Dost thou know who made thee
+      <p class="bk-card-intro">Blake published these poems in different books, one for each state. Turn on the reading lenses below to spot how questions, forge imagery, and one changed word drive the pair apart.</p>
+      <div class="bk-poem-scope" id="bk-pair-scope">
+        <div class="bk-lens-bar" role="group" aria-label="Close-reading highlight lenses">
+          <span class="bk-lens-label">Reading Lenses</span>
+          <button type="button" class="bk-lens-btn" data-lens="questions" aria-pressed="false">Questions (?)</button>
+          <button type="button" class="bk-lens-btn" data-lens="fire" aria-pressed="false">Forge &amp; Fire</button>
+          <button type="button" class="bk-lens-btn" data-lens="diff" aria-pressed="false">Refrain Diff (Could → Dare)</button>
+        </div>
+        <div class="bk-pair">
+          <article class="bk-poem-card innocence" aria-labelledby="bk-lamb-title">
+            <span class="bk-poem-tag">Songs of Innocence · 1789</span>
+            <h3 id="bk-lamb-title">The Lamb</h3>
+            <p class="bk-poem bk-poem-stanza"><span class="bk-hl bk-hl-q">Little Lamb who made thee
+Dost thou know who made thee</span>
 Gave thee life &amp; bid thee feed.
 By the stream &amp; o'er the mead;
 Gave thee clothing of delight,
@@ -280,7 +206,7 @@ Gave thee such a tender voice,
 Making all the vales rejoice!
 Little Lamb who made thee
 Dost thou know who made thee</p>
-          <p class="bk-poem bk-poem-stanza">Little Lamb I'll tell thee,
+            <p class="bk-poem bk-poem-stanza">Little Lamb I'll tell thee,
 Little Lamb I'll tell thee!
 He is called by thy name,
 For he calls himself a Lamb:
@@ -290,53 +216,69 @@ I a child &amp; thou a lamb,
 We are called by his name.
 Little Lamb God bless thee.
 Little Lamb God bless thee.</p>
-        </article>
-        <article class="bk-poem-card experience" aria-labelledby="bk-tyger-title">
-          <span class="bk-poem-tag">Songs of Experience · 1794</span>
-          <h3 id="bk-tyger-title">The Tyger</h3>
-          <p class="bk-poem bk-poem-stanza">Tyger Tyger, burning bright,
-In the forests of the night;
-What immortal hand or eye,
-Could frame thy fearful symmetry?</p>
-          <p class="bk-poem bk-poem-stanza">In what distant deeps or skies.
-Burnt the fire of thine eyes?
-On what wings dare he aspire?
-What the hand, dare seize the fire?</p>
-          <p class="bk-poem bk-poem-stanza">And what shoulder, &amp; what art,
-Could twist the sinews of thy heart?
+          </article>
+          <article class="bk-poem-card experience" aria-labelledby="bk-tyger-title">
+            <span class="bk-poem-tag">Songs of Experience · 1794</span>
+            <h3 id="bk-tyger-title">The Tyger</h3>
+            <p class="bk-poem bk-poem-stanza">Tyger Tyger<span class="bk-hl bk-hl-diff">,</span> <span class="bk-hl bk-hl-fire">burning bright</span>,
+In the forests of the night<span class="bk-hl bk-hl-diff">;</span>
+<span class="bk-hl bk-hl-q">What immortal hand or eye,
+<span class="bk-hl bk-hl-diff">Could</span> frame thy fearful symmetry?</span></p>
+            <p class="bk-poem bk-poem-stanza"><span class="bk-hl bk-hl-q">In what distant deeps or skies.
+<span class="bk-hl bk-hl-fire">Burnt the fire</span> of thine eyes?</span>
+<span class="bk-hl bk-hl-q">On what wings dare he aspire?</span>
+<span class="bk-hl bk-hl-q">What the hand, dare seize <span class="bk-hl bk-hl-fire">the fire</span>?</span></p>
+            <p class="bk-poem bk-poem-stanza"><span class="bk-hl bk-hl-q">And what shoulder, &amp; what art,
+Could twist the sinews of thy heart?</span>
 And when thy heart began to beat,
-What dread hand? &amp; what dread feet?</p>
-          <p class="bk-poem bk-poem-stanza">What the hammer? what the chain,
-In what furnace was thy brain?
-What the anvil? what dread grasp,
-Dare its deadly terrors clasp!</p>
-          <p class="bk-poem bk-poem-stanza">When the stars threw down their spears
+<span class="bk-hl bk-hl-q">What dread hand?</span> &amp; <span class="bk-hl bk-hl-q">what dread feet?</span></p>
+            <p class="bk-poem bk-poem-stanza"><span class="bk-hl bk-hl-q">What the <span class="bk-hl bk-hl-fire">hammer</span>?</span> <span class="bk-hl bk-hl-q">what the <span class="bk-hl bk-hl-fire">chain</span>,
+In what <span class="bk-hl bk-hl-fire">furnace</span> was thy brain?</span>
+<span class="bk-hl bk-hl-q">What the <span class="bk-hl bk-hl-fire">anvil</span>?</span> <span class="bk-hl bk-hl-q">what dread grasp,
+Dare its deadly terrors clasp!</span></p>
+            <p class="bk-poem bk-poem-stanza">When the stars threw down their spears
 And water'd heaven with their tears:
-Did he smile his work to see?
-Did he who made the Lamb make thee?</p>
-          <p class="bk-poem bk-poem-stanza">Tyger Tyger burning bright,
-In the forests of the night:
-What immortal hand or eye,
-Dare frame thy fearful symmetry?</p>
-        </article>
+<span class="bk-hl bk-hl-q">Did he smile his work to see?</span>
+<span class="bk-hl bk-hl-q">Did he who made the Lamb make thee?</span></p>
+            <p class="bk-poem bk-poem-stanza">Tyger Tyger <span class="bk-hl bk-hl-fire">burning bright</span>,
+In the forests of the night<span class="bk-hl bk-hl-diff">:</span>
+<span class="bk-hl bk-hl-q">What immortal hand or eye,
+<span class="bk-hl bk-hl-diff">Dare</span> frame thy fearful symmetry?</span></p>
+          </article>
+        </div>
+        <p class="bk-lens-summary" id="bk-lens-summary" aria-live="polite"></p>
       </div>
       <div class="bk-note">
         <strong>Compare</strong>
-        <p>The Lamb asks one question and answers it in the second stanza. The Tyger asks question after question and never answers. Look at the final stanza: the first stanza returns, but one word has changed. "Could frame" becomes "Dare frame." Blake shifts from <em>is it possible?</em> to <em>who would have the nerve?</em></p>
+        <p>The Lamb asks one question and answers it in the second stanza. The Tyger asks question after question (13 question marks—14 questions counting stanza 4's exclamation) and never answers. Look at the final stanza: "Could frame" becomes "Dare frame." Blake shifts from <em>is it possible?</em> to <em>who would have the nerve?</em></p>
+      </div>
+      <figure class="book-plate" data-zoomable data-lightbox-group="blake">
+        <img src="../../../assets/images/lessons/william-blake/contraries-matrix.svg" alt="Dialectic pairing matrix comparing four Innocence and Experience poem pairs: The Lamb and The Tyger, The Chimney Sweeper 1789 and 1794, The Divine Image and The Human Abstract, and Holy Thursday." loading="lazy" />
+        <figcaption><span class="book-plate-kicker">Plate II · Paired Contraries</span>Blake bound <em>Songs of Innocence</em> (1789) and <em>Songs of Experience</em> (1794) together so readers could test trust against bitter reality across paired poems.<span class="book-plate-credit">ClassroomOS Textbook Plate · <em>Songs of Innocence and of Experience</em>.</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="bk-card" id="sec-tyger-close" aria-labelledby="bk-tyger-explorer-title">
+      <h2 id="bk-tyger-explorer-title">Close Reading: The Tyger, One Stanza &amp; Beat at a Time</h2>
+      <p class="bk-card-intro">Pick a stanza, read it aloud, and click <strong>Hear beat</strong> to feel the difference between the blacksmith's hammer in <em>The Tyger</em> and the rocking lullaby in <em>The Lamb</em>.</p>
+      <div class="bk-tyger-layout">
+        <div>
+          <div class="bk-tabs" role="tablist" aria-label="Stanzas of The Tyger" id="bk-tyger-tabs"></div>
+          <div id="bk-tyger-panels"></div>
+          <div id="bk-lamb-beat-mount"></div>
+        </div>
+        <figure class="bk-fig bk-fig-tall" data-zoomable data-lightbox-group="blake" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=1400">
+          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Songs_of_Innocence_and_of_Experience_copy_Y_object_42_The_Tyger.jpg?width=500" alt="Blake's illuminated plate for The Tyger, showing the text surrounded by branches above a standing tiger" loading="lazy" />
+          <figcaption><span class="bk-kind">Look while you read</span>In copy Y (1825), Blake painted the sky cool blue and orange. Does your eye read this tiger as fierce or oddly calm?<span class="bk-credit">Metropolitan Museum of Art, copy Y. Public domain.</span></figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-tyger-explorer-title">
-      <h2 id="bk-tyger-explorer-title">Close Reading: The Tyger, One Stanza at a Time</h2>
-      <p class="bk-card-intro">Pick a stanza. Read it aloud first, then read the note.</p>
-      <div class="bk-tabs" role="tablist" aria-label="Stanzas of The Tyger" id="bk-tyger-tabs"></div>
-      <div id="bk-tyger-panels"></div>
-    </section>
-
-    <section class="bk-card" aria-labelledby="bk-quiz-title">
+    <section class="bk-card" id="sec-quiz" aria-labelledby="bk-quiz-title">
       <h2 id="bk-quiz-title">Innocence or Experience?</h2>
-      <p class="bk-card-intro">Blake's two voices sound different. Read each line and decide which book it belongs to. All six are quoted from the poems above.</p>
+      <p class="bk-card-intro">Blake's two voices sound different. Read each line and decide which book it belongs to. All six are quoted from the poems in this lesson.</p>
       <div class="bk-quiz">
+        <div class="bk-quiz-meter" aria-hidden="true"><div class="bk-quiz-meter-fill" id="bk-quiz-meter"></div></div>
         <div class="bk-quiz-line" id="bk-quiz-line" aria-live="polite"></div>
         <div class="bk-quiz-btns">
           <button type="button" class="bk-btn" id="bk-quiz-inn">Innocence</button>
@@ -348,39 +290,52 @@ Dare frame thy fearful symmetry?</p>
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-london-title">
+    <section class="bk-card" id="sec-london" aria-labelledby="bk-london-title">
       <h2 id="bk-london-title">London: A City Read as a System</h2>
-      <p class="bk-card-intro">Blake lived in London his whole life and walked its streets. This poem is his walk, and each stanza names a group the city fails.</p>
-      <div class="bk-pair">
-        <div class="bk-poem-card experience">
-          <span class="bk-poem-tag">Songs of Experience · 1794</span>
-          <h3>London</h3>
-          <p class="bk-poem">I wander thro' each charter'd street,
-Near where the charter'd Thames does flow.
-And mark in every face I meet
+      <p class="bk-card-intro">Blake lived in London his whole life and walked its streets. Click any analysis card on the right to spotlight those exact words inside the poem.</p>
+      <div class="bk-london-scope" id="bk-london-scope">
+        <div class="bk-pair">
+          <div class="bk-poem-card experience">
+            <span class="bk-poem-tag">Songs of Experience · 1794</span>
+            <h3>London</h3>
+            <p class="bk-poem">I wander thro' each <span class="bk-l-charter">charter'd</span> street,
+Near where the <span class="bk-l-charter">charter'd</span> Thames does flow.
+And mark in <span class="bk-l-every">every</span> face I meet
 Marks of weakness, marks of woe.
 
-In every cry of every Man,
-In every Infants cry of fear,
-In every voice: in every ban,
-The mind-forg'd manacles I hear
+In <span class="bk-l-every">every</span> <span class="bk-l-sound">cry</span> of <span class="bk-l-every">every</span> Man,
+In <span class="bk-l-every">every</span> Infants <span class="bk-l-sound">cry</span> of fear,
+In <span class="bk-l-every">every</span> <span class="bk-l-sound">voice</span>: in <span class="bk-l-every">every</span> ban,
+The <span class="bk-l-manacles">mind-forg'd manacles</span> I hear
 
-How the Chimney-sweepers cry
-Every blackning Church appalls,
-And the hapless Soldiers sigh
-Runs in blood down Palace walls
+How the Chimney-sweepers <span class="bk-l-sound">cry</span>
+<span class="bk-l-every">Every</span> blackning <span class="bk-l-inst">Church</span> appalls,
+And the hapless Soldiers <span class="bk-l-sound">sigh</span>
+Runs in blood down <span class="bk-l-inst">Palace</span> walls
 
 But most thro' midnight streets I hear
-How the youthful Harlots curse
-Blasts the new-born Infants tear
-And blights with plagues the Marriage hearse</p>
-        </div>
-        <div>
-          <div class="bk-tech-grid" style="grid-template-columns: 1fr;">
-            <div class="bk-tech"><strong>"charter'd"</strong><p>A charter is a legal document that grants ownership or rights. Even the river is owned and licensed, and Blake makes that sound like a cage.</p></div>
-            <div class="bk-tech"><strong>"mind-forg'd manacles"</strong><p>The chains are made by minds. Forged by fear and habit, they are invisible, which makes them harder to break than iron.</p></div>
-            <div class="bk-tech"><strong>Repetition of "every"</strong><p>Count how many times "every" appears in stanza two. The suffering is everywhere, and the repetition makes the reader unable to look away.</p></div>
-            <div class="bk-tech"><strong>Cry, sigh, curse, tear</strong><p>The poem is built from what Blake <em>hears</em>. The institutions (Church, Palace, marriage) are named through the people they hurt.</p></div>
+How the youthful Harlots <span class="bk-l-sound">curse</span>
+Blasts the new-born Infants <span class="bk-l-sound">tear</span>
+And blights with plagues the <span class="bk-l-inst">Marriage</span> hearse</p>
+          </div>
+          <div style="display: grid; gap: 0.7rem; align-content: start;">
+            <button type="button" class="bk-london-card-btn" data-london-btn="charter" aria-pressed="false">
+              <strong><span>"charter'd"</span><span class="bk-london-count">2×</span></strong>
+              <p>A charter is a legal document granting ownership or rights. Even the river is owned and licensed, and Blake makes that sound like a cage.</p>
+            </button>
+            <button type="button" class="bk-london-card-btn" data-london-btn="manacles" aria-pressed="false">
+              <strong><span>"mind-forg'd manacles"</span><span class="bk-london-count">1×</span></strong>
+              <p>The chains are made by minds. Forged by fear and habit, they are invisible, which makes them harder to break than iron.</p>
+            </button>
+            <button type="button" class="bk-london-card-btn" data-london-btn="every" aria-pressed="false">
+              <strong><span>Repetition of "every"</span><span class="bk-london-count">7× (5× in Stanza 2)</span></strong>
+              <p>Count how many times "every" pounds through stanza two alone. The suffering is everywhere, and the repetition refuses to let you look away.</p>
+            </button>
+            <button type="button" class="bk-london-card-btn" data-london-btn="sounds" aria-pressed="false">
+              <strong><span>Cry, sigh, curse &amp; institutions</span><span class="bk-london-count">3 institutions</span></strong>
+              <p>The poem is built from what Blake <em>hears</em> (green). The institutions—Church, Palace, Marriage (red)—are named through the people they hurt.</p>
+            </button>
+            <p class="bk-lens-summary" id="bk-london-status" aria-live="polite" style="margin-top: 0.1rem;">Click any note card to highlight those exact words inside "London."</p>
           </div>
         </div>
       </div>
@@ -404,14 +359,14 @@ And blights with plagues the Marriage hearse</p>
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-faith-pairs-title">
+    <section class="bk-card" id="sec-faith-pairs" aria-labelledby="bk-faith-pairs-title">
       <h2 id="bk-faith-pairs-title">Religion in Two Contrary States</h2>
       <p class="bk-card-intro">Several of the Songs come in matched pairs about faith, charity, and the church. Pick a pair and read the Innocence poem first. Then ask what the Experience poem sees that the first one misses, and what the first one keeps that the second has lost.</p>
       <div class="bk-tabs" role="tablist" aria-label="Paired poems about religion" id="bk-faith-tabs"></div>
       <div id="bk-faith-panels"></div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-jerusalem-title">
+    <section class="bk-card" id="sec-jerusalem" aria-labelledby="bk-jerusalem-title">
       <h2 id="bk-jerusalem-title">"And did those feet": The Poem That Became a Hymn</h2>
       <p class="bk-card-intro">These four stanzas come from the preface to Blake's long poem <em>Milton</em> (c. 1804–1811). In 1916 Hubert Parry set them to music as "Jerusalem," and it is now one of the best-known hymns in England. Blake printed it with a line from the Bible underneath.</p>
       <div class="bk-pair">
@@ -456,75 +411,97 @@ In Englands green &amp; pleasant Land.
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-job-title">
+    <section class="bk-card" id="sec-job" aria-labelledby="bk-job-title">
       <h2 id="bk-job-title">The Book of Job: Blake's Last Great Work</h2>
-      <p class="bk-card-intro">In his late sixties, Blake engraved 21 illustrations to the Book of Job (published 1826). Job is a good man who loses everything and argues with God. Blake reads the story as a journey from rule-keeping religion to living vision. Compare the first plate with the last, then open the list below.</p>
-      <div class="bk-job">
+      <p class="bk-card-intro">In his late sixties, Blake engraved 21 illustrations to the Book of Job (published 1826). Drag the handle across the engraving to compare Plate 1 (the beginning) with Plate 21 (the end), or switch to side-by-side view.</p>
+
+      <div class="bk-job-controls" role="group" aria-label="Book of Job comparison view mode">
+        <button type="button" class="bk-btn small solid" id="bk-job-mode-slider" aria-pressed="true">Compare Slider</button>
+        <button type="button" class="bk-btn small" id="bk-job-mode-side" aria-pressed="false">Side-by-Side Plates</button>
+      </div>
+
+      <div class="bk-job-slider-wrap" id="bk-job-slider-wrap">
+        <div class="bk-job-compare" id="bk-job-compare" style="--job-split: 50%;">
+          <img src="../../../assets/images/lessons/william-blake/job-plate-01.webp" alt="Job plate 1: Job and his family kneel in prayer under a large tree, with musical instruments hanging in its branches and a sunset behind them" />
+          <div class="bk-job-after-wrap">
+            <img src="../../../assets/images/lessons/william-blake/job-plate-21.webp" alt="Job plate 21: Job and his family stand under the same tree, playing harps, horns, and other instruments, with the sun rising" />
+          </div>
+          <span class="bk-job-badge left">Plate 1 · Beginning</span>
+          <span class="bk-job-badge right">Plate 21 · End</span>
+          <div class="bk-job-divider" aria-hidden="true"></div>
+          <div class="bk-job-handle" aria-hidden="true">⇄</div>
+          <input type="range" min="0" max="100" value="50" class="bk-job-range" id="bk-job-range" aria-label="Slide to compare Job Plate 1 and Plate 21" />
+        </div>
+        <div class="bk-job-pin-bar" role="group" aria-label="Spot the changes in Job Plate 1 and 21">
+          <button type="button" class="bk-job-pin-btn" data-job-pin="0" aria-pressed="false">1 · Instruments</button>
+          <button type="button" class="bk-job-pin-btn" data-job-pin="1" aria-pressed="false">2 · Books</button>
+          <button type="button" class="bk-job-pin-btn" data-job-pin="2" aria-pressed="false">3 · Sun</button>
+          <button type="button" class="bk-job-pin-btn" data-job-pin="3" aria-pressed="false">4 · Altar</button>
+          <button type="button" class="bk-job-pin-btn" data-job-pin="4" aria-pressed="false">5 · Borders</button>
+        </div>
+        <div class="bk-note bk-job-pin-note" id="bk-job-pin-note" aria-live="polite">
+          <strong>Spot the changes</strong>
+          <p>Drag the slider or click any numbered clue above to explore how Blake turns rule-keeping religion into living vision across the same tree, family, and flock.</p>
+        </div>
+      </div>
+
+      <div class="bk-job" id="bk-job-side-by-side" hidden>
         <figure class="bk-fig bk-fig-tall" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/job-plate-01.webp">
           <img src="../../../assets/images/lessons/william-blake/job-plate-01-preview.webp" width="516" height="600" alt="Job plate 1: Job and his family kneel in prayer under a large tree, with musical instruments hanging in its branches and a sunset behind them" loading="lazy" />
-          <figcaption><span class="bk-kind">Plate 1 · the beginning</span>"Thus did Job continually." Job's family prays with books open on their laps. The instruments hang silent in the tree. The sun is setting.<span class="bk-credit">William Blake, <em>Illustrations of the Book of Job</em>, plate 1, engraving, 1825 (published 1826). Cleveland Museum of Art, CC0, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Plate 1 · the beginning</span>"Thus did Job continually." Job's family prays with books open on their laps. The instruments hang silent in the tree. The sun is setting.<span class="bk-credit">William Blake, <em>Illustrations of the Book of Job</em>, plate 1, 1825 (pub. 1826). Cleveland Museum of Art, CC0.</span></figcaption>
         </figure>
         <figure class="bk-fig bk-fig-tall" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/job-plate-21.webp">
           <img src="../../../assets/images/lessons/william-blake/job-plate-21-preview.webp" width="484" height="600" alt="Job plate 21: Job and his family stand under the same tree, now playing harps, horns, and other instruments, with the sun rising" loading="lazy" />
-          <figcaption><span class="bk-kind">Plate 21 · the end</span>"So the Lord blessed the latter end of Job more than the beginning." Same family, same tree, same flock. Everyone is standing and playing music. The sun is rising.<span class="bk-credit">William Blake, <em>Illustrations of the Book of Job</em>, plate 21, engraving, 1825 (published 1826). Cleveland Museum of Art, CC0, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Plate 21 · the end</span>"So the Lord blessed the latter end of Job more than the beginning." Same family, same tree, same flock. Everyone stands and plays music. The sun is rising.<span class="bk-credit">William Blake, <em>Illustrations of the Book of Job</em>, plate 21, 1825 (pub. 1826). Cleveland Museum of Art, CC0.</span></figcaption>
         </figure>
       </div>
-      <details class="bk-details">
-        <summary>Spot the changes (open after you have looked)</summary>
-        <ul>
-          <li><strong>Silent instruments vs. music.</strong> In plate 1 the instruments hang in the tree, like the exiles' harps hung on willows in Psalm 137. In plate 21 everyone plays. For Blake, art and song are a form of worship.</li>
-          <li><strong>Books vs. no books.</strong> Plate 1's family reads from open books. In plate 21 the books are gone. Religion has moved from following the written rule to living it.</li>
-          <li><strong>Sunset vs. sunrise.</strong> The light runs the other way. The ending is a new beginning.</li>
-          <li><strong>The words on the altar.</strong> Plate 1's altar reads "The Letter Killeth / The Spirit giveth Life" (2 Corinthians 3:6). Plate 21's reads "In burnt Offerings for Sin thou hast had no Pleasure" (Hebrews 10:6). Both say God wants a changed heart more than rituals done correctly.</li>
-          <li><strong>The border texts.</strong> Plate 1 opens with "Our Father which art in Heaven," and plate 21 ends with praise from Revelation 15:3: "Great &amp; Marvellous are thy Works." Blake frames the story with prayer and praise.</li>
-        </ul>
-      </details>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-visions-title">
+    <section class="bk-card" id="sec-visions" aria-labelledby="bk-visions-title">
       <h2 id="bk-visions-title">Painting Scripture</h2>
       <p class="bk-card-intro">Between about 1799 and 1805, Blake's patron Thomas Butts bought more than a hundred of his Bible paintings, often for about a guinea each. Click to enlarge. For each image, find the passage and ask: what did Blake choose to show, and what did he leave out?</p>
       <div class="bk-gallery">
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/satan-smiting-job.webp">
           <img src="../../../assets/images/lessons/william-blake/satan-smiting-job-preview.webp" width="600" height="453" alt="Satan, a muscular winged figure, stands over Job pouring disease onto him from a vial while Job's wife kneels weeping at his feet" loading="lazy" />
-          <figcaption><span class="bk-kind">Job 2:7</span>Satan Smiting Job with Sore Boils. Satan is powerful and beautiful, not a cartoon devil, and Job's wife grieves beside him. Suffering is shown at full strength before any answer comes.<span class="bk-credit">William Blake, c. 1826, tempera on mahogany. Tate, London. Public domain, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Job 2:7</span>Satan Smiting Job with Sore Boils. Satan is powerful and beautiful, not a cartoon devil, and Job's wife grieves beside him.<span class="bk-credit">William Blake, c. 1826, tempera on mahogany. Tate, London. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/ezekiels-wheels.webp">
           <img src="../../../assets/images/lessons/william-blake/ezekiels-wheels-preview.webp" width="449" height="600" alt="A divine figure above a winged, many-faced being surrounded by spinning wheels full of eyes, with Ezekiel lying on the ground below" loading="lazy" />
-          <figcaption><span class="bk-kind">Ezekiel 1</span>Ezekiel's Wheels. The four-faced creature, the wheels "full of eyes," and the throne above, with the prophet fallen on his face below. Compare it with Raphael's version in the Ezekiel lesson.<span class="bk-credit">William Blake, c. 1803–05, pen and watercolor. Museum of Fine Arts, Boston. Public domain, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Ezekiel 1</span>Ezekiel's Wheels. The four-faced creature, the wheels "full of eyes," and the throne above, with the prophet fallen on his face below.<span class="bk-credit">William Blake, c. 1803–05, pen and watercolor. MFA Boston. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/jacobs-ladder.webp">
           <img src="../../../assets/images/lessons/william-blake/jacobs-ladder-preview.webp" width="471" height="600" alt="A spiral staircase of light rises from the sleeping Jacob toward a radiant sun, with angels and figures climbing and descending among the stars" loading="lazy" />
-          <figcaption><span class="bk-kind">Genesis 28:12</span>Jacob's Dream. The Bible says "ladder," but Blake draws a spiral staircase, and the angels carry bread, a jug, and books. Heaven and earth are in constant, friendly traffic.<span class="bk-credit">William Blake, c. 1805, pen and watercolor. British Museum, London. Public domain, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Genesis 28:12</span>Jacob's Dream. The Bible says "ladder," but Blake draws a spiral staircase—angels carry bread, a jug, and books.<span class="bk-credit">William Blake, c. 1805, pen and watercolor. British Museum. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/great-red-dragon.webp">
           <img src="../../../assets/images/lessons/william-blake/great-red-dragon-preview.webp" width="488" height="600" alt="A huge horned dragon with spread wings hovers over a woman who stands with arms outstretched in a blaze of sunlight" loading="lazy" />
-          <figcaption><span class="bk-kind">Revelation 12:1–4</span>The Great Red Dragon and the Woman Clothed with the Sun. The dragon's wings fill the sky, yet the woman stands inside the sun with her arms open. Blake shows evil at full size and does not let it win the picture.<span class="bk-credit">William Blake, c. 1805, watercolor. National Gallery of Art, Washington, Rosenwald Collection. Public domain, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Revelation 12:1–4</span>The Great Red Dragon and the Woman Clothed with the Sun. Evil fills the sky, yet the woman stands inside the sun.<span class="bk-credit">William Blake, c. 1805, watercolor. NGA Washington. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/christ-blessing-children.webp">
           <img src="../../../assets/images/lessons/william-blake/christ-blessing-children.webp" width="589" height="409" alt="Jesus seated at the center blessing a small child while mothers bring other children forward and disciples look on" loading="lazy" />
-          <figcaption><span class="bk-kind">Mark 10:14</span>Christ Blessing the Little Children. "Suffer the little children to come unto me." Children are at the center, which is also where Blake puts them in the Songs.<span class="bk-credit">William Blake, 1799, tempera on canvas. Tate, London. Public domain, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Mark 10:14</span>Christ Blessing the Little Children. Children are at the center, which is also where Blake puts them in the Songs.<span class="bk-credit">William Blake, 1799, tempera on canvas. Tate, London. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/divine-image.webp">
           <img src="../../../assets/images/lessons/william-blake/divine-image-preview.webp" width="549" height="600" alt="Blake's plate for The Divine Image, the poem's text wrapped by a flame-like plant, with a robed figure raising a man at the bottom" loading="lazy" />
-          <figcaption><span class="bk-kind">Songs of Innocence</span>The Divine Image. A flame-shaped plant wraps the poem, and at the bottom a robed figure, usually read as Christ, lifts a man up from the ground. The picture shows mercy as an action.<span class="bk-credit">William Blake, copy Y, printed c. 1825. Metropolitan Museum of Art, CC0, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Songs of Innocence</span>The Divine Image. A robed figure, usually read as Christ, lifts a man up from the ground: mercy shown as action.<span class="bk-credit">William Blake, copy Y, c. 1825. Met Museum, CC0.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/human-abstract.webp">
           <img src="../../../assets/images/lessons/william-blake/human-abstract-preview.webp" width="354" height="600" alt="Blake's plate for The Human Abstract, an old bearded man crouched at the bottom tangled in ropes, beneath the poem's text" loading="lazy" />
-          <figcaption><span class="bk-kind">Songs of Experience</span>The Human Abstract. An old man, Blake's figure of cold law, is tangled in the ropes of his own net. Compare him with the rescued man on The Divine Image.<span class="bk-credit">William Blake, copy L, 1795. Yale Center for British Art. Public domain, via the William Blake Archive and Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Songs of Experience</span>The Human Abstract. An old man, Blake's figure of cold law, tangled in the ropes of his own net.<span class="bk-credit">William Blake, copy L, 1795. Yale Center for British Art. Public domain.</span></figcaption>
         </figure>
         <figure class="bk-fig" data-zoomable data-lightbox-group="blake-faith" data-full="../../../assets/images/lessons/william-blake/garden-of-love.webp">
           <img src="../../../assets/images/lessons/william-blake/garden-of-love-preview.webp" width="545" height="600" alt="Blake's plate for The Garden of Love, with a priest reading from a book beside an open grave while two children kneel with him" loading="lazy" />
-          <figcaption><span class="bk-kind">Songs of Experience</span>The Garden of Love. A priest reads from his book to two children kneeling at an open grave. Read the poem in the paired-poems explorer, then ask what lesson the children are learning.<span class="bk-credit">William Blake, copy Y, printed c. 1825. Metropolitan Museum of Art, CC0, via Wikimedia Commons.</span></figcaption>
+          <figcaption><span class="bk-kind">Songs of Experience</span>The Garden of Love. A priest reads from his book to two children kneeling at an open grave.<span class="bk-credit">William Blake, copy Y, c. 1825. Met Museum, CC0.</span></figcaption>
         </figure>
       </div>
       <p class="bk-source-note">Continue in Bible Studies: the <a href="../../bible-studies/ezekiel.html">Ezekiel</a> and <a href="../../bible-studies/isaiah.html">Isaiah</a> lessons. In <em>The Marriage of Heaven and Hell</em>, Blake imagines that "The Prophets Isaiah and Ezekiel dined with me," and asks them how they dared to claim that God spoke to them.</p>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-faith-quiz-title">
+    <section class="bk-card" id="sec-faith-quiz" aria-labelledby="bk-faith-quiz-title">
       <h2 id="bk-faith-quiz-title">Honor or Attack?</h2>
       <p class="bk-card-intro">Blake praises some parts of Christianity and attacks others. For each line, decide which he is doing. Then name exactly <em>what</em> he honors or attacks.</p>
       <div class="bk-quiz">
+        <div class="bk-quiz-meter" aria-hidden="true"><div class="bk-quiz-meter-fill" id="bk-fq-meter"></div></div>
         <div class="bk-quiz-line" id="bk-fq-line" aria-live="polite"></div>
         <div class="bk-quiz-btns">
           <button type="button" class="bk-btn" id="bk-fq-a">Blake honors this</button>
@@ -536,7 +513,64 @@ In Englands green &amp; pleasant Land.
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-tech-title">
+    <section class="bk-card" id="sec-studio" aria-labelledby="bk-studio-heading">
+      <h2 id="bk-studio-heading">Interactive Printshop: Design Your Own Illuminated Plate</h2>
+      <p class="bk-card-intro">Step into Blake's Lambeth workshop. Write a modern 4-line Contrary Pair (Innocence vs. Experience), choose a hand-tinted watercolor wash, flip to <strong>Copperplate Mirror View</strong> to see how Blake painted backward on copper, and download your plate as a PNG.</p>
+      <div class="bk-studio">
+        <div class="bk-studio-controls">
+          <div class="bk-field">
+            <label for="bk-studio-preset">Starter Subject</label>
+            <select id="bk-studio-preset">
+              <option value="phone">The Little Screen (Smartphone)</option>
+              <option value="city">The Streetlamp (City Night)</option>
+              <option value="bell">The School Bell</option>
+              <option value="river">The River</option>
+            </select>
+          </div>
+          <div class="bk-field">
+            <label for="bk-studio-title">Poem Title</label>
+            <input type="text" id="bk-studio-title" maxlength="36" value="The Little Screen" />
+          </div>
+          <div class="bk-field">
+            <label for="bk-studio-wash">Watercolor Copy Palette</label>
+            <select id="bk-studio-wash">
+              <option value="copyA">Copy A · Cream &amp; Sky (soft, early)</option>
+              <option value="copyY">Copy Y · Gold &amp; Crimson (late, rich)</option>
+              <option value="nocturne">Nocturne · Indigo &amp; Amber</option>
+              <option value="sage">Pastoral · Sage &amp; Ochre</option>
+            </select>
+          </div>
+          <div class="bk-field">
+            <label for="bk-studio-inn">Innocence Verse (4 lines)</label>
+            <textarea id="bk-studio-inn" rows="4"></textarea>
+          </div>
+          <div class="bk-field">
+            <label for="bk-studio-exp">Experience Verse (4 lines)</label>
+            <textarea id="bk-studio-exp" rows="4"></textarea>
+          </div>
+          <div class="bk-field">
+            <span class="bk-field-label">Plate Layout</span>
+            <div class="bk-seg-row" role="group" aria-label="Plate layout mode">
+              <button type="button" class="bk-btn small solid" data-plate-mode="pair" aria-pressed="true">Side-by-Side Pair</button>
+              <button type="button" class="bk-btn small" data-plate-mode="inn" aria-pressed="false">Innocence Only</button>
+              <button type="button" class="bk-btn small" data-plate-mode="exp" aria-pressed="false">Experience Only</button>
+            </div>
+          </div>
+          <div class="bk-studio-actions">
+            <button type="button" class="bk-btn small" id="bk-studio-mirror" aria-pressed="false">Copperplate Mirror View</button>
+            <button type="button" class="bk-btn small solid" id="bk-studio-download">Download Plate PNG</button>
+          </div>
+        </div>
+        <div class="bk-studio-stage">
+          <div class="bk-canvas-box" id="bk-plate-canvas-box">
+            <canvas id="bk-plate-canvas" aria-label="Live preview of your custom illuminated Blake plate"></canvas>
+          </div>
+          <p class="bk-studio-caption">Notice how changing the border from curling vines (Innocence) to thorns &amp; flames (Experience) shifts the mood before you even read a word—just like Blake's copper plates.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bk-card" id="sec-tools" aria-labelledby="bk-tech-title">
       <h2 id="bk-tech-title">Tools Blake Uses</h2>
       <p class="bk-card-intro">Use these terms when you write about any of the poems.</p>
       <div class="bk-tech-grid">
@@ -549,7 +583,7 @@ In Englands green &amp; pleasant Land.
       </div>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-timeline-title">
+    <section class="bk-card" id="sec-timeline" aria-labelledby="bk-timeline-title">
       <h2 id="bk-timeline-title">Blake's Life in Brief</h2>
       <ol class="bk-timeline">
         <li><strong>1757:</strong> Born in Soho, London, the son of a hosier, and baptized at St James's Church, Piccadilly. He reports seeing visions from childhood, including a tree full of angels.</li>
@@ -566,40 +600,67 @@ In Englands green &amp; pleasant Land.
       </ol>
     </section>
 
-    <section class="bk-card" aria-labelledby="bk-reflect-title">
+    <section class="bk-card" id="sec-reflect" aria-labelledby="bk-reflect-title">
       <h2 id="bk-reflect-title">Try It Yourself &amp; Tiered Classroom Inquiry</h2>
-      <p class="bk-card-intro">Blake's pairs work like a conversation between two distinct states of mind. Select your grade band or compare both:</p>
+      <p class="bk-card-intro">Choose your grade band—or view both—to explore discussion questions, close-reading challenges, and writing prompts.</p>
 
-      <div class="bk-tiered-track">
-        <h3>Grades 7–8 Track: Animal Contraries, Meter &amp; Visual Art</h3>
-        <ul>
-          <li><strong>Sound Check: The Nursery Song vs. The Blacksmith Hammer:</strong> Read aloud the opening of <em>The Lamb</em> (“Little Lamb, who made thee?”), then read aloud the opening of <em>The Tyger</em> (“Tyger Tyger, burning bright”). How does the rhythm shift from a gentle sing-song rocking lullaby to the heavy, pulsing thud of an anvil?</li>
-          <li><strong>Illustrated Border Analysis:</strong> Look closely at Blake's hand-colored plate for <em>The Tyger</em>. Why do many students find the painted tiger surprisingly gentle or small, while the poem describes it as a burning furnace of dread? Did Blake intend for the picture to soften the words, or contradict them?</li>
-          <li><strong>Write Your Own Contrary Pair:</strong> Pick an everyday modern object (a smartphone, an urban skyscraper, or a family pet). Write 4 lines from the perspective of pure Innocence (wonder, gentleness, safety) and 4 lines from Experience (questions, hidden costs, or danger).</li>
-        </ul>
+      <div class="bk-tabs" role="tablist" aria-label="Grade-band inquiry tracks">
+        <button type="button" class="bk-tab" data-track-filter="all" aria-selected="true">All Prompts</button>
+        <button type="button" class="bk-tab" data-track-filter="g78" aria-selected="false">Grades 7–8</button>
+        <button type="button" class="bk-tab" data-track-filter="g912" aria-selected="false">Grades 9–12</button>
       </div>
 
-      <div class="bk-tiered-track" style="margin-top: 1rem;">
-        <h3>Grades 9–12 Track: Social Protest, Industrial Critique &amp; "Mind-Forg'd Manacles"</h3>
-        <ul>
-          <li><strong>Deconstructing <em>London</em>:</strong> In his poem <em>London</em>, Blake hears "the mind-forg'd manacles" in every voice he meets. What does this metaphor mean? What kinds of modern invisible chains (social media validation, consumer pressure, political polarization) lock people into mental prisons today?</li>
-          <li><strong>The Child Sweepers and Institutional Complicity:</strong> In <em>The Chimney Sweeper</em> (Experience), the child says his parents have "gone up to the church to pray" and praise "God &amp; his Priest &amp; King, who make up a heaven of our misery." How does Blake indict religion, the monarchy, and business owners for using piety as a shield for child labor?</li>
-          <li><strong>The Theological Riddle:</strong> In <em>The Tyger</em>, Blake asks the ultimate question: <em>“Did he who made the Lamb make thee?”</em> How does this question address the problem of evil and suffering in the universe? Why does the poem end with the exact same stanza as it began, only changing "Could" to "Dare"?</li>
-        </ul>
+      <div style="display: grid; gap: 0.9rem;">
+        <div class="bk-tiered-track" data-track-panel="g78">
+          <h3>Grades 7–8 Track: Animal Contraries, Meter &amp; Visual Art</h3>
+          <ul>
+            <li><strong>Sound Check (Lullaby vs. Anvil):</strong> Play the beat for both <em>The Lamb</em> and <em>The Tyger</em>, then read each opening aloud. How does the rhythm shift from a rocking lullaby to the heavy thud of a blacksmith's hammer?</li>
+            <li><strong>Illustrated Border Analysis:</strong> Look closely at Blake's hand-colored plate for <em>The Tyger</em>. Why do many students find the painted tiger surprisingly gentle or small, while the poem describes a burning furnace of dread?</li>
+            <li><strong>Design a Pair:</strong> Use the <em>Interactive Printshop</em> above to craft a modern object as Innocence (wonder, safety) and Experience (questions, hidden costs), then explain your border and color choices.</li>
+          </ul>
+        </div>
+
+        <div class="bk-tiered-track" data-track-panel="g912">
+          <h3>Grades 9–12 Track: Social Protest, Theology &amp; "Mind-Forg'd Manacles"</h3>
+          <ul>
+            <li><strong>Deconstructing <em>London</em>:</strong> What modern invisible chains—algorithmic feeds, consumer pressure, polarization—act as "mind-forg'd manacles" today? Support your claim with at least two lines from the poem.</li>
+            <li><strong>Institutional Complicity:</strong> In <em>The Chimney Sweeper</em> (Experience), the child exposes "God &amp; his Priest &amp; King, who make up a heaven of our misery." How does Blake separate genuine faith from power using piety as a shield?</li>
+            <li><strong>Faith in Pairs:</strong> Read <em>The Divine Image</em> and <em>The Human Abstract</em> together. Write one paragraph explaining how the exact same words—mercy and pity—describe love in one poem and a trap in the other.</li>
+            <li><strong>The Theological Riddle:</strong> <em>"Did he who made the Lamb make thee?"</em> What would each possible answer (yes, no, maybe) mean for how we think about gentleness and danger in creation?</li>
+          </ul>
+        </div>
       </div>
 
-      <div class="bk-prompt-grid" style="margin-top: 1.2rem;">
-        <div class="bk-prompt"><strong>Discuss</strong><p>Blake asks, "Did he who made the Lamb make thee?" What would each possible answer (yes, no, maybe) mean for how we think about the world's gentleness and its danger?</p></div>
-        <div class="bk-prompt"><strong>Compare</strong><p>Pick one line from The Lamb and one from The Tyger. Explain how the sounds differ. Try reading each aloud and note what your voice does.</p></div>
-        <div class="bk-prompt"><strong>Write a pair</strong><p>Choose a single subject (a school, a river, a phone). Write four lines from an Innocence view and four from an Experience view, using questions in one and statements in the other.</p></div>
-        <div class="bk-prompt"><strong>Faith in pairs</strong><p>Read The Divine Image and The Human Abstract. Both talk about mercy and pity. Write one paragraph explaining how the same words can describe love in one poem and a trap in the other.</p></div>
-        <div class="bk-prompt"><strong>Design</strong><p>Sketch a plate for one of your lines. Where does the text go, and what does your image add that the words do not?</p></div>
-      </div>
       <p class="bk-source-note">
         Blake's poems are in the public domain. Texts follow the wording and spelling of his original printings. Images are from Wikimedia Commons and are public domain or CC0; the Christianity images are stored on this site, with each museum credited in its caption. Explore the complete illuminated books at the <a href="https://www.blakearchive.org/" rel="noopener">William Blake Archive</a>.
       </p>
     </section>
 
+    <section class="era-section" id="blake-own-type" data-night-keep aria-labelledby="blake-own-type-h">
+      <h2 id="blake-own-type-h">Blake’s Words in a Georgian Face</h2>
+      <p class="era-intro">Blake lived from 1757 to 1827, when books were printed in clear, elegant faces like Baskerville’s. He etched his own books by hand, yet here is a glimpse of how readers of his day might have met his words in letterpress type.</p>
+      <blockquote class="era-verse" data-night-keep style="margin-inline:0">
+        <span class="era-line"><span class="era-drop" aria-hidden="true">T</span>o see a World in a Grain of Sand</span>
+        <span class="era-line">And a Heaven in a Wild Flower,</span>
+        <span class="era-line">Hold Infinity in the palm of your hand</span>
+        <span class="era-line">And Eternity in an hour.</span>
+        <cite>William Blake, <em>Auguries of Innocence</em>, opening (written c. 1803)</cite>
+      </blockquote>
+      <p class="era-gloss">Look for the pattern of opposites: very small things (sand, flower, a palm) held against very large things (world, heaven, infinity).</p>
+      <p class="era-kicker">More by Blake</p>
+      <div class="era-works">
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Poem</span><span class="era-tag">Couplets</span></div><h3 class="era-title">Auguries of Innocence</h3><p class="era-year">c. 1803</p><p>A string of rhymed sayings on kindness and cruelty, from a robin in a cage to a dog starved at its master’s gate.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Hymn</span><span class="era-tag">England</span></div><h3 class="era-title">Jerusalem (“And did those feet”)</h3><p class="era-year">c. 1804–10</p><p>These four lines were later set to music and are still sung in churches and schools. They ask whether Christ’s presence could renew a nation.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Engravings</span><span class="era-tag">Scripture</span></div><h3 class="era-title">Illustrations of the Book of Job</h3><p class="era-year">1826</p><p>Twenty-one engravings that retell the Book of Job in pictures. Pair with Job 1–42 and discuss what Blake adds in each border.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Illuminated poem</span><span class="era-tag">Growing up</span></div><h3 class="era-title">The Book of Thel</h3><p class="era-year">1789</p><p>A young girl asks what her short life is for. Older students can compare it with the Songs of Innocence.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Illuminated tract</span><span class="era-tag">Ideas</span></div><h3 class="era-title">There Is No Natural Religion</h3><p class="era-year">c. 1788</p><p>One of Blake’s first printed books, pairing short statements with small pictures. A good example of text and image working as one.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Poems</span><span class="era-tag">The “other” state</span></div><h3 class="era-title">Songs of Experience</h3><p class="era-year">1794</p><p>Blake’s companion volume, in which “The Tyger,” “London” and “The Sick Rose” answer the gentler songs of 1789.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Picture</span><span class="era-tag">Creation</span></div><h3 class="era-title">The Ancient of Days</h3><p class="era-year">1794</p><p>A famous image of God measuring the world with a compass, from the opening of Blake’s book <em>Europe</em>. Connect it with Proverbs 8:27.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Color print</span><span class="era-tag">Science and art</span></div><h3 class="era-title">Newton</h3><p class="era-year">c. 1795</p><p>Blake pictures the scientist Isaac Newton bent over his compass, absorbed in a small measured world. A conversation starter on where science and wonder meet.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Drawings</span><span class="era-tag">Dante</span></div><h3 class="era-title">Illustrations to Dante’s <em>Divine Comedy</em></h3><p class="era-year">1824–27</p><p>In his last years Blake drew nearly one hundred scenes from Dante, many unfinished at his death. See them beside the <a href="dante-inferno.html">Inferno lesson</a>.</p></article>
+        <article class="era-work" data-night-keep><div class="era-tags"><span class="era-tag">Poem</span><span class="era-tag">Virtues</span></div><h3 class="era-title">The Divine Image</h3><p class="era-year">1789</p><p>A song of Innocence naming Mercy, Pity, Peace and Love as God’s own qualities in each person. A tender poem for reflection on how we treat each other.</p></article>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -609,304 +670,8 @@ In Englands green &amp; pleasant Land.
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
-  <script>
-    (function () {
-      'use strict';
-
-      function makeTabs(tabsEl, panelsEl, items, prefix) {
-        var tabs = [];
-        var panels = [];
-        items.forEach(function (item, i) {
-          var tab = document.createElement('button');
-          tab.type = 'button';
-          tab.className = 'bk-tab';
-          tab.setAttribute('role', 'tab');
-          tab.id = prefix + '-tab-' + i;
-          tab.setAttribute('aria-controls', prefix + '-panel-' + i);
-          tab.textContent = item.label;
-          tabsEl.appendChild(tab);
-          var panel = document.createElement('div');
-          panel.className = 'bk-panel';
-          panel.setAttribute('role', 'tabpanel');
-          panel.id = prefix + '-panel-' + i;
-          panel.setAttribute('aria-labelledby', tab.id);
-          var poem = document.createElement('p');
-          poem.className = 'bk-stanza-poem';
-          poem.textContent = item.text;
-          var note = document.createElement('div');
-          note.className = 'bk-note';
-          var strong = document.createElement('strong');
-          strong.textContent = item.title;
-          var p = document.createElement('p');
-          p.textContent = item.note;
-          note.appendChild(strong);
-          note.appendChild(p);
-          panel.appendChild(poem);
-          panel.appendChild(note);
-          panelsEl.appendChild(panel);
-          tabs.push(tab);
-          panels.push(panel);
-        });
-        function select(n, focus) {
-          tabs.forEach(function (t, i) {
-            var on = i === n;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.tabIndex = on ? 0 : -1;
-            panels[i].hidden = !on;
-          });
-          if (focus) tabs[n].focus();
-        }
-        tabs.forEach(function (t, i) {
-          t.addEventListener('click', function () { select(i, false); });
-          t.addEventListener('keydown', function (e) {
-            var n = null;
-            if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
-            if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
-            if (e.key === 'Home') n = 0;
-            if (e.key === 'End') n = tabs.length - 1;
-            if (n !== null) { e.preventDefault(); select(n, true); }
-          });
-        });
-        select(0, false);
-      }
-
-      makeTabs(document.getElementById('bk-tyger-tabs'), document.getElementById('bk-tyger-panels'), [
-        {
-          label: 'Stanza 1',
-          title: 'The opening image',
-          text: 'Tyger Tyger, burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nCould frame thy fearful symmetry?',
-          note: 'The rhythm pounds like a drum. "Burning bright" makes the animal a fire against darkness. "Frame" means both to build and to put in a picture frame. "Fearful symmetry" holds two ideas: the tiger is perfectly balanced, and it is frightening.'
-        },
-        {
-          label: 'Stanza 2',
-          title: 'Where was it made?',
-          text: 'In what distant deeps or skies.\nBurnt the fire of thine eyes?\nOn what wings dare he aspire?\nWhat the hand, dare seize the fire?',
-          note: 'The setting stretches from the ocean deeps to the sky. The maker is compared to Icarus (flying too high) or Prometheus (stealing fire). Both myths punish anyone who reaches for divine power, so making the tiger sounds like a dangerous act.'
-        },
-        {
-          label: 'Stanza 3',
-          title: 'The body takes shape',
-          text: 'And what shoulder, & what art,\nCould twist the sinews of thy heart?\nAnd when thy heart began to beat,\nWhat dread hand? & what dread feet?',
-          note: 'Now the maker has a body: shoulder, hand, feet. "Twist the sinews" is physical effort. Then comes the moment the heart begins, and the word "dread" appears twice. The maker seems to be as frightening as the creation.'
-        },
-        {
-          label: 'Stanza 4',
-          title: 'The forge',
-          text: 'What the hammer? what the chain,\nIn what furnace was thy brain?\nWhat the anvil? what dread grasp,\nDare its deadly terrors clasp!',
-          note: 'The creation becomes industrial: hammer, chain, furnace, anvil. Blake was living through the start of the Industrial Revolution, and its factories echo here. The stanza has no verbs, just tools and questions piling up.'
-        },
-        {
-          label: 'Stanza 5',
-          title: 'The turning point',
-          text: 'When the stars threw down their spears\nAnd water\'d heaven with their tears:\nDid he smile his work to see?\nDid he who made the Lamb make thee?',
-          note: 'Everything shifts. The stars "threw down their spears" may show surrender, or rebellion. Then comes the poem\'s big question: did the same maker create the gentle Lamb and the fierce tiger? Blake does not say. The Lamb calls back to the Innocence poem.'
-        },
-        {
-          label: 'Stanza 6',
-          title: 'The return, with one change',
-          text: 'Tyger Tyger burning bright,\nIn the forests of the night:\nWhat immortal hand or eye,\nDare frame thy fearful symmetry?',
-          note: 'The poem ends by repeating stanza one, but "Could" has become "Dare." The question is no longer about ability, it is about courage and responsibility. Nothing is resolved, so the reader is left holding the question.'
-        }
-      ], 'bk-tyger');
-
-      function makePairTabs(tabsEl, panelsEl, pairs, prefix) {
-        function poemCard(poem, kind) {
-          var card = document.createElement('article');
-          card.className = 'bk-poem-card ' + kind;
-          var tag = document.createElement('span');
-          tag.className = 'bk-poem-tag';
-          tag.textContent = poem.book;
-          var h = document.createElement('h3');
-          h.textContent = poem.title;
-          card.appendChild(tag);
-          card.appendChild(h);
-          if (poem.excerpt) {
-            var ex = document.createElement('span');
-            ex.className = 'bk-poem-excerpt';
-            ex.textContent = poem.excerpt;
-            card.appendChild(ex);
-          }
-          var body = document.createElement('p');
-          body.className = 'bk-poem';
-          body.textContent = poem.text;
-          card.appendChild(body);
-          return card;
-        }
-        var tabs = [];
-        var panels = [];
-        pairs.forEach(function (pair, i) {
-          var tab = document.createElement('button');
-          tab.type = 'button';
-          tab.className = 'bk-tab';
-          tab.setAttribute('role', 'tab');
-          tab.id = prefix + '-tab-' + i;
-          tab.setAttribute('aria-controls', prefix + '-panel-' + i);
-          tab.textContent = pair.label;
-          tabsEl.appendChild(tab);
-          var panel = document.createElement('div');
-          panel.className = 'bk-panel';
-          panel.setAttribute('role', 'tabpanel');
-          panel.id = prefix + '-panel-' + i;
-          panel.setAttribute('aria-labelledby', tab.id);
-          var grid = document.createElement('div');
-          grid.className = 'bk-pair';
-          grid.appendChild(poemCard(pair.inn, 'innocence'));
-          grid.appendChild(poemCard(pair.exp, 'experience'));
-          var note = document.createElement('div');
-          note.className = 'bk-note';
-          // Notes are static strings written in this file; innerHTML lets them carry glossary marks.
-          note.innerHTML = '<strong>' + pair.title + '</strong><p>' + pair.note + '</p>';
-          panel.appendChild(grid);
-          panel.appendChild(note);
-          panelsEl.appendChild(panel);
-          tabs.push(tab);
-          panels.push(panel);
-        });
-        function select(n, focus) {
-          tabs.forEach(function (t, i) {
-            var on = i === n;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.tabIndex = on ? 0 : -1;
-            panels[i].hidden = !on;
-          });
-          if (focus) tabs[n].focus();
-        }
-        tabs.forEach(function (t, i) {
-          t.addEventListener('click', function () { select(i, false); });
-          t.addEventListener('keydown', function (e) {
-            var n = null;
-            if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
-            if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
-            if (e.key === 'Home') n = 0;
-            if (e.key === 'End') n = tabs.length - 1;
-            if (n !== null) { e.preventDefault(); select(n, true); }
-          });
-        });
-        select(0, false);
-      }
-
-      makePairTabs(document.getElementById('bk-faith-tabs'), document.getElementById('bk-faith-panels'), [
-        {
-          label: 'The Divine Image',
-          title: 'The same virtues, turned inside out',
-          note: 'In Innocence, Mercy, Pity, Peace, and Love are God, and they live in every human face, "In heathen, turk or jew." In Experience the same virtues become suspicious: pity needs someone to be poor, and mercy needs someone to be unhappy. The Tree of Mystery grows from "holy fears" and false humility, and it grows "in the Human Brain," not in nature. Blake is not rejecting mercy. He is asking whether a religion can use kind words to keep people in their place.',
-          inn: { book: 'Songs of Innocence · 1789', title: 'The Divine Image', text: 'To Mercy Pity Peace and Love,\nAll pray in their distress:\nAnd to these virtues of delight\nReturn their thankfulness.\n\nFor Mercy Pity Peace and Love,\nIs God our father dear:\nAnd Mercy Pity Peace and Love,\nIs Man his child and care.\n\nFor Mercy has a human heart\nPity, a human face:\nAnd Love, the human form divine,\nAnd Peace, the human dress.\n\nThen every man of every clime,\nThat prays in his distress,\nPrays to the human form divine\nLove Mercy Pity Peace.\n\nAnd all must love the human form,\nIn heathen, turk or jew.\nWhere Mercy, Love & Pity dwell,\nThere God is dwelling too.' },
-          exp: { book: 'Songs of Experience · 1794', title: 'The Human Abstract', text: 'Pity would be no more,\nIf we did not make somebody Poor:\nAnd Mercy no more could be,\nIf all were as happy as we;\n\nAnd mutual fear brings peace;\nTill the selfish loves increase.\nThen Cruelty knits a snare,\nAnd spreads his baits with care.\n\nHe sits down with holy fears,\nAnd waters the ground with tears:\nThen Humility takes its root\nUnderneath his foot.\n\nSoon spreads the dismal shade\nOf Mystery over his head;\nAnd the Caterpiller and Fly,\nFeed on the Mystery.\n\nAnd it bears the fruit of Deceit,\nRuddy and sweet to eat;\nAnd the Raven his nest has made\nIn its thickest shade.\n\nThe Gods of the earth and sea,\nSought thro\' Nature to find this Tree\nBut their search was all in vain:\nThere grows one in the Human Brain' }
-        },
-        {
-          label: 'Holy Thursday',
-          title: 'One church service, two ways of seeing',
-          note: 'Each year thousands of London\'s <span data-glossary="charity school">charity-school</span> children were marched into St Paul\'s Cathedral for a service of thanksgiving. The Innocence speaker sees a glorious crowd of "lambs," led by <span data-glossary="beadle">beadles</span> with white wands, and ends with a moral about pity. The Experience speaker asks the question the ceremony hides: why are there so many poor children in "a rich and fruitful land" at all? Charity is good, Blake suggests, but charity that needs poverty to display itself is "cold and usurous."',
-          inn: { book: 'Songs of Innocence · 1789', title: 'Holy Thursday', text: '\'Twas on a Holy Thursday their innocent faces clean\nThe children walking two & two in red & blue & green\nGrey headed beadles walkd before with wands as white as snow\nTill into the high dome of Pauls they like Thames waters flow\n\nO what a multitude they seemd these flowers of London town\nSeated in companies they sit with radiance all their own\nThe hum of multitudes was there but multitudes of lambs\nThousands of little boys & girls raising their innocent hands\n\nNow like a mighty wind they raise to heaven the voice of song\nOr like harmonious thunderings the seats of heaven among\nBeneath them sit the aged men wise guardians of the poor\nThen cherish pity, lest you drive an angel from your door' },
-          exp: { book: 'Songs of Experience · 1794', title: 'Holy Thursday', text: 'Is this a holy thing to see,\nIn a rich and fruitful land,\nBabes reducd to misery,\nFed with cold and usurous hand?\n\nIs that trembling cry a song?\nCan it be a song of joy?\nAnd so many children poor?\nIt is a land of poverty!\n\nAnd their sun does never shine.\nAnd their fields are bleak & bare.\nAnd their ways are fill\'d with thorns.\nIt is eternal winter there.\n\nFor where-e\'er the sun does shine,\nAnd where-e\'er the rain does fall:\nBabe can never hunger there,\nNor poverty the mind appall.' }
-        },
-        {
-          label: 'The Chimney Sweeper',
-          title: 'Heaven as comfort, or heaven as an excuse?',
-          note: 'In Innocence, a sold child finds real comfort in a dream of an angel who frees the sweepers. But the last line, "So if all do their duty, they need not fear harm," is a lie the reader can see through: the boys will be harmed anyway. In Experience, the child speaks for himself. His parents "are gone up to the church to pray," and he accuses "God & his Priest & King" of building "a heaven of our misery." Notice who Blake blames: not God alone, but God as used by the powerful.',
-          inn: { book: 'Songs of Innocence · 1789', title: 'The Chimney Sweeper', text: 'When my mother died I was very young,\nAnd my father sold me while yet my tongue,\nCould scarcely cry weep weep weep weep.\nSo your chimneys I sweep & in soot I sleep.\n\nTheres little Tom Dacre, who cried when his head\nThat curl\'d like a lambs back, was shav\'d, so I said.\nHush Tom never mind it, for when your head\'s bare,\nYou know that the soot cannot spoil your white hair.\n\nAnd so he was quiet, & that very night,\nAs Tom was a sleeping he had such a sight,\nThat thousands of sweepers Dick, Joe, Ned & Jack\nWere all of them lock\'d up in coffins of black,\n\nAnd by came an Angel who had a bright key,\nAnd he opend the coffins & set them all free.\nThen down a green plain leaping laughing they run\nAnd wash in a river and shine in the Sun.\n\nThen naked & white, all their bags left behind,\nThey rise upon clouds, and sport in the wind.\nAnd the Angel told Tom if he\'d be a good boy,\nHe\'d have God for his father & never want joy.\n\nAnd so Tom awoke and we rose in the dark\nAnd got with our bags & our brushes to work.\nTho\' the morning was cold, Tom was happy & warm,\nSo if all do their duty, they need not fear harm.' },
-          exp: { book: 'Songs of Experience · 1794', title: 'The Chimney Sweeper', text: 'A little black thing among the snow:\nCrying weep, weep, in notes of woe!\nWhere are thy father & mother? say?\nThey are both gone up to the church to pray.\n\nBecause I was happy upon the heath,\nAnd smil\'d among the winters snow:\nThey clothed me in the clothes of death,\nAnd taught me to sing the notes of woe.\n\nAnd because I am happy, & dance & sing,\nThey think they have done me no injury:\nAnd are gone to praise God & his Priest & King\nWho make up a heaven of our misery.' }
-        },
-        {
-          label: 'The Garden of Love',
-          title: 'The chapel built on the playground',
-          note: 'The Echoing Green is a village green where children play while the old folk watch, and the whole place echoes with joy. In The Garden of Love the speaker returns to "the green" where he "used to play" and finds a chapel on it, with "Thou shalt not." written over the door. The Ten Commandments\' wording becomes a locked gate. Look at the last two lines: the rhythm stretches out and drags, as if it too is bound "with briars." Blake\'s target is religion that teaches mainly by forbidding.',
-          inn: { book: 'Songs of Innocence · 1789', title: 'The Echoing Green', excerpt: 'First stanza of three', text: 'The Sun does arise,\nAnd make happy the skies.\nThe merry bells ring,\nTo welcome the Spring.\nThe sky-lark and thrush,\nThe birds of the bush,\nSing louder around,\nTo the bells chearful sound.\nWhile our sports shall be seen\nOn the Ecchoing Green.' },
-          exp: { book: 'Songs of Experience · 1794', title: 'The Garden of Love', text: 'I went to the Garden of Love,\nAnd saw what I never had seen:\nA Chapel was built in the midst,\nWhere I used to play on the green.\n\nAnd the gates of this Chapel were shut,\nAnd Thou shalt not. writ over the door;\nSo I turn\'d to the Garden of Love,\nThat so many sweet flowers bore.\n\nAnd I saw it was filled with graves,\nAnd tomb-stones where flowers should be:\nAnd Priests in black gowns, were walking their rounds,\nAnd binding with briars, my joys & desires.' }
-        }
-      ], 'bk-faith');
-
-      function makeQuiz(o) {
-        var idx = 0, correct = 0, answered = false, finished = false;
-        var keys = Object.keys(o.buttons);
-        function setButtons(disabled) {
-          keys.forEach(function (k) { o.buttons[k].disabled = disabled; });
-        }
-        function progress() {
-          o.score.textContent = 'Line ' + (idx + 1) + ' of ' + o.items.length + ' · Correct so far: ' + correct;
-        }
-        function render() {
-          answered = false;
-          o.line.textContent = '“' + o.items[idx].text + '”';
-          o.feedback.textContent = o.prompt;
-          o.next.hidden = true;
-          setButtons(false);
-          progress();
-        }
-        function answer(choice) {
-          if (answered || finished) return;
-          answered = true;
-          var item = o.items[idx];
-          var ok = choice === item.ans;
-          if (ok) correct++;
-          o.feedback.textContent = (ok ? 'Yes. ' : 'Not quite. ') + item.why;
-          setButtons(true);
-          progress();
-          o.next.hidden = false;
-          o.next.textContent = idx === o.items.length - 1 ? 'See results' : 'Next line';
-          o.next.focus();
-        }
-        keys.forEach(function (k) {
-          o.buttons[k].addEventListener('click', function () { answer(k); });
-        });
-        o.next.addEventListener('click', function () {
-          if (finished) {
-            finished = false; idx = 0; correct = 0;
-            render();
-            return;
-          }
-          if (idx === o.items.length - 1) {
-            finished = true;
-            o.line.textContent = 'You matched ' + correct + ' of ' + o.items.length + ' lines.';
-            o.feedback.textContent = o.wrapUp;
-            o.next.textContent = 'Play again';
-            return;
-          }
-          idx++;
-          render();
-        });
-        render();
-      }
-
-      makeQuiz({
-        line: document.getElementById('bk-quiz-line'),
-        feedback: document.getElementById('bk-quiz-feedback'),
-        score: document.getElementById('bk-quiz-score'),
-        next: document.getElementById('bk-quiz-next'),
-        buttons: { inn: document.getElementById('bk-quiz-inn'), exp: document.getElementById('bk-quiz-exp') },
-        prompt: 'Choose a book.',
-        wrapUp: 'Now argue with the answer key: which line could belong to both books?',
-        items: [
-          { text: 'Little Lamb who made thee / Dost thou know who made thee', ans: 'inn', why: 'A gentle, sing-song question that is answered right away. This is the trusting voice of Innocence.' },
-          { text: 'What the hammer? what the chain, / In what furnace was thy brain?', ans: 'exp', why: 'Piled-up questions and factory tools. The maker is frightening and no answer comes, which is a mark of Experience.' },
-          { text: 'He is meek & he is mild, / He became a little child', ans: 'inn', why: 'Comfort, calm, and certainty. The world is safe because the creator is kind.' },
-          { text: 'The mind-forg\'d manacles I hear', ans: 'exp', why: 'Here Blake sees invisible chains in ordinary people. Recognizing them takes experience.' },
-          { text: 'Gave thee clothing of delight, / Softest clothing wooly bright', ans: 'inn', why: 'Soft sounds and sensory delight. The world is a gift.' },
-          { text: 'Did he who made the Lamb make thee?', ans: 'exp', why: 'The tiger poem looks back at the Lamb and doubts the simple story. Asking this question is Experience.' }
-        ]
-      });
-
-      makeQuiz({
-        line: document.getElementById('bk-fq-line'),
-        feedback: document.getElementById('bk-fq-feedback'),
-        score: document.getElementById('bk-fq-score'),
-        next: document.getElementById('bk-fq-next'),
-        buttons: { honor: document.getElementById('bk-fq-a'), attack: document.getElementById('bk-fq-b') },
-        prompt: 'Choose one.',
-        wrapUp: 'Look back at the "attack" lines. Is Blake attacking faith itself, or the ways people and institutions use it? Find one line to support your answer.',
-        items: [
-          { text: 'Where Mercy, Love & Pity dwell, / There God is dwelling too.', ans: 'honor', why: 'From The Divine Image. God is found wherever people show mercy, in any nation or faith.' },
-          { text: 'And Thou shalt not. writ over the door', ans: 'attack', why: 'From The Garden of Love. Blake attacks religion that teaches mainly by forbidding, locking up the place where children played.' },
-          { text: 'Mutual Forgiveness of each Vice / Such are the Gates of Paradise', ans: 'honor', why: 'From the prologue to The Gates of Paradise (c. 1818). For Blake, forgiveness is the heart of the gospel.' },
-          { text: 'And are gone to praise God & his Priest & King / Who make up a heaven of our misery.', ans: 'attack', why: 'From The Chimney Sweeper (Experience). The target is church and crown working together to make suffering look holy.' },
-          { text: 'I know of no other Christianity and of no other Gospel than the liberty both of body & mind to exercise the Divine Arts of Imagination', ans: 'honor', why: 'From Jerusalem (plate 77). Blake defines Christianity as freedom to create, an unusual but sincere definition.' },
-          { text: 'Babes reducd to misery, / Fed with cold and usurous hand', ans: 'attack', why: 'From Holy Thursday (Experience). Blake attacks charity that is cold and calculating, and a rich country that allows hunger.' },
-          { text: 'He becomes an infant small. / He becomes a man of woe / He doth feel the sorrow too.', ans: 'honor', why: 'From On Another\'s Sorrow (Innocence). God shares human suffering by becoming human, a central Christian belief Blake embraces.' },
-          { text: 'As the catterpiller chooses the fairest leaves to lay her eggs on, so the priest lays his curse on the fairest joys.', ans: 'attack', why: 'One of the Proverbs of Hell in The Marriage of Heaven and Hell. Blake attacks priests who treat joy itself as sin. (His "Hell" is an ironic label for the energy that strict religion condemned.)' }
-        ]
-      });
-    })();
-  </script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/william-blake.js"></script>
   <script src="../../../assets/js/lesson-print-button.js"></script>
 </body>
 </html>

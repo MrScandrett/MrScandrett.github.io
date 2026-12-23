@@ -26,9 +26,9 @@ code, kbd { font-family: "JetBrains Mono", monospace; }
 
 .pno-shell { width: min(1160px, calc(100% - 2rem)); margin: 0 auto; padding: clamp(1rem,3vw,2.3rem) 0 5rem; color: var(--text, var(--pno-ink)); }
 
-.pno-hero { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(300px,.95fr); gap: clamp(1.5rem,5vw,3.5rem); align-items: center; padding: clamp(2rem,5vw,3.6rem); border-radius: 28px; background: radial-gradient(circle at 88% 10%, rgba(108,92,231,.24), transparent 45%), linear-gradient(135deg,#f2f0fb 0%,#e4e0f7 100%); border: 1px solid rgba(108,92,231,.28); box-shadow: 0 22px 60px rgba(27,26,46,.13); position: relative; overflow: hidden; }
+.pno-hero { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(300px,.95fr); gap: clamp(1.5rem,5vw,3.5rem); align-items: center; padding: min(clamp(2rem,5vw,3.6rem), 2.5rem) clamp(2rem,5vw,3.6rem); border-radius: 28px; background: radial-gradient(circle at 88% 10%, rgba(108,92,231,.24), transparent 45%), linear-gradient(135deg,#f2f0fb 0%,#e4e0f7 100%); border: 1px solid rgba(108,92,231,.28); box-shadow: 0 22px 60px rgba(27,26,46,.13); position: relative; overflow: hidden; }
 .eyebrow, .section-kicker { margin: 0 0 .7rem; color: var(--pno-accent-deep); font-size: .73rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
-.pno-hero h1 { margin: 0; color: var(--pno-ink); font-family: "Fraunces", serif; font-size: clamp(2.4rem,5.6vw,4.3rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.02; }
+.pno-hero h1 { margin: 0; color: var(--pno-ink); font-family: "Fraunces", serif; font-size: min(clamp(2.4rem,5.6vw,4.3rem), 2.75rem, 1.25rem + 4.5vw); font-weight: 700; letter-spacing: -.02em; line-height: 1.02; }
 .pno-hero h1 span { color: var(--pno-accent); }
 .hero-lede { max-width: 58ch; margin: 1.2rem 0; color: #423f5f; font-size: clamp(1rem,1.7vw,1.12rem); line-height: 1.7; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
@@ -93,6 +93,9 @@ body.pc-large .pc-keyboard { height: 210px; }
 body.pc-large .pc-finger-num, body.pc-large .pc-degree-num { width: 26px; height: 26px; font-size: .78rem; }
 body.pc-large .pc-key-tag { font-size: .74rem; }
 
+body[data-pc-color-mode="default"] .pc-key.is-active[data-quality="root"] { background: var(--pno-ink); border-color: var(--pno-ink); }
+/* An ink root on a black key needs a ring, or it looks like a key nobody is pressing. */
+body:is([data-pc-color-mode="default"], [data-pc-color-mode="quality"]) .pc-black.is-active[data-quality="root"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pno-key-active); z-index: 1; }
 body[data-pc-color-mode="rainbow"] .pc-key.is-active { background: hsl(var(--pc-hue, 0), 68%, 47%); border-color: hsl(var(--pc-hue, 0), 68%, 34%); }
 body[data-pc-color-mode="quality"] .pc-key.is-active[data-quality="minor"] { background: var(--pc-q-minor); border-color: var(--pc-q-minor); }
 body[data-pc-color-mode="quality"] .pc-key.is-active[data-quality="major"] { background: var(--pc-q-major); border-color: var(--pc-q-major); }
@@ -111,6 +114,7 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .ll-lesson-steps b { color: var(--pno-accent); font-family: "JetBrains Mono",monospace; }
 
 .lesson-section { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: clamp(1rem,4vw,3rem); padding: 1.4rem 0 4.4rem; scroll-margin-top: 3.6rem; }
+.lesson-section .section-content { min-width: 0; }
 .section-label { position: relative; }
 .section-label::after { content: ""; position: absolute; top: 3.2rem; bottom: -3.3rem; left: 1.45rem; width: 1px; background: linear-gradient(var(--pno-accent),transparent); }
 .section-label span { display: grid; width: 3rem; height: 3rem; place-items: center; border: 2px solid var(--pno-accent); border-radius: 50%; color: var(--pno-accent-deep); font: 700 .8rem "JetBrains Mono",monospace; }
@@ -199,7 +203,7 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .studio-progression li p { margin: 0 0 .5rem; font-size: .82rem; color: var(--text-secondary,#465768); }
 .studio-progression .pc-btn { padding: .5rem; margin: .15rem .15rem 0 0; font-size: .78rem; min-height: 36px; }
 .studio-progression .studio-playing { border-color: var(--pno-accent-deep); background: #f0ecff; }
-.studio-progression:empty::before { content: attr(data-empty); display: block; padding: 1rem; border: 2px dashed rgba(108,92,231,.4); border-radius: 10px; color: var(--text-muted,#64748b); }
+.studio-progression:empty::before { content: attr(data-empty); display: block; padding: 1rem; border: 2px dashed rgba(108,92,231,.4); border-radius: 10px; color: var(--text-secondary,#465768); }
 #pcTransport { min-height: 3em; margin: .8rem 0 0; color: var(--text-secondary,#465768); font-size: .88rem; }
 
 .pc-ladder-wrap { margin-top: 1.2rem; padding: 1.1rem; border-radius: 18px; background: var(--pno-panel); border: 1px solid rgba(108,92,231,.2); }
@@ -212,14 +216,25 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .pc-ladder-row + .pc-ladder-row { margin-top: 1rem; }
 .pc-ladder-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .pc-ladder-title { font: 800 .78rem "DM Sans",sans-serif; color: var(--pno-ink); text-transform: uppercase; letter-spacing: .04em; }
-.pc-ladder-strip { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .3rem; }
-.pc-ladder-chord { flex: 0 0 auto; width: 150px; padding: .5rem; border-radius: 10px; background: #fff; border: 1px solid rgba(108,92,231,.16); }
+.pc-ladder-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 22%)), 1fr)); gap: .65rem; }
+.pc-ladder-chord { min-width: 0; padding: .6rem; border-radius: 10px; background: #fff; border: 1px solid rgba(108,92,231,.2); }
 .pc-ladder-chord-label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 .35rem; }
 .pc-ladder-chord-label strong { font-family: "JetBrains Mono",monospace; font-size: .85rem; color: var(--pno-ink); }
 .pc-ladder-chord-label span { color: var(--text-muted,#64748b); font-size: .68rem; font-weight: 700; }
-.pc-ladder-chord .pc-keyboard { height: 70px; }
-.pc-ladder-chord .pc-finger-num { display: none; }
-.pc-ladder-chord .pc-key-tag { font-size: .5rem; bottom: 4px; }
+.pc-ladder-chord .pc-keyboard { height: 78px; }
+.pc-ladder-chord .pc-key { min-width: 0; min-height: 0; padding: 0; letter-spacing: normal; }
+.pc-ladder-chord .pc-white { border-radius: 0 0 2px 2px; }
+.pc-ladder-chord .pc-white:disabled { background: #fff; border: 1px solid #707784; }
+.pc-ladder-chord .pc-black-layer { height: 54%; }
+.pc-ladder-chord .pc-black { border-radius: 0 0 2px 2px; }
+.pc-ladder-chord .pc-black:disabled { background: #242831; border: 1px solid #161922; }
+.pc-ladder-key-name { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 1px; font-size: .625rem; font-weight: 700; line-height: 1; letter-spacing: normal; color: #394251; }
+.pc-ladder-key-name small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: .5rem; line-height: 1; }
+.pc-ladder-chord .pc-white.is-active .pc-ladder-key-name,
+.pc-ladder-chord .pc-white.is-active .pc-ladder-key-name small { border-radius: 2px; background: #fff; color: #121722; font-weight: 900; }
+.pc-ladder-chord .pc-key.is-active:focus-visible { outline: 2px solid #161922; outline-offset: 1px; }
+body.pc-large .pc-ladder-chord .pc-keyboard { height: 106px; }
+html body .pc-ladder-chord .pc-ladder-notes { margin: .45rem 0 0; color: #273142; font-size: .85rem; font-weight: 750; line-height: 1.35; letter-spacing: normal; }
 
 .quiz { display: grid; gap: .7rem; }
 .quiz fieldset { display: grid; gap: .35rem; margin: 0; padding: .9rem 1rem; border: 1px solid var(--line,#d2d2d7); border-radius: 11px; }
@@ -229,9 +244,9 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 #pcCheckQuiz { width: max-content; min-height: 42px; padding: .6rem 1rem; border: 0; border-radius: 8px; background: var(--pno-ink); color: #fff; cursor: pointer; font: 800 .83rem "DM Sans",sans-serif; }
 #pcQuizResult { min-height: 24px; margin: 0; font-weight: 700; }
 
-.finish-line { display: grid; grid-template-columns: minmax(0,1fr) 230px; gap: 1rem; margin-top: 2rem; padding: 1.2rem; border-radius: 15px; background: linear-gradient(135deg,#f2f0fb,#e4e0f7); color: var(--pno-ink); }
+.finish-line { display: grid; grid-template-columns: minmax(0,1fr) 230px; gap: 1rem; margin-top: 2rem; padding: 1.2rem; border-radius: 15px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-elevated)), color-mix(in srgb, var(--accent) 18%, var(--surface-elevated))); color: var(--text-primary); }
 .finish-line h3 { margin: 0; font: 700 1.6rem "Fraunces",serif; }
-.finish-line p:not(.section-kicker) { margin: .4rem 0 0; color: #423f5f; font-size: .87rem; line-height: 1.55; }
+.finish-line p:not(.section-kicker) { margin: .4rem 0 0; color: color-mix(in srgb, var(--text-primary) 80%, var(--surface-elevated)); font-size: .87rem; line-height: 1.55; }
 .finish-actions { display: flex; flex-direction: column; gap: .5rem; justify-content: center; }
 .finish-actions a, .finish-actions button { min-height: 40px; padding: .55rem .7rem; border: 0; border-radius: 9px; background: var(--pno-ink); color: #fff; cursor: pointer; font: 800 .73rem "DM Sans",sans-serif; text-align: center; text-decoration: none; }
 .finish-actions a:last-child { border: 1px solid rgba(27,26,46,.25); background: rgba(255,255,255,.65); color: var(--pno-ink); }
@@ -316,6 +331,7 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .pc-staff-svg .pc-note-group.is-clickable { cursor: pointer; }
 .pc-staff-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: .8rem 0 0; color: var(--text-secondary,#465768); font-size: .78rem; }
 .pc-grand-static { width: 100%; max-width: 460px; height: auto; display: block; margin: 1rem auto 0; }
+.pc-grand-static text { fill: currentColor; }
 
 /* ---------- Note-ID quiz ---------- */
 .pc-quiz-letters { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
@@ -345,27 +361,18 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 
 /* ---------- 01 History: clavichord → harpsichord → Cristofori → modern grand ---------- */
 /* White cards keep light text tokens in every lighting mode, like .pc-hand-posture. */
-.pno-history-problem article, .pno-history-listen, .pno-timeline > li, .pno-range, .pno-history-how { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; color: #1d1d1f; background: #fff; border: 1px solid rgba(108,92,231,.18); border-radius: 14px; }
+.pno-history-problem article, .pno-history-listen, .pno-range, .pno-history-how { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; color: #1d1d1f; background: #fff; border: 1px solid rgba(108,92,231,.18); border-radius: 14px; }
 .pno-history-problem { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; margin-top: 1.2rem; }
 .pno-history-problem article { padding: 1rem 1.1rem; }
 .pno-history-problem h3 { margin: 0 0 .35rem; font-size: 1rem; color: var(--pno-accent-deep); }
-.pno-history-problem p, .pno-history-listen p, .pno-timeline-text p, .pno-chain li { margin: 0; color: var(--text-secondary); font-size: .9rem; line-height: 1.6; }
+.pno-history-problem p, .pno-history-listen p, .pno-chain li { margin: 0; color: var(--text-secondary); font-size: .9rem; line-height: 1.6; }
 .pno-history-listen { margin-top: .8rem; padding: 1rem 1.1rem; background: #fff linear-gradient(135deg,#f6f5fb,#fff); }
 .pno-history-listen .pc-builder-controls { margin: .7rem 0 .5rem; }
 #pnoHistoryStatus { min-height: 1.6em; font-size: .84rem; }
 
-.pno-timeline { position: relative; display: grid; gap: .9rem; margin: 1.6rem 0 0; padding: 0 0 0 1.4rem; list-style: none; }
-.pno-timeline::before { content: ""; position: absolute; top: .4rem; bottom: .4rem; left: .35rem; width: 2px; border-radius: 2px; background: linear-gradient(var(--pno-accent), rgba(108,92,231,.15)); }
-.pno-timeline > li { position: relative; display: grid; grid-template-columns: minmax(180px,.8fr) minmax(0,1.4fr); gap: 1.1rem; align-items: start; padding: .9rem; }
-.pno-timeline > li::before { content: ""; position: absolute; top: 1.15rem; left: -1.42rem; width: .85rem; height: .85rem; border: 2px solid var(--pno-accent); border-radius: 50%; background: #fff; }
-.pno-timeline > li.pno-timeline-key { border-color: var(--pno-accent); box-shadow: 0 10px 26px rgba(108,92,231,.14); }
-.pno-timeline > li.pno-timeline-key::before { background: var(--pno-accent); }
-.pno-timeline figure, .pno-history-how figure { margin: 0; cursor: zoom-in; }
-.pno-timeline img, .pno-history-how img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid rgba(0,0,0,.08); background: #f1f0f6; }
-.pno-timeline figcaption, .pno-history-how figcaption { margin-top: .45rem; color: var(--text-muted); font-size: .76rem; line-height: 1.45; }
-.pno-timeline-text .pno-timeline-year { margin: 0 0 .2rem; color: var(--pno-accent-deep); font: 800 .72rem "JetBrains Mono",monospace; letter-spacing: .06em; text-transform: uppercase; }
-.pno-timeline-text h3 { margin: 0 0 .45rem; font-family: "Fraunces", serif; font-size: 1.3rem; line-height: 1.15; color: var(--pno-ink); }
-.pno-timeline-text p + p { margin-top: .6rem; }
+.pno-history-how figure { margin: 0; cursor: zoom-in; }
+.pno-history-how img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid rgba(0,0,0,.08); background: #f1f0f6; }
+.pno-history-how figcaption { margin-top: .45rem; color: var(--text-muted); font-size: .76rem; line-height: 1.45; }
 
 .pno-range { margin-top: 1.2rem; padding: 1rem 1.1rem; }
 .pno-range-row { display: grid; grid-template-columns: 12rem minmax(0,1fr); gap: .8rem; align-items: center; margin-top: .45rem; font-size: .82rem; }
@@ -393,14 +400,13 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
   .pno-shell { width: min(100% - 1rem,1160px); }
   .pno-topbar-inner span { display: none; }
   .pno-hero { padding: 1.3rem; border-radius: 19px; }
-  .lesson-section { grid-template-columns: 1fr; gap: .8rem; padding-bottom: 3.2rem; }
+  .lesson-section { grid-template-columns: minmax(0,1fr); gap: .8rem; padding-bottom: 3.2rem; }
   .section-label { display: flex; gap: .65rem; align-items: center; }
   .section-label::after { display: none; }
   .section-label p { margin: 0; }
   .interval-grid { grid-template-columns: 1fr; }
   .pc-keyboard { height: 120px; }
   .finish-line { grid-template-columns: 1fr; }
-  .pno-timeline > li { grid-template-columns: 1fr; }
   .pno-range-row { grid-template-columns: 1fr; gap: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -492,4 +498,118 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
   .pc-hand-posture .pc-hand-photo img { width: auto; max-width: 100%; max-height: 1.5in !important; margin-inline: auto; }
   .pc-hand-posture article { break-inside: avoid-page; }
   .pc-hand-posture figcaption { break-after: auto; page-break-after: auto; }
+}
+
+/* Floated so a question that wraps sits inside its card instead of having the card's top border run through it. */
+.quiz legend { float: left; width: 100%; padding: 0; margin: 0 0 .3rem; }
+.quiz legend + * { clear: both; }
+
+/* ---------- Display-only keys stay piano keys ----------
+   Keys nobody can play are disabled buttons, and the site theme repaints every disabled
+   button (inset fill, dashed border), which turned the unlit black keys white. These
+   beat that rule; :where() keeps the colour modes (rainbow, quality, b&w) on top. */
+.pc-keyboard .pc-key:disabled { opacity: 1; cursor: default; box-shadow: none; border-style: solid; }
+.pc-keyboard .pc-white:disabled { background: #fff; border-color: #c9c6d8; color: var(--pno-ink); }
+.pc-keyboard .pc-black:disabled { background: var(--pno-key-black); border-color: #0c0b16; }
+:where(.pc-keyboard) .pc-key.is-active:disabled { background: var(--pno-key-active); border-color: var(--pno-accent-deep); }
+:where(.pc-keyboard) .pc-key.is-root:disabled { background: var(--pno-ink); border-color: var(--pno-ink); }
+
+/* ---------- Scale explorer: follow the playback ---------- */
+.pc-key.is-sounding { box-shadow: inset 0 -6px 0 #f5b83d, 0 0 0 2px #f5b83d; z-index: 1; }
+.pc-black.is-sounding { z-index: 2; }
+.pc-staff-svg .pc-note-group.is-sounding .mn-note { color: #c27c00; }
+.pc-staff-svg .pc-note-group.is-sounding .pc-note-label { fill: #8a5800; }
+@media (prefers-reduced-motion: no-preference) {
+  .pc-key.is-sounding { transition: box-shadow .08s; }
+}
+
+/* ---------- Scale explorer, full screen (⛶, sim-present.js) ----------
+   One screen for the projector: both pickers across the top, the keyboard big on the
+   left with the play buttons and staff under it, the scale's facts beside it.
+   sim-present then zooms the whole block up to fill the screen. */
+.pc-scale-explorer.sp-on {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  column-gap: 1.25rem;
+  align-items: start;
+}
+.pc-scale-explorer.sp-on > * { grid-column: 1 / -1; }
+.pc-scale-explorer.sp-on > .sp-btn { grid-column: auto; }
+.pc-scale-explorer.sp-on .pc-enc-grid { display: contents; }
+.pc-scale-explorer.sp-on #pcScaleBoard { grid-column: 1; grid-row: 5; margin-top: .4rem; }
+.pc-scale-explorer.sp-on #pcScaleMeta { grid-column: 2; grid-row: 5 / span 4; margin-top: .4rem; }
+.pc-scale-explorer.sp-on .pc-se-staff-label { grid-column: 1; grid-row: 6; margin-top: .6rem !important; }
+.pc-scale-explorer.sp-on .pc-se-staff { grid-column: 1; grid-row: 7; overflow: visible; }
+.pc-scale-explorer.sp-on .pc-se-controls { grid-column: 1; grid-row: 8; margin: .8rem 0 0 !important; }
+.pc-scale-explorer.sp-on .pc-se-root-label { margin-right: 9rem; }
+.pc-scale-explorer.sp-on .pc-keyboard { height: 220px; }
+.pc-scale-explorer.sp-on .pc-degree-num { min-width: 26px; height: 26px; font-size: .8rem; }
+.pc-scale-explorer.sp-on .pc-degree-white { bottom: 34px; }
+.pc-scale-explorer.sp-on .pc-degree-black { height: 22px; min-width: 22px; font-size: .72rem; }
+.pc-scale-explorer.sp-on .pc-key-tag { font-size: .78rem; }
+.pc-scale-explorer.sp-on .pc-key-name { font-size: 1.15rem; }
+.pc-scale-explorer.sp-on .pc-key-name-black { font-size: .8rem; }
+.pc-scale-explorer.sp-on .pc-staff-svg { width: 100%; height: auto; max-height: 260px; }
+.pc-scale-explorer.sp-on .pc-enc-meta h3 { font-size: 2.1rem; line-height: 1.15; }
+.pc-scale-explorer.sp-on .pc-enc-notes { font-size: 1rem; line-height: 1.5; }
+.pc-scale-explorer.sp-on .pc-enc-formula { font-size: .9rem; line-height: 1.5; }
+
+/* ---------- Scale keyboard + staff, method-book style ----------
+   One octave lit tonic to tonic, every white key named along the bottom (the lit
+   ones with their spelled name, so an E♯ reads E♯ on the F key), lit black keys
+   named on the key; the staff underneath is whole notes after the key signature
+   with large note names. */
+.pc-scale-keyboard { height: 180px; }
+.pc-key-name { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); font: 800 .95rem "DM Sans", system-ui, sans-serif; line-height: 1; white-space: nowrap; color: #6b6880; pointer-events: none; }
+.pc-white.is-active .pc-key-name { color: #fff; }
+.pc-key-name-black { bottom: auto; top: 8px; font-size: .68rem; color: #fff; }
+.pc-scale-keyboard .pc-degree-white { bottom: 32px; }
+/* The tonic is lit like the other scale keys (a black tonic in ink vanished among
+   the unlit black keys); its degree pill is the dark one instead. */
+body[data-pc-color-mode="default"] .pc-scale-keyboard .pc-key.is-root { background: var(--pno-key-active); border-color: var(--pno-accent-deep); }
+.pc-scale-keyboard .pc-key.is-root .pc-degree-num { background: var(--pno-ink); color: #fff; }
+.pc-scale-keyboard .pc-degree-black { bottom: 8px; }
+body[data-pc-color-mode="bw"] .pc-key-name { color: #1a1a1a; }
+.pc-se-staff .pc-scale-staff-svg { width: 100%; max-width: 760px; height: auto; }
+.pc-staff-svg .pc-scale-note-name { fill: #1d1d1f; font: 800 17px "DM Sans", system-ui, sans-serif; }
+.pc-staff-svg .pc-key-sig { color: #1d1d1f; }
+.pc-staff-svg .pc-note-group.is-sounding .pc-scale-note-name { fill: #8a5800; }
+
+/* ---------- Interactive anatomy, builder staff, clefs, piece practice & quiz feedback ---------- */
+.pc-anatomy-wrap { margin-top: 1.1rem; padding: 1.1rem; border-radius: 18px; background: var(--pno-panel); border: 1px solid rgba(108,92,231,.2); --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; }
+:where(html[data-lighting="night"]) .pc-anatomy-wrap { color: #1d1d1f; }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pc-anatomy-wrap { color: #1d1d1f; } }
+.pc-key.is-landmark { box-shadow: inset 0 -6px 0 #f5b83d; }
+.pc-semitone-badge { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 3px; border-radius: 999px; background: #fff; color: var(--pno-ink); font: 800 .6rem "JetBrains Mono",monospace; box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: none; }
+.pc-white .pc-semitone-badge { bottom: 30px; }
+.pc-black .pc-semitone-badge { bottom: 10px; background: #fff; color: var(--pno-ink); min-width: 16px; height: 16px; font-size: .55rem; }
+
+.pc-builder-staff-wrap { margin-top: .7rem; padding: .8rem .9rem; border-radius: 12px; background: #fff; border: 1px solid rgba(108,92,231,.16); --text: #1d1d1f; --text-muted: #5f5f64; color: #1d1d1f; }
+.pc-builder-staff-wrap[hidden] { display: none; }
+#pcChallengeReadout.pc-challenge-ok { color: #156140; font-weight: 700; }
+#pcChallengeReadout.pc-challenge-hint { color: var(--pno-accent-deep); font-weight: 600; }
+
+.pc-clef-bar { margin-bottom: .75rem; }
+.pc-clef-bar .pc-btn.is-active { background: var(--pno-ink); color: #fff; border-color: var(--pno-ink); }
+.pc-prog-quick { margin: .4rem 0 .85rem; }
+.pc-prog-quick .pc-pick-btn { font-family: "DM Sans",sans-serif; font-size: .78rem; }
+
+.pc-key.is-target { box-shadow: inset 0 0 0 3px #d97706, 0 0 0 2px #f5b83d; z-index: 2; }
+.pc-white.is-target { background: #fff4d6; }
+.pc-black.is-target { background: #78350f; border-color: #f59e0b; }
+#pcPiecePractice[aria-pressed="true"] { background: var(--pno-accent-deep); color: #fff; border-color: var(--pno-accent-deep); }
+
+.pc-kbd-hint { margin: .5rem 0 0; font-size: .76rem; color: var(--text-muted,#58666d); }
+.pc-kbd-hint kbd { padding: .05rem .3rem; border: 1px solid rgba(27,26,46,.25); border-radius: 4px; font: 700 .68rem "JetBrains Mono",monospace; }
+
+.quiz fieldset.is-correct { border-color: #1c8257; border-left: 4px solid #1c8257; }
+.quiz fieldset.is-wrong { border-color: #c23b3b; border-left: 4px solid #c23b3b; }
+.quiz-feedback { margin: .4rem 0 0; padding: .4rem .6rem; border-radius: 6px; font-size: .82rem; line-height: 1.45; font-weight: 600; }
+.quiz fieldset.is-correct .quiz-feedback { background: rgba(28,130,87,.12); color: #156140; }
+.quiz fieldset.is-wrong .quiz-feedback { background: rgba(194,59,59,.12); color: #a32626; }
+:where(html[data-lighting="night"]) .quiz fieldset.is-correct .quiz-feedback { color: #7ae0b0; background: rgba(77,189,135,.16); }
+:where(html[data-lighting="night"]) .quiz fieldset.is-wrong .quiz-feedback { color: #ff9b9b; background: rgba(240,106,106,.16); }
+@media (prefers-color-scheme: dark) {
+  :where(html:not([data-lighting])) .quiz fieldset.is-correct .quiz-feedback { color: #7ae0b0; background: rgba(77,189,135,.16); }
+  :where(html:not([data-lighting])) .quiz fieldset.is-wrong .quiz-feedback { color: #ff9b9b; background: rgba(240,106,106,.16); }
 }

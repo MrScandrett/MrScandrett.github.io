@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Brick Rally · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Build a brick car or scan a real one from three photos, then race it against bots or against anyone on the same WiFi. Learn how space carving turns photos into 3D, and how browsers find each other on a network with no server." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/scan3d.css" />
+  <link rel="stylesheet" href="../../../assets/css/brick-rally.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="br-page">
+        <div class="creation-app" data-creation-app data-creation-fit>
+          <section class="br-app" data-brick-rally data-creation-primary data-night-keep data-skin-keep data-present="off" data-memory-ignore aria-label="Brick Rally">
+            <div class="br-stage">
+              <canvas class="br-canvas" tabindex="0" aria-label="3D view: your car in the garage, or the race track while racing"></canvas>
+
+              <div class="br-hud" data-br-hud hidden>
+                <div class="br-hud-top">
+                  <div class="br-hud-row">
+                    <div><span>Position</span><b data-br-hud-pos>1st</b></div>
+                    <div><span>Lap</span><b data-br-hud-lap>1 / 3</b></div>
+                    <div><span>Time</span><b data-br-hud-time>0:00.00</b></div>
+                    <div><span>km/h</span><b data-br-hud-speed>0</b></div>
+                  </div>
+                  <div class="br-turbo" data-br-turbo hidden>
+                    <span data-br-turbo-label>Drift</span>
+                    <div class="br-turbo-track"><div class="br-turbo-fill" data-br-turbo-fill></div></div>
+                  </div>
+                </div>
+                <canvas class="br-minimap" width="150" height="150" aria-hidden="true"></canvas>
+                <div class="br-hud-actions">
+                  <button type="button" data-br-cam title="Switch camera (C)">📷 Cam</button>
+                  <button type="button" data-br-mute title="Mute or unmute sound (M)">🔊 Sound</button>
+                  <button type="button" data-br-respawn title="Back on the road (R)">↺ Reset car</button>
+                  <button type="button" data-br-exit-race>Exit race</button>
+                </div>
+                <div class="br-banner" data-br-banner aria-live="polite" hidden></div>
+                <div class="br-wrongway" data-br-wrongway aria-live="assertive" hidden>WRONG WAY ↺</div>
+                <div class="br-pads" aria-hidden="true">
+                  <div><button type="button" data-br-pad="left" tabindex="-1">◀</button><button type="button" data-br-pad="right" tabindex="-1">▶</button></div>
+                  <div><button type="button" data-br-pad="brake" tabindex="-1">Brake</button><button type="button" data-br-pad="gas" tabindex="-1">Gas</button></div>
+                </div>
+              </div>
+              <div class="br-countdown" data-br-count aria-live="assertive" hidden></div>
+
+              <div class="br-results" data-br-results role="dialog" aria-label="Race results" hidden>
+                <h2>Results</h2>
+                <table><thead><tr><th scope="col">Place</th><th scope="col">Driver</th><th scope="col">Time</th><th scope="col">Best lap</th></tr></thead><tbody></tbody></table>
+                <p class="br-muted" data-br-results-note></p>
+                <div class="br-row">
+                  <button type="button" class="br-primary" data-br-again>Race again</button>
+                  <button type="button" data-br-next-track hidden>Next track →</button>
+                  <button type="button" data-br-quit>Back</button>
+                </div>
+              </div>
+
+              <div class="br-toast" data-br-toast role="status" aria-live="polite"></div>
+            </div>
+
+            <aside class="br-panel" aria-label="Brick Rally controls">
+              <!-- Garage -->
+              <section data-br-screen="garage">
+                <header class="br-head">
+                  <h2 tabindex="-1">Brick Rally</h2>
+                  <label class="br-namefield"><span>Driver name</span><input type="text" data-br-name maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name" /></label>
+                </header>
+                <div class="br-tabs" role="tablist" aria-label="Get a car">
+                  <button type="button" role="tab" data-br-tab="presets">Pick</button>
+                  <button type="button" role="tab" data-br-tab="build">Build</button>
+                  <button type="button" role="tab" data-br-tab="scan">Scan</button>
+                </div>
+
+                <div data-br-pane="presets" role="tabpanel">
+                  <p class="br-muted">Start from a car, then change it in <b>Build</b>.</p>
+                  <div class="br-presets" data-br-presets></div>
+                  <div class="br-share-row">
+                    <button type="button" data-br-copy-car>Copy car code</button>
+                    <button type="button" data-br-load-car aria-expanded="false">Load car code</button>
+                  </div>
+                  <form class="br-code-box" data-br-code-box hidden>
+                    <input type="text" data-br-car-code placeholder="Paste v1:... car code" autocomplete="off" spellcheck="false" aria-label="Brick car code" />
+                    <button type="submit" class="br-primary">Apply</button>
+                  </form>
+                </div>
+
+                <div data-br-pane="build" role="tabpanel" hidden>
+                  <div class="br-seg" role="group" aria-label="Tool">
+                    <button type="button" data-br-tool="add" aria-pressed="true">＋ Add</button>
+                    <button type="button" data-br-tool="paint" aria-pressed="false">🖌 Paint</button>
+                    <button type="button" data-br-tool="fill" aria-pressed="false">🪣 Fill</button>
+                    <button type="button" data-br-tool="remove" aria-pressed="false">✕ Remove</button>
+                  </div>
+                  <div class="br-swatches" data-br-swatches role="group" aria-label="Brick colour"></div>
+                  <label class="br-check"><input type="checkbox" data-br-mirror /> Mirror left/right</label>
+                  <div class="br-edit-row">
+                    <button type="button" data-br-undo disabled><span aria-hidden="true">↶</span> Undo</button>
+                    <button type="button" data-br-redo disabled><span aria-hidden="true">↷</span> Redo</button>
+                    <button type="button" data-br-clear>Start over</button>
+                  </div>
+                  <p class="br-muted">Click to build · Right-click removes · Alt+click picks colour · Drag to turn.</p>
+                </div>
+
+                <div data-br-pane="scan" role="tabpanel" hidden>
+                  <div data-br-scan-mount></div>
+                  <details class="br-import-box" data-br-import-box>
+                    <summary>Or import a 3D file (.STL / .GLB)</summary>
+                    <div class="br-import-body">
+                      <label class="br-filebtn br-wide">Choose .STL or .GLB file<input type="file" accept=".stl,.glb" data-br-model-file /></label>
+                      <div data-br-cal-wrap hidden>
+                        <div class="br-cal-stage">
+                          <canvas data-br-cal-canvas aria-label="3D model orientation preview"></canvas>
+                          <div class="br-cal-guide" data-br-cal-guide role="status">Click the FRONT / NOSE of the model</div>
+                        </div>
+                        <div class="br-cal-dots" data-br-cal-dots>
+                          <button type="button" data-br-dot="front" aria-pressed="true">🔴 Nose</button>
+                          <button type="button" data-br-dot="rear" aria-pressed="false">🔵 Rear</button>
+                          <button type="button" data-br-dot="top" aria-pressed="false">🔺 Roof</button>
+                          <button type="button" data-br-dot-reset>↺ Reset</button>
+                        </div>
+                        <button type="button" class="br-primary br-wide" data-br-use-model>Race this 3D model</button>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+
+                <div class="br-scan-badge" data-br-scan-badge hidden>
+                  <span>3D scan active</span>
+                  <button type="button" data-br-clear-scan>Use bricks</button>
+                </div>
+                <div class="br-dock">
+                  <div class="br-stats" data-br-stats></div>
+                  <button type="button" class="br-primary br-wide br-big" data-br-go-play>Race this car →</button>
+                </div>
+              </section>
+
+              <!-- Play menu -->
+              <section data-br-screen="play" hidden>
+                <header class="br-head"><h2 tabindex="-1">Race</h2><button type="button" data-br-back-garage>← Garage</button></header>
+
+                <div class="br-card">
+                  <h3>On this WiFi</h3>
+                  <p class="br-muted" data-br-net-status>…</p>
+                  <ul class="br-lobbies" data-br-nearby aria-live="polite"></ul>
+                  <button type="button" class="br-primary br-wide" data-br-host>Host a race</button>
+                  <form class="br-join" data-br-join-form>
+                    <label for="br-code">Join with a code</label>
+                    <div class="br-row"><input id="br-code" type="text" data-br-code maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BRKZ" /><button type="submit">Join</button></div>
+                  </form>
+                </div>
+
+                <div class="br-card">
+                  <h3>Solo</h3>
+                  <div class="br-fields">
+                    <label>Track <select data-br-track data-br-solo-track></select></label>
+                    <label>Laps <select data-br-solo-laps><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label>
+                    <label>Bots <select data-br-solo-bots><option>0</option><option>1</option><option>3</option><option selected>5</option><option>7</option></select></label>
+                  </div>
+                  <p class="br-muted br-pb" data-br-pb></p>
+                  <button type="button" class="br-wide br-solid" data-br-solo>Race the bots</button>
+                </div>
+              </section>
+
+              <!-- Lobby -->
+              <section data-br-screen="lobby" hidden>
+                <header class="br-head"><h2 tabindex="-1">Lobby</h2><button type="button" data-br-leave>Leave</button></header>
+                <div class="br-code-card">
+                  <span>Race code</span>
+                  <b data-br-room-code>····</b>
+                  <div class="br-row"><input type="text" data-br-room-link readonly aria-label="Join link" /><button type="button" data-br-copy-link>Copy link</button></div>
+                </div>
+                <ul class="br-players" data-br-players aria-live="polite"></ul>
+                <div data-br-host-controls hidden>
+                  <div class="br-fields">
+                    <label>Track <select data-br-track data-br-lobby-track></select></label>
+                    <label>Laps <select data-br-lobby-laps><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+                    <label>Bots <select data-br-lobby-bots><option>0</option><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>
+                  </div>
+                  <p class="br-muted" data-br-link-note></p>
+                  <button type="button" class="br-primary br-wide br-big" data-br-start>Start race</button>
+                </div>
+                <p class="br-wait" data-br-guest-wait hidden></p>
+              </section>
+
+              <section data-br-screen="race" hidden><h2 tabindex="-1" class="sr-only">Racing</h2></section>
+            </aside>
+          </section>
+        </div>
+
+        <section class="br-intro">
+          <h2>Build it, scan it, race it</h2>
+          <p>Pick a car or build one brick by brick, or photograph a real brick car and let the game rebuild it. Then race the bots, or press <b>Host a race</b> and everyone on the same WiFi sees your race appear in their list. Arrow keys or WASD drive, hold <b>Shift</b> (or <b>Space</b> while turning) to drift into a mini-turbo, <b>C</b> switches camera, <b>M</b> toggles sound, and <b>R</b> puts you back on the road. Phones get on-screen pedals, and a game controller works too.</p>
+        </section>
+
+        <section class="br-section">
+          <h2>How the scanner works: space carving</h2>
+          <div class="br-cards">
+            <article><h3>Find the creation</h3><p>The shared ClassroomOS 3D scanner reads the background color around the edge (or wherever you tap), runs Otsu's threshold with flood-fill so bright details inside the object stay solid, and keeps the main silhouette.</p></article>
+            <article><h3>Each photo is a stencil</h3><p>Take 3-View photos (side, front, top) or a 4–8 angle 360° turntable spin. Every photo carves away empty space until only the <em>visual hull</em> that fits all views remains.</p></article>
+            <article><h3>3D Scan or Brick Car</h3><p>Choose <b>3D Scan</b> to smooth the voxels into a full-color 3D model you can race or export to Print Prep, or <b>Brick Car</b> to snap it onto LEGO-style bricks you can edit in <b>Build</b>. The same engine powers 3D uploads in the Class Fish Tank.</p></article>
+            <article><h3>What it can't see</h3><p>A hollow no photo looks into (a cockpit seen only from the side) comes out solid. That's why you can refine the mask, add turntable angles, or finish details in <b>Build</b>.</p></article>
+          </div>
+        </section>
+
+        <section class="br-section">
+          <h2>How phones on the same WiFi find each other</h2>
+          <div class="br-cards">
+            <article><h3>No server of our own</h3><p>This site is just files. So the game borrows three free public things: a STUN server, a few public MQTT "message boards", and WebRTC, which is built into every browser.</p></article>
+            <article><h3>"Which WiFi am I on?"</h3><p>STUN tells a browser what address the internet sees it coming from. Every device behind one WiFi router shares that address (that's NAT). The game hashes it into a channel name, so the address itself is never posted, and listens there for races.</p></article>
+            <article><h3>Hosting</h3><p>A host posts a small "race here, code BRKZ" note to that channel every two seconds. Anyone else on the WiFi sees it within a moment. The 4-letter code works from anywhere, even on a different network.</p></article>
+            <article><h3>Then go direct</h3><p>Once you're in, your browser opens a WebRTC data channel straight to the host's. Car positions fly 20 times a second without leaving the building. If the network blocks that, the game quietly carries on through the message board.</p></article>
+          </div>
+          <p class="br-muted br-privacy">Driver names and car designs travel through public relays, so use a nickname, never a full name. Nothing is saved anywhere except your own browser.</p>
+        </section>
+
+        <section class="br-section">
+          <h2>Challenges</h2>
+          <ol class="br-steps">
+            <li><b>Read the stats.</b> Build the fastest car you can. What did you give up? Why does a tall car lose grip?</li>
+            <li><b>Beat the hull.</b> Build a real car whose scan comes out wrong. Which photo would you add to fix it?</li>
+            <li><b>Network detective.</b> Host a race and watch the lobby: does each player say "direct" or "via relay"? Try it on a phone hotspot. What changed?</li>
+            <li><b>Lag lab.</b> The game draws other cars where they <em>probably</em> are now, guessing from their last speed. When does that guess look wrong?</li>
+          </ol>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script type="module">
+  import { mount } from '../../../assets/js/brick-rally/app.mjs';
+  mount(document.querySelector('[data-brick-rally]'));
+</script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

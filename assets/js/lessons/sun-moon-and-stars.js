@@ -1,5 +1,3 @@
-/* Sun, Moon and Stars lesson (lessons/earth-science/sun-moon-and-stars.html).
- * Moved out of the page's inline <script>; its astronomy is in sun-moon-and-stars-core.js, which must load first. */
   (()=>{
     const { formatTime, moonPhasesData } = SunMoonCore;
     /* =========================================================================
@@ -18,7 +16,6 @@
     let currentHour = 12.0;
     let isDayPlaying = true;
     let dayAnimId = null;
-
 
     function resizeDayCanvases() {
       const sRect = spaceCanvas.getBoundingClientRect();
@@ -421,7 +418,6 @@
 
     let currentMoonAngle = 90; // Deg
 
-
     function resizeMoonOrbitCanvas() {
       const rect = moonOrbitCanvas.getBoundingClientRect();
       moonOrbitCanvas.width = rect.width * (window.devicePixelRatio || 1);
@@ -696,8 +692,7 @@
       mvCtx.arc(cx, cy, r, 0, Math.PI * 2);
       mvCtx.stroke();
 
-      // Find closest named phase
-      let closest = SunMoonCore.nearestPhase(normAngle);
+      const closest = SunMoonCore.nearestPhase(normAngle);
 
       document.getElementById('phaseName').textContent = closest.name;
       document.getElementById('phaseIllum').textContent = Math.round(phaseFrac * 100) + '%';
@@ -725,7 +720,9 @@
       const norm = ((currentMoonAngle % 360) + 360) % 360;
       document.querySelectorAll('.phase-chip').forEach(btn => {
         const ba = parseFloat(btn.dataset.angle);
-        btn.classList.toggle('is-active', Math.abs(ba - norm) < 22.5 || (ba === 0 && norm > 337.5));
+        const selected = ba === (Math.round(norm / 45) % 8) * 45;
+        btn.classList.toggle('is-active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
       });
     }
 

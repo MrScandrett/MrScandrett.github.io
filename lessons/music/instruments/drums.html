@@ -6,19 +6,23 @@
   <title>Drum Lab: Kit, Notation, Rudiments &amp; Fills · Mr. Scandrett's ClassroomOS</title>
   <meta name="description" content="Learn the parts of a drum kit, how to read drum notation, and how to play beats, rudiments and fills. Press play to hear each pattern and watch the bar move across the notation." />
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/drums.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/instrument-practice.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/piano-exercises.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/groove-sheet.css" />
   <link rel="stylesheet" href="../../../assets/css/drum-studio.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
+  <link rel="stylesheet" href="../../../assets/css/harmony-deck.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <script src="../../../assets/js/music-notation.js"></script>
 <link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/instrument-workspace.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/instrument-stations.css" />
+<link rel="stylesheet" href="../../../assets/css/lessons/instrument-jam.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/drum-workspace.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -52,21 +56,72 @@
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="dr-shell">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
+<div data-jam="drums"></div>
+<div class="creation-app" data-creation-app data-creation-fit data-drum-workspace data-initial-activity="Build a beat" aria-label="Creation workspace">
+<nav class="pr-entry" aria-label="Practice Room"><a class="pr-entry-go" href="../../../practice-room.html#start=drums">🎵 Practice today</a><a href="../../../practice-room.html#teacher=drums">📝 Make a practice sheet</a></nav>
 <div data-first-sound="drums"></div>
-<div class="dr-display-bar" id="drDisplayBar">
-            <button type="button" class="dr-mini" id="drStopAll" title="Shortcut: Esc">■ Stop all audio <kbd>Esc</kbd></button>
-            <label for="drVolume">Volume</label>
-            <input id="drVolume" type="range" min="0" max="100" value="70" />
-            <label for="drNotationSize">Notation size</label>
-            <select id="drNotationSize"><option value="normal">Comfortable</option><option value="large">Large / classroom</option></select>
-          </div>
+<aside class="dw-settings" id="drSettings" aria-labelledby="drSettingsTitle" data-memory-ignore hidden>
+            <div class="dw-head">
+              <h2 id="drSettingsTitle">Drum settings</h2>
+              <button type="button" class="dw-icon" data-dw-undo aria-label="Undo"></button>
+              <button type="button" class="dw-icon" data-dw-redo aria-label="Redo"></button>
+              <button type="button" class="dw-icon" data-dw-close aria-label="Close settings"></button>
+            </div>
+            <p class="dw-said" data-dw-said role="status"></p>
+
+            <div class="dw-group" role="group" aria-labelledby="dwPresets" data-dw-in="compose">
+              <h3 id="dwPresets">Presets</h3>
+              <div class="dw-presets" data-dw-presets></div>
+              <p class="dw-note">A preset changes sounds and display. Your beat stays as it is.</p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwTiming" data-dw-in="compose">
+              <h3 id="dwTiming">Timing</h3>
+              <label class="dw-row"><span>Time signature</span><select data-dw-set="meter"></select></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="countIn" /><span>Count me in</span></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="click" /><span>Click on every beat</span></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="swing" aria-describedby="dwSwingNote" /><span>Swing</span></label>
+              <label class="dw-row dw-slide"><span>Swing amount</span><output data-dw-out="swingAmount"></output><input type="range" min="0" max="150" step="5" data-dw-set="swingAmount" aria-describedby="dwSwingNote" /></label>
+              <label class="dw-row"><span>Which notes swing</span><select data-dw-set="swingUnit"><option value="eighth">Eighth notes (&amp;)</option><option value="sixteenth">Sixteenth notes (e, a)</option></select></label>
+              <p class="dw-note" id="dwSwingNote" data-dw-swing-note></p>
+              <label class="dw-row"><span>Feel</span><select data-dw-set="feel" aria-describedby="dwFeelNote"></select></label>
+              <p class="dw-note" id="dwFeelNote" data-dw-feel-note></p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwSound" data-dw-in="compose practice studio">
+              <h3 id="dwSound">Sound</h3>
+              <label class="dw-row dw-slide"><span>Volume</span><output data-dw-out="volume"></output><input id="drVolume" type="range" min="0" max="100" value="70" data-dw-set="volume" /></label>
+              <div data-dw-sound data-dw-in="compose practice"></div>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwDisplay" data-dw-in="compose practice">
+              <h3 id="dwDisplay">Display</h3>
+              <label class="dw-row"><span>Notation size</span><select data-dw-set="size"><option value="normal">Comfortable</option><option value="large">Large, for a class</option></select></label>
+              <label class="dw-row" data-dw-in="compose"><span>Count under the notes</span><select data-dw-set="count"></select></label>
+              <label class="dw-check" data-dw-in="compose"><input type="checkbox" data-dw-set="allDrums" /><span>Show every drum</span></label>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwSaved" data-dw-in="compose">
+              <h3 id="dwSaved">My beats</h3>
+              <form class="dw-save" data-dw-save><input type="text" maxlength="60" autocomplete="off" aria-label="Name for this beat" placeholder="Name this beat" /><button type="submit" class="dr-mini">Save</button></form>
+              <ul class="dw-beats" data-dw-beats></ul>
+              <p class="dw-note" data-dw-beats-none>Saved beats stay in this browser. The beat you are working on is kept for you automatically.</p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwReset" data-dw-in="compose practice">
+              <h3 id="dwReset">Reset</h3>
+              <div class="dw-resets">
+                <button type="button" class="dr-mini" data-dw-reset="settings">Reset settings</button>
+                <button type="button" class="dr-mini" data-dw-reset="beat" data-dw-in="compose">Clear the beat</button>
+                <button type="button" class="dr-mini" data-dw-reset="all" data-dw-in="compose">Start over</button>
+              </div>
+              <p class="dw-note">Undo brings any of these back.</p>
+            </div>
+          </aside>
 <section class="lesson-section" id="build" data-stage="play" data-stage-label="Build a beat">
             <div class="section-label"><span aria-hidden="true">★</span><p>Build</p></div>
             <div class="section-content">
-              <p class="section-kicker">Compose a groove</p>
-              <h2>Write your own beat and watch it turn into notation.</h2>
-              <p>The grid below has 16 steps, one bar in sixteenth notes. Fill in hi-hat, snare and kick to make a groove, or load a starter and change it. The notation above the grid updates every time you click. When you like a groove, press <strong>Add to homework sheet</strong>: it joins a printable handout with the count line, a tempo ladder and a practice log. Try moving one kick note and hear how the feel changes.</p>
+              <h2>Build a beat</h2>
               <div class="dr-player" data-set="builder"></div>
 
               <div class="dr-sheet-wrap">
@@ -76,7 +131,9 @@
               </div>
             </div>
           </section>
+<section class="lesson-section px-section" id="exercise-lab" data-route-label="Practice exercises"><div class="section-content"><h2>Practice exercises</h2><p>Rudiments, grooves, coordination, fills and reading, from Beginner to Expert. Pick a level and a lead hand: every exercise plays with a count-in, a click and its sticking.</p><div class="px" data-drum-exercises data-memory-ignore></div><noscript><p>These exercises need JavaScript to draw their notation and play.</p></noscript></div></section>
 </div>
+<div data-harmony-dock="drums"></div>
 
 
           <section class="dr-hero">
@@ -85,8 +142,8 @@
               <h1>Read the grid.<br />Feel the groove.</h1>
               <p class="hero-lede">Learn the kit, follow drum notation, and hear how a beat is built one strike at a time.</p>
               <div class="hero-actions">
-                <a class="primary-action" href="#instrument-pathway">Start the pathway</a>
-                <a class="secondary-action" href="#beats">Hear the beats</a>
+                <a class="primary-action" href="#stations">🥁 Concepts</a>
+                <a class="secondary-action" href="../../../practice-room.html#teacher=drums">Make a practice sheet</a>
               </div>
             </div>
             <div class="dr-hero-visual" aria-hidden="true">
@@ -107,7 +164,9 @@
             </div>
           </section>
 
-          <section class="instrument-compass" id="practice-ritual" aria-labelledby="drPracticeTitle">
+          
+
+          <!-- Not shown: Practice Room replaces it. performer-guide.js still copies these steps onto the take-home sheet. --><section class="instrument-compass" id="practice-ritual" aria-labelledby="drPracticeTitle" hidden>
             <h2 id="drPracticeTitle">The 15-minute drum ritual</h2>
             <p>Use a practice pad, a tabletop, or the on-screen kit. Wear earplugs on a real kit.</p>
             <ol><li><time>2 min</time><strong>Prepare</strong><span>Set the throne, relax your shoulders, check your grip.</span></li><li><time>3 min</time><strong>Warm up</strong><span>R L R L at 60 BPM, then eighth-note hi-hat counted aloud.</span></li><li><time>4 min</time><strong>Read</strong><span>Count one groove aloud, then play it three times.</span></li><li><time>4 min</time><strong>Make music</strong><span>Move one kick or add a fill; compare it with the original.</span></li><li><time>2 min</time><strong>Reflect</strong><span>Name what improved and tomorrow’s starting tempo.</span></li></ol>
@@ -118,15 +177,17 @@
           <div data-performer-guide="drums"></div>
 
           <nav class="ll-lesson-steps" aria-label="Lesson sections">
-            <a href="#practice-ritual"><b>00</b> Practice</a>
+            <a href="../../../practice-room.html#start=drums"><b>00</b> Practice</a>
             <a href="#anatomy"><b>01</b> Parts</a>
             <a href="#setup"><b>02</b> Set up</a>
+            <a href="#technique"><b>★</b> Technique</a>
             <a href="#notation"><b>03</b> Notation</a>
             <a href="#beats"><b>04</b> Beats</a>
             <a href="#perform"><b>05</b> Backbeat</a>
             <a href="#rudiments"><b>06</b> Rudiments</a>
             <a href="#fills"><b>07</b> Fills</a>
-            <a href="#build"><b>08</b> Build</a>
+            <a href="#mics"><b>08</b> Mic the kit</a>
+            <a href="#build"><b>★</b> Build</a>
             <a href="#check"><b>09</b> Check</a>
           </nav>
 
@@ -137,7 +198,7 @@
             <div class="section-content">
               <p class="section-kicker">Meet the kit</p>
               <h2>A drum kit is a group of instruments played by one person.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>A drum kit is a little band played by one person. Your foot plays the big kick drum, and your hands play the snare and cymbals.</p><p><strong>Try this:</strong> Stomp for the kick, clap for the snare, and say "tss" for the hi-hat.</p></aside>
-              <p>A standard rock kit has five drums and three cymbals. Drums make a sound when a stretched <strong>head</strong> vibrates, and cymbals ring because a thin metal plate shimmers. <strong>Click any part</strong> to hear it and learn what it does.</p>
+              <p>Five drums, three cymbals. <strong>Click any part</strong> to hear it.</p>
               <div class="dr-kit-layout">
                 <div class="dr-kit-3d-wrap">
                   <canvas id="drKit3d" class="dr-kit-3d" aria-hidden="true"></canvas>
@@ -248,7 +309,7 @@
             <div class="section-label"><span>02</span><p>Set up</p></div>
             <div class="section-content">
               <p class="section-kicker">Get ready to play</p>
-              <h2>Sit at the right height, hold the sticks loosely, and let them bounce.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Sit tall and hold the sticks loosely, as if they could almost slip out. Let them bounce, so the drum does half the work. Protect your ears on a real kit.</p><p><strong>Try this:</strong> Drop a stick on a pillow or pad. Watch how it wants to bounce back.</p></aside><div class="fs-ages"><p>At any age</p><ul><li><b>Young children</b>A junior kit or a practice pad fits smaller bodies. Your feet should reach the pedals. Wear ear defenders every time you play a real kit.</li><li><b>Older kids and teens</b>A practice pad or electronic kit lets you play when others need quiet. Earplugs made for musicians keep the sound clear and protect your ears.</li><li><b>Adults</b>A pad, or an electronic kit at a safe headphone volume, works in most homes. Warm up your wrists first. Protect your ears too, because hearing loss does not heal.</li></ul></div>
+              <h2>Sit at the right height, hold the sticks loosely, and let them bounce.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Sit tall and hold the sticks loosely, as if they could almost slip out. Let them bounce, so the drum does half the work. Protect your ears on a real kit.</p><p><strong>Try this:</strong> Drop a stick on a pillow or pad. Watch how it wants to bounce back.</p></aside><details class="fs-ages"><summary>At any age: what changes for you</summary><ul><li><b>Young children</b>A junior kit or a practice pad fits smaller bodies. Your feet should reach the pedals. Wear ear defenders every time you play a real kit.</li><li><b>Older kids and teens</b>A practice pad or electronic kit lets you play when others need quiet. Earplugs made for musicians keep the sound clear and protect your ears.</li><li><b>Adults</b>A pad, or an electronic kit at a safe headphone volume, works in most homes. Warm up your wrists first. Protect your ears too, because hearing loss does not heal.</li></ul></details>
               <p>Good drumming starts before the first hit. A comfortable setup lets your arms and feet move freely, and a loose grip lets the stick do half the work.</p>
               <div class="anatomy-grid">
                 <article><h3>Throne</h3><p>Adjust the throne so your thighs are level or slope slightly down toward your knees. Sit near the front edge, centered on the snare, with a tall back and loose shoulders.</p></article>
@@ -261,16 +322,109 @@
             </div>
           </section>
 
+          <section class="lesson-section" id="technique" data-stage="build" data-stage-label="Technique" data-stage-summary="Ten practical techniques, from basic strokes to brushes.">
+            <div class="section-label"><span>★</span><p>Technique</p></div>
+            <div class="section-content">
+              <p class="section-kicker">Hands, feet and sound</p>
+              <h2>Build control, one technique at a time.</h2>
+              <p>Ten steps, over several sessions. Start at 60 BPM on a pad or kit. The screen can’t check your grip or tone, so stop if anything hurts.</p>
+              <nav aria-label="Technique sequence"><ol>
+                <li><a href="#dr-technique-1">Four basic strokes</a></li>
+                <li><a href="#dr-technique-2">Bass-drum foot control</a></li>
+                <li><a href="#dr-technique-3">Hi-hat foot technique</a></li>
+                <li><a href="#dr-technique-4">Cross-stick and rimshot</a></li>
+                <li><a href="#dr-technique-5">Limb independence and balance</a></li>
+                <li><a href="#dr-technique-6">Triplet control</a></li>
+                <li><a href="#dr-technique-7">Rudiments around the kit</a></li>
+                <li><a href="#dr-technique-8">Roll development</a></li>
+                <li><a href="#dr-technique-9">Cymbal articulation</a></li>
+                <li><a href="#dr-technique-10">Brush technique</a></li>
+              </ol></nav>
+              <article id="dr-technique-1">
+                <h3>1. Four basic strokes</h3>
+                <p><strong>Use stick height to prepare the next note.</strong></p>
+                <ul><li><strong>Full:</strong> start high, strike, and rebound high.</li><li><strong>Down:</strong> start high, strike an accent, and finish low without pressing into the head.</li><li><strong>Tap:</strong> start low, strike quietly, and finish low.</li><li><strong>Up:</strong> start low, play a quiet note, then lift ready for an accent.</li></ul>
+                <p class="micro-task"><strong>Practice:</strong> At 60 BPM, play four right-hand eighth notes: down, tap, tap, up. Accent only the first. Repeat with the left, then alternate hands.</p>
+                <p><strong>Ready to move on:</strong> The accent sounds clear, the other three notes stay quiet, and your shoulders stay relaxed.</p>
+              </article>
+              <article id="dr-technique-2">
+                <h3>2. Bass-drum foot control</h3>
+                <p><strong>Make the pedal return before the next hit.</strong></p>
+                <p><strong>Heel-down:</strong> rest your heel on the footboard and move from the ankle. <strong>Heel-up:</strong> raise the heel slightly and use a relaxed leg-and-ankle motion with the ball of the foot on the board. Sit balanced on the throne. For this exercise, let the beater rebound from the head after each hit; avoid holding it there.</p>
+                <p class="micro-task"><strong>Practice:</strong> At 60 BPM, play kick on 1, 2, 3, 4 for four bars with each approach. Then play two even hits on 1 & and 3 &, leaving beats 2 and 4 empty. Keep each pair the same volume.</p>
+                <p><strong>Ready to move on:</strong> Both approaches produce controlled notes without rocking your body or tensing your leg.</p>
+              </article>
+              <article id="dr-technique-3">
+                <h3>3. Hi-hat foot technique</h3>
+                <p><strong>Your other foot can keep time and shape the sound.</strong></p>
+                <p>Press the pedal to bring the cymbals together for a short <strong>chick</strong>. For an open-hat note, ease the pedal up slightly, strike the cymbal, then close at a chosen count to stop the ring. A kick hit does not physically close a real hi-hat: your hi-hat foot does that.</p>
+                <p class="micro-task"><strong>Practice:</strong> Count 1 & 2 & 3 & 4 & at 60 BPM. Play pedal chicks on 2 and 4 while tapping quarters with your hands. Next, strike an open hat on & of 4 and close it exactly on the next 1.</p>
+                <p><strong>Ready to move on:</strong> The chick stays on time and the open note ends where you intended.</p>
+              </article>
+              <article id="dr-technique-4">
+                <h3>4. Cross-stick and rimshot</h3>
+                <p><strong>Two different motions make two different snare sounds.</strong></p>
+                <p><strong>Cross-stick:</strong> rest one end of the stick on the head, lay the stick across the drum, and lift and lower it to strike the rim for a woody click. Experiment with position to find a clear tone. <strong>Rimshot:</strong> strike the head with the tip and the rim with the shaft together for a sharp, full accent. Begin gently on a real snare; a tabletop cannot reproduce these sounds.</p>
+                <p class="micro-task"><strong>Practice:</strong> Play four bars with a normal snare on 2 and 4, then four with cross-stick. Separately try single, gentle rimshots with space between them. Listen for round snare, woody click, and bright crack.</p>
+                <p><strong>Ready to move on:</strong> You can choose the sound deliberately without extra grip pressure.</p>
+              </article>
+              <article id="dr-technique-5">
+                <h3>5. Limb independence and balance</h3>
+                <p><strong>Keep one part steady while another changes.</strong></p>
+                <p>Independence means a changing part does not pull the other limbs out of time. Balance means choosing the volume of each instrument: a clear backbeat, quieter cymbals, and very soft ghost notes. Mirror the limb assignments if your kit is reversed.</p>
+                <p class="micro-task"><strong>Practice:</strong> At 60 BPM, play eighth-note hi-hat and snare on 2 and 4. Add kick on 1 and 3 for four bars, then add & of 3. Next move the cymbal hand to the ride and keep hi-hat-foot chicks on 2 and 4. Add only one limb at a time.</p>
+                <p><strong>Ready to move on:</strong> The cymbal pulse stays even as the kick changes, and it does not cover the snare.</p>
+              </article>
+              <article id="dr-technique-6">
+                <h3>6. Triplet control</h3>
+                <p><strong>Fit three equal notes inside one beat.</strong></p>
+                <p>Count triplets <strong>1-trip-let, 2-trip-let, 3-trip-let, 4-trip-let</strong>. All three syllables are evenly spaced. A shuffle commonly plays the first and third parts of that triplet; practicing all three makes the spacing easier to feel.</p>
+                <p class="micro-task"><strong>Practice:</strong> Keep a foot tapping quarter notes at 60 BPM. Play one bar of eighths (1 &), one of triplets (1-trip-let), and one of sixteenths (1 e & a), alternating hands throughout. Repeat without changing the foot pulse.</p>
+                <p><strong>Ready to move on:</strong> The beat lasts the same length through every subdivision; only the number of hand notes changes.</p>
+              </article>
+              <article id="dr-technique-7">
+                <h3>7. Rudiments around the kit</h3>
+                <p><strong>Turn sticking practice into musical choices.</strong></p>
+                <p>Keep a sticking pattern intact while changing which surface each hand plays. This is <strong>orchestration</strong>. Begin on the snare, then move selected accents to toms or cymbals. Keep the unaccented notes low and quiet.</p>
+                <p class="micro-task"><strong>Practice:</strong> Play R L R R L R L L as sixteenths. First accent the start of each four-note group on the snare; then move those accents to a tom. Next put the right hand on closed hi-hat and the left on snare to hear a paradiddle groove. Play three bars of a familiar beat and one bar of the tom pattern.</p>
+                <p><strong>Ready to move on:</strong> The sticking stays even and the next groove begins exactly on 1.</p>
+              </article>
+              <article id="dr-technique-8">
+                <h3>8. Roll development</h3>
+                <p><strong>Separate controlled doubles from multiple-bounce rolls.</strong></p>
+                <p>An <strong>open double-stroke roll</strong> has two distinct notes per hand. A <strong>buzz or multiple-bounce roll</strong> uses several rebounds per hand to create a sustained texture; use gentle finger control rather than forcing the stick into the head. For short open rolls, seven strokes are three doubles plus a final single; nine strokes are four doubles plus a final single.</p>
+                <p class="micro-task"><strong>Practice:</strong> Start slowly with RR LL, making the second note as clear as the first. Try seven strokes: RR LL RR L, then LL RR LL R. Try nine: RR LL RR LL R, then LL RR LL RR L. Separately alternate short buzzes on a pad and listen for an even texture.</p>
+                <p><strong>Ready to move on:</strong> Open-roll notes remain distinct; buzzes overlap smoothly without wrist tension. Increase speed only when the sound stays even.</p>
+              </article>
+              <article id="dr-technique-9">
+                <h3>9. Cymbal articulation</h3>
+                <p><strong>Choose the striking area and stick contact.</strong></p>
+                <p>The <strong>ride bow</strong> gives a defined ping; the <strong>bell</strong> gives a brighter, more cutting tone. On closed hi-hat, the stick tip on top makes a lighter sound, while the shoulder near the edge makes a fuller sound. For a crash, use a relaxed glancing stroke across the edge and allow the cymbal to move instead of driving straight into it.</p>
+                <p class="micro-task"><strong>Practice:</strong> Play four slow quarter notes on each ride area, then compare four tip strokes and four shoulder strokes on a closed hat. Finish a quiet groove with one controlled crash on 1. Compare tone at a comfortable volume.</p>
+                <p><strong>Ready to move on:</strong> Each sound is deliberate and the cymbal can swing freely after a crash.</p>
+              </article>
+              <article id="dr-technique-10">
+                <h3>10. Brush technique</h3>
+                <p><strong>Create a continuous sound as well as separate taps.</strong></p>
+                <p>On a coated snare head, spread the wire brushes and sweep one hand in a relaxed circle to make a continuous swish. Let the other brush tap a pulse. Keep light contact and find a path that avoids collisions. A smooth tabletop or an on-screen pad will not reproduce a coated head’s brush texture.</p>
+                <p class="micro-task"><strong>Practice:</strong> At 60 BPM, sweep continuously with one hand while tapping quarters with the other. Change the taps to 2 and 4, then swap hand roles. Listen for an unbroken sweep beneath the taps.</p>
+                <p><strong>Ready to move on:</strong> The sweep remains smooth while the tapping hand changes rhythm.</p>
+              </article>
+              <p>For the roll and rudiment progression, see the <a href="https://pas.org/rudiments/">Percussive Arts Society’s 40 International Drum Rudiments</a>. You do not need all 40 before making music.</p>
+            </div>
+          </section>
+
+
           <section class="lesson-section" id="notation" data-stage="read" data-stage-label="Notation" data-stage-summary="Read which drum to hit, and when.">
             <div class="section-label"><span>03</span><p>Notation</p></div>
             <div class="section-content">
               <p class="section-kicker">Read the page</p>
               <h2>Drum notation is a map of which drum to hit and when.</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>Drum music is a map. Each line or space is a different drum. An X means a cymbal and a round note means a drum. Read it left to right, like a sentence.</p><p><strong>Try this:</strong> Find the X notes on the page and tap them on your knee.</p></aside>
-              <p>Drum music uses a five-line staff, but there are no pitches. Instead, each <strong>line or space is a different drum</strong>. Round note heads are drums, <strong>X</strong> heads are cymbals. Higher on the staff usually means higher on the kit. Click each note to hear its drum.</p>
+              <p>Each <strong>line or space is a different drum</strong>. Round heads are drums, <strong>X</strong> heads are cymbals. Click a note to hear it.</p>
               <div class="dr-paper" id="drKey"></div>
               <div class="dr-callouts">
                 <article><h4>Kick has its own stem</h4><p>Feet are written with stems pointing <strong>down</strong>, hands with stems pointing <strong>up</strong>, so you can read both at once.</p></article>
-                <article><h4>Bars and time signature</h4><p>The two numbers at the start (like 4/4) say how many beats are in each <strong>bar</strong>. The repeat sign at the end says: play the bar again.</p></article>
+                <article><h4>Bars and time signature</h4><p>The two numbers at the start (like 4/4) tell you how to count each <strong>bar</strong>. The repeat sign at the end says: play the bar again.</p></article>
                 <article><h4>Reading left to right</h4><p>Time moves left to right. Notes stacked <em>above each other</em> are played at the same time.</p></article>
               </div>
 
@@ -296,7 +450,8 @@
               <div class="dr-player" data-set="values"></div>
 
               <h3 class="dr-sub">Count in any meter</h3>
-              <p>The two numbers at the start of a piece are the <strong>time signature</strong>. The top number says how many beats are in a bar; the bottom number says what kind of note gets one beat. Pick a meter below, press play, and count out loud with the light.</p>
+              <p>The two numbers at the start of a piece are the <strong>time signature</strong>. The bottom number names the note value (4 for quarter notes, 8 for eighth notes). The top number tells you how many of those notes fill a bar. Pick a meter below, press play, and count out loud with the light.</p>
+              <p class="micro-task"><strong>Try it in the <a href="#build">beat builder</a>.</strong> In 3/4, play six even hi-hat eighths and tap your foot three times. Switch to 6/8, keep the same six hits, and tap twice: <b>ONE</b> two three <b>FOUR</b> five six. For 5/4, play a kick on beat 1 and a snare on beat 4 to hear a group of three followed by two.</p>
               <div class="dr-meter-trainer" id="drMeterTrainer">
                 <div class="dr-picker" id="drMeterPicker" role="group" aria-label="Choose a meter"></div>
                 <div class="dr-meter-head">
@@ -336,7 +491,7 @@
             <div class="section-content">
               <p class="section-kicker">Play along</p>
               <h2>A beat is a repeating pattern of kick, snare and cymbal.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Most beats are a recipe with three ingredients: a cymbal keeps time, the snare goes crack, and the kick goes boom.</p><p><strong>Try this:</strong> Pat your knees to the kick and clap on the snare while a beat plays.</p></aside>
-              <p>Most beats share the same recipe: <strong>cymbal</strong> for the steady pulse, <strong>snare</strong> for the backbeat, and <strong>kick</strong> for the bottom. Pick a beat, press <strong>Play</strong>, and follow the moving bar while listening for how the three parts lock together. Slow the tempo down to practice, and turn on the click track to keep your own time.</p>
+              <p><strong>Cymbal</strong> keeps the pulse, <strong>snare</strong> hits the backbeat, <strong>kick</strong> is the bottom. Pick a beat, press <strong>Play</strong>, and slow it down to practice.</p>
               <div class="dr-player" data-set="beats"></div>
               <p class="micro-task"><strong>Try this:</strong> tap the snare part on your desk while the basic rock beat plays. It should land on “2” and “4”, right where you would clap.</p>
             </div>
@@ -347,7 +502,7 @@
             <div class="section-content">
               <p class="section-kicker">Move from listening to playing</p>
               <h2>Put the backbeat in your hands.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Count 1, 2, 3, 4 out loud, and clap on 2 and 4. That clap is called the backbeat, and it is what makes people want to dance.</p><p><strong>Try this:</strong> Clap the backbeat along with your favorite song.</p></aside>
-              <p>Use the pads or the keyboard to play a small kit. First explore freely. Then start the challenge: the guide plays hi-hat on every beat and kick on beats 1 and 3. Your job is to land the snare on beats <strong>2 and 4</strong> for two bars.</p>
+              <p>Explore the pads, then take the challenge: land the snare on beats <strong>2 and 4</strong> for two bars.</p>
               <div class="dr-performance" id="drPerformance">
                 <div class="dr-performance-head">
                   <div>
@@ -376,12 +531,12 @@
             </div>
           </section>
 
-          <section class="lesson-section" id="rudiments" data-stage="build" data-stage-label="Rudiments">
+          <section class="lesson-section" id="rudiments" data-stage="build" data-stage-label="Rudiments" data-stage-summary="Practice single strokes, double strokes, and paradiddles. Follow R for right and L for left.">
             <div class="section-label"><span>06</span><p>Rudiments</p></div>
             <div class="section-content">
               <p class="section-kicker">Stick control</p>
               <h2>Rudiments are the scales of drumming.</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>Rudiments are hand exercises for drummers, like scales for a piano player. R means right hand and L means left hand.</p><p><strong>Try this:</strong> Tap R L R L on your knees, nice and slow.</p></aside>
-              <p>A <strong>rudiment</strong> is a short sticking pattern. Drummers practice them on a snare or a practice pad to build speed, control and even sound. The letters under the staff tell you which hand plays: <b class="stick-r">R</b> = right, <b class="stick-l">L</b> = left. Play slowly first, keep every note the same volume, and only speed up when it feels easy.</p>
+              <p>A <strong>rudiment</strong> is a short sticking pattern: <b class="stick-r">R</b> = right, <b class="stick-l">L</b> = left. Start slow, keep every note even. For a graded set from Beginner to Expert, open the <a href="#exercise-lab" data-drum-exercise="paradiddle">Practice exercises</a>.</p>
               <div class="dr-player" data-set="rudiments"></div>
               <h3 class="dr-sub">Funky rhythm ladder</h3>
               <p>Read this like a page from a funk primer. Your hands keep one pattern, and each rung of the ladder changes exactly <strong>one</strong> thing: first the bass drum, then ghost notes, then the open hi-hat. The exercises are numbered straight through, from 1 to 68, and get a little harder each line. Play one exercise four times in a row while counting out loud, then move down. The last rung puts together only parts you have already played.</p>
@@ -404,7 +559,7 @@
               </div>
               <div class="dr-callouts">
                 <article><h4>Grip</h4><p>Hold the stick about a third of the way up from the butt, with a relaxed grip. It should be able to bounce.</p></article>
-                <article><h4>Stroke height</h4><p>Quiet notes stay low, loud notes start high. The stick always comes back to where it started.</p></article>
+                <article><h4>Stroke height</h4><p>Quiet notes stay low, loud notes start high. Full strokes rebound high; downstrokes finish low, taps stay low, and upstrokes prepare the next accent.</p></article>
                 <article><h4>Slow first</h4><p>Play at 50 BPM until it is perfect, then add 5 BPM at a time. Speed comes from control.</p></article>
               </div>
             </div>
@@ -415,7 +570,7 @@
             <div class="section-content">
               <p class="section-kicker">Change it up</p>
               <h2>A fill is a short break that leads into what comes next.</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>A fill is a short burst on the drums that says "get ready, something new is coming."</p><p><strong>Try this:</strong> Count four beats out loud, then tap fast on the last one.</p></aside>
-              <p>After playing the same groove for a few bars, drummers play a <strong>fill</strong> at the end of a phrase, usually on the last beat or two of the bar, to signal that something new is coming. Each example below is <strong>two bars</strong>: a groove, then a groove that ends in a fill. The fill resolves with a <strong>crash cymbal</strong> on beat 1 of the loop.</p>
+              <p>A <strong>fill</strong> ends a phrase and signals what comes next. Each example is <strong>two bars</strong>: a groove, then a groove ending in a fill and a <strong>crash</strong>.</p>
               <div class="dr-player" data-set="fills"></div>
               <p class="micro-task"><strong>Listen for:</strong> the fill always starts on a number you can count (usually beat 3 or 4), and ends exactly on the next “1” with the crash and kick together.</p>
             </div>
@@ -423,16 +578,640 @@
 
 
 
-          <section class="lesson-section" id="check" data-stage="check" data-stage-label="Check" data-stage-summary="Four quick questions on the kit, notation and rudiments.">
-            <div class="section-label"><span>08</span><p>Check</p></div>
+          <section class="lesson-section" id="mics" data-stage="play" data-stage-label="Mic the kit" data-stage-summary="Place microphones on a drum kit to record it or make it louder on stage.">
+            <div class="section-label"><span>08</span><p>Mic the kit</p></div>
+            <div class="section-content">
+              <p class="section-kicker">Record it or make it louder</p>
+              <h2>Mic a drum kit: get the overheads right, then add one mic at a time.</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>A microphone is an ear for the mixer. Mics above the kit hear all of it; a mic close to one drum hears mostly that drum. Start with a few mics and only add more when something is missing.</p><p><strong>Try this:</strong> Record a beat on a phone from across the room, then from right next to the snare. Listen to how different the same beat sounds.</p></aside>
+              <p>To record drums, or to make them louder through a PA, you put <strong>microphones</strong> around the kit. There are two jobs. <strong>Overheads</strong> hang above the kit and hear the whole thing, the way a listener does. <strong>Close mics</strong> sit a few centimetres from one drum, so the engineer can turn that drum up or down by itself. Every extra mic also hears the rest of the kit (called <strong>spill</strong> or bleed), so more mics is not automatically better.</p>
+
+              <h3 class="dr-sub">Drum mic studio: pick a setup, press play, and listen</h3>
+              <div class="dr-mic-map" id="drMicMap" data-memory-ignore data-present>
+                <div class="dr-mic-setups" data-mic-setups role="group" aria-label="Choose how many microphones"></div>
+                <div class="dr-mic-toolbar">
+                  <button type="button" class="dr-play dr-mic-play" data-mic-play aria-pressed="false"><span aria-hidden="true">▶</span> Listen to kit</button>
+                  <label class="dr-mic-select-wrap"><span>Pattern</span><select data-mic-pattern aria-label="Audition drum pattern"><option value="groove">Groove + tom fill</option><option value="snarehat">Snare &amp; hi-hat check</option></select></label>
+                  <div class="dr-mic-seg" role="group" aria-label="Listen mode">
+                    <button type="button" class="dr-mic-pill" data-mic-mode="mix" aria-pressed="true">Full mix</button>
+                    <button type="button" class="dr-mic-pill" data-mic-mode="solo" aria-pressed="false">Solo selected</button>
+                  </div>
+                  <button type="button" class="dr-mic-pill" data-mic-mono aria-pressed="false">Stereo</button>
+                  <button type="button" class="dr-mini dr-mic-reset" data-mic-reset hidden>Reset adjustments</button>
+                </div>
+                <p class="dr-mic-note" data-mic-note aria-live="polite"></p>
+                <div class="dr-mic-challenge-bar" data-mic-challenge-bar role="status" aria-live="polite" hidden></div>
+                <div class="dr-mic-layout">
+                  <figure class="dr-mic-figure" data-night-keep>
+                    <div class="dr-mic-fig-head">
+                      <div class="dr-mic-seg" role="group" aria-label="Diagram view">
+                        <button type="button" class="dr-mic-view-btn" data-mic-view="top" aria-pressed="true">Top view</button>
+                        <button type="button" class="dr-mic-view-btn" data-mic-view="side" aria-pressed="false">Height view (front)</button>
+                      </div>
+                      <label class="dr-mic-polar-toggle"><input type="checkbox" data-mic-polar checked /> Show pickup pattern</label>
+                    </div>
+                    <svg class="dr-mic-svg" data-mic-svg="top" viewBox="0 0 600 440" role="img" aria-label="Top view of a drum kit with microphones">
+                      <defs>
+                        <linearGradient id="dmTop-floor" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#191522" />
+                          <stop offset="55%" stop-color="#1e1827" />
+                          <stop offset="100%" stop-color="#14101c" />
+                        </linearGradient>
+                        <pattern id="dmTop-planks" width="60" height="120" patternUnits="userSpaceOnUse">
+                          <path d="M0 0 H60 M0 40 H60 M0 80 H60" stroke="rgba(255,255,255,.024)" stroke-width="1" />
+                          <path d="M22 0 V40 M48 40 V80 M12 80 V120" stroke="rgba(0,0,0,.28)" stroke-width="1" />
+                        </pattern>
+                        <radialGradient id="dmTop-spot" cx="50%" cy="54%" r="54%">
+                          <stop offset="0%" stop-color="rgba(255,214,160,.16)" />
+                          <stop offset="55%" stop-color="rgba(232,89,12,.06)" />
+                          <stop offset="100%" stop-color="rgba(16,12,24,0)" />
+                        </radialGradient>
+                        <linearGradient id="dmTop-rug-grad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#31202c" />
+                          <stop offset="50%" stop-color="#281b26" />
+                          <stop offset="100%" stop-color="#201620" />
+                        </linearGradient>
+                        <pattern id="dmTop-rug-weave" width="8" height="8" patternUnits="userSpaceOnUse">
+                          <rect width="8" height="8" fill="none" />
+                          <path d="M0 4 H8 M4 0 V8" stroke="rgba(255,220,185,.035)" stroke-width="0.8" />
+                        </pattern>
+                        <linearGradient id="dmTop-shell-cyl" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#361307" />
+                          <stop offset="18%" stop-color="#7c2f13" />
+                          <stop offset="46%" stop-color="#c96530" />
+                          <stop offset="68%" stop-color="#9e431a" />
+                          <stop offset="100%" stop-color="#2e1006" />
+                        </linearGradient>
+                        <linearGradient id="dmTop-shell-rim" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#b45224" />
+                          <stop offset="50%" stop-color="#6c2810" />
+                          <stop offset="100%" stop-color="#3b1407" />
+                        </linearGradient>
+                        <linearGradient id="dmTop-chrome" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#f2f4f8" />
+                          <stop offset="35%" stop-color="#a8aeb8" />
+                          <stop offset="65%" stop-color="#eef1f6" />
+                          <stop offset="100%" stop-color="#646a76" />
+                        </linearGradient>
+                        <radialGradient id="dmTop-head" cx="42%" cy="38%" r="65%">
+                          <stop offset="0%" stop-color="#fffdf8" />
+                          <stop offset="65%" stop-color="#ede2ce" />
+                          <stop offset="92%" stop-color="#d4c4aa" />
+                          <stop offset="100%" stop-color="#b8a58b" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-cym-bronze" cx="44%" cy="40%" r="60%">
+                          <stop offset="0%" stop-color="#fff0b6" />
+                          <stop offset="38%" stop-color="#e3ad47" />
+                          <stop offset="76%" stop-color="#b57d24" />
+                          <stop offset="100%" stop-color="#754b10" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-cym-bell" cx="38%" cy="35%" r="65%">
+                          <stop offset="0%" stop-color="#fff9db" />
+                          <stop offset="55%" stop-color="#e0ab48" />
+                          <stop offset="100%" stop-color="#875815" />
+                        </radialGradient>
+                        <linearGradient id="dmTop-cym-sheen" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="rgba(255,250,225,.42)" />
+                          <stop offset="50%" stop-color="rgba(255,245,205,.04)" />
+                          <stop offset="100%" stop-color="rgba(255,250,225,.32)" />
+                        </linearGradient>
+                        <radialGradient id="dmTop-throne" cx="40%" cy="35%" r="65%">
+                          <stop offset="0%" stop-color="#4e4652" />
+                          <stop offset="55%" stop-color="#2a2430" />
+                          <stop offset="100%" stop-color="#141118" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-polar-fill" cx="50%" cy="50%" r="55%">
+                          <stop offset="0%" stop-color="rgba(78,175,255,.32)" />
+                          <stop offset="65%" stop-color="rgba(45,140,225,.14)" />
+                          <stop offset="100%" stop-color="rgba(31,95,153,.04)" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-null-fill" cx="15%" cy="50%" r="85%">
+                          <stop offset="0%" stop-color="rgba(255,140,66,.34)" />
+                          <stop offset="70%" stop-color="rgba(232,89,12,.16)" />
+                          <stop offset="100%" stop-color="rgba(232,89,12,.04)" />
+                        </radialGradient>
+                        <filter id="dmTop-sh-ground" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#05030a" flood-opacity="0.62" />
+                        </filter>
+                        <filter id="dmTop-sh-high" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="4" dy="8" stdDeviation="5.5" flood-color="#05030a" flood-opacity="0.66" />
+                        </filter>
+                        <filter id="dmTop-glow-hit" x="-50%" y="-50%" width="200%" height="200%">
+                          <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ff8c42" flood-opacity="0.7" />
+                        </filter>
+                      </defs>
+
+                      <!-- Live-room hardwood floor & overhead spot wash -->
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-floor)" />
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-planks)" />
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-spot)" />
+
+                      <!-- Subtle studio XLR snake/cables around perimeter -->
+                      <g fill="none" stroke="#0c0a12" stroke-width="3.2" stroke-linecap="round" opacity="0.78">
+                        <path d="M26 420 C60 390, 44 260, 74 140 C90 78, 120 56, 178 48" />
+                        <path d="M572 424 C544 378, 560 280, 526 205 C508 164, 520 96, 480 54" />
+                      </g>
+                      <g fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1" stroke-linecap="round">
+                        <path d="M26 420 C60 390, 44 260, 74 140 C90 78, 120 56, 178 48" />
+                        <path d="M572 424 C544 378, 560 280, 526 205 C508 164, 520 96, 480 54" />
+                      </g>
+
+                      <!-- Studio drum rug with stitched border & fringe -->
+                      <g filter="url(#dmTop-sh-ground)">
+                        <rect x="58" y="72" width="484" height="354" rx="16" fill="url(#dmTop-rug-grad)" stroke="#4c3342" stroke-width="2" />
+                        <rect x="58" y="72" width="484" height="354" rx="16" fill="url(#dmTop-rug-weave)" />
+                        <rect x="69" y="83" width="462" height="332" rx="11" fill="none" stroke="rgba(218,168,120,.22)" stroke-width="1.4" stroke-dasharray="6 4" />
+                        <rect x="75" y="89" width="450" height="320" rx="8" fill="none" stroke="rgba(218,168,120,.1)" stroke-width="1" />
+                        <!-- Rug fringe ticks -->
+                        <path d="M52 92 H58 M52 108 H58 M52 124 H58 M52 140 H58 M52 156 H58 M52 172 H58 M52 188 H58 M52 204 H58 M52 220 H58 M52 236 H58 M52 252 H58 M52 268 H58 M52 284 H58 M52 300 H58 M52 316 H58 M52 332 H58 M52 348 H58 M52 364 H58 M52 380 H58 M52 396 H58 M52 410 H58
+                                 M542 92 H548 M542 108 H548 M542 124 H548 M542 140 H548 M542 156 H548 M542 172 H548 M542 188 H548 M542 204 H548 M542 220 H548 M542 236 H548 M542 252 H548 M542 268 H548 M542 284 H548 M542 300 H548 M542 316 H548 M542 332 H548 M542 348 H548 M542 364 H548 M542 380 H548 M542 396 H548 M542 410 H548"
+                              stroke="rgba(225,204,175,.38)" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Stage orientation & 1 m scale indicator -->
+                      <text x="16" y="22" class="dr-mic-edge">▲ FRONT OF STAGE · AUDIENCE</text>
+                      <g class="dr-mic-scale" aria-hidden="true">
+                        <line x1="510" y1="18" x2="582" y2="18" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <line x1="510" y1="14" x2="510" y2="22" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <line x1="582" y1="14" x2="582" y2="22" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <text x="546" y="31" text-anchor="middle" class="dr-mic-scale-label">~1 m</text>
+                      </g>
+
+                      <!-- Grounded stand tripod feet under cymbals & snare -->
+                      <g stroke="url(#dmTop-chrome)" stroke-width="3" stroke-linecap="round" opacity="0.65">
+                        <!-- Crash stand feet -->
+                        <line x1="190" y1="150" x2="170" y2="172" /><line x1="190" y1="150" x2="212" y2="170" /><line x1="190" y1="150" x2="188" y2="124" />
+                        <!-- Ride stand feet -->
+                        <line x1="430" y1="175" x2="408" y2="196" /><line x1="430" y1="175" x2="454" y2="195" /><line x1="430" y1="175" x2="432" y2="148" />
+                        <!-- Hi-hat stand tripod & pedal -->
+                        <line x1="148" y1="262" x2="124" y2="278" /><line x1="148" y1="262" x2="172" y2="276" />
+                        <rect x="148" y="280" width="16" height="32" rx="3" transform="rotate(-18 156 296)" fill="#2a2730" stroke="#757a85" stroke-width="1.3" />
+                      </g>
+
+                      <!-- Kick drum (22" copper-mahogany cylinder + wood hoops + spurs + pedal + tom mount) -->
+                      <g data-drum-visual="kick" filter="url(#dmTop-sh-ground)">
+                        <!-- Stabilizer spurs -->
+                        <line x1="258" y1="192" x2="236" y2="178" stroke="url(#dmTop-chrome)" stroke-width="3.5" stroke-linecap="round" />
+                        <circle cx="235" cy="177" r="3" fill="#18151d" />
+                        <line x1="342" y1="192" x2="364" y2="178" stroke="url(#dmTop-chrome)" stroke-width="3.5" stroke-linecap="round" />
+                        <circle cx="365" cy="177" r="3" fill="#18151d" />
+                        <!-- Bass drum pedal + beater -->
+                        <rect x="287" y="275" width="26" height="40" rx="5" fill="#23202a" stroke="#7f8592" stroke-width="1.5" />
+                        <rect x="292" y="282" width="16" height="27" rx="3" fill="#3a3644" stroke="#9aa0ad" stroke-width="1" />
+                        <line x1="295" y1="290" x2="305" y2="290" stroke="#6d7380" stroke-width="1.2" />
+                        <line x1="295" y1="296" x2="305" y2="296" stroke="#6d7380" stroke-width="1.2" />
+                        <line x1="295" y1="302" x2="305" y2="302" stroke="#6d7380" stroke-width="1.2" />
+                        <circle cx="300" cy="274" r="4.5" fill="#f2ece0" stroke="#48424d" stroke-width="1.2" />
+                        <!-- Cylindrical kick shell -->
+                        <rect x="256" y="176" width="88" height="98" rx="6" fill="url(#dmTop-shell-cyl)" stroke="#230b04" stroke-width="1.8" />
+                        <!-- Front & batter counter hoops -->
+                        <rect x="254" y="172" width="92" height="7" rx="3" fill="#6b2710" stroke="#1e0b05" stroke-width="1.4" />
+                        <rect x="254" y="271" width="92" height="7" rx="3" fill="#6b2710" stroke="#1e0b05" stroke-width="1.4" />
+                        <!-- Resonant & batter head edge rims -->
+                        <line x1="257" y1="173.5" x2="343" y2="173.5" stroke="#f5efe2" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                        <line x1="257" y1="276.5" x2="343" y2="276.5" stroke="#e2d7c3" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+                        <!-- Chrome lugs + claw hooks -->
+                        <g fill="url(#dmTop-chrome)" stroke="#231814" stroke-width="0.8">
+                          <rect x="264" y="178" width="5" height="9" rx="1.5" /><rect x="285" y="178" width="5" height="9" rx="1.5" />
+                          <rect x="310" y="178" width="5" height="9" rx="1.5" /><rect x="331" y="178" width="5" height="9" rx="1.5" />
+                          <rect x="264" y="263" width="5" height="9" rx="1.5" /><rect x="285" y="263" width="5" height="9" rx="1.5" />
+                          <rect x="310" y="263" width="5" height="9" rx="1.5" /><rect x="331" y="263" width="5" height="9" rx="1.5" />
+                        </g>
+                        <!-- Top tom-mount rosette & dual L-arms -->
+                        <circle cx="300" cy="212" r="7.5" fill="url(#dmTop-chrome)" stroke="#231f28" stroke-width="1.3" />
+                        <path d="M300 212 L276 196 M300 212 L324 196" stroke="url(#dmTop-chrome)" stroke-width="4" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Floor tom (16") -->
+                      <g data-drum-visual="tomLo" filter="url(#dmTop-sh-ground)">
+                        <!-- 3 floor leg brackets protruding -->
+                        <g stroke="#c6ccd8" stroke-width="3.5" stroke-linecap="round">
+                          <line x1="420" y1="258" x2="420" y2="251" /><line x1="382" y1="322" x2="375" y2="327" /><line x1="458" y1="322" x2="465" y2="327" />
+                        </g>
+                        <circle cx="420" cy="300" r="44" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.6" />
+                        <circle cx="420" cy="300" r="41" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="4.2" />
+                        <circle cx="420" cy="300" r="37.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.4" />
+                        <!-- Subtle center stick-wear zone -->
+                        <ellipse cx="418" cy="298" rx="13" ry="10" fill="rgba(125,105,82,.09)" />
+                        <!-- 8 chrome tension lugs -->
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.7">
+                          <circle cx="420" cy="258" r="2.6" /><circle cx="450" cy="270" r="2.6" /><circle cx="462" cy="300" r="2.6" /><circle cx="450" cy="330" r="2.6" />
+                          <circle cx="420" cy="342" r="2.6" /><circle cx="390" cy="330" r="2.6" /><circle cx="378" cy="300" r="2.6" /><circle cx="390" cy="270" r="2.6" />
+                        </g>
+                      </g>
+
+                      <!-- Snare drum (14" brushed steel + basket arms + throw-off) -->
+                      <g data-drum-visual="snare" filter="url(#dmTop-sh-ground)">
+                        <!-- Snare basket arms underneath -->
+                        <g stroke="#c6ccd8" stroke-width="3" stroke-linecap="round" opacity="0.78">
+                          <line x1="238" y1="306" x2="212" y2="332" /><line x1="238" y1="306" x2="264" y2="332" /><line x1="238" y1="306" x2="238" y2="270" />
+                        </g>
+                        <!-- Throw-off lever -->
+                        <rect x="200" y="302" width="7" height="9" rx="2" fill="url(#dmTop-chrome)" stroke="#222" stroke-width="0.8" />
+                        <circle cx="238" cy="306" r="36" fill="#5e6573" stroke="#1e222b" stroke-width="1.6" />
+                        <circle cx="238" cy="306" r="33.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="4" />
+                        <circle cx="238" cy="306" r="30.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="238" cy="305" rx="11" ry="9" fill="rgba(120,102,82,.11)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#22242c" stroke-width="0.7">
+                          <circle cx="238" cy="271.5" r="2.4" class="dr-kit-lug" />
+                          <circle cx="268" cy="289" r="2.4" class="dr-kit-lug" />
+                          <circle cx="268" cy="323" r="2.4" class="dr-kit-lug" />
+                          <circle cx="238" cy="340.5" r="2.4" class="dr-kit-lug" />
+                          <circle cx="208" cy="323" r="2.4" class="dr-kit-lug" />
+                          <circle cx="208" cy="289" r="2.4" class="dr-kit-lug" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 1 (12") -->
+                      <g data-drum-visual="tomHi" filter="url(#dmTop-sh-ground)">
+                        <circle cx="262" cy="190" r="30" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.5" />
+                        <circle cx="262" cy="190" r="27.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="3.6" />
+                        <circle cx="262" cy="190" r="24.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="262" cy="190" rx="8" ry="6.5" fill="rgba(120,102,82,.08)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.6">
+                          <circle cx="262" cy="162" r="2.1" /><circle cx="286" cy="176" r="2.1" /><circle cx="286" cy="204" r="2.1" />
+                          <circle cx="262" cy="218" r="2.1" /><circle cx="238" cy="204" r="2.1" /><circle cx="238" cy="176" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 2 (13") -->
+                      <g data-drum-visual="tomMid" filter="url(#dmTop-sh-ground)">
+                        <circle cx="338" cy="190" r="32" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.5" />
+                        <circle cx="338" cy="190" r="29.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="3.8" />
+                        <circle cx="338" cy="190" r="26.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="338" cy="190" rx="8.5" ry="7" fill="rgba(120,102,82,.08)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.6">
+                          <circle cx="338" cy="160" r="2.1" /><circle cx="364" cy="175" r="2.1" /><circle cx="364" cy="205" r="2.1" />
+                          <circle cx="338" cy="220" r="2.1" /><circle cx="312" cy="205" r="2.1" /><circle cx="312" cy="175" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Drummer's throne (padded stitched leather + tripod) -->
+                      <g filter="url(#dmTop-sh-ground)">
+                        <g stroke="#c6ccd8" stroke-width="3" stroke-linecap="round">
+                          <line x1="300" y1="385" x2="275" y2="404" /><line x1="300" y1="385" x2="325" y2="404" /><line x1="300" y1="385" x2="300" y2="357" />
+                        </g>
+                        <circle cx="300" cy="385" r="27" fill="url(#dmTop-throne)" stroke="#120f17" stroke-width="2" />
+                        <circle cx="300" cy="385" r="23" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="3 3" />
+                      </g>
+
+                      <!-- Cymbals rendered ABOVE drums with elevated drop shadows -->
+                      <g data-drum-visual="hat" filter="url(#dmTop-sh-high)">
+                        <circle cx="148" cy="262" r="36" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.6" />
+                        <!-- Anisotropic specular reflection wedges -->
+                        <path d="M148 262 L123 236 A36 36 0 0 1 141 227 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M148 262 L173 288 A36 36 0 0 1 155 297 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="148" cy="262" r="29" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="21" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="14" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="8.5" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="148" cy="262" r="3.4" fill="#232028" stroke="#c8cdd6" stroke-width="1.2" />
+                      </g>
+
+                      <g data-drum-visual="crash" filter="url(#dmTop-sh-high)">
+                        <circle cx="190" cy="150" r="48" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.8" />
+                        <path d="M190 150 L153 119 A48 48 0 0 1 182 103 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M190 150 L227 181 A48 48 0 0 1 198 197 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="190" cy="150" r="40" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="31" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="21" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="10" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="190" cy="150" r="3.2" fill="#2a2630" />
+                        <rect x="187.5" y="148.5" width="5" height="3" rx="1" fill="url(#dmTop-chrome)" />
+                      </g>
+
+                      <g data-drum-visual="ride" filter="url(#dmTop-sh-high)">
+                        <circle cx="430" cy="175" r="54" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.8" />
+                        <path d="M430 175 L390 139 A54 54 0 0 1 422 122 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M430 175 L470 211 A54 54 0 0 1 438 228 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="430" cy="175" r="46" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="36" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="25" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="11.5" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="430" cy="175" r="3.4" fill="#2a2630" />
+                        <rect x="427.5" y="173.5" width="5" height="3" rx="1" fill="url(#dmTop-chrome)" />
+                      </g>
+
+                      <!-- Drum & cymbal labels -->
+                      <text x="190" y="96" class="dr-kit-label" text-anchor="middle">Crash</text>
+                      <text x="430" y="114" class="dr-kit-label" text-anchor="middle">Ride</text>
+                      <text x="300" y="266" class="dr-kit-label" text-anchor="middle">Kick</text>
+                      <text x="262" y="232" class="dr-kit-label" text-anchor="middle">Tom 1</text>
+                      <text x="338" y="234" class="dr-kit-label" text-anchor="middle">Tom 2</text>
+                      <text x="420" y="360" class="dr-kit-label" text-anchor="middle">Floor tom</text>
+                      <text x="148" y="314" class="dr-kit-label" text-anchor="middle">Hi-hat</text>
+                      <text x="238" y="357" class="dr-kit-label" text-anchor="middle">Snare</text>
+                      <text x="300" y="389" class="dr-kit-label dr-kit-seat" text-anchor="middle">Drummer</text>
+                      <g data-hit-layer></g>
+                      <g data-polar-layer></g>
+                      <g data-mic-layer></g>
+                    </svg>
+                    <svg class="dr-mic-svg dr-mic-svg-side" data-mic-svg="side" viewBox="0 0 600 320" role="img" aria-label="Front height view of the drum kit showing microphone heights" hidden>
+                      <defs>
+                        <linearGradient id="dmSide-wall" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#14101c" />
+                          <stop offset="70%" stop-color="#1d1828" />
+                          <stop offset="100%" stop-color="#241c2c" />
+                        </linearGradient>
+                        <pattern id="dmSide-slats" width="22" height="40" patternUnits="userSpaceOnUse">
+                          <rect x="0" y="0" width="12" height="40" fill="rgba(255,214,170,.025)" />
+                          <rect x="12" y="0" width="10" height="40" fill="rgba(0,0,0,.18)" />
+                        </pattern>
+                        <radialGradient id="dmSide-spot" cx="50%" cy="15%" r="72%">
+                          <stop offset="0%" stop-color="rgba(255,216,162,.2)" />
+                          <stop offset="55%" stop-color="rgba(232,89,12,.05)" />
+                          <stop offset="100%" stop-color="rgba(18,14,26,0)" />
+                        </radialGradient>
+                        <linearGradient id="dmSide-floor" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#292028" />
+                          <stop offset="100%" stop-color="#120e16" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-shell-cyl" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#3a1407" />
+                          <stop offset="22%" stop-color="#903917" />
+                          <stop offset="48%" stop-color="#d26c34" />
+                          <stop offset="75%" stop-color="#8b3413" />
+                          <stop offset="100%" stop-color="#2d0f05" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-snare-steel" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#4e5460" />
+                          <stop offset="24%" stop-color="#aeb5c2" />
+                          <stop offset="46%" stop-color="#f3f5f9" />
+                          <stop offset="74%" stop-color="#8b92a1" />
+                          <stop offset="100%" stop-color="#3e434d" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-chrome" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#767d8a" />
+                          <stop offset="35%" stop-color="#f2f4f8" />
+                          <stop offset="70%" stop-color="#a2a8b5" />
+                          <stop offset="100%" stop-color="#585e6a" />
+                        </linearGradient>
+                        <radialGradient id="dmSide-kick-head" cx="42%" cy="38%" r="64%">
+                          <stop offset="0%" stop-color="#fffdf8" />
+                          <stop offset="68%" stop-color="#ebe0ca" />
+                          <stop offset="100%" stop-color="#c3b297" />
+                        </radialGradient>
+                        <radialGradient id="dmSide-port-inside" cx="45%" cy="45%" r="60%">
+                          <stop offset="0%" stop-color="#09070c" />
+                          <stop offset="75%" stop-color="#1c161e" />
+                          <stop offset="100%" stop-color="#2c2329" />
+                        </radialGradient>
+                        <linearGradient id="dmSide-cym-profile" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#9e6b1d" />
+                          <stop offset="35%" stop-color="#f8d878" />
+                          <stop offset="55%" stop-color="#fff4c4" />
+                          <stop offset="80%" stop-color="#cf9734" />
+                          <stop offset="100%" stop-color="#825614" />
+                        </linearGradient>
+                        <radialGradient id="dmSide-polar-fill" cx="50%" cy="50%" r="55%">
+                          <stop offset="0%" stop-color="rgba(78,175,255,.32)" />
+                          <stop offset="65%" stop-color="rgba(45,140,225,.14)" />
+                          <stop offset="100%" stop-color="rgba(31,95,153,.04)" />
+                        </radialGradient>
+                        <radialGradient id="dmSide-null-fill" cx="15%" cy="50%" r="85%">
+                          <stop offset="0%" stop-color="rgba(255,140,66,.34)" />
+                          <stop offset="70%" stop-color="rgba(232,89,12,.16)" />
+                          <stop offset="100%" stop-color="rgba(232,89,12,.04)" />
+                        </radialGradient>
+                        <filter id="dmSide-sh-soft" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#05030a" flood-opacity="0.6" />
+                        </filter>
+                      </defs>
+
+                      <!-- Live-room acoustic wall & studio timber floor -->
+                      <rect x="0" y="0" width="600" height="282" fill="url(#dmSide-wall)" />
+                      <rect x="28" y="34" width="526" height="248" fill="url(#dmSide-slats)" opacity="0.55" />
+                      <rect x="0" y="0" width="600" height="282" fill="url(#dmSide-spot)" />
+                      <rect x="0" y="282" width="600" height="38" fill="url(#dmSide-floor)" />
+
+                      <!-- Height reference grid (0.5 m to 2.0 m) -->
+                      <line x1="28" y1="222" x2="554" y2="222" class="dr-elev-grid" />
+                      <line x1="28" y1="162" x2="554" y2="162" class="dr-elev-grid" />
+                      <line x1="28" y1="102" x2="554" y2="102" class="dr-elev-grid" />
+                      <line x1="28" y1="42" x2="554" y2="42" class="dr-elev-grid" />
+                      <text x="588" y="225" class="dr-elev-label" text-anchor="end">0.5 m</text>
+                      <text x="588" y="165" class="dr-elev-label" text-anchor="end">1.0 m</text>
+                      <text x="588" y="105" class="dr-elev-label" text-anchor="end">1.5 m</text>
+                      <text x="588" y="45" class="dr-elev-label" text-anchor="end">2.0 m</text>
+
+                      <!-- Drum rug profile & floor line -->
+                      <line x1="20" y1="282" x2="580" y2="282" class="dr-elev-floor" />
+                      <rect x="86" y="279" width="428" height="5" rx="2.5" fill="#3a2532" stroke="#614254" stroke-width="0.9" />
+                      <text x="16" y="22" class="dr-mic-edge">▲ FRONT ELEVATION (HEIGHTS IN METRES)</text>
+
+                      <!-- Contact shadows on rug -->
+                      <g fill="rgba(5,3,10,.62)">
+                        <ellipse cx="148" cy="282" rx="26" ry="3" />
+                        <ellipse cx="190" cy="282" rx="24" ry="3" />
+                        <ellipse cx="238" cy="282" rx="22" ry="3" />
+                        <ellipse cx="300" cy="282" rx="44" ry="4" />
+                        <ellipse cx="420" cy="282" rx="34" ry="3.5" />
+                        <ellipse cx="430" cy="282" rx="22" ry="3" />
+                      </g>
+
+                      <!-- Telescoping chrome stands & double-braced tripods -->
+                      <g class="dr-elev-hardware">
+                        <!-- Hi-hat stand (x=148) -->
+                        <rect x="146.7" y="148" width="2.6" height="118" fill="url(#dmSide-chrome)" />
+                        <rect x="145.8" y="212" width="4.4" height="66" fill="url(#dmSide-chrome)" />
+                        <line x1="148" y1="256" x2="128" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="148" y1="256" x2="168" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="144" y="209" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+                        <circle cx="128" cy="281" r="2.2" fill="#17141d" /><circle cx="168" cy="281" r="2.2" fill="#17141d" />
+
+                        <!-- Crash stand (x=190) -->
+                        <rect x="188.6" y="116" width="2.8" height="84" fill="url(#dmSide-chrome)" />
+                        <rect x="187.8" y="196" width="4.4" height="80" fill="url(#dmSide-chrome)" />
+                        <line x1="190" y1="254" x2="171" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="190" y1="254" x2="209" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="186" y="193" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+
+                        <!-- Snare stand (x=238) -->
+                        <rect x="235.8" y="225" width="4.4" height="51" fill="url(#dmSide-chrome)" />
+                        <path d="M214 214 L238 228 L262 214" fill="none" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="238" y1="258" x2="220" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="238" y1="258" x2="256" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+
+                        <!-- Ride stand (x=430) -->
+                        <rect x="428.6" y="124" width="2.8" height="80" fill="url(#dmSide-chrome)" />
+                        <rect x="427.8" y="200" width="4.4" height="76" fill="url(#dmSide-chrome)" />
+                        <line x1="430" y1="254" x2="411" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="430" y1="254" x2="449" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="426" y="197" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+
+                        <!-- Floor tom legs -->
+                        <line x1="398" y1="224" x2="391" y2="281" stroke="#c6ccd8" stroke-width="2.8" stroke-linecap="round" />
+                        <line x1="442" y1="224" x2="449" y2="281" stroke="#c6ccd8" stroke-width="2.8" stroke-linecap="round" />
+                        <rect x="418.8" y="230" width="2.4" height="51" fill="url(#dmSide-chrome)" opacity="0.65" />
+
+                        <!-- Dual rack-tom mounting tree above kick -->
+                        <rect x="297.8" y="173" width="4.4" height="35" fill="url(#dmSide-chrome)" />
+                        <rect x="278" y="174.4" width="44" height="3.2" rx="1.5" fill="#c6ccd8" />
+                      </g>
+
+                      <!-- Kick drum (floor to 0.56 m, spurs + wood hoop + resonant head + port hole) -->
+                      <g data-drum-visual="kick" filter="url(#dmSide-sh-soft)">
+                        <!-- Kick spurs -->
+                        <line x1="268" y1="260" x2="255" y2="281" stroke="url(#dmSide-chrome)" stroke-width="3" stroke-linecap="round" />
+                        <line x1="332" y1="260" x2="345" y2="281" stroke="url(#dmSide-chrome)" stroke-width="3" stroke-linecap="round" />
+                        <!-- Outer mahogany wood hoop & claw hooks -->
+                        <circle cx="300" cy="244" r="38" fill="#68240d" stroke="#1e0903" stroke-width="2" />
+                        <circle cx="300" cy="244" r="33.5" fill="url(#dmSide-kick-head)" stroke="#b69f80" stroke-width="1.4" />
+                        <path d="M276 232 A26 26 0 0 1 324 232" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <!-- Port hole with black reinforcement ring -->
+                        <circle cx="316" cy="252" r="9.5" fill="url(#dmSide-port-inside)" stroke="#17141d" stroke-width="2.2" />
+                        <circle cx="316" cy="252" r="10.8" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="0.7" />
+                        <!-- 8 chrome tension claws around kick hoop -->
+                        <g fill="url(#dmSide-chrome)" stroke="#241a14" stroke-width="0.6">
+                          <circle cx="300" cy="208" r="2.1" /><circle cx="325" cy="219" r="2.1" /><circle cx="336" cy="244" r="2.1" /><circle cx="325" cy="269" r="2.1" />
+                          <circle cx="300" cy="280" r="2.1" /><circle cx="275" cy="269" r="2.1" /><circle cx="264" cy="244" r="2.1" /><circle cx="275" cy="219" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 1 -->
+                      <g data-drum-visual="tomHi" filter="url(#dmSide-sh-soft)">
+                        <rect x="242" y="164" width="40" height="30" rx="3" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="240" y="163" width="44" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="240" y="191" width="44" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.4">
+                          <line x1="248" y1="167" x2="248" y2="191" /><line x1="262" y1="167" x2="262" y2="191" /><line x1="276" y1="167" x2="276" y2="191" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="246" y="175" width="4" height="8" rx="1" /><rect x="260" y="175" width="4" height="8" rx="1" /><rect x="274" y="175" width="4" height="8" rx="1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 2 -->
+                      <g data-drum-visual="tomMid" filter="url(#dmSide-sh-soft)">
+                        <rect x="318" y="160" width="44" height="34" rx="3" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="316" y="159" width="48" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="316" y="191" width="48" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.4">
+                          <line x1="325" y1="163" x2="325" y2="191" /><line x1="340" y1="163" x2="340" y2="191" /><line x1="355" y1="163" x2="355" y2="191" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="323" y="173" width="4" height="8" rx="1" /><rect x="338" y="173" width="4" height="8" rx="1" /><rect x="353" y="173" width="4" height="8" rx="1" />
+                        </g>
+                      </g>
+
+                      <!-- Snare drum (brushed steel shell + lugs + strainer + bottom snare wires) -->
+                      <g data-drum-visual="snare" filter="url(#dmSide-sh-soft)">
+                        <rect x="212" y="192" width="52" height="22" rx="2.5" fill="url(#dmSide-snare-steel)" stroke="#252932" stroke-width="1.2" />
+                        <rect x="210" y="191" width="56" height="3.8" rx="1.5" fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.7" />
+                        <rect x="210" y="211" width="56" height="3.8" rx="1.5" fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.7" />
+                        <!-- Snare lugs & throw-off -->
+                        <g fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.6">
+                          <rect x="217" y="199" width="3.5" height="8" rx="1" /><rect x="236.2" y="199" width="3.5" height="8" rx="1" /><rect x="255" y="199" width="3.5" height="8" rx="1" />
+                        </g>
+                        <!-- Coiled snare wires under bottom head -->
+                        <path d="M216 216 Q218 218.5 220 216 Q222 218.5 224 216 Q226 218.5 228 216 Q230 218.5 232 216 Q234 218.5 236 216 Q238 218.5 240 216 Q242 218.5 244 216 Q246 218.5 248 216 Q250 218.5 252 216 Q254 218.5 256 216 Q258 218.5 260 216"
+                              fill="none" stroke="#d4d9e3" stroke-width="1.6" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Floor tom -->
+                      <g data-drum-visual="tomLo" filter="url(#dmSide-sh-soft)">
+                        <rect x="392" y="188" width="56" height="44" rx="3.5" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="390" y="187" width="60" height="4.2" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="390" y="229" width="60" height="4.2" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.5">
+                          <line x1="400" y1="191" x2="400" y2="229" /><line x1="420" y1="191" x2="420" y2="229" /><line x1="440" y1="191" x2="440" y2="229" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="398" y="205" width="4.2" height="10" rx="1" /><rect x="418" y="205" width="4.2" height="10" rx="1" /><rect x="438" y="205" width="4.2" height="10" rx="1" />
+                        </g>
+                        <!-- Tiny brass air vent badge -->
+                        <circle cx="430" cy="202" r="2.2" fill="#e5b95c" stroke="#452c0b" stroke-width="0.6" />
+                      </g>
+
+                      <!-- Cymbals (metallic arched profiles with bells, felts & clutch) -->
+                      <g data-drum-visual="hat" filter="url(#dmSide-sh-soft)">
+                        <path d="M122 158 Q138 154 143 151 L153 151 Q158 154 174 158 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1" />
+                        <path d="M122 162 Q148 168 174 162 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1" />
+                        <rect x="145" y="146" width="6" height="5" rx="1" fill="#23202a" stroke="#c8cdd6" stroke-width="0.8" />
+                      </g>
+                      <g data-drum-visual="crash" filter="url(#dmSide-sh-soft)">
+                        <path d="M150 124 Q176 118 184 114 L196 114 Q204 118 230 124 Q204 122 190 121 Q176 122 150 124 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1.1" />
+                        <rect x="187.5" y="111" width="5" height="3.5" rx="1" fill="#1d1a24" />
+                        <path d="M186 111 L194 111" stroke="#eef1f6" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+                      <g data-drum-visual="ride" filter="url(#dmSide-sh-soft)">
+                        <path d="M384 132 Q414 125 423 121 L437 121 Q446 125 476 132 Q446 130 430 129 Q414 130 384 132 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1.1" />
+                        <rect x="427.5" y="118" width="5" height="3.5" rx="1" fill="#1d1a24" />
+                        <path d="M426 118 L434 118" stroke="#eef1f6" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Height-view labels -->
+                      <text x="148" y="178" class="dr-kit-label" text-anchor="middle">Hi-hat</text>
+                      <text x="190" y="105" class="dr-kit-label" text-anchor="middle">Crash</text>
+                      <text x="224" y="233" class="dr-kit-label" text-anchor="middle">Snare</text>
+                      <text x="262" y="206" class="dr-kit-label" text-anchor="middle">Tom 1</text>
+                      <text x="300" y="302" class="dr-kit-label" text-anchor="middle">Kick</text>
+                      <text x="340" y="206" class="dr-kit-label" text-anchor="middle">Tom 2</text>
+                      <text x="420" y="250" class="dr-kit-label" text-anchor="middle">Floor tom</text>
+                      <text x="430" y="111" class="dr-kit-label" text-anchor="middle">Ride</text>
+                      <g data-side-hit-layer></g>
+                      <g data-side-polar-layer></g>
+                      <g data-side-mic-layer></g>
+                    </svg>
+                    <div class="dr-mic-legend" aria-hidden="true">
+                      <span><i class="dr-leg-dot is-close"></i>Dynamic (close)</span>
+                      <span><i class="dr-leg-dot is-oh"></i>Condenser (OH / 48 V)</span>
+                      <span><i class="dr-leg-dot is-under"></i>Under-snare</span>
+                      <span><i class="dr-leg-dot is-on"></i>Selected</span>
+                      <span><i class="dr-leg-swatch is-lobe"></i>Pickup lobe</span>
+                      <span><i class="dr-leg-swatch is-null"></i>Quiet null</span>
+                    </div>
+                    <figcaption data-mic-caption>Seen from above. Dynamic close mics hug each drum; dashed condenser badges hang overhead. The blue field shows pickup sensitivity and the amber wedge shows the cardioid quiet side.</figcaption>
+                  </figure>
+                  <div class="dr-mic-side">
+                    <div class="dr-mic-list" data-mic-list role="group" aria-label="Microphones in this setup"></div>
+                    <div class="dr-mic-card" data-mic-card aria-live="polite"><p>Pick a setup above to see where each mic goes.</p></div>
+                  </div>
+                </div>
+                <div class="dr-mic-challenges" data-mic-challenges>
+                  <p class="dr-mic-challenges-label"><strong>Soundcheck:</strong> hear and fix 3 classic miking problems</p>
+                  <div class="dr-mic-challenge-row" data-mic-challenge-list role="group" aria-label="Soundcheck troubleshooting challenges"></div>
+                </div>
+              </div>
+
+              <h3 class="dr-sub">Which microphone goes where</h3>
+              <div class="anatomy-grid">
+                <article><h3>Dynamic mics on drums</h3><p>Kick, snare and toms get rugged cardioid <strong>dynamic</strong> mics. They handle huge volume, survive the odd stick hit, and ignore sound from behind.</p></article>
+                <article><h3>Condensers above</h3><p>Overheads, hi-hat and room mics are <strong>condensers</strong>. They catch fast, bright detail from farther away and need 48&nbsp;V phantom power from the mixer.</p></article>
+                <article><h3>Aim the quiet side</h3><p>A cardioid mic is deaf at its back. Turn each close mic so its back faces the loudest thing you <em>don’t</em> want, often the hi-hat or a cymbal.</p></article>
+              </div>
+
+              <h3 class="dr-sub">Set it up in this order</h3>
+              <ol class="dr-mic-steps">
+                <li><strong>Make the kit sound good first.</strong> Tune the drums, stop rattles, and listen in the room. A microphone can’t fix a drum that sounds bad.</li>
+                <li><strong>Overheads.</strong> Hang them, then measure from the centre of the snare to each one with a mic cable. Make the two lengths match. Listen to just the overheads: this is the sound of your kit.</li>
+                <li><strong>Kick, then snare.</strong> Add each close mic under the overheads one at a time. Move it a few centimetres and listen again with the drummer playing the same pattern.</li>
+                <li><strong>Toms and hi-hat</strong> only if they are getting lost.</li>
+                <li><strong>Set the gain with the drummer playing their loudest</strong>, not a soft warm-up. Drums are much louder than voices; use the mic’s or mixer’s pad (−10 or −20 dB) if a channel clips.</li>
+                <li><strong>Check in mono.</strong> Press the mixer’s mono button. If the snare or kick suddenly sounds thin and hollow, two mics are cancelling each other: re-measure the overheads or flip one mic’s polarity (Ø).</li>
+              </ol>
+
+              <div class="dr-callouts">
+                <article><h4>The 3:1 rule</h4><p>Keep two mics at least three times as far from each other as each one is from its own drum. A snare mic 5&nbsp;cm from its head should be at least 15&nbsp;cm from the tom mic.</p></article>
+                <article><h4>Why “phase” matters</h4><p>Sound travels about 34&nbsp;cm in one millisecond. If the snare reaches one mic later than another, their waves partly cancel when mixed, and the low end disappears.</p></article>
+                <article><h4>Live vs. studio</h4><p>On stage, mics sit closer and fewer are used, because the loud room and the speakers spill into everything. In a quiet studio, overheads and room mics can do more of the work.</p></article>
+              </div>
+
+              <p class="micro-task"><strong>Try it:</strong> Record the same 8-bar beat three times on a phone: 2&nbsp;metres in front, then 1&nbsp;metre above the snare, then beside the floor tom aimed at the snare. Play them back and describe which drum is loudest in each. You’ve just placed overheads by ear.</p>
+              <p class="micro-task"><strong>Go deeper:</strong> why a cardioid has a quiet back, and how to hear it, is in <a href="../../technical-elements/audio-engineering/microphone-polar-patterns.html">Microphone polar patterns</a>. Running ten drum mics through a mixer is in <a href="../../technical-elements/audio-engineering/audio-mixer-signal-flow.html">Audio mixer signal flow</a>, and taming a booming kick or a harsh hi-hat in <a href="../../technical-elements/audio-engineering/eq-problem-frequency.html">EQ: find the problem frequency</a>.</p>
+            </div>
+          </section>
+
+          <section class="lesson-section" id="check" data-stage="check" data-stage-label="Check" data-stage-summary="Keep a backbeat for two bars with backing and two on your own.">
+            <div class="section-label"><span>09</span><p>Check</p></div>
             <div class="section-content">
               <p class="section-kicker">Show what you know</p>
-              <h2>Four quick questions.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>This is not a test. Tell someone one thing you learned, then play them one beat.</p><p><strong>Try this:</strong> Teach a friend or grown-up the boom, tss, crack, tss beat.</p></aside>
+              <h2>Keep the backbeat going</h2><aside class="fs-plain" data-level="beginner" aria-label="Playing check"><p><strong>Try this:</strong> Play kick on 1 and 3 and snare on 2 and 4 with a backing beat. Count aloud for two bars. Stop the backing and repeat for two more bars at the same pace. Have a partner tap the pulse and listen for both snare hits in each bar.</p></aside>
               <div class="quiz" id="drQuiz">
                 <fieldset><legend>1. On which beats does the snare usually play in a basic rock beat?</legend><label><input type="radio" name="q1" value="wrong" /> 1 and 3</label><label><input type="radio" name="q1" value="correct" /> 2 and 4</label><label><input type="radio" name="q1" value="wrong" /> Every beat</label></fieldset>
                 <fieldset><legend>2. In drum notation, what does an X note head mean?</legend><label><input type="radio" name="q2" value="wrong" /> The note is silent</label><label><input type="radio" name="q2" value="wrong" /> A tom</label><label><input type="radio" name="q2" value="correct" /> A cymbal</label></fieldset>
                 <fieldset><legend>3. What happens to a drum’s pitch when you tighten the head?</legend><label><input type="radio" name="q3" value="correct" /> It gets higher</label><label><input type="radio" name="q3" value="wrong" /> It gets lower</label><label><input type="radio" name="q3" value="wrong" /> It stays the same</label></fieldset>
                 <fieldset><legend>4. What is a rudiment?</legend><label><input type="radio" name="q4" value="wrong" /> A type of cymbal</label><label><input type="radio" name="q4" value="correct" /> A short sticking pattern that builds control</label><label><input type="radio" name="q4" value="wrong" /> A drum fill that always ends with a crash</label></fieldset>
+                <fieldset><legend>5. You are recording with two overhead mics. Why do you measure from the snare to each one?</legend><label><input type="radio" name="q5" value="wrong" /> So they are the same height as the cymbals</label><label><input type="radio" name="q5" value="correct" /> So the snare reaches both mics at the same time and doesn’t sound thin</label><label><input type="radio" name="q5" value="wrong" /> So the cable is long enough to reach the mixer</label></fieldset>
                 <button type="button" class="dr-mini dr-mini-primary" id="drCheckQuiz">Check my answers</button><p id="drQuizResult" class="dr-quiz-result" aria-live="polite"></p>
               </div>
               <details><summary>Sources and scope</summary><p>Standard five-drum, three-cymbal rock kit, notated in the common drum-staff convention (not a single official standard — some publishers vary drum placement slightly). Audio is synthesized, not sampled from a real kit. Rudiment names and stickings follow the widely used 40-rudiment list; this lesson covers a practical starting subset, not all 40.</p><ul><li><a href="https://en.wikipedia.org/wiki/Percussion_notation">Wikipedia: percussion notation</a></li><li><a href="https://en.wikipedia.org/wiki/Rudiment_(music)">Wikipedia: rudiments</a></li><li><a href="https://en.wikipedia.org/wiki/Drum_kit">Wikipedia: drum kit</a></li></ul></details>
@@ -442,19 +1221,20 @@
               </div>
             </div>
           </section>
-        </main>
+        
+</main>
       </div>
 
       <aside class="ll-panel" aria-label="Lesson guide" aria-hidden="false">
         <div class="ll-panel-head"><div class="ll-tabs"><button class="ll-tab" aria-selected="true" data-pane="pane-guide">Guide</button><button class="ll-tab" aria-selected="false" data-pane="pane-vocab">Vocab</button><button class="ll-tab" aria-selected="false" data-pane="pane-practice">Practice list</button></div><button class="ll-panel-close" aria-label="Close guide panel">&#x2715;</button></div>
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="pane-guide">
-            <p class="ll-pane-title">Learning goals</p><ul class="ll-guide-list"><li>Name every part of a drum kit and what it does</li><li>Read a five-line drum staff: note heads, stems, rests and counts</li><li>Perform a steady backbeat and use timing feedback to improve</li><li>Play along with beats, rudiments and fills at a comfortable tempo</li><li>Explain how head tension changes pitch</li><li>Compose a groove and read back the notation it produces</li></ul>
+            <p class="ll-pane-title">Learning goals</p><ul class="ll-guide-list"><li>Name every part of a drum kit and what it does</li><li>Read a five-line drum staff: note heads, stems, rests and counts</li><li>Perform a steady backbeat and use timing feedback to improve</li><li>Play along with beats, rudiments and fills at a comfortable tempo</li><li>Explain how head tension changes pitch</li><li>Compose a groove and read back the notation it produces</li><li>Place microphones on a drum kit and explain why each one goes there</li></ul>
             <p class="ll-pane-title panel-gap">Materials</p><ul class="ll-guide-list"><li>This browser tab</li><li>A pair of drumsticks and a practice pad or table top — optional</li></ul>
             <p class="ll-pane-title panel-gap">Extension</p><p class="panel-copy">Build a two-bar groove in the Build section that borrows the kick pattern from one beat and the hi-hat pattern from another. Add it to your practice list, then try playing it along with the click track at three different tempos.</p>
           </div>
           <div class="ll-pane" id="pane-vocab">
-            <p class="ll-pane-title">Key vocabulary</p><dl class="vocab-list"><dt>Beat / groove</dt><dd>A repeating pattern of kick, snare and cymbal that a song is built on.</dd><dt>Backbeat</dt><dd>An accent on beats 2 and 4, usually played on the snare.</dd><dt>Rudiment</dt><dd>A short, named sticking pattern practiced to build control and speed.</dd><dt>Sticking</dt><dd>Which hand (R or L) plays each note.</dd><dt>Fill</dt><dd>A short break that signals a change is coming, usually ending in a crash.</dd><dt>Ghost note</dt><dd>A note played very quietly, felt more than heard.</dd><dt>Accent</dt><dd>A note played louder than the notes around it.</dd><dt>Swing</dt><dd>An uneven, long–short feel applied to eighth notes.</dd><dt>Count-in</dt><dd>A bar of clicks before the groove starts, so you know the tempo.</dd></dl>
+            <p class="ll-pane-title">Key vocabulary</p><dl class="vocab-list"><dt>Beat / groove</dt><dd>A repeating pattern of kick, snare and cymbal that a song is built on.</dd><dt>Backbeat</dt><dd>An accent on beats 2 and 4, usually played on the snare.</dd><dt>Rudiment</dt><dd>A short, named sticking pattern practiced to build control and speed.</dd><dt>Sticking</dt><dd>Which hand (R or L) plays each note.</dd><dt>Fill</dt><dd>A short break that signals a change is coming, usually ending in a crash.</dd><dt>Ghost note</dt><dd>A note played very quietly, felt more than heard.</dd><dt>Accent</dt><dd>A note played louder than the notes around it.</dd><dt>Swing</dt><dd>An uneven, long–short feel applied to eighth notes.</dd><dt>Count-in</dt><dd>A bar of clicks before the groove starts, so you know the tempo.</dd><dt>Overheads</dt><dd>Microphones hung above the kit that hear all of it.</dd><dt>Close mic</dt><dd>A microphone a few centimetres from one drum.</dd><dt>Spill (bleed)</dt><dd>Sound from other drums that a mic picks up by accident.</dd></dl>
           </div>
           <div class="ll-pane" id="pane-practice">
             <p class="ll-pane-title">Your practice list</p>
@@ -474,17 +1254,24 @@
 
   <div id="drPracticeSheetPrint" aria-hidden="true"></div>
   <div id="drSheetPrint" aria-hidden="true"></div>
+  
   <div id="drFunkPrint" aria-hidden="true"></div>
   <p id="drLiveStatus" class="visually-hidden" role="status" aria-live="polite"></p>
 
   <script src="../../../assets/js/drum-engine.js"></script>
   <script src="../../../assets/js/drum-studio.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script><script src="../../../assets/js/video-embed.js"></script>
+  <script src="../../../assets/js/rhythm-engine.js"></script>
   <script src="../../../assets/js/lessons/groove-sheet-core.js"></script>
   <script src="../../../assets/js/lessons/qr.js"></script>
   <script src="../../../assets/js/lessons/instrument-pathway.js"></script>
   <script src="../../../assets/js/lessons/performer-guide.js"></script>
+  <script src="../../../assets/js/lessons/drum-workspace-core.js"></script>
   <script src="../../../assets/js/lessons/drums.js"></script>
+  <script src="../../../assets/js/lessons/drum-mic-map.js"></script>
+  <script src="../../../assets/js/lessons/drum-exercises-model.js"></script>
+  <script src="../../../assets/js/lessons/drum-exercises.js"></script>
+  
   <script src="../../../assets/js/lessons/groove-sheet.js"></script>
   <script type="module" src="../../../assets/js/lessons/drum-kit-3d.mjs"></script>
   <script src="../../../assets/js/music-family.js"></script>
@@ -494,6 +1281,15 @@
   <script src="../../../assets/js/lesson-print-button.js"></script>
   <script src="../../../assets/js/lesson-content.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
-<script src="../../../assets/js/audio-kit.js"></script><script src="../../../assets/js/lessons/instrument-first-sound.js"></script><script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/audio-kit.js"></script><script src="../../../assets/js/lessons/jam-kits.js"></script><script src="../../../assets/js/lessons/jam-sound.js"></script><script src="../../../assets/js/lessons/jam-scenes.js"></script><script src="../../../assets/js/lessons/instrument-jam.js"></script><script src="../../../assets/js/lessons/instrument-first-sound.js"></script><script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/lessons/instrument-workspace.js"></script>
+<script src="../../../assets/js/lessons/drum-workspace.js"></script>
+<script src="../../../assets/js/lessons/instrument-stations-core.js"></script><script src="../../../assets/js/lessons/instrument-visual-guides.js"></script><script src="../../../assets/js/lessons/instrument-stations.js"></script><script src="../../../assets/js/lessons/instrument-worksheet-core.js"></script><script src="../../../assets/js/music-paper.js"></script>
+<script src="../../../assets/js/lessons/instrument-worksheet.js"></script>
+
+  <script src="../../../assets/js/lessons/saxophone-fingerings.js"></script>
+  <script src="../../../assets/js/lessons/fake-book-sax.js"></script>
+  <script src="../../../assets/js/lessons/fake-book-violin.js"></script>
+  <script src="../../../assets/js/harmony-deck.js"></script>
 </body>
 </html>

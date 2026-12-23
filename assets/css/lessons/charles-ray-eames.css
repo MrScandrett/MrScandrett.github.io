@@ -1,0 +1,743 @@
+/* Editorial monograph studio styling for charles-ray-eames.html
+   Art direction inspired by European architectural & furniture journals
+   (Ark Journal, Vitra, Cassina, Wallpaper*). */
+
+.eames-lab {
+  --em-paper: #f7f3ec;
+  --em-surface: #fbf9f5;
+  --em-ink: #1b1916;
+  --em-ink-soft: #4e4942;
+  --em-muted: #767067;
+  --em-rule: rgba(27, 25, 22, 0.14);
+  --em-rule-strong: rgba(27, 25, 22, 0.28);
+  --em-accent: #a63d1b;
+  --em-accent-2: #2a5f8a;
+  --cos-range-accent: var(--em-accent);
+  --accent: var(--em-accent);
+  --theme-accent: var(--em-accent);
+  --blue: var(--em-accent-2);
+  --em-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --em-sans: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  background: var(--em-paper) !important;
+  border: 1px solid var(--em-rule) !important;
+  border-radius: 4px !important;
+  padding: clamp(1rem, 2.2vw, 1.85rem) !important;
+  color: var(--em-ink);
+  font-family: var(--em-sans);
+  display: grid;
+  gap: 1.1rem;
+  box-shadow: 0 18px 46px rgba(27, 25, 22, 0.06);
+}
+
+.eames-lab *,
+.eames-lab *::before,
+.eames-lab *::after {
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+/* ── Masthead / Folio Header ───────────────────────────────────────── */
+
+.eames-folio-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--em-rule-strong);
+}
+
+.eames-folio-brand {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.eames-folio-kicker {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--em-muted);
+}
+
+.eames-folio-title {
+  margin: 0 !important;
+  font-family: var(--em-serif) !important;
+  font-size: clamp(1.18rem, 2vw, 1.5rem) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.015em;
+  color: var(--em-ink);
+  line-height: 1.15;
+}
+
+.eames-study-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  padding: 0;
+  margin: 0;
+}
+
+.eames-study-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--em-muted);
+  padding: 0.35rem 0 0.42rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.38rem;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.eames-study-tab .em-num {
+  font-family: var(--em-serif) !important;
+  font-style: italic;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+
+.eames-study-tab:hover {
+  color: var(--em-ink);
+}
+
+.eames-study-tab.is-active {
+  color: var(--em-ink);
+  border-bottom-color: var(--em-accent);
+}
+
+.eames-study-tab.is-active .em-num {
+  color: var(--em-accent);
+  opacity: 1;
+}
+
+/* ── Full-Width Photographic Plate ─────────────────────────────────── */
+
+.eames-stage-frame {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--em-rule);
+  background: #ede7dc;
+}
+
+.eames-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 330px;
+  max-height: 540px;
+  overflow: hidden;
+  background: #ede7dc;
+}
+
+.eames-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.eames-stage canvas:active {
+  cursor: grabbing;
+}
+
+.eames-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--em-ink);
+}
+
+.eames-svg-fallback svg {
+  width: 100%;
+  height: 100%;
+  max-height: 360px;
+}
+
+/* Quiet typographic margin folios inside the photograph */
+.eames-plate-folio {
+  position: absolute;
+  top: 0.9rem;
+  left: 1.05rem;
+  pointer-events: none;
+  display: grid;
+  gap: 0.14rem;
+}
+
+.eames-plate-number {
+  font-family: var(--em-serif) !important;
+  font-style: italic;
+  font-size: 0.86rem;
+  color: rgba(27, 25, 22, 0.72);
+  line-height: 1;
+}
+
+.eames-plate-cat {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(27, 25, 22, 0.56);
+}
+
+.eames-stage-hint {
+  position: absolute;
+  bottom: 0.82rem;
+  right: 1.05rem;
+  pointer-events: none;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(27, 25, 22, 0.5);
+}
+
+.eames-stage-edition {
+  position: absolute;
+  top: 0.92rem;
+  right: 3.45rem;
+  pointer-events: none;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(27, 25, 22, 0.52);
+}
+
+.eames-heatmap-legend {
+  position: absolute;
+  bottom: 0.8rem;
+  left: 1.05rem;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(27, 25, 22, 0.74);
+  background: rgba(247, 243, 236, 0.82);
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgba(27, 25, 22, 0.12);
+}
+
+.eames-heatmap-legend[hidden] {
+  display: none;
+}
+
+.eames-heatmap-bar {
+  width: 72px;
+  height: 5px;
+  background: linear-gradient(90deg, #2a5f8a 0%, #4e8c78 44%, #c8922f 74%, #a63d1b 100%);
+}
+
+/* ── Directive Camera & Tool Index Bar ─────────────────────────────── */
+
+.eames-action-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.2rem;
+  padding: 0.7rem 1rem;
+  background: var(--em-surface);
+  border-top: 1px solid var(--em-rule);
+}
+
+.eames-cam-bar,
+.eames-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+}
+
+.eames-bar-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--em-muted);
+  margin-right: 0.15rem;
+}
+
+.eames-link-btn {
+  appearance: none;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  color: var(--em-ink-soft);
+  padding: 0.26rem 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.eames-link-btn:hover {
+  color: var(--em-ink);
+}
+
+.eames-link-btn.is-active,
+.eames-link-btn[aria-pressed="true"] {
+  color: var(--em-accent);
+  border-bottom-color: var(--em-accent);
+}
+
+.eames-link-btn[hidden] {
+  display: none;
+}
+
+/* ── Curator Controls Strip ────────────────────────────────────────── */
+
+.eames-controls-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1rem 1.75rem;
+  align-items: center;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--em-rule);
+  border-bottom: 1px solid var(--em-rule);
+}
+
+.eames-sliders-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.5rem;
+}
+
+.eames-slider-field {
+  display: grid;
+  gap: 0.42rem;
+  color: var(--em-ink);
+}
+
+.eames-slider-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.eames-slider-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--em-ink-soft);
+}
+
+.eames-slider-field output {
+  font-family: var(--em-serif) !important;
+  font-style: italic;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--em-ink);
+}
+
+.eames-study-tab:focus,
+.eames-link-btn:focus,
+.eames-swatch-btn:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.eames-study-tab:focus-visible,
+.eames-link-btn:focus-visible,
+.eames-swatch-btn:focus-visible {
+  outline: 1.5px solid var(--em-accent) !important;
+  outline-offset: 3px;
+}
+
+.eames-slider-field input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100%;
+  height: 14px !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  accent-color: var(--em-accent) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: pointer;
+}
+
+.eames-slider-field input[type="range"]::-webkit-slider-runnable-track {
+  height: 1.5px;
+  background: var(--em-rule-strong);
+  border-radius: 0;
+}
+
+.eames-slider-field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 12px;
+  height: 12px;
+  margin-top: -5.25px;
+  border-radius: 50%;
+  background: var(--em-accent);
+  border: 2px solid var(--em-paper);
+  box-shadow: 0 0 0 1px var(--em-accent);
+  cursor: pointer;
+}
+
+.eames-slider-field input[type="range"]::-moz-range-track {
+  height: 1.5px;
+  background: var(--em-rule-strong);
+  border-radius: 0;
+}
+
+.eames-slider-field input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--em-accent);
+  border: 2px solid var(--em-paper);
+  box-shadow: 0 0 0 1px var(--em-accent);
+  cursor: pointer;
+}
+
+.eames-material-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+}
+
+.eames-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.eames-swatch-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(27, 25, 22, 0.24);
+  background: var(--swatch, #a63d1b);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.eames-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.eames-swatch-btn.is-active {
+  box-shadow: 0 0 0 2px var(--em-paper), 0 0 0 3.5px var(--em-ink);
+}
+
+.eames-swatch-caption {
+  font-family: var(--em-serif) !important;
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--em-ink-soft);
+  margin-left: 0.15rem;
+}
+
+.eames-ply-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.eames-ply-group[hidden] {
+  display: none;
+}
+
+/* ── Editorial Monograph Caption Spread ────────────────────────────── */
+
+.eames-monograph-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.5rem 2.2rem;
+  align-items: start;
+  padding-top: 0.25rem;
+}
+
+.eames-mono-lead {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.eames-mono-eyebrow {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--em-accent);
+}
+
+.eames-mono-title {
+  margin: 0 !important;
+  font-family: var(--em-serif) !important;
+  font-size: clamp(1.38rem, 2.3vw, 1.82rem) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--em-ink);
+}
+
+.eames-mono-sub {
+  margin: 0 !important;
+  font-size: 0.72rem !important;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--em-muted) !important;
+}
+
+.eames-mono-copy {
+  margin: 0.2rem 0 0 !important;
+  font-family: var(--em-serif) !important;
+  font-size: 0.96rem !important;
+  line-height: 1.62 !important;
+  color: var(--em-ink-soft) !important;
+  max-width: 56ch;
+}
+
+.eames-mono-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.25rem;
+  margin-top: 0.35rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--em-rule);
+}
+
+.eames-detail-block {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.eames-detail-block strong {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--em-ink);
+}
+
+.eames-detail-block p {
+  margin: 0 !important;
+  font-size: 0.8rem !important;
+  line-height: 1.52 !important;
+  color: var(--em-ink-soft) !important;
+}
+
+/* Spec Ledger */
+.eames-spec-col {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.eames-spec-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--em-rule-strong);
+}
+
+.eames-spec-ledger li {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.52rem 0;
+  border-bottom: 1px solid var(--em-rule);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.eames-spec-key {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--em-muted);
+  padding-top: 0.12rem;
+}
+
+.eames-spec-val {
+  color: var(--em-ink);
+  font-weight: 500;
+}
+
+.eames-readout {
+  margin: 0 !important;
+  font-size: 0.68rem !important;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--em-muted) !important;
+}
+
+.eames-colophon {
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--em-rule);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--em-muted);
+}
+
+.eames-colophon strong {
+  color: var(--em-ink-soft);
+  font-weight: 600;
+}
+
+/* Quiet exploration progress strip */
+.eames-lab .fl-lab-goals {
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--em-rule);
+  gap: 0.45rem 0.9rem;
+}
+
+.eames-lab .fl-lab-goals li {
+  border: 0;
+  border-radius: 0;
+  padding: 0.1rem 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--em-muted);
+}
+
+.eames-lab .fl-lab-goals li::before {
+  content: "○  ";
+  opacity: 0.55;
+}
+
+.eames-lab .fl-lab-goals li[data-ok="true"] {
+  color: #2f6c4f;
+}
+
+.eames-lab .fl-lab-goals li[data-ok="true"]::before {
+  content: "●  ";
+  opacity: 1;
+}
+
+/* ── Night / Dark Theme Variants ───────────────────────────────────── */
+
+[data-lighting="night"] .eames-lab,
+[data-theme="vaporwave"] .eames-lab,
+[data-theme="bark"] .eames-lab {
+  --em-paper: #171a1f;
+  --em-surface: #1e2228;
+  --em-ink: #f0ece4;
+  --em-ink-soft: #c7c1b6;
+  --em-muted: #938e84;
+  --em-rule: rgba(240, 236, 228, 0.14);
+  --em-rule-strong: rgba(240, 236, 228, 0.28);
+  --em-accent: #e07b54;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
+}
+
+[data-lighting="night"] .eames-stage-frame,
+[data-theme="vaporwave"] .eames-stage-frame,
+[data-theme="bark"] .eames-stage-frame,
+[data-lighting="night"] .eames-stage,
+[data-theme="vaporwave"] .eames-stage,
+[data-theme="bark"] .eames-stage {
+  background: #13161b;
+}
+
+[data-lighting="night"] .eames-plate-number,
+[data-theme="vaporwave"] .eames-plate-number,
+[data-theme="bark"] .eames-plate-number {
+  color: rgba(240, 236, 228, 0.78);
+}
+
+[data-lighting="night"] .eames-plate-cat,
+[data-lighting="night"] .eames-stage-hint,
+[data-lighting="night"] .eames-stage-edition,
+[data-theme="vaporwave"] .eames-plate-cat,
+[data-theme="vaporwave"] .eames-stage-hint,
+[data-theme="vaporwave"] .eames-stage-edition,
+[data-theme="bark"] .eames-plate-cat,
+[data-theme="bark"] .eames-stage-hint,
+[data-theme="bark"] .eames-stage-edition {
+  color: rgba(240, 236, 228, 0.54);
+}
+
+[data-lighting="night"] .eames-heatmap-legend,
+[data-theme="vaporwave"] .eames-heatmap-legend,
+[data-theme="bark"] .eames-heatmap-legend {
+  background: rgba(23, 26, 31, 0.85);
+  color: #f0ece4;
+  border-color: rgba(240, 236, 228, 0.2);
+}
+
+[data-lighting="night"] .eames-lab .fl-lab-goals li[data-ok="true"] {
+  color: #79c49d;
+}
+
+/* ── Responsive & Print ────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .eames-controls-strip,
+  .eames-monograph-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .eames-stage {
+    aspect-ratio: 4 / 3;
+    min-height: 260px;
+  }
+  .eames-sliders-row,
+  .eames-mono-details {
+    grid-template-columns: 1fr;
+  }
+  .eames-stage-edition {
+    display: none;
+  }
+  .eames-spec-ledger li {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eames-study-tab,
+  .eames-link-btn,
+  .eames-swatch-btn {
+    transition: none;
+  }
+}
+
+@media print {
+  .eames-study-tabs,
+  .eames-action-strip,
+  .eames-controls-strip,
+  .eames-lab .fl-lab-goals {
+    display: none !important;
+  }
+}

@@ -79,8 +79,168 @@ let mapCache = null, mapKey = '', mapTimer = 0;
 const roomCv = $('#ws-room');
 const traceCv = $('#ws-trace');
 const phasorCv = $('#ws-phasor');
+const heroCv = $('#ws-hero-canvas');
+const subBarsCv = $('#ws-sub-bars');
+const calcDialCv = $('#ws-calc-dial');
+let showFresnel = true;
+let espMode = false;
 
 function ui(id) { return document.getElementById(id); }
+
+/* ------------------------------------------------------------------ hero live oscilloscope */
+
+function drawHero(now) {
+  if (!heroCv) return;
+  const { ctx, w, h } = fit(heroCv, 0, 210);
+  ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, w, h);
+  // Top half: mini live wave bridge (router -> chest -> receiver)
+  const midY = h * 0.31;
+  const txX = 28, rxX = w - 28, px = w * 0.5;
+  const last = roomFrames[roomFrames.length - 1];
+  const dMm = last ? last.chestMm : 0;
+  const chestY = midY + 26 - dMm * 2.4;
+
+  // Subtle grid
+  ctx.strokeStyle = 'rgba(148,163,184,.12)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, h * 0.56); ctx.lineTo(w, h * 0.56); ctx.stroke();
+
+  // Animated wavefront rings from TX
+  const t = now / 1000;
+  if (!reduceMotion) {
+    ctx.strokeStyle = 'rgba(56,189,248,.16)';
+    for (let i = 0; i < 4; i++) {
+      const r = ((t * 42 + i * 38) % 150) + 12;
+      ctx.beginPath(); ctx.arc(txX, midY, r, -0.8, 0.8); ctx.stroke();
+    }
+  }
+  // Direct & reflected rays
+  ctx.strokeStyle = 'rgba(148,163,184,.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(txX, midY); ctx.lineTo(rxX, midY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(56,189,248,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(txX, midY); ctx.lineTo(px, chestY); ctx.lineTo(rxX, midY); ctx.stroke();
+
+  // Traveling wave crest dots
+  if (!reduceMotion) {
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.45 + i * 0.25) % 1;
+      const dx = txX + (rxX - txX) * u;
+      ctx.fillStyle = 'rgba(226,232,240,.65)';
+      ctx.beginPath(); ctx.arc(dx, midY, 2.2, 0, Math.PI * 2); ctx.fill();
+      const rx = u < 0.5 ? txX + (px - txX) * (u * 2) : px + (rxX - px) * ((u - 0.5) * 2);
+      const ry = u < 0.5 ? midY + (chestY - midY) * (u * 2) : chestY + (midY - chestY) * ((u - 0.5) * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(rx, ry, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Router & Receiver icons
+  for (const [x, lbl, col] of [[txX, 'TX', '#38bdf8'], [rxX, 'RX', '#34d399']]) {
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 10, midY - 8, 20, 16, 4) : ctx.rect(x - 10, midY - 8, 20, 16);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.dim; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(lbl, x, midY - 13);
+  }
+
+  // Breathing chest pulse
+  ctx.fillStyle = 'rgba(251,191,36,.15)';
+  ctx.beginPath(); ctx.arc(px, chestY + 6, 16 + dMm * 0.9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(px - 14, chestY); ctx.quadraticCurveTo(px, chestY - 5, px + 14, chestY); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = PAL.warm; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('chest (±5 mm)', px, chestY + 24);
+
+  // Bottom half: last 8 seconds of live CSI trace
+  const n = Math.min(roomFrames.length, FS * 8);
+  if (n >= 4) {
+    const slice = roomFrames.slice(-n);
+    const a = slice.map((f) => f.amps[selIdx]);
+    let [lo, hi] = range(a);
+    const mid = (lo + hi) / 2, half = Math.max(2, ((hi - lo) / 2) * 1.25);
+    lo = mid - half; hi = mid + half;
+    const gx = 10, gy = h * 0.62, gw = w - 20, gh = h * 0.30;
+    plot(ctx, a, gx, gy, gw, gh, { lo, hi, color: PAL.accent, width: 2 });
+    const chest = slice.map((f) => f.chestMm);
+    const am = a.reduce((u, v) => u + v, 0) / a.length;
+    let dot = 0; slice.forEach((f, i) => { dot += (a[i] - am) * f.chestMm; });
+    const sign = dot < 0 ? -1 : 1;
+    const cm = Math.max(0.5, ...chest.map(Math.abs));
+    plot(ctx, chest.map((c) => mid + sign * (c / cm) * half * 0.8), gx, gy, gw, gh, { lo, hi, color: PAL.warm, width: 1.4, dash: [4, 4] });
+  }
+  ctx.fillStyle = PAL.dim; ctx.font = '11px Inter, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`CSI sub ${W.SUB_K[selIdx] > 0 ? '+' : ''}${W.SUB_K[selIdx]} (${synth.band} GHz)`, 10, h - 6);
+  ctx.fillStyle = PAL.ok; ctx.textAlign = 'right';
+  ctx.fillText(`${synth.breather.bpm} BPM`, w - 10, h - 6);
+}
+
+/* ------------------------------------------------------------------ interactive signal calculator */
+
+const CALC_BANDS = { '2.4': 2.437e9, '5': 5.18e9, '6': 6.0e9 };
+const calcState = { band: '2.4', mm: 5, geom: 100 };
+
+function drawCalcDial(dphiRad, lamCm) {
+  if (!calcDialCv) return;
+  const { ctx, w, h } = fit(calcDialCv, 0, 172);
+  ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + 4, R = Math.min(w, h) * 0.34;
+  // Outer radar ring
+  ctx.strokeStyle = 'rgba(148,163,184,.28)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  // 0 deg reference spoke
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+
+  const sweep = Math.min(Math.PI * 2, dphiRad);
+  if (sweep > 0.002) {
+    ctx.fillStyle = sweep > 0.4 ? 'rgba(56,189,248,.28)' : 'rgba(251,191,36,.28)';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, 0, -sweep, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = sweep > 0.4 ? PAL.accent : PAL.warm; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, -sweep, true); ctx.stroke();
+  }
+  const vx = cx + R * Math.cos(-dphiRad), vy = cy + R * Math.sin(-dphiRad);
+  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
+  ctx.fillStyle = PAL.warm; ctx.beginPath(); ctx.arc(vx, vy, 4, 0, Math.PI * 2); ctx.fill();
+
+  const deg = (dphiRad * 180) / Math.PI;
+  const frac = dphiRad / W.TAU;
+  ctx.fillStyle = '#f8fafc'; ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`${deg.toFixed(1)}°`, cx, 18);
+  ctx.fillStyle = PAL.dim; ctx.font = '11px Inter, sans-serif';
+  ctx.fillText(`${(frac * 100).toFixed(1)}% of λ (${lamCm.toFixed(1)} cm)`, cx, h - 8);
+}
+
+function updateCalc() {
+  const f = CALC_BANDS[calcState.band] || CALC_BANDS['2.4'];
+  const lamM = W.wavelengthM(f);
+  const lamCm = lamM * 100;
+  const dPathMm = 2 * calcState.mm * (calcState.geom / 100);
+  const dPhi = (W.TAU * (dPathMm / 1000)) / lamM;
+  const deg = (dPhi * 180) / Math.PI;
+
+  const lamEl = ui('ws-calc-lam'), dpEl = ui('ws-calc-dpath'), phEl = ui('ws-calc-dphi'), noteEl = ui('ws-calc-note');
+  if (lamEl) lamEl.textContent = `${lamCm.toFixed(2)} cm`;
+  if (dpEl) dpEl.textContent = `${dPathMm.toFixed(1)} mm`;
+  if (phEl) phEl.textContent = `${dPhi.toFixed(2)} rad (${deg.toFixed(0)}°)`;
+  if (ui('ws-calc-mm-v')) ui('ws-calc-mm-v').textContent = `${calcState.mm.toFixed(1)} mm`;
+  if (ui('ws-calc-geom-v')) {
+    const gTxt = calcState.geom >= 90 ? 'best geometry' : calcState.geom <= 15 ? 'nearly parallel (blind)' : 'angled seat';
+    ui('ws-calc-geom-v').textContent = `${calcState.geom}% (${gTxt})`;
+  }
+  if (noteEl) {
+    if (calcState.mm <= 0.5) {
+      noteEl.textContent = `At ${calcState.mm.toFixed(1)} mm (heartbeat scale), Δφ is only ${dPhi.toFixed(3)} rad (${deg.toFixed(1)}°) — over 15× smaller than normal breathing, easily buried in noise and breathing motion.`;
+    } else if (calcState.geom <= 15) {
+      noteEl.textContent = `Even with ${calcState.mm.toFixed(1)} mm chest motion, poor angle alignment leaves only ${dPathMm.toFixed(1)} mm path change (${deg.toFixed(0)}°). Geometry decides how much motion projects onto the link.`;
+    } else if (calcState.band !== '2.4') {
+      noteEl.textContent = `At ${(f / 1e9).toFixed(2)} GHz (λ = ${lamCm.toFixed(2)} cm), the reflected component rotates ${dPhi.toFixed(2)} rad (${deg.toFixed(0)}°) — larger phase per mm, though amplitude still depends on interference and wall loss. Note: the ESP32 recipe is 2.4 GHz only.`;
+    } else {
+      noteEl.textContent = `At 2.437 GHz with ${calcState.mm.toFixed(1)} mm motion and ${calcState.geom}% alignment, the reflected component rotates ${dPhi.toFixed(2)} rad (${deg.toFixed(0)}°). Total CSI amplitude still depends on how it adds with the static room paths.`;
+    }
+  }
+  drawCalcDial(dPhi, lamCm);
+}
 
 function refreshMap() {
   if (mapMode === 'off') { mapCache = null; return; }
@@ -114,34 +274,116 @@ function drawRoom(now) {
   ctx.strokeStyle = 'rgba(148,163,184,.14)'; ctx.lineWidth = 1;
   for (let x = 1; x < room.w; x++) { ctx.beginPath(); ctx.moveTo(x * s, 0); ctx.lineTo(x * s, h); ctx.stroke(); }
   for (let y = 1; y < room.h; y++) { ctx.beginPath(); ctx.moveTo(0, y * s); ctx.lineTo(w, y * s); ctx.stroke(); }
-  const lam = W.wavelengthM(synth.f0);
+
+  const fSub = W.subFreq(synth.f0, W.SUB_K[selIdx]);
+  const lam = W.wavelengthM(fSub);
+  const tx = [room.tx[0] * s, room.tx[1] * s], rx = [room.rx[0] * s, room.rx[1] * s];
+  const D = Math.hypot(room.rx[0] - room.tx[0], room.rx[1] - room.tx[1]);
+  const midX = (tx[0] + rx[0]) / 2, midY = (tx[1] + rx[1]) / 2;
+
+  // Fresnel interference ellipses (TX + RX as foci, spacing = half-wavelength)
+  if (showFresnel) {
+    ctx.save();
+    for (let n = 1; n <= 12; n++) {
+      const aM = (D + n * (lam * 0.5)) / 2;
+      const cM = D / 2;
+      if (aM <= cM) continue;
+      const bM = Math.sqrt(aM * aM - cM * cM);
+      ctx.strokeStyle = n % 2 === 0 ? 'rgba(56,189,248,.13)' : 'rgba(167,139,250,.11)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash(n % 2 === 0 ? [] : [4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(midX, midY, aM * s, bM * s, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // wavefronts leaving the router
   if (!reduceMotion) {
-    ctx.strokeStyle = 'rgba(56,189,248,.16)'; ctx.lineWidth = 1;
-    const phase = ((now / 1000) * 0.25) % 1;
+    ctx.strokeStyle = 'rgba(56,189,248,.15)'; ctx.lineWidth = 1;
+    const phase = ((now / 1000) * 0.28) % 1;
     for (let r = (phase - 1) * lam; r < 3.6; r += lam) {
       if (r <= 0) continue;
-      ctx.beginPath(); ctx.arc(room.tx[0] * s, room.tx[1] * s, r * s, -1.2, 1.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx[0], tx[1], r * s, -1.2, 1.2); ctx.stroke();
     }
   }
-  const tx = [room.tx[0] * s, room.tx[1] * s], rx = [room.rx[0] * s, room.rx[1] * s];
+
+  // Subtle wall-bounce multipath ghost rays
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148,163,184,.22)'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.moveTo(tx[0], tx[1]); ctx.lineTo(w * 0.45, 4); ctx.lineTo(rx[0], rx[1]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx[0], tx[1]); ctx.lineTo(w * 0.62, h - 4); ctx.lineTo(rx[0], rx[1]); ctx.stroke();
+  ctx.restore();
+
   // direct path
-  ctx.strokeStyle = 'rgba(148,163,184,.8)'; ctx.lineWidth = 2; ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(148,163,184,.82)'; ctx.lineWidth = 2; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(tx[0], tx[1]); ctx.lineTo(rx[0], rx[1]); ctx.stroke();
-  // person
+
+  // person & chest reflection
   const last = roomFrames[roomFrames.length - 1];
-  const d = last ? last.chestMm / 1000 : 0;
+  const dMm = last ? last.chestMm : 0;
+  const d = dMm / 1000;
   const n = W.chestNormal(room, synth.pos);
   const EX = 25; // exaggeration so 5 mm is visible
   const px = synth.pos[0] * s, py = synth.pos[1] * s;
   const cx = px + n[0] * d * EX * s, cy = py + n[1] * d * EX * s;
-  ctx.strokeStyle = 'rgba(56,189,248,.9)'; ctx.lineWidth = 2;
+
+  ctx.strokeStyle = 'rgba(56,189,248,.92)'; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.moveTo(tx[0], tx[1]); ctx.lineTo(cx, cy); ctx.lineTo(rx[0], rx[1]); ctx.stroke();
+
+  // Traveling phase-crest beads along direct & reflected paths
+  const drawBeads = (x1, y1, x2, y2, col, speed) => {
+    const lenPx = Math.hypot(x2 - x1, y2 - y1);
+    const stepPx = Math.max(16, lam * s);
+    const offset = reduceMotion ? 0 : ((now / 1000) * speed) % stepPx;
+    ctx.fillStyle = col;
+    for (let u = offset; u < lenPx; u += stepPx) {
+      const t = u / lenPx;
+      ctx.beginPath(); ctx.arc(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  drawBeads(tx[0], tx[1], rx[0], rx[1], 'rgba(226,232,240,.75)', 45);
+  drawBeads(tx[0], tx[1], cx, cy, '#38bdf8', 45);
+  drawBeads(cx, cy, rx[0], rx[1], '#38bdf8', 45);
+
+  // Receiver interference halo scaled by live CSI amplitude
+  const ampNow = last ? last.amps[selIdx] : W.AMP_SCALE;
+  const haloR = 16 + Math.min(24, Math.max(0, (ampNow - 20) * 0.35));
+  const grad = ctx.createRadialGradient(rx[0], rx[1], 4, rx[0], rx[1], haloR);
+  grad.addColorStop(0, 'rgba(52,211,153,.45)'); grad.addColorStop(1, 'rgba(52,211,153,0)');
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(rx[0], rx[1], haloR, 0, Math.PI * 2); ctx.fill();
+
+  // Breathing chest aura + person silhouette
+  const breathNorm = Math.min(1, Math.max(-1, dMm / Math.max(1, synth.breather.mm * 0.5)));
+  ctx.fillStyle = breathNorm >= 0 ? 'rgba(251,191,36,.15)' : 'rgba(56,189,248,.12)';
+  ctx.beginPath(); ctx.arc(px, py, (0.31 + 0.04 * breathNorm) * s, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(251,191,36,.32)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.arc(px, py, 0.34 * s, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
   ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(px - n[0] * 0.04 * s, py - n[1] * 0.12 * s, 0.26 * s, 0.14 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(px - n[0] * 0.04 * s, py - n[1] * 0.12 * s, 0.25 * s, 0.13 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath(); ctx.arc(px - n[0] * 0.08 * s, py - n[1] * 0.15 * s, 0.085 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx - 0.16 * s, cy); ctx.lineTo(cx + 0.16 * s, cy); ctx.stroke();
   ctx.lineCap = 'butt';
+
+  // Animated walker when triggered
+  const wp = synth.walkerProgress;
+  if (wp !== null) {
+    const wx = (1.35 + 1.3 * wp) * s;
+    const wy = (0.28 + (room.h - 0.56) * wp) * s;
+    ctx.strokeStyle = 'rgba(248,113,113,.65)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(tx[0], tx[1]); ctx.lineTo(wx, wy); ctx.lineTo(rx[0], rx[1]); ctx.stroke(); ctx.setLineDash([]);
+    const wr = ((now / 15) % 28) + 8;
+    ctx.strokeStyle = 'rgba(248,113,113,.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = PAL.bad; ctx.beginPath(); ctx.arc(wx, wy, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('WALKER', wx, wy - 14);
+  }
+
   // routers
   for (const [p, label] of [[tx, 'Router'], [rx, 'Receiver']]) {
     ctx.fillStyle = '#334155'; ctx.fillRect(p[0] - 16, p[1] - 8, 32, 16);
@@ -155,13 +397,60 @@ function drawRoom(now) {
   ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left'; ctx.font = '12px Inter, sans-serif';
   ctx.fillText(w < 560 ? `λ = ${(lam * 100).toFixed(1)} cm` : `one wavelength = ${(lam * 100).toFixed(1)} cm`, bx + lam * s + 8, by + 4);
   ctx.fillStyle = PAL.dim; ctx.textAlign = 'right';
-  ctx.fillText(w < 560 ? 'chest ×25' : 'chest motion drawn ×25 so you can see it', w - 10, h - 10);
+  ctx.fillText(w < 560 ? 'drag person · ×25' : 'drag person · chest motion ×25 so you can see it', w - 10, h - 10);
   if (synth.walking) { ctx.fillStyle = PAL.bad; ctx.font = '700 13px Inter, sans-serif'; ctx.fillText(w < 560 ? 'someone walks by' : 'someone is walking through the beam', w - 10, 20); }
   if (mapMode !== 'off') {
-    ctx.fillStyle = 'rgba(11,18,32,.75)'; ctx.fillRect(8, 8, w < 560 ? 150 : 232, 22);
-    ctx.fillStyle = PAL.text; ctx.textAlign = 'left'; ctx.font = '12px Inter, sans-serif';
-    ctx.fillText(w < 560 ? 'bright = easy to see' : 'bright = a breath here is easy to see', 14, 23);
+    ctx.fillStyle = 'rgba(11,18,32,.82)'; ctx.fillRect(8, 8, w < 560 ? 185 : 268, 26);
+    const lg = ctx.createLinearGradient(14, 0, 74, 0);
+    lg.addColorStop(0, 'rgb(48,20,90)'); lg.addColorStop(0.5, 'rgb(30,140,150)'); lg.addColorStop(1, 'rgb(250,225,60)');
+    ctx.fillStyle = lg; ctx.fillRect(14, 16, 60, 10);
+    ctx.fillStyle = PAL.text; ctx.textAlign = 'left'; ctx.font = '11px Inter, sans-serif';
+    ctx.fillText(w < 560 ? 'blind → sweet' : 'blind spot → strong breath', 82, 25);
   }
+}
+
+function drawSubBars() {
+  if (!subBarsCv) return;
+  const { ctx, w, h } = fit(subBarsCv, 0, 126);
+  frameBox(ctx, w, h, w < 560 ? 'All 52 subcarriers (click any bar)' : 'All 52 subcarriers live (deviation from 20 s average — click any bar to inspect)');
+  const n = Math.min(roomFrames.length, FS * 20);
+  if (n < 4) return;
+  const slice = roomFrames.slice(-n);
+  const last = slice[slice.length - 1];
+  const padL = 10, padR = 10, topY = 24, botY = h - 18;
+  const midY = (topY + botY) / 2;
+  const maxBarH = (botY - topY) * 0.48;
+  ctx.strokeStyle = 'rgba(148,163,184,.3)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(w - padR, midY); ctx.stroke();
+
+  const devs = new Float64Array(W.N_SUB);
+  let maxDev = 1.5;
+  for (let i = 0; i < W.N_SUB; i++) {
+    let mean = 0;
+    for (let j = 0; j < slice.length; j++) mean += slice[j].amps[i];
+    mean /= slice.length;
+    devs[i] = last.amps[i] - mean;
+    if (Math.abs(devs[i]) > maxDev) maxDev = Math.abs(devs[i]);
+  }
+  const slot = (w - padL - padR) / W.N_SUB;
+  const barW = Math.max(2, slot - 1.5);
+  for (let i = 0; i < W.N_SUB; i++) {
+    const x = padL + i * slot;
+    const bh = (devs[i] / maxDev) * maxBarH;
+    const y = bh >= 0 ? midY - bh : midY;
+    ctx.fillStyle = i === selIdx ? PAL.warm : (bh >= 0 ? PAL.accent : '#fb7185');
+    ctx.fillRect(x, y, barW, Math.max(2, Math.abs(bh)));
+    if (i === selIdx) {
+      ctx.strokeStyle = PAL.warm; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 1, topY, barW + 2, botY - topY);
+    }
+  }
+  ctx.fillStyle = PAL.dim; ctx.font = '11px Inter, sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('k = -26', padL, h - 5);
+  ctx.textAlign = 'center'; ctx.fillStyle = PAL.warm;
+  const kk = W.SUB_K[selIdx];
+  ctx.fillText(`selected: k = ${kk > 0 ? '+' : ''}${kk} (notice opposite-moving channels!)`, w / 2, h - 5);
+  ctx.textAlign = 'right'; ctx.fillStyle = PAL.dim; ctx.fillText('k = +26', w - padR, h - 5);
 }
 
 function drawTrace() {
@@ -232,32 +521,57 @@ function drawPhasor() {
   const o = P([0, 0]);
   const sTip = P(S);
   const bTip = P([S[0] + B0[0], S[1] + B0[1]]);
+  // Constant-amplitude circle through average total vector tip
+  const rBase = Math.hypot(bTip[0] - o[0], bTip[1] - o[1]);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148,163,184,.35)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(o[0], o[1], rBase, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
   arrow(o, sTip, '#94a3b8');
   arrow(sTip, bTip, PAL.accent, 2.5);
   // the wobble, magnified
-  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.strokeStyle = PAL.warm; ctx.lineWidth = 2.4; ctx.beginPath();
   trail.forEach((t, i) => {
     const p = P([S[0] + B0[0] + t[0] * MAG, S[1] + B0[1] + t[1] * MAG]);
     if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
   });
   ctx.stroke();
-  ctx.setLineDash([5, 4]); arrow(o, bTip, PAL.ok, 2); ctx.setLineDash([]);
+  ctx.setLineDash([5, 4]); arrow(o, P([S[0] + B[0], S[1] + B[1]]), PAL.ok, 2); ctx.setLineDash([]);
   ctx.fillStyle = PAL.dim; ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('grey: walls + direct (fixed)', 10, h - 40);
-  ctx.fillStyle = PAL.accent; ctx.fillText('blue: chest reflection', 10, h - 25);
-  ctx.fillStyle = PAL.warm; ctx.fillText(`gold: its wobble, magnified ×${MAG}`, 10, h - 10);
-  ctx.fillStyle = PAL.ok; ctx.textAlign = 'right';
+  ctx.fillStyle = PAL.accent; ctx.fillText('blue: chest reflection (circle = constant amplitude)', 10, h - 25);
+  ctx.fillStyle = PAL.warm; ctx.fillText(`gold: wobble, magnified ×${MAG}`, 10, h - 10);
+  const m = W.roomPointMetrics(room, synth.pos, { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm });
+  ctx.fillStyle = m.spotClass === 'sweet' ? PAL.ok : (m.spotClass === 'blind' ? PAL.warm : PAL.accent);
+  ctx.font = '700 11.5px Inter, sans-serif';
+  ctx.fillText(m.spotClass === 'sweet' ? 'SWEET SPOT: tip cuts across circle' : (m.spotClass === 'blind' ? 'BLIND SPOT: tip slides along circle' : 'MODERATE: partial cut across circle'), 10, 32);
+  ctx.fillStyle = PAL.ok; ctx.textAlign = 'right'; ctx.font = '12px Inter, sans-serif';
   const tot = Math.hypot(S[0] + B[0], S[1] + B[1]);
   ctx.fillText(`green = ideal CSI magnitude: ${(tot * W.AMP_SCALE).toFixed(1)}`, w - 10, 15);
 }
 
 /* ------------------------------------------------------------------ pointer and keyboard */
 
+function updateHud() {
+  const m = W.roomPointMetrics(room, synth.pos, { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm });
+  const spotEl = ui('ws-hud-spot');
+  if (spotEl) {
+    spotEl.dataset.spot = m.spotClass;
+    spotEl.textContent = m.spotClass === 'sweet' ? 'Sweet spot' : (m.spotClass === 'blind' ? 'Blind spot' : 'Moderate');
+  }
+  if (ui('ws-hud-dpath')) ui('ws-hud-dpath').textContent = `${m.deltaPathMm.toFixed(1)} mm`;
+  if (ui('ws-hud-dphi')) ui('ws-hud-dphi').textContent = `${m.deltaPhaseDeg.toFixed(0)}°`;
+  if (ui('ws-hud-swing')) ui('ws-hud-swing').textContent = `${m.ampSwingPct.toFixed(1)}%`;
+  if (ui('ws-hud-pos')) ui('ws-hud-pos').textContent = `${synth.pos[0].toFixed(2)}, ${synth.pos[1].toFixed(2)} m`;
+}
+
 function clampPos(x, y) { return [Math.min(room.w - 0.35, Math.max(0.55, x)), Math.min(room.h - 0.3, Math.max(0.3, y))]; }
 function setPos(x, y) {
   synth.set({ pos: clampPos(x, y) });
   trail.length = 0;
   const l = ui('ws-pos'); if (l) l.textContent = `${synth.pos[0].toFixed(2)} m, ${synth.pos[1].toFixed(2)} m`;
+  updateHud();
 }
 if (roomCv) {
   let drag = false;
@@ -279,18 +593,84 @@ function bind(id, fn) {
   const run = () => fn(el);
   el.addEventListener('input', run); el.addEventListener('change', run); run();
 }
-bind('ws-band', (el) => { synth.set({ band: el.value }); mapKey = ''; scheduleMap(); trail.length = 0; });
+bind('ws-band', (el) => { synth.set({ band: el.value }); mapKey = ''; scheduleMap(); trail.length = 0; updateHud(); const b5 = ui('ws-preset-5g'); if (b5) b5.textContent = el.value === '5' ? 'Back to 2.4 GHz' : 'Compare 5 GHz'; const k = W.SUB_K[selIdx]; if (ui('ws-sub-v')) ui('ws-sub-v').textContent = `k = ${k > 0 ? '+' : ''}${k} (${((W.BANDS[synth.band].f0 + k * W.SUB_SPACING_HZ) / 1e9).toFixed(4)} GHz)`; });
 bind('ws-bpm', (el) => { synth.set({ bpm: +el.value }); ui('ws-bpm-v').textContent = el.value + ' breaths/min'; });
-bind('ws-mm', (el) => { synth.set({ mm: +el.value }); ui('ws-mm-v').textContent = el.value + ' mm'; mapKey = ''; scheduleMap(); });
+bind('ws-mm', (el) => { synth.set({ mm: +el.value }); ui('ws-mm-v').textContent = el.value + ' mm'; mapKey = ''; scheduleMap(); updateHud(); });
 bind('ws-noise', (el) => { synth.set({ noise: +el.value }); ui('ws-noise-v').textContent = (+el.value).toFixed(2); });
-bind('ws-sub', (el) => { selIdx = +el.value; const k = W.SUB_K[selIdx]; ui('ws-sub-v').textContent = `k = ${k > 0 ? '+' : ''}${k} (${((W.BANDS[synth.band].f0 + k * W.SUB_SPACING_HZ) / 1e9).toFixed(4)} GHz)`; mapKey = ''; scheduleMap(); trail.length = 0; });
+bind('ws-sub', (el) => { selIdx = +el.value; const k = W.SUB_K[selIdx]; ui('ws-sub-v').textContent = `k = ${k > 0 ? '+' : ''}${k} (${((W.BANDS[synth.band].f0 + k * W.SUB_SPACING_HZ) / 1e9).toFixed(4)} GHz)`; mapKey = ''; scheduleMap(); trail.length = 0; updateHud(); });
 bind('ws-map', (el) => { mapMode = el.value; mapKey = ''; refreshMap(); });
 bind('ws-true', (el) => { showTrue = el.checked; });
 bind('ws-quant', (el) => { synth.set({ quantize: el.checked }); });
 bind('ws-drift', (el) => { synth.set({ drift: el.checked ? 5 : 0 }); });
-ui('ws-walk')?.addEventListener('click', () => synth.triggerWalker(6));
+ui('ws-walk')?.addEventListener('click', () => {
+  synth.triggerWalker(6);
+  const d = ui('ws-discovery');
+  if (d) d.textContent = 'Someone is walking through the link beam — watch the CSI amplitude spike and scramble the breath wave.';
+});
 ui('ws-pause')?.addEventListener('click', (e) => { paused = !paused; e.currentTarget.setAttribute('aria-pressed', String(paused)); e.currentTarget.textContent = paused ? '▶ Resume' : '⏸ Pause'; });
 ui('ws-sit')?.addEventListener('click', () => setPos(1.9, 0.55));
+
+/* Guided room discovery presets + clickable subcarrier equalizer */
+ui('ws-preset-sweet')?.addEventListener('click', () => {
+  const res = W.findSpotNear(room, synth.pos, 'sweet', { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm });
+  setPos(res.pos[0], res.pos[1]);
+  const d = ui('ws-discovery');
+  if (d) d.textContent = `Moved ${(res.distM * 100).toFixed(1)} cm to a sweet spot (${res.metrics.ampSwingPct.toFixed(1)}% CSI swing) — notice the big blue wave and the phasor cutting across the circle.`;
+});
+ui('ws-preset-blind')?.addEventListener('click', () => {
+  const res = W.findSpotNear(room, synth.pos, 'blind', { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm });
+  setPos(res.pos[0], res.pos[1]);
+  const d = ui('ws-discovery');
+  if (d) d.textContent = `Moved only ${(res.distM * 100).toFixed(1)} cm to a blind spot — chest still moves ${synth.breather.mm} mm, yet CSI swing dropped to ${res.metrics.ampSwingPct.toFixed(1)}% because the phasor tip slides along the circle.`;
+});
+ui('ws-fresnel-btn')?.addEventListener('click', (e) => {
+  showFresnel = !showFresnel;
+  e.currentTarget.setAttribute('aria-pressed', String(showFresnel));
+  const d = ui('ws-discovery');
+  if (d) d.textContent = showFresnel ? 'Fresnel half-wavelength ellipses ON: crossing from one ring to the next flips constructive and destructive interference.' : 'Fresnel ellipses hidden.';
+});
+ui('ws-preset-5g')?.addEventListener('click', () => {
+  const next = synth.band === '2.4' ? '5' : '2.4';
+  const bEl = ui('ws-band'); if (bEl) { bEl.value = next; bEl.dispatchEvent(new Event('change')); }
+  if (mapMode === 'off') { const mEl = ui('ws-map'); if (mEl) { mEl.value = 'one'; mEl.dispatchEvent(new Event('change')); } }
+  const d = ui('ws-discovery');
+  if (d) d.textContent = next === '5' ? 'Switched to 5 GHz (λ ≈ 5.8 cm): interference stripes pack more than twice as tightly across the room.' : 'Back to 2.4 GHz (λ ≈ 12.3 cm): wider spacing, matching the ESP32 recipe.';
+});
+ui('ws-preset-esp')?.addEventListener('click', (e) => {
+  espMode = !espMode;
+  e.currentTarget.setAttribute('aria-pressed', String(espMode));
+  const qEl = ui('ws-quant'), dEl = ui('ws-drift'), nEl = ui('ws-noise');
+  if (qEl) { qEl.checked = espMode; qEl.dispatchEvent(new Event('change')); }
+  if (dEl) { dEl.checked = espMode; dEl.dispatchEvent(new Event('change')); }
+  if (nEl) { nEl.value = espMode ? '0.35' : '0.25'; nEl.dispatchEvent(new Event('input')); }
+  const d = ui('ws-discovery');
+  if (d) d.textContent = espMode ? 'Realistic ESP32 mode ON: whole-number rounding, slow receiver gain drift, and extra radio noise.' : 'Clean simulator mode restored.';
+});
+if (subBarsCv) {
+  subBarsCv.addEventListener('click', (e) => {
+    const r = subBarsCv.getBoundingClientRect();
+    const pad = 10;
+    const u = (e.clientX - r.left - pad) / Math.max(1, r.width - 2 * pad);
+    const idx = Math.max(0, Math.min(W.N_SUB - 1, Math.floor(u * W.N_SUB)));
+    const subEl = ui('ws-sub');
+    if (subEl) { subEl.value = String(idx); subEl.dispatchEvent(new Event('input')); }
+  });
+}
+
+/* Signal calculator wiring */
+$$('[data-calc-band]').forEach((b) => b.addEventListener('click', () => {
+  calcState.band = b.dataset.calcBand;
+  $$('[data-calc-band]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  updateCalc();
+}));
+$$('[data-calc-mm]').forEach((b) => b.addEventListener('click', () => {
+  calcState.mm = parseFloat(b.dataset.calcMm);
+  const sl = ui('ws-calc-mm'); if (sl) sl.value = String(calcState.mm);
+  updateCalc();
+}));
+ui('ws-calc-mm')?.addEventListener('input', (e) => { calcState.mm = parseFloat(e.target.value); updateCalc(); });
+ui('ws-calc-geom')?.addEventListener('input', (e) => { calcState.geom = parseFloat(e.target.value); updateCalc(); });
+updateCalc();
 setPos(synth.pos[0], synth.pos[1]);
 
 /* ------------------------------------------------------------------ decode lab */
@@ -321,8 +701,8 @@ function srcFrames() {
 }
 function srcDuration() { const a = dec.frames[dec.src]; return a && a.length ? a[a.length - 1].t - a[0].t : 0; }
 
-function buildPractice({ seed = 21, bpm = 14, pos = [1.2, 0.4], noise = 0.3, seconds = 90, walkAt = 40 } = {}) {
-  const s = new W.CsiSynth({ seed, bpm, pos, noise });
+function buildPractice({ seed = 21, bpm = 14, pos = [1.2, 0.4], noise = 0.3, seconds = 90, walkAt = 40, drift = 5 } = {}) {
+  const s = new W.CsiSynth({ seed, bpm, pos, noise, drift });
   const out = [];
   for (let i = 0; i < seconds * FS; i++) {
     if (walkAt != null && i === walkAt * FS) s.triggerWalker(6);
@@ -407,6 +787,21 @@ function drawDecode(a, frames) {
     frameBox(ctx, w, h, dec.filter ? (w < 560 ? 'Step 2: band-passed, best six' : 'Step 2: after the band-pass and combining the best six') : (w < 560 ? 'Step 2: filter OFF' : 'Step 2: filter OFF, only the drift removed (look at that slow wave)'));
     const [lo, hi] = range(a.band);
     const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-6);
+    // Soft fill under curve
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, 22, 0, h - 8);
+    grad.addColorStop(0, 'rgba(56,189,248,.22)'); grad.addColorStop(0.5, 'rgba(56,189,248,.02)'); grad.addColorStop(1, 'rgba(56,189,248,.22)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const midPx = 22 + (h - 30) / 2;
+    ctx.moveTo(8, midPx);
+    for (let i = 0; i < n; i++) {
+      const px = 8 + (i / (n - 1)) * (w - 16);
+      const py = 22 + (h - 30) - ((a.band[i] + m) / (2 * m)) * (h - 30);
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(w - 8, midPx); ctx.closePath(); ctx.fill();
+    ctx.restore();
     plot(ctx, a.band, 8, 22, w - 16, h - 30, { lo: -m, hi: m, color: PAL.accent });
     ctx.fillStyle = PAL.warm;
     pk.forEach((i) => { const x = 8 + (i / (n - 1)) * (w - 16); const y = 22 + (h - 30) - ((a.band[i] + m) / (2 * m)) * (h - 30); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); });
@@ -419,6 +814,15 @@ function drawDecode(a, frames) {
     const X = (f) => 8 + ((f - f0) / (f1 - f0)) * (w - 16);
     ctx.fillStyle = 'rgba(52,211,153,.10)'; ctx.fillRect(X(0.1), 20, X(0.6) - X(0.1), h - 44);
     const mx = Math.max(...a.spec.p);
+    // Gradient fill under spectrum
+    ctx.save();
+    const sg = ctx.createLinearGradient(0, 24, 0, h - 24);
+    sg.addColorStop(0, 'rgba(56,189,248,.34)'); sg.addColorStop(1, 'rgba(56,189,248,.02)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(X(f0), h - 24);
+    a.spec.p.forEach((p, i) => { ctx.lineTo(X(a.spec.f[i]), h - 24 - (p / mx) * (h - 52)); });
+    ctx.lineTo(X(f1), h - 24); ctx.closePath(); ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = PAL.accent; ctx.lineWidth = 1.8; ctx.beginPath();
     a.spec.p.forEach((p, i) => { const x = X(a.spec.f[i]), y = h - 24 - (p / mx) * (h - 52); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.stroke();
@@ -438,6 +842,23 @@ function drawDecode(a, frames) {
   if (conf) {
     conf.textContent = dec.hidden ? 'Read the spectrum or count the gold dots, then enter your answer below.' : (outOfRange ? `The strongest detected rhythm is ${a.est.bpm.toFixed(1)} per minute, outside this lab's selected 6–36 range. Check the signal and reference count.` : !dec.filter ? 'A tall peak is not proof. With the filter off, slow drift can win.' : `Peak-to-median spectrum ratio: ${a.est.snr >= 100 ? '100+' : a.est.snr.toFixed(0)}× (${level}). This is a signal-strength clue, not a validated confidence score or proof of breathing.`);
     conf.dataset.level = level;
+  }
+  // Sync pipeline ribbon, breathing orb & SNR bar
+  const p3 = ui('ws-pipe-3'), p4 = ui('ws-pipe-4'), p5 = ui('ws-pipe-5');
+  if (p3) { p3.classList.toggle('is-bypassed', !dec.filter); p3.querySelector('span').textContent = dec.filter ? '0.1–0.6 Hz' : 'BYPASSED'; }
+  if (p4) { p4.querySelector('span').textContent = dec.best ? 'Best 6 aligned' : `Single k=${W.SUB_K[dec.sub] > 0 ? '+' : ''}${W.SUB_K[dec.sub]}`; }
+  if (p5) { p5.classList.toggle('is-bypassed', outOfRange); p5.querySelector('span').textContent = dec.hidden ? 'Hidden (?)' : `${a.est.bpm.toFixed(1)} BPM`; }
+  const orb = ui('ws-breath-orb');
+  if (orb) {
+    const active = !dec.hidden && level !== 'weak' && a.est.bpm >= 6 && a.est.bpm <= 36;
+    orb.classList.toggle('is-paused', !active);
+    if (active) orb.style.setProperty('--breath-dur', `${(60 / a.est.bpm).toFixed(2)}s`);
+  }
+  const snrFill = ui('ws-snr-fill');
+  if (snrFill) {
+    snrFill.dataset.level = level;
+    const pct = dec.hidden ? 15 : Math.min(100, Math.max(8, Math.log10(Math.max(1, a.est.snr)) * 42));
+    snrFill.style.width = `${pct.toFixed(0)}%`;
   }
   if (count) {
     if (pk.length >= 3) {
@@ -596,7 +1017,10 @@ setInterval(() => {
 
 /* ------------------------------------------------------------------ main loops */
 
-let acc = 0, lastT = performance.now(), lastDecode = 0;
+const scheduleRaf = window.SimKit
+  ? SimKit.raf([heroCv, roomCv, traceCv, subBarsCv, phasorCv, stage.wf, stage.raw, stage.band, stage.spec].filter(Boolean))
+  : (fn) => requestAnimationFrame(fn);
+let acc = 0, lastT = performance.now(), lastDecode = -1000;
 function tick(now) {
   const dt = Math.min(0.25, (now - lastT) / 1000); lastT = now;
   if (!paused) {
@@ -608,18 +1032,68 @@ function tick(now) {
     if (dec.ph >= srcDuration()) { dec.ph = srcDuration(); dec.playing = false; ui('ws-play').textContent = '▶ Play'; }
     ui('ws-ph').value = String(Math.floor(dec.ph));
   }
-  drawRoom(now); drawTrace(); drawPhasor();
-  if (now - lastDecode > 450) { lastDecode = now; runDecode(); }
-  requestAnimationFrame(tick);
+  drawRoom(now); drawTrace(); drawPhasor(); drawHero(now); drawSubBars();
+  if (now - lastDecode > 450) { lastDecode = now; runDecode(); updatePacketSample(); }
+  scheduleRaf(tick);
+}
+
+/* Quick recording demos in Decode lab */
+function loadQuickDemo({ walkAt = null, filter = true, playhead = null, drift = 5, status = '' } = {}) {
+  dec.frames.practice = buildPractice({ walkAt, drift });
+  dec.hidden = false;
+  dec.filter = filter;
+  const fEl = ui('ws-filter'); if (fEl) fEl.checked = filter;
+  setSource('practice');
+  if (playhead != null) {
+    dec.ph = playhead;
+    const sl = ui('ws-ph'); if (sl) sl.value = String(playhead);
+    runDecode();
+  }
+  if (status && ui('ws-src-status')) ui('ws-src-status').textContent = status;
+}
+ui('ws-demo-clean')?.addEventListener('click', () => loadQuickDemo({ walkAt: null, filter: true, status: 'Demo: 14 BPM clean resting breath with band-pass ON.' }));
+ui('ws-demo-walker')?.addEventListener('click', () => loadQuickDemo({ walkAt: 40, filter: true, playhead: 55, status: 'Demo: walker interrupted the link at 40 s (playhead at 55 s — scrub slider to watch recovery).' }));
+ui('ws-demo-drift')?.addEventListener('click', () => loadQuickDemo({ walkAt: null, filter: false, drift: 8, status: 'Demo: band-pass OFF! Slow receiver gain drift hijacked the spectrum peak.' }));
+
+/* Recipe pre-flight checklist & packet anatomy */
+const checks = $$('[data-ws-check]');
+const updateChecklist = () => {
+  const done = checks.filter((c) => c.checked).length;
+  const p = ui('ws-check-prog');
+  if (p) p.textContent = `${done} / ${checks.length} ready`;
+};
+checks.forEach((c) => c.addEventListener('change', updateChecklist));
+
+const TOK_INFO = {
+  tag: '<strong>C</strong> — Line prefix telling the Decode lab (and Python script) this line is a valid CSI packet; lines starting with <code>#</code> are ignored notes.',
+  seq: '<strong>seq</strong> — Packet counter from the ESP32. Gaps show dropped pings or serial backlog.',
+  ms: '<strong>ms</strong> — Millisecond timestamp from <code>millis()</code> on the ESP32, used to resample uneven arrival times onto a 10 Hz grid.',
+  rssi: '<strong>rssi</strong> — Overall signal strength in dBm (e.g. -48 dBm). Too coarse on its own for breathing, though useful for checking link range.',
+  amps: '<strong>a1…a52</strong> — Integer magnitudes for the 52 occupied legacy subcarriers (<code>k = -26…+26</code>, skipping DC). Each rises or falls differently with chest motion.',
+};
+$$('[data-tok]').forEach((b) => b.addEventListener('click', () => {
+  $$('[data-tok]').forEach((x) => x.classList.toggle('is-active', x === b));
+  const d = ui('ws-tok-desc');
+  if (d) d.innerHTML = TOK_INFO[b.dataset.tok] || '';
+}));
+function updatePacketSample() {
+  const f = (dec.src === 'serial' && dec.frames.serial.length) ? dec.frames.serial[dec.frames.serial.length - 1] : roomFrames[roomFrames.length - 1];
+  if (!f) return;
+  if (ui('ws-tok-seq')) ui('ws-tok-seq').textContent = String(f.seq);
+  if (ui('ws-tok-ms')) ui('ws-tok-ms').textContent = String(Math.round(f.t * 1000));
+  if (ui('ws-tok-rssi')) ui('ws-tok-rssi').textContent = String(f.rssi);
+  if (ui('ws-tok-amps')) ui('ws-tok-amps').textContent = `${Math.round(f.amps[0])},${Math.round(f.amps[13])},${Math.round(f.amps[26])},… (52 values)`;
 }
 // warm the buffer so the page opens with a breath already on screen
 for (let i = 0; i < FS * 25; i++) roomFrames.push(synth.step());
 refreshMap();
+runDecode();
+updatePacketSample();
 let started = false;
-function start() { if (started) return; started = true; requestAnimationFrame((t) => { lastT = t; tick(t); }); }
+function start() { if (started) return; started = true; scheduleRaf((t) => { lastT = t; tick(t); }); }
 start();
 document.addEventListener('visibilitychange', () => { lastT = performance.now(); });
-window.addEventListener('resize', () => { mapKey = ''; });
+window.addEventListener('resize', () => { mapKey = ''; updateCalc(); });
 
 /* ------------------------------------------------------------------ recipe helpers and questions */
 

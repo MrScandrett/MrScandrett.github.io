@@ -1,149 +1,593 @@
   (function(){
     'use strict';
-    var level='3', solved=new Set(), current={}, mode='explore', assisted=new Set(), userPickedGrade=false, singleStationFocus=false;
+    var level='3', solved=new Set(), current={}, mode='explore', assisted=new Set(), userPickedGrade=false, singleStationFocus=true;
 
     var hashConfig={
-      '#counting':{grade:'1',num:'01',title:'Counting to Operations Lab',strand:'counting',id:'counting'},
-      '#patterns':{grade:'2',num:'02',title:'Patterns, Shapes & Rules',strand:'patterns',id:'patterns'},
-      '#place-value':{grade:'2',num:'03',title:'Place Value & Operation Sense',strand:'place',id:'place-value'},
-      '#multiplication':{grade:'3',num:'04',title:'Groups, Arrays & Division',strand:'multiply',id:'multiplication'},
-      '#fractions':{grade:'4',num:'05',title:'Fraction Sense Lab',strand:'fractions',id:'fractions'},
-      '#geometry':{grade:'4',num:'06',title:'Geometry & Measurement Studio',strand:'geometry',id:'geometry'},
-      '#data':{grade:'5',num:'07',title:'Data Stories & Graphs',strand:'data',id:'data'},
-      '#integers':{grade:'6',num:'08',title:'Integers & Rational Numbers',strand:'integers',id:'integers'},
-      '#equations':{grade:'7',num:'09',title:'Balance, Variables & Equations',strand:'equations',id:'equations'},
-      '#functions':{grade:'8',num:'10',title:'Patterns to Functions',strand:'functions',id:'functions'}
+      '#counting':{grade:'1',num:'01',title:'Counting to Operations Lab',strand:'counting'},
+      '#patterns':{grade:'2',num:'02',title:'Patterns, Shapes & Rules',strand:'patterns'},
+      '#place-value':{grade:'2',num:'03',title:'Place Value & Operation Sense',strand:'place'},
+      '#multiplication':{grade:'3',num:'04',title:'Groups, Arrays & Division',strand:'multiply'},
+      '#fractions':{grade:'4',num:'05',title:'Fraction Sense Lab',strand:'fractions'},
+      '#geometry':{grade:'4',num:'06',title:'Geometry & Measurement Studio',strand:'geometry'},
+      '#data':{grade:'5',num:'07',title:'Data Stories & Graphs',strand:'data'},
+      '#integers':{grade:'6',num:'08',title:'Integers & Rational Numbers',strand:'integers'},
+      '#equations':{grade:'7',num:'09',title:'Balance, Variables & Equations',strand:'equations'},
+      '#functions':{grade:'8',num:'10',title:'Patterns to Functions',strand:'functions'}
     };
 
-    var themeFriends={
-      day:{icon:'2600',name:'Sunny',tip:'Try one model at a time. You can always draw it out.'},
-      sakura:{icon:'1F338',name:'Petal',tip:'Look for what repeats, then sketch the next step.'},
-      diamond:{icon:'1F48E',name:'Facet',tip:'Turn the problem around and inspect every side.'},
-      emerald:{icon:'1F331',name:'Sprout',tip:'Start with what you know and grow one step at a time.'},
-      topaz:{icon:'1F41D',name:'Buzzy',tip:'Build neat groups like honeycomb cells, then count them.'},
-      goldfish:{icon:'1F420',name:'Finn',tip:'Circle the facts you know before diving into the answer.'},
-      cobblestone:{icon:'1FAA8',name:'Rocky',tip:'Stack each step carefully so your reasoning stays strong.'},
-      bark:{icon:'1FAB5',name:'Logan',tip:'Show your work in rings: fact, operation, steps, answer.'},
-      night:{icon:'1F319',name:'Luna',tip:'Plot what you know like stars, then connect the pattern.'},
-      vaporwave:{icon:'1F306',name:'Pixel',tip:'Decode the inputs, test the rule, and level up.'}
-    };
-    function syncThemeWorld(){var id=document.body.dataset.theme||document.documentElement.dataset.theme||'day',friend=themeFriends[id]||themeFriends.day,hero=document.querySelector('.worksheet-hero'),friendBox=hero.querySelector('.theme-friend');hero.querySelector('.eyebrow').textContent='Mathematics · K–12 foundations';hero.querySelector('h1').textContent='See the structure. Explain why.';hero.querySelector('p:not(.eyebrow)').textContent='Choose a grade or course starting point. Investigate a model, solve independently, then explain and apply the idea. Use a lower level when you need to rebuild a prerequisite.';friendBox.querySelector('img').src='../../../assets/openmoji/'+friend.icon+'.svg';friendBox.querySelector('img').alt=friend.tip;friendBox.querySelector('img').setAttribute('aria-label','Enlarge illustration: '+friend.tip);friendBox.querySelector('b').textContent=friend.name+' says';friendBox.querySelector('span').lastChild.textContent=friend.tip;friendBox.querySelector('figcaption').textContent=friend.tip+' Illustration by OpenMoji · CC BY-SA 4.0.';}
-    syncThemeWorld();
-    new MutationObserver(function(){syncThemeWorld();}).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
-    function chosenLevel(){return level;}
-    function exercise(strand,grade){return FoundationTasks.create(strand,grade);}
-    function writingFrame(strand,mode,item){
-      if(mode==='story')return 'Objects or people: __________\nWhat happens: ______________\nMy math question: ___________';
-      if(mode==='explain')return 'I chose __________ because…\nThe model shows…\nMy answer is reasonable because…';
-      if(mode==='solve')return item.prompt+'\n\nWork: _______________________\nAnswer: __________';
-      return 'Quantities and units: __________\nRepresentation: ______________\nMethod and reason: ____________\nCheck: _______________________';
+    var activeStrand='counting',session=null,reviewItem=null,attempted=new Set(),mistakes=[],saved={},variantCounters={};
+    var strandLabels={counting:'Operations',patterns:'Patterns',place:'Place Value',multiply:'Products & Rates',fractions:'Fractions',geometry:'Geometry',data:'Data',integers:'Integers & Rational Numbers',equations:'Equations',functions:'Rules & Models'};
+    try{saved=JSON.parse(localStorage.getItem('math-foundations-trainer-v1'))||{};}catch(e){}
+    function statsKey(strand){return level+':'+strand;}
+    function updateTrainer(){
+      var total=0,right=0;
+      document.querySelectorAll('.journey-stop').forEach(function(link){
+        var strand=link.dataset.mapStrand,st=saved[statsKey(strand)]||{total:0,right:0};total+=st.total;right+=st.right;
+        var badge=link.querySelector('.math-activity-score');if(!badge){badge=document.createElement('small');badge.className='math-activity-score';link.appendChild(badge);}badge.textContent=st.total?st.right+'/'+st.total+' first try':'Not practiced';
+        var task=current[strand];link.title=task?task.goal:'';
+      });
+      document.getElementById('score-ring').textContent=total?Math.round(right/total*100)+'%':'—';
+      document.getElementById('score-text').textContent=right+' / '+total+' correct on first try';
+      document.getElementById('math-review').hidden=!mistakes.length;
+      var item=current[activeStrand];document.getElementById('math-recommendation').textContent=item?'Next: '+item.goal+'. Try five questions, then revisit any mistakes.':'Choose one activity to begin.';
+      document.getElementById('math-session').textContent=session?(session.review?'Mistake review':'Practice set')+' · Question '+Math.min(session.index+(session.answered?0:1),session.items.length)+' of '+session.items.length+' · '+session.right+' correct on first try':'Free practice';
     }
-    function writingDirection(strand,mode,item){
-      if(mode==='solve')return 'Represent the problem with objects, a drawing or equations. Keep each step connected to the quantities, then label your answer.';
-      if(mode==='equation')return 'Translate the picture into symbols. Include an equals sign and make every number represent something visible in the model.';
-      if(mode==='story')return 'Invent a different real-world situation that uses the same numbers and operation. End with a question someone could solve.';
-      return 'Explain how the model proves your answer. Name the operation or rule and use “because” in your reasoning.';
-    }
-    function buildManipulativeHTML(strand){
-      if(strand==='counting')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Interactive Make-Ten Sandbox</span><small>Click chips to move between groups</small></div><div class="station-manipulative-controls"><label>Group A <input type="range" min="1" max="10" value="7" data-m="a"></label><label>Group B <input type="range" min="1" max="10" value="5" data-m="b"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='patterns')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Interactive Sequence Builder</span><small>Test start &amp; step rule</small></div><div class="station-manipulative-controls"><label>Start a₁ <input type="range" min="1" max="10" value="3" data-m="a"></label><label>Add step +d <input type="range" min="1" max="8" value="4" data-m="d"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='place')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Place-Value Block Composer</span><small>Combine hundreds, tens &amp; ones</small></div><div class="station-manipulative-controls"><label>100s <input type="range" min="0" max="9" value="2" data-m="h"></label><label>10s <input type="range" min="0" max="12" value="4" data-m="t"></label><label>1s <input type="range" min="0" max="15" value="6" data-m="o"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='multiply')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Interactive Array &amp; Distributive Slicer</span><small>Rows × Columns</small></div><div class="station-manipulative-controls"><label>Rows <input type="range" min="1" max="8" value="4" data-m="r"></label><label>Cols <input type="range" min="1" max="10" value="6" data-m="c"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='fractions')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Equivalent Fraction Partitioner</span><small>Split each part into sub-parts</small></div><div class="station-manipulative-controls"><label>Shaded <input type="range" min="1" max="7" value="2" data-m="n"></label><label>Whole parts <input type="range" min="2" max="8" value="4" data-m="d"></label><label>Split × <input type="range" min="1" max="4" value="2" data-m="k"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='geometry')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Dimension Explorer (Area vs. Boundary)</span><small>Compare square units &amp; linear units</small></div><div class="station-manipulative-controls"><label>Length <input type="range" min="2" max="12" value="6" data-m="l"></label><label>Width <input type="range" min="2" max="10" value="4" data-m="w"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='data')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Live Data Summary Tester</span><small>Adjust 3 observations</small></div><div class="station-manipulative-controls"><label>A <input type="range" min="1" max="15" value="4" data-m="a"></label><label>B <input type="range" min="1" max="15" value="7" data-m="b"></label><label>C <input type="range" min="1" max="15" value="10" data-m="c"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='integers')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Signed Number Line Jumper</span><small>Start + directed change</small></div><div class="station-manipulative-controls"><label>Start <input type="range" min="-10" max="10" value="-4" data-m="s"></label><label>Change <input type="range" min="-10" max="10" value="7" data-m="c"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      if(strand==='equations')return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Two-Step Balance Scale Tester</span><small>ax + b = c</small></div><div class="station-manipulative-controls"><label>a <input type="range" min="2" max="6" value="3" data-m="a"></label><label>x <input type="range" min="1" max="9" value="4" data-m="x"></label><label>b <input type="range" min="1" max="10" value="5" data-m="b"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-      return '<div class="station-manipulative"><div class="station-manipulative-head"><span>Function Rule Machine</span><small>f(x) = m·x + b</small></div><div class="station-manipulative-controls"><label>Input x <input type="range" min="-4" max="10" value="4" data-m="x"></label><label>Rate m <input type="range" min="-3" max="6" value="3" data-m="m"></label><label>Start b <input type="range" min="-5" max="8" value="2" data-m="b"></label></div><div class="station-manipulative-stage" data-m-stage></div></div>';
-    }
-    function setupManipulative(station){
-      var box=station.querySelector('.station-manipulative');if(!box)return;
-      var strand=station.dataset.strand,stage=box.querySelector('[data-m-stage]');
-      function val(k){var el=box.querySelector('[data-m="'+k+'"]');return el?Number(el.value):0;}
-      function update(){
-        if(strand==='counting'){var a=val('a'),b=val('b'),sum=a+b,make10=Math.min(10,sum),rem=Math.max(0,sum-10);stage.innerHTML='<span>'+a+' + '+b+' = <strong>'+sum+'</strong></span><span>Make-10 view: <strong>'+make10+'</strong>'+(rem?' + <strong>'+rem+'</strong>':'')+'</span>';}
-        else if(strand==='patterns'){var a1=val('a'),d=val('d'),seq=[0,1,2,3,4,5].map(function(i){return a1+i*d;});stage.innerHTML='<div class="manip-chip-row">'+seq.map(function(n,i){return '<span class="manip-chip'+(i===5?' is-alt':'')+'">'+n+'</span>';}).join(' → ')+'</div><span>Rule: aₙ = '+a1+' + '+d+'(n−1)</span>';}
-        else if(strand==='place'){var h=val('h'),t=val('t'),o=val('o'),tot=h*100+t*10+o;stage.innerHTML='<span>'+h+' hundreds + '+t+' tens + '+o+' ones</span><span>Standard form: <strong>'+tot+'</strong> '+(o>=10||t>=10?'(regrouped!)':'')+'</span>';}
-        else if(strand==='multiply'){var r=val('r'),c=val('c'),c1=Math.floor(c/2),c2=c-c1;stage.innerHTML='<span>'+r+' × '+c+' = <strong>'+(r*c)+'</strong></span><span>Split: '+r+'×'+c1+' ('+(r*c1)+') + '+r+'×'+c2+' ('+(r*c2)+') = <strong>'+(r*c)+'</strong></span>';}
-        else if(strand==='fractions'){var n=Math.min(val('n'),val('d')),d=val('d'),k=val('k');stage.innerHTML='<span>Base: <strong>'+n+'/'+d+'</strong></span><span> Partition ×'+k+': <strong>'+(n*k)+'/'+(d*k)+'</strong> ('+(n/d*100).toFixed(1)+'%)</span>';}
-        else if(strand==='geometry'){var l=val('l'),w=val('w');stage.innerHTML='<span>Area = '+l+' × '+w+' = <strong>'+(l*w)+' sq units</strong></span><span>Perimeter = 2('+l+'+'+w+') = <strong>'+(2*(l+w))+' units</strong></span>';}
-        else if(strand==='data'){var da=val('a'),db=val('b'),dc=val('c'),arr=[da,db,dc].sort(function(x,y){return x-y;}),totD=da+db+dc;stage.innerHTML='<span>Sorted: '+arr.join(', ')+' · Total: <strong>'+totD+'</strong></span><span>Mean: <strong>'+(totD/3).toFixed(2)+'</strong> · Median: <strong>'+arr[1]+'</strong> · Range: <strong>'+(arr[2]-arr[0])+'</strong></span>';}
-        else if(strand==='integers'){var s=val('s'),ch=val('c'),end=s+ch;stage.innerHTML='<span>Start <strong>'+s+'</strong>, move <strong>'+(ch>=0?'+'+ch+' right':ch+' left')+'</strong></span><span>Landing: <strong>'+end+'</strong> (|change| = '+Math.abs(ch)+')</span>';}
-        else if(strand==='equations'){var ea=val('a'),ex=val('x'),eb=val('b'),ec=ea*ex+eb;stage.innerHTML='<span><strong>'+ea+'x + '+eb+' = '+ec+'</strong></span><span>−'+eb+' → '+ea+'x = '+(ea*ex)+' → ÷'+ea+' → <strong>x = '+ex+'</strong></span>';}
-        else{var fx=val('x'),fm=val('m'),fb=val('b'),fy=fm*fx+fb;stage.innerHTML='<span>Input <strong>x = '+fx+'</strong> → Rule <strong>'+fm+'('+fx+') + ('+fb+')</strong></span><span>Output <strong>f('+fx+') = '+fy+'</strong></span>';}
+    function endSet(){session=null;mistakes=[];attempted.clear();}
+    function focusAnswer(station){
+      var answer=station.querySelector('.response input'), pane=station.closest('.station-grid');
+      answer.focus({preventScroll:true});
+      var bounds=answer.getBoundingClientRect(), frame=pane.getBoundingClientRect();
+      if(bounds.top<frame.top||bounds.bottom>frame.bottom){
+        pane.scrollBy({top:bounds.top-frame.top-8,behavior:'instant'});
       }
-      box.querySelectorAll('input[type="range"]').forEach(function(inp){inp.addEventListener('input',update);});
-      update();
     }
-    function setupNotebook(station){
-      var details=station.querySelector('.notebook'),canvas=station.querySelector('.write-canvas'),direction=station.querySelector('.write-direction'),example=station.querySelector('.write-example'),strand=station.dataset.strand,item=current[strand],mode='solve',tool='pen',drawing=false;
-      function updateWriting(){direction.textContent=writingDirection(strand,mode,item);example.textContent=writingFrame(strand,mode,item);example.hidden=true;station.querySelector('[data-write-tool="scaffold"]').textContent='Show writing frame';}
-      var kit=null,strokes=[],activeStroke=null;
-      function redraw(){if(!kit)return;var ctx=kit.ctx;ctx.clearRect(0,0,kit.width,kit.height);strokes.forEach(function(stroke){ctx.globalCompositeOperation=stroke.tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--text-main').trim()||'#17233a';ctx.lineWidth=stroke.tool==='eraser'?18:3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();stroke.points.forEach(function(p,i){if(i)ctx.lineTo(p.x*kit.width,p.y*kit.height);else ctx.moveTo(p.x*kit.width,p.y*kit.height)});ctx.stroke();});ctx.globalCompositeOperation='source-over';}
-      function initialize(){if(kit||!canvas.getBoundingClientRect().width)return;kit=SimKit.canvas2d(canvas,{box:canvas.parentElement,height:220,onResize:function(){if(kit)redraw();}});station.destroyNotebook=function(){kit.destroy();};}
-      function point(event){var rect=canvas.getBoundingClientRect();return{x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height};}
-      function start(event){initialize();drawing=true;activeStroke={tool:tool,points:[point(event)]};strokes.push(activeStroke);canvas.setPointerCapture(event.pointerId);event.preventDefault();}
-      function move(event){if(!drawing)return;activeStroke.points.push(point(event));redraw();event.preventDefault();}
-      function stop(){drawing=false;activeStroke=null;}
-      details.addEventListener('toggle',function(){if(details.open)requestAnimationFrame(initialize);});canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
-      station.querySelectorAll('.write-mode').forEach(function(button){button.addEventListener('click',function(){mode=button.dataset.writeMode;station.querySelectorAll('.write-mode').forEach(function(b){b.classList.toggle('active',b===button)});updateWriting()})});
-      station.querySelectorAll('[data-write-tool]').forEach(function(button){button.addEventListener('click',function(){var action=button.dataset.writeTool;if(action==='clear'){strokes=[];redraw();return}if(action==='scaffold'){example.hidden=!example.hidden;button.textContent=example.hidden?'Show writing frame':'Hide writing frame';return}tool=action;station.querySelectorAll('[data-write-tool="pen"],[data-write-tool="eraser"]').forEach(function(b){b.classList.toggle('active',b===button)})})});
-      updateWriting();
+    function startSet(review){
+      var items=review?mistakes.slice():Array.from({length:5},function(_,idx){return exercise(activeStrand,level,idx);});
+      if(!items.length)return;
+      mistakes=[];attempted.clear();session={items:items,index:0,right:0,answered:false,review:review};reviewItem=items[0];
+      var station=document.querySelector('.station[data-strand="'+activeStrand+'"]');render(station);updateTrainer();focusAnswer(station);
+    }
+    function finishSet(){var result=session;session=null;updateTrainer();document.getElementById('math-session').textContent='Set complete · '+result.right+' of '+result.items.length+' correct on first try. '+(mistakes.length?'Review mistakes to try those questions again.':'Try another activity or a new set.');}
+    function recordAttempt(strand,correct){
+      if(!attempted.has(strand)){
+        attempted.add(strand);var key=statsKey(strand),st=saved[key]||(saved[key]={total:0,right:0});st.total++;if(correct)st.right++;else mistakes.push(current[strand]);
+        try{localStorage.setItem('math-foundations-trainer-v1',JSON.stringify(saved));}catch(e){}
+        if(session){session.index++;session.answered=true;if(correct)session.right++;}
+      }
+      if(session){var station=document.querySelector('.station[data-strand="'+strand+'"]');station.querySelector('.new-btn').disabled=false;station.querySelector('.new-btn').textContent=session.index===session.items.length?'Finish set':'Next';}
+      updateTrainer();
+    }
+    document.getElementById('math-start').addEventListener('click',function(){startSet(false);});
+    document.getElementById('math-review').addEventListener('click',function(){startSet(true);});
+    function chosenLevel(){return level;}
+    function exercise(strand,grade,variantIndex){return FoundationTasks.create(strand,grade,variantIndex);}
+    function setupThinkingBoard(station,promptText){
+      var board=station.querySelector('.thinking-board');
+      var logic=window.MathThinkingBoard;
+      if(!board||!logic)return;
+      var stage=board.querySelector('.tb-stage');
+      var canvas=board.querySelector('.tb-canvas');
+      var summaryEl=board.querySelector('.tb-summary');
+      var undoBtn=board.querySelector('[data-wb-action="undo"]');
+      var clearBtn=board.querySelector('[data-wb-action="clear"]');
+      var paperBtn=board.querySelector('[data-wb-action="paper"]');
+      var insertBtn=board.querySelector('[data-wb-action="insert"]');
+      var voiceBtn=board.querySelector('[data-wb-action="voice"]');
+      var strand=station.dataset.strand;
+      var item=current[strand];
+      var reasonText=station.querySelector('#reason-'+strand);
+
+      var tool='pen';
+      var paperModes=['grid','lined','blank'];
+      var paperLabels={grid:'Grid',lined:'Lined',blank:'Blank'};
+      var paperIndex=0;
+      var strokes=[];
+      var counters=[];
+      var history=[];
+      var activeStroke=null;
+      var dragState=null;
+      var erasingPointerId=null;
+      var eraseSnapshot=null;
+      var eraseChanged=false;
+      var summaryTimer=0;
+      var summaryGen=0;
+      var isSpeaking=false;
+      var activeUtter=null;
+      var speechAvailable=('speechSynthesis' in window)&&typeof window.SpeechSynthesisUtterance==='function';
+      if(!speechAvailable&&voiceBtn)voiceBtn.hidden=true;
+
+      function readPalette(){
+        var rootCs=getComputedStyle(document.documentElement);
+        var stageCs=getComputedStyle(stage);
+        var boardCs=getComputedStyle(board);
+        var bg=stageCs.backgroundColor;
+        if(!bg||bg==='transparent'||bg==='rgba(0, 0, 0, 0)'){
+          bg=rootCs.getPropertyValue('--white').trim()||'#ffffff';
+        }
+        return{
+          ink:stageCs.color||rootCs.getPropertyValue('--text-primary').trim()||'#1d1d1f',
+          accent:rootCs.getPropertyValue('--accent').trim()||'#0066cc',
+          accentContrast:rootCs.getPropertyValue('--text-on-accent').trim()||rootCs.getPropertyValue('--accent-contrast').trim()||'#ffffff',
+          surface:bg,
+          font:boardCs.fontFamily||'system-ui, sans-serif'
+        };
+      }
+
+      var palette=readPalette();
+      var surface=null;
+
+      function redraw(ctxArg,wArg,hArg){
+        var c=ctxArg||(surface&&surface.ctx)||canvas.getContext('2d');
+        var w=wArg!=null?wArg:(surface?surface.width:stage.clientWidth);
+        var h=hArg!=null?hArg:(surface?surface.height:stage.clientHeight);
+        if(!c||!w||!h||w<=1||h<=1)return;
+        c.clearRect(0,0,w,h);
+
+        strokes.forEach(function(st){
+          var pts=st.points;
+          if(!pts||!pts.length)return;
+          c.fillStyle=palette.ink;
+          c.strokeStyle=palette.ink;
+          if(pts.length===1){
+            c.beginPath();
+            c.arc(pts[0].x*w,pts[0].y*h,1.8,0,Math.PI*2);
+            c.fill();
+            return;
+          }
+          c.beginPath();
+          c.lineWidth=3;
+          c.lineCap='round';
+          c.lineJoin='round';
+          pts.forEach(function(p,idx){
+            var px=p.x*w,py=p.y*h;
+            if(idx===0)c.moveTo(px,py);
+            else c.lineTo(px,py);
+          });
+          c.stroke();
+        });
+
+        counters.forEach(function(cnt,idx){
+          var cx=cnt.x*w,cy=cnt.y*h,r=13;
+          c.beginPath();
+          c.arc(cx,cy,r,0,Math.PI*2);
+          if(cnt.group===1){
+            c.fillStyle=palette.surface;
+            c.fill();
+            c.strokeStyle=palette.accent;
+            c.lineWidth=2.5;
+            c.stroke();
+            c.fillStyle=palette.ink;
+          }else{
+            c.fillStyle=palette.accent;
+            c.fill();
+            c.strokeStyle=palette.surface;
+            c.lineWidth=2;
+            c.stroke();
+            c.fillStyle=palette.accentContrast;
+          }
+          c.font='700 11px '+palette.font;
+          c.textAlign='center';
+          c.textBaseline='middle';
+          c.fillText(String(idx+1),cx,cy+0.5);
+        });
+      }
+
+      surface=(window.SimKit&&window.SimKit.canvas2d)?window.SimKit.canvas2d(canvas,{box:stage,onResize:redraw}):null;
+      var fallbackCtx=surface?null:canvas.getContext('2d');
+      function fallbackResize(){
+        var rect=stage.getBoundingClientRect();
+        if(!rect.width||!rect.height)return;
+        var dpr=Math.min(window.devicePixelRatio||1,2);
+        canvas.width=Math.round(rect.width*dpr);
+        canvas.height=Math.round(rect.height*dpr);
+        fallbackCtx.setTransform(dpr,0,0,dpr,0,0);
+        redraw(fallbackCtx,rect.width,rect.height);
+      }
+      if(!surface){
+        window.addEventListener('resize',fallbackResize);
+        requestAnimationFrame(fallbackResize);
+      }
+
+      function canvasDims(){
+        var rect=canvas.getBoundingClientRect();
+        var w=rect.width||(surface?surface.width:0)||stage.clientWidth||400;
+        var h=rect.height||(surface?surface.height:0)||stage.clientHeight||215;
+        return{w:w,h:h,rect:rect};
+      }
+
+      var currentAnalysis=logic.analyzeBoard({strokes:strokes,counters:counters,width:canvasDims().w,height:canvasDims().h});
+
+      function refreshSummary(){
+        var dims=canvasDims();
+        currentAnalysis=logic.analyzeBoard({strokes:strokes,counters:counters,width:dims.w,height:dims.h});
+        if(summaryTimer){clearTimeout(summaryTimer);summaryTimer=0;}
+        summaryGen++;
+        summaryEl.textContent=currentAnalysis.summary;
+        undoBtn.disabled=history.length===0;
+        clearBtn.disabled=!currentAnalysis.hasWork;
+        insertBtn.disabled=!currentAnalysis.hasWork;
+      }
+
+      function pushSnapshot(snap){
+        history.push(snap);
+        if(history.length>40)history.shift();
+      }
+      function pushHistory(){
+        pushSnapshot(logic.cloneState(strokes,counters));
+      }
+
+      function pointerPos(e){
+        var d=canvasDims();
+        var px=Math.max(0,Math.min(d.w,e.clientX-d.rect.left));
+        var py=Math.max(0,Math.min(d.h,e.clientY-d.rect.top));
+        return{px:px,py:py,w:d.w,h:d.h};
+      }
+
+      function clampCounter(px,py,w,h){
+        var padX=Math.min(16,w*0.25),padY=Math.min(16,h*0.25);
+        var cx=Math.max(padX,Math.min(w-padX,px));
+        var cy=Math.max(padY,Math.min(h-padY,py));
+        return{x:cx/w,y:cy/h};
+      }
+
+      function eraseAt(pos){
+        var removed=false;
+        var cIdx=logic.hitTestCounter(counters,pos.px,pos.py,pos.w,pos.h,16);
+        if(cIdx>=0){
+          counters.splice(cIdx,1);
+          removed=true;
+        }else{
+          var sIdx=logic.hitTestStroke(strokes,pos.px,pos.py,pos.w,pos.h,12);
+          if(sIdx>=0){
+            strokes.splice(sIdx,1);
+            removed=true;
+          }
+        }
+        if(removed){
+          eraseChanged=true;
+          redraw();
+          refreshSummary();
+        }
+      }
+
+      function setTool(nextTool){
+        tool=nextTool;
+        board.dataset.wbTool=nextTool;
+        board.querySelectorAll('[data-wb-tool]').forEach(function(b){
+          var active=b.dataset.wbTool===nextTool;
+          b.classList.toggle('is-active',active);
+          b.setAttribute('aria-pressed',String(active));
+        });
+      }
+
+      function performUndo(){
+        if(!history.length)return;
+        var snap=history.pop();
+        strokes=snap.strokes;
+        counters=snap.counters;
+        redraw();
+        refreshSummary();
+      }
+
+      function setVoiceState(active){
+        isSpeaking=active;
+        if(!voiceBtn)return;
+        voiceBtn.classList.toggle('is-active',active);
+        voiceBtn.setAttribute('aria-pressed',String(active));
+        voiceBtn.textContent=active?'Stop reading':'Read aloud';
+      }
+
+      canvas.addEventListener('pointerdown',function(e){
+        if(e.isPrimary===false)return;
+        if(e.pointerType==='mouse'&&e.button!==0)return;
+        if(surface&&(surface.width<=1||surface.height<=1))surface.resize();
+        e.preventDefault();
+        var pos=pointerPos(e);
+
+        if(tool==='counter'){
+          var hitIdx=logic.hitTestCounter(counters,pos.px,pos.py,pos.w,pos.h,16);
+          if(hitIdx>=0){
+            dragState={index:hitIdx,startPx:pos.px,startPy:pos.py,moved:false,snapshot:logic.cloneState(strokes,counters),pointerId:e.pointerId};
+            try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+          }else{
+            pushHistory();
+            var pt=clampCounter(pos.px,pos.py,pos.w,pos.h);
+            counters.push({x:pt.x,y:pt.y,group:0});
+            redraw();
+            refreshSummary();
+          }
+          return;
+        }
+
+        if(tool==='eraser'){
+          eraseSnapshot=logic.cloneState(strokes,counters);
+          eraseChanged=false;
+          erasingPointerId=e.pointerId;
+          try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+          eraseAt(pos);
+          return;
+        }
+
+        pushHistory();
+        activeStroke={points:[{x:pos.px/pos.w,y:pos.py/pos.h}],lastPx:pos.px,lastPy:pos.py,pointerId:e.pointerId};
+        strokes.push(activeStroke);
+        try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+        redraw();
+        refreshSummary();
+      });
+
+      canvas.addEventListener('pointermove',function(e){
+        var pos=pointerPos(e);
+        if(dragState&&e.pointerId===dragState.pointerId){
+          if(!dragState.moved&&Math.hypot(pos.px-dragState.startPx,pos.py-dragState.startPy)>4){
+            dragState.moved=true;
+          }
+          if(dragState.moved){
+            var pt=clampCounter(pos.px,pos.py,pos.w,pos.h);
+            counters[dragState.index].x=pt.x;
+            counters[dragState.index].y=pt.y;
+            redraw();
+          }
+          return;
+        }
+        if(erasingPointerId===e.pointerId){
+          eraseAt(pos);
+          return;
+        }
+        if(activeStroke&&e.pointerId===activeStroke.pointerId){
+          if(Math.hypot(pos.px-activeStroke.lastPx,pos.py-activeStroke.lastPy)>=1.5){
+            activeStroke.points.push({x:pos.px/pos.w,y:pos.py/pos.h});
+            activeStroke.lastPx=pos.px;
+            activeStroke.lastPy=pos.py;
+            redraw();
+          }
+        }
+      });
+
+      function finishPointer(e){
+        if(dragState&&e.pointerId===dragState.pointerId){
+          try{canvas.releasePointerCapture(e.pointerId);}catch(err){}
+          if(dragState.moved){
+            pushSnapshot(dragState.snapshot);
+            refreshSummary();
+          }else if(e.type==='pointerup'){
+            pushHistory();
+            counters[dragState.index].group=counters[dragState.index].group===1?0:1;
+            redraw();
+            refreshSummary();
+          }
+          dragState=null;
+          return;
+        }
+        if(erasingPointerId===e.pointerId){
+          try{canvas.releasePointerCapture(e.pointerId);}catch(err){}
+          if(eraseChanged&&eraseSnapshot)pushSnapshot(eraseSnapshot);
+          erasingPointerId=null;eraseSnapshot=null;eraseChanged=false;
+          refreshSummary();
+          return;
+        }
+        if(activeStroke&&e.pointerId===activeStroke.pointerId){
+          try{canvas.releasePointerCapture(e.pointerId);}catch(err){}
+          delete activeStroke.lastPx;delete activeStroke.lastPy;delete activeStroke.pointerId;
+          activeStroke=null;
+          refreshSummary();
+        }
+      }
+      canvas.addEventListener('pointerup',finishPointer);
+      canvas.addEventListener('pointercancel',finishPointer);
+
+      board.querySelectorAll('[data-wb-tool]').forEach(function(btn){
+        btn.addEventListener('click',function(){setTool(btn.dataset.wbTool);});
+      });
+
+      board.querySelectorAll('[data-wb-action]').forEach(function(btn){
+        btn.addEventListener('click',function(){
+          var act=btn.dataset.wbAction;
+          if(act==='paper'){
+            paperIndex=(paperIndex+1)%paperModes.length;
+            var modeName=paperModes[paperIndex];
+            stage.classList.remove('is-grid','is-lined','is-blank');
+            stage.classList.add('is-'+modeName);
+            paperBtn.textContent=paperLabels[modeName];
+            paperBtn.setAttribute('aria-label','Paper style: '+paperLabels[modeName]);
+            return;
+          }
+          if(act==='undo'){performUndo();return;}
+          if(act==='clear'){
+            if(!strokes.length&&!counters.length)return;
+            pushHistory();
+            strokes=[];
+            counters=[];
+            redraw();
+            refreshSummary();
+            return;
+          }
+          if(act==='insert'){
+            if(!currentAnalysis.hasWork||!currentAnalysis.noteText||!reasonText)return;
+            var nextVal=logic.appendNote(reasonText.value,currentAnalysis.noteText);
+            reasonText.value=nextVal;
+            reasonText.focus();
+            if(typeof reasonText.setSelectionRange==='function'){
+              reasonText.setSelectionRange(nextVal.length,nextVal.length);
+            }
+            if(summaryTimer)clearTimeout(summaryTimer);
+            var gen=++summaryGen;
+            summaryEl.textContent='Added to your notes.';
+            summaryTimer=setTimeout(function(){
+              summaryTimer=0;
+              if(gen===summaryGen)summaryEl.textContent=currentAnalysis.summary;
+            },2000);
+            return;
+          }
+          if(act==='voice'){
+            if(!speechAvailable)return;
+            if(isSpeaking){
+              window.speechSynthesis.cancel();
+              setVoiceState(false);
+              return;
+            }
+            var typed=reasonText?reasonText.value.trim():'';
+            var textToSpeak=typed||(currentAnalysis.counterCount>0?currentAnalysis.noteText:'')||(promptText+' '+item.reason);
+            var utter=new SpeechSynthesisUtterance(textToSpeak.replace(/[$_#\\*]/g,''));
+            activeUtter=utter;
+            utter.onend=function(){if(activeUtter===utter)setVoiceState(false);};
+            utter.onerror=function(){if(activeUtter===utter)setVoiceState(false);};
+            setVoiceState(true);
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utter);
+          }
+        });
+      });
+
+      board.addEventListener('keydown',function(e){
+        if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'){
+          var tag=e.target&&e.target.tagName;
+          if(tag==='INPUT'||tag==='TEXTAREA'||(e.target&&e.target.isContentEditable))return;
+          e.preventDefault();
+          performUndo();
+        }
+      });
+
+      var destroyed=false;
+      function syncTheme(){
+        if(destroyed)return;
+        palette=readPalette();
+        redraw();
+        requestAnimationFrame(function(){
+          if(destroyed)return;
+          palette=readPalette();
+          redraw();
+        });
+      }
+      var themeObserver=typeof MutationObserver==='function'?new MutationObserver(syncTheme):null;
+      if(themeObserver){
+        themeObserver.observe(document.documentElement,{
+          attributes:true,
+          attributeFilter:['data-theme','data-lighting','data-skin','data-classroom-presentation','data-reduce-transparency']
+        });
+      }
+      window.addEventListener('classroomos:lightingchange',syncTheme);
+      window.addEventListener('classroomos:skinchange',syncTheme);
+
+      station.destroyWhiteboard=function(){
+        destroyed=true;
+        if(summaryTimer)clearTimeout(summaryTimer);
+        if(surface)surface.destroy();
+        else window.removeEventListener('resize',fallbackResize);
+        if(themeObserver)themeObserver.disconnect();
+        window.removeEventListener('classroomos:lightingchange',syncTheme);
+        window.removeEventListener('classroomos:skinchange',syncTheme);
+        if(isSpeaking&&speechAvailable)window.speechSynthesis.cancel();
+      };
+
+      refreshSummary();
+      redraw();
     }
     function render(station){
-      if(station.destroyNotebook){station.destroyNotebook();station.destroyNotebook=null;}var strand=station.dataset.strand,item=exercise(strand,chosenLevel()),escape=FoundationTasks.escape;current[strand]=item;
+      if(station.destroyWhiteboard){station.destroyWhiteboard();station.destroyWhiteboard=null;}
+      if(station.integerLab){station.integerLab.destroy();station.integerLab=null;}
+      var strand=station.dataset.strand;
+      var vIdx=variantCounters[strand]||0;
+      var item=reviewItem||exercise(strand,chosenLevel(),vIdx),escape=FoundationTasks.escape;reviewItem=null;current[strand]=item;
       station.querySelector('.station-head h2').textContent=item.goal;station.querySelector('.station-openmoji').alt='Illustration for '+item.goal;station.querySelector('.station-openmoji').setAttribute('aria-label','Enlarge illustration for '+item.goal);
-      station.querySelector('.station-head small').textContent=item.label+' · '+strand;
+      var subLabel=item.label+' · '+(strandLabels[strand]||strand)+(item.integerMeta&&item.integerMeta.subskill?' · '+item.integerMeta.subskill:'');
+      station.querySelector('.station-head small').textContent=subLabel;
       var prompt=mode==='apply'?item.apply:item.prompt;
-      station.querySelector('.workbench').innerHTML='<p class="problem">'+escape(prompt)+'</p><button type="button" class="model-toggle" aria-expanded="'+(mode==='explore')+'">'+(mode==='explore'?'Hide model':'Inspect model')+'</button><div class="model" '+(mode==='explore'?'':'hidden')+'>'+item.visual+'</div>'+buildManipulativeHTML(strand)+'<p class="answer-format">'+(item.answer==='blue'?'Enter a color word.':'Enter a number or an exact fraction such as 3/5. Equivalent fractions and decimals are accepted.')+(item.unit?' Report in '+escape(item.unit)+'.':'')+'</p><div class="response"><input type="text" aria-label="Answer: '+escape(item.goal)+'" placeholder="Your answer"/><button class="check-btn" type="button">Check</button><button class="new-btn" type="button">New</button><button class="hint-btn" type="button" aria-expanded="false">Need a hint?</button><p class="hint" hidden>'+escape(item.hint)+'</p><p class="feedback" aria-live="polite"></p></div><div class="reasoning"><label for="reason-'+strand+'">Explain your thinking</label><p>'+escape(item.reason)+'</p><textarea id="reason-'+strand+'" rows="3" placeholder="Use words, equations, or describe your drawing. You can also explain aloud."></textarea><details class="worked-solution"><summary>Study a worked solution</summary><p>'+escape(item.solution)+'</p><p>Close this solution, choose New, and test the method independently.</p></details></div><details class="notebook"><summary>Draw &amp; work it out</summary><div class="notebook-body"><div class="write-modes" role="group" aria-label="Writing scenario"><button class="write-mode active" data-write-mode="solve">Solve</button><button class="write-mode" data-write-mode="equation">Represent</button><button class="write-mode" data-write-mode="story">Create a story</button><button class="write-mode" data-write-mode="explain">Explain why</button></div><p class="write-direction"></p><div class="notebook-sheet"><canvas class="write-canvas" aria-label="Optional drawing workspace; use the explanation text field to type your work"></canvas><div class="write-example"></div></div><div class="write-tools"><button class="write-tool active" data-write-tool="pen">Pen</button><button class="write-tool" data-write-tool="eraser">Eraser</button><button class="write-tool" data-write-tool="clear">Clear drawing</button><button class="write-tool" data-write-tool="scaffold">Show writing frame</button></div></div></details>';
+      var quickKeysHtml=item.integerMeta?'<div class="int-quick-keys" role="group" aria-label="Sign and fraction quick keys"><button type="button" class="int-quick-key" data-int-key="neg" aria-label="Toggle negative sign">±</button><button type="button" class="int-quick-key" data-int-key="/" aria-label="Insert fraction slash">/</button><button type="button" class="int-quick-key" data-int-key="." aria-label="Insert decimal point">.</button></div>':'';
+      station.querySelector('.workbench').innerHTML='<p class="problem">'+escape(prompt)+'</p><button type="button" class="model-toggle" aria-expanded="'+(mode==='explore')+'">'+(mode==='explore'?'Hide model':'Inspect model')+'</button><div class="model" '+(mode==='explore'?'':'hidden')+'>'+item.visual+'</div><div class="response"><input type="text" aria-label="Answer: '+escape(item.goal)+'" aria-describedby="answer-format-'+strand+'" placeholder="Your answer"/><button class="check-btn" type="button">Check</button><button class="new-btn" type="button">New</button>'+quickKeysHtml+'<button class="hint-btn" type="button" aria-expanded="false">Need a hint?</button><p class="hint" hidden>'+escape(item.hint)+'</p><p class="feedback" aria-live="polite"></p></div><p class="answer-format" id="answer-format-'+strand+'">'+(item.answer==='blue'?'Enter a color word.':'Enter a number or an exact fraction such as 3/5. Equivalent fractions and decimals are accepted.')+(item.unit?' Report in '+escape(item.unit)+'.':'')+'</p><div class="reasoning" data-present="off"><div class="reasoning-head"><label for="reason-'+strand+'">Explain your thinking</label></div><p>'+escape(item.reason)+'</p><div class="thinking-board" data-wb-strand="'+strand+'" data-wb-tool="pen"><div class="tb-toolbar" role="toolbar" aria-label="Show your work tools"><div class="tb-group"><button type="button" class="tb-btn is-active" data-wb-tool="pen" aria-pressed="true">Pen</button><button type="button" class="tb-btn" data-wb-tool="counter" aria-pressed="false">Counter</button><button type="button" class="tb-btn" data-wb-tool="eraser" aria-pressed="false">Erase</button></div><div class="tb-group"><button type="button" class="tb-btn" data-wb-action="paper" aria-label="Paper style: Grid">Grid</button><button type="button" class="tb-btn" data-wb-action="undo" disabled>Undo</button><button type="button" class="tb-btn" data-wb-action="clear" disabled>Clear</button></div></div><div class="tb-stage is-grid" data-skin-keep><canvas class="tb-canvas" aria-label="Sketchpad for explaining your thinking"></canvas></div><div class="tb-footer"><p class="tb-summary" aria-live="polite">Draw or place counters to show your strategy.</p><div class="tb-footer-actions"><button type="button" class="tb-btn" data-wb-action="insert" disabled>Add to notes</button><button type="button" class="tb-btn" data-wb-action="voice" aria-pressed="false">Read aloud</button></div></div></div><textarea id="reason-'+strand+'" rows="3" placeholder="Write words, equations, or describe your strategy..."></textarea><details class="worked-solution"><summary>Study a worked solution</summary><p>'+escape(item.solution)+'</p><p>Close this solution, choose New, and test the method independently.</p></details></div>';
       var modelEl=station.querySelector('.model');
-      if(window.MathWorksheetViz&&modelEl&&modelEl.querySelector('.dot-expression,.array,.sequence,.place-model,.fraction-visual,.shape,.bars,.numberline,.balance,.machine')){window.MathWorksheetViz.render(modelEl,{prompt:prompt});}
-      setupManipulative(station);
-      setupNotebook(station);
-      station.querySelector('.worked-solution').addEventListener('toggle',function(){if(this.open){assisted.add(strand);updateScore();}});
+      if(item.integerMeta&&window.MathIntegersLab&&modelEl){
+        station.integerLab=window.MathIntegersLab.mount(modelEl,item,{
+          mode:mode,
+          onUseValue:function(valStr){
+            var inp=station.querySelector('.response input');
+            if(inp){inp.value=valStr;inp.focus();}
+          }
+        });
+      }else if(window.MathWorksheetViz&&modelEl&&modelEl.querySelector('.dot-expression,.array,.sequence,.place-model,.fraction-visual,.shape,.bars,.numberline,.balance,.machine')){window.MathWorksheetViz.render(modelEl,{prompt:prompt});}
+      station.querySelector('.new-btn').textContent='Next';station.querySelector('.new-btn').disabled=Boolean(session&&!session.answered);
+      setupThinkingBoard(station,prompt);
+      station.querySelector('.worked-solution').addEventListener('toggle',function(){if(this.open){assisted.add(strand);if(station.integerLab)station.integerLab.revealSolution();updateScore();}});
     }
     function updateRoute(){var g=Number(level),p=FoundationTasks.profiles[g];document.getElementById('route-title').textContent=(g===0?'Kindergarten':'Grade '+g)+' · '+p[1];document.getElementById('route-focus').textContent=p[2];document.getElementById('route-prerequisite').textContent=g===0?'Start with objects: pair each spoken number with one object. An adult can read prompts and record oral explanations.':'Prerequisite check: explain one task from '+(g===1?'Kindergarten':'Grade '+(g-1))+', then return here. Choose a model when a method stops making sense.';}
+    function revealActiveActivity(){
+      var stop=document.querySelector('.journey-stop[aria-current]');
+      if(!stop)return;
+      var track=stop.parentElement, menu=track.parentElement;
+      var bounds=stop.getBoundingClientRect(), frame=track.getBoundingClientRect();
+      if(bounds.left<frame.left)track.scrollBy({left:bounds.left-frame.left,behavior:'instant'});
+      if(bounds.right>frame.right)track.scrollBy({left:bounds.right-frame.right,behavior:'instant'});
+      var menuBounds=menu.getBoundingClientRect();
+      if(bounds.top<menuBounds.top)menu.scrollBy({top:bounds.top-menuBounds.top,behavior:'instant'});
+      if(bounds.bottom>menuBounds.bottom)menu.scrollBy({top:bounds.bottom-menuBounds.bottom,behavior:'instant'});
+    }
     function syncHashFocus(fromInit){
       var cfg=hashConfig[location.hash],focusBar=document.getElementById('pathway-focus-bar'),grid=document.querySelector('.station-grid'),gradeSelect=document.getElementById('grade-level');
-      document.querySelectorAll('.station').forEach(function(st){st.classList.toggle('is-focused-station',Boolean(cfg&&st.id===cfg.id));});
       document.querySelectorAll('.journey-stop').forEach(function(stop){stop.classList.toggle('is-active-stop',Boolean(cfg&&stop.getAttribute('href')===location.hash));});
-      if(!cfg){
-        singleStationFocus=false;
-        if(grid)grid.classList.remove('is-single-focus');
-        if(focusBar)focusBar.hidden=true;
-        return;
-      }
-      if(!userPickedGrade&&level!==cfg.grade){
+      if(!cfg){cfg=hashConfig['#counting'];}
+      activeStrand=cfg.strand;
+      document.querySelectorAll('.station').forEach(function(st){st.hidden=st.dataset.strand!==activeStrand;});
+      grid.scrollTop=0;
+      document.querySelectorAll('.journey-stop').forEach(function(stop){
+        if(stop.dataset.mapStrand!==activeStrand){stop.removeAttribute('aria-current');return;}
+        stop.setAttribute('aria-current','true');
+      });
+      revealActiveActivity();
+      if(focusBar)focusBar.hidden=true;
+      updateTrainer();
+      if(!userPickedGrade&&location.hash&&level!==cfg.grade){
         level=cfg.grade;
         if(gradeSelect)gradeSelect.value=level;
         if(!fromInit){solved.clear();assisted.clear();document.querySelectorAll('.station').forEach(render);updateRoute();updateScore();}
       }
-      if(grid)grid.classList.toggle('is-single-focus',singleStationFocus);
-      if(focusBar){
-        focusBar.hidden=false;
-        var gLabel=Number(level)===0?'Kindergarten':'Grade '+level;
-        focusBar.innerHTML='<div class="pathway-focus-copy"><small>Pathway Station '+cfg.num+' Active</small><strong>'+cfg.title+' · Set to '+gLabel+' (change Starting Point above for K–12)</strong></div><div class="pathway-focus-actions"><button type="button" class="pathway-focus-btn'+(singleStationFocus?' active':'')+'" data-focus-action="toggle-single">'+(singleStationFocus?'Show all 10 stations':'Focus this station only')+'</button><button type="button" class="pathway-focus-btn" data-focus-action="clear">Clear highlight</button></div>';
-      }
+
     }
     if(hashConfig[location.hash]){level=hashConfig[location.hash].grade;var gs=document.getElementById('grade-level');if(gs)gs.value=level;}
-    document.getElementById('grade-level').addEventListener('change',function(){userPickedGrade=true;level=this.value;solved.clear();assisted.clear();document.querySelectorAll('.station').forEach(render);updateRoute();updateScore();syncHashFocus(false);});
-    document.getElementById('practice-mode').addEventListener('change',function(){mode=this.value;solved.clear();assisted.clear();document.querySelectorAll('.station').forEach(render);updateScore();});
-    function updateScore(){var pct=Math.round(solved.size/10*100);document.getElementById('score-ring').textContent=pct+'%';document.getElementById('score-text').textContent=solved.size+' of 10 correct · '+assisted.size+' used a solution';document.querySelectorAll('[data-map-strand]').forEach(function(stop){stop.classList.toggle('complete',solved.has(stop.dataset.mapStrand))})}
+    document.getElementById('grade-level').addEventListener('change',function(){endSet();userPickedGrade=true;level=this.value;solved.clear();assisted.clear();document.querySelectorAll('.station').forEach(render);updateRoute();updateScore();syncHashFocus(false);});
+    document.getElementById('practice-mode').addEventListener('change',function(){endSet();mode=this.value;solved.clear();assisted.clear();document.querySelectorAll('.station').forEach(render);updateScore();});
+    function updateScore(){updateTrainer();}
+
     updateRoute();document.querySelectorAll('.station').forEach(render);syncHashFocus(true);
-    window.addEventListener('hashchange',function(){syncHashFocus(false);});
+    if(window.ResizeObserver){
+      new ResizeObserver(revealActiveActivity).observe(document.querySelector('.math-workspace .journey-map'));
+    }
+    window.addEventListener('hashchange',function(){
+      endSet();
+      syncHashFocus(false);
+      if(hashConfig[location.hash])document.querySelector('.ll-sim').scrollTo({top:0,behavior:'instant'});
+    });
     document.addEventListener('click',function(e){
       var focusBtn=e.target.closest('[data-focus-action]');
       if(focusBtn){
         var act=focusBtn.dataset.focusAction;
         if(act==='toggle-single'){singleStationFocus=!singleStationFocus;syncHashFocus(true);}
-        else if(act==='clear'){singleStationFocus=false;history.replaceState(null,'',location.pathname+location.search);syncHashFocus(true);}
+        else if(act==='clear'){singleStationFocus=false;history.replaceState(null,'',location.pathname+location.search);syncHashFocus(true);window.dispatchEvent(new Event('math:station-clear'));}
         return;
       }
       var station=e.target.closest('.station');if(!station)return;var strand=station.dataset.strand;
-      if(e.target.closest('.new-btn')){solved.delete(strand);assisted.delete(strand);render(station);station.querySelector('.response input').focus();updateScore();return}
+      var quickBtn=e.target.closest('.int-quick-key');
+      if(quickBtn){
+        var inp=station.querySelector('.response input');
+        if(inp){
+          var k=quickBtn.dataset.intKey;
+          if(k==='neg'){
+            var cur=inp.value;
+            if(cur.startsWith('-'))inp.value=cur.slice(1);
+            else if(cur.startsWith('\u2212'))inp.value=cur.slice(1);
+            else inp.value='-'+cur;
+          }else{
+            if(k==='.'&&inp.value.includes('.')){}
+            else if(k==='/'&&inp.value.includes('/')){}
+            else inp.value+=k;
+          }
+          inp.focus();
+        }
+        return;
+      }
+      if(e.target.closest('.new-btn')){if(session&&!session.answered)return;if(session&&session.index===session.items.length){finishSet();return;}if(session){reviewItem=session.items[session.index];session.answered=false;}else{variantCounters[strand]=(variantCounters[strand]||0)+1;}attempted.delete(strand);solved.delete(strand);assisted.delete(strand);render(station);focusAnswer(station);updateScore();return}
       if(e.target.closest('.model-toggle')){var model=station.querySelector('.model');model.hidden=!model.hidden;e.target.textContent=model.hidden?'Inspect model':'Hide model';e.target.setAttribute('aria-expanded',String(!model.hidden));return}
       if(e.target.closest('.hint-btn')){var hint=station.querySelector('.hint');hint.hidden=!hint.hidden;e.target.textContent=hint.hidden?'Need a hint?':'Hide hint';e.target.setAttribute('aria-expanded',String(!hint.hidden));return}
-      if(e.target.closest('.check-btn')){var input=station.querySelector('.response input'),feedback=station.querySelector('.feedback'),actual=input.value.trim(),expected=current[strand].answer;if(FoundationTasks.check(actual,expected)){feedback.textContent='Correct. Now explain why your method works. A checked answer alone does not show mastery.';feedback.className='feedback good';solved.add(strand)}else{feedback.textContent=actual?'Not yet. '+current[strand].hint+' Check your units and calculation, then try again.':'Enter an answer first. Use a number, fraction, or the requested word.';feedback.className='feedback try';solved.delete(strand)}updateScore()}
+      if(e.target.closest('.check-btn')){var input=station.querySelector('.response input'),feedback=station.querySelector('.feedback'),actual=input.value.trim(),expected=current[strand].answer;if(!actual){feedback.textContent='Enter an answer first.';return;}if(session&&session.answered)return;var correct=FoundationTasks.check(actual,expected);recordAttempt(strand,correct);if(station.integerLab&&window.MathIntegersEngine){station.integerLab.showResult({studentValue:window.MathIntegersEngine.parseNumber(actual),correct:correct});}if(correct){feedback.textContent='Correct. Explain your method, then choose Next question.';feedback.className='feedback good';solved.add(strand)}else{var diag=(current[strand].integerMeta&&window.MathIntegersEngine)?window.MathIntegersEngine.diagnoseIntegerError(current[strand],actual):null;feedback.textContent=diag?('Not yet. '+diag.message):('Not yet. '+current[strand].hint+' Check your units and calculation, then try again.');feedback.className='feedback try';solved.delete(strand)}updateScore()}
     });
     document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches('.response input'))e.target.closest('.response').querySelector('.check-btn').click()});
   }());

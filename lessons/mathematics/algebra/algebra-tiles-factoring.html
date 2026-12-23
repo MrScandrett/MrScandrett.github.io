@@ -30,7 +30,7 @@
     .tc-tan { color: var(--tan); font-weight: 700; }
     .tc-mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
 
-    .tc-canvases { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
+    .tc-canvases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 0.8rem; margin: 0.8rem 0; }
     .tc-cv { position: relative; height: 320px; border: 1px solid var(--line, #d2d2d7); border-radius: 12px; overflow: hidden; }
     .tc-cv.short { height: 280px; }
     .tc-cv canvas { display: block; touch-action: none; }
@@ -56,6 +56,7 @@
 
     .tc-practice-item { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--line, #d2d2d7); }
     .tc-practice-item:last-child { border-bottom: 0; }
+    @media (max-width: 480px) { .tc-practice-item { grid-template-columns: minmax(0, 1fr) auto; } .tc-practice-item > :is(p, .fb) { grid-column: 1 / -1; } }
     .tc-practice-item p { margin: 0; }
     .tc-practice-item input { width: 5.5rem; padding: 0.3rem 0.45rem; border: 1px solid var(--line, #d2d2d7); border-radius: 8px; background: transparent; color: var(--text-main, #1d1d1f); font: inherit; }
     .tc-practice-item .fb { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 700; }
@@ -93,6 +94,9 @@
     [data-lighting="night"] .tc-tan-g, [data-theme="vaporwave"] .tc-tan-g, [data-theme="bark"] .tc-tan-g { color: #4ade80; }
     [data-lighting="night"] .tc-neg, [data-theme="vaporwave"] .tc-neg, [data-theme="bark"] .tc-neg { color: #f87171; }
   </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/arithmetic-workshop.css">
+  <script defer src="../../../assets/js/lessons/algebra-workshop.js"></script>
+  <script defer src="../../../assets/js/lessons/arithmetic-workshop.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -219,6 +223,7 @@
           <p>If a product is zero, one of its factors must be zero. So <span class="tc-mono">x² − 5x + 6 = 0</span> becomes <span class="tc-mono">(x − 2)(x − 3) = 0</span>, and x = 2 or x = 3. Those are where the parabola crosses the x-axis. Not every quadratic factors neatly. When it does not, <a href="completing-the-square.html">Completing the Square</a> always works, and it is the same rectangle idea with a missing corner.</p>
         </section>
 
+        <section id="arithmetic-workshop" data-mode="factor" aria-label="Algebra workshop" hidden></section>
         <section class="tc-card" id="practice" style="--card-accent:#0ea5e9;">
           <h2>Practice</h2>
           <p>Enter a number. Answers within 0.05 count.</p>
@@ -478,5 +483,6 @@
   <script src="../../../assets/js/lesson-layout.js"></script>
   <script src="../../../assets/js/math-pathway-nav.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

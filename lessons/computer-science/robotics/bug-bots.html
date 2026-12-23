@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bug Bots: Genghis &amp; the Insect Robots · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Computer Science &amp; Robotics Lesson — Simulate Rodney Brooks's six-legged Genghis robot and its 8 subsumption layers, test support polygons across Tripod, Ripple, and Wave gaits, tune a virtual bristle bot, and build your own classroom walker." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/bug-bots.css" />
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="bb-lesson-main">
+    <!-- ===================================================================
+         1. FIRST-VIEW FITTED BUG BOTS & SUBSUMPTION STUDIO (1280 x 720)
+         =================================================================== -->
+    <section id="bb-studio" class="bb-studio creation-app" data-creation-app data-creation-fit aria-labelledby="bb-studio-title">
+      <div class="bb-studio__header">
+        <div class="bb-studio__title-wrap">
+          <h1 id="bb-studio-title">Bug Bots &amp; Subsumption Studio</h1>
+          <span class="bb-studio__sub">Genghis 8-Layer Brain · Support Polygons · Bristle-Bot Ratchet</span>
+        </div>
+        <a class="bb-studio__read-link" href="#lesson-reading">Read the lesson &darr;</a>
+      </div>
+
+      <div id="bb-studio-primary" class="bb-studio__primary" data-creation-primary>
+        <div class="bb-mode-tabs" role="tablist" aria-label="Bug Bots studio modes">
+          <button type="button" class="bb-mode-tab is-active" role="tab" aria-selected="true" aria-controls="panel-hexapod" id="tab-hexapod" data-bb-tab="hexapod">
+            1. Genghis Subsumption &amp; Gait Lab
+          </button>
+          <button type="button" class="bb-mode-tab" role="tab" aria-selected="false" aria-controls="panel-bristle" id="tab-bristle" data-bb-tab="bristle" tabindex="-1">
+            2. Bristle-Bot Physics Lab
+          </button>
+          <button type="button" id="bb-challenge-pill" class="bb-challenge-pill" aria-expanded="false" aria-controls="bb-challenges-drawer">
+            Challenges: 0 / 4
+          </button>
+        </div>
+
+        <!-- TAB 1: GENGHIS HEXAPOD & SUBSUMPTION ARENA -->
+        <section id="panel-hexapod" class="bb-mode-panel" role="tabpanel" aria-labelledby="tab-hexapod" data-bb-panel="hexapod">
+          <div class="bb-lab-grid">
+            <div class="bb-stage-col">
+              <div class="bb-toolbar" role="group" aria-label="Hexapod gait and transport controls">
+                <button type="button" class="bb-btn" data-bb-gait="tripod" aria-pressed="true">Tripod (3+3)</button>
+                <button type="button" class="bb-btn" data-bb-gait="ripple" aria-pressed="false">Ripple (4+2)</button>
+                <button type="button" class="bb-btn" data-bb-gait="wave" aria-pressed="false">Wave (5+1)</button>
+                <button type="button" id="bb-hex-run" class="bb-btn bb-btn--primary" aria-pressed="true">❚❚ Pause</button>
+                <button type="button" id="bb-hex-step" class="bb-btn">Step</button>
+                <button type="button" id="bb-hex-slow" class="bb-btn" aria-pressed="false">Slow-mo: off</button>
+                <button type="button" id="bb-hex-reset" class="bb-btn">Reset</button>
+              </div>
+
+              <div class="bb-canvas-shell" id="bb-hex-box">
+                <canvas id="bb-hex-canvas" role="img" aria-label="Left: top-down Genghis hexapod arena with obstacle rocks, rough terrain patches, and a draggable heat target. Right: the same instant seen from above and from underneath, with planted feet highlighted and the support polygon drawn between them."></canvas>
+              </div>
+
+              <div class="bb-telemetry" aria-label="Hexapod telemetry">
+                <div class="bb-stat"><span class="bb-stat-label">Grounded</span><span class="bb-stat-val" id="bb-stat-grounded">3 / 6</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Stability</span><span class="bb-stat-val" id="bb-stat-stability">Stable</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Winning Layer</span><span class="bb-stat-val" id="bb-stat-winner">7: Steered</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Steps / Sec</span><span class="bb-stat-val" id="bb-stat-rate">2.8/s</span></div>
+              </div>
+            </div>
+
+            <div class="bb-ctrl-col">
+              <div class="bb-ctrl-title">
+                <span>Subsumption Layers (Top suppresses bottom)</span>
+                <span>Click to toggle</span>
+              </div>
+              <div class="bb-layer-stack" id="bb-layer-stack" role="group" aria-label="Genghis 8 behavior layers"></div>
+
+              <div class="bb-control-box">
+                <label>
+                  <span class="bb-control-head"><span>Walk Speed</span><output id="bb-speed-out">1.0×</output></span>
+                  <input type="range" id="bb-speed" min="0.3" max="2.5" step="0.1" value="1.0" />
+                </label>
+                <div class="bb-ctrl-title" style="margin-top:0.15rem;">
+                  <span>Fault Injection · Click to jam leg</span>
+                </div>
+                <div class="bb-leg-chips" id="bb-leg-chips" role="group" aria-label="Jam or restore individual legs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: BRISTLE-BOT PHYSICS LAB -->
+        <section id="panel-bristle" class="bb-mode-panel" role="tabpanel" aria-labelledby="tab-bristle" data-bb-panel="bristle" hidden>
+          <div class="bb-lab-grid">
+            <div class="bb-stage-col">
+              <div class="bb-toolbar" role="group" aria-label="Bristle-bot race controls">
+                <button type="button" id="bb-bristle-run" class="bb-btn bb-btn--primary" aria-pressed="true">❚❚ Pause</button>
+                <button type="button" id="bb-bristle-reset" class="bb-btn">Restart Race</button>
+                <span class="bb-canvas-hint">Tune bristle angle &amp; battery balance to sprint straight across the desk.</span>
+              </div>
+
+              <div class="bb-canvas-shell" id="bb-bristle-box">
+                <canvas id="bb-bristle-canvas" role="img" aria-label="Top: slow-motion side view of vibrating angled bristles ratcheting forward. Bottom: top-down race track from Start to Finish."></canvas>
+              </div>
+
+              <div class="bb-telemetry" aria-label="Bristle-bot telemetry">
+                <div class="bb-stat"><span class="bb-stat-label">Speed</span><span class="bb-stat-val" id="bb-b-speed">0 cm/s</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Turn Drift</span><span class="bb-stat-val" id="bb-b-yaw">0°/s</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Race Time</span><span class="bb-stat-val" id="bb-b-time">0.0 s</span></div>
+                <div class="bb-stat"><span class="bb-stat-label">Status</span><span class="bb-stat-val" id="bb-b-status">Racing</span></div>
+              </div>
+            </div>
+
+            <div class="bb-ctrl-col">
+              <div class="bb-ctrl-title"><span>Bristle &amp; Motor Mechanics</span></div>
+              <div class="bb-control-box">
+                <label>
+                  <span class="bb-control-head"><span>Bristle Rearward Angle</span><output id="bb-angle-out">32°</output></span>
+                  <input type="range" id="bb-angle" min="0" max="55" step="1" value="32" />
+                </label>
+                <label>
+                  <span class="bb-control-head"><span>Motor Vibration Speed</span><output id="bb-motor-out">150 Hz</output></span>
+                  <input type="range" id="bb-motor" min="60" max="240" step="10" value="150" />
+                </label>
+                <label>
+                  <span class="bb-control-head"><span>Battery Balance</span><output id="bb-bias-out">Centered</output></span>
+                  <input type="range" id="bb-bias" min="-1" max="1" step="0.05" value="0" />
+                </label>
+                <label>
+                  <span>Floor Surface</span>
+                  <select id="bb-surface">
+                    <option value="desk">Smooth Desk (high ratchet grip)</option>
+                    <option value="tile">Classroom Tile</option>
+                    <option value="cardboard">Cardboard Track</option>
+                    <option value="carpet">Low-Pile Carpet (high drag)</option>
+                  </select>
+                </label>
+              </div>
+              <p class="bb-verdict" id="bb-bristle-verdict" role="status"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Mastery Challenges Drawer -->
+      <div id="bb-challenges-drawer" class="bb-challenges-drawer" role="region" aria-label="Bug Bots mastery challenges" hidden>
+        <div class="bb-challenges-head">
+          <h2>Bug Bots Mastery Challenges</h2>
+          <button type="button" id="bb-challenges-close" class="bb-btn">Close</button>
+        </div>
+        <div id="bb-challenges-list" class="bb-challenges-list"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. READING & HANDS-ON BUILD LESSON
+         =================================================================== -->
+    <div id="lesson-reading" class="bb-reading">
+      <section class="bb-hero" aria-labelledby="bb-hero-title">
+        <div>
+          <p class="bb-eyebrow">Computer Science · Robotics · Biomimicry &amp; Emergent Behavior</p>
+          <h2 id="bb-hero-title">Simple Rules, <em>Complex</em> Walkers</h2>
+          <p class="bb-lede">
+            In 1989, MIT roboticist Rodney Brooks built a six-legged robot called Genghis — and it
+            walked without a brain. No central computer planned every move. Instead, six legs each
+            followed a handful of simple rules and complex walking <em>emerged</em>. That same trick
+            is how every insect on Earth moves. You can build the same thing with a toothbrush.
+          </p>
+          <div class="bb-meta">
+            <span class="bb-pill">MIT AI Lab · 1989</span>
+            <span class="bb-pill">Subsumption Architecture</span>
+            <span class="bb-pill">Hexapod &amp; Bristle Lab</span>
+            <span class="bb-pill">Grades 3–12</span>
+          </div>
+          <a href="../../../steam-lessons.html#module-robotics">← Back to Robotics</a>
+        </div>
+        <div class="bb-quote-card">
+          <div class="bb-quote-mark">"</div>
+          <p class="bb-quote-text">
+            Intelligence is in the eye of the observer. A simple nervous system can produce
+            remarkably complex behavior — not because it contains a model of the world, but
+            because the world itself is the model.
+          </p>
+          <div class="bb-quote-attr">— Rodney Brooks, MIT AI Lab</div>
+        </div>
+      </section>
+
+      <!-- Meet Genghis -->
+      <article class="bb-card" id="genghis" style="--bb-card-accent:var(--r-amber);">
+        <p class="bb-eyebrow">MIT AI Lab · 1989 · Now at the Smithsonian</p>
+        <h2>Meet Genghis: The Robot That Walked Without a Brain</h2>
+        <div class="bb-two">
+          <div>
+            <p>In 1989, roboticist <strong>Rodney Brooks</strong> and his team at the MIT Artificial Intelligence Laboratory built a small six-legged robot and named it Genghis. It was about the size of a large shoe box, covered in sensors, and had six independently controlled legs.</p>
+            <p>What made Genghis revolutionary was what it <em>didn't</em> have: a central brain. Traditional robots of the time used a single processor to plan every move — calculate where each leg should go, then send commands. Genghis used a completely different approach: each leg had its own small controller, and the robot's walking behavior <strong>emerged</strong> from those simple local rules interacting.</p>
+            <p>It could scramble over rough terrain, recover from stumbles, and explore uneven surfaces — behaviors that centrally-controlled robots of the era couldn't manage. Genghis now lives in the <strong>Smithsonian National Air and Space Museum</strong>.</p>
+            <p>Rodney Brooks went on to co-found <strong>iRobot</strong> in 1990 — the company that makes the Roomba vacuum cleaner. The same ideas inside Genghis are inside every Roomba navigating your floor today.</p>
+          </div>
+          <div>
+            <div class="bb-box" style="--bb-box-accent:var(--r-amber);">
+              <strong class="bb-box-title">Genghis at a Glance</strong>
+              <p><strong>Built:</strong> 1989 · MIT AI Lab, Cambridge, MA<br>
+              <strong>Builder:</strong> Rodney Brooks + team<br>
+              <strong>Legs:</strong> 6 (hexapod, 2 motors per leg)<br>
+              <strong>Control:</strong> Subsumption architecture (8 behavior layers)<br>
+              <strong>Weight:</strong> ~1.5 kg · <strong>Today:</strong> Smithsonian NASM</p>
+            </div>
+            <div class="bb-box" style="--bb-box-accent:var(--r-sky);">
+              <strong class="bb-box-title">The iRobot Connection</strong>
+              <p>Brooks co-founded iRobot in 1990 with Colin Angle and Helen Greiner. They built military PackBots, Mars rover concepts, and the Roomba (2002). Both projects show how a robot reacts to local sensor information instead of planning every move up front. <a href="https://about.irobot.com/en-IE/history" target="_blank" rel="noopener noreferrer">iRobot history</a></p>
+            </div>
+          </div>
+        </div>
+        <div class="bb-box" style="--bb-box-accent:var(--r-sky);">
+          <strong class="bb-box-title">Classroom Model · Roomba-Style Behavior</strong>
+          <p>Sketch four states: <b>Clean</b> → <b>Avoid</b> when a bumper detects an obstacle; <b>Avoid</b> → <b>Clean</b> when the path is clear; <b>Clean</b> → <b>Dock</b> when the battery is low; <b>Dock</b> → <b>Charge</b> on arrival. <a href="../algorithms-and-ai/state-machines.html">Try these transitions in State Machines</a>.</p>
+        </div>
+        <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure">
+          <img src="https://upload.wikimedia.org/wikipedia/en/1/14/Genghis_Robot.jpg" alt="The Genghis hexapod robot — covered in sensors, six-legged, built at the MIT AI Lab in 1989 by Rodney Brooks. It is about the size of a large shoe box." loading="lazy" />
+          <figcaption class="bb-figcaption"><strong>Genghis (1989)</strong> — Rodney Brooks's six-legged subsumption robot at the MIT AI Lab. Each leg has its own controller; walking emerges from local rules with no central brain. Now at the Smithsonian National Air and Space Museum. Image: <a href="https://en.wikipedia.org/wiki/Genghis_(robot)" target="_blank" rel="noopener">Wikipedia · Genghis (robot)</a> · © MIT (educational identification).</figcaption>
+        </figure>
+      </article>
+
+      <!-- Subsumption Architecture -->
+      <article class="bb-card" id="subsumption" style="--bb-card-accent:var(--r-rust);">
+        <p class="bb-eyebrow">The Key Idea · Behavior-Based Robotics</p>
+        <h2>Subsumption Architecture: Building a Brain from Layers</h2>
+        <div class="bb-two">
+          <div>
+            <p>Traditional AI robots of the 1980s worked like this: <em>sense → model → plan → act</em>. First, build a complete model of the world. Then plan the best path. Then execute. The problem: the world changes while you're planning, and modeling everything is slow. Compare <a href="robot-mapping-localization.html">SLAM mapping</a> and <a href="motion-planning.html">motion planning</a> to see how modern robots blend both worlds.</p>
+            <p>Brooks proposed the opposite: <strong>don't model anything</strong>. Stack simple behaviors on top of each other. Lower layers handle basic survival. Higher layers handle more complex goals. Each layer can <em>suppress</em> the output of the layer below when its sensors trigger — that's where "subsumption" gets its name.</p>
+            <p>In the studio above, turn off Layer 0 (Stand Up) and watch the whole robot collapse, or drop a rock in Genghis's path and watch Layer 4 (Whiskers) suppress Layer 7 (Steered Prowling) at the last moment!</p>
+          </div>
+          <div>
+            <div class="bb-layers" id="layer-viz" aria-label="Live Genghis subsumption layer status">
+              <div class="bb-layer" data-layer="7"><span class="bb-layer-num">7</span><span class="bb-layer-name">Steered Prowling</span><span class="bb-layer-desc">Turns toward IR heat targets</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer" data-layer="6"><span class="bb-layer-num">6</span><span class="bb-layer-name">Prowling</span><span class="bb-layer-desc">Wakes walk when heat is near</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer" data-layer="5"><span class="bb-layer-num">5</span><span class="bb-layer-name">Pitch Stabilization</span><span class="bb-layer-desc">Keeps body level on bumps</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer" data-layer="4"><span class="bb-layer-num">4</span><span class="bb-layer-name">Whiskers</span><span class="bb-layer-desc">Suppresses steering to avoid rocks</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer" data-layer="3"><span class="bb-layer-num">3</span><span class="bb-layer-name">Leg Lifting</span><span class="bb-layer-desc">Raises swing legs over rough pebbles</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer firing" data-layer="2"><span class="bb-layer-num">2</span><span class="bb-layer-name">Force Balancing</span><span class="bb-layer-desc">Steadies roll with uneven support</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer firing" data-layer="1"><span class="bb-layer-num">1</span><span class="bb-layer-name">Simple Walk</span><span class="bb-layer-desc">Basic gait oscillator</span><span class="bb-layer-dot"></span></div>
+              <div class="bb-layer firing" data-layer="0"><span class="bb-layer-num">0</span><span class="bb-layer-name">Stand Up</span><span class="bb-layer-desc">Extends legs to body height</span><span class="bb-layer-dot"></span></div>
+            </div>
+          </div>
+        </div>
+        <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/d/dd/Subsumption_Architecture_Abstract_Diagram.png" alt="Abstract diagram of subsumption architecture showing layered behavior modules where higher layers can suppress the output of lower layers." loading="lazy" style="object-fit:contain;background:#fff;max-height:280px;padding:0.5rem;" />
+          <figcaption class="bb-figcaption"><strong>Subsumption Architecture</strong> — abstract diagram showing how behavior layers stack and suppress each other. Layer 0 (bottom) runs continuously; higher layers override lower ones only when needed. Diagram by KodoKB, <a href="https://commons.wikimedia.org/wiki/File:Subsumption_Architecture_Abstract_Diagram.png" target="_blank" rel="noopener">Wikimedia Commons</a> · Public Domain (CC0).</figcaption>
+        </figure>
+      </article>
+
+      <!-- Tripod, Ripple & Wave Gaits -->
+      <article class="bb-card" id="gait" style="--bb-card-accent:var(--r-sky);">
+        <p class="bb-eyebrow">How Insects Walk · Emergent Motion</p>
+        <h2>Tripod, Ripple, and Wave Gaits: Static Stability</h2>
+        <div class="bb-two">
+          <div>
+            <p>Most six-legged insects walk with the <strong>tripod gait</strong> (3+3): Group A (FR, ML, BR) plants on the ground while Group B (FL, MR, BL) swings forward, then they switch. Three points define a plane — and as long as the robot's center of mass stays inside that triangle (the green <strong>support polygon</strong> in the simulator), it cannot tip over.</p>
+            <p>When climbing rough terrain or surviving a damaged leg, insects automatically slow down into a <strong>ripple gait</strong> (4+2) or a <strong>wave gait</strong> (5+1), keeping five feet on the floor at all times for maximum stability.</p>
+          </div>
+          <div>
+            <div class="bb-box" style="--bb-box-accent:var(--r-amber);">
+              <strong class="bb-box-title">Emergent Behavior</strong>
+              <p>No central planner schedules all six legs. Each leg follows local phase rules ("lift only if my neighbor is planted") and coordinated walking emerges automatically — the same principle behind ant trails and bird flocks.</p>
+            </div>
+            <div class="bb-box" style="--bb-box-accent:var(--r-sky);">
+              <strong class="bb-box-title">Why 6 Legs Beat 4 on Rough Rock</strong>
+              <p>Six legs provide continuous static stability even when one leg is lifted or jammed. Try clicking a leg in the simulator above to jam it and test Tripod vs. Wave stability!</p>
+            </div>
+          </div>
+        </div>
+        <div class="bb-diagram">
+          <svg viewBox="0 0 580 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison of Phase 1 (Tripod A grounded) and Phase 2 (Tripod B grounded) of a hexapod insect gait.">
+            <circle cx="15" cy="16" r="8" fill="#f59e0b"/>
+            <text x="28" y="20" fill="rgba(254,243,232,0.85)" font-size="10" font-weight="700" font-family="Inter,sans-serif">Stance — grounded, pushing backward</text>
+            <circle cx="276" cy="16" r="7" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="290" y="20" fill="rgba(254,243,232,0.85)" font-size="10" font-weight="700" font-family="Inter,sans-serif">Swing — lifted, stepping forward</text>
+            <text x="150" y="36" fill="rgba(254,243,232,0.45)" font-size="8" font-weight="700" font-family="Inter,sans-serif" text-anchor="middle">▲ FORWARD</text>
+            <text x="430" y="36" fill="rgba(254,243,232,0.45)" font-size="8" font-weight="700" font-family="Inter,sans-serif" text-anchor="middle">▲ FORWARD</text>
+            <line x1="182" y1="103" x2="214" y2="58" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/><circle cx="214" cy="58" r="9" fill="#f59e0b"/>
+            <line x1="108" y1="120" x2="53" y2="120" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/><circle cx="53" cy="120" r="9" fill="#f59e0b"/>
+            <line x1="182" y1="137" x2="214" y2="182" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/><circle cx="214" cy="182" r="9" fill="#f59e0b"/>
+            <line x1="118" y1="103" x2="86" y2="58" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="86" cy="58" r="7" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="192" y1="120" x2="247" y2="120" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="247" cy="120" r="7" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="118" y1="137" x2="86" y2="182" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="86" cy="182" r="7" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <ellipse cx="150" cy="120" rx="40" ry="26" fill="#1e1208" stroke="#f59e0b" stroke-width="2"/>
+            <polygon points="150,100 145,108 155,108" fill="#f59e0b" opacity="0.85"/>
+            <text x="224" y="56" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">FR</text>
+            <text x="27" y="123" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">ML</text>
+            <text x="224" y="186" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">BR</text>
+            <text x="60" y="56" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">FL</text>
+            <text x="255" y="123" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">MR</text>
+            <text x="60" y="186" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">BL</text>
+            <rect x="88" y="208" width="124" height="32" rx="6" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.35)" stroke-width="1"/>
+            <text x="150" y="221" fill="#f59e0b" font-size="9" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">TRIPOD A GROUNDED</text>
+            <text x="150" y="232" fill="rgba(245,158,11,0.75)" font-size="8" font-family="Inter,sans-serif" text-anchor="middle">FR · ML · BR on surface</text>
+            <text x="290" y="130" fill="rgba(254,243,232,0.3)" font-size="38" font-family="sans-serif" text-anchor="middle">⇌</text>
+            <line x1="398" y1="103" x2="366" y2="58" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><circle cx="366" cy="58" r="9" fill="#38bdf8"/>
+            <line x1="472" y1="120" x2="527" y2="120" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><circle cx="527" cy="120" r="9" fill="#38bdf8"/>
+            <line x1="398" y1="137" x2="366" y2="182" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><circle cx="366" cy="182" r="9" fill="#38bdf8"/>
+            <line x1="462" y1="103" x2="494" y2="58" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="494" cy="58" r="7" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+            <line x1="388" y1="120" x2="333" y2="120" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="333" cy="120" r="7" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+            <line x1="462" y1="137" x2="494" y2="182" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"/><circle cx="494" cy="182" r="7" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+            <ellipse cx="430" cy="120" rx="40" ry="26" fill="#1e1208" stroke="#f59e0b" stroke-width="2"/>
+            <polygon points="430,100 425,108 435,108" fill="#f59e0b" opacity="0.85"/>
+            <text x="340" y="56" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">FL</text>
+            <text x="535" y="123" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">MR</text>
+            <text x="340" y="186" fill="#38bdf8" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">BL</text>
+            <text x="502" y="56" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">FR</text>
+            <text x="305" y="123" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">ML</text>
+            <text x="502" y="186" fill="#f59e0b" font-size="10" font-weight="800" font-family="'IBM Plex Mono',monospace">BR</text>
+            <rect x="368" y="208" width="124" height="32" rx="6" fill="rgba(56,189,248,0.1)" stroke="rgba(56,189,248,0.35)" stroke-width="1"/>
+            <text x="430" y="221" fill="#38bdf8" font-size="9" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">TRIPOD B GROUNDED</text>
+            <text x="430" y="232" fill="rgba(56,189,248,0.75)" font-size="8" font-family="Inter,sans-serif" text-anchor="middle">FL · MR · BL on surface</text>
+          </svg>
+          <p class="bb-diagram-cap">Top-down tripod gait: three feet always form a stable ground triangle while the opposite three swing forward.</p>
+        </div>
+      </article>
+
+      <!-- Build a Bristle Bot -->
+      <article class="bb-card" id="bristle" style="--bb-card-accent:var(--r-green);">
+        <p class="bb-eyebrow">Hands-On Activity · Classroom Build</p>
+        <h2>Build a Bristle Bot</h2>
+        <p>A bristle bot turns high-frequency vibration into forward travel using angled bristles as a one-way ratchet. On the downstroke, angled bristles flex backward and grip; on the upstroke, they spring forward. Test bristle angles and battery balance in Tab 2 of the studio above before cutting your toothbrush!</p>
+
+        <h3>Materials</h3>
+        <div class="bb-materials">
+          <div class="bb-material"><span class="bb-material-icon">🪥</span><div class="bb-material-text"><strong>Toothbrush Head</strong>Angled stiff bristles work best; flat bristles shake in place.</div></div>
+          <div class="bb-material"><span class="bb-material-icon">📳</span><div class="bb-material-text"><strong>3V Vibration Motor</strong>Pager or phone coin-cell vibration disc.</div></div>
+          <div class="bb-material"><span class="bb-material-icon">🔋</span><div class="bb-material-text"><strong>CR2032 Coin Cell</strong>Lightweight 3V battery that won't crush the bristles.</div></div>
+          <div class="bb-material"><span class="bb-material-icon">🖇</span><div class="bb-material-text"><strong>Foam Tape / Hot Glue</strong>Double-sided foam tape mounts the motor and holds wires cleanly.</div></div>
+          <div class="bb-material"><span class="bb-material-icon">✂️</span><div class="bb-material-text"><strong>Wire &amp; Googly Eyes</strong>Optional extensions plus custom bug styling.</div></div>
+        </div>
+
+        <h3>Build Steps</h3>
+        <div class="bb-steps">
+          <div class="bb-step"><div class="bb-step-num">01</div><div class="bb-step-title">Prepare the Base</div><p class="bb-step-body">Cut or snap off an angled-bristle toothbrush head.</p></div>
+          <div class="bb-step"><div class="bb-step-num">02</div><div class="bb-step-title">Mount the Motor</div><p class="bb-step-body">Tape the vibrating motor to the back top of the head.</p></div>
+          <div class="bb-step"><div class="bb-step-num">03</div><div class="bb-step-title">Balance the Battery</div><p class="bb-step-body">Center the CR2032 battery so your bot tracks straight instead of spinning in circles.</p></div>
+          <div class="bb-step"><div class="bb-step-num">04</div><div class="bb-step-title">Connect &amp; Race</div><p class="bb-step-body">Touch one lead to (+) and one to (−), tape down, and race on a smooth desk.</p></div>
+        </div>
+
+        <div class="bb-two" style="align-items:start;">
+          <div class="bb-diagram" style="margin:0;">
+            <svg viewBox="0 0 480 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side view of angled toothbrush bristles flexing and ratcheting a bristle bot forward.">
+              <line x1="18" y1="178" x2="462" y2="178" stroke="rgba(254,243,232,0.22)" stroke-width="2"/>
+              <line x1="82" y1="88" x2="54" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="126" y1="88" x2="98" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="170" y1="88" x2="142" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="214" y1="88" x2="186" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="258" y1="88" x2="230" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="302" y1="88" x2="274" y2="178" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="58" y="58" width="275" height="30" rx="6" fill="#1e1208" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="195" y="77" fill="#fde68a" font-size="10" font-weight="700" font-family="Inter,sans-serif" text-anchor="middle">BOT BODY — vibrates ↕</text>
+              <ellipse cx="195" cy="44" rx="28" ry="13" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="195" y="48" fill="#fbbf24" font-size="8" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">MOTOR</text>
+              <defs><marker id="bb-fwd" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7" markerHeight="7" orient="auto"><polygon points="0,0 10,4 0,8" fill="#4ade80"/></marker></defs>
+              <line x1="356" y1="73" x2="438" y2="73" stroke="#4ade80" stroke-width="2.5" marker-end="url(#bb-fwd)"/>
+              <text x="397" y="64" fill="#4ade80" font-size="9" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">FORWARD</text>
+            </svg>
+            <p class="bb-diagram-cap">Angled bristles act as a one-way mechanical ratchet under rapid motor vibration.</p>
+          </div>
+          <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure" style="margin:0;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/Kent_State_Mini_Maker_Faire_%2814151261700%29.jpg" alt="Bristle bots (vibrobot) at a Maker Faire — small toothbrush-head robots with vibrating motors mounted on them, racing on a flat surface." loading="lazy" />
+            <figcaption class="bb-figcaption"><strong>Bristle bots in the wild</strong> — students' vibrobot racers at Kent State Mini Maker Faire, 2014. Photo: kentstatesms / <a href="https://commons.wikimedia.org/wiki/File:Kent_State_Mini_Maker_Faire_(14151261700).jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- Popsicle Stick Bug -->
+      <article class="bb-card" id="popsicle" style="--bb-card-accent:var(--r-amber);">
+        <p class="bb-eyebrow">Advanced Build · Parallel LED Eyes + Buzzer</p>
+        <h2>Popsicle Stick Bug: Add Eyes and a Voice</h2>
+        <p>Upgrade to a rigid popsicle-stick chassis with two glowing LED eyes and a phone buzzer wired in parallel across one CR2032 battery. Because parallel branches share the same 3 V rails, both LEDs glow while the buzzer vibrates the angled bristle legs.</p>
+        <div class="bb-diagram">
+          <svg viewBox="0 0 470 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parallel circuit diagram showing one CR2032 3V coin cell powering one vibration motor and two LEDs.">
+            <text x="235" y="18" fill="rgba(254,243,232,0.75)" font-size="10" font-weight="700" font-family="Inter,sans-serif" text-anchor="middle">PARALLEL CIRCUIT — one CR2032 battery powers motor + 2 LED eyes</text>
+            <line x1="60" y1="68" x2="420" y2="68" stroke="#ef4444" stroke-width="2.5"/><text x="30" y="72" fill="#ef4444" font-size="13" font-weight="800" font-family="'IBM Plex Mono',monospace">+</text>
+            <line x1="60" y1="204" x2="420" y2="204" stroke="rgba(254,243,232,0.45)" stroke-width="2.5"/><text x="30" y="208" fill="rgba(254,243,232,0.65)" font-size="13" font-weight="800" font-family="'IBM Plex Mono',monospace">−</text>
+            <line x1="90" y1="68" x2="90" y2="96" stroke="#ef4444" stroke-width="2"/>
+            <line x1="74" y1="96" x2="106" y2="96" stroke="#f8fafc" stroke-width="2.5"/>
+            <line x1="80" y1="106" x2="100" y2="106" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="74" y1="116" x2="106" y2="116" stroke="#f8fafc" stroke-width="2.5"/>
+            <line x1="80" y1="126" x2="100" y2="126" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="90" y1="126" x2="90" y2="204" stroke="rgba(254,243,232,0.45)" stroke-width="2"/>
+            <text x="90" y="232" fill="#fde68a" font-size="10" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">CR2032 (3V)</text>
+            <line x1="210" y1="68" x2="210" y2="104" stroke="#ef4444" stroke-width="2"/>
+            <circle cx="210" cy="134" r="30" fill="rgba(249,115,22,0.14)" stroke="#f97316" stroke-width="2"/>
+            <text x="210" y="139" fill="#fb923c" font-size="15" font-weight="800" font-family="'IBM Plex Mono',monospace" text-anchor="middle">M</text>
+            <line x1="210" y1="164" x2="210" y2="204" stroke="rgba(254,243,232,0.45)" stroke-width="2"/>
+            <text x="210" y="232" fill="#fed7aa" font-size="10" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">BUZZER MOTOR</text>
+            <line x1="320" y1="68" x2="320" y2="98" stroke="#ef4444" stroke-width="2"/>
+            <polygon points="320,98 304,132 336,132" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.8"/>
+            <line x1="304" y1="132" x2="336" y2="132" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="320" y1="132" x2="320" y2="204" stroke="rgba(254,243,232,0.45)" stroke-width="2"/>
+            <text x="320" y="232" fill="#bae6fd" font-size="10" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">LED EYE 1</text>
+            <line x1="400" y1="68" x2="400" y2="98" stroke="#ef4444" stroke-width="2"/>
+            <polygon points="400,98 384,132 416,132" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.8"/>
+            <line x1="384" y1="132" x2="416" y2="132" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="400" y1="132" x2="400" y2="204" stroke="rgba(254,243,232,0.45)" stroke-width="2"/>
+            <text x="400" y="232" fill="#bae6fd" font-size="10" font-weight="800" font-family="Inter,sans-serif" text-anchor="middle">LED EYE 2</text>
+          </svg>
+          <p class="bb-diagram-cap">Long LED leg = + (red rail); short LED leg = − (black rail). All three loads receive 3 V in parallel.</p>
+        </div>
+      </article>
+
+      <!-- Boston Dynamics -->
+      <article class="bb-card" id="boston" style="--bb-card-accent:var(--r-rust);">
+        <p class="bb-eyebrow">Boston Dynamics · 1992–Present · From Static to Dynamic Balance</p>
+        <h2>From Genghis to Spot &amp; Atlas: Dynamic Balance</h2>
+        <p>Founded by Marc Raibert in 1992 out of the MIT Leg Lab (right down the hall from Rodney Brooks), Boston Dynamics evolved legged robotics from statically stable six-legged walkers to dynamically balanced quadrupeds and humanoids that use momentum like running animals.</p>
+        <div class="bb-photo-row">
+          <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/d/dd/Big_dog_military_robots.jpg" alt="BigDog, the large four-legged hydraulic robot by Boston Dynamics, shown in a field with U.S. Marines." loading="lazy" />
+            <figcaption class="bb-figcaption"><strong>BigDog (2006)</strong> — tested rough-terrain quadruped balance. Photo: Lance Cpl. M. L. Meier / <a href="https://commons.wikimedia.org/wiki/File:Big_dog_military_robots.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Public Domain</figcaption>
+          </figure>
+          <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure">
+            <img src="../../../assets/images/lessons/robotics/spot-robot-royal-air-force.jpg" alt="Boston Dynamics Spot quadruped robot being operated by Royal Air Force personnel at RAF Leeming, 2021." loading="lazy" />
+            <figcaption class="bb-figcaption"><strong>Spot (2021)</strong> — electric quadruped inspection platform at RAF Leeming. Photo: Senior Airman John Ennis, 48th FW / <a href="https://commons.wikimedia.org/wiki/File:Spot_robot_Royal_Air_Force.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Public Domain</figcaption>
+          </figure>
+          <figure data-zoomable data-lightbox-group="bug-bots" class="bb-figure">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/8/81/Atlas_frontview_2013.jpg" alt="Atlas humanoid robot by Boston Dynamics, front view, 2013 — a tall bipedal robot developed for DARPA." loading="lazy" />
+            <figcaption class="bb-figcaption"><strong>Atlas (2013)</strong> — hydraulic DARPA humanoid (now superseded by electric Atlas, 2024). Photo: DARPA / <a href="https://commons.wikimedia.org/wiki/File:Atlas_frontview_2013.jpg" target="_blank" rel="noopener">Wikimedia Commons</a> · Public Domain</figcaption>
+          </figure>
+        </div>
+
+        <h3>Watch Them Move</h3>
+        <div class="bb-video-grid">
+          <figure class="r-video" data-video="https://www.youtube.com/watch?v=fn3KWM1kuAw" data-title="Boston Dynamics robots dance to Do You Love Me by The Contours (2020)">
+            <figcaption class="bb-video-label">Boston Dynamics — "Do You Love Me?" (2020)</figcaption>
+          </figure>
+          <figure class="r-video" data-video="https://www.youtube.com/watch?v=cNZPRsrwumQ" data-title="BigDog quadruped robot overview — Boston Dynamics 2010">
+            <figcaption class="bb-video-label">BigDog Overview — rough terrain &amp; ice recovery (2010)</figcaption>
+          </figure>
+          <figure class="r-video" data-video="https://www.youtube.com/watch?v=tF4DML7FIWk" data-title="Atlas humanoid robot parkour and gymnastics — Boston Dynamics 2021">
+            <figcaption class="bb-video-label">Atlas Parkour — dynamic balance &amp; gymnastics (2021)</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <!-- Quick Check Quiz -->
+      <article class="bb-card" id="bb-quiz" style="--bb-card-accent:var(--r-violet);">
+        <p class="bb-eyebrow">Quick Check</p>
+        <h2>Lock in the Ideas</h2>
+        <div class="bb-quiz">
+          <div class="bb-question" data-answer="b" data-explanation="Higher subsumption layers watch local sensors and suppress lower steering layers whenever a hazard (like a rock touching the whiskers) appears.">
+            <p>1. In Genghis's subsumption architecture, what happens when Layer 4 (Whiskers) touches a rock while Layer 7 (Steered Prowling) is steering toward a target?</p>
+            <div class="bb-options">
+              <button type="button" class="bb-option" data-choice="a">Layer 7 deletes Layer 4 permanently</button>
+              <button type="button" class="bb-option" data-choice="b">Whiskers temporarily suppresses steering to turn away from the rock</button>
+              <button type="button" class="bb-option" data-choice="c">The robot builds a complete 3D CAD map first</button>
+              <button type="button" class="bb-option" data-choice="d">Layer 0 turns off all six motors</button>
+            </div>
+            <p class="bb-feedback" aria-live="polite"></p>
+          </div>
+          <div class="bb-question" data-answer="c" data-explanation="Three grounded feet define a triangle (support polygon) that keeps the center of mass supported at every instant during static walking.">
+            <p>2. Why does the tripod gait keep three feet on the ground at all times?</p>
+            <div class="bb-options">
+              <button type="button" class="bb-option" data-choice="a">So three motors can cool down</button>
+              <button type="button" class="bb-option" data-choice="b">To double battery voltage</button>
+              <button type="button" class="bb-option" data-choice="c">Three points form a stable support triangle under the body's center of mass</button>
+              <button type="button" class="bb-option" data-choice="d">Because hexapods only have three motors</button>
+            </div>
+            <p class="bb-feedback" aria-live="polite"></p>
+          </div>
+          <div class="bb-question" data-answer="a" data-explanation="Flat vertical bristles bounce symmetrically up and down with no directional bias; angled bristles create a one-way mechanical ratchet.">
+            <p>3. What happens in the Bristle-Bot Physics Lab if you set the bristle angle to 0° (straight vertical)?</p>
+            <div class="bb-options">
+              <button type="button" class="bb-option" data-choice="a">It vibrates in place with zero net forward speed</button>
+              <button type="button" class="bb-option" data-choice="b">It reaches maximum forward sprint speed</button>
+              <button type="button" class="bb-option" data-choice="c">It flies vertically off the desk</button>
+              <button type="button" class="bb-option" data-choice="d">It steers smoothly along a figure-eight</button>
+            </div>
+            <p class="bb-feedback" aria-live="polite"></p>
+          </div>
+          <div class="bb-question" data-answer="d" data-explanation="Placing more weight on one side tilts friction and turns the vibrating bot toward the heavier side; centering the coin cell makes it run straight.">
+            <p>4. Your real bristle bot keeps spinning tightly to the right instead of driving straight. What is the best fix?</p>
+            <div class="bb-options">
+              <button type="button" class="bb-option" data-choice="a">Remove half the bristles</button>
+              <button type="button" class="bb-option" data-choice="b">Reverse the battery polarity</button>
+              <button type="button" class="bb-option" data-choice="c">Run it on thick shaggy carpet</button>
+              <button type="button" class="bb-option" data-choice="d">Re-center the coin-cell battery and straighten unevenly bent bristles</button>
+            </div>
+            <p class="bb-feedback" aria-live="polite"></p>
+          </div>
+          <div class="bb-question" data-answer="b" data-explanation="Dynamic balance intentionally lets the center of mass fall outside the foot support while catching itself with the next fast step, trading static safety for animal-like speed and agility.">
+            <p>5. How does Boston Dynamics Spot's running trot differ from Genghis's static walking gait?</p>
+            <div class="bb-options">
+              <button type="button" class="bb-option" data-choice="a">Spot always keeps at least five feet planted</button>
+              <button type="button" class="bb-option" data-choice="b">Spot uses dynamic balance — falling forward and catching each step with momentum</button>
+              <button type="button" class="bb-option" data-choice="c">Spot uses bristles instead of motors</button>
+              <button type="button" class="bb-option" data-choice="d">Spot has no sensors</button>
+            </div>
+            <p class="bb-feedback" aria-live="polite"></p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Robotics & Autonomy Pathway -->
+      <article class="bb-card" style="--bb-card-accent:var(--r-sky);">
+        <p class="bb-eyebrow">Robotics &amp; Autonomy Pathway</p>
+        <h2>Continue the Robotics Sequence</h2>
+        <nav class="bb-series" aria-label="Robotics and autonomy lessons">
+          <a href="robotics-engineering-intro.html"><b>Robotics Intro</b>Sensor, controller, actuator, feedback</a>
+          <a href="bug-bots.html" aria-current="page"><b>Bug Bots</b>Genghis hexapod, subsumption &amp; bristle bots</a>
+          <a href="robot-build-studio.html"><b>Robot Build Studio</b>Chassis, 3D printing, gears, servos &amp; bring-up</a>
+          <a href="robot-car-pilot.html"><b>Pilot the Robot Car</b>Drive the ELEGOO car by Bluetooth or Wi-Fi</a>
+          <a href="nxt-robot-lab.html"><b>NXT Robot Lab</b>Sequence &amp; block programming, sensors, NXC</a>
+          <a href="sensor-fusion.html"><b>Sensor Fusion</b>Complementary &amp; Kalman filters</a>
+          <a href="robot-mapping-localization.html"><b>Mapping &amp; Localization</b>Occupancy grids, SLAM, particle filters</a>
+          <a href="../algorithms-and-ai/pathfinding.html"><b>A* Pathfinding</b>Global route on a grid</a>
+          <a href="motion-planning.html"><b>Motion Planning</b>RRT, RRT*, potential fields, DWA, kinematics</a>
+          <a href="robot-arms.html"><b>Robot Arms</b>Joints, reach, forward &amp; inverse kinematics</a>
+          <a href="../../engineering/arduino-and-electronics/pid-control.html"><b>PID Control</b>Hold a target with feedback</a>
+          <a href="../algorithms-and-ai/state-machines.html"><b>State Machines</b>Organize robot behaviors</a>
+          <a href="robot-reinforcement-learning.html"><b>Reinforcement Learning</b>Q-learning &amp; SARSA from rewards</a>
+        </nav>
+      </article>
+    </div>
+  </main>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/robotics-visuals.js"></script>
+  <script src="../../../assets/js/lessons/bug-bots-engine.js"></script>
+  <script src="../../../assets/js/lessons/bug-bots-app.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/video-embed.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

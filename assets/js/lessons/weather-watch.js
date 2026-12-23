@@ -6,8 +6,13 @@
   'use strict';
 
   let currentWeather = null;
+  let currentAirQuality = null;
+  let activeCharacteristic = 'temperature';
+  let unitSystem = 'imperial';
   let activeLocation = window.WeatherEngine.DEFAULT_LOCATION;
   let weatherRequestId = 0;
+  let alertRequestId = 0;
+  const finite = v => typeof v === 'number' && Number.isFinite(v);
   let drivingSpeed = 55;
   const RADAR_MAX_ZOOM = 7; // RainViewer public tiles currently support zoom 7 maximum.
   const RADAR_MIN_ZOOM = 3;
@@ -31,9 +36,12 @@
     searchInput: document.getElementById('ww-search-input'),
     searchResults: document.getElementById('ww-search-results'),
     geoBtn: document.getElementById('ww-geo-btn'),
-    presetChips: document.querySelectorAll('.ww-preset-chip'),
+    climateSelect: document.getElementById('ww-climate-select'),
 
-    // Cockpit
+    // Station Observatory
+    stationCoords: document.getElementById('ww-station-coords'),
+    stationFeed: document.getElementById('ww-station-feed'),
+    unitBtns: document.querySelectorAll('.ww-unit-btn'),
     dialCity: document.getElementById('ww-dial-city'),
     heroCity: document.getElementById('ww-hero-city'),
     heroTemp: document.getElementById('ww-hero-temp'),
@@ -43,6 +51,8 @@
     dialIcon: document.getElementById('ww-dial-icon'),
     dialCondition: document.getElementById('ww-dial-condition'),
     dialFeels: document.getElementById('ww-dial-feels'),
+    dialSpread: document.getElementById('ww-dial-spread'),
+    dialRain: document.getElementById('ww-dial-rain'),
     dialLo: document.getElementById('ww-dial-lo'),
     dialHi: document.getElementById('ww-dial-hi'),
 
@@ -58,7 +68,9 @@
     statUV: document.getElementById('ww-stat-uv'),
     statUVSub: document.getElementById('ww-stat-uv-sub'),
     statHumidity: document.getElementById('ww-stat-humidity'),
+    statHumiditySub: document.getElementById('ww-stat-humidity-sub'),
     statVisibility: document.getElementById('ww-stat-visibility'),
+    statVisibilitySub: document.getElementById('ww-stat-visibility-sub'),
     statPollen: document.getElementById('ww-stat-pollen'),
     statPollenSub: document.getElementById('ww-stat-pollen-sub'),
     statAqi: document.getElementById('ww-stat-aqi'),
@@ -67,10 +79,12 @@
     // Hourly & Daily
     hourlyStrip: document.getElementById('ww-hourly-strip'),
     dailyGrid: document.getElementById('ww-daily-grid'),
+    dailyTitle: document.querySelector('#forecast .ww-hourly-title'),
 
     // Solar & Lunar
     sunriseTime: document.getElementById('ww-sunrise-time'),
     sunsetTime: document.getElementById('ww-sunset-time'),
+    daylightDuration: document.getElementById('ww-daylight-duration'),
     solarFill: document.getElementById('ww-solar-fill'),
     solarSun: document.getElementById('ww-solar-sun'),
     moonEmoji: document.getElementById('ww-moon-emoji'),
@@ -141,13 +155,7 @@
     lightningDistance: document.getElementById('ww-lightning-distance'),
     lightningDetail: document.getElementById('ww-lightning-detail'),
     lightningSafety: document.getElementById('ww-lightning-safety'),
-    lightningSafetyText: document.getElementById('ww-lightning-safety-text'),
-
-    // Sidebar
-    sideLoc: document.getElementById('ww-side-loc'),
-    sideTemp: document.getElementById('ww-side-temp'),
-    sideCond: document.getElementById('ww-side-cond'),
-    sideDrive: document.getElementById('ww-side-drive')
+    lightningSafetyText: document.getElementById('ww-lightning-safety-text')
   };
 
   // ── CORE DATA LOADER ────────────────────────────────────────────────────────
@@ -155,10 +163,33 @@
     const requestId = ++weatherRequestId;
     activeLocation = location;
     mapCenter = null;
+    if (els.climateSelect) els.climateSelect.value = location.id || '';
     window.dispatchEvent(new CustomEvent('ww:location', { detail: { location } }));
+    currentWeather = null;
+    currentAirQuality = null;
+    const blank = ['dialTemp','dialFeels','dialSpread','dialRain','dialLo','dialHi','statDew','statHumidity','statCloudBase','statWind','statPressure','statUV','statVisibility'];
+    blank.forEach(k=>{if(els[k]) els[k].textContent='—';});
+    ['statDewSub','statHumiditySub','statCloudBaseSub','statWindSub','statPressureSub','statUVSub','statVisibilitySub'].forEach(k=>{if(els[k]) els[k].textContent='Waiting for model';});
+    els.dialCity.textContent=location.label;
+    els.dialIcon.textContent='—';
+    els.dialStation.textContent='Model point';
+    if (els.stationCoords) els.stationCoords.textContent='Loading selected location…';
+    els.hourlyStrip.innerHTML='';
+    els.dailyGrid.innerHTML='';
+    els.statAqi.textContent='Loading…'; els.statPollen.textContent='Loading…';
+    els.statAqiSub.textContent='Regional model'; els.statPollenSub.textContent='Regional model';
+    document.querySelectorAll('.ww-viz').forEach(x=>x.innerHTML='');
+    if (els.driveBadge) els.driveBadge.textContent='MODEL PENDING';
+    if (els.driveTitle) els.driveTitle.textContent='Waiting for model data';
+    if (els.hazardsGrid) els.hazardsGrid.innerHTML='';
+    if (els.recessPill) els.recessPill.textContent='Not a recess clearance';
+    if (els.wardrobeTitle) els.wardrobeTitle.textContent='Waiting for model data';
+    if (els.wardrobeDesc) els.wardrobeDesc.textContent='Waiting for the selected location.';
+    loadStormWatch(location);
+    loadAirQuality(location);
     try {
-      if (els.dialCondition) els.dialCondition.textContent = 'Updating atmospheric readings...';
-      if (els.heroCity) els.heroCity.textContent = location.label;
+      if (els.dialCondition) els.dialCondition.textContent = 'Updating…';
+      if (els.heroCity) els.heroCity.textContent = location.label.replace(/\s*\(Classroom Base\)$/, '');
       if (els.heroTemp) els.heroTemp.textContent = '--°';
       if (els.heroCondition) els.heroCondition.textContent = 'Updating local conditions…';
       const data = await window.WeatherEngine.fetchWeather(location);
@@ -168,9 +199,6 @@
       renderCockpit(data);
       renderDriving(data);
       renderWardrobe(data);
-      renderSidebar(data);
-      loadStormWatch(location);
-      loadAirQuality(location);
     } catch (err) {
       if (requestId !== weatherRequestId) return;
       console.error('Weather load error:', err);
@@ -220,7 +248,7 @@
   }
 
   function renderRadarTiles(frame) {
-    if (!els.radarMap || !els.mapPane) return;
+    if (!els.radarMap || !els.mapPane || !els.radarMap.clientWidth) return;
     els.mapPane.querySelectorAll('.ww-radar-tile, .ww-base-tile').forEach(tile => tile.remove());
     const mapRect = els.radarMap.getBoundingClientRect();
     const c = mapView();
@@ -272,7 +300,7 @@
 
   /** Everything that depends on where the map is looking. Layers listen for `ww:maprender`. */
   function redrawMap() {
-    if (!els.radarMap || !activeLocation) return;
+    if (!els.radarMap || !activeLocation || !els.radarMap.clientWidth) return;
     if (els.mapPane) els.mapPane.style.transform = '';
     renderRadarTiles(radarFrames[radarFrameIndex] || null);
     renderAlertPolygons(lastAlertFeatures);
@@ -309,7 +337,8 @@
       if (!response.ok) throw new Error(`Radar manifest ${response.status}`);
       const manifest = await response.json();
       const frames = manifest.radar && manifest.radar.past;
-      if (!Array.isArray(frames) || !frames.length || requestId !== radarRequestId) throw new Error('No current radar frame');
+      if(requestId!==radarRequestId)return;
+      if (!Array.isArray(frames) || !frames.length) throw new Error('No current radar frame');
       stopRadarAnimation();
       radarFrames = frames.map(frame => ({ ...frame, host: manifest.host }));
       radarFrameIndex = radarFrames.length - 1;
@@ -318,6 +347,8 @@
       updateRadarFrameLabel();
       if (els.mapLoading) els.mapLoading.hidden = true;
     } catch (err) {
+      if(requestId!==radarRequestId)return;
+      radarFrames=[];
       console.warn('Radar load error:', err);
       redrawMap();
       if (els.mapLoading) { els.mapLoading.hidden = false; els.mapLoading.textContent = 'Radar temporarily unavailable (map and storm layers still work)'; }
@@ -353,10 +384,15 @@
   }
 
   async function loadAlerts(location) {
+    const requestId=++alertRequestId;
+    const stationAlert=document.getElementById('ww-station-alert');
+    const setStation=(text)=>{if(stationAlert)stationAlert.textContent=text;};
+    setStation('Alerts: checking');
     if (!els.alertList || !els.alertCount) return;
     const lat = Number(location.latitude);
     const lon = Number(location.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 17.5 || lat > 72 || lon < -180 || lon > -60) {
+      setStation('NWS: outside coverage');
       els.alertCount.textContent = 'NWS / US';
       els.alertList.innerHTML = '<p class="ww-alert-empty">Official NWS alerts are available for locations in the United States. Radar remains available worldwide where RainViewer has coverage.</p>';
       lastAlertFeatures = [];
@@ -370,7 +406,10 @@
       });
       if (!response.ok) throw new Error(`NWS alerts ${response.status}`);
       const data = await response.json();
-      const features = Array.isArray(data.features) ? data.features : [];
+      if(requestId!==alertRequestId)return;
+      if(!Array.isArray(data.features))throw new Error('Invalid alert response');
+      const features = data.features;
+      setStation(features.length ? `NWS: ${features.length} active` : 'NWS: none returned');
       els.alertCount.textContent = `${features.length} active`;
       lastAlertFeatures = features;
       renderAlertPolygons(features);
@@ -379,8 +418,10 @@
         const p = feature.properties || {};
         const severity = (p.severity || 'Unknown').toLowerCase();
         return `<article class="ww-alert-item ${escapeHtml(severity)}"><strong>${escapeHtml(p.event || 'Weather alert')}</strong><span>${escapeHtml(p.headline || p.areaDesc || 'Active for this point')}</span></article>`;
-      }).join('') : '<p class="ww-alert-empty">No active NWS alerts at this point.</p>';
+      }).join('') : '<p class="ww-alert-empty">No active alerts returned for this point. Not a safety clearance.</p>';
     } catch (err) {
+      if(requestId!==alertRequestId)return;
+      setStation('NWS: unavailable');
       console.warn('Alert load error:', err);
       els.alertCount.textContent = 'Unavailable';
       els.alertList.innerHTML = '<p class="ww-alert-empty">The official alert feed could not be reached. Try refresh.</p>';
@@ -445,8 +486,35 @@
     }
   }
 
+  function renderAirQualityCards() {
+    if (!els.statAqi || !els.statPollen) return;
+    if (!currentAirQuality) {
+      els.statAqi.textContent = 'Unavailable';
+      els.statAqiSub.textContent = 'Air-quality feed unavailable';
+      els.statPollen.textContent = 'Unavailable';
+      els.statPollenSub.textContent = 'No regional pollen forecast';
+      return;
+    }
+    const aq = currentAirQuality;
+    els.statAqi.innerHTML = aq.aqi != null
+      ? formatStatValue(String(aq.aqi), 'US AQI', aqiLabel(aq.aqi))
+      : 'Unavailable';
+    els.statAqiSub.textContent = aq.pm25 != null
+      ? `PM2.5 ${aq.pm25} μg/m³ · O₃ ${aq.ozone ?? '—'} μg/m³`
+      : 'No current pollutant reading';
+    const pollen = aq.pollen;
+    if (pollen && Number.isFinite(pollen.peak)) {
+      els.statPollen.innerHTML = formatStatValue(String(Math.round(pollen.peak)), 'grains/m³', pollen.category);
+      els.statPollenSub.textContent = 'Peak regional aeroallergen forecast';
+    } else {
+      els.statPollen.textContent = pollen ? pollen.value : 'Unavailable';
+      els.statPollenSub.textContent = pollen ? pollen.sub : 'No regional pollen forecast';
+    }
+  }
+
   async function loadAirQuality(location) {
     if (!els.statAqi || !els.statPollen || !location) return;
+    const requestId = weatherRequestId;
     const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
     url.searchParams.set('latitude', location.latitude);
     url.searchParams.set('longitude', location.longitude);
@@ -458,21 +526,27 @@
       const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) throw new Error(`Air quality ${response.status}`);
       const data = await response.json();
+      if(requestId!==weatherRequestId)return;
       const current = data.current || {};
-      const aqi = Number(current.us_aqi);
-      els.statAqi.textContent = Number.isFinite(aqi) ? `${Math.round(aqi)} · ${aqiLabel(aqi)}` : 'Unavailable';
-      els.statAqiSub.textContent = Number.isFinite(Number(current.pm2_5)) ? `PM2.5 ${Number(current.pm2_5).toFixed(1)} μg/m³ · O₃ ${Math.round(Number(current.ozone) || 0)} μg/m³` : 'No current pollutant reading';
+      const aqi = finite(current.us_aqi) ? current.us_aqi : null;
       const pollen = pollenSummary(data.hourly);
-      els.statPollen.textContent = pollen.value;
-      els.statPollenSub.textContent = pollen.sub;
+      currentAirQuality = {
+        aqi: Number.isFinite(aqi) ? Math.round(aqi) : null,
+        aqiText: Number.isFinite(aqi) ? `${Math.round(aqi)} (${aqiLabel(aqi)})` : 'Unavailable',
+        pm25: finite(current.pm2_5) ? Number(current.pm2_5).toFixed(1) : null,
+        ozone: finite(current.ozone) ? Math.round(Number(current.ozone)) : null,
+        pollen
+      };
+      renderAirQualityCards();
       if (window.WWCockpitViz) window.WWCockpitViz.renderAir({ aqi }, pollen);
+      renderCharInspector(activeCharacteristic);
     } catch (err) {
+      if(requestId!==weatherRequestId)return;
       console.warn('Air quality load error:', err);
-      els.statAqi.textContent = 'Unavailable';
-      els.statAqiSub.textContent = 'Air-quality feed unavailable';
-      els.statPollen.textContent = 'Unavailable';
-      els.statPollenSub.textContent = 'No regional pollen forecast';
+      currentAirQuality = null;
+      renderAirQualityCards();
       if (window.WWCockpitViz) window.WWCockpitViz.renderAir(null, null);
+      renderCharInspector(activeCharacteristic);
     }
   }
 
@@ -489,7 +563,7 @@
     if (!hourly || !hourly.time) return { value: 'Unavailable', sub: 'No regional pollen forecast' };
     const keys = ['alder_pollen', 'birch_pollen', 'grass_pollen', 'mugwort_pollen', 'olive_pollen', 'ragweed_pollen'];
     const peaks = keys.flatMap(key => (hourly[key] || []).filter(value => Number.isFinite(value)));
-    if (!peaks.length || Math.max(...peaks) === 0) return { value: 'Unavailable', sub: 'Pollen model has no local coverage' };
+    if (!peaks.length) return { value: 'Unavailable', sub: 'Pollen model has no local coverage' };
     const peak = Math.max(...peaks);
     const category = peak < 10 ? 'Low' : peak < 100 ? 'Moderate' : peak < 1000 ? 'High' : 'Very high';
     return { value: category, category, peak, sub: `Peak forecast ${Math.round(peak)} grains/m³` };
@@ -498,6 +572,10 @@
   function loadStormWatch(location) {
     if (!location || !els.radarMap) return;
     stopRadarAnimation();
+    radarFrames=[]; radarFrameIndex=0;
+    if(els.radarUpdated)els.radarUpdated.textContent='Loading radar';
+    if(els.alertCount)els.alertCount.textContent='Checking';
+    if(els.alertList)els.alertList.innerHTML='<p class="ww-alert-empty">Checking official alerts…</p>';
     els.radarMap.setAttribute('aria-label', `Live precipitation radar map centered on ${location.label || 'the selected location'}`);
     lastAlertFeatures = [];
     redrawMap();
@@ -506,40 +584,96 @@
     connectLightning(location);
   }
 
-  // ── RENDER COCKPIT ──────────────────────────────────────────────────────────
+  // ── UNIT HELPERS & STATION RENDERING ────────────────────────────────────────
+  function fToC(f) {
+    return Math.round(((f - 32) * 5) / 9);
+  }
+
+  function mphToKmh(mph) {
+    return finite(mph) ? Math.round(mph * 1.60934) : '—';
+  }
+
+  function miToKm(mi) {
+    return (Number(mi) * 1.60934).toFixed(1);
+  }
+
+  function formatStatValue(numText, unitText, badgeText) {
+    const badge = badgeText ? `<span class="ww-stat-badge">${escapeHtml(badgeText)}</span>` : '';
+    return `<span class="ww-stat-reading"><span class="ww-stat-num">${escapeHtml(numText)}</span><span class="ww-stat-unit">${escapeHtml(unitText)}</span>${badge}</span>`;
+  }
+
   function renderCockpit(data) {
     if (!els.dialCity) return;
 
+    const isMetric = unitSystem === 'metric';
+    const tempUnit = isMetric ? '°C' : '°F';
+    const speedUnit = isMetric ? 'km/h' : 'mph';
+    const tempVal = (f) => !finite(f) ? '—' : (isMetric ? fToC(f) : Math.round(f));
+    const dewSpreadF = Math.max(0, data.temperature - data.dewPoint);
+    const dewSpreadDisplay = isMetric ? ((dewSpreadF * 5) / 9).toFixed(1) : Math.round(dewSpreadF);
+    const windVal = isMetric ? mphToKmh(data.wind) : data.wind;
+    const gustVal = finite(data.windGusts) ? (isMetric ? mphToKmh(data.windGusts) : data.windGusts) : '—';
+    const visMiles = data.visibilityMiles;
+    const rhBand = data.humidity >= 80 ? 'Very Humid' : data.humidity >= 60 ? 'Humid' : data.humidity >= 30 ? 'Comfortable' : 'Dry';
+    const visSub = !finite(visMiles) ? 'No visibility value from model' : visMiles >= 6 ? 'Clear visual range (≥ 6 mi)' : visMiles >= 3 ? 'Light haze or mist' : visMiles >= 1 ? 'Reduced visibility' : 'Dense fog / low ceiling';
+
+    if (els.stationCoords && data.location) {
+      const lat = Number(data.location.latitude);
+      const lon = Number(data.location.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        const latStr = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}`;
+        const lonStr = `${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+        els.stationCoords.textContent = `${latStr}, ${lonStr} · ${data.location.climate || 'Surface Station'}`;
+      }
+    }
+    if (els.stationFeed) {
+      els.stationFeed.textContent = window.WeatherStation.sourceName(data);
+    }
+
     els.dialCity.textContent = data.location.label;
-    els.dialStation.textContent = data.location.stationId;
-    els.dialTemp.textContent = `${data.temperature}°`;
+    els.dialStation.textContent = data.source === 'example' ? 'Simulated lesson point' : 'Open-Meteo model point';
+    els.dialTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
     els.dialIcon.textContent = data.icon;
-    els.dialCondition.textContent = data.condition;
-    if (els.heroCity) els.heroCity.textContent = data.location.label;
-    if (els.heroTemp) els.heroTemp.textContent = `${data.temperature}°`;
-    if (els.heroCondition) els.heroCondition.textContent = data.condition;
-    els.dialFeels.textContent = `FEELS LIKE ${data.feelsLike}° · ${data.dewComfort.category.toUpperCase()}`;
-    els.dialLo.textContent = `${data.min}°`;
-    els.dialHi.textContent = `${data.max}°`;
+    els.dialCondition.textContent = data.condition + (data.source === 'example' ? ' · example' : data.source === 'cached' ? ' · cached' : '');
+    if (els.heroCity) els.heroCity.textContent = data.location.label.replace(/\s*\(Classroom Base\)$/, '');
+    if (els.heroTemp) els.heroTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
+    if (els.heroCondition) els.heroCondition.textContent = `${data.condition} · ${data.source === 'example' ? 'example' : data.source === 'cached' ? 'cached model' : 'model'}`;
+    els.dialFeels.textContent = `Feels like ${tempVal(data.feelsLike)}${tempUnit}`;
+    if (els.dialSpread) els.dialSpread.textContent = `Dew spread ${dewSpreadDisplay}${tempUnit} · ${data.dewComfort.category}`;
+    if (els.dialRain) els.dialRain.textContent = `Rain chance ${finite(data.rainChance) ? data.rainChance+'%' : '—'}`;
+    els.dialLo.textContent = `${tempVal(data.min)}${tempUnit}`;
+    els.dialHi.textContent = `${tempVal(data.max)}${tempUnit}`;
 
-    // Telemetry
-    els.statDew.textContent = `${data.dewPoint}°F`;
-    els.statDewSub.textContent = data.dewComfort.category;
+    // Grouped Topic Telemetry Cards
+    els.statDew.innerHTML = isMetric
+      ? formatStatValue(`${((data.dewPoint - 32) * 5 / 9).toFixed(1)}`, '°C', data.dewComfort.category)
+      : formatStatValue(`${Math.round(data.dewPoint)}`, '°F', data.dewComfort.category);
+    els.statDewSub.textContent = `Spread ${dewSpreadDisplay}${tempUnit} below air temp`;
 
-    els.statCloudBase.textContent = `${data.cloudBase.feet.toLocaleString()} FT`;
-    els.statCloudBaseSub.textContent = `~${data.cloudBase.meters.toLocaleString()} m altitude`;
+    els.statHumidity.innerHTML = formatStatValue(`${data.humidity}`, '%', rhBand);
+    if (els.statHumiditySub) els.statHumiditySub.textContent = 'Water vapor saturation ratio';
 
-    els.statWind.textContent = `${data.wind} MPH ${data.windCompass.short}`;
-    els.statWindSub.textContent = `Gusts: ${data.windGusts} MPH · Beaufort: ${data.beaufort.name}`;
+    els.statCloudBase.innerHTML = isMetric
+      ? formatStatValue(`${data.cloudBase.meters.toLocaleString()}`, 'm', `~${data.cloudBase.feet.toLocaleString()} ft`)
+      : formatStatValue(`${data.cloudBase.feet.toLocaleString()}`, 'ft', `~${data.cloudBase.meters.toLocaleString()} m`);
+    els.statCloudBaseSub.textContent = 'Lifting Condensation Level';
 
-    els.statPressure.textContent = `${data.pressure.inHg} inHg`;
-    els.statPressureSub.textContent = `${data.pressure.hPa} hPa · ${data.pressure.system}`;
+    els.statWind.innerHTML = formatStatValue(`${windVal}`, speedUnit, data.windCompass.short);
+    els.statWindSub.textContent = `Gusts ${gustVal} ${speedUnit} · Bft ${data.beaufort.number} (${data.beaufort.name})`;
 
-    els.statUV.textContent = `${data.uvIndex} ${data.uvInfo.category}`;
-    els.statUVSub.textContent = `Burn: ${data.uvInfo.burnTime}`;
+    els.statPressure.innerHTML = isMetric
+      ? formatStatValue(`${data.pressure.hPa}`, 'hPa', `${data.pressure.inHg} inHg`)
+      : formatStatValue(`${data.pressure.inHg}`, 'inHg', `${data.pressure.hPa} hPa`);
+    const change = window.WeatherStation.pressureTrend(data);
+    els.statPressureSub.textContent = change === null ? 'Mean sea-level pressure' : `3h change ${change>=0?'+':''}${(isMetric?change:change*.029529983).toFixed(isMetric?1:2)} ${isMetric?'hPa':'inHg'}`;
 
-    els.statHumidity.textContent = `${data.humidity}%`;
-    els.statVisibility.textContent = `${data.visibilityMiles} MI`;
+    els.statUV.innerHTML = finite(data.uvIndex) ? formatStatValue(`${data.uvIndex}`, 'UV', data.uvInfo.category) : 'Unavailable';
+    els.statUVSub.textContent = 'Today’s estimated maximum';
+
+    els.statVisibility.innerHTML = !finite(visMiles) ? 'Unavailable' : isMetric
+      ? formatStatValue(`${miToKm(visMiles)}`, 'km', `${visMiles} mi`)
+      : formatStatValue(`${visMiles}`, 'mi', `${miToKm(visMiles)} km`);
+    if (els.statVisibilitySub) els.statVisibilitySub.textContent = visSub;
 
     if (window.WWCockpitViz) window.WWCockpitViz.render(data);
 
@@ -547,45 +681,56 @@
     if (els.hourlyStrip && data.hourly) {
       els.hourlyStrip.innerHTML = data.hourly.map((h, i) => `
         <div class="ww-hourly-slot${i === 0 ? ' is-now' : ''}">
-          <span class="ww-hourly-time">${i === 0 ? 'Now' : h.timeLabel}</span>
+          <span class="ww-hourly-time">${i === 0 ? 'Current hour' : h.timeLabel}</span>
           <span class="ww-hourly-icon" aria-hidden="true">${h.icon}</span>
-          <span class="ww-hourly-temp">${h.temp}°</span>
-          <span class="ww-hourly-pop">${h.precipProb > 0 ? `${h.precipProb}%` : ''}</span>
+          <span class="ww-hourly-temp">${tempVal(h.temp)}${tempUnit}</span>
+          <span class="ww-hourly-pop">${finite(h.precipProb) ? `${h.precipProb}%` : '—'}</span>
         </div>
       `).join('');
     }
 
     // 7-day daily forecast
+    if (els.dailyTitle) {
+      els.dailyTitle.textContent = `7-Day Synoptic Outlook & Temperature Range (${tempUnit})`;
+    }
     if (els.dailyGrid && data.daily) {
       // One compact row per day; each bar spans that day's low-high on a shared week scale.
-      const weekLo = Math.min(...data.daily.map((d) => d.min));
-      const weekHi = Math.max(...data.daily.map((d) => d.max));
+      const weekLo = Math.min(...data.daily.map((d) => d.min).filter(finite));
+      const weekHi = Math.max(...data.daily.map((d) => d.max).filter(finite));
       const span = Math.max(1, weekHi - weekLo);
       els.dailyGrid.innerHTML = data.daily.map((d) => {
-        const left = ((d.min - weekLo) / span) * 100;
-        const width = Math.max(6, ((d.max - d.min) / span) * 100);
+        const valid = finite(d.min) && finite(d.max) && finite(span);
+        const left = valid ? ((d.min - weekLo) / span) * 100 : 0;
+        const width = valid ? Math.max(2, ((d.max - d.min) / span) * 100) : 0.1;
         const pos = width >= 100 ? 0 : (left / (100 - width)) * 100;
-        const rain = d.rainChance > 0 ? `${d.rainChance}%` : '';
+        const rain = finite(d.rainChance) ? `${d.rainChance}%` : '—';
         return `
         <div class="ww-daily-card" role="listitem">
           <span class="ww-daily-day">${d.dayName}</span>
           <span class="ww-daily-icon" aria-hidden="true">${d.icon}</span>
           <span class="ww-daily-rain">${rain}</span>
-          <span class="ww-daily-lo">${d.min}°</span>
+          <span class="ww-daily-lo">${tempVal(d.min)}°</span>
           <span class="ww-daily-bar" aria-hidden="true"><span class="ww-daily-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background-size:${(10000 / width).toFixed(0)}% 100%;background-position:${pos.toFixed(1)}% 0"></span></span>
-          <span class="ww-daily-hi">${d.max}°</span>
+          <span class="ww-daily-hi">${tempVal(d.max)}°</span>
         </div>`;
       }).join('');
     }
 
     // Ephemeris (Sun & Moon)
     if (data.sunriseEpoch && data.sunsetEpoch) {
-      const rise = new Date(data.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const set = new Date(data.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const rise = new Date(data.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone:data.timezone });
+      const set = new Date(data.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone:data.timezone });
       els.sunriseTime.textContent = rise;
       els.sunsetTime.textContent = set;
 
-      const now = Date.now();
+      if (els.daylightDuration) {
+        const totalMin = Math.max(0, Math.round((data.sunsetEpoch - data.sunriseEpoch) / 60000));
+        const hrs = Math.floor(totalMin / 60);
+        const mins = totalMin % 60;
+        els.daylightDuration.textContent = `Daylight: ${hrs}h ${mins}m`;
+      }
+
+      const now = data.validAt || Date.now();
       let pct = 0;
       if (now >= data.sunriseEpoch && now <= data.sunsetEpoch) {
         pct = Math.round(((now - data.sunriseEpoch) / (data.sunsetEpoch - data.sunriseEpoch)) * 100);
@@ -596,11 +741,14 @@
       els.solarSun.style.left = `${pct}%`;
     }
 
+    else { els.sunriseTime.textContent='Unavailable'; els.sunsetTime.textContent='Unavailable'; els.daylightDuration.textContent='Daylight unavailable'; els.solarFill.style.width='0%'; }
     if (data.moon) {
       els.moonEmoji.textContent = data.moon.emoji;
       els.moonName.textContent = data.moon.name;
       els.moonIllum.textContent = `${data.moon.illumination}% lit`;
     }
+
+    renderCharInspector(activeCharacteristic);
   }
 
   // ── RENDER DRIVING ENGINE ───────────────────────────────────────────────────
@@ -609,8 +757,8 @@
     const driving = window.WeatherEngine.evaluateDrivingConditions(data, drivingSpeed);
 
     els.driveBanner.className = `ww-drive-banner ${driving.statusClass}`;
-    els.driveBadge.textContent = driving.status;
-    els.driveTitle.textContent = driving.statusTitle;
+    els.driveBadge.textContent = data.source==='example'?'SIMULATED':data.source==='cached'?'CACHED MODEL':'MODEL ESTIMATE';
+    els.driveTitle.textContent = driving.hazards.length ? 'Modeled road hazards' : 'No hazard identified by model';
     els.driveFriction.innerHTML = `Surface: <strong>${driving.roadState}</strong> (Friction coefficient μ = ${driving.frictionMu})`;
 
     // Hazards
@@ -618,8 +766,8 @@
       if (!driving.hazards.length) {
         els.hazardsGrid.innerHTML = `
           <div class="ww-hazard-card">
-            <h4 class="ww-hazard-title">✅ No Major Atmospheric Road Hazards</h4>
-            <p class="ww-hazard-desc">Road conditions are currently nominal. Standard safe driving precautions and posted speed limits apply.</p>
+            <h4 class="ww-hazard-title">No hazard identified by this model</h4>
+            <p class="ww-hazard-desc">The model does not inspect actual roads. Check official alerts and local road reports before travel.</p>
           </div>
         `;
       } else {
@@ -672,9 +820,9 @@
     const c = data.clothing;
 
     els.wardrobeEmoji.textContent = c.emoji;
-    els.wardrobeTitle.textContent = `${c.thermalCategory} (${c.feelsF}°F feels-like)`;
+    els.wardrobeTitle.textContent = `${c.thermalCategory} (${c.feelsF}°F feels-like) · ${data.source==='example'?'example':data.source==='cached'?'cached model':'model'}`;
     els.wardrobeDesc.textContent = c.summaryText;
-    els.recessPill.textContent = c.recessRating;
+    els.recessPill.textContent = data.source==='example'?'Simulated clothing example — not a recess clearance':'Clothing estimate — school safety procedures apply';
 
     els.layerBase.textContent = c.layers.base;
     els.layerMid.textContent = c.layers.mid;
@@ -743,15 +891,6 @@
     }
   }
 
-  // ── RENDER SIDEBAR ──────────────────────────────────────────────────────────
-  function renderSidebar(data) {
-    if (!els.sideLoc) return;
-    els.sideLoc.textContent = data.location.label;
-    els.sideTemp.textContent = `${data.temperature}°F (${data.condition})`;
-    els.sideCond.textContent = `${data.dewComfort.category} · RH ${data.humidity}%`;
-    els.sideDrive.textContent = `Road Status: ${data.driving.status} (${data.driving.statusTitle})`;
-  }
-
   // ── INTERACTIVE FRONT CANVAS SIMULATOR ──────────────────────────────────────
   function initFrontSimulator() {
     const canvas = document.getElementById('ww-front-canvas');
@@ -763,12 +902,16 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * (window.devicePixelRatio || 1);
-      canvas.height = rect.height * (window.devicePixelRatio || 1);
-      ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
     window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+    window.addEventListener('ww:workspacechange', resize);
 
     const coldBtn = document.getElementById('ww-front-cold');
     const warmBtn = document.getElementById('ww-front-warm');
@@ -801,9 +944,7 @@
         warmBtn.classList.remove('is-active');
         if (noteEl) {
           noteEl.innerHTML = `
-            <strong>Cold Front Dynamics:</strong> Cold, dense polar air advances like a snowplow wedge under light, warm moist air.
-            The steep upward push forces vigorous vertical convection, generating towering <em>cumulonimbus clouds</em>, sharp squall lines,
-            intense downpours, lightning, and a sudden drop in temperature and dew point behind the front.
+            <strong>Cold front:</strong> Heavy cold air pushes under warm, moist air like a snowplow. The warm air is shoved up fast, building tall <em>cumulonimbus</em> clouds, a line of storms, heavy rain and lightning. Behind the front it turns cooler and drier.
           `;
         }
       });
@@ -815,10 +956,7 @@
         coldBtn.classList.remove('is-active');
         if (noteEl) {
           noteEl.innerHTML = `
-            <strong>Warm Front Dynamics:</strong> Warm, buoyant tropical air glides gently up and over a retreating wedge of cold air.
-            Because the slope is very gradual (1:200), the air expands and cools over hundreds of miles, creating a wide sequence of
-            layered clouds: first high wispy <em>cirrus</em>, then mid-level <em>altostratus</em>, and finally thick <em>nimbostratus</em> with
-            hours of steady, widespread rain.
+            <strong>Warm front:</strong> Light warm air slides slowly up and over cold air. The slope is gentle (about 1 in 200), so clouds form over hundreds of miles: first wispy <em>cirrus</em>, then gray <em>altostratus</em>, then thick <em>nimbostratus</em> with hours of steady rain.
           `;
         }
       });
@@ -975,7 +1113,7 @@
         ctx.fillText(compact ? 'WARM AIR RISES' : 'WARM AIR OVERRIDING', compact ? 10 : 20, 60);
       }
 
-      animFrame = requestAnimationFrame(draw);
+      animFrame = window.SimKit ? SimKit.frame('#ww-front-canvas', draw) : requestAnimationFrame(draw);
     }
 
     draw();
@@ -1003,9 +1141,11 @@
         if (noteLcl) noteLcl.textContent = `${feet.toLocaleString()} FT`;
       }
     });
-    window.addEventListener('resize', () => {
-      if (cloudSim) cloudSim.options.particleRenderScale = Math.max(0.45, Math.min(0.8, canvas.clientWidth / 800));
-    });
+    const updateCloudScale = () => {
+      if (cloudSim && canvas.clientWidth) cloudSim.options.particleRenderScale = Math.max(0.45, Math.min(0.8, canvas.clientWidth / 800));
+    };
+    window.addEventListener('resize', updateCloudScale);
+    window.addEventListener('ww:workspacechange', updateCloudScale);
 
     const chips = document.querySelectorAll('.ww-cloud-chip');
     const noteEl = document.getElementById('ww-cloud-lab-note');
@@ -1030,14 +1170,14 @@
       if (cloudReferenceDescription) cloudReferenceDescription.textContent = photo.description;
     }
     const descriptions = {
-      cumulus: '<strong>Cumulus Convection Dynamics:</strong> Sun-warmed ground heats parcels of surface air. Because warm air is buoyant, parcels accelerate upward. As they ascend into lower atmospheric pressure, they expand adiabatically and cool at 5.4°F per 1,000 ft until reaching the <em>Lifting Condensation Level</em> (<span id="ww-cloud-note-lcl">' + (cloudSim ? cloudSim.lclFeet.toLocaleString() : '4,545') + ' FT</span>). There, water vapor condenses into visible droplets, releasing latent heat and building towering cauliflower billows!',
-      cumulonimbus: '<strong>Cumulonimbus Violent Updrafts &amp; Rain:</strong> Intense solar heating or steep frontal uplift forces air up at 40–100 mph. The cloud pushes straight through the troposphere to the tropopause (40,000+ ft), where jet winds shear the top into a giant anvil. Massive precipitation shafts plunge to ground.',
-      stratus_fog: '<strong>Stratus &amp; Fog Layering:</strong> Formed when a widespread, moist air mass is cooled gently from below (radiation cooling on clear calm nights, or warm air blowing over a cold body of water). Very weak vertical motion keeps the cloud blanketed horizontally near ground.',
-      cirrus: '<strong>Cirrus Ice Physics:</strong> Pure hexagonal ice crystals cruising above 20,000 ft in temperatures colder than -30°F. Strong upper-troposphere jet winds stretch the falling ice plumes into long, curved fibrous streamers known as "mare\'s tails".',
-      chimney_smoke: '<strong>Chimney &amp; Industrial Plume Mechanics:</strong> High-temperature exhaust gases are significantly less dense than ambient air, shooting upward in a buoyant jet. As the plume climbs, viscous friction entrains surrounding cold air, creating swirling vortex billows that bend with atmospheric wind shear.',
-      volcano_ash: '<strong>Volcanic Pyroclastic Eruption:</strong> Sub-surface gas expansion blasts pulverised rock, glass shards, and sulfur dioxide miles into the sky. Hot thermal convection carries ash clouds into an umbrella plume while dense glowing embers arc back to earth under gravity.',
-      steam_vent: '<strong>Geothermal &amp; Pressure Steam Jet:</strong> Superheated water vapor escapes under pressure. It expands explosively, cooling rapidly in surrounding ambient air to condense into a brief brilliant white cloud of micro-droplets before evaporating into dry air.',
-      heavy_gas: '<strong>Dense Creeping Gas Dynamics:</strong> Heavy gases (such as cold carbon dioxide, sulfur hexafluoride, or chlorine vapor) are denser than atmospheric air (ρ > 1.2 kg/m³). They exhibit negative buoyancy, hugging the ground and cascading down hillsides into depressions.'
+      cumulus: '<strong>Cumulus:</strong> The sun warms the ground, which warms the air above it. Warm air is lighter, so bubbles of it rise. As they rise they spread out and cool, about 5.4°F every 1,000 ft. At the cloud base (<span id="ww-cloud-note-lcl">' + (cloudSim ? cloudSim.lclFeet.toLocaleString() : '4,545') + ' FT</span>) the water vapor turns into droplets and the cloud appears.',
+      cumulonimbus: '<strong>Cumulonimbus:</strong> Strong heating or a front shoves air upward at 40 to 100 mph. The cloud grows to the top of the weather layer, about 40,000 ft, where fast winds flatten it into an anvil. Heavy rain falls out of the bottom.',
+      stratus_fog: '<strong>Stratus and fog:</strong> A wide layer of moist air is cooled gently from below, on a clear calm night or when warm air drifts over cold water. The air barely rises, so the cloud stays flat and low.',
+      cirrus: '<strong>Cirrus:</strong> Ice crystals above 20,000 ft, where it is colder than -30°F. Fast winds up there stretch the falling ice into long curved streaks called "mare\'s tails".',
+      chimney_smoke: '<strong>Chimney smoke:</strong> Hot exhaust is lighter than the air around it, so it shoots upward. As it climbs it pulls in cooler air, curls into swirls, and bends with the wind.',
+      volcano_ash: '<strong>Volcano:</strong> Expanding gas blasts crushed rock, glass and sulfur dioxide miles into the sky. Hot air carries the ash up into an umbrella-shaped cloud while heavy glowing pieces fall back to the ground.',
+      steam_vent: '<strong>Steam jet:</strong> Very hot water vapor escapes under pressure. It spreads out and cools fast, making a short-lived white cloud of tiny droplets that then evaporates into the dry air.',
+      heavy_gas: '<strong>Heavy gas:</strong> Some gases, like cold carbon dioxide or chlorine, are heavier than air. They sink, hug the ground and flow downhill into low places.'
     };
 
     chips.forEach((chip) => {
@@ -1104,10 +1244,711 @@
     }
   }
 
-  // ── INTERACTIVE QUIZ CONTROLLER ─────────────────────────────────────────────
+  // ── CHARACTERISTICS FIELD GUIDE (EXHIBIT 01) ──────────────────────────────
+  function getCharacteristicSpec(key) {
+    const d = currentWeather;
+    const aq = currentAirQuality;
+    const isMetric = unitSystem === 'metric';
+    const specs = {
+      temperature: {
+        icon: '🌡️',
+        title: 'Temperature and feels-like',
+        reading: d
+          ? (isMetric
+            ? `${fToC(d.temperature)}°C (Feels like ${fToC(d.feelsLike)}°C · ${d.temperature}°F)`
+            : `${d.temperature}°F (Feels like ${d.feelsLike}°F · ${fToC(d.temperature)}°C)`)
+          : 'Loading…',
+        wing: 'Topics 1 and 10',
+        instrument: 'Thermometer in a shaded, ventilated box',
+        units: '°F / °C (measured 1.5–2 m above grass in shade)',
+        mechanism: 'Temperature measures how fast the air molecules are moving. Feels-like adds the effect of wind and humidity.',
+        significance: d
+          ? `Today's range is ${d.min}°F to ${d.max}°F / ${fToC(d.min)}°C to ${fToC(d.max)}°C (${d.condition}). Clear, dry days swing the most from night to day; humid air cools off less at night.`
+          : 'Temperature sets how much water the air can hold and how fast your body loses heat.',
+        href: '#clothing',
+        cta: 'What to wear →'
+      },
+      dew: {
+        icon: '💧',
+        title: 'Dew point',
+        reading: d
+          ? (isMetric
+            ? `${((d.dewPoint - 32) * 5 / 9).toFixed(1)}°C (${d.dewPoint}°F · ${d.dewComfort.category})`
+            : `${d.dewPoint}°F (${((d.dewPoint - 32) * 5 / 9).toFixed(1)}°C · ${d.dewComfort.category})`)
+          : 'Loading…',
+        wing: 'Topics 1 and 2',
+        instrument: 'Hygrometer (humidity sensor)',
+        units: '°F / °C (vapor pressure saturation temperature)',
+        mechanism: 'The temperature the air would have to cool to before its water vapor turns into droplets.',
+        significance: d
+          ? `${d.dewComfort.feel}. Unlike relative humidity, dew point tells you how much water is actually in the air.`
+          : 'Dew points above 60°F feed thunderstorms; above 70°F, sweat barely dries.',
+        href: '#clouds',
+        cta: 'Humidity, dew point and clouds →'
+      },
+      humidity: {
+        icon: '💦',
+        title: 'Relative humidity',
+        reading: d ? `${d.humidity}% RH` : 'Loading…',
+        wing: 'Topic 2',
+        instrument: 'Hygrometer (humidity sensor)',
+        units: 'Percent (%) of equilibrium vapor pressure at current T',
+        mechanism: 'How full the air is: the water it holds compared with the most it could hold at this temperature. That limit roughly doubles every 20°F.',
+        significance: d
+          ? `At ${d.temperature}°F (${fToC(d.temperature)}°C) with ${d.dewPoint}°F dew point, the air holds ${d.humidity}% of the water it could.`
+          : 'Relative humidity rises at night just because the air cools, even when no water is added.',
+        href: '#clouds',
+        cta: 'Compare humidity and dew point →'
+      },
+      cloudbase: {
+        icon: '☁️',
+        title: 'Cloud base height',
+        reading: d
+          ? (isMetric
+            ? `${d.cloudBase.meters.toLocaleString()} m (~${d.cloudBase.feet.toLocaleString()} ft)`
+            : `${d.cloudBase.feet.toLocaleString()} ft (~${d.cloudBase.meters.toLocaleString()} m)`)
+          : 'Loading…',
+        wing: 'Topic 2',
+        instrument: 'Laser ceilometer, or worked out from temperature and dew point',
+        units: 'Feet or meters above ground level (AGL)',
+        mechanism: 'Rising air closes the gap to its dew point by about 4.4°F every 1,000 ft, so the cloud base is about (temperature − dew point) ÷ 4.4 × 1,000 ft.',
+        significance: d
+          ? `A ${Math.max(0, d.temperature - d.dewPoint)}°F gap between temperature and dew point puts cloud bases near ${d.cloudBase.feet.toLocaleString()} ft (${d.cloudBase.meters.toLocaleString()} m).`
+          : 'Low cloud bases mean damp air; high bases mean dry air near the ground.',
+        href: '#clouds',
+        cta: 'Work out the cloud base →'
+      },
+      pressure: {
+        icon: '🧭',
+        title: 'Air pressure',
+        reading: d
+          ? (isMetric
+            ? `${d.pressure.hPa} hPa (${d.pressure.inHg} inHg · ${d.pressure.system})`
+            : `${d.pressure.inHg} inHg (${d.pressure.hPa} hPa · ${d.pressure.system})`)
+          : 'Loading…',
+        wing: 'Topic 4',
+        instrument: 'Barometer',
+        units: 'Hectopascals (hPa / mb) or inches of mercury (inHg)',
+        mechanism: 'The weight of all the air above you, adjusted to sea level. Normal is 1013 hPa (29.92 inHg).',
+        significance: d
+          ? `Now ${d.pressure.hPa} hPa / ${d.pressure.inHg} inHg (${d.pressure.system}). A drop of more than 4 hPa in 3 hours means a storm or front is coming.`
+          : 'Air flows from high pressure toward low pressure, and that flow is wind.',
+        href: '#fronts',
+        cta: 'Fronts and air pressure →'
+      },
+      wind: {
+        icon: '🌬️',
+        title: 'Wind and gusts',
+        reading: d
+          ? (isMetric
+            ? `${mphToKmh(d.wind)} km/h ${d.windCompass.short} (${d.wind} mph · Gusts ${mphToKmh(d.windGusts)} km/h · Bft ${d.beaufort.number})`
+            : `${d.wind} mph ${d.windCompass.short} (${mphToKmh(d.wind)} km/h · Gusts ${d.windGusts} mph · Beaufort ${d.beaufort.number})`)
+          : 'Loading…',
+        wing: 'Topics 4 and 7',
+        instrument: 'Anemometer and wind vane on a 10 m pole',
+        units: 'mph, km/h, knots, or m/s; named for direction air blows FROM',
+        mechanism: 'Wind blows from high to low pressure, is turned to the right by Earth\'s spin (in the north), and is slowed by the ground.',
+        significance: d
+          ? `Flow is ${d.windCompass.full} (${d.beaufort.name}). Winds about 10,000 ft up steer storms.`
+          : 'Double the wind speed and its push on buildings is four times as strong. Wind also chills bare skin.',
+        href: '#outlook',
+        cta: 'What a thunderstorm needs →'
+      },
+      uv: {
+        icon: '☀️',
+        title: 'UV index',
+        reading: d && finite(d.uvIndex) ? `Daily maximum UV ${d.uvIndex} · ${d.uvInfo.category}` : 'Unavailable',
+        wing: 'Topics 1 and 10',
+        instrument: 'UV sensor',
+        units: 'World Health Organization UV Index (0 to 11+)',
+        mechanism: 'Measures the sunburning UV light that gets through the ozone layer and clouds.',
+        significance: d
+          ? `Daily modeled peak category: ${d.uvInfo.category}. UV varies with solar elevation, clouds and altitude.`
+          : 'Clouds don\'t block all UV, and snow and sand reflect more of it at you.',
+        href: '#clothing',
+        cta: 'Plan sun protection →'
+      },
+      visibility: {
+        icon: '🌫️',
+        title: 'Visibility',
+        reading: d && finite(d.visibilityMiles)
+          ? (isMetric
+            ? `${miToKm(d.visibilityMiles)} km (${d.visibilityMiles} mi)`
+            : `${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km)`)
+          : 'Loading…',
+        wing: 'Topics 2 and 11',
+        instrument: 'Visibility sensor at a weather station',
+        units: 'Statute miles (mi) or kilometers (km)',
+        mechanism: 'How far you can see, cut down by fog, mist, dust, snow or smoke.',
+        significance: d
+          ? finite(d.visibilityMiles) ? `Modeled visibility: ${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km). Actual visibility varies locally.` : 'No visibility model value available.'
+          : 'Fog forms when the air cools to within about 2°F of its dew point.',
+        href: '#driving',
+        cta: 'Fog and stopping distance →'
+      },
+      aerosols: {
+        icon: '🌿',
+        title: 'Air quality and pollen',
+        reading: aq ? `US AQI: ${aq.aqiText} · Pollen: ${aq.pollen ? aq.pollen.value : 'Unavailable'}` : 'Loading…',
+        wing: 'Topics 1 and 2',
+        instrument: 'Particle counter, ozone sensor and pollen trap',
+        units: 'US EPA AQI (0–500), μg/m³, and pollen grains/m³',
+        mechanism: 'Counts tiny bits floating in the air: dust, smoke, sea salt and pollen.',
+        significance: aq && aq.pm25
+          ? `PM2.5 is ${aq.pm25} μg/m³ and surface ozone is ${aq.ozone} μg/m³. Cloud droplets form on specks like these (topic 2).`
+          : 'Droplets need specks to form on, so smoke and dust help clouds grow and dim the sun.',
+        href: '#clouds',
+        cta: 'Smoke and cloud droplets →'
+      },
+      ephemeris: {
+        icon: '🌗',
+        title: 'Sun and Moon',
+        reading: d && d.moon ? `${d.moon.name} (${d.moon.illumination}% lit)` : 'Loading…',
+        wing: 'Topic 1',
+        instrument: 'Sunrise and moon tables',
+        units: 'Local solar clock time & lunar illumination fraction (%)',
+        mechanism: 'Earth\'s tilt sets how high the sun climbs and how long the day lasts, and uneven heating is what drives the weather.',
+        significance: d && d.sunriseEpoch
+          ? `Sunrise ${new Date(d.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Sunset ${new Date(d.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. A higher sun heats the ground more.`
+          : 'The seasons shift where the sun heats most, and that moves the storm tracks.',
+        href: '#briefing',
+        cta: 'Hear today\'s forecast →'
+      }
+    };
+    return specs[key] || specs.temperature;
+  }
+
+  function renderCharInspector(key) {
+    const body = document.getElementById('ww-char-inspector-body');
+    if (!body) return;
+    activeCharacteristic = key || 'temperature';
+    const spec = getCharacteristicSpec(activeCharacteristic);
+
+    document.querySelectorAll('.ww-char-pill').forEach((btn) => {
+      const match = btn.dataset.char === activeCharacteristic;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', String(match));
+    });
+
+    document.querySelectorAll('[data-char-card]').forEach((card) => {
+      card.classList.toggle('is-inspected', card.dataset.charCard === activeCharacteristic);
+    });
+
+    document.querySelectorAll('.ww-stat-inspect-btn[data-char-target]').forEach((btn) => {
+      const match = btn.dataset.charTarget === activeCharacteristic;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', String(match));
+      btn.textContent = match ? '● Active' : 'Inspect';
+    });
+
+    body.innerHTML = `
+      <div class="ww-char-summary">
+        <div class="ww-char-title-row">
+          <span class="ww-char-icon" aria-hidden="true">${spec.icon}</span>
+          <div>
+            <span class="ww-char-wing">${spec.wing}</span>
+            <h4>${spec.title}</h4>
+          </div>
+        </div>
+        <div class="ww-char-live-badge">
+          <small>${currentWeather ? window.WeatherStation.sourceName(currentWeather) : "UNAVAILABLE"}</small>
+          <strong>${spec.reading}</strong>
+        </div>
+      </div>
+      <div class="ww-char-meta-grid">
+        <div class="ww-char-meta-item">
+          <span class="ww-char-meta-k">Instrument</span>
+          <p>${spec.instrument}</p>
+        </div>
+        <div class="ww-char-meta-item">
+          <span class="ww-char-meta-k">Units</span>
+          <p>${spec.units}</p>
+        </div>
+        <div class="ww-char-meta-item">
+          <span class="ww-char-meta-k">How it works</span>
+          <p>${spec.mechanism}</p>
+        </div>
+        <div class="ww-char-meta-item">
+          <span class="ww-char-meta-k">Why it matters</span>
+          <p>${spec.significance}</p>
+          <a class="ww-char-jump" href="${spec.href}">${spec.cta}</a>
+        </div>
+      </div>
+    `;
+  }
+
+  function initCharacteristicsInspector() {
+    const pills = document.querySelectorAll('.ww-char-pill');
+    const inspectBtns = document.querySelectorAll('.ww-stat-inspect-btn');
+    if (!pills.length) return;
+
+    pills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        renderCharInspector(btn.dataset.char);
+      });
+    });
+
+    inspectBtns.forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const target = btn.dataset.charTarget;
+        renderCharInspector(target);
+        if (navigateWeatherTopic) navigateWeatherTopic('#instruments', { focus: true });
+        else document.getElementById('ww-char-inspector')?.scrollIntoView({ block: 'nearest' });
+      });
+    });
+
+    document.querySelectorAll('[data-char-card]').forEach((card) => {
+      card.addEventListener('click', (event) => {
+        if (event.target.closest('button, a, input, select')) return;
+        renderCharInspector(card.dataset.charCard);
+        if (navigateWeatherTopic) navigateWeatherTopic('#instruments', { focus: true });
+      });
+    });
+
+    els.unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextUnit = btn.dataset.unitSystem;
+        if (!nextUnit || nextUnit === unitSystem) return;
+        unitSystem = nextUnit;
+        els.unitBtns.forEach((b) => {
+          const active = b.dataset.unitSystem === unitSystem;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        if (currentWeather) renderCockpit(currentWeather);
+        renderAirQualityCards();
+        window.dispatchEvent(new CustomEvent('ww:units',{detail:{system:unitSystem}}));
+      });
+    });
+
+    renderCharInspector(activeCharacteristic);
+  }
+
+  // ── VERTICAL TROPOSPHERE SOUNDING SIMULATOR (EXHIBIT 03) ────────────────────
+  function initSoundingLab() {
+    const svg = document.getElementById('ww-sounding-svg');
+    const aloftEl = document.getElementById('ww-sound-aloft');
+    const surfaceEl = document.getElementById('ww-sound-surface');
+    const depthEl = document.getElementById('ww-sound-depth');
+    const aloftVal = document.getElementById('ww-sound-aloft-val');
+    const surfaceVal = document.getElementById('ww-sound-surface-val');
+    const depthVal = document.getElementById('ww-sound-depth-val');
+    const verdictEl = document.getElementById('ww-sounding-verdict');
+    const syncBtn = document.getElementById('ww-sounding-sync');
+    const presetBtns = document.querySelectorAll('[data-sounding-preset]');
+    if (!svg || !aloftEl || !surfaceEl || !depthEl || !verdictEl) return;
+
+    const PRESETS = {
+      rain: { aloft: 44, surface: 48, depth: 1200 },
+      freezing_rain: { aloft: 39, surface: 27, depth: 1000 },
+      sleet: { aloft: 39, surface: 22, depth: 2800 },
+      snow: { aloft: 22, surface: 24, depth: 1800 }
+    };
+
+    function classifySounding(aloft, surface, depth) {
+      if (aloft <= 32 && surface <= 32) {
+        return {
+          type: 'snow',
+          icon: '❄️',
+          label: 'Snow',
+          color: '#38bdf8',
+          phaseAloft: '❄️',
+          phaseMid: '❄️',
+          phaseGround: '❄️',
+          summary: `Below freezing up high (${aloft}°F) and at the ground (${surface}°F), so the snowflakes never melt.`
+        };
+      }
+      if (aloft > 32 && surface <= 32) {
+        if (depth < 2000) {
+          return {
+            type: 'freezing_rain',
+            icon: '🧊',
+            label: 'Freezing Rain (Glaze)',
+            color: '#f472b6',
+            phaseAloft: '❄️',
+            phaseMid: '💧',
+            phaseGround: '🧊',
+            summary: `A warm layer (${aloft}°F) melts the snow. The cold layer near the ground is only ${depth.toLocaleString()} ft deep (${surface}°F), too thin to refreeze the drops, so they freeze the moment they hit trees, power lines and roads.`
+          };
+        }
+        return {
+          type: 'sleet',
+          icon: '⚪',
+          label: 'Sleet (Ice Pellets)',
+          color: '#c084fc',
+          phaseAloft: '❄️',
+          phaseMid: '💧',
+          phaseGround: '⚪',
+          summary: `A warm layer (${aloft}°F) melts the snow, then a deep ${depth.toLocaleString()}-ft cold layer (${surface}°F) gives the drops time to refreeze into ice pellets before they land.`
+        };
+      }
+      if (aloft <= 32 && surface > 32 && surface <= 35) {
+        return {
+          type: 'snow',
+          icon: '🌨️',
+          label: 'Wet Snow / Rain-Snow Mix',
+          color: '#7dd3fc',
+          phaseAloft: '❄️',
+          phaseMid: '❄️',
+          phaseGround: '🌨️',
+          summary: `Below freezing up high (${aloft}°F at 5,000 ft) and just above freezing at the ground (${surface}°F). Big flakes make it almost all the way down before they start to melt.`
+        };
+      }
+      return {
+        type: 'rain',
+        icon: '🌧️',
+        label: 'Liquid Rain',
+        color: '#60a5fa',
+        phaseAloft: '❄️',
+        phaseMid: aloft > 32 ? '💧' : '❄️',
+        phaseGround: '💧',
+        summary: aloft > 32
+          ? `The air is above freezing up high (${aloft}°F) and at the ground (${surface}°F), so the snow melts into rain.`
+          : `Below freezing up high (${aloft}°F), but the air near the ground (${surface}°F) is warm enough to melt the snow into rain.`
+      };
+    }
+
+    function updateSounding() {
+      const aloft = parseInt(aloftEl.value, 10);
+      const surface = parseInt(surfaceEl.value, 10);
+      const depth = parseInt(depthEl.value, 10);
+
+      if (aloftVal) aloftVal.textContent = `${aloft}°F`;
+      if (surfaceVal) surfaceVal.textContent = `${surface}°F`;
+      if (depthVal) depthVal.textContent = `${depth.toLocaleString()} FT`;
+
+      presetBtns.forEach((btn) => {
+        const p = PRESETS[btn.dataset.soundingPreset];
+        const exact = p && p.aloft === aloft && p.surface === surface && p.depth === depth;
+        btn.classList.toggle('is-active', Boolean(exact));
+        btn.setAttribute('aria-pressed', String(Boolean(exact)));
+      });
+
+      const res = classifySounding(aloft, surface, depth);
+      verdictEl.style.borderColor = res.color;
+      verdictEl.innerHTML = `
+        <div class="ww-verdict-top">
+          <span class="ww-verdict-icon" aria-hidden="true">${res.icon}</span>
+          <div>
+            <small>PREDICTED SURFACE PRECIPITATION</small>
+            <strong style="color:${res.color}">${res.label}</strong>
+          </div>
+        </div>
+        <p>${res.summary}</p>
+      `;
+
+      document.querySelectorAll('#precipitation [data-precip-type]').forEach((item) => {
+        item.classList.toggle('is-active-precip', item.dataset.precipType === res.type);
+      });
+
+      // Plot vertical profile SVG (x: temp 5..60°F -> 52..312, y: alt 0..12000 ft -> 215..28)
+      const xForTemp = t => 52 + ((Math.max(5, Math.min(60, t)) - 5) / 55) * 260;
+      const yForAlt = ft => 215 - (Math.max(0, Math.min(12000, ft)) / 12000) * 187;
+      const x32 = xForTemp(32);
+
+      const cloudTemp = 8;
+      const wedgeTopTemp = (aloft > 32 && surface <= 32)
+        ? Math.min(31, surface + 3)
+        : Math.round(surface + (aloft - surface) * (depth / 5000));
+
+      const pts = [
+        { alt: 11500, temp: cloudTemp, label: `${cloudTemp}°F` },
+        { alt: 8200, temp: Math.round((cloudTemp + aloft) / 2), label: null },
+        { alt: 5000, temp: aloft, label: `${aloft}°F` },
+        { alt: depth, temp: wedgeTopTemp, label: `${wedgeTopTemp}°F` },
+        { alt: 0, temp: surface, label: `${surface}°F` }
+      ];
+
+      const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xForTemp(p.temp).toFixed(1)} ${yForAlt(p.alt).toFixed(1)}`).join(' ');
+      const yWedge = yForAlt(depth);
+
+      svg.innerHTML = `
+        <rect x="52" y="28" width="${(x32 - 52).toFixed(1)}" height="187" fill="rgba(56,189,248,0.08)" />
+        <rect x="${x32.toFixed(1)}" y="28" width="${(312 - x32).toFixed(1)}" height="187" fill="rgba(251,146,60,0.08)" />
+        ${surface <= 32 && aloft > 32 ? `<rect x="52" y="${yWedge.toFixed(1)}" width="260" height="${(215 - yWedge).toFixed(1)}" fill="rgba(192,132,252,0.12)" />` : ''}
+        <line x1="52" y1="${yWedge.toFixed(1)}" x2="312" y2="${yWedge.toFixed(1)}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="3 3" />
+        <text x="56" y="${(yWedge - 4).toFixed(1)}" fill="#94a3b8" font-size="9" font-family="monospace">Cold wedge top (${depth.toLocaleString()} ft)</text>
+        <line x1="${x32.toFixed(1)}" y1="22" x2="${x32.toFixed(1)}" y2="220" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4 3" />
+        <text x="${(x32 + 4).toFixed(1)}" y="21" fill="#7dd3fc" font-size="10" font-weight="700">32°F FREEZE LINE</text>
+        <text x="48" y="34" fill="#94a3b8" font-size="9" text-anchor="end">12k ft</text>
+        <text x="48" y="${yForAlt(5000).toFixed(1)}" fill="#94a3b8" font-size="9" text-anchor="end">5k ft</text>
+        <text x="48" y="216" fill="#94a3b8" font-size="9" text-anchor="end">0 ft</text>
+        <text x="58" y="236" fill="#7dd3fc" font-size="9">COLD (&lt;32°F)</text>
+        <text x="308" y="236" fill="#fb923c" font-size="9" text-anchor="end">WARM (&gt;32°F)</text>
+        <line x1="52" y1="215" x2="312" y2="215" stroke="rgba(255,255,255,0.28)" />
+        <line x1="52" y1="28" x2="52" y2="215" stroke="rgba(255,255,255,0.28)" />
+        <path d="${pathD}" fill="none" stroke="${res.color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        ${pts.map(p => {
+          const cx = xForTemp(p.temp).toFixed(1);
+          const cy = yForAlt(p.alt).toFixed(1);
+          return `<circle cx="${cx}" cy="${cy}" r="4.2" fill="${res.color}" stroke="#071529" stroke-width="1.5" />` +
+            (p.label ? `<text x="${(Number(cx) + 7).toFixed(1)}" y="${(Number(cy) + 3).toFixed(1)}" fill="#f8fafc" font-size="10" font-weight="700">${p.label}</text>` : '');
+        }).join('')}
+        <text x="335" y="46" font-size="16" text-anchor="middle">${res.phaseAloft}</text>
+        <text x="335" y="${yForAlt(5000).toFixed(1)}" font-size="16" text-anchor="middle">${res.phaseMid}</text>
+        <text x="335" y="212" font-size="16" text-anchor="middle">${res.phaseGround}</text>
+      `;
+    }
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.soundingPreset];
+        if (!p) return;
+        aloftEl.value = p.aloft;
+        surfaceEl.value = p.surface;
+        depthEl.value = p.depth;
+        updateSounding();
+      });
+    });
+
+    [aloftEl, surfaceEl, depthEl].forEach((el) => el.addEventListener('input', updateSounding));
+
+    if (syncBtn) {
+      syncBtn.addEventListener('click', () => {
+        if (!currentWeather) return;
+        const clampedSurface = Math.max(10, Math.min(55, Math.round(currentWeather.temperature)));
+        surfaceEl.value = clampedSurface;
+        if (currentWeather.temperature <= 32) {
+          aloftEl.value = Math.min(55, Math.max(15, Math.round(currentWeather.temperature + 4)));
+        } else {
+          aloftEl.value = Math.min(55, Math.max(15, Math.round(currentWeather.temperature - 5)));
+        }
+        updateSounding();
+        if (currentWeather.temperature > 55) {
+          verdictEl.insertAdjacentHTML('beforeend', `<p class="ww-sounding-sync-note">Station is currently ${currentWeather.temperature}°F (clamped to simulator's 55°F ceiling — surface precipitation is liquid rain).</p>`);
+        }
+      });
+    }
+
+    updateSounding();
+  }
+
+  // ── AIR MASS & PRESSURE EXPLORER (EXHIBIT 04) ─────────────────────────────
+  function initAirMassExplorer() {
+    const detail = document.getElementById('ww-airmass-detail');
+    const btns = document.querySelectorAll('[data-airmass]');
+    if (!detail || !btns.length) return;
+
+    const MASSES = {
+      cP: {
+        badge: 'cP · CONTINENTAL POLAR',
+        color: '#60a5fa',
+        title: 'Continental polar air (cold and dry)',
+        source: 'Central and northern Canada',
+        signature: 'Cold and dry. Dew points are often 10°F to 35°F, and the air is heavy.',
+        weather: 'Clear blue skies, very cold nights, and gusty cold fronts when it pushes south. Over the unfrozen Great Lakes it makes lake-effect snow.',
+        frontRole: 'It is the cold wedge in the cold-front simulator below, sliding under warm mT air.'
+      },
+      cA: {
+        badge: 'cA · CONTINENTAL ARCTIC',
+        color: '#a5f3fc',
+        title: 'Continental Arctic air (bitter cold, very dry)',
+        source: 'The frozen Arctic Ocean and northern Siberia',
+        signature: 'Below 0°F, with dew points near or below zero. A shallow, very heavy layer of air.',
+        weather: 'Dangerous wind chill, frozen pipes, ice fog over open water, and very high pressure (1030 to 1045 hPa).',
+        frontRole: 'Its thin cold layer near the ground is what turns rain into freezing rain and sleet (topic 3).'
+      },
+      mP: {
+        badge: 'mP · MARITIME POLAR',
+        color: '#7ee7c8',
+        title: 'Maritime polar air (cool and damp)',
+        source: 'The northern Pacific and Atlantic Oceans',
+        signature: 'Cool (35°F to 55°F), damp and gray.',
+        weather: 'Low clouds and drizzle on the coast, heavy mountain snow in the Pacific Northwest, and cold Nor\'easter winds in New England.',
+        frontRole: 'Brings cool, wet ocean air in behind coastal storms and east of the Appalachians.'
+      },
+      mT: {
+        badge: 'mT · MARITIME TROPICAL',
+        color: '#fbbf24',
+        title: 'Maritime tropical air (warm and humid)',
+        source: 'The Gulf of Mexico, the Caribbean and warm parts of the Atlantic and Pacific',
+        signature: 'Hot (75°F to 95°F+) and muggy, with dew points of 65°F to 78°F+. Lots of water vapor, which is storm fuel.',
+        weather: 'Afternoon thunderstorms, tornado-making supercells, flooding rain and hurricanes.',
+        frontRole: 'Light and rising: shoved up fast by cold fronts, or lifted slowly over cool air at warm fronts.'
+      },
+      cT: {
+        badge: 'cT · CONTINENTAL TROPICAL',
+        color: '#f97316',
+        title: 'Continental tropical air (hot and dry)',
+        source: 'Northern Mexico and the deserts of the U.S. Southwest',
+        signature: 'Very hot (95°F to 115°F+) and very dry (humidity under 20%). Any clouds start above 10,000 ft.',
+        weather: 'Clear skies, intense UV, fast drying, wildfire danger, and a "dryline" where it meets humid Gulf air.',
+        frontRole: 'Makes the dryline across the Southern Plains, and spreads a warm layer aloft (the "cap") that can hold storms back.'
+      },
+      pressure_coriolis: {
+        badge: '⚖️ PRESSURE GRADIENTS & CORIOLIS SPIN',
+        color: '#c084fc',
+        title: 'High and low pressure',
+        source: 'Uneven heating of Earth, plus Earth\'s spin',
+        signature: 'High pressure: air sinks, warms and clears the sky, spiraling out clockwise (in the north). Low pressure: air flows in, rises, cools into cloud, and spins counterclockwise.',
+        weather: 'The closer together the pressure lines on a map, the stronger the wind.',
+        frontRole: 'A low pulls a cold front and a warm front together into the comma-shaped storms on weather maps.'
+      }
+    };
+
+    function renderMass(id) {
+      const m = MASSES[id] || MASSES.cP;
+      btns.forEach((b) => {
+        const active = b.dataset.airmass === id;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      const localComp = currentWeather
+        ? `Compared to ${currentWeather.location.label} right now (${currentWeather.temperature}°F, dew point ${currentWeather.dewPoint}°F, ${currentWeather.pressure.hPa} hPa).`
+        : 'Pick a place at the top to compare it with live weather.';
+
+      detail.innerHTML = `
+        <div class="ww-airmass-card" style="border-top-color:${m.color}">
+          <div class="ww-airmass-card-head">
+            <span class="ww-airmass-badge" style="color:${m.color}; border-color:${m.color}">${m.badge}</span>
+            <h4>${m.title}</h4>
+          </div>
+          <div class="ww-char-meta-grid">
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Where it forms</span><p>${m.source}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">What it is like</span><p>${m.signature}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Weather it brings</span><p>${m.weather}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">At fronts</span><p>${m.frontRole} <em>${localComp}</em></p></div>
+          </div>
+        </div>
+      `;
+    }
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => renderMass(btn.dataset.airmass));
+    });
+    renderMass('cP');
+  }
+
+  // ── WORKSPACE NAVIGATION ──────────────────────────────────────────────────
+  // Keep the existing DOM (and all live readings, lab state and deep links).
+  // Only the selected tool is exposed; the radar is also shown below a
+  // hurricane replay because the replay uses that same map, not a copy.
+  let navigateWeatherTopic = null;
+  function initTopicNavigation() {
+    const page = document.querySelector('.ww-workspace');
+    if (!page) return;
+    const topics = Array.from(page.querySelectorAll(':scope > section[data-ww-tool]'));
+    const primary = Array.from(page.querySelectorAll('[data-ww-workspace]'));
+    const menus = Array.from(page.querySelectorAll('[data-ww-tools]'));
+    const scrollBox = page.closest('.ll-sim');
+    const nav = page.querySelector('.ww-workspace-navigation');
+    const mapTopic = document.getElementById('severe');
+    let activeTopic = null;
+
+    function resolve(hash) {
+      let id;
+      try { id = decodeURIComponent((hash || '').replace(/^#/, '')); }
+      catch (_) { return null; }
+      const target = document.getElementById(id || 'observatory');
+      const section = target && target.closest('section[data-ww-tool]');
+      return section && topics.includes(section) ? { target, section } : null;
+    }
+
+    function selectLink(link, on) {
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+
+    function show(route, { scroll = true, focus = false } = {}) {
+      const { section, target } = route;
+      const group = section.dataset.wwTool;
+      const mapCompanion = section.id === 'tropics';
+      activeTopic = section;
+      page.dataset.activeWorkspace = group;
+      page.dataset.activeTool = section.id;
+      topics.forEach(topic => {
+        const companion = mapCompanion && topic === mapTopic;
+        topic.hidden = topic !== section && !companion;
+        topic.classList.toggle('ww-map-companion', companion);
+      });
+      primary.forEach(link => selectLink(link, link.dataset.wwWorkspace === group));
+      menus.forEach(menu => {
+        menu.hidden = menu.dataset.wwTools !== group;
+        const links = Array.from(menu.querySelectorAll('a'));
+        const exact = links.find(link => link.hash === '#' + target.id);
+        links.forEach(link => selectLink(link, link === exact || (!exact && link.hash === '#' + section.id)));
+      });
+      // Hidden canvases and radar tiles must be remeasured when revealed.
+      window.dispatchEvent(new CustomEvent('ww:workspacechange', { detail: { group, tool: section.id } }));
+      if (scroll) {
+        if (target === section) {
+          if (scrollBox) {
+            const top = window.innerWidth <= 760 && nav
+              ? Math.max(0, scrollBox.scrollTop + nav.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top)
+              : 0;
+            scrollBox.scrollTo({ top, behavior: 'instant' });
+          }
+          else window.scrollTo({ top: 0, behavior: 'instant' });
+        } else {
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
+      if (focus) {
+        const heading = target === section ? section.querySelector('h2') : target;
+        if (heading) {
+          if (!heading.matches('button, a, input, select, textarea, [tabindex]')) heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    navigateWeatherTopic = (hash, options = {}) => {
+      const route = resolve(hash);
+      if (!route) return false;
+      const nextHash = '#' + route.target.id;
+      if (location.hash !== nextHash) history.pushState(null, '', nextHash);
+      show(route, options);
+      return true;
+    };
+
+    page.classList.add('ww-workspace-ready');
+    // Handle every internal reference, including dynamic instrument links and
+    // historical anchor names (#cockpit, #forecast, #precipitation, etc.).
+    page.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const route = resolve(link.hash);
+      if (!route) return;
+      event.preventDefault();
+      // From a hurricane replay the map is already displayed below the
+      // replay controls. Jump to it without losing the selected replay page.
+      if (activeTopic?.id === 'tropics' && route.section === mapTopic && !link.closest('.ww-workspace-navigation')) {
+        mapTopic.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return;
+      }
+      navigateWeatherTopic(link.hash, { focus: !link.closest('.ww-workspace-navigation') });
+    });
+    window.addEventListener('hashchange', () => show(resolve(location.hash) || resolve('#observatory')));
+    if (nav && window.ResizeObserver) {
+      new ResizeObserver(() => page.style.setProperty('--ww-nav-height', nav.offsetHeight + 'px')).observe(nav);
+    }
+    const initial = resolve(location.hash) || resolve('#observatory');
+    show(initial, { scroll: !!location.hash });
+  }
+
+  // ── INTERACTIVE QUIZ CONTROLLER ────────────────
   function initQuiz() {
     const quizContainers = document.querySelectorAll('.ww-quiz-card');
-    quizContainers.forEach((card) => {
+    const scoreEl = document.getElementById('ww-quiz-score');
+    const resetBtn = document.getElementById('ww-quiz-reset');
+    const total = quizContainers.length;
+    const answers = new Map();
+
+    function updateScoreboard() {
+      const answered = answers.size;
+      let correctCount = 0;
+      answers.forEach(ok => { if (ok) correctCount += 1; });
+
+      if (scoreEl) {
+        scoreEl.textContent = answered === 0
+          ? `0 of ${total} answered`
+          : `${correctCount} of ${answered} right · ${answered} of ${total} answered`;
+      }
+    }
+
+    quizContainers.forEach((card, qIdx) => {
       const opts = card.querySelectorAll('.ww-quiz-opt');
       const feedback = card.querySelector('.ww-quiz-feedback');
       const correctIdx = parseInt(card.dataset.correct, 10);
@@ -1115,7 +1956,9 @@
       opts.forEach((btn, idx) => {
         btn.addEventListener('click', () => {
           opts.forEach(b => b.disabled = true);
-          if (idx === correctIdx) {
+          const isRight = idx === correctIdx;
+          answers.set(qIdx, isRight);
+          if (isRight) {
             btn.classList.add('is-correct');
             if (feedback) {
               feedback.className = 'ww-quiz-feedback correct is-visible';
@@ -1126,12 +1969,34 @@
             if (opts[correctIdx]) opts[correctIdx].classList.add('is-correct');
             if (feedback) {
               feedback.className = 'ww-quiz-feedback incorrect is-visible';
-              feedback.innerHTML = `<strong>Not quite.</strong> ${card.dataset.explanation || 'Review the atmospheric physics section above.'}`;
+              feedback.innerHTML = `<strong>Not quite.</strong> ${card.dataset.explanation || 'Look back at that topic above.'}`;
             }
           }
+          updateScoreboard();
         });
       });
     });
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        answers.clear();
+        quizContainers.forEach((card) => {
+          const opts = card.querySelectorAll('.ww-quiz-opt');
+          const feedback = card.querySelector('.ww-quiz-feedback');
+          opts.forEach((b) => {
+            b.disabled = false;
+            b.classList.remove('is-correct', 'is-incorrect');
+          });
+          if (feedback) {
+            feedback.className = 'ww-quiz-feedback';
+            feedback.textContent = '';
+          }
+        });
+        updateScoreboard();
+      });
+    }
+
+    updateScoreboard();
   }
 
   // ── MAP GESTURES + PUBLIC BRIDGE ────────────────────────────────────────────
@@ -1211,6 +2076,8 @@
       else if (event.key === '0' || event.key === 'Home') { event.preventDefault(); mapCenter = null; redrawMap(); }
     });
     window.addEventListener('resize', () => redrawMap());
+    window.addEventListener('ww:workspacechange', redrawMap);
+    if (window.ResizeObserver) new ResizeObserver(redrawMap).observe(map);
   }
 
   window.WWMap = {
@@ -1225,16 +2092,13 @@
 
   // ── EVENT LISTENERS ─────────────────────────────────────────────────────────
   function setupEventListeners() {
-    // Preset buttons
-    els.presetChips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        els.presetChips.forEach(c => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
-        const locId = chip.dataset.loc;
-        const loc = window.WeatherEngine.PRESET_LOCATIONS.find(l => l.id === locId);
+    // Climate comparison select
+    if (els.climateSelect) {
+      els.climateSelect.addEventListener('change', () => {
+        const loc = window.WeatherEngine.PRESET_LOCATIONS.find(l => l.id === els.climateSelect.value);
         if (loc) loadWeather(loc);
       });
-    });
+    }
 
     // Geolocation button
     if (els.geoBtn) {
@@ -1332,9 +2196,13 @@
   // ── INIT ────────────────────────────────────────────────────────────────────
   function init() {
     setupEventListeners();
+    initCharacteristicsInspector();
+    initSoundingLab();
+    initAirMassExplorer();
     initFrontSimulator();
     initCloudLab();
     initQuiz();
+    initTopicNavigation();
     updateWardrobeSandbox();
     updateLclCalc();
     loadWeather(activeLocation);

@@ -6,9 +6,7 @@
   <title>Navier-Stokes Equations · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Physics Lesson — Navier-Stokes Equations: Understanding the mathematics of fluid dynamics." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
@@ -106,8 +104,8 @@
         <section class="hp-card" style="--card-accent:#007aff;">
           <h2>The Equation</h2>
           <p>At its core, the Navier-Stokes equation is an application of Newton's second law (F = ma) to fluid flow. For an incompressible fluid, the vector equation is:</p>
-          <div style="text-align: center; font-weight: bold; font-family: monospace; font-size: 1.1rem; margin: 1.5rem 0; padding: 1rem; background: rgba(0,0,0,0.05); border-radius: 8px;">
-            ρ(∂v/∂t + v ⋅ ∇v) = -∇p + μ∇²v + f
+          <div class="cl-formula-box" role="region" data-formula="navier-stokes" data-formula-legend="next" aria-label="Navier-Stokes incompressible momentum equation">
+            <span class="cl-formula-sym">ρ(∂v/∂t + v ⋅ ∇v) = −∇p + μ∇²v + f</span>
           </div>
           <p>Let's break down the terms:</p>
           <ul>
@@ -121,7 +119,7 @@
           <div class="hp-callout blue">
             <strong>The Millennium Prize:</strong> Despite their importance, the mathematical properties of the Navier-Stokes equations are not fully understood. Proving whether smooth solutions always exist in three dimensions is one of the Clay Mathematics Institute's million-dollar Millennium Prize Problems.
           </div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
             <figure data-zoomable data-lightbox-group="navier-stokes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Claude-Louis_Navier.jpg?width=1600" style="margin:0; border:1px solid var(--line,#d2d2d7); border-radius:12px; overflow:hidden; background:var(--white,#fff); display:flex; flex-direction:column;">
               <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Claude-Louis_Navier.jpg?width=600" alt="Portrait of French engineer and physicist Claude-Louis Navier" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
               <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary,#3f4f65); border-top:1px solid var(--line,#d2d2d7); flex-grow:1;">
@@ -165,11 +163,17 @@
 
         <section class="hp-card" style="--card-accent:#ec4899;">
           <h2>Worked Example: Calculating the Reynolds Number &amp; Flow Regime</h2>
-          <p>The <strong>Reynolds Number (\(Re\))</strong> is a dimensionless quantity that measures the ratio of inertial forces (momentum driving the fluid forward) to viscous forces (internal friction damping the motion):</p>
-          <div style="background:rgba(236,72,153,0.08);border-left:3px solid #ec4899;border-radius:12px;padding:0.9rem;margin:0.8rem 0;font-family:'JetBrains Mono',monospace;text-align:center;font-size:0.95rem;">
-            \(Re = \frac{\rho \cdot v \cdot L}{\mu}\)
+          <p>The <strong>Reynolds Number (Re)</strong> is a dimensionless quantity that measures the ratio of inertial forces (momentum driving the fluid forward) to viscous forces (internal friction damping the motion):</p>
+          <div class="cl-formula-box" role="region" data-formula="reynolds-number" aria-label="Reynolds number equals rho times v times L divided by mu" style="border-left: 3px solid #ec4899;">
+            <span class="cl-formula-sym">Re = (ρ · v · L) / μ</span>
+            <div class="cl-formula-vars">
+              <div><strong>Re</strong> = Reynolds number (dimensionless)</div>
+              <div><strong>ρ</strong> = fluid density (kg/m³)</div>
+              <div><strong>v</strong> = flow velocity (m/s)</div>
+              <div><strong>L</strong> = characteristic length or pipe diameter (m)</div>
+              <div><strong>μ</strong> = dynamic viscosity (Pa·s)</div>
+            </div>
           </div>
-          <p style="font-size:0.84rem;color:var(--text-muted,#64748b);text-align:center;">where \(\rho\) is fluid density (\(\text{kg/m}^3\)), \(v\) is velocity (\(\text{m/s}\)), \(L\) is characteristic length or pipe diameter (\(\text{m}\)), and \(\mu\) is dynamic viscosity (\(\text{Pa}\cdot\text{s}\)).</p>
           <p><strong>Sample Problem:</strong> Water (\(\rho = 1,000\text{ kg/m}^3\), \(\mu = 0.001\text{ Pa}\cdot\text{s}\)) flows through a domestic pipe with inner diameter \(L = 0.05\text{ m}\) at a speed of \(v = 0.2\text{ m/s}\).</p>
           <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.6;font-size:0.88rem;color:var(--text-secondary,#3f4f65);">
             <li>Calculate the Reynolds number \(Re\).</li>

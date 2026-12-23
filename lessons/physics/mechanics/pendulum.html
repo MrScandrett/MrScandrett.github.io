@@ -6,9 +6,7 @@
   <title>The Pendulum · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Physics Lesson 13 — The Pendulum: periodic motion, energy exchange between potential and kinetic, and how Galileo used it to measure time." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
@@ -111,7 +109,7 @@
       0%,100% { opacity:0.5; transform:scale(0.9); }
       50% { opacity:1; transform:scale(1.05); }
     }
-    .pd-gallery { display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.8rem;margin:1rem 0; }
+    .pd-gallery { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:0.8rem;margin:1rem 0; }
     .pd-gallery figure { margin:0;border:1px solid var(--line,#d2d2d7);border-radius:12px;overflow:hidden; }
     .pd-gallery img { width:100%;height:190px;object-fit:cover;display:block; }
     .pd-gallery figcaption { font-size:0.77rem;line-height:1.5;padding:0.6rem 0.7rem; }
@@ -138,6 +136,7 @@
     .diff-mid  { background:rgba(255,149,0,0.15);color:#c07000;border-radius:5px;padding:0.1rem 0.4rem;font-size:0.72rem;font-weight:700;margin-right:0.4rem; }
     .diff-hard { background:rgba(255,59,48,0.12);color:#c0392b;border-radius:5px;padding:0.1rem 0.4rem;font-size:0.72rem;font-weight:700;margin-right:0.4rem; }
     .fc-shell { border:1px solid rgba(148,163,184,0.2);border-radius:20px;overflow:hidden;margin:0.9rem 0;background:#0b1020;color:#e2e8f0; }
+    .fc-shell canvas:focus-visible { outline:3px solid #facc15;outline-offset:-3px; }
     .fc-shell canvas { display:block;width:100%;height:min(70vh,600px);touch-action:none; }
     .fc-controls { display:flex;flex-wrap:wrap;gap:0.6rem 1rem;align-items:center;padding:0.7rem 0.9rem;border-top:1px solid rgba(148,163,184,0.2); }
     .fc-controls label { font-size:0.8rem;display:flex;align-items:center;gap:0.4rem; }
@@ -148,6 +147,7 @@
     .fc-read strong { font-size:0.95rem; }
     .fc-note { font-size:0.78rem;padding:0 0.9rem 0.8rem;color:#94a3b8;line-height:1.5; }
   </style>
+<script src="../../../assets/js/sim-kit.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -911,7 +911,7 @@
     state.dustParticles = state.dustParticles.filter(p => p.life > 0);
 
     render(ts);
-    requestAnimationFrame(loop);
+    (window.SimKit ? SimKit.frame('#pd-canvas', loop) : requestAnimationFrame(loop));
   }
 
   function pointerAngle(event) {
@@ -985,7 +985,7 @@
   setEnvironment('earth');
   toggleStrobe(false);
   resetEnergyLedger();
-  requestAnimationFrame(loop);
+  (window.SimKit ? SimKit.frame('#pd-canvas', loop) : requestAnimationFrame(loop));
 
   window.pdCheck = function(n,ans,tol) {
     const val = parseFloat(document.getElementById('pdans-'+n).value);

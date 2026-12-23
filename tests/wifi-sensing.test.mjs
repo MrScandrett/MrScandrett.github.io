@@ -101,3 +101,30 @@ test('switching the filter off lets slow drift fool the peak picker', () => {
   assert.ok(Math.abs(W.analyze(fr, { filter: true }).est.bpm - 16) < 1.2);
   assert.ok(Math.abs(W.analyze(fr, { filter: false }).est.bpm - 16) > 3);
 });
+
+test('roomPointMetrics and findSpotNear locate sweet and blind spots nearby', () => {
+  const room = W.makeRoom();
+  const pos = [1.9, 0.55];
+  const m = W.roomPointMetrics(room, pos, { band: '2.4', k: 1, chestMm: 5 });
+  assert.ok(Math.abs(m.wavelengthCm - 12.3) < 0.15);
+  assert.ok(m.deltaPathMm > 0 && m.deltaPathMm <= 10);
+  assert.ok(m.deltaPhaseDeg > 0 && m.deltaPhaseDeg < 35);
+  assert.ok(['sweet', 'moderate', 'blind'].includes(m.spotClass));
+
+  const sweet = W.findSpotNear(room, pos, 'sweet', { band: '2.4', k: 1, chestMm: 5 });
+  const blind = W.findSpotNear(room, pos, 'blind', { band: '2.4', k: 1, chestMm: 5 });
+  assert.ok(sweet.distM <= 0.25 && blind.distM <= 0.25);
+  assert.ok(sweet.metrics.ampSwingPct > blind.metrics.ampSwingPct * 3, `sweet ${sweet.metrics.ampSwingPct} vs blind ${blind.metrics.ampSwingPct}`);
+  assert.ok(blind.metrics.deltaPathMm >= 1.0, `blind deltaPathMm was ${blind.metrics.deltaPathMm}`);
+});
+
+test('CsiSynth.walkerProgress tracks walking progress and resets to null', () => {
+  const s = new W.CsiSynth({ seed: 4, fs: 20 });
+  assert.equal(s.walkerProgress, null);
+  s.triggerWalker(2);
+  assert.equal(s.walkerProgress, 0);
+  for (let i = 0; i < 20; i++) s.step();
+  assert.ok(s.walkerProgress > 0.45 && s.walkerProgress < 0.55, `mid progress ${s.walkerProgress}`);
+  for (let i = 0; i < 25; i++) s.step();
+  assert.equal(s.walkerProgress, null);
+});

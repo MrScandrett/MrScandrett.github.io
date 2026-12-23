@@ -94,6 +94,12 @@ function extractZip(zipPath, extractDir) {
   if (Number(totals[1]) > MAX_ZIP_FILES || Number(totals[2]) > MAX_ZIP_UNPACKED_BYTES) {
     throw new Error("That ZIP is too large to unpack.");
   }
+  // Refuse links before anything is written: zipinfo marks a symlink entry with a leading "l".
+  const listing = spawnSync("unzip", ["-Z", zipPath], { encoding: "utf8" });
+  const link = /^l[rwxsStT-]{9}\s.*?\d\d:\d\d (.+)$/m.exec(listing.stdout || "");
+  if (link) {
+    throw new Error(`The ZIP contains a shortcut (symbolic link) named "${link[1]}". Remove it and upload the real files.`);
+  }
   const unzip = spawnSync("unzip", ["-q", "-o", zipPath, "-d", extractDir], { encoding: "utf8" });
   if (unzip.status !== 0) {
     throw new Error(`Failed to unzip project: ${(unzip.stderr || unzip.stdout || "").trim()}`);

@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gustave Eiffel · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Meet Gustave Eiffel, the iron engineer behind the Eiffel Tower and the Statue of Liberty's skeleton. See how 18,038 parts, 2.5 million rivets and careful wind-load math built a 300 m tower in two years, then test the wind on it yourself." />
+  <meta name="description" content="Meet Gustave Eiffel, the iron engineer behind the Eiffel Tower and the Statue of Liberty's skeleton. Scrub through a 3D construction timelapse of all 18,038 parts and 2.5 million rivets rising from 1887 to 1889, then test the wind load yourself." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/figure-lesson.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/gustave-eiffel-timelapse.css" />
   <style>
     :root { --fl-accent: #7c2d12; --fl-accent-2: #1d4ed8; --fl-ink: #1c1009; }
     .ge-bars { display: grid; gap: 0.35rem; margin-top: 0.6rem; font-size: 0.82rem; }
@@ -64,6 +65,7 @@
         </section>
 
         <nav class="ll-lesson-steps" aria-label="Lesson sections">
+          <a href="#fl-sec-timelapse">3D Timelapse</a>
           <a href="#fl-sec-bio">Biography</a>
           <a href="#fl-sec-gallery">Gallery</a>
           <a href="#fl-sec-timeline">Timeline</a>
@@ -74,6 +76,154 @@
           <a href="#fl-sec-sources">Sources</a>
           <a href="#fl-sec-practice">Practice</a>
         </nav>
+
+        <!-- 3D Construction Timelapse (1887–1889) -->
+        <section class="fl-card" id="fl-sec-timelapse" style="--card-accent:#7c2d12;">
+          <h2>3D Eiffel Tower Construction Timelapse (1887&ndash;1889)</h2>
+          <p>Watch how Gustave Eiffel's crews assembled <strong>18,038 prefabricated wrought-iron parts</strong> and <strong>2.5 million rivets</strong> in just over 26 months. Drag to orbit around the Champ-de-Mars site, scrub across all eight historical phases, inspect the temporary timber scaffolds and climbing creeper cranes, or toggle 3D wind flow and 1889 scale comparisons.</p>
+
+          <div class="fl-lab ge-tl-lab" id="ge-tl-lab" data-memory-ignore>
+            <div class="ge-tl-topbar">
+              <label class="ge-tl-paint-wrap" for="ge-tl-paint">
+                <span>Paint Era:</span>
+                <select id="ge-tl-paint" class="ge-tl-select">
+                  <option value="venetian1889" selected>1889 Venetian Red</option>
+                  <option value="ochre1899">1899 Ochre-Yellow</option>
+                  <option value="bronzeModern">Modern Eiffel Bronze</option>
+                  <option value="rawIron">Raw Puddled Iron</option>
+                </select>
+              </label>
+
+              <div class="ge-tl-overlays" role="group" aria-label="3D timelapse overlays">
+                <button type="button" class="ge-tl-chip-btn" id="ge-tl-toggle-wind" aria-pressed="false">Wind &amp; Force Flow</button>
+                <button type="button" class="ge-tl-chip-btn" id="ge-tl-toggle-scale" aria-pressed="false">1889 Scale Reference</button>
+                <button type="button" class="ge-tl-chip-btn is-active" id="ge-tl-toggle-aids" aria-pressed="true">Scaffolds &amp; Cranes</button>
+              </div>
+            </div>
+
+            <div class="ge-tl-workbench">
+              <div class="ge-tl-viewport-col">
+                <div class="ge-tl-stage">
+                  <canvas id="ge-tl-canvas" role="img" aria-label="Interactive 3D timelapse of the Eiffel Tower construction from January 1887 foundations to March 1889 opening day"></canvas>
+                  <div id="ge-tl-svg-fallback" class="ge-tl-svg-fallback" hidden></div>
+                  <div class="ge-tl-stage-hint">Drag to orbit &middot; Scroll to zoom</div>
+                  <div class="ge-tl-hud-badge" aria-live="off">
+                    <strong id="ge-tl-hud-date">Jan 28, 1887</strong>
+                    <span id="ge-tl-hud-height">0 m &middot; Phase 1/8</span>
+                  </div>
+                </div>
+
+                <div class="ge-tl-cam-bar" role="group" aria-label="Camera presets">
+                  <span class="ge-tl-cam-label">Camera:</span>
+                  <button type="button" class="ge-tl-chip-btn is-active" data-ge-cam="hero" aria-pressed="true">Hero 3/4</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="follow" aria-pressed="false">Follow Build</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="foundations" aria-pressed="false">Foundations &amp; Jacks</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="platform1" aria-pressed="false">1st Platform &amp; Scaffolds</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="cranes" aria-pressed="false">Creeper Cranes</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="summit" aria-pressed="false">Summit Spire</button>
+                  <button type="button" class="ge-tl-chip-btn" data-ge-cam="lowAngle" aria-pressed="false">Looking Up</button>
+                </div>
+
+                <div class="ge-tl-transport">
+                  <div class="ge-tl-transport-row">
+                    <div class="ge-tl-play-group">
+                      <button type="button" class="ge-tl-play-btn" id="ge-tl-play" aria-pressed="true">Pause</button>
+                      <button type="button" class="ge-tl-chip-btn" id="ge-tl-replay">Restart 1887</button>
+                    </div>
+                    <div class="ge-tl-speed-group" role="group" aria-label="Playback speed">
+                      <span class="ge-tl-cam-label">Speed:</span>
+                      <button type="button" class="ge-tl-chip-btn" data-ge-speed="0.5" aria-pressed="false">0.5&times;</button>
+                      <button type="button" class="ge-tl-chip-btn is-active" data-ge-speed="1" aria-pressed="true">1&times;</button>
+                      <button type="button" class="ge-tl-chip-btn" data-ge-speed="2" aria-pressed="false">2&times;</button>
+                      <button type="button" class="ge-tl-chip-btn" data-ge-speed="4" aria-pressed="false">4&times;</button>
+                    </div>
+                  </div>
+
+                  <label class="ge-tl-scrubber-label" for="ge-tl-scrubber">
+                    <span class="sr-only">Construction timeline progress from January 1887 to March 1889</span>
+                    <input type="range" id="ge-tl-scrubber" class="ge-tl-scrubber" min="0" max="1000" step="1" value="0" aria-label="Construction timeline scrubber" />
+                  </label>
+
+                  <div class="ge-tl-milestones" id="ge-tl-milestones" role="group" aria-label="Jump to construction phase"></div>
+                </div>
+
+                <div class="ge-tl-telemetry">
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Site Date</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-date">Jan 28, 1887</span>
+                    <span class="ge-tl-tel-sub" id="ge-tl-val-month">Month 1 / 26</span>
+                  </div>
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Iron Height</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-height">0 / 300 m</span>
+                    <span class="ge-tl-tel-sub">312 m w/ flagpole</span>
+                  </div>
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Wrought Iron</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-iron">0 / 7,300 t</span>
+                    <span class="ge-tl-tel-sub">Levallois-Perret kit</span>
+                  </div>
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Prefab Parts</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-parts">0 / 18,038</span>
+                    <span class="ge-tl-tel-sub">0.1 mm drilled</span>
+                  </div>
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Rivets Driven</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-rivets">0 / 2.50M</span>
+                    <span class="ge-tl-tel-sub">4-worker gangs</span>
+                  </div>
+                  <div class="ge-tl-tel-card">
+                    <span class="ge-tl-tel-label">Active Crew</span>
+                    <span class="ge-tl-tel-val" id="ge-tl-val-crew">~90 workers</span>
+                    <span class="ge-tl-tel-sub">On-site steel &amp; stone</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ge-tl-inspector-col">
+                <div>
+                  <h3 class="ge-tl-phase-head">8 Construction Phases (1887&ndash;1889)</h3>
+                  <div class="ge-tl-phase-grid" id="ge-tl-phase-list"></div>
+                </div>
+
+                <article class="ge-tl-inspector" aria-live="polite">
+                  <div class="ge-tl-insp-top">
+                    <span class="ge-tl-insp-badge" id="ge-tl-insp-badge">Phase 1 &middot; Foundations</span>
+                    <span class="ge-tl-insp-dates" id="ge-tl-insp-dates">Jan &ndash; Jun 1887</span>
+                  </div>
+                  <h4 id="ge-tl-insp-title">Caissons, Masonry Massifs &amp; Hydraulic Jacks</h4>
+                  <ul class="ge-tl-insp-specs" id="ge-tl-insp-specs"></ul>
+                  <div class="ge-tl-insp-block">
+                    <strong>What Happened on Site</strong>
+                    <p id="ge-tl-insp-summary"></p>
+                  </div>
+                  <div class="ge-tl-insp-block">
+                    <strong>Eiffel's Engineering Trick</strong>
+                    <p id="ge-tl-insp-trick"></p>
+                  </div>
+                  <div class="ge-tl-insp-block">
+                    <strong>Workers &amp; Safety</strong>
+                    <p id="ge-tl-insp-safety"></p>
+                  </div>
+                  <p class="ge-tl-paint-note" id="ge-tl-insp-paint-note"></p>
+                  <div>
+                    <button type="button" class="ge-tl-chip-btn" id="ge-tl-insp-focus">Focus Camera on Phase</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <ul class="fl-lab-goals" aria-label="Construction timelapse exploration challenges">
+              <li id="ge-tl-goal-complete" data-ok="false">Reach Opening Day (Mar 31, 1889)</li>
+              <li id="ge-tl-goal-scaffolds" data-ok="false">Inspect the Timber Scaffolds &amp; 1st Platform Junction</li>
+              <li id="ge-tl-goal-wind" data-ok="false">Toggle the 3D Wind &amp; Force Flow overlay</li>
+              <li id="ge-tl-goal-scale" data-ok="false">Compare with the 1889 Scale Reference</li>
+            </ul>
+          </div>
+
+          <div class="fl-callout a1"><strong>Try this:</strong> Jump to <strong>Phase 3 (Timber Scaffolds)</strong> and watch how twelve wooden pyramids and sand boxes hold up the four leaning legs until <strong>Phase 4</strong> locks the 1st-platform belt ring&mdash;then watch the scaffolds disappear! Next switch on <strong>1889 Scale Reference</strong> to see how high the tower soars past Notre-Dame, the Great Pyramid, and the Washington Monument.</div>
+        </section>
 
         <!-- Biography -->
         <section class="fl-card" id="fl-sec-bio" style="--card-accent:#7c2d12;">
@@ -377,6 +527,38 @@
               <div class="fl-hint" id="flhint-7">Hint: At each height, the structure below must resist the wind on everything above.</div>
             </div>
 
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>8. How did Eiffel's crews adjust the four leaning legs to align within a tenth of a millimetre at the first platform?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-8" style="width:380px;">
+                  <option value="">Choose&hellip;</option>
+                  <option value="weld">They cut and re-welded the finished iron beams mid-air</option>
+                  <option value="jacks">800-tonne hydraulic jacks at the feet and sand boxes atop temporary timber scaffolds</option>
+                  <option value="balloons">Hot-air balloons tethered to the upper girders</option>
+                  <option value="ropes">Teams pulling on hemp ropes from the Champ-de-Mars</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(8,'jacks')">Check</button>
+                <span class="fl-feedback" id="flfb-8"></span>
+              </div>
+              <div class="fl-hint" id="flhint-8">Hint: Inspect Phases 3 and 4 in the 3D Timelapse &mdash; engineers pumped jacks under the pier shoes and bled fine dry sand out of cylinders atop the timber pyramids.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>9. How were iron beams lifted to heights above 100 m without building a 300 m crane from the ground?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-9" style="width:380px;">
+                  <option value="">Choose&hellip;</option>
+                  <option value="creepers">Steam creeper cranes that climbed up the tower's own elevator tracks</option>
+                  <option value="woodtower">A 300-metre wooden scaffolding tower built from the ground up</option>
+                  <option value="catapult">Steam catapults mounted on barges in the Seine River</option>
+                  <option value="workers">Workers carried every 3-tonne girder up the staircases by hand</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(9,'creepers')">Check</button>
+                <span class="fl-feedback" id="flfb-9"></span>
+              </div>
+              <div class="fl-hint" id="flhint-9">Hint: Watch the red cranes in Phases 2, 5, and 6 of the 3D Timelapse &mdash; they rode the elevator rails inside the legs and central shaft.</div>
+            </div>
+
           </div>
         </section>
 
@@ -396,5 +578,6 @@
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/sim-kit.js"></script>
 <script src="../../../assets/js/lessons/gustave-eiffel-lab.js"></script>
+<script type="module" src="../../../assets/js/lessons/gustave-eiffel-timelapse-app.mjs"></script>
 </body>
 </html>

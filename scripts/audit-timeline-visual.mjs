@@ -134,6 +134,10 @@ async function audit({ c, size, theme }, name) {
       const re = title ? new RegExp(title, "i") : null;
       const t = ClassroomOSTimeline.instances.find((x) => !re || re.test(x.opts.title));
       if (!t) return false;
+      // Some lesson hubs intentionally keep the reference timeline collapsed.
+      for (let parent = t.root.parentElement; parent; parent = parent.parentElement) {
+        if (parent.tagName === 'DETAILS') parent.open = true;
+      }
       window.__auditTimeline = t;
       t.setView("track", { save: false });
       if (full) t.setPseudoFull(true);

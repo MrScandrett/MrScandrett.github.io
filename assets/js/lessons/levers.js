@@ -1,5 +1,3 @@
-/* Levers lesson (lessons/physics/mechanics/levers.html): the balance-beam lab and the catapult siege game.
- * Moved out of the page's inline <script>; its physics is in levers-core.js, which must load first. */
   (()=>{
     const q=s=>document.querySelector(s), cv=q('#balanceCanvas'), ctx=cv.getContext('2d');
     const f=q('#fulcrum'), load=q('#load'), effort=q('#effort'); let tilt=0;

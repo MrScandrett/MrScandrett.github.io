@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Perceptron Lab · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Mark I Perceptron exhibit and lab in the AI Origins unit." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/perceptron-lab.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/perceptron-workspace.css" />
+  <style>
+    .ll-viewport { --ll-panel-w: 300px; --ll-accent: #7c3aed; --ll-tab-active: #7c3aed; --ll-tab-active-bg: rgba(124,58,237,0.10); }
+  </style>
+</head>
+<body class="perceptron-software">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+  <section class="perceptron-workspace creation-app" data-creation-app data-creation-fit aria-label="Perceptron lab workspace">
+  <div class="perceptron-primary" data-creation-primary>
+  <div class="perceptron-app-title">
+    <div class="perceptron-title-left">
+      <h1>Perceptron Lab</h1>
+      <div class="perceptron-mode-pills" role="group" aria-label="Grade level">
+        <button type="button" data-grade-mode="starter" class="is-active" aria-pressed="true">K–5</button>
+        <button type="button" data-grade-mode="explorer" aria-pressed="false">6–8</button>
+        <button type="button" data-grade-mode="analyst" aria-pressed="false">9–10</button>
+        <button type="button" data-grade-mode="architect" aria-pressed="false">11–12</button>
+      </div>
+    </div>
+    <div class="perceptron-title-right">
+      <a href="#perceptron-reading">Lesson guide ↓</a>
+    </div>
+  </div>
+  <div class="ll-stage">
+    <div class="ll-sim">
+
+      <section class="section perceptron-live-section" id="perceptron-live">
+        <article class="card perceptron-lab perceptron-console activity-shell" id="perceptron-console" data-grade-mode="starter" data-era="1958">
+          <div class="activity-shell__head perceptron-shell-head">
+            <div class="perceptron-status-row">
+              <div class="perceptron-status-wrap">
+                <span class="perceptron-status-badge"><span class="perceptron-signal" aria-hidden="true"></span> <span id="p-status-kicker">Goal</span></span>
+                <p id="p-live-status" class="perceptron-status" aria-live="polite">Pick a rule and click Train ×5 to watch the line learn.</p>
+              </div>
+              <div class="perceptron-score-chip" id="p-header-score" aria-live="polite">
+                <strong id="p-accuracy-chip">2 / 4</strong>
+                <span id="p-accuracy-chip-label">right</span>
+              </div>
+            </div>
+
+            <section class="perceptron-mission-bar perceptron-primary-bar" aria-label="Rule and training controls">
+              <article class="perceptron-mission-block">
+                <div class="perceptron-block-top">
+                  <h3><span>1</span> Pick a rule</h3>
+                  <span id="p-rule-hint" class="perceptron-rule-hint">Both ON → YES</span>
+                </div>
+                <div class="perceptron-presets-grid">
+                  <button type="button" data-preset="and" class="is-active" aria-pressed="true">AND</button>
+                  <button type="button" data-preset="or" aria-pressed="false">OR</button>
+                  <button type="button" data-preset="nand" aria-pressed="false">NAND</button>
+                  <button type="button" data-preset="xor" aria-pressed="false">XOR</button>
+                </div>
+              </article>
+
+              <article class="perceptron-mission-block perceptron-mission-actions">
+                <div class="perceptron-block-top">
+                  <h3><span>2</span> Teach the line</h3>
+                  <span id="p-epochs-chip" class="perceptron-rule-hint">Round 0</span>
+                </div>
+                <div class="perceptron-actions">
+                  <button id="p-train-1" type="button" aria-label="Train one round">Step 1</button>
+                  <button id="p-train-5" class="perceptron-primary-action" type="button" aria-label="Train five rounds">Train ×5</button>
+                  <button id="p-reset" type="button" aria-label="Reset line to starting position">Reset</button>
+                </div>
+              </article>
+            </section>
+          </div>
+
+          <div class="activity-shell__body perceptron-shell-body">
+            <div class="perceptron-compact-tabs" aria-label="Lab views">
+              <button type="button" data-compact-panel="play" class="is-active" aria-pressed="true">Play &amp; test</button>
+              <button type="button" data-compact-panel="tune" aria-pressed="false">How it works</button>
+              <button type="button" data-compact-panel="learn" aria-pressed="false">XOR puzzle</button>
+            </div>
+
+            <section class="activity-shell__stage perceptron-stage perceptron-tab-panel" data-compact-panel-group="play">
+              <section class="perceptron-panel perceptron-graph-panel perceptron-panel-hero">
+                <div class="perceptron-panel-heading">
+                  <div>
+                    <span class="perceptron-panel-kicker" id="p-graph-kicker">Sorting map</span>
+                    <h3 id="p-graph-title">Watch the line learn</h3>
+                  </div>
+                  <span class="perceptron-live-pill" id="p-live-pill"><i></i> Learning</span>
+                </div>
+                <div class="perceptron-canvas-wrap">
+                  <canvas id="p-graph" width="420" height="290" aria-label="Interactive decision boundary map. Click or drag to test a point."></canvas>
+                </div>
+                <div class="perceptron-graph-footer">
+                  <ul class="perceptron-graph-legend" aria-label="Map legend">
+                    <li><span class="perceptron-legend-dot perceptron-legend-zero" aria-hidden="true"></span> <span id="p-legend-zero">Square = NO (0)</span></li>
+                    <li><span class="perceptron-legend-dot perceptron-legend-one" aria-hidden="true"></span> <span id="p-legend-one">Circle = YES (1)</span></li>
+                    <li><span class="perceptron-legend-ring" aria-hidden="true"></span> Mistake</li>
+                    <li><span class="perceptron-legend-probe" aria-hidden="true"></span> Your dot</li>
+                  </ul>
+                  <span class="perceptron-tap-hint">Tap map to move your dot</span>
+                </div>
+              </section>
+
+              <section class="perceptron-panel perceptron-retina-panel">
+                <div class="perceptron-panel-heading">
+                  <div>
+                    <span class="perceptron-panel-kicker" id="p-probe-kicker">Step 3</span>
+                    <h3 id="p-probe-title">Test your own dot</h3>
+                  </div>
+                  <button id="p-open-controls" class="perceptron-drawer-btn" type="button" aria-label="Open weight sliders and settings">Tune weights</button>
+                </div>
+
+                <div class="perceptron-probe-inputs">
+                  <label class="perceptron-field" for="p-x1">
+                    <span class="perceptron-field-head"><span class="perceptron-dot-tag"><i aria-hidden="true"></i><span id="p-x1-label">Switch A (left ↔ right)</span></span> <strong id="p-x1-value" class="instrument">0.7</strong></span>
+                    <input id="p-x1" type="range" min="0" max="1" step="0.1" value="0.7" aria-label="Input X1" />
+                    <span class="perceptron-slider-ends" aria-hidden="true"><span>0 OFF</span><span>0.5</span><span>1 ON</span></span>
+                  </label>
+                  <label class="perceptron-field" for="p-x2">
+                    <span class="perceptron-field-head"><span class="perceptron-dot-tag"><i aria-hidden="true"></i><span id="p-x2-label">Switch B (down ↔ up)</span></span> <strong id="p-x2-value" class="instrument">0.3</strong></span>
+                    <input id="p-x2" type="range" min="0" max="1" step="0.1" value="0.3" aria-label="Input X2" />
+                    <span class="perceptron-slider-ends" aria-hidden="true"><span>0 OFF</span><span>0.5</span><span>1 ON</span></span>
+                  </label>
+                  <div class="perceptron-corner-chips" role="group" aria-label="Quick test corners">
+                    <span class="perceptron-corner-chips-label">Snap:</span>
+                    <button type="button" data-corner="0,0">(0,0)</button>
+                    <button type="button" data-corner="0,1">(0,1)</button>
+                    <button type="button" data-corner="1,0">(1,0)</button>
+                    <button type="button" data-corner="1,1">(1,1)</button>
+                  </div>
+                </div>
+
+                <div class="perceptron-prediction-card" id="p-prediction-card">
+                  <div class="perceptron-prediction-top">
+                    <span id="p-score-label">GUESS SCORE</span>
+                    <strong id="p-sum" class="instrument">0.20</strong>
+                  </div>
+                  <div class="perceptron-score-meter" aria-hidden="true">
+                    <div class="perceptron-score-track">
+                      <span class="perceptron-score-zero"></span>
+                      <span id="p-score-pin" class="perceptron-score-pin" style="left:55%;"></span>
+                    </div>
+                    <div class="perceptron-score-ends">
+                      <span>NO (below 0)</span>
+                      <span>0</span>
+                      <span>YES (0+)</span>
+                    </div>
+                  </div>
+                  <div class="perceptron-output-row">
+                    <span>Prediction</span>
+                    <strong id="p-prediction" class="perceptron-output-badge is-yes">YES (1)</strong>
+                  </div>
+                </div>
+
+                <ul class="perceptron-metrics">
+                  <li><span id="p-threshold-label">LINE CUT POINT</span><strong id="p-threshold" class="instrument">0.20</strong></li>
+                  <li><span>RULE</span><strong id="p-dataset-case" class="instrument">AND · Solvable</strong></li>
+                </ul>
+
+                <div class="perceptron-probe-bottom">
+                  <button id="p-predict" class="perceptron-predict-action" type="button" aria-label="Highlight and check this point on the map">Check point <span aria-hidden="true">→</span></button>
+                  <div class="perceptron-progress-box">
+                    <div class="perceptron-progress-wrap" aria-label="Training progress">
+                      <div id="p-accuracy-bar" class="perceptron-progress-bar"></div>
+                    </div>
+                    <p id="p-accuracy-inline" class="perceptron-progress-label">ACCURACY 50% (2/4)</p>
+                  </div>
+                </div>
+              </section>
+            </section>
+
+            <section class="perceptron-model-readout perceptron-tab-panel" data-compact-panel-group="tune" hidden>
+              <div class="perceptron-tune-grid">
+                <article class="perceptron-panel perceptron-equation-card">
+                  <div class="perceptron-panel-heading">
+                    <div>
+                      <span class="perceptron-panel-kicker">Inside the neuron</span>
+                      <h3>How the line decides</h3>
+                    </div>
+                    <button type="button" class="perceptron-tune-drawer-btn" id="p-tune-open-drawer">Tune weights →</button>
+                  </div>
+                  <div class="perceptron-neuron-wrap">
+                    <svg id="p-neuron-svg" data-contrast-guard-skip viewBox="0 0 460 128" role="img" aria-label="Live neuron diagram connecting Switch A, Switch B, and Bias into a score and YES or NO output">
+                      <line id="pn-line-w1" x1="88" y1="30" x2="218" y2="62" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
+                      <line id="pn-line-w2" x1="88" y1="98" x2="218" y2="66" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
+                      <line id="pn-line-bias" x1="218" y1="108" x2="218" y2="85" stroke="#6442ff" stroke-width="2" stroke-dasharray="3 2" />
+                      <line id="pn-line-out" x1="252" y1="64" x2="348" y2="64" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
+                      <polygon id="pn-arrow-out" points="348,58 358,64 348,70" fill="#16a34a" />
+                      <!-- Weight badges on wires -->
+                      <g>
+                        <rect x="122" y="25" width="54" height="19" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                        <text id="pn-text-w1" x="149" y="38" text-anchor="middle" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#0f172a">×0.40</text>
+                      </g>
+                      <g>
+                        <rect x="122" y="84" width="54" height="19" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                        <text id="pn-text-w2" x="149" y="97" text-anchor="middle" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#0f172a">×0.40</text>
+                      </g>
+                      <!-- Input nodes -->
+                      <g>
+                        <rect x="10" y="13" width="80" height="34" rx="10" fill="#f3efff" stroke="#7c3aed" stroke-width="1.6" />
+                        <text id="pn-lbl-x1" x="50" y="26" text-anchor="middle" font-size="9" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif" fill="#5132e7">SWITCH A</text>
+                        <text id="pn-val-x1" x="50" y="40" text-anchor="middle" font-size="11.5" font-weight="800" font-family="ui-monospace, Menlo, monospace" fill="#151625">0.7</text>
+                      </g>
+                      <g>
+                        <rect x="10" y="81" width="80" height="34" rx="10" fill="#f3efff" stroke="#7c3aed" stroke-width="1.6" />
+                        <text id="pn-lbl-x2" x="50" y="94" text-anchor="middle" font-size="9" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif" fill="#5132e7">SWITCH B</text>
+                        <text id="pn-val-x2" x="50" y="108" text-anchor="middle" font-size="11.5" font-weight="800" font-family="ui-monospace, Menlo, monospace" fill="#151625">0.3</text>
+                      </g>
+                      <!-- Bias chip -->
+                      <g>
+                        <rect x="176" y="103" width="84" height="20" rx="10" fill="#eeeaff" stroke="#c4b5fd" stroke-width="1" />
+                        <text id="pn-text-bias" x="218" y="116" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#5132e7">push −0.20</text>
+                      </g>
+                      <!-- Sum circle -->
+                      <circle id="pn-sum-circle" cx="218" cy="64" r="29" fill="#151625" stroke="#16a34a" stroke-width="2.5" />
+                      <text class="pn-muted-light" x="218" y="57" text-anchor="middle" font-size="8.5" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif" fill="#cbd5e1">SCORE</text>
+                      <text class="pn-light" id="pn-text-sum" x="218" y="73" text-anchor="middle" font-size="13" font-weight="800" font-family="ui-monospace, Menlo, monospace" fill="#ffffff">0.20</text>
+                      <!-- Output badge -->
+                      <text x="300" y="55" text-anchor="middle" font-size="8.5" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif" fill="#475569">0+ → YES</text>
+                      <rect id="pn-out-rect" x="359" y="42" width="90" height="44" rx="12" fill="#166534" />
+                      <text class="pn-light" id="pn-out-text" x="404" y="62" text-anchor="middle" font-size="12" font-weight="800" font-family="ui-sans-serif, system-ui, sans-serif" fill="#ffffff">YES (1)</text>
+                      <text class="pn-muted-light" id="pn-out-sub" x="404" y="77" text-anchor="middle" font-size="9" font-weight="600" font-family="ui-sans-serif, system-ui, sans-serif" fill="#e2e8f0">● circle side</text>
+                    </svg>
+                    <div class="perceptron-wire-key" aria-hidden="true">
+                      <span><i class="is-pos"></i> Green wire = pushes YES</span>
+                      <span><i class="is-neg"></i> Red wire = pushes NO</span>
+                      <span>Thicker = stronger vote</span>
+                    </div>
+                  </div>
+                  <div class="perceptron-equation-visual" aria-label="Live perceptron equation">
+                    <div class="perceptron-eq-chip">
+                      <span id="p-eq-term-w1">0.40 × 0.7</span>
+                      <small id="p-eq-cap-w1">weight × A</small>
+                    </div>
+                    <b>+</b>
+                    <div class="perceptron-eq-chip">
+                      <span id="p-eq-term-w2">0.40 × 0.3</span>
+                      <small id="p-eq-cap-w2">weight × B</small>
+                    </div>
+                    <b>+</b>
+                    <div class="perceptron-eq-chip">
+                      <span id="p-eq-term-bias">−0.20</span>
+                      <small id="p-eq-cap-bias">starting push</small>
+                    </div>
+                    <b>=</b>
+                    <div class="perceptron-eq-chip perceptron-eq-chip--sum">
+                      <span id="p-eq-term-sum">0.20</span>
+                      <small>score</small>
+                    </div>
+                    <b>→</b>
+                    <strong id="p-eq-term-out" class="perceptron-eq-out is-yes">YES (1)</strong>
+                  </div>
+                  <p id="p-equation-explorer" class="perceptron-equation-explainer">If the score is 0 or higher, the line guesses YES (1). Below 0, it guesses NO (0).</p>
+                  <p id="p-why-text" class="perceptron-why-text"></p>
+                  <div id="p-analyst-block" class="perceptron-advanced-panel" hidden>
+                    <strong>Analyst lens (Grades 9–10)</strong>
+                    <p><i>z</i> = <i>w</i><sub>1</sub><i>x</i><sub>1</sub> + <i>w</i><sub>2</sub><i>x</i><sub>2</sub> + <i>b</i>. If <i>z</i> ≥ 0, output <i>ŷ</i> = 1; otherwise <i>ŷ</i> = 0. Each training mistake shifts weights by Δ<i>w</i> = <i>η</i> × (<i>y</i> − <i>ŷ</i>) × <i>x</i>.</p>
+                  </div>
+                  <div id="p-architect-block" class="perceptron-advanced-panel" hidden>
+                    <strong>Architect lens (Grades 11–12)</strong>
+                    <p>A single perceptron draws a linear hyperplane (<i>z</i> = 0). Adding a hidden layer combines multiple linear cuts into non-linear decision regions like XOR.</p>
+                  </div>
+                </article>
+
+                <article class="perceptron-panel perceptron-truth-card">
+                  <div class="perceptron-panel-heading">
+                    <div>
+                      <span class="perceptron-panel-kicker">All 4 corners</span>
+                      <h3>Rule scoreboard</h3>
+                    </div>
+                    <strong id="p-accuracy" class="perceptron-accuracy-pill instrument">2 / 4</strong>
+                  </div>
+                  <p class="perceptron-note">Every wrong corner nudges the line closer to the right answer.</p>
+                  <div class="perceptron-table-wrap">
+                    <table class="perceptron-table">
+                      <caption class="sr-only">All four examples, target answers, model guesses, and errors</caption>
+                      <thead><tr><th scope="col">A</th><th scope="col">B</th><th scope="col">Goal</th><th scope="col">Guess</th><th scope="col">Result</th></tr></thead>
+                      <tbody id="p-table-body"></tbody>
+                    </table>
+                  </div>
+                </article>
+              </div>
+
+              <div class="perceptron-details-row">
+                <details class="perceptron-math-details" id="p-math-details">
+                  <summary>How the line learns from mistakes</summary>
+                  <p><strong>Plain English:</strong> When a guess is right, nothing moves. When a guess is wrong, nudge the weights and bias slightly so that corner moves toward the right side.</p>
+                  <p><strong>Formula:</strong> <code>w ← w + η × error × x</code> (where <code>error = goal − guess</code> and <code>η</code> is the step size).</p>
+                </details>
+
+                <details class="perceptron-era-details" id="p-era-details">
+                  <summary>1958 Mark I vs. 2012 Deep Learning</summary>
+                  <p>The 1958 mode simulates physical dials with mild sensor noise and slower steps. The 2012 mode runs faster and cleaner — yet a single neuron still gets only one straight line.</p>
+                </details>
+
+                <details class="perceptron-diagnostics" id="p-diagnostics">
+                  <summary>OPEN LAB LOG + DIAGNOSTICS</summary>
+                  <div class="perceptron-diagnostics-body">
+                    <ul class="perceptron-metrics">
+                      <li><span id="p-epochs-label">ROUNDS TRAINED</span><strong id="p-epochs" class="instrument">0</strong></li>
+                      <li><span id="p-separable-label">ONE-LINE CHECK</span><strong id="p-separable" class="instrument">YES</strong></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+            </section>
+
+            <section class="perceptron-learn-grid perceptron-tab-panel" data-compact-panel-group="learn" hidden>
+              <article class="perceptron-xor-zone">
+                <div class="perceptron-xor-copy">
+                  <div class="perceptron-xor-head">
+                    <div>
+                      <span class="perceptron-panel-kicker">The famous puzzle</span>
+                      <h3>Can ONE line beat XOR?</h3>
+                    </div>
+                    <span class="perceptron-mini-key" aria-label="Shape legend"><b class="is-sq">■</b> NO &nbsp;<b class="is-ci">●</b> YES &nbsp;<b class="is-er">○</b> Mistake</span>
+                  </div>
+                  <p>Matching shapes sit on <strong>opposite corners</strong>. Slide and spin this straight line any way you like — can you get all 4 right?</p>
+                  <button id="p-xor-toggle" type="button" hidden>Hide XOR puzzle</button>
+                </div>
+                <div id="p-xor-proof" class="perceptron-xor-proof">
+                  <canvas id="p-xor-canvas" width="360" height="230" aria-label="XOR single-line puzzle graph"></canvas>
+                  <div class="perceptron-xor-controls">
+                    <label class="perceptron-field" for="p-xor-angle">
+                      <span class="perceptron-field-head"><span>Tilt line</span> <strong id="p-xor-angle-val" class="instrument">0°</strong></span>
+                      <input id="p-xor-angle" type="range" min="-85" max="85" step="1" value="0" aria-label="XOR line angle" />
+                    </label>
+                    <label class="perceptron-field" for="p-xor-offset">
+                      <span class="perceptron-field-head"><span>Slide line</span> <strong id="p-xor-offset-val" class="instrument">0.00</strong></span>
+                      <input id="p-xor-offset" type="range" min="-1" max="1" step="0.02" value="0" aria-label="XOR line offset" />
+                    </label>
+                    <p id="p-xor-proof-text" class="perceptron-proof-text" aria-live="polite"></p>
+                  </div>
+                </div>
+              </article>
+
+              <article id="two-layer-solver" class="perceptron-xor-zone perceptron-mlp-zone">
+                <div class="perceptron-xor-copy">
+                  <span class="perceptron-panel-kicker">The breakthrough</span>
+                  <h3>TWO lines beat XOR!</h3>
+                  <p>One neuron can't split XOR — but <strong>two neurons working together</strong> can. That teamwork is called a <em>hidden layer</em>.</p>
+                  <div class="perceptron-mlp-actions">
+                    <button id="p-mlp-toggle" type="button">Show the 2-line fix →</button>
+                    <a class="perceptron-studio-link" href="neural-network-studio.html">Try Neural Network Studio →</a>
+                  </div>
+                </div>
+                <div id="p-mlp-proof" class="perceptron-xor-proof" hidden>
+                  <canvas id="p-mlp-canvas" width="360" height="230" aria-label="Two-layer XOR solution graph"></canvas>
+                  <div class="perceptron-xor-controls">
+                    <table class="perceptron-table perceptron-mlp-table" aria-label="How OR and NAND combine to solve XOR">
+                      <thead>
+                        <tr><th scope="col">Corner</th><th scope="col" style="color:#0f766e;">OR?</th><th scope="col" style="color:#b45309;">NAND?</th><th scope="col">Both = XOR</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>(0,0)</td><td>NO</td><td>YES</td><td>■ NO</td></tr>
+                        <tr><td>(0,1)</td><td>YES</td><td>YES</td><td class="is-yes-cell">● YES</td></tr>
+                        <tr><td>(1,0)</td><td>YES</td><td>YES</td><td class="is-yes-cell">● YES</td></tr>
+                        <tr><td>(1,1)</td><td>YES</td><td>NO</td><td>■ NO</td></tr>
+                      </tbody>
+                    </table>
+                    <p id="p-mlp-proof-text" class="perceptron-proof-text perceptron-proof-text--ok"></p>
+                  </div>
+                </div>
+              </article>
+            </section>
+          </div>
+        </article>
+      </section>
+
+    </div><!-- /.ll-sim -->
+
+    <aside class="ll-panel" aria-hidden="false">
+      <div class="ll-panel-head">
+        <div class="ll-tabs">
+          <button class="ll-tab" aria-selected="true" data-pane="perc-params">Controls</button>
+          <button class="ll-tab" aria-selected="false" data-pane="perc-guide">Cheat sheet</button>
+        </div>
+        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
+      </div>
+      <div class="ll-panel-body">
+
+        <div class="ll-pane ll-active" id="perc-params">
+          <span class="ll-label">Grade Level</span>
+          <p id="p-mode-guidance" class="perceptron-guidance" style="font-size:0.74rem;margin:2px 0 6px;"></p>
+
+          <hr class="ll-hr" />
+
+          <span class="ll-label">Weight W1 (Switch A strength)</span>
+          <div class="ll-param">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="p-w1-range" type="range" min="-2" max="2" step="0.1" value="0.4" aria-label="Weight W1 slider" style="flex:1;" />
+              <input id="p-w1" type="number" step="0.1" value="0.4" aria-label="Weight W1 value" style="width:62px;font:inherit;padding:3px 5px;border-radius:6px;border:1px solid var(--ll-panel-border);" />
+            </div>
+            <div class="ll-param-ends"><span>−2 (pushes NO)</span><span>+2 (pushes YES)</span></div>
+          </div>
+
+          <span class="ll-label">Weight W2 (Switch B strength)</span>
+          <div class="ll-param">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="p-w2-range" type="range" min="-2" max="2" step="0.1" value="0.4" aria-label="Weight W2 slider" style="flex:1;" />
+              <input id="p-w2" type="number" step="0.1" value="0.4" aria-label="Weight W2 value" style="width:62px;font:inherit;padding:3px 5px;border-radius:6px;border:1px solid var(--ll-panel-border);" />
+            </div>
+            <div class="ll-param-ends"><span>−2 (pushes NO)</span><span>+2 (pushes YES)</span></div>
+          </div>
+
+          <span class="ll-label" id="p-bias-label">Bias (Starting Push)</span>
+          <div class="ll-param">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="p-bias-range" type="range" min="-2" max="2" step="0.1" value="-0.2" aria-label="Bias slider" style="flex:1;" />
+              <input id="p-bias" type="number" step="0.1" value="-0.2" aria-label="Bias value" style="width:62px;font:inherit;padding:3px 5px;border-radius:6px;border:1px solid var(--ll-panel-border);" />
+            </div>
+            <div class="ll-param-ends"><span>−2 (harder YES)</span><span>+2 (easier YES)</span></div>
+          </div>
+
+          <span class="ll-label">Step Size (Learning Rate η)</span>
+          <div class="ll-param">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="p-lr-range" type="range" min="0.05" max="1" step="0.05" value="0.25" aria-label="Learning rate slider" style="flex:1;" />
+              <input id="p-lr" type="number" step="0.05" min="0.05" value="0.25" aria-label="Learning rate value" style="width:62px;font:inherit;padding:3px 5px;border-radius:6px;border:1px solid var(--ll-panel-border);" />
+            </div>
+            <div class="ll-param-ends"><span>0.05 (tiny steps)</span><span>1.0 (big jumps)</span></div>
+          </div>
+
+          <hr class="ll-hr" />
+
+          <span class="ll-label">Era Mode</span>
+          <div class="ll-param">
+            <div class="perceptron-mode-group" role="group" aria-label="Era mode" style="display:flex;gap:4px;">
+              <button type="button" data-era-mode="1958" aria-pressed="true" style="flex:1;padding:5px 6px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;font-size:0.72rem;cursor:pointer;">1958 Hardware</button>
+              <button type="button" data-era-mode="2012" aria-pressed="false" style="flex:1;padding:5px 6px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;font-size:0.72rem;cursor:pointer;">2012 Deep Learning</button>
+            </div>
+            <p id="p-era-note" class="perceptron-era-note" style="font-size:0.72rem;margin-top:4px;"></p>
+          </div>
+
+          <hr class="ll-hr" />
+
+          <span class="ll-label">Accessibility &amp; Print</span>
+          <div class="ll-param" style="display:grid;gap:4px;font-size:0.78rem;">
+            <label><input id="p-toggle-contrast" type="checkbox" /> High Contrast</label>
+            <label><input id="p-toggle-dyslexia" type="checkbox" /> Dyslexia-friendly Font</label>
+            <button id="p-print" type="button" style="padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;font-size:0.72rem;cursor:pointer;margin-top:2px;">Print-friendly worksheet</button><span data-print-ink-toggle></span>
+          </div>
+        </div><!-- /#perc-params -->
+
+        <div class="ll-pane" id="perc-guide">
+          <div class="ll-info">
+            <strong>Big Idea</strong>
+            A perceptron is a tiny decision maker. It draws <strong>one straight line</strong> on the map to separate <strong>NO (0)</strong> from <strong>YES (1)</strong>.
+          </div>
+          <div class="ll-info">
+            <strong>How It Learns</strong>
+            Check a dot → If it's right, stay put. If it's wrong, nudge the line toward the right answer!
+          </div>
+          <div class="ll-info">
+            <strong>The 4 Rules</strong>
+            <strong>AND:</strong> both ON → YES<br/>
+            <strong>OR:</strong> at least one ON → YES<br/>
+            <strong>NAND:</strong> not both ON → YES<br/>
+            <strong>XOR:</strong> only one ON → YES (impossible with 1 line!)
+          </div>
+          <div class="ll-info">
+            <strong>Weights &amp; Bias</strong>
+            <strong>Weights</strong> tell the neuron how much each switch matters. <strong>Bias</strong> is its starting push (how eager it is to say YES).
+          </div>
+          <div class="ll-info">
+            <strong>Step Size (Learning Rate)</strong>
+            Small (0.05) = slow, careful nudges. Big (1.0) = giant leaps that can overshoot!
+          </div>
+        </div><!-- /#perc-guide -->
+
+      </div>
+    </aside>
+
+    <button class="ll-open-btn" aria-label="Open controls panel">
+      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
+    </button>
+  </div><!-- /.ll-stage -->
+  </div><!-- /[data-creation-primary] -->
+  </section>
+  <div class="perceptron-reading" id="perceptron-reading">
+      <section class="section perceptron-kid-intro" id="perceptron-big-idea">
+        <div class="section-head">
+          <p class="eyebrow">START HERE · ALL GRADES (K–12)</p>
+          <h2>The Big Idea in 30 Seconds</h2>
+          <p>Imagine deciding whether to <strong>go outside for recess</strong> using two clues: <em>Is it sunny?</em> (Switch A) and <em>Is it warm?</em> (Switch B). A <strong>perceptron</strong> is a tiny robot brain that listens to clues, weighs how important each clue is, and answers <strong>YES (1)</strong> or <strong>NO (0)</strong>.</p>
+        </div>
+        <div class="perceptron-brief-grid perceptron-analogy-grid">
+          <article class="card">
+            <span class="perceptron-analogy-step">1 · Inputs</span>
+            <h3>Two switches</h3>
+            <p>Each corner on the map is a yes/no pair: <code>0</code> means <strong>OFF</strong>, and <code>1</code> means <strong>ON</strong>. Try tapping corners on the map above!</p>
+          </article>
+          <article class="card">
+            <span class="perceptron-analogy-step">2 · Weights &amp; Bias</span>
+            <h3>Importance + starting push</h3>
+            <p>Each switch has a <strong>weight</strong> (how much it counts). The <strong>bias</strong> is a starting push toward YES or NO. Add them up to get a <strong>score</strong>.</p>
+          </article>
+          <article class="card">
+            <span class="perceptron-analogy-step">3 · Decision Line</span>
+            <h3>Score 0 is the border</h3>
+            <p>Score <strong>0 or higher</strong> → <strong>YES (1)</strong> (circle). Below 0 → <strong>NO (0)</strong> (square). When it gets a corner wrong, the line moves!</p>
+          </article>
+        </div>
+
+        <figure class="perceptron-analogy-figure" aria-label="Diagram showing Sunny and Warm clues weighed and added into a Go outside decision">
+          <svg data-contrast-guard-skip viewBox="0 0 720 140" width="720" height="140" role="img" aria-label="Recess decision flow: Sunny and Warm switches multiply by weights, add a bias push, and compare to zero to output YES or NO">
+            <rect x="8" y="8" width="704" height="124" rx="16" fill="#ffffff" stroke="#dedbea" stroke-width="1.5"/>
+            <g font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
+              <!-- Clues -->
+              <rect x="28" y="24" width="138" height="38" rx="10" fill="#f3efff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="97" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#5132e7">Switch A · Sunny?</text>
+              <text x="97" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">0 = No   ·   1 = Yes</text>
+              <rect x="28" y="78" width="138" height="38" rx="10" fill="#f3efff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="97" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#5132e7">Switch B · Warm?</text>
+              <text x="97" y="108" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">0 = No   ·   1 = Yes</text>
+              <!-- Wires -->
+              <line x1="166" y1="43" x2="296" y2="66" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+              <line x1="166" y1="97" x2="296" y2="74" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+              <rect x="195" y="34" width="72" height="20" rx="10" fill="#dcfce7" stroke="#86efac"/>
+              <text x="231" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">× Weight A</text>
+              <rect x="195" y="85" width="72" height="20" rx="10" fill="#dcfce7" stroke="#86efac"/>
+              <text x="231" y="99" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">× Weight B</text>
+              <!-- Sum node -->
+              <circle cx="332" cy="70" r="36" fill="#151625"/>
+              <text class="pn-cyan" x="332" y="61" text-anchor="middle" font-size="10" font-weight="700" fill="#7ee7f0">ADD UP</text>
+              <text class="pn-light" x="332" y="76" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">Score</text>
+              <text class="pn-muted-light" x="332" y="91" text-anchor="middle" font-size="9" font-weight="600" fill="#cbd5e1">+ bias push</text>
+              <!-- Threshold arrow -->
+              <line x1="368" y1="70" x2="518" y2="70" stroke="#475569" stroke-width="2.5"/>
+              <polygon points="518,64 528,70 518,76" fill="#475569"/>
+              <rect x="394" y="46" width="106" height="48" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+              <text x="447" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">Compare to 0</text>
+              <text x="447" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">0 or higher → YES</text>
+              <text x="447" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="#be123c">below 0 → NO</text>
+              <!-- Output -->
+              <rect x="534" y="28" width="154" height="36" rx="10" fill="#166534"/>
+              <text x="611" y="44" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">● YES (1) — Go out!</text>
+              <text x="611" y="57" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.85)">lands on green side</text>
+              <rect x="534" y="76" width="154" height="36" rx="10" fill="#be123c"/>
+              <text x="611" y="92" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">■ NO (0) — Stay in</text>
+              <text x="611" y="105" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.85)">lands on pink side</text>
+            </g>
+          </svg>
+        </figure>
+
+        <article class="card perceptron-rules-card">
+          <h3>Quick Guide: What Do the 4 Rules Mean?</h3>
+          <div class="perceptron-table-wrap">
+            <table class="perceptron-table perceptron-rules-table">
+              <thead>
+                <tr>
+                  <th scope="col">Rule</th>
+                  <th scope="col">Plain-English meaning</th>
+                  <th scope="col">(0, 0) both OFF</th>
+                  <th scope="col">(0, 1) only B ON</th>
+                  <th scope="col">(1, 0) only A ON</th>
+                  <th scope="col">(1, 1) both ON</th>
+                  <th scope="col">1 line works?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>AND</strong></td>
+                  <td>YES only if <em>both</em> are ON</td>
+                  <td>■ NO (0)</td><td>■ NO (0)</td><td>■ NO (0)</td><td class="is-yes-cell">● YES (1)</td>
+                  <td class="is-yes-cell">✓ Yes</td>
+                </tr>
+                <tr>
+                  <td><strong>OR</strong></td>
+                  <td>YES if <em>at least one</em> is ON</td>
+                  <td>■ NO (0)</td><td class="is-yes-cell">● YES (1)</td><td class="is-yes-cell">● YES (1)</td><td class="is-yes-cell">● YES (1)</td>
+                  <td class="is-yes-cell">✓ Yes</td>
+                </tr>
+                <tr>
+                  <td><strong>NAND</strong></td>
+                  <td>YES unless <em>both</em> are ON</td>
+                  <td class="is-yes-cell">● YES (1)</td><td class="is-yes-cell">● YES (1)</td><td class="is-yes-cell">● YES (1)</td><td>■ NO (0)</td>
+                  <td class="is-yes-cell">✓ Yes</td>
+                </tr>
+                <tr>
+                  <td><strong>XOR</strong></td>
+                  <td>YES if <em>only one</em> is ON</td>
+                  <td>■ NO (0)</td><td class="is-yes-cell">● YES (1)</td><td class="is-yes-cell">● YES (1)</td><td>■ NO (0)</td>
+                  <td class="is-no-cell">✗ Needs 2 lines</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <div class="ll-hero perceptron-hero">
+        <div class="perceptron-hero-copy">
+          <p class="eyebrow">AI ORIGINS · INTERACTIVE LAB 06</p>
+          <h1>Teach a machine<br><span>with one line.</span></h1>
+          <p>Train a 1958 perceptron, watch its boundary move, and discover the pattern it can never learn alone.</p>
+          <div class="perceptron-hero-actions">
+            <a class="perceptron-hero-cta" href="#perceptron-live">Back to the live lab <span aria-hidden="true">↑</span></a>
+            <span class="perceptron-hero-time">Grades K–12 · No code required</span>
+          </div>
+        </div>
+        <div class="perceptron-hero-visual" aria-hidden="true">
+          <div class="hero-grid">
+            <span class="hero-point hero-point--zero hero-point--a"></span>
+            <span class="hero-point hero-point--zero hero-point--b"></span>
+            <span class="hero-point hero-point--zero hero-point--c"></span>
+            <span class="hero-point hero-point--one"></span>
+            <span class="hero-boundary"></span>
+          </div>
+          <p><strong>4</strong> examples <span></span> <strong>1</strong> decision line</p>
+        </div>
+      </div>
+
+      <nav class="perceptron-journey" aria-label="Lab journey">
+        <a href="#perceptron-live"><span>01</span><strong>Train</strong><small>Move the boundary</small></a>
+        <a href="#perceptron-live"><span>02</span><strong>Test</strong><small>Try a new dot</small></a>
+        <a href="#perceptron-limits"><span>03</span><strong>Break it</strong><small>Challenge it with XOR</small></a>
+        <a href="#mark-i-history"><span>04</span><strong>Connect</strong><small>Meet the 1958 machine</small></a>
+      </nav>
+
+      <section class="section perceptron-brief" id="perceptron-limits">
+        <div class="section-head">
+          <h2>Limit Notes</h2>
+        </div>
+        <div class="perceptron-brief-grid">
+          <article class="card">
+            <h3>What this is</h3>
+            <p>A perceptron is a tiny guessing machine. It learns by moving one straight line until its guesses match the examples.</p>
+          </article>
+
+          <article class="card">
+            <h3>What it can't do</h3>
+            <p>One straight line cannot solve <strong>XOR</strong> because the YES dots sit on opposite corners. Even a million rounds of training won't fix that — it needs a second line!</p>
+          </article>
+
+          <article class="card">
+            <h3>Try these quick challenges</h3>
+            <ul class="perceptron-prompts">
+              <li>Pick <strong>AND</strong> and click <strong>Train ×5</strong>. Watch the red mistake rings vanish!</li>
+              <li>Tap the map to move your dot across the line. Watch the prediction flip.</li>
+              <li>Open <strong>Controls</strong> and try step size <code>0.05</code> vs <code>1.0</code>.</li>
+              <li>Switch to <strong>XOR</strong>, then open the <strong>XOR puzzle</strong> tab to test the 2-line fix!</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ── Worked Example Card ───────────────────────────── -->
+      <section class="section" id="perceptron-worked-example">
+        <div class="section-head">
+          <p class="eyebrow">GRADES 9–12 · DEEP DIVE</p>
+          <h2>Worked Example: Doing the Math by Hand</h2>
+          <p>Younger students can skip this section! For high school learners, here is Frank Rosenblatt's 1958 learning rule traced step by step on one wrong guess.</p>
+        </div>
+        <article class="card">
+          <h3>Sample Problem: Teaching Coordinate (1, 1) for Logical AND</h3>
+          <p>Suppose our perceptron is learning the <code>AND</code> rule. Right now the weights are <i>w</i><sub>1</sub> = 0.4, <i>w</i><sub>2</sub> = 0.4, the bias is <i>b</i> = −1.0, and the learning rate (step size) is <i>η</i> = 0.2. We test the input <strong>x</strong> = (1, 1), whose true answer is <i>y</i> = 1. How does the perceptron guess, and how does the line move?</p>
+
+          <ol class="rhythm perceptron-worked-steps">
+            <li>
+              <strong>Step 1: Add up the weighted score (<i>z</i>).</strong><br/>
+              <code><i>z</i> = <i>w</i><sub>1</sub>·<i>x</i><sub>1</sub> + <i>w</i><sub>2</sub>·<i>x</i><sub>2</sub> + <i>b</i> = (0.4)(1) + (0.4)(1) + (−1.0) = 0.8 − 1.0 = <strong>−0.2</strong></code>
+            </li>
+            <li>
+              <strong>Step 2: Turn the score into YES (1) or NO (0).</strong><br/>
+              Because <code><i>z</i> = −0.2 &lt; 0</code>, the perceptron predicts <code><i>ŷ</i> = 0</code> (NO). But the true answer for <code>(1, 1)</code> is <code><i>y</i> = 1</code> (YES) — so it got this corner wrong!
+            </li>
+            <li>
+              <strong>Step 3: Find the error (goal minus guess).</strong><br/>
+              <code>error = <i>y</i> − <i>ŷ</i> = 1 − 0 = <strong>+1</strong></code>. Because the error isn't zero, we nudge the weights and bias up.
+            </li>
+            <li>
+              <strong>Step 4: Nudge the weights and bias.</strong><br/>
+              <code>Δ<i>w</i><sub><i>i</i></sub> = <i>η</i> × error × <i>x</i><sub><i>i</i></sub></code><br/>
+              <code><i>w</i><sub>1,new</sub> = 0.4 + (0.2)(+1)(1) = <strong>0.6</strong></code><br/>
+              <code><i>w</i><sub>2,new</sub> = 0.4 + (0.2)(+1)(1) = <strong>0.6</strong></code><br/>
+              <code><i>b</i><sub>new</sub> = −1.0 + (0.2)(+1) = <strong>−0.8</strong></code><br/>
+              <strong>What changed?</strong> The line slid closer to <code>(1, 1)</code>. Check it again: <code><i>z</i> = (0.6)(1) + (0.6)(1) − 0.8 = <strong>+0.4 &gt; 0</strong></code> → now it predicts <code><i>ŷ</i> = 1</code> (✓ right!).
+            </li>
+          </ol>
+
+          <div style="background: rgba(124, 58, 237, 0.06); border: 1px solid rgba(124, 58, 237, 0.2); border-radius: 12px; padding: 1rem; margin-top: 1rem;">
+            <h4 style="margin: 0 0 0.4rem; font-size: 0.95rem; color: #6d28d9;">Self-Check Question</h4>
+            <p style="margin: 0 0 0.6rem; font-size: 0.88rem; color: #1d1d1f;">If a perceptron guesses <i>ŷ</i> = 1 (YES) for input (1, 0) when the true answer is <i>y</i> = 0 (NO), what is the error (<i>y</i> − <i>ŷ</i>), and will weight <i>w</i><sub>1</sub> go up or down?</p>
+            <details style="font-size: 0.86rem; color: #2d4363;">
+              <summary style="cursor: pointer; font-weight: 700; color: #6d28d9;">Show Answer &amp; Explanation</summary>
+              <p style="margin: 0.4rem 0 0; line-height: 1.6;"><strong>Answer:</strong> The error is <code>0 − 1 = −1</code>. Because the error is negative, <code>Δ<i>w</i><sub>1</sub> = <i>η</i> × (−1) × 1 = −<i>η</i></code>, so <i>w</i><sub>1</sub> goes <strong>down</strong>. The neuron guessed too high, so lowering the weight pulls the score back below 0.</p>
+            </details>
+          </div>
+        </article>
+      </section>
+
+      <!-- ── Sources & Historical References ───────────────── -->
+      <section class="section" id="perceptron-sources">
+        <div class="section-head">
+          <h2>Sources &amp; Further Reading</h2>
+          <p>Foundational primary research in neural networks and computational learning theory.</p>
+        </div>
+        <article class="card">
+          <ul class="rhythm">
+            <li>
+              <span>1958 Primary Paper</span>
+              <strong>Rosenblatt, Frank. &ldquo;The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain.&rdquo; <em>Psychological Review</em>, 65(6), 386–408 (1958). doi:10.1037/h0042519. Introduced the mathematical model and learning theorem.</strong>
+            </li>
+            <li>
+              <span>1969 Geometric Limit</span>
+              <strong>Minsky, Marvin, &amp; Papert, Seymour. <em>Perceptrons: An Introduction to Computational Geometry</em>. MIT Press (1969). Proved that single-layer perceptrons cannot compute non-linear predicates like parity or XOR.</strong>
+            </li>
+            <li>
+              <span>1986 Multi-Layer Revival</span>
+              <strong>Rumelhart, David E., Hinton, Geoffrey E., &amp; Williams, Ronald J. &ldquo;Learning representations by back-propagating errors.&rdquo; <em>Nature</em>, 323, 533–536 (1986). doi:10.1038/323533a0. Generalized the learning rule across hidden layers.</strong>
+            </li>
+            <li>
+              <span>Historical Hardware</span>
+              <strong>U.S. Office of Naval Research archives. &ldquo;Mark I Perceptron&rdquo; documentation, Cornell Aeronautical Laboratory (1958–1960).</strong>
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="section" id="perceptron-robots">
+        <div class="section-head">
+          <h2>From One Neuron to Robot Brains</h2>
+          <p>Stack millions of these units and you get the networks behind <strong>deep reinforcement learning</strong>. Robots use them to learn to walk, grasp, and fly by trial and error. Watch the table-based version learn in the <a href="../robotics/robot-reinforcement-learning.html">Robot Reinforcement Learning lab</a>, then imagine a network replacing the table.</p>
+        </div>
+      </section>
+
+      <section class="section" id="mark-i-history">
+        <div class="section-head">
+          <h2>History Panel: Mark I Perceptron (1958)</h2>
+          <p>The specific machine demonstrated in 1958 was the Mark I Perceptron — and the idea it introduced never left. It's still the basic unit inside every modern neural network you use today.</p>
+        </div>
+        <div class="columns history-columns">
+          <article class="card history-card">
+            <h3>Machine Context</h3>
+            <ul class="rhythm">
+              <li><span>Scientist</span><strong>Frank Rosenblatt</strong></li>
+              <li><span>Institution</span><strong>Cornell Aeronautical Laboratory</strong></li>
+              <li><span>Funded By</span><strong>U.S. Office of Naval Research</strong></li>
+              <li><span>Hardware Context</span><strong>Simulated first on an IBM 704, then built as a physical machine</strong></li>
+              <li><span>Physical Machine</span><strong>Mark I Perceptron</strong></li>
+            </ul>
+            <p class="history-note">Perceptron is the model. Mark I Perceptron was the physical machine.</p>
+          </article>
+
+          <article class="card history-card">
+            <h3>How It Was Actually Built</h3>
+            <p><strong>Eyes:</strong> a 20×20 grid of 400 photocells, wired randomly to input units, acted as its "retina."</p>
+            <p><strong>Weights:</strong> not numbers in software — physical potentiometers, one per connection. <strong>Learning:</strong> electric motors turned those potentiometer dials whenever a guess was wrong, mechanically carrying out the same <code>w = w + η × error × x</code> rule you used above.</p>
+            <p><strong>Task:</strong> tell simple shapes apart, like a square from a triangle held in front of the camera.</p>
+            <p class="history-note">Every slider you dragged above stands in for a motor that once physically turned a dial.</p>
+          </article>
+
+          <article class="card history-card">
+            <h3>The Hype — and the Limit That Stopped It</h3>
+            <p>In 1958 the <em>New York Times</em> reported the Navy expected the perceptron to eventually "walk, talk, see, write, reproduce itself and be conscious of its existence." Funding poured in.</p>
+            <p>In 1969, Marvin Minsky and Seymour Papert published <em>Perceptrons</em>, mathematically proving that a single-layer perceptron can never solve a problem like XOR — the exact limit you just tested in the XOR challenge tab above. Funders read it as a verdict on neural networks generally, funding dried up, and the field entered what's now called the <strong>first AI winter</strong>, lasting into the early 1980s.</p>
+            <p class="history-note">The book was right about single-layer perceptrons — but wrong that the idea was a dead end. It just needed more than one layer.</p>
+          </article>
+
+          <article class="card history-card">
+            <h3>How It's Used to Your Advantage Today</h3>
+            <p>The fix hiding in plain sight was the one you already built: stack perceptron-like units into layers, like the OR-and-NAND combination in the two-layer XOR solver. Every layer draws its own boundaries; combined, they carve out shapes no single line could.</p>
+            <p>That single idea, scaled up, is the basic unit of every modern neural network — image recognizers sorting photos, voice assistants parsing speech, recommendation engines, and the large language models behind tools like this one. Each is millions of perceptron-style units (weighted sum → threshold-like activation) arranged in many layers, trained with <strong>backpropagation</strong>: a generalization of the exact error-driven update rule you trained with above, just spread across every layer instead of one.</p>
+            <p class="history-note">You didn't just simulate a 1958 artifact — you rebuilt the smallest working piece of the systems training today's AI.</p>
+          </article>
+
+          <article class="card timeline-card">
+            <h3>Where It Sits on the Timeline</h3>
+            <ol class="ai-timeline" data-timeline data-timeline-title="Neural Networks &amp; AI Milestones" data-timeline-gaps data-timeline-tour>
+              <li data-when="1950–1969" data-era>Early Neural &amp; Symbolic AI</li>
+              <li data-when="1970–1986" data-era>Expert Systems &amp; Backprop</li>
+              <li data-when="2012–present" data-era>Deep Learning Era</li>
+              <li data-when="1950" data-label="Turing’s imitation game">
+                <div><strong>Turing proposes the imitation game</strong></div>
+              </li>
+              <li data-when="1958" data-label="Mark I Perceptron" class="timeline-eliza">
+                <div><strong>Mark I Perceptron is demonstrated</strong></div>
+              </li>
+              <li data-when="1966" data-label="ELIZA NLP demo">
+                <div><strong>ELIZA demonstrates scripted NLP conversation</strong></div>
+              </li>
+              <li data-when="1969" data-label="Perceptrons &amp; first AI winter">
+                <div><strong>Minsky &amp; Papert's <em>Perceptrons</em> triggers the first AI winter</strong></div>
+              </li>
+              <li data-when="1970s" data-label="Expert systems scale">
+                <div><strong>Expert systems expand symbolic AI</strong></div>
+              </li>
+              <li data-when="1986" data-label="Backpropagation popularized">
+                <div><strong>Backpropagation popularized for training multi-layer networks</strong></div>
+              </li>
+              <li data-when="2012" data-label="Deep learning breakthroughs">
+                <div><strong>Deep learning breakthroughs revive neural methods at scale</strong></div>
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Lesson Outputs</h2>
+          <p>Each team should publish a short reflection and demo link at the end of class.</p>
+        </div>
+        <div class="tile-grid">
+          <a class="tile tile-hero" href="#perceptron-live">
+            <span class="tile-kicker">Starter Kit</span>
+            <strong>Perceptron Lab live starter workspace</strong>
+            <small>Use the built-in Mark I Perceptron emulator on this page</small>
+          </a>
+
+          <a class="tile" href="#two-layer-solver">
+            <span class="tile-kicker">Extension</span>
+            <strong>See the two-layer XOR solver and compare traces</strong>
+            <small>Open the XOR challenge tab, then reveal the two-layer solution</small>
+          </a>
+
+          <a class="tile" href="../../../steam-lessons.html">
+            <span class="tile-kicker">Navigate</span>
+            <strong>Back to STEAM Lessons</strong>
+            <small>Return to the full ClassroomOS lesson shelf</small>
+          </a>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+      </footer>
+  </div>
+  </main>
+</div><!-- /.ll-viewport -->
+
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script type="module" src="../../../assets/js/lessons/perceptron-lab.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

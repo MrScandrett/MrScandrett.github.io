@@ -150,6 +150,15 @@
       if (!queue.length || round >= ROUNDS) { queue = shuffle(deck).slice(0, ROUNDS); round = 0; score = 0; streak = 0; }
       ask();
     });
+    document.addEventListener('keydown', function (e) {
+      if (e.target.matches('input, select, textarea')) return;
+      if (!['1', '2', '3', '4'].includes(e.key)) return;
+      var drillBox = $('es-drill');
+      if (!drillBox || !drillBox.contains(document.activeElement)) return;
+      var btns = all('.es-option:not(:disabled)', opts);
+      var idx = Number(e.key) - 1;
+      if (btns[idx]) { e.preventDefault(); btns[idx].click(); }
+    });
   })();
 
   /* ── Connected or not? ── */
@@ -159,20 +168,23 @@
     var B = 'var(--es-blue)', R = 'var(--es-red)';
     function wire(d, c) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'; }
     function dot(x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="7" fill="var(--es-ink)"/>'; }
+    function tag(x, y, c, ch) {
+      return '<text x="' + x + '" y="' + y + '" text-anchor="middle" fill="' + c + '" font-family="JetBrains Mono,monospace" font-size="11" font-weight="800">' + ch + '</text>';
+    }
     function flag(x, y, c, name) {
       return '<path d="M' + x + ' ' + (y - 12) + 'H' + (x + 44) + 'L' + (x + 56) + ' ' + y + 'L' + (x + 44) + ' ' + (y + 12) + 'H' + x + 'Z" fill="var(--es-sheet)" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/>' +
         '<text x="' + (x + 24) + '" y="' + (y + 4) + '" text-anchor="middle" fill="var(--es-ink)" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">' + name + '</text>';
     }
     function gnd(x, y, c) { return wire('M' + (x - 16) + ' ' + y + 'H' + (x + 16) + ' M' + (x - 10) + ' ' + (y + 8) + 'H' + (x + 10) + ' M' + (x - 4) + ' ' + (y + 16) + 'H' + (x + 4), c); }
     var cases = [
-      { art: wire('M20 75H180', B) + wire('M100 15V135', R) + dot(100, 75), yes: true, why: 'Four-way crossing with a dot: joined. The dot is what makes it a junction.' },
-      { art: wire('M20 75H180', B) + wire('M100 15V135', R), yes: false, why: 'Four-way crossing, no dot: not joined. The wires just pass over each other on the page.' },
-      { art: wire('M20 75H86A14 14 0 0 1 114 75H180', B) + wire('M100 15V135', R), yes: false, why: 'The little hop is an older way to say "this wire jumps over." Not joined.' },
-      { art: wire('M20 75H180', B) + wire('M100 75V135', R) + dot(100, 75), yes: true, why: 'A T with a dot: joined. This is the clearest way to draw a branch.' },
-      { art: wire('M20 75H180', B) + wire('M100 75V135', R), yes: true, why: 'A T is always a join, even without the dot. A wire can\'t just end on another wire and not touch it. Good drafters still add the dot.' },
-      { art: wire('M20 45H86', B) + flag(86, 45, B, 'SDA') + wire('M20 110H86', R) + flag(86, 110, R, 'SDA'), yes: true, why: 'Two net labels with the same name are the same node, even with no line between them.' },
-      { art: wire('M20 45H86', B) + flag(86, 45, B, 'SDA') + wire('M20 110H86', R) + flag(86, 110, R, 'SCL'), yes: false, why: 'Different names, different nets. SDA and SCL are two separate signal wires.' },
-      { art: wire('M55 20V95', B) + gnd(55, 95, B) + wire('M145 20V95', R) + gnd(145, 95, R), yes: true, why: 'Every ground symbol joins the same ground node. It works just like a repeated net label.' }
+      { art: wire('M20 75H180', B) + tag(12, 79, B, 'A') + wire('M100 15V135', R) + tag(114, 22, R, 'B') + dot(100, 75), yes: true, why: 'Four-way crossing with a dot: joined. The dot is what makes it a junction.' },
+      { art: wire('M20 75H180', B) + tag(12, 79, B, 'A') + wire('M100 15V135', R) + tag(114, 22, R, 'B'), yes: false, why: 'Four-way crossing, no dot: not joined. The wires just pass over each other on the page.' },
+      { art: wire('M20 75H86A14 14 0 0 1 114 75H180', B) + tag(12, 79, B, 'A') + wire('M100 15V135', R) + tag(114, 22, R, 'B'), yes: false, why: 'The little hop is an older way to say "this wire jumps over." Not joined.' },
+      { art: wire('M20 75H180', B) + tag(12, 79, B, 'A') + wire('M100 75V135', R) + tag(114, 134, R, 'B') + dot(100, 75), yes: true, why: 'A T with a dot: joined. This is the clearest way to draw a branch.' },
+      { art: wire('M20 75H180', B) + tag(12, 79, B, 'A') + wire('M100 75V135', R) + tag(114, 134, R, 'B'), yes: true, why: 'A T is always a join, even without the dot. A wire can\'t just end on another wire and not touch it. Good drafters still add the dot.' },
+      { art: wire('M20 45H86', B) + tag(12, 49, B, 'A') + flag(86, 45, B, 'SDA') + wire('M20 110H86', R) + tag(12, 114, R, 'B') + flag(86, 110, R, 'SDA'), yes: true, why: 'Two net labels with the same name are the same node, even with no line between them.' },
+      { art: wire('M20 45H86', B) + tag(12, 49, B, 'A') + flag(86, 45, B, 'SDA') + wire('M20 110H86', R) + tag(12, 114, R, 'B') + flag(86, 110, R, 'SCL'), yes: false, why: 'Different names, different nets. SDA and SCL are two separate signal wires.' },
+      { art: wire('M55 20V95', B) + tag(55, 14, B, 'A') + gnd(55, 95, B) + wire('M145 20V95', R) + tag(145, 14, R, 'B') + gnd(145, 95, R), yes: true, why: 'Every ground symbol joins the same ground node. It works just like a repeated net label.' }
     ];
     var order = [], i = 0, score = 0, answered = false;
     function show() {
@@ -248,6 +260,21 @@
     prev.addEventListener('click', function () { go(at - 1); });
     next.addEventListener('click', function () { go(at === steps.length - 1 ? 0 : at + 1); });
     go(0);
+
+    var liveBtn = $('es-reader-live-btn'), liveOut = $('es-reader-live-out');
+    if (liveBtn) {
+      liveBtn.addEventListener('click', function () {
+        var on = liveBtn.getAttribute('aria-pressed') !== 'true';
+        liveBtn.setAttribute('aria-pressed', String(on));
+        liveBtn.textContent = on ? 'Release SW1' : 'Press SW1 (test live)';
+        draw.classList.toggle('is-live', on);
+        if (liveOut) {
+          liveOut.textContent = on
+            ? 'SW1 pressed · Ib ≈ 0.43 mA → Q1 on → Ic ≈ 8.5 mA · D1 lit'
+            : 'SW1 released · Q1 off · D1 dark';
+        }
+      });
+    }
   })();
 
   /* ── Fault finder ── */
@@ -261,11 +288,11 @@
       { fault: 'd1', v: { A: 3.0, B: 3.0, C: 3.0, D: 0.0 }, why: 'C reads the full 3.0 V instead of about 2 V. With no voltage drop across R1, no current is flowing, so all 3 V sits across D1. It is in backwards, or burned out.' },
       { fault: 'b1', v: { A: 0.6, B: 0.6, C: 0.6, D: 0.0 }, why: 'Every node matches every other node, so the wiring is fine. But A reads only 0.6 V, nowhere near the 3.0 V predicted. A red LED needs about 2 V, so the battery is dead.' }
     ];
-    var order = [], i = 0, solved = false, probes = 0;
+    var order = [], i = 0, solved = false, probes = 0, probedSet = {}, solvedCases = {};
     var tps = all('.es-tp'), log = $('es-fault-log'), fb = $('es-fault-feedback'), suspects = all('[data-suspect]');
     function load() {
       var c = cases[order[i]];
-      solved = false; probes = 0;
+      solved = false; probes = 0; probedSet = {};
       lcd.innerHTML = '-.-- <small>V</small>';
       $('es-meter-cap').textContent = 'DC volts · red probe not placed';
       $('es-fault-symptom').innerHTML = '<strong>Case ' + (i + 1) + ' of ' + cases.length + '.</strong> SW1 is closed, but D1 stays dark.';
@@ -279,14 +306,17 @@
       var c = cases[order[i]], key = tp.dataset.tp, val = c.v[key];
       var shown = val.toFixed(1);
       var match = Math.abs(val - predict[key]) <= 0.25;
-      probes++;
       tp.classList.add('is-probed');
       lcd.innerHTML = shown + ' <small>V</small>';
       $('es-meter-cap').textContent = 'DC volts · red probe on ' + key;
       $('es-tpv-' + key).textContent = shown + ' V';
-      var li = document.createElement('li');
-      li.textContent = key + ' = ' + shown + ' V  (predicted ' + predict[key].toFixed(1) + ' V) ' + (match ? '✓' : '✗ mismatch');
-      log.appendChild(li);
+      if (!probedSet[key]) {
+        probedSet[key] = true;
+        probes++;
+        var li = document.createElement('li');
+        li.textContent = key + ' = ' + shown + ' V  (predicted ' + predict[key].toFixed(1) + ' V) ' + (match ? '✓' : '✗ mismatch');
+        log.appendChild(li);
+      }
     }
     tps.forEach(function (tp) { onActivate(tp, function () { probe(tp); }); });
     suspects.forEach(function (s) {
@@ -296,6 +326,9 @@
         if (!probes) { setFeedback(fb, false, 'Measure first! Tap at least one test point. Engineers don\'t guess.'); return; }
         if (s.dataset.suspect === c.fault) {
           solved = true;
+          solvedCases[c.fault] = true;
+          var solvedEl = $('es-fault-solved');
+          if (solvedEl) solvedEl.textContent = Object.keys(solvedCases).length;
           s.setAttribute('aria-pressed', 'true');
           suspects.forEach(function (x) { x.disabled = true; });
           setFeedback(fb, true, 'Found it in ' + probes + ' probe' + (probes === 1 ? '' : 's') + '. ' + c.why);
@@ -359,11 +392,28 @@
         $('es-build-selection').textContent = 'Selected: ' + title + '. Start with the parts list and three predictions; follow the assignment rubric below. Selection lasts while this page is open.';
       });
     });
+    all('.es-copy-code').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var pre = button.closest('details').querySelector('pre code');
+        if (!pre) return;
+        var text = pre.textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            button.textContent = 'Copied!';
+            setTimeout(function () { button.textContent = 'Copy sketch'; }, 1500);
+          }).catch(function () {
+            button.textContent = 'Select & copy';
+          });
+        } else {
+          button.textContent = 'Select & copy';
+        }
+      });
+    });
   })();
 
   /* ── Quick check ── */
   (function quiz() {
-    var qs = all('.sm-question'), out = $('es-quiz-score');
+    var qs = all('.sm-question'), out = $('es-quiz-score'), resetBtn = $('es-quiz-reset');
     var done = 0, right = 0;
     qs.forEach(function (q) {
       var answer = q.dataset.answer, why = q.dataset.explanation, fb = q.querySelector('.sm-q-feedback');
@@ -384,5 +434,19 @@
         });
       });
     });
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        done = 0; right = 0;
+        qs.forEach(function (q) {
+          all('.sm-option', q).forEach(function (o) {
+            o.disabled = false;
+            o.classList.remove('is-correct', 'is-wrong');
+          });
+          var fb = q.querySelector('.sm-q-feedback');
+          if (fb) { fb.textContent = ''; fb.classList.remove('is-right', 'is-wrong'); }
+        });
+        if (out) out.textContent = '0 of ' + qs.length + ' answered';
+      });
+    }
   })();
 })();

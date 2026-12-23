@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tutankhamun's Tomb: Archaeology &amp; Preservation · ClassroomOS</title>
+  <meta name="description" content="Play Howard Carter's 1922 excavation as an interactive text adventure, inspect seal stratigraphy, test tomb air with a candle simulator, conserve 3,300-year-old artifacts, and evaluate modern heritage ethics." />
+  <link rel="icon" href="../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/lewis-and-clark.css" />
+  <link rel="stylesheet" href="../../assets/css/historical-adventures.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/tutankhamuns-tomb.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to lesson</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <header class="trail-top">
+    <a href="../../steam-lessons.html#module-systems">← STEAM lessons</a>
+    <span>History · Archaeology · Chemistry · Grades 6–12</span>
+  </header>
+
+  <main id="main" class="trail-shell">
+    <section id="adventure-stage" aria-label="Playable historical text adventure">
+      <div data-adventure="tut" data-night-keep data-memory-ignore></div>
+      <p class="source" style="margin-top:0.75rem;">
+        Type commands like <code>take notebook</code>, <code>decode seal</code>, or use the Quick Actions above.
+        <a href="../computer-science/graphics-and-games/text-adventure-builder.html?adventure=tut#lab">Remix this adventure in Text Adventure Builder →</a>
+      </p>
+    </section>
+
+    <section class="trail-hero">
+      <p class="eyebrow">Valley of the Kings / November 1922–1932</p>
+      <h1>Tutankhamun's Tomb<br>Patience, Seals &amp; Conservation</h1>
+      <p class="lede">Why did it take five dry seasons of grid digging to find the first stone step—and ten full years to clear four small underground rooms? Because scientific archaeology is not treasure hunting; it is forensic detective work against decay.</p>
+      <p><strong>Big idea:</strong> Tomb KV62 survived nearly intact because Ramesses VI's workmen built huts over its buried staircase. Howard Carter's team—led on the ground by Egyptian foremen alongside photographer Harry Burton and chemist Alfred Lucas—used seal stratigraphy, candlelight gas checks, and reversible wax consolidation to save 5,398 fragile objects.</p>
+      <p>45–60 minutes · Predict → investigate → explain</p>
+      <figure class="textbook-figure hero-map" data-zoomable data-lightbox-group="tut-tomb">
+        <img src="../../assets/images/lessons/tutankhamuns-tomb/tomb-plan.svg" alt="Two-panel schematic of Tomb KV62 showing cross-section elevation beneath workmen's huts and true-orientation floor plan with Antechamber, Annex to the west, Burial Chamber to the north, and Treasury to the east." loading="lazy" width="920" height="480" />
+        <figcaption>
+          <span class="image-kind">Architectural Schematic · Tomb KV62</span>
+          <p>Compare the side cross-section (how workmen's huts hid 16 sunken steps) with the true-orientation floor plan: corridor entering from the east, Annex to the west, Burial Chamber north behind two guardian statues, and Treasury east.</p>
+          <span class="image-credit">ClassroomOS original schematic based on Griffith Institute KV62 survey records.</span>
+        </figcaption>
+      </figure>
+      <nav aria-label="Lesson sections">
+        <a href="#timeline">1. Ten-Season Timeline</a>
+        <a href="#forensics">2. Seals &amp; Provenance</a>
+        <a href="#lab">3. Air &amp; Conservation Lab</a>
+        <a href="#crew">4. Crew &amp; Heritage Ethics</a>
+        <a href="#notebook">5. Make Your Case</a>
+      </nav>
+    </section>
+
+    <section id="timeline">
+      <p class="eyebrow">01 / Ten seasons to clear four small rooms</p>
+      <h2>Why slow documentation beat a gold rush</h2>
+      <p><strong>First action:</strong> Step through the five excavation phases below. Notice how most of the decade happened <em>after</em> the tomb was opened, not before.</p>
+      <div class="tut-stats-row">
+        <div class="tut-stat"><strong>5,398</strong><span>Numbered objects cataloged</span></div>
+        <div class="tut-stat"><strong>10 years</strong><span>Field work (1922–1932)</span></div>
+        <div class="tut-stat"><strong>~110 m²</strong><span>Total floor area of 4 chambers</span></div>
+        <div class="tut-stat"><strong>2,800+</strong><span>Burton glass-plate negatives</span></div>
+      </div>
+
+      <div class="tut-timeline-meta">
+        <span id="tut-season-label">1917–1922 · Five Dry Seasons</span>
+        <span id="tut-catalog-label">0 / 5,398 objects cataloged</span>
+      </div>
+      <div class="tut-progress-bar" aria-hidden="true">
+        <div class="tut-progress-fill" id="tut-progress-fill"></div>
+      </div>
+
+      <div class="stop-buttons" role="group" aria-label="Excavation phases">
+        <button type="button" data-stop="0" aria-pressed="true">1917–22 · Grid Search</button>
+        <button type="button" data-stop="1" aria-pressed="false">Nov 1922 · Steps &amp; Seals</button>
+        <button type="button" data-stop="2" aria-pressed="false">1922–23 · Antechamber</button>
+        <button type="button" data-stop="3" aria-pressed="false">1923–25 · Four Shrines</button>
+        <button type="button" data-stop="4" aria-pressed="false">1926–32 · Treasury &amp; Annex</button>
+      </div>
+      <article id="stop-detail" aria-live="polite"></article>
+
+      <details style="margin-top:1rem;">
+        <summary>Why was Tutankhamun's tomb so small compared to other royal tombs?</summary>
+        <p>Tutankhamun died unexpectedly around age 18 or 19 (c. 1323 BCE) before a grand multi-corridor royal tomb was ready. Officials likely adapted a smaller non-royal tomb (KV62) in the Valley floor, packing thousands of funerary goods densely into just four chambers. Less than two centuries later, workers cutting Tomb KV9 (Ramesses V and VI) up the slope built stone huts directly over KV62's sunken entrance, accidentally hiding it under limestone chips and flash-flood debris.</p>
+      </details>
+    </section>
+
+    <section id="forensics">
+      <p class="eyebrow">02 / Forensic archaeology: evidence over haste</p>
+      <h2>Reading plaster, seals, and context</h2>
+      <div class="grid">
+        <article>
+          <h3>The necropolis seal &amp; three-week pause</h3>
+          <p>On November 4, 1922, water boy Hussein Abdel-Rasul and Carter's excavation crew uncovered a rock-cut step beneath the remains of New Kingdom workmen's huts. Sixteen steps down stood a plastered doorway stamped with oval necropolis seals—an Anubis jackal crouching over nine bound captives—paired with Tutankhamun's throne-name cartouche (<em>Nebkheperure</em>).</p>
+          <p>Carter spotted two distinct mortar layers: ancient robbers had breached the upper corner and priests had patched it. Because the lower royal seals were untouched, Carter refilled the trench with rubble and waited three weeks for Lord Carnarvon and Egyptian Antiquities officials to witness the opening.</p>
+        </article>
+        <article>
+          <h3>Why context matters as much as gold</h3>
+          <p>If a looter pulls a necklace from a chest and drops it into a basket, history loses who wore it and why it was placed there. Carter's team assigned every artifact a reference number, surveyed its coordinates onto measured drawings, and wrote object cards before lifting a single piece.</p>
+          <p>In the Antechamber alone, those coordinates proved that royal chariots were dismantled to fit through the 9-meter corridor—and that rushed ancient burial workers stacked baskets upside down after priests swept up an early robbery.</p>
+        </article>
+      </div>
+
+      <div class="visual-pair">
+        <figure class="textbook-figure" data-zoomable data-lightbox-group="tut-tomb">
+          <img src="../../assets/images/lessons/tutankhamuns-tomb/necropolis-seal-layers.svg" alt="Two-panel forensic diagram comparing the Anubis jackal necropolis seal and Nebkheperure royal cartouche with an elevation of the outer doorway showing an upper-left repair patch and intact lower plaster." loading="lazy" width="880" height="400" />
+          <figcaption>
+            <span class="image-kind">Forensic Seal Diagram · Doorway 1</span>
+            <p>How two stamps told two stories: darker repair mortar at upper left bore only the cemetery police jackal seal, proving a robbery was caught and patched, while untouched lower plaster preserved the original 1323 BCE funeral cartouche.</p>
+            <span class="image-credit">ClassroomOS forensic diagram modeled on Howard Carter's November 1922 seal drawings (Griffith Institute).</span>
+          </figcaption>
+        </figure>
+
+        <figure class="textbook-figure" data-zoomable data-lightbox-group="tut-tomb" data-full="../../assets/images/lessons/ancient-scripts/tutankhamun-scarab-pectoral.jpg">
+          <img src="../../assets/images/lessons/ancient-scripts/tutankhamun-scarab-pectoral-preview.webp" alt="Gold pectoral from Tomb KV62 featuring a green stone winged scarab beneath Tutankhamun's horizontal cartouche Nebkheperure." loading="lazy" width="600" height="468" />
+          <figcaption>
+            <span class="image-kind">Artifact Photograph · Tomb KV62 (c. 1330 BCE)</span>
+            <p>Gold and lapis pectoral of Tutankhamun: the winged green scarab (<em>ḫpr</em>), sun disk (<em>rꜥ</em>), and basket (<em>nb</em>) spell his throne name <em>Nebkheperure</em>—matching the exact royal name stamped onto the tomb's doorway seals.</p>
+            <span class="image-credit">Photo: M. Strasser via Wikimedia Commons · CC BY-SA 2.0 · <a href="https://commons.wikimedia.org/wiki/File:Pectoral_of_Tutankhamun_by_M._Strasser.jpg" target="_blank" rel="noopener noreferrer">Source and rights</a></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="evidence-chain">
+        <article><strong>1 · Survey</strong><p>Record exact room layer and coordinates before touching.</p></article>
+        <article><strong>2 · Photograph</strong><p>Capture glass-plate images in place with scale numbers.</p></article>
+        <article><strong>3 · Consolidate</strong><p>Stabilize flaking gilt, linen, or beads before movement.</p></article>
+        <article><strong>4 · Catalog</strong><p>Log object card, chemistry notes, and storage crate ID.</p></article>
+      </div>
+
+      <article class="lab">
+        <h3>Forensic Seal &amp; Evidence Inspector</h3>
+        <p>Select a physical clue from KV62's excavation notes, inspect the raw observation first, and then test what archaeological inference it supports.</p>
+        <label for="tut-evidence">KV62 Field Evidence Layer</label>
+        <select id="tut-evidence">
+          <option value="outer_door">Doorway 1 · Patched upper corner vs. intact lower plaster (Nov 4, 1922)</option>
+          <option value="corridor_fill">Descending Corridor · Clean white chips vs. dark refilled crawl tunnel</option>
+          <option value="north_wall">Antechamber North Wall · Guardian ka-statues &amp; patched floor breach</option>
+          <option value="shrine_cord">Burial Chamber · Linen cord &amp; unbroken clay seal on Shrine 2</option>
+        </select>
+        <div class="tut-evidence-box">
+          <div class="tut-evidence-col">
+            <h4>Field Observation</h4>
+            <p id="tut-evidence-obs"></p>
+          </div>
+          <div class="tut-evidence-col">
+            <h4>Supported Inference</h4>
+            <p id="tut-evidence-interp" aria-live="polite"></p>
+          </div>
+        </div>
+        <button type="button" id="tut-evidence-btn">Interpret the evidence</button>
+      </article>
+      <p class="source">Primary archive: <a href="https://www.griffith.ox.ac.uk/discoveringtut/" target="_blank" rel="noopener noreferrer">Griffith Institute · Howard Carter's Excavation Diaries &amp; Object Cards ↗</a> · <a href="https://www.metmuseum.org/about-the-met/collection-areas/egyptian-art/tutankhamun-archive" target="_blank" rel="noopener noreferrer">Metropolitan Museum · Harry Burton Photographic Archive ↗</a></p>
+    </section>
+
+    <section id="lab">
+      <p class="eyebrow">03 / Chemistry &amp; Engineering in Tomb KV62</p>
+      <h2>Tomb Air &amp; Conservation Lab</h2>
+
+      <article class="lab">
+        <h3>Part A: Why test stagnant chamber air with a flame—and why not today?</h3>
+        <p>In a sealed rock chamber, centuries of slow oxidation of wood, oils, and textiles consume oxygen (O₂) and raise carbon dioxide (CO₂) or pocket gases. On November 26, 1922, Carter heated an iron rod, cut a small breach at Door 2, and inserted a lit candle before looking inside. Adjust oxygen concentration and toggle trapped flammable gas to see why a candle works for low O₂—yet fails dangerously if methane is present.</p>
+
+        <div class="tut-air-stage">
+          <svg id="air-svg" viewBox="0 0 640 210" role="img" aria-labelledby="air-svg-title air-svg-desc">
+            <title id="air-svg-title">Candle Flame Gas Test Simulator Inside Tomb KV62</title>
+            <desc id="air-svg-desc">Interactive diagram of a lit candle inserted on an iron rod through a small breach in the limestone doorway of Tomb KV62, showing live flame height, smoke or ignition flash, and an oxygen concentration meter.</desc>
+            <rect width="640" height="210" rx="6" fill="#18130f"/>
+            <!-- Limestone breach frame -->
+            <rect x="0" y="0" width="94" height="210" fill="#423426"/>
+            <rect x="94" y="68" width="52" height="142" fill="#2c2219"/>
+            <!-- Heated iron rod -->
+            <rect x="18" y="156" width="136" height="8" rx="3" fill="#9ca3af"/>
+            <!-- Candle body -->
+            <rect x="148" y="114" width="24" height="58" rx="3" fill="#f3ead2" stroke="#d4c094" stroke-width="1.5"/>
+            <rect x="159" y="106" width="2.5" height="9" fill="#2b2117"/>
+
+            <!-- Halo glow -->
+            <circle id="flame-halo" cx="160" cy="90" r="44" fill="#f59e0b" opacity="0.55"/>
+            <!-- Outer flame (anchored at candle wick tip 160,112) -->
+            <g id="flame-outer" transform="translate(160 112) scale(1 1)" opacity="0.95">
+              <path d="M0 0 C-13 -12 -10 -34 0 -46 C10 -34 13 -12 0 0 Z" fill="#f59e0b"/>
+            </g>
+            <!-- Inner flame -->
+            <g id="flame-inner" transform="translate(160 112) scale(1 1)" opacity="1">
+              <path d="M0 -3 C-6 -11 -5 -22 0 -30 C5 -22 6 -11 0 -3 Z" fill="#fef08a"/>
+            </g>
+            <!-- Smoke wisp when extinguished -->
+            <path id="smoke-wisp" d="M160 105 C154 90 168 78 159 62 C152 50 165 40 160 28" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" opacity="0"/>
+            <!-- Ignition flash burst when flammable gas present -->
+            <polygon id="flash-burst" points="160,36 174,70 212,56 188,88 224,104 185,114 202,146 164,124 142,152 138,116 104,114 134,88 112,58 148,72" fill="#ef4444" stroke="#fde047" stroke-width="2" opacity="0"/>
+
+            <!-- Right Instrument Readout Panel -->
+            <rect x="278" y="24" width="336" height="162" rx="8" fill="#101a20" stroke="#3b5360" stroke-width="1.5"/>
+            <text x="300" y="52" font-family="ui-monospace, monospace" font-size="13" font-weight="bold" fill="#f5c469">CHAMBER ATMOSPHERE MONITOR</text>
+            <text id="o2-svg-label" x="300" y="84" font-family="ui-monospace, monospace" font-size="22" font-weight="bold" fill="#f7f3e8">O₂ 19.5%</text>
+            <!-- Meter track -->
+            <rect x="300" y="100" width="180" height="16" rx="8" fill="#1e2f38" stroke="#476675" stroke-width="1"/>
+            <rect id="o2-bar-fill" x="300" y="100" width="150" height="16" rx="8" fill="#59c4a6"/>
+            <text x="300" y="135" font-family="system-ui, sans-serif" font-size="11.5" fill="#bfd3dc">12% Hypoxic</text>
+            <text x="415" y="135" font-family="system-ui, sans-serif" font-size="11.5" fill="#bfd3dc">16% Flame limit</text>
+            <text x="530" y="135" font-family="system-ui, sans-serif" font-size="11.5" fill="#bfd3dc">21% Air</text>
+            <rect x="300" y="148" width="230" height="24" rx="5" fill="#182a34"/>
+            <text id="air-status-badge" x="312" y="164" font-family="ui-monospace, monospace" font-size="12.5" font-weight="bold" fill="#7ee0c6">STEADY FLAME</text>
+          </svg>
+        </div>
+
+        <div class="tut-air-controls">
+          <div>
+            <label for="o2-slider">Chamber Oxygen Concentration: <strong id="o2-val">19.5%</strong></label>
+            <input id="o2-slider" type="range" min="12" max="21" step="0.5" value="19.5" />
+          </div>
+          <label class="tut-check-label">
+            <input type="checkbox" id="ch4-toggle" />
+            Add trapped flammable gas (methane / H₂S pocket)
+          </label>
+        </div>
+        <p id="o2-readout" class="tut-air-status" aria-live="polite"></p>
+      </article>
+
+      <article class="lab">
+        <div class="tut-bench-head">
+          <h3>Part B: Alfred Lucas's Conservation Bench</h3>
+          <span id="tut-cons-score" class="tut-score-badge" aria-live="polite">0 / 4 artifacts conserved safely</span>
+        </div>
+        <p>Select each delicate artifact found inside KV62 and choose the conservation treatment that protects both the material and its archaeological information.</p>
+        <div class="tut-case-tabs" id="tut-cons-cases" role="group" aria-label="Artifact conservation cases"></div>
+        <div id="tut-cons-brief" class="tut-case-brief"></div>
+        <div class="answers" id="tut-cons"></div>
+        <p id="tut-cons-fb" class="tut-feedback" aria-live="polite"></p>
+      </article>
+
+      <figure class="textbook-figure" data-zoomable data-lightbox-group="tut-tomb">
+        <img src="../../assets/images/lessons/tutankhamuns-tomb/nested-shrines-cutaway.svg" alt="Cutaway diagram of Tutankhamun's Burial Chamber showing four nested gilded wooden shrines, the yellow quartzite sarcophagus with a cracked 1.25-ton rose-granite lid, two gilded wood coffins, the 110.4 kg solid gold coffin, and the 10.2 kg gold funerary mask." loading="lazy" width="880" height="400" />
+        <figcaption>
+          <span class="image-kind">Engineering Cutaway · Burial Chamber</span>
+          <p>Why lifting the sarcophagus lid took mechanical engineering: four gilded oak shrines left barely 40 cm to the painted chamber walls, forcing Carter's team to number and dismantle 80+ heavy sections before rigging steel hoists over the 1.25-ton cracked granite lid.</p>
+          <span class="image-credit">ClassroomOS engineering cutaway based on Griffith Institute Burial Chamber records.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="crew">
+      <p class="eyebrow">04 / Credit, Colonial Law &amp; Modern Heritage</p>
+      <h2>Who built, dug, and protected KV62?</h2>
+      <p>The discovery is often narrated as one British archaeologist peering through a hole. In reality, KV62 was a decade-long collaboration shaped by skilled Egyptian excavators, scientific specialists, and a newly independent Egyptian government.</p>
+      <div class="grid">
+        <article>
+          <h3>Egyptian Foremen &amp; Excavation Crew</h3>
+          <p>Chief foremen <strong>Ahmed Gerigar</strong>, <strong>Gad Hassan</strong>, <strong>Hussein Abu Awad</strong>, and <strong>Hussein Ahmed</strong>—alongside water carrier <strong>Hussein Abdel-Rasul</strong>, who spotted the first stone step—organized trench clearing, wooden rail carting, and delicate hoisting across ten harsh desert seasons.</p>
+        </article>
+        <article>
+          <h3>Howard Carter &amp; Lord Carnarvon</h3>
+          <p>Carter brought three decades of Egyptian archaeological drafting and methodical grid recordkeeping; Carnarvon financed five barren seasons before the 1922 breakthrough. Carter's insistence on photographing and waxing objects slowed headlines—and saved the collection.</p>
+        </article>
+        <article>
+          <h3>Harry Burton &amp; Alfred Lucas</h3>
+          <p>Metropolitan Museum photographer <strong>Harry Burton</strong> turned empty Tomb KV55 into a field darkroom, developing sharp glass-plate negatives the same day. Chemist <strong>Alfred Lucas</strong> converted Tomb KV15 into a field laboratory to test resins, salts, pigments, and paraffin wax before crating.</p>
+        </article>
+        <article>
+          <h3>Pierre Lacau &amp; Egyptian Sovereignty</h3>
+          <p>On February 28, 1922—just months before KV62 was found—Britain formally recognized Egypt's partial independence. Antiquities Director <strong>Pierre Lacau</strong> enforced Egypt's sovereign claim so that, unlike earlier digs, Tutankhamun's intact royal burial stayed together in Egypt rather than being split abroad.</p>
+        </article>
+      </div>
+
+      <div class="tut-ethics-grid">
+        <article class="tut-ethics-card">
+          <h4>1922 Concession Era (<em>Partage</em>)</h4>
+          <ul>
+            <li>Foreign sponsors funded excavations under colonial-era permits expecting up to half of "duplicate" finds.</li>
+            <li>Foreign directors wrote most published books and journals, often omitting Egyptian foremen's names from captions.</li>
+            <li>Carter and Carnarvon clashed sharply with Egyptian authorities when Egypt barred foreign division of KV62's treasures.</li>
+          </ul>
+        </article>
+        <article class="tut-ethics-card">
+          <h4>Modern Archaeological Law &amp; Stewardship</h4>
+          <ul>
+            <li>Under Egyptian law (Law 117 of 1983) and UNESCO conventions, artifacts remain the property of the host nation.</li>
+            <li>Permits require co-direction, local conservator training, full digital archives, and non-destructive imaging (CT scans, 3D photogrammetry).</li>
+            <li>All 5,398 KV62 artifacts are united together for the first time at Egypt's Grand Egyptian Museum in Giza.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="notebook">
+      <p class="eyebrow">05 / Make your case</p>
+      <h2>Think like an archaeologist</h2>
+      <p>Choose an everyday classroom drawer, backpack, or shelf—without touching its contents, sketch a quick grid map showing where three items sit next to one another. Explain what an observer can infer from their <strong>arrangement</strong> that disappears the moment those items are dumped into a box.</p>
+
+      <div class="tut-challenge-grid">
+        <article>
+          <h3>Core · Context vs. Treasure</h3>
+          <p>Compare the seals on Doorway 1 with the unbroken cord seal on the second golden shrine. What historical timeline did those two seal layers establish together?</p>
+        </article>
+        <article>
+          <h3>STEAM · Gas &amp; Consolidation</h3>
+          <p>Why can a candle flame catch low oxygen yet trigger an explosion if methane is trapped—and why must a field consolidant like paraffin wax stay <em>reversible</em>?</p>
+        </article>
+        <article>
+          <h3>Ethics · Who Owns the Past?</h3>
+          <p>How did Egypt's 1922 independence change the fate of KV62 compared to older 19th-century excavations, and how do modern international permits reflect that shift?</p>
+        </article>
+      </div>
+
+      <details>
+        <summary>Teacher notes, pacing, and exit-ticket answers</summary>
+        <p><strong>Suggested 50-minute pacing:</strong> Playable text adventure (12 min); ten-season timeline &amp; KV62 plan (8 min); forensic seal stratigraphy &amp; evidence inspector (10 min); air simulator &amp; Lucas conservation bench (12 min); crew credit, heritage ethics, and reflection (8 min).</p>
+        <p><strong>Key science &amp; forensics answers:</strong> Candle flames extinguish below ~15–16% O₂, but an open flame ignites flammable methane or hydrogen sulfide pockets; modern teams use electronic multi-gas sensors and HEPA respirators. Doorway 1's patched corner (Necropolis seal only) plus intact lower cartouche seals proved ancient entry happened and was resealed without emptying the burial, confirmed decisively by the unbroken cord seal on Shrine 2. Alfred Lucas's melted paraffin wax consolidated beads and linen threads reversibly so conservators in Cairo could lift and reconstruct original stringing patterns rather than losing them to dry brushing or water swelling. Today's non-destructive CT scans and photogrammetry let researchers study resin-fused objects without physically separating them.</p>
+      </details>
+
+      <h3>Continue the inquiry</h3>
+      <p>
+        <a href="../language-literature/egyptian-hieroglyphs.html">Learning Egyptian Hieroglyphs</a> ·
+        <a href="pompeii-vesuvius.html">Escape from Pompeii (79 CE)</a> ·
+        <a href="pioneers/ernest-shackleton.html">Shackleton's Endurance (1915)</a> ·
+        <a href="the-ages.html">The Ages</a> ·
+        <a href="../computer-science/graphics-and-games/text-adventure-builder.html?adventure=tut#lab">Open in Text Adventure Builder</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/lessons/text-adventure-builder.js"></script>
+  <script src="../../assets/js/historical-adventures.js"></script>
+  <script src="../../assets/js/lessons/tutankhamuns-tomb.js"></script>
+</body>
+</html>

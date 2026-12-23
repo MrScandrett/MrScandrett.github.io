@@ -1,0 +1,130 @@
+*{box-sizing:border-box}
+body{background:#091522;color:#ebf4ff;font:16px/1.4 system-ui;margin:0;--bg:#091522;--text:#ebf4ff}
+body>nav,main{width:min(1220px,96%);margin:auto}
+body>nav,.tools,.metrics,.legend,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body>nav,.legend,label{justify-content:space-between}
+body>nav{padding:12px 0}
+main a,body>nav a{color:#97eadc}
+[data-creation-primary]{padding:14px;background:linear-gradient(125deg,#153747,#0d1e31);border:1px solid #35556a;border-radius:18px}
+h1{font-size:clamp(1.2rem,2vw,1.7rem);margin:0 140px 12px 0}
+h2{font-size:1.05rem;margin:0 0 10px}
+.tools{align-items:end}
+label{font-size:.9rem;color:#c6dbea;gap:4px}
+.tools label{display:grid;flex:1}
+main :is(button,select){background:#19364b;color:white;border:1px solid #537389;border-radius:8px;padding:6px 10px;min-height:42px;font:inherit;cursor:pointer}
+#train{background:#92f2d4;color:#0a2535;font-weight:700;min-width:100px}
+main :is(button,select):hover{border-color:#92f2d4}
+:disabled{opacity:.65;cursor:default}
+:focus-visible{outline:3px solid #ffc379;outline-offset:2px}
+.panels{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;margin:12px 0}
+.panels section{background:#0a1929;border:1px solid #324e65;border-radius:12px;padding:12px}
+main svg{display:block;width:100%;height:clamp(205px,35vh,310px)}
+#graph g,#map g{cursor:pointer}
+.legend{font-size:.9rem;margin:6px 0 10px}
+.legend span:first-child{color:#87d9ff}
+.legend span:last-child{color:#ffbf77}
+#weights{margin-top:10px}
+#weights label{display:grid;grid-template-columns:48px 1fr 54px;min-height:35px}
+main input{width:100%;min-width:0;accent-color:#93ebd6;cursor:pointer}
+output,b{color:#9ff4dc;font-variant-numeric:tabular-nums;text-align:right}
+.panels p{margin:9px 0 0;font-size:.95rem}
+.metrics{justify-content:space-around;font-variant-numeric:tabular-nums}
+#history{width:240px;height:34px}
+#status{font-size:.9rem;text-align:center;color:#ffd69c}
+article{max-width:760px;margin:32px auto;padding-bottom:48px;line-height:1.65}
+@media(max-width:950px){
+.panels{grid-template-columns:1fr 1fr}
+.panels section:last-child{grid-column:1/-1}
+#weights label,main :is(button,select){min-height:44px}
+}
+@media(max-width:660px){
+.panels{grid-template-columns:1fr}
+.tools label{flex-basis:42%}
+.tools button{flex:auto;padding-inline:6px}
+#train{min-width:0}
+body>nav{font-size:.88rem}
+h1{margin-right:118px}
+}
+
+/* Neural Network Studio learning modes (shared studio styles above remain intact). */
+.nn-studio [hidden],.nn-learning [hidden]{display:none!important}
+.nn-studio .nn-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.nn-studio .nn-modes button{display:flex;align-items:baseline;justify-content:center;gap:.5em;flex-wrap:wrap;min-width:0;min-height:44px;font-weight:650;border-color:#57758b;background:#102638}
+.nn-studio .nn-modes small{font-size:.78em;font-weight:500;color:#bcd6e8;white-space:nowrap}
+.nn-studio .nn-modes button[aria-pressed="true"]{background:#9ae9d4;border-color:#9ae9d4;color:#0b302b}
+.nn-studio .nn-modes button[aria-pressed="true"] small{color:#244b45}
+.nn-studio .nn-goal{margin:6px 0 12px;color:#e5f0f7;font-size:.95rem}
+.nn-studio .tools{gap:8px}
+.nn-studio .tools label{min-width:115px}
+.nn-studio .tools label select{width:100%;min-width:0}
+.nn-studio .panels{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:10px 0}
+.nn-studio[data-mode="discover"] .panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.nn-studio .panels section{min-width:0}
+.nn-studio .nn-flow-key{margin:-6px 0 2px;color:#bcd6e8;font-size:.8rem}
+.nn-studio .panels svg{height:clamp(132px,25vh,232px)}
+.nn-studio #graph{height:clamp(143px,27vh,250px)}
+.nn-studio[data-mode="discover"] #graph{height:clamp(140px,25vh,220px)}
+.nn-studio .nn-example-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nn-studio .nn-example{display:grid;justify-items:start;align-content:center;text-align:left;gap:4px;min-width:0;min-height:100px;padding:9px;font-size:.88rem}
+.nn-studio .nn-example[aria-pressed="true"]{border:2px solid #9ae9d4;background:#25465a;padding:8px}
+.nn-studio .nn-example .nn-answer{font-weight:650;font-size:1rem}
+.nn-studio .nn-example .nn-result{font-size:.82rem;color:#c4ddef}
+.nn-studio .nn-example .nn-result[data-correct="true"]{color:#a6f5cf}
+.nn-studio .nn-example .nn-result[data-correct="false"]{color:#ffd19e}
+.nn-studio .nn-shape[data-shape="0"]{color:#9bdeff}
+.nn-studio .nn-shape[data-shape="1"]{color:#ffc286}
+.nn-studio #prediction{border-top:1px solid #324e65;padding-top:8px;line-height:1.45;overflow-wrap:anywhere}
+.nn-studio .metrics{justify-content:flex-start;gap:8px 24px;font-size:.95rem}
+.nn-studio[data-mode="discover"] .metrics{font-size:1.05rem}
+.nn-studio #status{min-height:1.4em;margin-top:4px;text-align:left}
+.nn-studio #weights{max-height:195px;overflow:auto;scrollbar-width:thin}
+.nn-studio #weights label{grid-template-columns:minmax(45px,auto) minmax(30px,1fr) 48px;gap:5px}
+.nn-studio #weights input{min-height:30px}
+.nn-studio #math{font-size:.85rem;overflow-wrap:anywhere}
+.nn-studio #history{max-width:100%;width:160px}
+.nn-studio .nn-example:focus-visible{outline:3px solid #ffc379;outline-offset:2px}
+.nn-learning h2{font-size:1.4rem}
+.nn-learning li{margin:.45em 0}
+@media(max-width:950px){
+  .nn-studio .panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nn-studio[data-mode="discover"] .panels section:last-child{grid-column:auto}
+  .nn-studio #inspector-panel{grid-column:1/-1}
+}
+@media(max-width:660px){
+  .nn-studio .nn-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nn-studio .nn-modes button{gap:.3em}
+  .nn-studio .panels,.nn-studio[data-mode="discover"] .panels{grid-template-columns:minmax(0,1fr)}
+  .nn-studio .panels svg,.nn-studio #graph{height:clamp(184px,36vh,260px)}
+  .nn-studio .tools label{flex-basis:42%}
+  .nn-studio .tools button{min-height:44px}
+  .nn-studio #weights{max-height:none}
+}
+/* Counter the site's large reading-page typography inside the software workspace. */
+.nn-studio [data-creation-primary]{line-height:1.35}
+.nn-studio [data-creation-primary] h1{
+  font-size:clamp(1.3rem,2.2vw,1.85rem);line-height:1.2;text-align:left;
+  width:auto;max-width:none;margin:0 138px 8px 0;padding:0;
+}
+.nn-studio [data-creation-primary] h2{font-size:1.05rem;line-height:1.25;margin:0 0 6px;text-align:left}
+.nn-studio .nn-goal,.nn-studio .panels p{line-height:1.35}
+.nn-studio .nn-goal{margin:6px 0 8px}
+.nn-studio .nn-flow-key{margin:0 0 2px}
+.nn-studio .panels .legend{margin:4px 0 6px;line-height:1.25}
+.nn-studio .panels label{line-height:1.25}
+.nn-studio .panels section{padding:10px}
+.nn-studio #prediction{padding-top:6px;margin-top:6px}
+.nn-studio #math{margin-top:6px}
+.nn-studio #graph g:not([data-unit]){cursor:default}
+@media(min-width:951px) and (max-height:820px){
+  .nn-studio [data-creation-primary]{padding:10px}
+  .nn-studio .panels svg,.nn-studio #graph{height:clamp(128px,21vh,170px)}
+  .nn-studio[data-mode="discover"] #graph{height:clamp(140px,23vh,175px)}
+  .nn-studio .nn-example{min-height:86px}
+  .nn-studio #weights{max-height:138px}
+  .nn-studio #weights label{min-height:35px}
+  .nn-studio #history{height:28px}
+}
+@media(max-width:660px){
+  .nn-studio [data-creation-primary] h1{margin-right:110px;overflow-wrap:normal}
+  .nn-studio .nn-example{min-height:100px}
+}

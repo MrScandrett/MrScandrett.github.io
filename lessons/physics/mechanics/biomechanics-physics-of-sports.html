@@ -6,21 +6,18 @@
   <title>Biomechanics: The Physics of Sports · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Physics Lesson — Biomechanics: apply kinematics, projectile motion, torque, angular momentum, and impulse to real sports with interactive simulators." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --bio-bg: #0a0704;
-      --bio-panel: rgba(23,15,10,0.84);
-      --bio-line: rgba(240,222,206,0.13);
-      --bio-line-strong: rgba(240,222,206,0.22);
-      --bio-text: #faf1e6;
-      --bio-muted: rgba(250,241,230,0.68);
-      --bio-dim: rgba(250,241,230,0.44);
+      --bio-bg: var(--surface-elevated);
+      --bio-panel: var(--surface-elevated);
+      --bio-line: color-mix(in srgb, var(--text-primary) 17%, transparent);
+      --bio-line-strong: color-mix(in srgb, var(--text-primary) 29%, transparent);
+      --bio-text: var(--text-primary);
+      --bio-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
+      --bio-dim: color-mix(in srgb, var(--text-primary) 78%, transparent);
       --bio-orange: #fb923c;
       --bio-cyan: #22d3ee;
       --bio-amber: #fbbf24;
@@ -33,11 +30,6 @@
     body {
       margin: 0; font-family: var(--font-sans);
       color: var(--bio-text);
-      background:
-        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px),
-        linear-gradient(180deg, #0c0805 0%, #100b06 45%, #0a0704 100%);
-      background-size: 36px 36px, 36px 36px, auto;
       min-height: 100vh;
     }
     body::before {
@@ -47,37 +39,37 @@
         linear-gradient(255deg, rgba(34,211,238,0.07), transparent 36%);
       mask-image: linear-gradient(180deg, #000, transparent 78%);
     }
-    .bio-shell { width: min(1280px, calc(100% - 2rem)); margin: 0 auto; padding: 1rem 0 4rem; display: grid; gap: 1rem; }
+    .bio-shell { width: min(1280px, calc(100% - 2rem)); margin: 0 auto; padding: 1rem 0 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
     /* Topbar */
-    .bio-topbar { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(18px) saturate(150%); background: rgba(10,7,4,0.88); border-bottom: 1px solid var(--bio-line); }
+    .bio-topbar { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(18px) saturate(150%); background: var(--surface-elevated); border-bottom: 1px solid var(--bio-line); }
     .bio-topbar-inner { width: min(1280px, calc(100% - 2rem)); min-height: 54px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .bio-topbar a { color: #f0e0ce; text-decoration: none; font-size: 0.82rem; font-weight: 700; }
-    .bio-topbar a:hover { color: #fff; }
-    .bio-brand { color: #fff6ec; font-size: 0.92rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+    .bio-topbar a { color: var(--text-primary); text-decoration: none; font-size: 0.82rem; font-weight: 700; }
+    .bio-topbar a:hover { color: var(--text-primary); }
+    .bio-brand { color: var(--text-primary); font-size: 0.92rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
     .bio-nav { display: flex; align-items: center; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
     .bio-nav::-webkit-scrollbar { display: none; }
     .bio-nav a { display: inline-flex; align-items: center; min-height: 1.85rem; padding: 0 0.55rem; border-radius: var(--bio-radius); color: var(--bio-dim); white-space: nowrap; }
-    .bio-nav a:hover { color: var(--bio-text); background: rgba(255,255,255,0.06); }
+    .bio-nav a:hover { color: var(--bio-text); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
     .bio-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .bio-pill { display: inline-flex; align-items: center; height: 1.7rem; padding: 0 0.62rem; border-radius: var(--bio-radius); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; border: 1px solid rgba(251,146,60,0.36); background: rgba(251,146,60,0.12); color: #ffd9b0; }
-    .bio-pill.cyan { border-color: rgba(34,211,238,0.36); background: rgba(34,211,238,0.1); color: #a8f0fb; }
+    .bio-pill { display: inline-flex; align-items: center; height: 1.7rem; padding: 0 0.62rem; border-radius: var(--bio-radius); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; border: 1px solid rgba(251,146,60,0.36); background: rgba(251,146,60,0.12); color: color-mix(in srgb, #ec8413 38%, var(--text-primary)); }
+    .bio-pill.cyan { border-color: rgba(34,211,238,0.36); background: rgba(34,211,238,0.1); color: color-mix(in srgb, #13cfec 38%, var(--text-primary)); }
     @media (max-width:960px) { .bio-brand { display: none; } }
     @media (max-width:740px) { .bio-nav { display: none; } }
 
     /* Hero */
-    .bio-hero { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,0.7fr); gap: 1rem; align-items: stretch; min-height: min(520px, calc(100vh - 88px)); }
-    @media (max-width:700px) { .bio-hero { grid-template-columns: 1fr; } }
-    .bio-hero-copy { border-radius: var(--bio-radius); border: 1px solid var(--bio-line-strong); background: linear-gradient(120deg, rgba(251,146,60,0.1), transparent 44%), linear-gradient(180deg, rgba(28,18,12,0.93), rgba(14,9,6,0.93)); box-shadow: var(--bio-shadow); padding: clamp(1.2rem,3vw,2.2rem); display: flex; flex-direction: column; justify-content: center; }
-    .bio-eyebrow { font-size: 0.71rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bio-orange); margin: 0 0 0.65rem; }
-    .bio-hero-copy h1 { margin: 0 0 0.65rem; max-width: 14ch; font-size: clamp(2.2rem,6vw,5.2rem); line-height: 0.93; letter-spacing: -0.055em; color: #fff; }
-    .bio-hero-copy h1 em { font-style: normal; color: var(--bio-orange); }
+    .bio-hero { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,0.7fr); gap: 1rem; align-items: stretch; min-height: min(min(520px, calc(100vh - 88px)), 26rem); }
+    @media (max-width:700px) { .bio-hero { grid-template-columns: minmax(0, 1fr); } }
+    .bio-hero-copy { border-radius: var(--bio-radius); border: 1px solid var(--bio-line-strong); background: linear-gradient(120deg, rgba(251,146,60,0.1), transparent 44%), linear-gradient(180deg, var(--surface-elevated), var(--surface-elevated)); box-shadow: var(--bio-shadow); padding: clamp(1.2rem,3vw,2.2rem); display: flex; flex-direction: column; justify-content: center; }
+    .bio-eyebrow { font-size: 0.71rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); margin: 0 0 0.65rem; }
+    .bio-hero-copy h1 { margin: 0 0 0.65rem; max-width: 14ch; font-size: min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height: 0.93; letter-spacing: -0.055em; color: var(--text-primary); }
+    .bio-hero-copy h1 em { font-style: normal; color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); }
     .bio-lede { max-width: 72ch; color: var(--bio-muted); font-size: clamp(0.93rem,1.4vw,1.04rem); line-height: 1.72; margin: 0 0 1rem; }
     .bio-meta { display: flex; flex-wrap: wrap; gap: 0.38rem; }
-    .bio-quote-card { border-radius: var(--bio-radius); border: 1px solid rgba(34,211,238,0.24); background: linear-gradient(180deg, rgba(34,211,238,0.09), transparent 56%), rgba(23,15,10,0.82); padding: clamp(1.1rem,2.2vw,1.75rem); display: flex; flex-direction: column; justify-content: center; gap: 0.85rem; box-shadow: var(--bio-shadow); }
-    .bio-quote-mark { font-size: 2.8rem; line-height: 0.8; color: var(--bio-cyan); opacity: 0.6; }
-    .bio-quote-text { font-size: clamp(0.9rem,1.9vw,1.08rem); font-style: italic; line-height: 1.62; color: #eafdfd; margin: 0; }
-    .bio-quote-attr { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bio-cyan); opacity: 0.9; }
+    .bio-quote-card { border-radius: var(--bio-radius); border: 1px solid rgba(34,211,238,0.24); background: linear-gradient(180deg, rgba(34,211,238,0.09), transparent 56%), var(--surface-elevated); padding: clamp(1.1rem,2.2vw,1.75rem); display: flex; flex-direction: column; justify-content: center; gap: 0.85rem; box-shadow: var(--bio-shadow); }
+    .bio-quote-mark { font-size: 2.8rem; line-height: 0.8; color: color-mix(in srgb, var(--bio-cyan) 40%, var(--text-primary)); opacity: 0.6; }
+    .bio-quote-text { font-size: clamp(0.9rem,1.9vw,1.08rem); font-style: italic; line-height: 1.62; color: var(--text-primary); margin: 0; }
+    .bio-quote-attr { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--bio-cyan) 40%, var(--text-primary)); opacity: 0.9; }
 
     /* Cards */
     .bio-card { border-radius: var(--bio-radius); border: 1px solid var(--bio-line); background: var(--bio-panel); backdrop-filter: blur(10px); padding: clamp(1.1rem,2vw,1.55rem); scroll-margin-top: 72px; }
@@ -87,9 +79,9 @@
     .bio-card-rose { border-left: 4px solid var(--bio-rose); }
     .bio-card-green { border-left: 4px solid var(--bio-green); }
     .bio-kicker { font-size: 0.69rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 0.4rem; }
-    .orange { color: var(--bio-orange); } .cyan { color: var(--bio-cyan); } .amber { color: var(--bio-amber); } .rose { color: var(--bio-rose); } .green { color: var(--bio-green); }
-    .bio-card h2 { margin: 0 0 0.7rem; font-size: clamp(1.18rem,2.3vw,1.6rem); letter-spacing: -0.03em; color: #fff; }
-    .bio-card h3 { margin: 1rem 0 0.32rem; font-size: 0.99rem; letter-spacing: -0.02em; color: #f3e6d8; }
+    .orange { color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); } .cyan { color: color-mix(in srgb, var(--bio-cyan) 40%, var(--text-primary)); } .amber { color: color-mix(in srgb, var(--bio-amber) 40%, var(--text-primary)); } .rose { color: color-mix(in srgb, var(--bio-rose) 40%, var(--text-primary)); } .green { color: color-mix(in srgb, var(--bio-green) 40%, var(--text-primary)); }
+    .bio-card h2 { margin: 0 0 0.7rem; font-size: clamp(1.18rem,2.3vw,1.6rem); letter-spacing: -0.03em; color: var(--text-primary); }
+    .bio-card h3 { margin: 1rem 0 0.32rem; font-size: 0.99rem; letter-spacing: -0.02em; color: var(--text-primary); }
     .bio-card p, .bio-card li { color: var(--bio-muted); font-size: 0.9rem; line-height: 1.72; margin: 0 0 0.62rem; }
     .bio-card p:last-child { margin-bottom: 0; }
     .bio-card ul { padding-left: 1.35rem; margin: 0.35rem 0 0.65rem; }
@@ -104,45 +96,63 @@
     .bio-box.cyan { background: rgba(34,211,238,0.09); border: 1px solid rgba(34,211,238,0.26); }
     .bio-box.rose { background: rgba(251,113,133,0.08); border: 1px solid rgba(251,113,133,0.26); }
     .bio-box strong { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 0.32rem; }
-    .bio-box.orange strong { color: var(--bio-orange); } .bio-box.amber strong { color: var(--bio-amber); } .bio-box.cyan strong { color: var(--bio-cyan); } .bio-box.rose strong { color: var(--bio-rose); }
-    .bio-box p { margin: 0; font-size: 0.87rem; color: rgba(250,241,230,0.8); line-height: 1.65; }
+    .bio-box.orange strong { color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); } .bio-box.amber strong { color: color-mix(in srgb, var(--bio-amber) 40%, var(--text-primary)); } .bio-box.cyan strong { color: color-mix(in srgb, var(--bio-cyan) 40%, var(--text-primary)); } .bio-box.rose strong { color: color-mix(in srgb, var(--bio-rose) 40%, var(--text-primary)); }
+    .bio-box p { margin: 0; font-size: 0.87rem; color: color-mix(in srgb, var(--text-primary) 86%, transparent); line-height: 1.65; }
 
     /* Equation */
-    .bio-eq { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(1rem,2.5vw,1.42rem); color: var(--bio-orange); text-align: center; padding: 0.95rem; letter-spacing: 0.04em; border-radius: var(--bio-radius); border: 1px solid rgba(251,146,60,0.22); background: rgba(251,146,60,0.07); margin: 0.8rem 0; }
+    .bio-eq { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(1rem,2.5vw,1.42rem); color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); text-align: center; padding: 0.95rem; letter-spacing: 0.04em; border-radius: var(--bio-radius); border: 1px solid rgba(251,146,60,0.22); background: rgba(251,146,60,0.07); margin: 0.8rem 0; }
 
     /* Sim */
-    .bio-sim { border-radius: var(--bio-radius); border: 1px solid var(--bio-line); overflow: hidden; background: #0f0a06; position: relative; box-shadow: 0 16px 48px rgba(0,0,0,0.24); scroll-margin-top: 72px; }
-    .bio-sim-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.55rem; padding: 0.95rem 1.15rem 0.7rem; background: linear-gradient(180deg, rgba(255,255,255,0.042), transparent); }
+    .bio-sim { border-radius: var(--bio-radius); border: 1px solid var(--bio-line); overflow: hidden; background: var(--surface-elevated); position: relative; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.11); scroll-margin-top: 72px; }
+    .bio-sim-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.55rem; padding: 0.95rem 1.15rem 0.7rem; background: linear-gradient(180deg, color-mix(in srgb, var(--text-primary) 4%, transparent), transparent); }
     .bio-sim-head-left { display: flex; flex-direction: column; gap: 0.18rem; }
     .bio-sim-title { font-size: 0.77rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-    .bio-sim-sub { font-size: 0.77rem; color: rgba(240,225,208,0.48); }
-    .bio-sim canvas { display: block; width: 100%; background: linear-gradient(rgba(255,255,255,0.024) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.016) 1px, transparent 1px), #0f0a06; background-size: 24px 24px; }
-    .bio-sim-controls { display: flex; flex-wrap: wrap; gap: 0.48rem 0.85rem; padding: 0.75rem 1.15rem; background: rgba(0,0,0,0.28); border-top: 1px solid rgba(255,255,255,0.07); }
+    .bio-sim-sub { font-size: 0.77rem; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .bio-sim canvas { display: block; width: 100%; background: linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px), var(--surface-elevated); background-size: 24px 24px; }
+    .bio-sim-controls { display: flex; flex-wrap: wrap; gap: 0.48rem 0.85rem; padding: 0.75rem 1.15rem; background: color-mix(in srgb, var(--text-primary) 6%, transparent); border-top: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .bio-ctrl { display: flex; flex-direction: column; gap: 0.2rem; min-width: 110px; }
-    .bio-ctrl label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: rgba(240,225,208,0.48); }
+    .bio-ctrl label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
     .bio-ctrl input[type="range"] { accent-color: var(--bio-orange); cursor: pointer; width: 100%; }
-    .bio-ctrl-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; font-weight: 700; color: var(--bio-orange); }
+    .bio-ctrl-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; font-weight: 700; color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); }
     .bio-readout { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.65rem 1.15rem; }
-    .bio-chip { display: flex; flex-direction: column; gap: 0.1rem; border-radius: var(--bio-radius); padding: 0.42rem 0.65rem; border: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.03); }
-    .bio-chip-label { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(240,225,208,0.4); }
-    .bio-chip-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.83rem; font-weight: 700; color: #f3e6d8; }
-    .bio-btn { padding: 0.44rem 0.88rem; border-radius: var(--bio-radius); border: 1px solid rgba(251,146,60,0.42); background: rgba(251,146,60,0.13); color: #ffd9b0; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.14s; }
+    .bio-chip { display: flex; flex-direction: column; gap: 0.1rem; border-radius: var(--bio-radius); padding: 0.42rem 0.65rem; border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .bio-chip-label { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .bio-chip-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.83rem; font-weight: 700; color: var(--text-primary); }
+    .bio-btn { padding: 0.44rem 0.88rem; border-radius: var(--bio-radius); border: 1px solid rgba(251,146,60,0.42); background: rgba(251,146,60,0.13); color: color-mix(in srgb, #ec8413 38%, var(--text-primary)); font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.14s; }
     .bio-btn:hover { background: rgba(251,146,60,0.22); }
-    .bio-btn.ghost { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #f3e6d8; }
-    .bio-btn.ghost:hover { background: rgba(255,255,255,0.1); }
+    .bio-btn.ghost { border-color: color-mix(in srgb, var(--text-primary) 21%, transparent); background: color-mix(in srgb, var(--text-primary) 5%, transparent); color: var(--text-primary); }
+    .bio-btn.ghost:hover { background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
     .bio-preset-row { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 1.15rem 0.75rem; }
 
     /* Small info grid (reused card layout) */
     .bio-grid3 { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0.65rem; margin: 0.85rem 0; }
     @media (max-width:560px) { .bio-grid3 { grid-template-columns: 1fr; } }
-    .bio-mini { border-radius: var(--bio-radius); padding: 0.9rem 1rem; border: 1px solid var(--bio-line); background: rgba(255,255,255,0.03); }
+    .bio-mini { border-radius: var(--bio-radius); padding: 0.9rem 1rem; border: 1px solid var(--bio-line); background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
     .bio-mini .bio-mini-sym { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 0.35rem; }
-    .bio-mini .bio-mini-name { font-size: 0.82rem; font-weight: 700; color: #f3e6d8; margin-bottom: 0.22rem; }
-    .bio-mini .bio-mini-def { font-size: 0.76rem; color: rgba(240,225,208,0.55); line-height: 1.48; }
+    .bio-mini .bio-mini-name { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.22rem; }
+    .bio-mini .bio-mini-def { font-size: 0.76rem; color: color-mix(in srgb, var(--text-primary) 78%, transparent); line-height: 1.48; }
 
-    .bio-footer { text-align: center; padding: 2rem 1rem; color: var(--bio-dim); font-size: 0.78rem; border-top: 1px solid var(--bio-line); background: rgba(10,7,4,0.66); }
-    .bio-footer a { color: var(--bio-orange); text-decoration: none; }
-  </style>
+    .bio-footer { text-align: center; padding: 2rem 1rem; color: var(--bio-dim); font-size: 0.78rem; border-top: 1px solid var(--bio-line); background: var(--surface-elevated); }
+    .bio-footer a { color: color-mix(in srgb, var(--bio-orange) 40%, var(--text-primary)); text-decoration: none; }
+  
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#launchCanvas,
+#spinCanvas {
+  --bio-bg: #0a0704;
+  --bio-panel: rgba(23,15,10,0.84);
+  --bio-line: rgba(240,222,206,0.13);
+  --bio-line-strong: rgba(240,222,206,0.22);
+  --bio-text: #faf1e6;
+  --bio-muted: rgba(250,241,230,0.68);
+  --bio-dim: rgba(250,241,230,0.44);
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -252,16 +262,16 @@
         </ul>
       </div>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
-      <figure data-zoomable data-lightbox-group="biomechanics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Marey-%20Man%20walking,%201890%E2%80%9391.jpg?width=1600" style="margin:0; border:1px solid var(--bio-line, rgba(240,222,206,0.13)); border-radius:var(--bio-radius, 8px); overflow:hidden; background:rgba(23,15,10,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Marey-%20Man%20walking,%201890%E2%80%9391.jpg?width=600" alt="Chronophotograph by Étienne-Jules Marey of a man walking, 1890–1891" style="width:100%; height:230px; object-fit:contain; background:#0a0704; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--bio-muted, #f0e0ce); border-top:1px solid var(--bio-line, rgba(240,222,206,0.13)); flex-grow:1;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
+      <figure data-zoomable data-lightbox-group="biomechanics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Marey-%20Man%20walking,%201890%E2%80%9391.jpg?width=1600" style="margin:0; border:1px solid var(--bio-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--bio-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Marey-%20Man%20walking,%201890%E2%80%9391.jpg?width=600" alt="Chronophotograph by Étienne-Jules Marey of a man walking, 1890–1891" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--bio-muted, var(--text-primary)); border-top:1px solid var(--bio-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Étienne-Jules Marey's Chronophotography of Locomotion (1890&ndash;1891).</strong> Biomechanics pioneer Marey captured human gait sequences onto single photographic plates, revealing how joint angles, foot-strike impulses, and the body's center of mass oscillate during walking. Étienne-Jules Marey / Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
-      <figure data-zoomable data-lightbox-group="biomechanics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Horse%20in%20motion,%20jumping%20LCCN2005691965.jpg?width=1600" style="margin:0; border:1px solid var(--bio-line, rgba(240,222,206,0.13)); border-radius:var(--bio-radius, 8px); overflow:hidden; background:rgba(23,15,10,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Horse%20in%20motion,%20jumping%20LCCN2005691965.jpg?width=600" alt="Eadweard Muybridge chronophotograph series of jumping hurdle mechanics" style="width:100%; height:230px; object-fit:contain; background:#0a0704; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--bio-muted, #f0e0ce); border-top:1px solid var(--bio-line, rgba(240,222,206,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="biomechanics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Horse%20in%20motion,%20jumping%20LCCN2005691965.jpg?width=1600" style="margin:0; border:1px solid var(--bio-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--bio-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Horse%20in%20motion,%20jumping%20LCCN2005691965.jpg?width=600" alt="Eadweard Muybridge chronophotograph series of jumping hurdle mechanics" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--bio-muted, var(--text-primary)); border-top:1px solid var(--bio-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Eadweard Muybridge's Jumping Hurdle Sequence (1887).</strong> High-speed photographic plates dissect the parabolic trajectory of the center of mass and the ground reaction forces generated during takeoff and landing in athletic jumping. Library of Congress / Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
@@ -349,7 +359,7 @@
     <div class="bio-two">
       <div>
         <p>
-          A force applied off-center doesn't just push — it <strong>rotates</strong>. That rotational
+          A force applied off-center makes an object <strong>rotate</strong> as well as move. That rotational
           effect is <strong>torque</strong>: the product of the force, the distance from the pivot (the
           <em>lever arm</em>), and the angle between them.
         </p>
@@ -370,7 +380,7 @@
         </p>
         <div class="bio-box amber">
           <strong>Kinetic Chain</strong>
-          <p>A golf swing or pitch isn't one motion — it's a sequence: legs and hips rotate first, then
+          <p>A golf swing or pitch is a sequence of motions: legs and hips rotate first, then
           torso, then shoulder, then arm, then wrist, each segment adding speed to the next like a whip
           cracking. Coaches call this sequencing the <em>kinetic chain</em>, and it's why swing timing
           matters more than raw muscle.</p>
@@ -399,12 +409,12 @@
       </div>
       <div class="bio-grid3" style="grid-template-columns:1fr;">
         <div class="bio-mini">
-          <div class="bio-mini-sym" style="color:#22d3ee;">I</div>
+          <div class="bio-mini-sym" style="color:color-mix(in srgb, #13cfec 38%, var(--text-primary));">I</div>
           <div class="bio-mini-name">Moment of Inertia</div>
           <div class="bio-mini-def">Mass × (distance from axis)². Arms out = large I. Arms tucked in = small I.</div>
         </div>
         <div class="bio-mini">
-          <div class="bio-mini-sym" style="color:#fbbf24;">ω</div>
+          <div class="bio-mini-sym" style="color:color-mix(in srgb, #ecaf13 38%, var(--text-primary));">ω</div>
           <div class="bio-mini-name">Angular Velocity</div>
           <div class="bio-mini-def">Rotation rate, in radians per second. Grows as I shrinks to keep L constant.</div>
         </div>
@@ -504,9 +514,9 @@
         </ul>
         <div class="bio-box orange">
           <strong>The Big Picture</strong>
-          <p>Biomechanics shows that world-class performance isn't just bigger muscles — it's better
-          physics: lower center of mass, smarter release angles, sequenced torque, conserved angular
-          momentum, longer impulse times, and elastic energy return, all working together.</p>
+          <p>Top athletes win on physics as well as strength. They keep their center of mass low,
+          pick the best release angle, and fire their joints in sequence. They also control their spin,
+          spread a force over a longer time, and reuse the energy stored in stretched tendons.</p>
         </div>
       </div>
     </div>

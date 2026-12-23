@@ -5,408 +5,999 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PID Control &amp; Feedback Loops · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Engineering Lesson 03 — tune a PID controller to stabilize a drone, exploring proportional, integral, and derivative feedback in real time." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <meta name="description" content="Engineering Lesson 03 — tune a live PID flight controller with real-time P/I/D bars, reference traces, gusts, sensor noise, anti-windup, and live Arduino code." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/ee-lab.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <style>
-    /* ── PID Page Tokens ── */
-    body.pid-page {
-      font-family: var(--font-sans);
-      color: #0f1f30;
-      background:
-        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.18), transparent 26%),
-        radial-gradient(circle at 85% 18%, rgba(251, 146, 60, 0.16), transparent 24%),
-        linear-gradient(180deg, #f4f9ff 0%, #eaf1fb 100%);
+    /* ── PID Control Bench (fits 1280 × 720 first view) ── */
+    .pid-page { padding-top: 0.65rem; }
+    .pid-lab-card { padding: 0.85rem 1rem 1rem; }
+    .pid-lab-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0 0 0.4rem;
+      padding-right: 6.8rem;
     }
-
-    .pid-page .site-header,
-    .pid-page .site-footer {
-      background: rgba(244, 249, 255, 0.84);
-      backdrop-filter: blur(18px);
-    }
-
-    .pid-shell {
-      width: min(1180px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 1.5rem 0 3.6rem;
-      display: grid;
-      gap: 1rem;
-    }
-
-    .pid-card {
-      border-radius: 26px;
-      border: 1px solid rgba(193, 206, 224, 0.9);
-      background: linear-gradient(180deg, rgba(255,255,255,0.99), rgba(245,249,252,0.96));
-      box-shadow: 0 18px 44px rgba(10, 25, 42, 0.08);
-      padding: 1.3rem;
-    }
-
-    .pid-hero {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 1rem;
-      align-items: stretch;
-    }
-
-    .pid-eyebrow {
-      margin: 0 0 0.5rem;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      color: #667b90;
-    }
-
-    .pid-hero-copy h1 {
+    .pid-lab-head h1 {
       margin: 0;
-      font-size: clamp(2rem, 4vw, 3.2rem);
-      line-height: 1.05;
-      letter-spacing: -0.04em;
-      color: #0f1f30;
+      font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    .pid-lab-sub {
+      color: var(--ee-muted);
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .pid-lede {
-      margin: 0.9rem 0 0;
-      font-size: 1.05rem;
-      color: #486277;
-      line-height: 1.66;
+    .pid-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem 0.6rem;
+      margin-bottom: 0.55rem;
+    }
+    .pid-topbar .ee-tabs { margin: 0; gap: 0.3rem; }
+    .pid-topbar .ee-tabs button { padding: 0.3rem 0.7rem; font-size: 0.79rem; }
+    .pid-transport {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      align-items: center;
+    }
+    .pid-transport .ee-btn {
+      padding: 0.3rem 0.65rem;
+      font-size: 0.78rem;
+      min-height: 30px;
+    }
+    .pid-btn-gust {
+      border-color: color-mix(in srgb, #f97316 60%, var(--ee-line));
+    }
+    .pid-btn-ref[aria-pressed="true"] {
+      background: #0f4c5c;
+      border-color: #38bdf8;
+      color: #f0f9ff;
     }
 
-    /* ── Sim Canvas ── */
-    #pidCanvas { color: #e2e8f0; }
+    .pid-bench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.82fr);
+      gap: 0.75rem;
+      align-items: start;
+    }
+    .pid-visuals { display: grid; gap: 0.45rem; min-width: 0; }
+
+    /* Flight viewport */
     .pid-sim-wrap {
       position: relative;
-      border-radius: 18px;
+      border-radius: 12px;
       overflow: hidden;
-      background: #0b1928;
+      background: #0b1620;
+      border: 2px solid #223548;
     }
-
     .pid-sim-wrap canvas {
       display: block;
       width: 100%;
-      height: 360px;
+      height: 240px;
+      cursor: ns-resize;
+      touch-action: none;
     }
 
-    /* ── Sliders ── */
-    .pid-controls {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1rem;
+    /* Telemetry oscilloscope */
+    .pid-scope-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0b1620;
+      border: 2px solid #223548;
     }
-
-    .pid-slider-group label {
+    .pid-scope-wrap canvas {
       display: block;
-      font-size: 0.82rem;
+      width: 100%;
+      height: 176px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .pid-scope-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem 0.65rem;
+      padding: 0.25rem 0.55rem;
+      background: #10202f;
+      color: #d7e6f5;
+      font: 700 0.7rem/1.3 var(--font-sans, Inter, system-ui, sans-serif);
+    }
+    .pid-legend-items { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+    .pid-legend-items i {
+      display: inline-block;
+      width: 0.72rem;
+      height: 0.22rem;
+      margin-right: 0.25rem;
+      vertical-align: middle;
+      border-radius: 2px;
+    }
+    .pid-legend-items i.pid-dash {
+      background: none;
+      border-top: 2px dashed #e2e8f0;
+      height: 0;
+    }
+    .pid-probe-text {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #93c5fd;
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .pid-tiny-toggle {
+      padding: 0.1rem 0.45rem;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+      background: transparent;
+      color: #cbd5e1;
+      font: 700 0.67rem/1.2 var(--font-sans, Inter, system-ui, sans-serif);
+      cursor: pointer;
+    }
+    .pid-tiny-toggle[aria-pressed="true"] {
+      background: rgba(251, 146, 60, 0.22);
+      border-color: #fb923c;
+      color: #ffedd5;
+    }
+
+    /* Right control panel */
+    .pid-panel {
+      display: grid;
+      gap: 0.4rem;
+      padding: 0.58rem 0.7rem;
+      border: 1px solid var(--ee-line);
+      border-radius: 12px;
+      background: var(--ee-paper);
+      min-width: 0;
+    }
+    .pid-pane[hidden] { display: none; }
+    .pid-pane { display: grid; gap: 0.4rem; }
+
+    .pid-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      align-items: center;
+    }
+    .pid-preset-chip {
+      padding: 0.22rem 0.52rem;
+      border: 1px solid var(--ee-line);
+      border-radius: 999px;
+      background: var(--ee-sheet);
+      color: var(--ee-ink);
+      font: 700 0.73rem/1.2 var(--font-sans, Inter, system-ui, sans-serif);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pid-preset-chip:hover { border-color: var(--ee-accent); }
+    .pid-preset-chip[aria-pressed="true"] {
+      background: #172338;
+      border-color: #172338;
+      color: #ffffff;
+    }
+    .pid-preset-chip:focus-visible,
+    .pid-tiny-toggle:focus-visible,
+    .pid-copy-btn:focus-visible {
+      outline: 3px solid var(--focus-ring, #2563eb);
+      outline-offset: 2px;
+    }
+
+    .pid-sliders { display: grid; gap: 0.34rem; }
+    .pid-slider-row {
+      display: grid;
+      gap: 0.1rem;
+      font-size: 0.79rem;
+    }
+    .pid-slider-row > span {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.4rem;
       font-weight: 700;
+    }
+    .pid-slider-row output {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: color-mix(in srgb, var(--ee-accent) 45%, var(--text-primary));
+    }
+    .pid-slider-row input[type="range"] {
+      width: 100%;
+      margin: 0;
+      height: 1.15rem;
+      accent-color: var(--ee-accent);
+    }
+    .pid-term-tag {
+      display: inline-block;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 2px;
+      margin-right: 0.32rem;
+      vertical-align: middle;
+    }
+    .pid-tag-p { background: #38bdf8; }
+    .pid-tag-i { background: #34d399; }
+    .pid-tag-d { background: #a78bfa; }
+    .pid-tag-u { background: #fb923c; }
+    .pid-tag-sp { background: #f87171; }
+
+    /* Live P/I/D Contribution Meter (always dark telemetry strip for crisp contrast) */
+    .pid-meter {
+      background: #0d1a26;
+      border: 1px solid #223548;
+      border-radius: 10px;
+      padding: 0.48rem 0.6rem;
+      color: #e2e8f0;
+      display: grid;
+      gap: 0.28rem;
+    }
+    .pid-meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 700 0.66rem/1.2 var(--font-sans, Inter, system-ui, sans-serif);
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #486277;
-      margin-bottom: 0.4rem;
+      color: #9fb4c8;
+    }
+    .pid-meter-row {
+      display: grid;
+      grid-template-columns: 1.8rem 1fr 3.5rem;
+      align-items: center;
+      gap: 0.4rem;
+      font: 700 0.72rem/1.2 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .pid-meter-row b { text-align: left; }
+    .pid-meter-val { text-align: right; color: #f8fafc; }
+    .pid-bar-track {
+      position: relative;
+      height: 11px;
+      border-radius: 4px;
+      background: #18293a;
+      overflow: hidden;
+    }
+    .pid-bar-zero {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(226, 232, 240, 0.45);
+      z-index: 2;
+    }
+    .pid-bar-grav {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(251, 191, 36, 0.85);
+      z-index: 2;
+    }
+    .pid-bar-fill {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: 2px;
+      z-index: 1;
+      transition: none;
+    }
+    .pid-bar-fill.is-p { background: #38bdf8; }
+    .pid-bar-fill.is-i { background: #34d399; }
+    .pid-bar-fill.is-d { background: #a78bfa; }
+    .pid-bar-fill.is-u { background: #fb923c; }
+    .pid-badge {
+      display: inline-block;
+      margin-left: 0.25rem;
+      padding: 0.04rem 0.28rem;
+      border-radius: 4px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      vertical-align: middle;
+    }
+    .pid-badge-sat { background: #f97316; color: #0f172a; }
+    .pid-badge-clamp { background: #10b981; color: #052e16; }
+    .pid-badge-windup { background: #ef4444; color: #ffffff; }
+
+    /* Compact readouts */
+    .pid-readouts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.34rem;
+    }
+    .pid-readout {
+      padding: 0.28rem 0.48rem;
+      border-radius: 8px;
+      background: var(--ee-sheet);
+      border: 1px solid var(--ee-line);
+    }
+    .pid-readout small {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ee-muted);
+    }
+    .pid-readout b {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ee-ink);
+    }
+    .pid-readout.is-held {
+      border-color: var(--ee-ok);
+      background: color-mix(in srgb, var(--ee-ok) 11%, var(--ee-sheet));
     }
 
-    .pid-slider-group input[type="range"] {
-      width: 100%;
+    /* Stress tests pane */
+    .pid-stress-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+    .pid-stress-actions .ee-btn {
+      padding: 0.38rem 0.5rem;
+      font-size: 0.76rem;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .pid-stress-note {
+      margin: 0;
+      padding: 0.48rem 0.6rem;
+      border-radius: 9px;
+      background: var(--ee-sheet);
+      border: 1px solid var(--ee-line);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--ee-muted);
+    }
+    .pid-stress-note strong { color: var(--ee-ink); }
+    .pid-ref-compare {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.34rem 0.5rem;
+      border-radius: 8px;
+      background: color-mix(in srgb, #38bdf8 10%, var(--ee-sheet));
+      border: 1px solid color-mix(in srgb, #38bdf8 35%, var(--ee-line));
+      font-size: 0.73rem;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ee-ink);
     }
 
-    .pid-slider-group .pid-val {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: #0f1f30;
+    /* Arduino live code pane */
+    .pid-code-wrap {
+      border-radius: 10px;
+      border: 1px solid #223548;
+      background: #0d1a26;
+      color: #dbeafe;
+      overflow: hidden;
     }
+    .pid-code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.3rem 0.55rem;
+      background: #142638;
+      border-bottom: 1px solid #223548;
+      font: 700 0.7rem/1.2 var(--font-sans, Inter, system-ui, sans-serif);
+      color: #cbd5e1;
+    }
+    .pid-copy-btn {
+      padding: 0.16rem 0.5rem;
+      border: 1px solid #4b6580;
+      border-radius: 6px;
+      background: #1d354d;
+      color: #f1f5f9;
+      font: 700 0.68rem/1.2 var(--font-sans, Inter, system-ui, sans-serif);
+      cursor: pointer;
+    }
+    .pid-code-pre {
+      margin: 0;
+      padding: 0.42rem 0.55rem;
+      font: 500 0.66rem/1.34 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-x: auto;
+      white-space: pre;
+      color: #e2e8f0;
+    }
+    .pid-code-live { color: #fbbf24; font-weight: 700; }
+    .pid-code-cmt { color: #7dd3fc; }
+    .pid-code-kw { color: #c4b5fd; }
 
-    /* ── Error Graph ── */
-    .pid-graph-wrap canvas {
+    /* Coach + missions spacing */
+    #pid-coach { margin-top: 0.75rem; }
+
+    /* Feedback Loop SVG Diagram */
+    .pid-loop-wrap {
+      margin: 0.85rem 0 0;
+      padding: 0.75rem;
+      border-radius: 14px;
+      border: 1px solid var(--ee-line);
+      background: var(--ee-paper);
+      overflow-x: auto;
+    }
+    .pid-loop-svg {
       display: block;
       width: 100%;
-      height: 200px;
-      border-radius: 14px;
-      background: #fafcfe;
-      border: 1px solid rgba(193, 206, 224, 0.6);
+      min-width: 600px;
+      height: auto;
+    }
+    .pid-loop-box { fill: var(--ee-sheet); stroke: var(--ee-line); stroke-width: 2; }
+    .pid-loop-box-pid { fill: color-mix(in srgb, var(--ee-accent) 12%, var(--ee-sheet)); stroke: var(--ee-accent); stroke-width: 2; }
+    .pid-loop-line { fill: none; stroke: var(--ee-wire); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .pid-loop-title { fill: var(--ee-ink); font: 800 12px var(--font-sans, Inter, system-ui, sans-serif); }
+    .pid-loop-sub { fill: var(--ee-muted); font: 600 10.5px var(--font-sans, Inter, system-ui, sans-serif); }
+    .pid-loop-val { fill: color-mix(in srgb, var(--ee-accent) 45%, var(--text-primary)); font: 800 12px "JetBrains Mono", ui-monospace, monospace; }
+
+    /* Investigation buttons */
+    .pid-try-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.45rem 0;
     }
 
-    /* ── Theory Cards ── */
-    .pid-theory-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1rem;
-    }
-
-    .pid-theory-card {
-      padding: 1.2rem;
-      border-radius: 18px;
-      border: 1px solid rgba(193, 206, 224, 0.6);
-      background: #fafcfe;
-    }
-
-    .pid-theory-card h3 {
-      margin: 0 0 0.5rem;
-      font-size: 1.1rem;
-      color: #0f1f30;
-    }
-
-    .pid-theory-card p {
-      margin: 0;
+    /* Evidence log */
+    .pid-textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 0.4rem 0 0.75rem;
+      padding: 0.7rem 0.8rem;
+      border: 1.5px solid var(--ee-line);
+      border-radius: 10px;
+      background: var(--ee-paper);
+      color: var(--ee-ink);
+      font: inherit;
       font-size: 0.92rem;
-      color: #486277;
-      line-height: 1.6;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .pid-textarea:focus-visible {
+      outline: 3px solid var(--focus-ring, #2563eb);
+      outline-offset: 2px;
+    }
+    .pid-note-status {
+      font-size: 0.8rem;
+      color: var(--ee-muted);
+      margin-left: 0.4rem;
     }
 
-    .pid-shell > *, .pid-hero > *, .pid-controls > * { min-width:0; }
-    .pid-page canvas { max-width:100%; }
-    .pid-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
-    .pid-page button { padding:.65rem .9rem; border:1px solid #486277; border-radius:10px; background:#eff6ff; color:#163c63; font:inherit; font-weight:600; cursor:pointer; }
-/* Light surface in every theme: keep day text tokens. */
-.pid-page button { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; }
-:where(html[data-lighting="night"]) .pid-page button { color: #1d1d1f; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pid-page button { color: #1d1d1f; } }
-    .pid-page button:focus-visible, .pid-page input:focus-visible, .pid-page textarea:focus-visible { outline:3px solid #0071e3; outline-offset:3px; }
-    .pid-steps { padding-left:1.4rem; }
-    .pid-steps li { margin-bottom:1.6rem; padding-left:.4rem; }
-    .pid-page p, .pid-steps { line-height:1.65; }
-    .pid-readings { font-family:monospace; padding:.8rem; background:#e7f1fc; border-radius:10px; }
-    .pid-page textarea { display:block; width:100%; box-sizing:border-box; margin:.6rem 0 1rem; padding:.8rem; font:inherit; border:1px solid #486277; border-radius:10px; }
-    @media print { .pid-actions, .pid-page input[type=range], .pid-steps button { display:none; } .pid-card { box-shadow:none; } }
-    @media (max-width: 740px) {
-      .pid-hero { grid-template-columns: 1fr; }
-      .pid-controls { grid-template-columns: 1fr; }
+    .pid-math-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+      gap: 0.6rem;
+      margin: 0.7rem 0;
+    }
+    .pid-math-tile {
+      padding: 0.7rem 0.8rem;
+      border-radius: 12px;
+      border: 1px solid var(--ee-line);
+      background: var(--ee-paper);
+      font-size: 0.88rem;
+    }
+    .pid-math-tile strong { display: block; margin-bottom: 0.2rem; }
+    .pid-math-tile code { font-size: 0.9em; }
+
+    .pid-source {
+      font-size: 0.84rem;
+      color: var(--ee-muted);
+      margin-top: 0.6rem;
+    }
+
+    /* Fullscreen comfort */
+    #pid-lab:is(:fullscreen, .creation-app-expanded) .pid-sim-wrap canvas { height: 320px; }
+    #pid-lab:is(:fullscreen, .creation-app-expanded) .pid-scope-wrap canvas { height: 220px; }
+
+    @media (max-width: 960px) {
+      .pid-bench { grid-template-columns: 1fr; }
+      .pid-lab-head { padding-right: 6.2rem; flex-wrap: wrap; }
+      .pid-lab-sub { display: none; }
+    }
+    @media (max-width: 640px) {
+      .pid-lab-card { padding: 0.7rem; }
+      .pid-sim-wrap canvas { height: 210px; }
+      .pid-scope-wrap canvas { height: 155px; }
+      .pid-lab-head { padding-right: 6.4rem; }
+      .pid-lab-head h1 { font-size: 1.02rem; }
+      .pid-topbar .ee-tabs button,
+      .pid-preset-chip,
+      .pid-stress-actions .ee-btn { min-height: 40px; }
+      .pid-transport .ee-btn { min-height: 38px; padding: 0.25rem 0.5rem; font-size: 0.73rem; }
+      .pid-stress-actions { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .pid-topbar, .pid-presets, .pid-slider-row input, .pid-stress-actions,
+      .pid-try-row, .pid-copy-btn, .pid-tiny-toggle { display: none !important; }
     }
   </style>
 </head>
-<body class="pid-page">
+<body class="theme-liquid-woodland theme-steam">
 <a class="skip-link" href="#main-content">Skip to content</a>
 
-<header class="site-header">
-  <div class="nav-wrap">
-    <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
-    <nav class="site-nav" aria-label="Primary">
-      <ul>
-        <li><a href="../../../index.html">Home</a></li>
-        <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
-        <li><a href="../../../paths.html">Paths</a></li>
-        <li><a href="../../../showcase.html">Showcase</a></li>
-        <li><a href="../../../applications.html">Apps</a></li>
-        <li><a href="../../../library.html">Library</a></li>
-        <li><a href="../../../about.html">About</a></li>
-      </ul>
-    </nav>
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="ee-page">
+
+        <!-- ════════════════════════════════════════════════════════
+             1. INTERACTIVE WORKSPACE (FIRST IN MAIN, FITS 1280 × 720)
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card pid-lab-card" id="pid-lab" data-creation-app data-creation-fit data-present="off" data-no-glossary aria-labelledby="pid-lab-heading">
+          <div class="pid-lab-head">
+            <h1 id="pid-lab-heading">PID Control &amp; Feedback Loops</h1>
+            <span class="pid-lab-sub">Drag the red target line · Hold ref to compare two tunings</span>
+          </div>
+
+          <div data-creation-primary>
+            <div class="pid-topbar">
+              <div class="ee-tabs" role="tablist" aria-label="Controller workspace mode" id="pid-tabs">
+                <button type="button" role="tab" data-tab="tune" aria-selected="true" aria-controls="pid-pane-tune">Tune &amp; Fly</button>
+                <button type="button" role="tab" data-tab="stress" aria-selected="false" aria-controls="pid-pane-stress">Stress tests</button>
+                <button type="button" role="tab" data-tab="code" aria-selected="false" aria-controls="pid-pane-code">Arduino code</button>
+              </div>
+              <div class="pid-transport" role="group" aria-label="Simulation controls">
+                <button type="button" class="ee-btn" id="pauseTrial" aria-pressed="false">Pause</button>
+                <button type="button" class="ee-btn" id="stepTrial" title="Advance 0.1 s while paused">Step</button>
+                <button type="button" class="ee-btn" id="slowTrial" aria-pressed="false" title="Toggle 0.5× slow motion">0.5×</button>
+                <button type="button" class="ee-btn" id="resetTrial">Restart</button>
+                <button type="button" class="ee-btn pid-btn-gust" id="gustTrial">Gust ↓</button>
+                <button type="button" class="ee-btn pid-btn-ref" id="refTrial" aria-pressed="false">Hold ref</button>
+              </div>
+            </div>
+
+            <div class="pid-bench">
+              <!-- LEFT: Live Drone Viewport + Telemetry Scope -->
+              <div class="pid-visuals">
+                <div class="pid-sim-wrap">
+                  <canvas id="pidCanvas" role="img" aria-label="Vertical drone altitude simulator with draggable target line, error bracket, and live thrust plume."></canvas>
+                </div>
+                <div class="pid-scope-wrap">
+                  <canvas id="pidGraph" role="img" aria-label="Oscilloscope trace showing last 10 seconds of target altitude, measured altitude, optional reference trace, and motor thrust."></canvas>
+                  <div class="pid-scope-bar">
+                    <div class="pid-legend-items">
+                      <span><i style="background:#f87171"></i>Target</span>
+                      <span><i style="background:#38bdf8"></i>Altitude</span>
+                      <span><i class="pid-dash"></i>Ref</span>
+                      <button type="button" class="pid-tiny-toggle" id="thrustTraceToggle" aria-pressed="false">Thrust</button>
+                    </div>
+                    <span class="pid-probe-text" id="probeReadout">Hover scope to probe</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RIGHT: Mode-Switched Control Panel + Live P/I/D Contribution Meter -->
+              <div class="pid-panel">
+                <!-- TAB 1: Tune & Fly -->
+                <div class="pid-pane" id="pid-pane-tune" role="tabpanel">
+                  <div class="pid-presets" role="group" aria-label="Controller presets">
+                    <button type="button" class="pid-preset-chip" data-trial="0">Off</button>
+                    <button type="button" class="pid-preset-chip" data-trial="1" aria-pressed="true">P=1</button>
+                    <button type="button" class="pid-preset-chip" data-trial="2">P=3</button>
+                    <button type="button" class="pid-preset-chip" data-trial="3">PD</button>
+                    <button type="button" class="pid-preset-chip" data-trial="4">PID</button>
+                    <button type="button" class="pid-preset-chip" data-trial="5">Fast I</button>
+                  </div>
+
+                  <div class="pid-sliders">
+                    <label class="pid-slider-row">
+                      <span><span><i class="pid-term-tag pid-tag-p"></i>Kp — Proportional</span><output id="kpVal">1.0</output></span>
+                      <input type="range" id="kpSlider" min="0" max="5" step="0.1" value="1.0" />
+                    </label>
+                    <label class="pid-slider-row">
+                      <span><span><i class="pid-term-tag pid-tag-i"></i>Ki — Integral</span><output id="kiVal">0.00</output></span>
+                      <input type="range" id="kiSlider" min="0" max="2" step="0.05" value="0.0" />
+                    </label>
+                    <label class="pid-slider-row">
+                      <span><span><i class="pid-term-tag pid-tag-d"></i>Kd — Derivative</span><output id="kdVal">0.0</output></span>
+                      <input type="range" id="kdSlider" min="0" max="3" step="0.1" value="0.0" />
+                    </label>
+                    <label class="pid-slider-row">
+                      <span><span><i class="pid-term-tag pid-tag-sp"></i>Target altitude</span><output id="targetVal">6.0 m</output></span>
+                      <input type="range" id="targetSlider" min="1" max="9" step="0.1" value="6" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- TAB 2: Stress tests -->
+                <div class="pid-pane" id="pid-pane-stress" role="tabpanel" hidden>
+                  <div class="pid-sliders">
+                    <label class="pid-slider-row">
+                      <span><span>Payload mass (weight)</span><output id="massVal">1.0×</output></span>
+                      <input type="range" id="massSlider" min="0.5" max="3.0" step="0.1" value="1.0" />
+                    </label>
+                    <label class="pid-slider-row">
+                      <span><span>Sensor noise (20 Hz)</span><output id="noiseVal">0.00 m</output></span>
+                      <input type="range" id="noiseSlider" min="0" max="0.25" step="0.01" value="0" />
+                    </label>
+                  </div>
+                  <div class="pid-stress-actions">
+                    <button type="button" class="ee-btn" id="gustDownBtn">Gust down (−2 m/s)</button>
+                    <button type="button" class="ee-btn" id="gustUpBtn">Updraft (+2 m/s)</button>
+                    <button type="button" class="ee-btn" id="holdDownBtn">Trap drone (2 s)</button>
+                    <button type="button" class="ee-btn" id="windupToggle" aria-pressed="true">Anti-windup: ON</button>
+                  </div>
+                  <p class="pid-stress-note" id="stressNote">
+                    <strong>Try this:</strong> Load <strong>PID</strong>, switch <strong>Anti-windup OFF</strong>, then click <strong>Trap drone (2 s)</strong> to watch the integral wind up and cause massive overshoot. Or add <strong>0.15 m noise</strong> with <strong>Kd ≥ 2</strong> to see why real drones filter sensors!
+                  </p>
+                </div>
+
+                <!-- TAB 3: Live Arduino Code -->
+                <div class="pid-pane" id="pid-pane-code" role="tabpanel" hidden>
+                  <div class="pid-code-wrap">
+                    <div class="pid-code-head">
+                      <span>drone_pid.ino · 50 Hz loop (dt = 0.02 s)</span>
+                      <button type="button" class="pid-copy-btn" id="copyCodeBtn">Copy</button>
+                    </div>
+                    <pre class="pid-code-pre" id="arduinoCode"></pre>
+                  </div>
+                  <p class="pid-stress-note">
+                    Maps controller thrust (<code>0–12</code>) to <code>analogWrite(PIN, 0–255)</code>. Live yellow values update in real time as the drone flies.
+                  </p>
+                </div>
+
+                <!-- ALWAYS VISIBLE: Live P / I / D / Output Diverging Bars -->
+                <div class="pid-meter" aria-label="Live controller term contributions">
+                  <div class="pid-meter-head">
+                    <span>Live Thrust Terms</span>
+                    <span>Hover = <strong id="hoverNeedVal" style="color:#fbbf24">1.5</strong> · Lim 0–12</span>
+                  </div>
+                  <div class="pid-meter-row">
+                    <b style="color:#38bdf8">P</b>
+                    <div class="pid-bar-track"><span class="pid-bar-zero"></span><span class="pid-bar-fill is-p" id="barP"></span></div>
+                    <span class="pid-meter-val" id="valP">+0.00</span>
+                  </div>
+                  <div class="pid-meter-row">
+                    <b style="color:#34d399">I</b>
+                    <div class="pid-bar-track"><span class="pid-bar-zero"></span><span class="pid-bar-fill is-i" id="barI"></span></div>
+                    <span class="pid-meter-val" id="valI">+0.00</span>
+                  </div>
+                  <div class="pid-meter-row">
+                    <b style="color:#a78bfa">D</b>
+                    <div class="pid-bar-track"><span class="pid-bar-zero"></span><span class="pid-bar-fill is-d" id="barD"></span></div>
+                    <span class="pid-meter-val" id="valD">+0.00</span>
+                  </div>
+                  <div class="pid-meter-row">
+                    <b style="color:#fb923c">Out</b>
+                    <div class="pid-bar-track">
+                      <span class="pid-bar-zero"></span>
+                      <span class="pid-bar-grav" id="gravMark" title="Hover thrust needed to cancel gravity"></span>
+                      <span class="pid-bar-fill is-u" id="barU"></span>
+                    </div>
+                    <span class="pid-meter-val" id="valU">0.00</span>
+                  </div>
+                  <div class="pid-meter-head" style="margin-top:0.05rem;text-transform:none;letter-spacing:0">
+                    <span id="termDetail">∫e·dt = 0.00 m·s</span>
+                    <span id="statusBadges" style="color:#7c95ad">Scale −12 … +12</span>
+                  </div>
+                </div>
+
+                <!-- ALWAYS VISIBLE: 4 Compact Metrics -->
+                <div class="pid-readouts" aria-live="polite" aria-atomic="false">
+                  <div class="pid-readout"><small>Altitude · Vel</small><b id="readAlt">3.00 m</b></div>
+                  <div class="pid-readout"><small>Error (SP − Alt)</small><b id="readErr">+3.00 m</b></div>
+                  <div class="pid-readout"><small>Peak overshoot</small><b id="readOS">0.00 m</b></div>
+                  <div class="pid-readout" id="holdTile"><small>Hold ±0.2 m</small><b id="readHold">0.0 s</b></div>
+                </div>
+
+                <div class="pid-ref-compare" id="refBanner" hidden>
+                  <span id="refText">Ref: —</span>
+                  <button type="button" class="pid-tiny-toggle" id="clearRefBtn" style="color:var(--ee-ink);border-color:var(--ee-line)">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ee-coach" id="pid-coach" data-tone="info" aria-live="polite">
+            <strong>Watch what happens with P = 1.0 alone.</strong> The drone rises toward 6.0 m, bounces, and settles <em>below</em> the target at 4.50 m. Look at the P bar: it has to stay at +1.5 just to cancel gravity!
+          </div>
+
+          <div class="ee-missions" id="pid-missions">
+            <h3>Missions <span id="pid-score">0 of 6</span></h3>
+            <ol>
+              <li data-mission="open"><strong>Open loop:</strong> Click <strong>Off</strong> (0, 0, 0) and watch the drone fall to 0 m. <small>No feedback means no correction against gravity.</small></li>
+              <li data-mission="p-droop"><strong>P-only droop:</strong> Load <strong>P=1</strong> and let it settle below 5.0 m. <small>Notice P = 1.5 balances gravity, leaving a permanent +1.5 m gap.</small></li>
+              <li data-mission="pd-damp"><strong>Damp the bounce (PD):</strong> Hold a <strong>P=3</strong> reference trace, then load <strong>PD</strong> (Kp = 3, Kd = 2, Ki = 0) and let it settle. <small>D cuts overshoot drastically, but still cannot erase the +0.5 m gap.</small></li>
+              <li data-mission="pid-hold"><strong>Close the gap (PID):</strong> Use all three terms (Ki &gt; 0) and stay within <strong>±0.2 m</strong> of target for <strong>3.0 s</strong>. <small>Integral builds up the exact hover thrust so P can relax to zero.</small></li>
+              <li data-mission="gust-recover"><strong>Survive a gust:</strong> Click <strong>Gust ↓</strong> while flying, then recover back within ±0.2 m for <strong>3.0 s</strong>. <small>Watch how I keeps the memory needed to climb back to setpoint.</small></li>
+              <li data-mission="real-trap"><strong>Break it on purpose:</strong> In <strong>Stress tests</strong>, either raise <strong>Sensor noise ≥ 0.10 m</strong> with <strong>Kd ≥ 1.5</strong>, OR turn <strong>Anti-windup OFF</strong> and trap the drone until |∫e·dt| &gt; 9.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             2. HERO (after workspace so electricity-path crumb sits below it)
+             ════════════════════════════════════════════════════════ -->
+        <section class="hero ee-hero">
+          <div class="ee-hero-layout">
+            <div>
+              <p class="eyebrow">Engineering · Lesson 03 · Control Systems</p>
+              <h2>How a machine holds a target</h2>
+              <p class="ee-lede">
+                Every thermostat, cruise-control car, balancing robot, and quadcopter faces the same problem: measure how far off you are, then push back just hard enough — without overshooting, wobbling, or drifting. <strong>PID</strong> combines three simple math actions into one remarkably effective feedback loop.
+              </p>
+              <a class="ee-back-link" href="../../../steam-lessons.html#module-engineering">&larr; Back to Engineering</a>
+            </div>
+            <ul class="ee-rules" aria-label="The three PID terms">
+              <li><b>P · Now</b><span><strong>Proportional:</strong> push harder when farther away (<code>Kp × error</code>).</span></li>
+              <li><b>I · Past</b><span><strong>Integral:</strong> remember a lasting gap so thrust matches gravity (<code>Ki × ∫e·dt</code>).</span></li>
+              <li><b>D · Rate</b><span><strong>Derivative:</strong> brake fast motion to stop overshoot (<code>Kd × (−velocity)</code>).</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             3. LIVE FEEDBACK LOOP DIAGRAM
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="feedback-loop-heading">
+          <p class="ee-kicker">Inside the loop · Live values</p>
+          <h2 id="feedback-loop-heading">Follow one trip around the feedback loop</h2>
+          <p>
+            An <strong>open-loop</strong> command says <em>“run the motors at 20%.”</em> If a gust hits or the battery drops, nothing adapts.
+            A <strong>closed-loop</strong> controller measures altitude continuously and subtracts it from the setpoint.
+            The diagram below mirrors the simulator live — pause the drone or tap <strong>Step</strong> to freeze a single decision!
+          </p>
+          <div class="pid-loop-wrap" data-no-glossary>
+            <svg class="pid-loop-svg" viewBox="0 0 820 190" role="img" aria-label="Closed-loop PID block diagram with live values from the simulator.">
+              <defs>
+                <marker id="pidArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" style="color:var(--ee-wire)"/>
+                </marker>
+              </defs>
+
+              <!-- Forward arrows -->
+              <line class="pid-loop-line" x1="112" y1="68" x2="152" y2="68" marker-end="url(#pidArrow)" />
+              <line class="pid-loop-line" x1="202" y1="68" x2="270" y2="68" marker-end="url(#pidArrow)" />
+              <line class="pid-loop-line" x1="448" y1="68" x2="492" y2="68" marker-end="url(#pidArrow)" />
+              <line class="pid-loop-line" x1="600" y1="68" x2="642" y2="68" marker-end="url(#pidArrow)" />
+              <line class="pid-loop-line" x1="772" y1="68" x2="808" y2="68" />
+              <!-- Feedback return path -->
+              <path class="pid-loop-line" d="M 796 68 L 796 154 L 177 154 L 177 95" marker-end="url(#pidArrow)" />
+
+              <!-- Setpoint node -->
+              <rect class="pid-loop-box" x="10" y="38" width="102" height="60" rx="10" />
+              <text class="pid-loop-title" x="61" y="61" text-anchor="middle">Setpoint</text>
+              <text class="pid-loop-val" id="diagSP" x="61" y="83" text-anchor="middle">6.00 m</text>
+
+              <!-- Summing junction -->
+              <circle class="pid-loop-box" cx="177" cy="68" r="24" />
+              <text class="pid-loop-title" x="177" y="73" text-anchor="middle">Σ</text>
+              <text class="pid-loop-sub" x="145" y="57" text-anchor="middle">+</text>
+              <text class="pid-loop-sub" x="187" y="109">−</text>
+
+              <!-- Error label -->
+              <text class="pid-loop-sub" x="236" y="52" text-anchor="middle">Error (e)</text>
+              <text class="pid-loop-val" id="diagErr" x="236" y="86" text-anchor="middle">+3.00 m</text>
+
+              <!-- PID Controller block -->
+              <rect class="pid-loop-box-pid" x="274" y="24" width="174" height="88" rx="12" />
+              <text class="pid-loop-title" x="361" y="45" text-anchor="middle">PID Controller</text>
+              <text class="pid-loop-val" id="diagP" x="361" y="66" text-anchor="middle">P = +3.00</text>
+              <text class="pid-loop-val" id="diagI" x="361" y="83" text-anchor="middle">I = +0.00</text>
+              <text class="pid-loop-val" id="diagD" x="361" y="100" text-anchor="middle">D = +0.00</text>
+
+              <!-- Actuator clamp block -->
+              <rect class="pid-loop-box" x="496" y="36" width="104" height="64" rx="10" />
+              <text class="pid-loop-title" x="548" y="58" text-anchor="middle">Motor Clamp</text>
+              <text class="pid-loop-sub" x="548" y="73" text-anchor="middle">0 to 12 units</text>
+              <text class="pid-loop-val" id="diagU" x="548" y="90" text-anchor="middle">3.00</text>
+
+              <!-- Drone plant block -->
+              <rect class="pid-loop-box" x="646" y="30" width="126" height="76" rx="10" />
+              <text class="pid-loop-title" x="709" y="55" text-anchor="middle">Drone + Physics</text>
+              <text class="pid-loop-sub" x="709" y="72" text-anchor="middle">Gravity · Drag · Gust</text>
+              <text class="pid-loop-val" id="diagAlt" x="709" y="92" text-anchor="middle">3.00 m</text>
+
+              <!-- Sensor block on feedback line -->
+              <rect class="pid-loop-box" x="424" y="132" width="160" height="44" rx="10" />
+              <text class="pid-loop-title" x="504" y="151" text-anchor="middle">Altitude Sensor</text>
+              <text class="pid-loop-val" id="diagMeas" x="504" y="168" text-anchor="middle">meas: 3.00 m</text>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             4. GUIDED INVESTIGATIONS (Predict → Observe → Explain)
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="investigations">
+          <p class="ee-kicker">Lab notebook · 4 experiments</p>
+          <h2 id="investigations">Predict → Load → Compare → Explain</h2>
+          <p>Change one gain at a time. Click <strong>Hold ref</strong> on the first run of each pair so the dashed reference trace stays on the oscilloscope while you test the second run.</p>
+
+          <ol class="ee-steps">
+            <li>
+              <div>
+                <strong>Experiment 1 · Why P alone always sags below the target</strong>
+                <p>Compare <code>Kp = 1</code> against <code>Kp = 3</code> (with <code>Ki = Kd = 0</code>). At rest, thrust must cancel gravity (<code>1.5</code> units). Because P multiplies error, a working P-only drone <em>requires</em> a lasting positive error to hover: at <code>Kp = 1</code>, <code>error = 1.5 / 1 = 1.50 m</code> (settles at 4.50 m); at <code>Kp = 3</code>, <code>error = 1.5 / 3 = 0.50 m</code> (settles at 5.50 m).</p>
+                <div class="pid-try-row">
+                  <button type="button" class="ee-btn" data-jump-trial="0">Run Off (0, 0, 0)</button>
+                  <button type="button" class="ee-btn" data-jump-trial="1">Run P=1 (1, 0, 0)</button>
+                  <button type="button" class="ee-btn" data-jump-trial="2">Run P=3 (3, 0, 0)</button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Experiment 2 · How D brakes without erasing the gap</strong>
+                <p>Pause and <strong>Hold ref</strong> after running <code>P=3</code>. Then add <code>Kd = 2</code>. Look at the purple <strong>D</strong> bar while the drone is rising fast below the target — D goes <em>negative</em> to reduce thrust before the drone overshoots. At rest, velocity is zero, so D is zero and cannot supply the missing hover thrust.</p>
+                <div class="pid-try-row">
+                  <button type="button" class="ee-btn" data-jump-trial="3">Run PD (3, 0, 2)</button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Experiment 3 · How I learns gravity — and when it goes too far</strong>
+                <p>Add <code>Ki = 0.5</code>. Watch the green <strong>I</strong> bar slowly climb to <code>+1.5</code> while the blue <strong>P</strong> bar shrinks to <code>0.0</code>. Now try <code>Ki = 1.5</code> (Fast I): accumulating faster adds extra overshoot because stored memory keeps pushing after the target is crossed.</p>
+                <div class="pid-try-row">
+                  <button type="button" class="ee-btn" data-jump-trial="4">Run PID (3, 0.5, 2)</button>
+                  <button type="button" class="ee-btn" data-jump-trial="5">Run Fast I (3, 1.5, 2)</button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Experiment 4 · Real-world limits: windup, noise, and payload</strong>
+                <p>Open the <strong>Stress tests</strong> tab. Try doubling payload mass to <code>2.0×</code> — your PID controller has to build <code>I = +3.0</code> to hover. Then test <strong>Anti-windup OFF + Trap drone (2 s)</strong> and <strong>Sensor noise = 0.15 m</strong>. Every real flight controller solves these exact two bugs with anti-windup clamping and low-pass sensor filtering.</p>
+                <div class="pid-try-row">
+                  <button type="button" class="ee-btn" id="jumpStressBtn">Open Stress tests</button>
+                  <button type="button" class="ee-btn" id="jumpCodeBtn">Inspect Arduino code</button>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             5. WORKED MATH + WHY DERIVATIVE USES VELOCITY
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="worked-math-heading">
+          <p class="ee-kicker">The math under the hood</p>
+          <h2 id="worked-math-heading">One worked controller decision</h2>
+          <p>Suppose target = <code>6.0 m</code>, measured altitude = <code>5.0 m</code>, accumulated error = <code>2.0 m·s</code>, and the drone is rising at <code>0.5 m/s</code>. With <code>Kp = 3</code>, <code>Ki = 0.5</code>, <code>Kd = 2</code>:</p>
+          <div class="pid-math-box">
+            <div class="pid-math-tile"><strong style="color:#0284c7">Proportional (P)</strong><code>3 × (6 − 5) = +3.00</code></div>
+            <div class="pid-math-tile"><strong style="color:#059669">Integral (I)</strong><code>0.5 × 2.0 = +1.00</code></div>
+            <div class="pid-math-tile"><strong style="color:#6d28d9">Derivative (D)</strong><code>−2 × 0.5 = −1.00</code></div>
+            <div class="pid-math-tile"><strong style="color:#c2410c">Clamped Thrust (0–12)</strong><code>3 + 1 − 1 = 3.00</code></div>
+          </div>
+          <p class="ee-callout">
+            <strong>Why D uses measured velocity instead of error rate:</strong> For a fixed target, <code>d(error)/dt = −velocity</code>. Differentiating measured velocity prevents a giant sudden thrust spike (called <em>derivative kick</em>) the instant you drag the red target line to a new altitude!
+          </p>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             6. INTERACTIVE 4-QUESTION CONCEPT CHECK
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="check-heading">
+          <p class="ee-kicker">Check your understanding</p>
+          <h2 id="check-heading">Four quick diagnostic questions</h2>
+
+          <div class="ee-question" data-q="0">
+            <p>1. The drone is below the target (error = +1.0 m) but rising fast (+2.0 m/s). What sign does the D term contribute?</p>
+            <div class="ee-options">
+              <button type="button" class="ee-option" data-correct="false">Positive — because it is still below the target, every term must push up.</button>
+              <button type="button" class="ee-option" data-correct="true">Negative — D opposes the fast upward velocity to brake before overshooting.</button>
+              <button type="button" class="ee-option" data-correct="false">Zero — D only turns on after crossing the setpoint.</button>
+            </div>
+            <p class="ee-q-feedback" role="status"></p>
+          </div>
+
+          <div class="ee-question" data-q="1">
+            <p>2. With gravity requiring 1.5 units of hover thrust and Ki = Kd = 0, where will a drone with Kp = 2.0 and target = 6.0 m settle?</p>
+            <div class="ee-options">
+              <button type="button" class="ee-option" data-correct="false">At 6.00 m — P always finishes the job eventually.</button>
+              <button type="button" class="ee-option" data-correct="true">At 5.25 m — it needs +0.75 m of error so 2.0 × 0.75 = 1.5 thrust.</button>
+              <button type="button" class="ee-option" data-correct="false">At 4.50 m — the same height as Kp = 1.0.</button>
+            </div>
+            <p class="ee-q-feedback" role="status"></p>
+          </div>
+
+          <div class="ee-question" data-q="2">
+            <p>3. A drone is held down on the ground while its target is 6 m and anti-windup is OFF. What happens when you let go?</p>
+            <div class="ee-options">
+              <button type="button" class="ee-option" data-correct="true">It rockets far above 6 m because the stored integral kept growing while trapped.</button>
+              <button type="button" class="ee-option" data-correct="false">It rises very slowly and stops below 6 m.</button>
+              <button type="button" class="ee-option" data-correct="false">The integral resets to zero automatically on contact.</button>
+            </div>
+            <p class="ee-q-feedback" role="status"></p>
+          </div>
+
+          <div class="ee-question" data-q="3">
+            <p>4. Why do real Arduino drones filter altitude readings before computing the D term?</p>
+            <div class="ee-options">
+              <button type="button" class="ee-option" data-correct="false">Sensors cannot measure negative numbers without a filter.</button>
+              <button type="button" class="ee-option" data-correct="false">Filtering increases steady-state error so the battery lasts longer.</button>
+              <button type="button" class="ee-option" data-correct="true">Small jitter divided by a short sample interval creates huge spikes in D and chatters the motors.</button>
+            </div>
+            <p class="ee-q-feedback" role="status"></p>
+          </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             7. HISTORY
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="pid-history">
+          <p class="ee-eyebrow">Where the idea came from</p>
+          <h2 id="pid-history">From ship steering to programmable machines</h2>
+          <p>PID grew out of a practical engineering question: how can a machine make the repeated corrections a skilled human helmsman makes?</p>
+          <ol class="ee-steps">
+            <li><div><strong>Early 1900s · automatic steering.</strong> Gyrocompasses and powered rudders made ship autopilots practical. Elmer Sperry filed a gyropilot patent in 1914. Measuring heading was only half the problem; the rudder needed well-timed corrections.</div></li>
+            <li><div><strong>1922 · a mathematical explanation.</strong> Nicolas Minorsky published an analysis of automatic ship steering introducing the three-term controller we now call PID, showing how inertia and persistent disturbances affect stability. Trials on the battleship <em>New Mexico</em> followed in 1923.</div></li>
+            <li><div><strong>1930s onward · adjustable industrial controllers.</strong> Instrument companies built general-purpose PID units so engineers could tune each term to the machine instead of building a custom mechanism every time.</div></li>
+          </ol>
+          <p class="pid-source">History source: S. Bennett, <a href="https://skoge.folk.ntnu.no/puublications_others/1984_Bennett-PID%20history.pdf">“Nicolas Minorsky and the Automatic Steering of Ships” (IEEE Control Systems Magazine, 1984; PDF)</a>.</p>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             8. EVIDENCE LOG & EXIT EXPLANATION
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card" aria-labelledby="log-heading">
+          <p class="ee-kicker">Turn-in notebook</p>
+          <h2 id="log-heading">Make your tuning recommendation</h2>
+          <p>Stamp live runs directly from the simulator so your comparison uses exact measurements. Notes auto-save in this browser; copy them into your assignment when done.</p>
+          <div class="pid-try-row">
+            <button type="button" class="ee-btn" id="stampRunBtn">Stamp current run into log</button>
+            <button type="button" class="ee-btn" id="copyNotesBtn">Copy log &amp; explanation</button>
+            <button type="button" class="ee-btn" id="clearNotesBtn">Clear notes</button>
+            <span class="pid-note-status" id="notesStatus" role="status"></span>
+          </div>
+          <label for="trialNotes"><strong>Evidence log</strong> — compare at least two gain sets (include prediction, peak overshoot, steady error, and gust recovery):</label>
+          <textarea class="pid-textarea" id="trialNotes" rows="5" placeholder="Click 'Stamp current run into log' after each trial, then add your prediction and explanation."></textarea>
+          <label for="explainNotes"><strong>Exit explanation</strong> — recommend gains for holding 6 m under gusts. Explain why P alone leaves a gap, why D cannot close it, and how I helps (and what risk I introduces).</label>
+          <textarea class="pid-textarea" id="explainNotes" rows="4"></textarea>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             9. WHERE PID FITS
+             ════════════════════════════════════════════════════════ -->
+        <section class="ee-card">
+          <p class="ee-kicker">Where PID fits in a robot</p>
+          <p style="margin:0;">
+            PID holds a target, but it relies on two partners: a trustworthy <em>measurement</em> and a sensible <em>target</em>.
+            Learn how a drone combines a drifting gyro with a noisy accelerometer in <a href="../../computer-science/robotics/sensor-fusion.html">Sensor Fusion</a>,
+            and see how planners generate the wheel speeds PID loops have to track in <a href="../../computer-science/robotics/motion-planning.html">Motion Planning</a>.
+          </p>
+        </section>
+
+      </main>
+    </div>
   </div>
-</header>
-
-<main id="main-content">
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 1 — HERO
-     ════════════════════════════════════════════════════════════ -->
-<div class="pid-shell">
-
-  <div class="pid-hero">
-    <div class="pid-card pid-hero-copy">
-      <p class="pid-eyebrow">Engineering · Lesson 03</p>
-      <h1>PID Control &amp; Feedback Loops</h1>
-      <p class="pid-lede">
-        Feedback controllers use a simple idea: measure the error, then correct it — <strong>proportionally</strong>,
-        by its <strong>accumulation</strong>, and by its <strong>rate of change</strong>.
-        Investigate one controller term at a time, then use your evidence to hold a virtual drone at its target altitude.
-      </p>
-    </div>
-
-    <div class="pid-card">
-      <h2 style="margin-top:0">Your engineering mission</h2><p>Hold altitude at 6 m. Explain why pushing harder, remembering error, and slowing motion solve different problems.</p><p><strong>Route:</strong> Understand feedback → meet PID → predict → tune → test. Allow 35–45 minutes; work with a partner and predict before each run.</p><p class="pid-eyebrow">Three tools</p>
-      <ul style="padding-left:1.1rem; color:#486277; line-height:1.7; font-size:0.95rem;">
-        <li><strong>P</strong> — Proportional: correction scales with current error</li>
-        <li><strong>I</strong> — Integral: corrects accumulated past error (a lasting gap)</li>
-        <li><strong>D</strong> — Derivative: dampens based on rate of change (overshoot)</li>
-        <li>Together they form a widely used feedback controller</li>
-      </ul>
-    </div>
-  </div>
-
-<section class="pid-card" aria-labelledby="feedback-intro">
-    <p class="pid-eyebrow">Before you fly · Understand the problem</p>
-    <h2 id="feedback-intro">How can a machine keep something steady?</h2>
-    <p>Imagine steering a ship toward a lighthouse. You turn the wheel, but the ship takes time to turn. If you wait until it points exactly at the lighthouse before easing the rudder, it may keep turning past the heading you wanted. Wind can also keep pushing it to one side. Good steering means watching both <strong>where you are</strong> and <strong>how you are moving</strong>, then correcting again and again.</p>
-    <p>A drone faces the same kind of problem vertically. Its motors push upward, gravity pulls downward, and its momentum keeps it moving. One motor command cannot guarantee a steady height. A controller needs to measure what happened and adjust its next command.</p>
-    <div class="pid-theory-grid">
-      <div class="pid-theory-card"><h3>Open loop: give a command</h3><p>“Run the motors at this power.” The command does not change in response to measured altitude. If the payload changes, the drone may rise or fall.</p></div>
-      <div class="pid-theory-card"><h3>Closed loop: check and correct</h3><p>“Keep measuring altitude and adjust power to hold 6 m.” Feeding the measurement back into the next decision creates a <strong>feedback loop</strong>.</p></div>
-    </div>
-    <h3>Follow one trip around the loop</h3>
-    <ol>
-      <li><strong>Setpoint:</strong> the value we want — here, an altitude of 6 m.</li>
-      <li><strong>Sensor measurement:</strong> the value we observe — suppose the drone is at 3 m.</li>
-      <li><strong>Error:</strong> target minus measurement — 6 − 3 = +3 m.</li>
-      <li><strong>Controller:</strong> the rule that turns that error and its history into a motor command.</li>
-      <li><strong>Actuator and system:</strong> motors change thrust; the drone moves; the next measurement starts another trip around the loop.</li>
-    </ol>
-    <p><strong>Think first:</strong> If the drone reaches 7 m, the error is −1 m. Should the controller increase or reduce upward thrust? Reduce it — but reducing thrust does not instantly stop a rising drone.</p>
-  </section>
-
-  <section class="pid-card" aria-labelledby="pid-history">
-    <p class="pid-eyebrow">Where the idea came from</p>
-    <h2 id="pid-history">From ship steering to programmable machines</h2>
-    <p>PID grew out of a practical engineering question: how can a machine make the repeated corrections a skilled human operator makes?</p>
-    <ol>
-      <li><strong>Early 1900s · automatic steering.</strong> Gyrocompasses and powered steering helped make ship autopilots practical. Elmer Sperry filed a gyropilot patent in 1914. Measuring heading was only part of the challenge; the rudder also needed well-timed corrections.</li>
-      <li><strong>1922 · a mathematical explanation.</strong> Nicolas Minorsky published an analysis of automatic ship steering that discussed the three-term controller we now call PID. His work addressed how a ship’s inertia and persistent disturbances affect stable steering. Trials on the battleship <em>New Mexico</em> followed in 1923.</li>
-      <li><strong>1930s onward · adjustable industrial controllers.</strong> Instrument companies developed general-purpose three-term controllers for industrial processes. Engineers could adjust each action to suit the machine instead of relying on one fixed response.</li>
-    </ol>
-    <p>The lesson’s drone replaces the ship, altitude replaces heading, and motor thrust replaces rudder action. The shared problem is keeping a moving system near a target despite disturbances.</p>
-    <p class="pid-source">History source: S. Bennett, <a href="https://skoge.folk.ntnu.no/puublications_others/1984_Bennett-PID%20history.pdf">“Nicolas Minorsky and the Automatic Steering of Ships” (IEEE Control Systems Magazine, 1984; PDF)</a>.</p>
-  </section>
-
-  <section class="pid-card" aria-labelledby="pid-three-questions">
-    <p class="pid-eyebrow">Meet the algorithm</p>
-    <h2 id="pid-three-questions">PID asks three different questions</h2>
-    <p>An <strong>algorithm</strong> is a repeatable set of instructions. PID combines three instructions into one output. Its <strong>gains</strong> — Kp, Ki, and Kd — control how strongly each term contributes. Tuning means choosing those strengths for the system you are controlling.</p>
-    <div class="pid-theory-grid">
-      <div class="pid-theory-card"><h3>P · How far away am I now?</h3><p><strong>Proportional</strong> means the correction scales with present error. Twice the error gives twice the P correction at the same gain. Strong P can move quickly, but momentum can carry the drone past its target.</p></div>
-      <div class="pid-theory-card"><h3>I · Has a gap persisted?</h3><p><strong>Integral</strong> means accumulating error over time. A small error that lasts keeps building a correction. This can supply the extra thrust needed to close a lasting gap, but stored correction can also cause overshoot.</p></div>
-      <div class="pid-theory-card"><h3>D · How fast am I moving?</h3><p><strong>Derivative</strong> uses a rate of change. In this simulator, D opposes measured vertical velocity: rising motion reduces its thrust contribution; falling motion increases it. It helps damp motion rather than waiting for a large error.</p></div>
-    </div>
-    <h3>A worked controller decision</h3>
-    <p>Suppose the target is 6 m, measured altitude is 5 m, accumulated error is 2 m·s, and the drone is rising at 0.5 m/s. With Kp = 3, Ki = 0.5, and Kd = 2:</p>
-    <ul>
-      <li><strong>P:</strong> 3 × (6 − 5) = +3.</li>
-      <li><strong>I:</strong> 0.5 × 2 = +1.</li>
-      <li><strong>D:</strong> −2 × 0.5 = −1.</li>
-      <li><strong>Requested output:</strong> 3 + 1 − 1 = 3 in the model’s thrust units, then limited to the motor range of 0–12.</li>
-    </ul>
-    <p>These numbers request thrust, not a new altitude. The drone still has to move under gravity and air resistance before the next measurement. The gains carry the unit conversions; their numerical values are specific to this model.</p>
-    <p><strong>Why D uses motion here:</strong> A textbook PID often differentiates error. For a fixed target, error changes at minus the measured velocity. Using measured velocity also avoids a sudden derivative spike when you move the target.</p>
-  </section>
-
-  <section class="pid-card" aria-labelledby="pid-preflight">
-    <p class="pid-eyebrow">Preflight check</p>
-    <h2 id="pid-preflight">Predict a correction before you pilot it</h2>
-    <p>The drone is below the target but rising quickly. P asks for more thrust. What should D contribute?</p>
-    <div class="pid-actions"><button type="button" data-preflight="more">More upward thrust</button><button type="button" data-preflight="less">Less upward thrust</button><button type="button" data-preflight="memory">Accumulate the past error</button></div>
-    <p id="preflightFeedback" role="status">Choose a prediction, then connect it to the drone’s motion.</p>
-    <p><strong>Ready to experiment:</strong> You should be able to identify the target, measurement, error, and motor output, and explain P as present error, I as accumulated error, and D as rate of change. The simulator starts paused so you can read its controls before running a trial.</p>
-  </section>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 2 — INTERACTIVE SIM (Drone / Inverted Pendulum)
-     ════════════════════════════════════════════════════════════ -->
-
-  <div class="pid-card">
-    <h2>1. Measure, predict, then fly</h2>
-    <p><strong>Target − measured altitude = error.</strong> At the start, 6 − 3 = +3 m. Positive error asks for more upward thrust; negative error asks for less. The drone keeps moving while the controller updates its correction.</p>
-    <p>This simplified vertical model includes gravity, limited thrust, and air resistance. Gains belong to this model; they are not settings for a real drone. There is no automatic hover thrust: the controller must supply it.</p>
-    <div class="pid-actions"><button type="button" data-trial="0">Start with no feedback</button><button type="button" id="resetTrial">Restart with my gains</button><button type="button" id="pauseTrial">Resume</button><button type="button" id="gustTrial">Apply downward gust</button></div>
-    <p id="trialStatus" role="status">Paused at 3 m. Choose Resume or load a guided experiment to start.</p>
-
-    <!-- Canvas: drone attempting to hold altitude at a red setpoint line -->
-    <div class="pid-sim-wrap">
-      <canvas id="pidCanvas" role="img" aria-label="Drone altitude and target line; exact values appear below.">Drone altitude simulator. Use the target slider and live readings below.</canvas>
-    </div>
-
-    <!-- P / I / D gain sliders -->
-    <div class="pid-controls" style="margin-top:1rem;">
-      <div class="pid-slider-group">
-        <label for="kpSlider">Kp — Proportional <span class="pid-val" id="kpVal">1.0</span></label>
-        <input type="range" id="kpSlider" min="0" max="5" step="0.1" value="1.0" />
-      </div>
-      <div class="pid-slider-group">
-        <label for="kiSlider">Ki — Integral <span class="pid-val" id="kiVal">0.0</span></label>
-        <input type="range" id="kiSlider" min="0" max="2" step="0.05" value="0.0" />
-      </div>
-      <div class="pid-slider-group">
-        <label for="kdSlider">Kd — Derivative <span class="pid-val" id="kdVal">0.0</span></label>
-        <input type="range" id="kdSlider" min="0" max="3" step="0.1" value="0.0" />
-      </div>
-    </div>
-    <div class="pid-slider-group" style="margin-top:1rem"><label for="targetSlider">Target altitude <span id="targetVal">6.0 m</span></label><input id="targetSlider" type="range" min="1" max="9" step="0.1" value="6" /></div>
-    <p id="liveReadings" class="pid-readings">Altitude: 3.00 m · Error: +3.00 m · Time: 0.0 s</p>
-    <p>Drag the red target line or use the target slider. Restart between comparisons so altitude, velocity, elapsed time, and accumulated error start the same.</p>
-  </div>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 3 — LIVE ERROR GRAPH
-     ════════════════════════════════════════════════════════════ -->
-
-  <div class="pid-card">
-    <h2>Read the response</h2>
-    <div class="pid-graph-wrap">
-      <canvas id="pidGraph" role="img" aria-label="Last ten seconds of target and measured altitude. Current error and peak overshoot appear in the live readings."></canvas>
-    </div>
-    <p style="margin:0.6rem 0 0; font-size:0.88rem; color:#667b90;">
-      Blue = target · Orange = measured altitude · Shaded gap = error · Horizontal window = last 10 seconds; vertical range = 0–10 m. Overshoot is how far the drone rises above the target.
-    </p>
-  </div>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 4 — THEORY CARDS
-     ════════════════════════════════════════════════════════════ -->
-
-  <div class="pid-theory-grid">
-    <div class="pid-theory-card">
-      <h3>Proportional (P)</h3>
-      <p>
-        The P term produces an output proportional to the current error.
-        High Kp responds aggressively but can overshoot. In this model, P alone needs a remaining error to supply thrust against gravity; larger Kp reduces that steady-state error.
-      </p>
-    </div>
-    <div class="pid-theory-card">
-      <h3>Integral (I)</h3>
-      <p>
-        The I term sums all past error over time. It eliminates steady-state
-        error that P alone cannot fix, but too much Ki causes oscillation
-        and "integral windup."
-      </p>
-    </div>
-    <div class="pid-theory-card">
-      <h3>Derivative (D)</h3>
-      <p>
-        The D term reacts to the rate of change of the error. It acts as a
-        brake, smoothing out overshoot and damping oscillations. Differentiating noisy measurements can amplify sensor noise; this simulation uses ideal measurements.
-      </p>
-    </div>
-    <div class="pid-theory-card">
-      <h3>Tuning in the Real World</h3>
-      <p>
-        Engineers use methods like Ziegler–Nichols to find good starting gains.
-        The goal: reach the setpoint quickly, with minimal overshoot and no
-        sustained oscillation. Explore the sliders above to feel this balance.
-      </p>
-    </div>
-  </div>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 5 — CHALLENGE MODE (placeholder)
-     ════════════════════════════════════════════════════════════ -->
-
-  <section class="pid-card" aria-labelledby="investigations">
-    <h2 id="investigations">2–5. Build your controller with evidence</h2>
-    <p>For each experiment: <strong>predict → load the setup → observe for 15 seconds → explain.</strong> Change one gain at a time and restart. Do not change the target during a comparison.</p>
-    <ol class="pid-steps">
-      <li><h3>2. P: respond to the present</h3><p>Predict what happens with no feedback, then compare Kp = 1 with Kp = 3 (Ki = Kd = 0). Which rises faster? Which overshoots more? Why can a drone stop below its target even while the controller is working?</p><button type="button" data-trial="1">Load P: 1, 0, 0</button> <button type="button" data-trial="2">Compare stronger P: 3, 0, 0</button><p><strong>Explain:</strong> At rest, thrust must balance gravity. P needs a positive error to produce that thrust. With Kp = 1, expect a remaining error near 1.5 m after oscillations decay.</p></li>
-      <li><h3>3. D: slow the approach</h3><p>Keep Kp = 3 and Ki = 0; add Kd = 2. Predict how the peak height changes. Compare with the stronger-P run. Does less overshoot also remove the final gap?</p><button type="button" data-trial="3">Load PD: 3, 0, 2</button><p><strong>Explain:</strong> Here D uses minus the measured vertical velocity. Rising motion reduces thrust; falling motion increases it. At rest D is zero, so it cannot supply the missing hover thrust.</p></li>
-      <li><h3>4. I: remove a lasting gap</h3><p>Keep Kp = 3 and Kd = 2; add Ki = 0.5. Watch the final gap shrink over 15–25 seconds. Then try Ki = 1.5 from the same start. Does accumulating correction faster improve every part of the response?</p><button type="button" data-trial="4">Load PID: 3, 0.5, 2</button><p><strong>Explain:</strong> A small positive error builds up the I term until thrust can balance gravity at the target. Too much accumulation can keep pushing after the target is crossed. This model caps the error integral at ±8 m·s; real systems need appropriate anti-windup logic.</p></li>
-      <li><h3>5. Disturbance challenge: recover and justify</h3><p>Choose your own gains. Restart at 6 m target and let the drone settle, then apply one downward gust. Aim to return within ±0.2 m of the target and stay there for 3 seconds. The live hold timer resets when you leave that band. Compare two gain sets using the same gust; report recovery time and peak overshoot rather than claiming one setting is always best.</p><p><strong>Transfer:</strong> Change the target to 8 m. Does the same tuning still work? Explain what you would retest if the payload or motor changed.</p></li>
-    </ol>
-  </section>
-  <section class="pid-card">
-    <h2>6. Make your tuning recommendation</h2>
-    <p>Record on paper or in the fields below. These notes stay only on this page until you reload; print or copy them to turn in.</p>
-    <label for="trialNotes"><strong>Evidence log</strong> — for two trials, record gains, prediction, peak overshoot, final error, and gust recovery time.</label>
-    <textarea id="trialNotes" rows="5" placeholder="Trial A: Kp / Ki / Kd… Prediction… Evidence…
-Trial B: …"></textarea>
-    <label for="explainNotes"><strong>Exit explanation</strong> — recommend gains and support them with your comparison. Explain why P alone leaves a gap in this model, why D cannot close it, and how I helps.</label>
-    <textarea id="explainNotes" rows="4"></textarea>
-    <p><strong>Arduino connection:</strong> Each loop reads a sensor, computes error, accumulates error × elapsed seconds, estimates motion, and limits motor output. A fixed update interval, consistent units, sensor filtering, and output limits matter. A motor cannot produce unlimited thrust just because the formula asks for it.</p>
-  </section>
-
-  <div class="pid-card">
-    <p class="pid-eyebrow">Where PID fits in a robot</p>
-    <p style="margin:0 0 .6rem;">PID holds a target, but it needs two things from the rest of the robot: a trustworthy <em>measurement</em> and a sensible <em>target</em>. A drone's angle comes from fusing a drifting gyro with a noisy accelerometer. Try it in <a href="../robotics/sensor-fusion.html">Sensor Fusion</a>. The target speeds and headings come from a planner. See <a href="../robotics/motion-planning.html">Motion Planning</a>, where the wheel speeds a planner asks for are exactly what a PID loop on each motor has to deliver.</p>
-  </div>
-
-</div><!-- /.pid-shell -->
-</main>
+</div>
 
 <footer class="site-footer">
   <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
@@ -415,285 +1006,8 @@ Trial B: …"></textarea>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
 <script src="../../../assets/js/sim-kit.js"></script>
-<script>
-(function () {
-  'use strict';
-
-  var canvas = document.getElementById('pidCanvas');
-  var graphCanvas = document.getElementById('pidGraph');
-  if (!canvas || !graphCanvas) return;
-
-  var ctx = canvas.getContext('2d');
-  var gctx = graphCanvas.getContext('2d');
-
-  var kpSlider = document.getElementById('kpSlider');
-  var kiSlider = document.getElementById('kiSlider');
-  var kdSlider = document.getElementById('kdSlider');
-  var kpVal = document.getElementById('kpVal');
-  var kiVal = document.getElementById('kiVal');
-  var kdVal = document.getElementById('kdVal');
-
-  var gains = {
-    kp: parseFloat(kpSlider.value),
-    ki: parseFloat(kiSlider.value),
-    kd: parseFloat(kdSlider.value)
-  };
-
-  // ── Sim state — altitude in abstract units, 0 = ground, ALT_MAX = ceiling ──
-  var ALT_MAX = 10;
-  var GRAVITY = 1.5;
-  var MAX_THRUST = 12;
-  var altitude = 3;
-  var velocity = 0;
-  var setpoint = 6;
-  var integral = 0;
-
-  var lastThrust = 0;
-  var propAngle = 0;
-
-  function wireSlider(slider, valEl, key, decimals) {
-    slider.addEventListener('input', function () {
-      gains[key] = parseFloat(slider.value);
-      valEl.textContent = gains[key].toFixed(decimals);
-      if (key === 'ki') integral = 0; // prevent a windup spike when the gain itself changes
-    });
-  }
-  wireSlider(kpSlider, kpVal, 'kp', 1);
-  wireSlider(kiSlider, kiVal, 'ki', 2);
-  wireSlider(kdSlider, kdVal, 'kd', 1);
-
-  var history = [];
-  var elapsed = 0, paused = true, peak = 0, hold = 0, readingClock = 0;
-  var simDims = SimKit.canvas2d(canvas, { height: 360 });
-  var graphDims = SimKit.canvas2d(graphCanvas, { height: 200 });
-  var targetSlider = document.getElementById('targetSlider');
-  function updateTarget(value) {
-    setpoint = value;
-    targetSlider.value = value;
-    document.getElementById('targetVal').textContent = value.toFixed(1) + ' m';
-    peak = 0; hold = 0;
-  }
-  targetSlider.addEventListener('input', function () { updateTarget(Number(this.value)); });
-  function reset() {
-    altitude = 3; velocity = 0; integral = 0; lastThrust = 0;
-    elapsed = 0; peak = 0; hold = 0; history = []; paused = false;
-    document.getElementById('pauseTrial').textContent = 'Pause';
-    document.getElementById('trialStatus').textContent = 'Restarted at 3 m with zero velocity and cleared integral. Target: ' + setpoint.toFixed(1) + ' m.';
-  }
-  document.querySelectorAll('[data-preflight]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      var messages = {
-        less: 'Correct. Rising velocity makes the D term negative, reducing requested thrust and helping damp the approach. P can still ask for more thrust because the drone is below its target.',
-        more: 'Look at motion as well as position. P already responds to being below target. D opposes the fast upward motion, so its contribution reduces thrust.',
-        memory: 'Accumulating past error is the I term. D responds to current motion: upward velocity produces a negative D contribution.'
-      };
-      document.getElementById('preflightFeedback').textContent = messages[button.dataset.preflight];
-    });
-  });
-  var presets = [[0,0,0], [1,0,0], [3,0,0], [3,0,2], [3,0.5,2]];
-  document.querySelectorAll('[data-trial]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      var preset = presets[Number(button.dataset.trial)];
-      [kpSlider, kiSlider, kdSlider].forEach(function (slider, i) {
-        slider.value = preset[i]; slider.dispatchEvent(new Event('input'));
-      });
-      updateTarget(6); reset();
-      document.getElementById('trialStatus').textContent = button.textContent + '. Predict first, then observe for at least 15 seconds.';
-    });
-  });
-  document.getElementById('resetTrial').addEventListener('click', reset);
-  document.getElementById('pauseTrial').addEventListener('click', function () {
-    paused = !paused; this.textContent = paused ? 'Resume' : 'Pause';
-  });
-  document.getElementById('gustTrial').addEventListener('click', function () {
-    velocity -= 2; peak = 0; hold = 0; elapsed = 0; history = [];
-    document.getElementById('trialStatus').textContent = 'Gust applied: vertical velocity decreased by 2 m/s. Time and peak restarted; controller memory retained.';
-  });
-
-  // ── Drag the red setpoint line up/down ──
-  var dragging = false;
-  canvas.style.cursor = 'ns-resize';
-
-  function altFromClientY(clientY) {
-    var rect = canvas.getBoundingClientRect();
-    var y = clientY - rect.top;
-    return Math.max(0.2, Math.min(ALT_MAX - 0.2, ((rect.height - y) / rect.height) * ALT_MAX));
-  }
-  canvas.addEventListener('pointerdown', function (e) {
-    dragging = true;
-    updateTarget(altFromClientY(e.clientY));
-  });
-  window.addEventListener('pointermove', function (e) {
-    if (dragging) updateTarget(altFromClientY(e.clientY));
-  });
-  window.addEventListener('pointerup', function () { dragging = false; });
-
-  function drawSim() {
-    var w = simDims.width, h = simDims.height;
-    if (!w || !h) return;
-
-    var sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#0b1928');
-    sky.addColorStop(1, '#132c47');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    for (var i = 0; i < 26; i++) {
-      ctx.fillRect((i * 53.7) % w, (i * 91.3) % (h * 0.6), 1.4, 1.4);
-    }
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.font = '11px monospace';
-    ctx.lineWidth = 1;
-    [0, 5, 10].forEach(function (v) {
-      var y = h - (v / ALT_MAX) * h;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(10, y);
-      ctx.stroke();
-      ctx.fillText(v + 'm', 14, y + 4);
-    });
-
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-    ctx.fillRect(0, h - 4, w, 4);
-
-    var spY = h - (setpoint / ALT_MAX) * h;
-    ctx.strokeStyle = '#f87171';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath();
-    ctx.moveTo(0, spY);
-    ctx.lineTo(w, spY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#f87171';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText('SETPOINT', w - 84, spY - 6);
-
-    var dx = w * 0.5;
-    var dy = h - (altitude / ALT_MAX) * h;
-    var thrustRatio = lastThrust / MAX_THRUST;
-
-    ctx.fillStyle = 'rgba(56, 189, 248, ' + (0.15 + thrustRatio * 0.25) + ')';
-    ctx.beginPath();
-    ctx.ellipse(dx, dy + 16, 26, 8 + thrustRatio * 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(dx, dy);
-
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-26, -8); ctx.lineTo(26, -8);
-    ctx.moveTo(-26, -8); ctx.lineTo(-32, -14);
-    ctx.moveTo(26, -8); ctx.lineTo(32, -14);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(-14, -6, 28, 12);
-
-    propAngle += 0.3 + thrustRatio * 1.4;
-    [-32, 32].forEach(function (px) {
-      ctx.save();
-      ctx.translate(px, -14);
-      ctx.rotate(propAngle);
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-9, 0); ctx.lineTo(9, 0);
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    ctx.restore();
-  }
-
-  function drawGraph() {
-    var w = graphDims.width, h = graphDims.height;
-    if (!w || !h) return;
-    gctx.clearRect(0, 0, w, h);
-    gctx.fillStyle = '#fafcfe';
-    gctx.fillRect(0, 0, w, h);
-    if (history.length < 2) return;
-
-    var now = history[history.length - 1].t;
-    var span = 10;
-    function xFor(t) { return w - ((now - t) / span) * w; }
-    function yFor(v) { return h - (v / ALT_MAX) * h; }
-
-    gctx.beginPath();
-    history.forEach(function (p, i) {
-      var x = xFor(p.t), y = yFor(p.altitude);
-      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
-    });
-    for (var i = history.length - 1; i >= 0; i--) {
-      gctx.lineTo(xFor(history[i].t), yFor(history[i].setpoint));
-    }
-    gctx.closePath();
-    gctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-    gctx.fill();
-
-    gctx.strokeStyle = '#0071e3';
-    gctx.lineWidth = 2;
-    gctx.beginPath();
-    history.forEach(function (p, i) {
-      var x = xFor(p.t), y = yFor(p.setpoint);
-      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
-    });
-    gctx.stroke();
-
-    gctx.strokeStyle = '#f97316';
-    gctx.lineWidth = 2;
-    gctx.beginPath();
-    history.forEach(function (p, i) {
-      var x = xFor(p.t), y = yFor(p.altitude);
-      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
-    });
-    gctx.stroke();
-  }
-
-  function step(frameDt) {
-    var dt = paused ? 0 : Math.min(0.05, frameDt);
-    elapsed += dt;
-
-    var error = setpoint - altitude;
-    integral = Math.max(-8, Math.min(8, integral + error * dt));
-    var derivative = -velocity; // derivative on measurement avoids target-change kick
-
-
-    var output = gains.kp * error + gains.ki * integral + gains.kd * derivative;
-    var thrust = Math.max(0, Math.min(MAX_THRUST, output));
-    lastThrust = thrust;
-
-    velocity += (thrust - GRAVITY - 0.35 * velocity) * dt;
-    velocity = Math.max(-8, Math.min(8, velocity));
-    altitude += velocity * dt;
-
-    if (altitude <= 0) { altitude = 0; velocity = Math.max(0, velocity * -0.2); }
-    if (altitude >= ALT_MAX) { altitude = ALT_MAX; velocity = Math.min(0, velocity); }
-
-    var t = elapsed;
-    if (!paused) history.push({ t: t, setpoint: setpoint, altitude: altitude });
-    while (history.length > 2 && t - history[0].t > 10) history.shift();
-
-    drawSim();
-    drawGraph();
-
-    peak = Math.max(peak, altitude - setpoint);
-    hold = Math.abs(setpoint - altitude) <= 0.2 ? hold + dt : 0;
-    readingClock += frameDt;
-    if (readingClock >= 0.2) {
-      readingClock = 0;
-      document.getElementById('liveReadings').textContent = 'Altitude: ' + altitude.toFixed(2) + ' m · Error: ' + (setpoint-altitude).toFixed(2) + ' m · Time: ' + elapsed.toFixed(1) + ' s · Peak overshoot: ' + peak.toFixed(2) + ' m · Within ±0.2 m: ' + hold.toFixed(1) + ' s' + (hold >= 3 ? ' — held for 3 seconds' : '');
-    }
-  }
-
-  SimKit.loop(step, { el: SimKit.stage('#pidCanvas', '#pidGraph') });
-}());
-</script>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/lessons/pid-control.js"></script>
 
 <script src="../../../assets/js/electricity-path.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>

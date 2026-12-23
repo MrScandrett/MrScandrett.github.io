@@ -19,9 +19,25 @@
 import { DEFAULT_PRINTER, bounds, edgeReport, printerFit } from '../fab-io.mjs';
 
 const MANIFOLD_STATIC = ['cube', 'cylinder', 'sphere', 'tetrahedron', 'extrude', 'revolve', 'compose', 'union', 'difference', 'intersection', 'ofMesh', 'hull', 'smooth', 'levelSet'];
-const MANIFOLD_MEMBER = ['add', 'subtract', 'intersect', 'decompose', 'warp', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'refine', 'refineToLength', 'refineToTolerance', 'simplify', 'asOriginal', 'trimByPlane', 'split', 'splitByPlane', 'hull', 'setTolerance', 'calculateNormals', 'smoothOut', 'smoothByNormals', 'setProperties'];
+const MANIFOLD_MEMBER = ['add', 'subtract', 'intersect', 'decompose', 'warp', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'refine', 'refineToLength', 'refineToTolerance', 'simplify', 'asOriginal', 'trimByPlane', 'split', 'splitByPlane', 'slice', 'hull', 'setTolerance', 'calculateNormals', 'smoothOut', 'smoothByNormals', 'setProperties'];
 const SECTION_STATIC = ['square', 'circle', 'union', 'difference', 'intersection', 'compose', 'ofPolygons', 'hull'];
 const SECTION_MEMBER = ['add', 'subtract', 'intersect', 'rectClip', 'decompose', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'simplify', 'offset', 'hull', 'extrude', 'revolve', 'warp'];
+
+/* Demo poses: a list of steps applied in order, in the part's own (pre-layout) millimetres.
+   ['x'|'y'|'z', degrees, pivot?] turns about an axis through `pivot` (default the origin);
+   ['t', x, y, z] moves. demo-player.mjs applies the same steps to Three.js meshes. */
+export function applyOps(manifold, ops) {
+  let m = manifold;
+  for (const op of ops) {
+    if (op[0] === 't') m = m.translate([op[1], op[2], op[3]]);
+    else {
+      const p = op[2] || [0, 0, 0];
+      const r = op[0] === 'x' ? [op[1], 0, 0] : op[0] === 'y' ? [0, op[1], 0] : [0, 0, op[1]];
+      m = m.translate([-p[0], -p[1], -p[2]]).rotate(r).translate(p);
+    }
+  }
+  return m;
+}
 
 export const PLA_DENSITY = 1.24;          // g/cm³
 const SHELL = 0.8;                        // two 0.4 mm perimeters / top-bottom skin
@@ -128,6 +144,69 @@ export function overhangs(positions, limitDeg = OVERHANG_LIMIT) {
   return { area, bridgeArea, mask };
 }
 
+/* Layer direction. FDM layers bond to each other far more weakly than a bead
+   holds together along its length, so a slender post printed upright (a fork
+   prong, an axle, a peg) snaps between layers under a sideways load. Slices the
+   body every couple of layers, keeps each island that is both narrow (an inward
+   offset of half of STRONG_WIDTH erases it), small (no side longer than
+   POST_SPAN, so thin box walls do not count) and solid (a ring or tube, such
+   as a sleeve round an axle, braces itself), stacks those islands
+   into columns, and returns the columns at least POST_RATIO times taller than
+   they are thick. Needs the manifold, so run() calls it before freeing it. */
+export const STRONG_WIDTH = 2.4;          // mm: six 0.4 mm beads
+const POST_SPAN = 12;                     // mm: wider than this is a wall, not a post
+const POST_RATIO = 3;
+const POST_MIN_HEIGHT = 4;                // mm: shorter nubs are decoration, not load paths
+
+export function slenderPosts(manifold, { layer = 0.2, nozzle = 0.4 } = {}) {
+  const box = manifold.boundingBox();
+  const z0 = box.min[2], height = box.max[2] - z0;
+  if (!(height > POST_MIN_HEIGHT)) return [];
+  const strong = Math.max(STRONG_WIDTH, 5 * nozzle);
+  const step = Math.max(2 * layer, 0.4, height / 160);
+  const active = [];
+  const done = [];
+  let previous = -1;
+  for (let k = 0; ; k++) {
+    const z = z0 + (k + 0.5) * step;
+    if (z >= box.max[2]) break;
+    // Free every slice and offset as soon as it is measured: run() would free them at the
+    // end, but a tall threaded part makes thousands and runs the WebAssembly heap out.
+    const section = manifold.slice(z);
+    const islands = section.decompose();
+    const empty = (island, r) => { const o = island.offset(-r, 'Round'); const e = o.isEmpty(); o.delete(); return e; };
+    const found = [];
+    for (const island of islands) {
+      if (island.area() >= 0.2 && island.numContour() === 1) {   // a ring or tube braces itself
+        const b = island.bounds();
+        const span = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
+        if (span <= POST_SPAN && empty(island, strong / 2)) {
+          let lo = 0, hi = strong / 2;           // inscribed half-width, by bisection
+          for (let i = 0; i < 6; i++) { const r = (lo + hi) / 2; if (empty(island, r)) hi = r; else lo = r; }
+          found.push({ min: b.min, max: b.max, width: lo + hi, span });
+        }
+      }
+      island.delete();
+    }
+    section.delete();
+    for (const isl of found) {
+      const col = active.find((c) => c.last === previous && c.max[0] >= isl.min[0] - 0.5 && c.min[0] <= isl.max[0] + 0.5
+        && c.max[1] >= isl.min[1] - 0.5 && c.min[1] <= isl.max[1] + 0.5);
+      if (col) {
+        col.last = k; col.top = z + step / 2; col.min = isl.min; col.max = isl.max;
+        col.width = Math.min(col.width, isl.width); col.span = Math.max(col.span, isl.span);
+      } else active.push({ last: k, bottom: z - step / 2, top: z + step / 2, min: isl.min, max: isl.max, width: isl.width, span: isl.span });
+    }
+    for (let i = active.length - 1; i >= 0; i--) if (active[i].last !== k) done.push(...active.splice(i, 1));
+    previous = k;
+  }
+  done.push(...active);
+  return done
+    .map((c) => ({ width: round(c.width, 1), span: round(c.span, 1), height: round(Math.min(c.top, box.max[2]) - Math.max(c.bottom, z0), 1),
+      base: round(Math.max(c.bottom, z0) - z0, 1), fromBed: c.bottom <= z0 + 1e-6 }))
+    .filter((c) => c.height >= POST_MIN_HEIGHT && c.height >= POST_RATIO * c.width);
+}
+
 /* Lays bodies out left to right, centred on the bed, each resting on Z = 0.
    Falls back to a second row when one row is wider than the bed. A 'nested'
    part (print-in-place pieces built inside each other) keeps its pieces where
@@ -135,7 +214,7 @@ export function overhangs(positions, limitDeg = OVERHANG_LIMIT) {
 export function layoutBodies(bodies, printer = DEFAULT_PRINTER, arrange = 'apart') {
   if (arrange === 'keep') {
     const { size } = bounds(concat(bodies.map((b) => b.positions)));
-    return { bodies, size, fit: printerFit(size, printer), nested: true };
+    return { bodies: bodies.map((b) => ({ ...b, offset: [0, 0, 0] })), size, fit: printerFit(size, printer), nested: true };
   }
   if (arrange === 'nested') {
     const { min, max } = bounds(concat(bodies.map((b) => b.positions)));
@@ -143,7 +222,7 @@ export function layoutBodies(bodies, printer = DEFAULT_PRINTER, arrange = 'apart
     const placed = bodies.map((b) => {
       const p = new Float32Array(b.positions.length);
       for (let k = 0; k < p.length; k += 3) { p[k] = b.positions[k] + d[0]; p[k + 1] = b.positions[k + 1] + d[1]; p[k + 2] = b.positions[k + 2] + d[2]; }
-      return { ...b, positions: p };
+      return { ...b, positions: p, offset: d };
     });
     const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
     return { bodies: placed, size, fit: printerFit(size, printer), nested: true };
@@ -173,7 +252,7 @@ export function layoutBodies(bodies, printer = DEFAULT_PRINTER, arrange = 'apart
     const [dx, dy, dz] = offsets[i];
     const p = new Float32Array(b.positions.length);
     for (let k = 0; k < p.length; k += 3) { p[k] = b.positions[k] + dx; p[k + 1] = b.positions[k + 1] + dy; p[k + 2] = b.positions[k + 2] + dz; }
-    return { ...b, positions: p };
+    return { ...b, positions: p, offset: offsets[i] };
   });
   const all = bounds(concat(placed.map((b) => b.positions)));
   return { bodies: placed, size: all.size, fit: printerFit(all.size, printer) };
@@ -220,6 +299,9 @@ export function resolveParams(part, given = {}) {
       value = Boolean(value);
     } else if (spec.type === 'text') {
       value = String(value ?? '').slice(0, spec.maxLength ?? 24);
+    } else if (spec.type === 'model') {
+      // an imported model, by its asset id (workbench/assets.mjs); the triangles come in through run()'s extras
+      value = typeof value === 'string' && /^m[0-9a-z]{6,20}$/.test(value) ? value : '';
     }
     out[spec.id] = value;
   }
@@ -237,21 +319,59 @@ export async function createEngine(ManifoldModule, { font } = {}) {
   const track = (obj) => { registry.push(obj); return obj; };
   const free = () => { for (const obj of registry.splice(0)) { try { obj.delete(); } catch { /* already freed */ } } };
 
-  function run(part, givenParams, givenSettings = {}) {
+  /* extras.assets: Map of imported models (asset id → { vertices, triangles, name }) for 'model' params. */
+  function run(part, givenParams, givenSettings = {}, extras = {}) {
     const params = resolveParams(part, givenParams);
     const settings = { ...DEFAULT_SETTINGS, ...givenSettings };
-    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track };
+    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track, assets: extras.assets || new Map() };
     try {
       const built = part.build(ctx, params);
       const bodies = built.bodies.map(({ name, manifold, color }) => {
         const status = manifold.status();
         if (status !== 'NoError') throw new Error(`${name}: ${status}`);
         if (manifold.isEmpty()) throw new Error(`${name} came out empty — a cut removed the whole part`);
-        return { name, color, positions: soup(manifold), volume: manifold.volume(), area: manifold.surfaceArea() };
+        return { name, color, positions: soup(manifold), volume: manifold.volume(), area: manifold.surfaceArea(), posts: slenderPosts(manifold, settings) };
       });
       return { params, settings, ...finish(part, params, settings, bodies, built) };
     } catch (error) {
       return { params, settings, error: error.message || String(error), bodies: [], verdicts: [{ tone: 'bad', tag: 'CAN\'T BUILD', text: error.message || String(error) }], stats: [] };
+    } finally {
+      free();
+    }
+  }
+
+  /* Builds the part again, moves its pieces through `samples` poses of its demo and
+     reports where any two pieces overlap. Pieces that are meant to touch (a peg in
+     its hole) are built with clearance, so any real overlap means the parts bind. */
+  function demoCheck(part, givenParams, givenSettings = {}, samples = 12, extras = {}) {
+    const params = resolveParams(part, givenParams);
+    const settings = { ...DEFAULT_SETTINGS, ...givenSettings };
+    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track, assets: extras.assets || new Map() };
+    try {
+      const built = part.build(ctx, params);
+      const demo = built.demo;
+      if (!demo) return null;
+      const names = built.bodies.map((b) => b.name);
+      const pairs = [];
+      let worst = null;
+      for (let s = 0; s < samples; s++) {
+        const u = demo.mode === 'swing' ? Math.sin((2 * Math.PI * s) / samples) : s / samples;
+        const pose = demo.pose(u);
+        const moved = built.bodies.map((b, i) => applyOps(b.manifold, pose[i] || []));
+        for (let i = 0; i < moved.length; i++) {
+          for (let j = i + 1; j < moved.length; j++) {
+            if (demo.ignore?.some(([a, b]) => (a === i && b === j) || (a === j && b === i))) continue;
+            const v = moved[i].intersect(moved[j]).volume();
+            if (v > (demo.tolerance ?? 0.5)) {
+              pairs.push({ a: names[i], b: names[j], u, volume: v });
+              if (!worst || v > worst.volume) worst = { a: names[i], b: names[j], u, volume: v };
+            }
+          }
+        }
+      }
+      return { samples, worst, pairs };
+    } catch (error) {
+      return { error: error.message || String(error) };
     } finally {
       free();
     }
@@ -266,7 +386,7 @@ export async function createEngine(ManifoldModule, { font } = {}) {
     }
   }
 
-  return { run, scoped, wasm };
+  return { run, scoped, demoCheck, wasm };
 }
 
 function finish(part, params, settings, rawBodies, built) {
@@ -301,6 +421,21 @@ function finish(part, params, settings, rawBodies, built) {
   else if (overhangArea < 60) verdicts.push({ tone: 'warn', tag: 'OVERHANG', text: `${round(overhangArea, 0)} mm² of face hangs past 45° (shown in red). Small areas like this usually bridge; check the slicer preview.` });
   else verdicts.push({ tone: 'bad', tag: 'NEEDS SUPPORTS', text: `${round(overhangArea, 0)} mm² of face hangs past 45° (shown in red). Turn on supports in MakerBot Print, or rotate the part so those faces point up.` });
 
+  // layer direction: slender upright posts snap between layers
+  const posty = bodies.filter((b) => b.posts?.length);
+  if (built.strengthNote) verdicts.push({ tone: 'ok', tag: 'LAYERS', text: built.strengthNote });
+  else if (posty.length) {
+    const all = posty.flatMap((b) => b.posts);
+    const thin = all.reduce((a, c) => (c.width < a.width ? c : a));
+    const tall = Math.max(...all.map((c) => c.height));
+    const names = [...new Set(posty.map((b) => b.name))];
+    verdicts.push({ tone: 'warn', tag: 'LAYER DIRECTION', text: `${names.join(' and ')}: ${all.length === 1 ? 'an upright post' : `${all.length} upright posts`} as thin as ${thin.width} mm and up to ${tall} mm tall. `
+      + 'Layers stack across them, and plastic splits between layers far more easily than along a bead, so a sideways push or a twist can snap them off at a layer line. '
+      + 'Print hotter with less fan so the layers fuse (the Cura profile turns the fan down), '
+      + (layout.nested ? 'or make them thicker (these pieces print inside each other, so they cannot be turned on their side).'
+        : 'lay the part on its side in Print Prep so the layers run along them (that may need supports), or make them thicker.') });
+  }
+
   // bed fit
   const [w, d, h] = layout.size;
   const printer = DEFAULT_PRINTER;
@@ -316,5 +451,5 @@ function finish(part, params, settings, rawBodies, built) {
     { label: 'PLA', value: `≈ ${round(grams, grams < 10 ? 1 : 0)} g` },
     { label: 'Print time', value: `≈ ${formatDuration(printMinutes(plastic))}` },
   ];
-  return { bodies, layout, verdicts, stats, notes: built.notes || [] };
+  return { bodies, layout, verdicts, stats, notes: built.notes || [], demo: built.demo || null, cura: built.cura || null };
 }

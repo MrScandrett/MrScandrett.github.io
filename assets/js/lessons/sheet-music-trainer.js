@@ -156,14 +156,14 @@
       id: 'prek', icon: '🔔', name: 'PreK', grades: 'Ages 3–5', tag: 'Desk bells & solfege',
       clefs: ['treble'], fixedRange: [28, 32], lg: 1, accProb: 0, dbl: false,
       colors: true, solfege: true, lettersPrimary: false,
-      locked: { 'key-id': 'Sharps and flats arrive in 3rd grade.', 'key-build': 'Sharps and flats arrive in 3rd grade.' },
+      keyMode: 'count', keyMax: 1,
       ivMode: 'dir', scaleSet: ['ladder'], chordMode: 'count'
     },
     {
       id: 'k2', icon: '🌈', name: 'K–2', grades: 'Grades K–2', tag: 'Colored notes & letter names',
       clefs: ['treble'], fixedRange: [28, 38], lg: 1, accProb: 0, dbl: false,
       colors: true, solfege: true, lettersPrimary: true,
-      locked: { 'key-id': 'Sharps and flats arrive in 3rd grade.', 'key-build': 'Sharps and flats arrive in 3rd grade.' },
+      keyMode: 'count', keyMax: 2,
       ivMode: 'num', ivNums: [2, 3, 4, 5], ivHarmonic: false, scaleSet: ['major', 'minor'], scaleRoots: ['C', 'A'], chordMode: 'root'
     },
     {
@@ -318,13 +318,25 @@
     placed: [], acc: 0, sel: { q: null, n: null }, keySel: { t: 'sharp', n: 0 },
     clef: 'mix', colors: true, solfege: true, sound: true, instrument: 'auto',
     session: { c: 0, t: 0, streak: 0 }, hint: false, ghostStep: null, cursorStep: null, nudged: {},
-    guided: false, guidedStep: 0, guidedTopic: 'note', mistakes: [], retryEx: null
+    guided: false, guidedStep: 0, guidedTopic: 'note', mistakes: [], retrying: false,
+    skill: null, settings: null
   };
   var STORE_KEY = 'stb-stats-v1';
   var stats = {};
   try { stats = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { stats = {}; }
-  function saveStats() { try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) { /* storage blocked */ } }
+  function saveStats() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) { /* storage blocked */ }
+    // trainer-path.mjs listens, so the learning path follows every answer.
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+  }
+  // While a learning-path skill is active its narrower questions keep their own record.
   function statFor(level, drill) {
+    if (!state.skill || level !== state.level || drill !== state.drill) return levelStat(level, drill);
+    var k = 'skill:' + state.skill.id;
+    if (!stats[k]) stats[k] = { c: 0, t: 0, best: 0, recent: [] };
+    return stats[k];
+  }
+  function levelStat(level, drill) {
     var k = LEVELS[level].id + ':' + drill;
     if (!stats[k]) stats[k] = { c: 0, t: 0, best: 0, recent: [] };
     return stats[k];
@@ -332,11 +344,17 @@
   function masteryFor(st) {
     var recent = st.recent || [], tries = recent.length;
     var pct = tries ? Math.round(100 * recent.reduce(function (a, b) { return a + b; }, 0) / tries) : 0;
+    if (!tries) return { label: 'Not started', cls: 'is-new', pct: 0 };
+    if (tries < 4) return { label: 'Getting started', cls: 'is-new', pct: pct };
     if (tries >= 8 && pct >= 80) return { label: 'Ready', cls: 'is-ready', pct: pct };
     if (tries >= 4 && pct >= 60) return { label: 'Developing', cls: 'is-developing', pct: pct };
     return { label: 'Needs practice', cls: 'is-practice', pct: pct };
   }
-  function lv() { return LEVELS[state.level]; }
+  function lv() { return state.settings || LEVELS[state.level]; }
+  function setSkill(skill) {
+    state.skill = skill || null;
+    state.settings = skill ? Object.assign({}, LEVELS[skill.level], skill.set) : null;
+  }
   function young() { return state.level <= 1; }
 
   /* ================================================================
@@ -452,6 +470,7 @@
   /* o: {clef, key, meter:[top,bottom], items[{n,color,cls,beats,dotted}],
      layout:'seq'|'stack', slots, phrase, expression, direction, ghost, crop} */
   function staffSVG(o) {
+    var width = o.width || W;
     var crop = o.crop || cropFor(state.level);
     var Y0 = 10 + crop[1] * HS, H = 20 + (crop[1] - crop[0]) * HS;
     function y(step) { return Y0 - step * HS; }
@@ -460,16 +479,16 @@
     var keyEnd = ks.length ? kx0 + ks.length * kStep : 70;
     var meterX = keyEnd + 8;
     if (o.meter) keyEnd += 44;
-    var startX = keyEnd + 38, endX = W - 28;
+    var startX = keyEnd + 38, endX = width - 28;
     var items = o.items || [];
     var slots = o.layout === 'stack' ? 1 : Math.max(o.slots || items.length || 1, 1);
     var span = (endX - startX) / slots;
     function colX(i) { return o.layout === 'stack' ? (startX + endX) / 2 : startX + span * (i + 0.5); }
-    var s = '<svg class="stb-staff" data-dense="' + (slots > 6) + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="false">';
+    var s = '<svg class="stb-staff" data-dense="' + (slots > 6) + '" viewBox="0 0 ' + width + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="false">';
     var i;
-    for (i = 0; i < 5; i++) s += '<line class="stb-line" x1="6" x2="' + (W - 6) + '" y1="' + y(i * 2) + '" y2="' + y(i * 2) + '"/>';
-    s += '<line class="stb-bar" x1="6" x2="6" y1="' + y(8) + '" y2="' + y(0) + '"/><line class="stb-bar" x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + y(8) + '" y2="' + y(0) + '"/>';
-    s += MN.clef(o.clef, 14, Y0, HS);
+    for (i = 0; i < 5; i++) s += '<line class="stb-line" x1="6" x2="' + (width - 6) + '" y1="' + y(i * 2) + '" y2="' + y(i * 2) + '"/>';
+    s += '<line class="stb-bar" x1="6" x2="6" y1="' + y(8) + '" y2="' + y(0) + '"/><line class="stb-bar" x1="' + (width - 6) + '" x2="' + (width - 6) + '" y1="' + y(8) + '" y2="' + y(0) + '"/>';
+    s += '<g data-part="clef">' + MN.clef(o.clef, 14, Y0, HS) + '</g>';
     var sym = o.key && o.key.t === 'sharp' ? ACC['1'] : ACC['-1'];
     ks.forEach(function (st, k) {
       s += MN.accidental(sym, kx0 + k * kStep - 5, y(st), HS * 2);
@@ -504,7 +523,8 @@
         var st = stepOf(it.n, o.clef), nx = cx + (it._disp ? 24 : 0), ny = y(st);
         var fill = it.color || '';
         var cls = 'stb-note ' + (it.cls || '');
-        s += '<g class="' + cls + '" style="color:' + (fill || 'var(--stb-note-ink)') + '">' +
+        s += '<g data-pitch-index="' + items.indexOf(it) + '" class="' + cls + '" style="color:' + (fill || 'var(--stb-note-ink)') + '">' +
+          (o.inspect ? '<circle cx="' + nx + '" cy="' + ny + '" r="14" fill="transparent"/>' : '') +
           (o.layout === 'stack' ? MN.glyph('whole', nx - 12, ny, HS * 2) : MN.note(nx, ny, HS * 2, it.beats || 1, !!it.dotted, st < 4, '', st % 2 === 0)) + '</g>';
         it._x = cx; it._y = ny;
       });
@@ -518,7 +538,7 @@
         var st = stepOf(it.n, o.clef), k = 0;
         while (accCols[k] !== undefined && Math.abs(accCols[k] - st) < 6) k++;
         accCols[k] = st;
-        s += MN.accidental(drawAcc, cx - 28 - k * 17, y(st), HS * 2);
+        s += '<g data-part="accidental">' + MN.accidental(drawAcc, cx - 28 - k * 17, y(st), HS * 2) + '</g>';
       });
     });
     if (o.phrase) s += '<path class="stb-engine-phrase" d="M ' + startX + ' ' + y(10) + ' Q ' + ((startX + endX) / 2) + ' ' + y(14) + ' ' + endX + ' ' + y(10) + '"/>';
@@ -575,7 +595,7 @@
   }
   function inRange(n, clef) { var r = levelRange(clef); return dia(n) >= r[0] && dia(n) <= r[1]; }
   function maxAbsAcc(notes) { return notes.reduce(function (m, n) { return Math.max(m, Math.abs(n.a)); }, 0); }
-  function colorOf(n) { return state.colors ? BELL[n.l] : ''; }
+  function colorOf(n) { return state.colors && !state.fadeColors ? BELL[n.l] : ''; }
   function itemsOf(notes) { return notes.map(function (n) { return { n: n, color: colorOf(n) }; }); }
   function fitsCrop(notes, clef) {
     var crop = cropFor(state.level);
@@ -757,6 +777,7 @@
     ex.layout = harmonic ? 'stack' : 'seq'; ex.slots = 2;
     ex.playMode = harmonic ? 'both' : 'seq';
     var numOnly = L.ivMode === 'num';
+    ex.focusSkill = numOnly ? NUM_NAME[spec.num] : ivLabel(spec.q, spec.num);
     var label = numOnly ? NUM_NAME[spec.num] : ivLabel(spec.q, spec.num);
     if (kind === 'id') {
       ex.items = itemsOf([lo, hi]); ex.playItems = [lo, hi];
@@ -818,6 +839,9 @@
     for (var l = 0; l < 7; l++) for (var a = -1; a <= 1; a++) {
       if (L.scaleRoots && L.scaleRoots.indexOf(LET[l]) < 0) continue;
       if (L.scaleRoots && a !== 0) continue;
+      // F♭, E♯ and B♯ roots spell keys and chords nobody meets before college theory
+      // (F♭ major, E♯ minor, B♯ diminished); leave them to the College level.
+      if (!lv().dbl && ((l === 3 && a === -1) || (l === 2 && a === 1) || (l === 6 && a === 1))) continue;
       out.push({ l: l, a: a });
     }
     return out;
@@ -861,6 +885,7 @@
       tries++;
     } while (tries < 300 && (maxAbsAcc(notes) > (L.dbl ? 2 : 1) || !lessThanAcc(notes.slice(0, -1), L.scaleMaxAcc) || !fitsCrop(notes, clef)));
     var nameStr = nm(root) + ' ' + SCALES[key].name.toLowerCase().replace('melodic minor (up)', 'melodic minor (ascending)');
+    ex.focusSkill = SCALES[key].name;
     ex.notes = notes;
     ex.slots = notes.length;
     ex.playItems = notes;
@@ -982,6 +1007,7 @@
     } while (tries < 300 && (maxAbsAcc(notes) > Math.min(2, L.chordMaxAcc + (L.dbl ? 1 : 0)) || (state.level < 5 && notes.some(function (n) { return Math.abs(n.a) > 1; })) || !fitsCrop(notes, clef)));
     if (state.level === 2 && tries >= 300) { root = N(0, 4, 0); notes = buildChord(root, type, 0); }
     ex.slots = 1;
+    ex.focusSkill = CHORDS[type].name + (inv ? ' inversion' : ' root position');
     var label = chordLabel(root, type, inv);
     var shortName = chordName(root, type);
     if (kind === 'id') {
@@ -995,7 +1021,8 @@
       guard = 0;
       while (Object.keys(cache).length < (L.chordInv ? 6 : 5) && guard++ < 200) {
         var r2 = Math.random() < 0.55 ? root : pick(rootsPool), t2 = Math.random() < 0.55 ? type : pick(tpool);
-        var v2 = L.chordInv ? (Math.random() < 0.5 ? inv : rnd(CHORDS[t2].seventh ? 4 : 3)) : 0;
+        var top = CHORDS[t2].seventh ? 3 : 2; // a triad has no third inversion
+        var v2 = L.chordInv ? (Math.random() < 0.5 ? Math.min(inv, top) : rnd(top + 1)) : 0;
         if (Math.abs(buildChord(r2, t2, 0).reduce(function (m, n) { return Math.max(m, Math.abs(n.a)); }, 0)) > (L.dbl ? 2 : 1)) continue;
         var k = id(r2, t2, v2);
         if (!cache[k]) cache[k] = { id: k, label: chordLabel(r2, t2, v2) };
@@ -1055,6 +1082,11 @@
     else if (d.drill === 'scale') ex = genScale(d.group);
     else ex = genChord(d.group);
     ex.id = d.id;
+    if (ex.drill === 'note') {
+      var step = stepOf(ex.target, ex.clef);
+      ex.focusSkill = ex.clef + (step < -1 || step > 9 ? ' ledger lines' : ' staff');
+    }
+    if (ex.drill === 'key') ex.focusSkill = ex.sc < 0 ? 'flats' : ex.sc > 0 ? 'sharps' : 'empty signature';
     return ex;
   }
 
@@ -1065,36 +1097,57 @@
   var el = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  function renderLevels() {
-    el.levels.innerHTML = LEVELS.map(function (L, i) {
-      return '<button type="button" class="stb-level" data-level="' + i + '" role="radio" aria-checked="' + (i === state.level) + '" aria-label="' + esc(L.name + ': ' + L.tag) + '">' +
-        '<span class="stb-level-icon" aria-hidden="true">' + L.icon + '</span><span class="stb-level-name">' + esc(L.name) + '</span><span class="stb-level-tag">' + esc(L.tag) + '</span></button>';
-    }).join('');
-  }
   function renderDrills() {
     var L = lv();
+    var topics = { note: 'Notes', key: 'Keys', interval: 'Intervals', scale: 'Scales', chord: 'Chords' };
     function item(d) {
       var lock = L.locked && L.locked[d.id];
       var t = drillTitle(d);
-      return '<button type="button" class="stb-drill stb-drill-' + d.group + (d.id === state.drill ? ' is-on' : '') + (lock ? ' is-locked' : '') + '" data-topic="' + d.drill + '" data-drill="' + d.id + '" aria-pressed="' + (d.id === state.drill) + '"' + (lock ? ' aria-disabled="true"' : '') + '>' +
+      return '<button type="button" class="stb-drill stb-drill-' + d.group + (d.id === state.drill ? ' is-on' : '') + (lock ? ' is-locked' : '') + '" data-topic="' + d.drill + '" data-drill="' + d.id + '" aria-label="' + esc(topics[d.drill] + ': ' + t[0] + (lock ? '. ' + lock : '')) + '" title="' + esc(lock || t[1]) + '" aria-pressed="' + (d.id === state.drill) + '"' + (lock ? ' aria-disabled="true"' : '') + '>' +
         '<span class="stb-drill-icon" aria-hidden="true">' + drillIcon(d) + '</span>' +
-        '<span class="stb-drill-text"><strong>' + esc(t[0]) + '</strong><small>' + esc(lock ? '🔒 ' + lock : t[1]) + '</small></span></button>';
-    }
-    function group(gid, title) {
-      return '<h3 class="stb-drill-group stb-drill-group-' + gid + '">' + title + '</h3>' + DRILLS.filter(function (d) { return d.group === gid; }).map(item).join('');
+        '<span class="stb-drill-text">' + esc(t[0]) + '</span>' +
+        '<span class="stb-drill-topic" aria-hidden="true">' + topics[d.drill] + '</span></button>';
     }
     var active = state.drill.slice(-5) === 'build' ? 'build' : 'id';
     var topic = state.drill.split('-')[0];
     el.drills.innerHTML = '<div class="stb-drill-modes" role="group" aria-label="Practice mode">' +
       '<button type="button" data-drill="' + topic + '-id" aria-pressed="' + (active === 'id') + '">Look &amp; identify</button>' +
       '<button type="button" data-drill="' + topic + '-build" aria-pressed="' + (active === 'build') + '">Write &amp; build</button></div>' +
-      group(active, active === 'id' ? 'What do you see?' : 'Make it on the staff');
+      DRILLS.filter(function (d) { return d.group === active; }).map(item).join('');
+  }
+  // Keep the evidence local to each drill and level. A success offsets one miss.
+  function prioritySkill(topic) {
+    var weights = new Map();
+    ['-id', '-build'].forEach(function (suffix) {
+      var history = statFor(state.level, topic + suffix).patterns || [];
+      history.forEach(function (item) {
+        weights.set(item.skill, Math.max(0, (weights.get(item.skill) || 0) + (item.ok ? -1 : 1)));
+      });
+    });
+    var best = { weight: 0 };
+    weights.forEach(function (weight, skill) {
+      if (weight >= 2 && weight > best.weight) best = { weight: weight, skill: skill };
+    });
+    return best;
+  }
+  function practiceQuestion() {
+    var ex = generate();
+    if (!state.guided || state.guidedStep === 2 || state.guidedStep === 4) return ex;
+    var target = prioritySkill(state.guidedTopic).skill;
+    // Bound the search and respect the current level and clef filters.
+    for (var i = 0; target && ex.focusSkill !== target && i < 12; i++) {
+      var candidate = generate();
+      if (candidate.focusSkill === target) return candidate;
+    }
+    return ex;
   }
   function recommendedTopic() {
     var available = ['note', 'key', 'interval', 'scale', 'chord'].filter(function (topic) {
-      return !(lv().locked && lv().locked[topic + '-id']);
+      return topic !== 'key' || state.level >= 2;
     });
     available.sort(function (a, b) {
+      var priority = prioritySkill(b).weight - prioritySkill(a).weight;
+      if (priority) return priority;
       var as = statFor(state.level, a + '-id'), bs = statFor(state.level, b + '-id');
       var am = masteryFor(as), bm = masteryFor(bs);
       if ((as.recent || []).length !== (bs.recent || []).length) return (as.recent || []).length - (bs.recent || []).length;
@@ -1102,23 +1155,32 @@
     });
     return available[0] || 'note';
   }
-  function topicName(topic) {
-    return { note: 'notes', key: 'key signatures', interval: 'intervals', scale: 'scales', chord: 'chords' }[topic] || topic;
+  // Back to the whole level: free practice, warm-ups and reviews are not limited to one skill.
+  function leaveSkill() {
+    if (!state.skill) return;
+    setSkill(null);
+    state.colors = lv().colors; state.clef = 'mix'; state.mistakes = [];
+    renderToolbar(); renderProgress();
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+  }
+  function practiceSkill(skill) {
+    state.drill = skill.drill;
+    selectLevel(skill.level, skill);
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+    el.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function renderGuided() {
-    if (!el.recommendation) return;
-    var topic = state.guided ? state.guidedTopic : recommendedTopic();
-    var idStat = statFor(state.level, topic + '-id'), buildStat = statFor(state.level, topic + '-build');
-    var idMastery = masteryFor(idStat), buildMastery = masteryFor(buildStat);
-    el.recommendation.innerHTML = 'Practice <strong>' + topicName(topic) + '</strong>: three reading questions, then two construction questions. Recent mastery: identify <strong>' + idMastery.label + '</strong>; build <strong>' + buildMastery.label + '</strong>.';
-    if (el.guidedStart) el.guidedStart.textContent = state.guided ? 'Restart this five-question set' : 'Start recommended set';
-    if (el.reviewMistakes) el.reviewMistakes.hidden = !state.mistakes.length;
-    if (el.sessionMeter) {
-      var step = state.guided ? Math.min(5, state.guidedStep + (state.answered ? 1 : 0)) : 0;
-      el.sessionMeter.innerHTML = '<span><strong>' + (state.guided ? step : 0) + '/5</strong> questions complete</span><span><strong>' + state.session.c + '/' + state.session.t + '</strong> correct this visit</span><span><strong>' + state.mistakes.length + '</strong> to review</span>';
+    el.guidedStart.textContent = state.guided ? 'Restart warm-up' : '5-question warm-up';
+    el.reviewMistakes.textContent = 'Review mistakes (' + state.mistakes.length + ')';
+    el.reviewMistakes.hidden = !state.mistakes.length;
+    el.sessionMeter.hidden = !state.guided;
+    if (state.guided) {
+      var step = Math.min(5, state.guidedStep + (state.answered ? 1 : 0));
+      el.sessionMeter.textContent = step + '/5 questions complete';
     }
   }
   function startGuided() {
+    leaveSkill();
     state.guided = true; state.guidedStep = 0; state.guidedTopic = recommendedTopic(); state.mistakes = [];
     state.session = { c: 0, t: 0, streak: 0 };
     state.drill = state.guidedTopic + '-id';
@@ -1130,10 +1192,10 @@
     state.guidedStep++;
     if (state.guidedStep >= 5) {
       state.guided = false;
-      var summary = state.session.c + ' of ' + state.session.t + ' correct. ' + (state.mistakes.length ? 'Review the highlighted topic, then try another set.' : 'You are ready to continue or try the construction partner.');
+      var summary = state.session.c + ' of ' + state.session.t + ' correct. ' + (state.mistakes.length ? 'Review the missed questions, then try another set.' : 'Continue with free practice or try another set.');
       renderGuided();
       say('Set complete: ' + summary, state.mistakes.length ? 'warn' : 'good');
-      el.next.hidden = true; el.retry.hidden = true; el.hearAnswer.hidden = false;
+      el.next.hidden = false; el.next.textContent = 'Free practice →'; el.retry.hidden = true; el.hearAnswer.hidden = false;
       return;
     }
     state.drill = state.guidedTopic + (state.guidedStep < 3 ? '-id' : '-build');
@@ -1189,12 +1251,32 @@
     return '<div class="stb-stat"><b>' + s.c + '/' + s.t + '</b><span>correct</span></div><div class="stb-stat"><b>' + s.streak + '</b><span>in a row</span></div><div class="stb-stat"><b>' + pct + '%</b><span>accuracy</span></div>' + stars;
   }
 
+  function comparisonMarks(ex) {
+    var model = ex.solve();
+    if (ex.drill === 'chord') {
+      var remaining = model.map(spellKey);
+      var bass = fullNotes(ex, state.placed)[0];
+      var expectedBass = fullNotes(ex, model)[0];
+      return state.placed.map(function (n) {
+        var index = remaining.indexOf(spellKey(n));
+        if (index < 0) return false;
+        remaining.splice(index, 1);
+        return n !== bass || spellKey(n) === spellKey(expectedBass);
+      });
+    }
+    var shift = ex.drill === 'scale' && !ex.items.length && state.placed.length ?
+      state.placed[0].o - model[0].o : 0;
+    return state.placed.map(function (n, i) {
+      return model[i] && spellKey(n) === spellKey(model[i]) && n.o === model[i].o + shift;
+    });
+  }
   function currentDisplay() {
     var ex = state.ex;
-    var items = ex.items.slice();
+    var items = ex.items.map(function (it) { return Object.assign({}, it, { color: colorOf(it.n) }); });
     if (ex.input === 'staff') {
+      var matches = state.answered && !state.lastOk ? comparisonMarks(ex) : [];
       state.placed.forEach(function (n, i) {
-        items.push({ n: n, color: colorOf(n), slot: ex.mode === 'append' ? (ex.startSlot || 0) + i : (ex.mode === 'replace' || ex.mode === 'stack1' ? (ex.layout === 'stack' ? 0 : (ex.startSlot || 0)) : undefined), cls: state.answered ? (state.lastOk ? 'is-good' : 'is-bad') : 'is-placed' });
+        items.push({ n: n, color: colorOf(n), slot: ex.mode === 'append' ? (ex.startSlot || 0) + i : (ex.mode === 'replace' || ex.mode === 'stack1' ? (ex.layout === 'stack' ? 0 : (ex.startSlot || 0)) : undefined), cls: state.answered ? (state.lastOk || matches[i] ? 'is-good' : 'is-bad') : 'is-placed' });
       });
     }
     var key = ex.key || null;
@@ -1220,15 +1302,27 @@
       '</div>';
   }
   function drawStage() {
+    var restoreFocus = el.stage.contains(document.activeElement);
     var ex = state.ex, d = currentDisplay();
     state.disp = d;
-    el.stage.innerHTML = staffSVG(d) + staffGuideHTML(ex.clef);
+    var caption = '';
+    if (state.answered && !state.lastOk) {
+      if (ex.input === 'staff') {
+        var changes = d.items.filter(function (it) { return it.cls === 'is-bad'; }).map(function (it) { return nmOct(it.n); });
+        caption = 'Your notes · Check ' + (changes.join(', ') || 'the order');
+      } else if (ex.input === 'keysig') caption = 'Your signature · ' + sigText(scOf(state.keySel));
+    }
+    el.stage.innerHTML = (caption ? '<strong class="stb-compare-label">' + esc(caption) + '</strong>' : '') +
+      staffSVG(d) + (caption ? '' : staffGuideHTML(ex.clef));
+    el.stage.classList.toggle('can-explore', state.answered);
     var svg = el.stage.querySelector('svg');
     svg.querySelector('.stb-ghost').id = 'stbGhost';
     svg.setAttribute('role', ex.input === 'staff' ? 'application' : 'img');
     svg.setAttribute('aria-label', stageA11y(ex));
     if (ex.input === 'staff' && !state.answered) { svg.setAttribute('tabindex', '0'); svg.classList.add('is-input'); }
-    el.answerStaff.innerHTML = '';
+    if (restoreFocus && !state.answered) svg.focus({ preventScroll: true });
+    if (state.answered && !state.lastOk && (ex.input === 'staff' || ex.input === 'keysig')) showSolution();
+    else el.answerStaff.innerHTML = '';
   }
   function nextSlot() {
     var ex = state.ex;
@@ -1313,9 +1407,9 @@
         }).join('') + '</div>';
       }
       h += '<div class="stb-letters stb-letters-' + (state.level <= 1 ? 'bells' : 'plain') + '" role="group" aria-label="Choose the note name">' + letters.map(function (l) {
-        var col = (state.level <= 2 || state.colors) ? ' style="--bell:' + BELL[l] + '"' : '';
+        var col = (state.colors && !state.fadeColors) ? ' style="--bell:' + BELL[l] + '"' : '';
         var label = state.level === 0 ? SOL[l] : LET[l];
-        var sub = state.level > 0 && state.solfege ? SOL[l] : '';
+        var sub = state.level > 0 && state.solfege && !state.fadeNames ? SOL[l] : '';
         return '<button type="button" class="stb-answer stb-letter" data-letter="' + l + '"' + col + ' aria-label="' + esc(label + (sub ? ', ' + sub : '')) + '"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
       }).join('') + '</div>';
     } else if (ex.input === 'choices') {
@@ -1333,24 +1427,56 @@
     el.answers.innerHTML = h;
   }
 
+  function renderGoal() {
+    var ex = state.ex, st = statFor(state.level, state.drill), recent = masteryFor(st);
+    var goal = {
+      note: young() ? 'Match bells to staff positions' : 'Locate pitches by clef',
+      key: lv().keyMode === 'count' ? 'Count sharps and flats' : 'Connect signatures to keys',
+      interval: ['Compare pitch height', 'Count interval steps', 'Count interval steps'][state.level] || 'Measure interval size and quality',
+      scale: state.level === 0 ? 'Follow the bell staircase' : 'Recognize scale patterns',
+      chord: state.level === 0 ? 'Count and stack bells' : lv().chordInv ? 'Find chord quality and inversion' : 'Read chord shapes'
+    }[ex.drill];
+    if (ex.kind === 'build') goal = {
+      note: 'Place a pitch on the staff', key: 'Write signatures in order',
+      interval: 'Place the second pitch', scale: 'Build a rising scale', chord: 'Stack the chord tones'
+    }[ex.drill];
+    var progress = recent.label + (st.recent.length ? ' · ' + recent.pct + '% over ' + st.recent.length : '');
+    $('stbGoal').textContent = (state.skill ? 'Your path: ' + state.skill.title : goal) + '  ·  ' + progress + '  ·  Ready at 80% over 8–10 first tries';
+  }
   function setPrompt() {
+    renderGoal();
     var ex = state.ex, d = DRILLS.filter(function (x) { return x.id === state.drill; })[0], t = drillTitle(d);
-    el.kicker.textContent = (d.group === 'id' ? (state.level === 0 ? 'Listen & Look' : 'Identification') : (state.level === 0 ? 'Build It' : 'Construction')) + ' · ' + lv().name;
     el.title.textContent = t[0];
-    el.prompt.textContent = ex.prompt;
+    el.prompt.textContent = (state.retrying ? 'Practice only · ' : '') + ex.prompt;
     el.score.innerHTML = scoreHTML();
   }
 
-  function newQuestion(reuse) {
+  function updateAids() {
+    var run = statFor(state.level, state.drill).independent || 0;
+    var fade = $('stbFade').checked;
+    state.fadeNames = fade && run >= 3;
+    state.fadeColors = fade && run >= 5;
+    el.card.classList.toggle('stb-no-guide', state.fadeNames);
+    $('stbAidStatus').textContent = fade ? 'Independent streak: ' + run +
+      (state.fadeColors ? ' · Colors and guides hidden' : state.fadeNames ? ' · Name guides hidden' : '') : 'Manual aids';
+  }
+  function newQuestion(replay) {
+    state.retrying = !!replay;
+    updateAids();
     var audioId = stopPlayback();
     state.answered = false; state.placed = []; state.acc = 0; state.sel = { q: null, n: null }; state.hint = false; state.lastOk = null;
     state.keySel = { t: 'sharp', n: 0 }; state.cursorStep = null;
-    state.ex = reuse && state.retryEx ? state.retryEx : generate();
+    state.ex = replay || practiceQuestion();
     var d = DRILLS.filter(function (x) { return x.id === state.drill; })[0];
     el.card.setAttribute('data-kind', d.group);
     el.feedback.innerHTML = ''; el.feedback.className = 'stb-feedback';
-    el.next.hidden = true; el.retry.hidden = true; el.hearAnswer.hidden = true; el.hintBtn.disabled = false;
+    el.next.hidden = true; el.retry.hidden = true; el.hearAnswer.hidden = true; el.hintBtn.hidden = false;
     el.hear.textContent = '🔊 Hear it';
+    $('stbHelp').hidden = true;
+    $('stbHelp').open = false;
+    state.hintStep = 0;
+    el.hintBtn.textContent = 'Hint 1 of 3';
+    $('stbCompare').hidden = true;
     el.hintText.textContent = ''; el.hintText.hidden = true;
     setPrompt(); drawStage(); renderControls(); renderAnswers(); renderGuided();
     if (audioReady) laterPlayback(playEx, 200, audioId);
@@ -1366,34 +1492,97 @@
     else if (ex.input === 'keysig') r = ex.check(state.keySel);
     else r = ex.check(resp);
     if (r.retry) { say(r.msg, 'warn'); return; }
-    state.answered = true; state.lastOk = r.ok; state.retryEx = ex;
-    var st = statFor(state.level, state.drill);
-    st.t++; state.session.t++;
-    if (r.ok) { st.c++; state.session.c++; state.session.streak++; st.best = Math.max(st.best, state.session.streak); } else {
-      state.session.streak = 0;
-      if (state.mistakes.indexOf(state.drill) < 0) state.mistakes.push(state.drill);
+    state.answered = true; state.lastOk = r.ok;
+    // A correction resolves the original miss without changing first-try mastery.
+    if (state.retrying) {
+      if (r.ok) state.mistakes = state.mistakes.filter(function (miss) { return miss !== ex; });
+    } else {
+      var st = statFor(state.level, state.drill);
+      st.independent = r.ok && !state.hint ? (st.independent || 0) + 1 : 0;
+      st.t++; state.session.t++;
+      if (r.ok) {
+        st.c++; state.session.c++; state.session.streak++;
+        st.best = Math.max(st.best, state.session.streak);
+      } else {
+        state.session.streak = 0;
+        state.mistakes.push(ex);
+      }
+      if (ex.focusSkill) {
+        st.patterns = (st.patterns || []).concat({ skill: ex.focusSkill, ok: r.ok }).slice(-10);
+      }
+      st.recent.push(r.ok ? 1 : 0);
+      if (st.recent.length > 10) st.recent.shift();
+      saveStats(); renderProgress(); renderGoal();
     }
-    st.recent.push(r.ok ? 1 : 0); if (st.recent.length > 10) st.recent.shift();
-    saveStats(); renderProgress();
+    if (!r.ok) {
+      var section = ['note','key','interval','scale','chord'].indexOf(ex.drill);
+      var source = el.planSheet.querySelectorAll('.stb-theory-grid > section')[section];
+      $('stbHelp').hidden = false;
+      $('stbHelp').querySelector('summary').textContent = 'Review ' + source.querySelector('h5').textContent.replace(/^\d+ · /, '');
+      $('stbExplanation').replaceChildren(...Array.from(source.querySelectorAll('p'), function (p) { return p.cloneNode(true); }));
+      var anchor = document.createElement('p');
+      anchor.textContent = anchorHint(ex);
+      $('stbExplanation').prepend(anchor);
+    }
     markAnswers(resp, r);
     el.score.innerHTML = scoreHTML();
     say(r.msg + ' ' + teachingStep(ex), r.ok ? 'good' : 'bad');
-    if (!r.ok && ex.input === 'staff') showSolution();
     drawStage(); renderControls();
-    if (ex.input === 'staff' && !r.ok) { /* staff already shows red notes */ }
     el.next.hidden = false; el.next.textContent = state.guided ? (state.guidedStep >= 4 ? 'Finish set →' : 'Next in set →') : 'Next question →';
     el.retry.hidden = r.ok; el.hearAnswer.hidden = false;
-    if (ex.input === 'staff' && state.placed.length) el.hear.textContent = '♫ Hear mine';
-    (r.ok ? el.next : el.retry).focus({ preventScroll: true });
-    el.hintBtn.disabled = true;
-    if (young() && r.ok) burst();
-    if (!(ex.input === 'staff' && ex.auto && false)) {
-      var audioId = playbackId;
-      laterPlayback(function () { if (ex.input === 'staff') playNotes(ex.expectNotes || ex.solve(), ex.layout === 'stack' ? 'stack' : 'seq'); else playEx(); }, 350, audioId);
+    if (ex.input === 'staff' && state.placed.length) {
+      el.hear.textContent = '♫ Hear mine';
+      $('stbCompare').hidden = false;
     }
-    renderGuided(); nudge();
+    (r.ok ? el.next : el.retry).focus({ preventScroll: true });
+    el.hintBtn.hidden = true; el.hintText.hidden = true;
+    if (young() && r.ok) burst();
+    laterPlayback(function () {
+      if (ex.input === 'staff') playNotes(fullNotes(ex, ex.solve()), ex.layout);
+      else playEx();
+    }, 350, playbackId);
+    renderGuided(); if (!state.retrying) nudge();
+  }
+  function fullNotes(ex, added) {
+    var notes = ex.items.map(function (item) { return item.n; }).concat(added);
+    if (ex.layout === 'stack') notes.sort(function (a,b) { return dia(a) - dia(b); });
+    return notes;
+  }
+  function anchorHint(ex) {
+    if (ex.drill === 'note') return state.level === 0 ? 'Do sits on the little line just below the staff.' :
+      'Start at ' + nmOct(fromDia(CLEFS[ex.clef].bottom)) + ' on the bottom line. Move one letter per line or space.';
+    if (ex.drill === 'interval' && state.level > 0) return 'Begin on ' + nm(ex.items[0].n) + '. Count that note as one.';
+    if (ex.drill === 'key') return 'Sharp order: F C G D A E B. Flat order: B E A D G C F.';
+    if (ex.drill === 'chord' && state.level >= 2) return ex.items.length ?
+      'Read the lowest written pitch first. It is ' + nm(fullNotes(ex, [])[0]) + '.' :
+      'Spell the chord in root position first. Then move the indicated bass note to the bottom.';
+    return ex.hint;
+  }
+  function guidedHint(ex) {
+    var sol = ex.solve();
+    if (ex.input === 'staff') {
+      var next = ex.mode === 'append' ? sol[state.placed.length] :
+        sol.find(function (n) { return !state.placed.some(function (p) { return nmOct(p) === nmOct(n); }); });
+      if (!next) return 'Check your notes against ' + fullNotes(ex, sol).map(noteLabel).join(' · ') + '.';
+      state.cursorStep = stepOf(next, ex.clef);
+      state.acc = next.a;
+      renderControls(); setGhost(state.cursorStep);
+      return 'Try ' + noteLabel(next) + ' on the ' + placeDesc(state.cursorStep) + '. Press Enter on the staff or tap that position.';
+    }
+    if (ex.input === 'keysig') return sigText(ex.sc) + ' ' + (ex.sc < 0 ? FLAT_ORDER : SHARP_ORDER).slice(0, Math.abs(ex.sc)).join(' · ');
+    if (ex.input === 'note') return placeDesc(stepOf(ex.target, ex.clef)) + ' → ' + noteLabel(ex.target);
+    var choice = (ex.choices || []).find(function (c) { return c.id === ex.correct; });
+    return 'Match the notation to ' + (choice ? choice.label : ivLabel(sol.q, sol.n)) + '.';
   }
   function teachingStep(ex) {
+    if (state.level === 0) return {
+      note: 'Start at Do and sing up one step at a time.',
+      key: 'Count the signs beside the clef.',
+      interval: 'Trace the two bells with your finger.',
+      scale: 'Follow the bells like steps on a staircase.',
+      chord: 'Touch each bell in the stack from bottom to top.'
+    }[ex.drill];
+    if (ex.drill === 'interval' && lv().ivMode === 'num') return 'Count lines and spaces. Start with the lower note as one.';
     if (ex.drill === 'note') return 'Method: name the clef, locate an anchor note, then count each line or space.';
     if (ex.drill === 'key') return 'Method: count the symbols, check whether they are sharps or flats, then apply their fixed order.';
     if (ex.drill === 'interval') return 'Method: count letter names for the number, then half steps for the quality.';
@@ -1427,14 +1616,20 @@
   }
   function showSolution() {
     var ex = state.ex, sol = ex.solve();
-    var items = ex.items.slice();
+    var items = ex.items.map(function (it) { return Object.assign({}, it, { color: colorOf(it.n) }); });
     if (ex.input === 'staff') {
       var slotBase = ex.mode === 'append' ? (ex.startSlot || 0) : 0;
       sol.forEach(function (n, i) { items.push({ n: n, color: colorOf(n), cls: 'is-good', slot: ex.mode === 'append' ? slotBase + i : (ex.layout === 'stack' ? 0 : (ex.startSlot || 0)) }); });
     }
+    if (ex.input === 'keysig') {
+      el.answerStaff.innerHTML = '<p class="stb-answer-label">Correct signature · ' + esc(sigText(ex.sc)) + '</p>' +
+        staffSVG({ clef: ex.clef, key: sol, items: [] });
+      return;
+    }
+    sol = fullNotes(ex, sol);
     var names = sol.map(function (n) { return noteLabel(n); }).join(' · ');
     var pitches = sol.map(function (n) { return nmOct(n); }).join(', ');
-    el.answerStaff.innerHTML = '<p class="stb-answer-label">Here is the answer:</p>' +
+    el.answerStaff.innerHTML = '<p class="stb-answer-label">Model answer</p>' +
       '<p class="stb-answer-reading"><strong>Read it as:</strong> ' + esc(names) + '<span>' + esc(pitches) + '</span></p>' +
       staffSVG({ clef: ex.clef, key: ex.key || null, items: items, layout: ex.layout, slots: ex.slots });
   }
@@ -1452,6 +1647,7 @@
     box.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400);
   }
   function nudge() {
+    if (state.skill) return;
     var st = statFor(state.level, state.drill);
     var key = state.level + ':' + state.drill;
     if (st.recent.length >= 10 && st.recent.reduce(function (a, b) { return a + b; }, 0) >= 9 && state.level < LEVELS.length - 1 && !state.nudged[key]) {
@@ -1461,25 +1657,85 @@
     }
   }
 
+  // Keep completed activities separate from first-attempt theory scores.
+  var activityNames = {
+    reading: 'Sight-reading · clean passes', timed: 'Sight-reading · timed pitches',
+    tap: 'Rhythm · on-time taps', ear: 'Rhythm · dictation', fill: 'Rhythm · finish the bar',
+    read: 'Notation · notes read in a line', mark: 'Notation · signs in context', bell: 'Bell games', hear: 'Ear training', inst: 'Instrument reading'
+  };
+  function activitySummary() {
+    return Object.keys(activityNames).map(function (key) {
+      var record = stats[lv().id + ':activity:' + key];
+      if (!record) return '';
+      var hits = record.reduce(function (n, entry) { return n + entry[0]; }, 0);
+      var total = record.reduce(function (n, entry) { return n + entry[1]; }, 0);
+      return '<li>' + activityNames[key] + ' <strong>' + hits + '/' + total + '</strong></li>';
+    }).join('');
+  }
+  // `rounds` names the exact exercise or exercises (a rhythm set, a reading level) so the path can credit them.
+  function recordRound(round, hits, total) {
+    stats['round:' + round] = (stats['round:' + round] || []).concat([[hits, total]]).slice(-10);
+    saveStats();
+  }
+  function recordActivity(key, hits, total, rounds) {
+    if (!activityNames[key] || !total) return;
+    [].concat(rounds || []).forEach(function (round) { recordRound(round, hits, total); });
+    var id = lv().id + ':activity:' + key;
+    stats[id] = (stats[id] || []).concat([[hits, total]]).slice(-10);
+    saveStats(); renderProgress();
+  }
+  function sessionSettings() {
+    stopPlayback();
+    return {
+      level: state.level, name: lv().name, clef: state.clef === 'mix' ? state.ex?.clef || 'treble' : state.clef,
+      colors: state.colors && !state.fadeColors, names: state.solfege && !state.fadeNames,
+      fade: $('stbFade').checked, reading: [0, 1, 2, 4, 6, 7][state.level],
+      rhythm: [0, 0, 1, 2, 3, 6][state.level]
+    };
+  }
+  function reviewTarget() {
+    var missed = state.answered && !state.lastOk ? state.ex : state.mistakes[0];
+    if (missed) return { level: state.level, drill: missed.id, skill: missed.focusSkill, missed: missed };
+    var practiced = DRILLS.filter(function (d) {
+      return statFor(state.level, d.id).recent.some(function (result) { return !result; });
+    });
+    practiced.sort(function (a,b) {
+      return masteryFor(statFor(state.level,a.id)).pct - masteryFor(statFor(state.level,b.id)).pct;
+    });
+    var drill = practiced.length ? practiced[0].id : state.drill;
+    var history = statFor(state.level, drill).patterns || [];
+    var lastMiss = history.slice().reverse().find(function (entry) { return !entry.ok; });
+    return { level: state.level, drill: drill, skill: lastMiss && lastMiss.skill };
+  }
   function renderProgress() {
     if (!el.progress) return;
+    var summary = activitySummary();
+    var record = $('stbPlanActivities');
+    if (record) record.innerHTML = summary;
+    el.planSheet.querySelectorAll('[data-record]').forEach(function (cell) {
+      var st = levelStat(state.level, cell.dataset.record);
+      var score = st.c + ' / ' + st.t;
+      if (cell.textContent !== score) cell.textContent = score;
+    });
+    $('stbActivities').innerHTML = summary ? '<strong>Last 10 rounds per activity</strong><ul>' + summary + '</ul>' :
+      'Finish a rhythm or sight-reading exercise to see results here.';
     var rows = DRILLS.map(function (d) {
-      var st = statFor(state.level, d.id), lock = lv().locked && lv().locked[d.id];
+      var st = levelStat(state.level, d.id), lock = lv().locked && lv().locked[d.id];
       if (lock) return '';
       var recent = masteryFor(st), lifetime = st.t ? Math.round(100 * st.c / st.t) : 0;
-      return '<li><span>' + esc(drillTitle(d)[0]) + '</span><span class="stb-mastery ' + recent.cls + '">' + recent.label + '</span><span class="stb-bar-wrap" role="img" aria-label="' + recent.pct + ' percent across the last ' + (st.recent || []).length + ' attempts"><span class="stb-bar-fill" style="width:' + recent.pct + '%"></span></span><span class="stb-prog-n">recent ' + recent.pct + '% · lifetime ' + lifetime + '%</span></li>';
+      return '<li><span>' + esc(drillTitle(d)[0]) + '</span><span class="stb-mastery ' + recent.cls + '">' + recent.label + '</span><span class="stb-bar-wrap" role="img" aria-label="' + recent.pct + ' percent across the last ' + (st.recent || []).length + ' attempts"><span class="stb-bar-fill" style="width:' + recent.pct + '%"></span></span><span class="stb-prog-n">' + (st.t ? 'recent ' + recent.pct + '% · lifetime ' + lifetime + '%' : 'No attempts') + '</span></li>';
     }).join('');
     el.progress.innerHTML = rows;
   }
 
   function renderStudyGuide() {
     if (!el.planSheet) return;
-    var L = lv(), g = STUDY_GUIDES[state.level];
+    var L = LEVELS[state.level], g = STUDY_GUIDES[state.level];
     if (el.planLevel) el.planLevel.value = String(state.level);
     var rows = DRILLS.map(function (d) {
       if (L.locked && L.locked[d.id]) return '';
-      var st = statFor(state.level, d.id);
-      return '<tr><th scope="row">' + esc(drillTitle(d)[0]) + '</th><td>' + st.c + ' / ' + st.t + '</td><td aria-label="Practice notes">&nbsp;</td></tr>';
+      var st = levelStat(state.level, d.id);
+      return '<tr><th scope="row">' + esc(drillTitle(d)[0]) + '</th><td data-record="' + d.id + '">' + st.c + ' / ' + st.t + '</td><td aria-label="Practice notes">&nbsp;</td></tr>';
     }).join('');
     var clefs = SCORE_CLEFS.filter(function (x) { return x.min <= state.level; }).map(function (x) {
       return '<section><h5>' + esc(x.name) + '</h5><p><strong>Lines, bottom to top:</strong> ' + esc(x.lines) + '</p><p><strong>Spaces, bottom to top:</strong> ' + esc(x.spaces) + '</p><p>' + esc(x.how) + '</p></section>';
@@ -1515,11 +1771,18 @@
       '<section aria-labelledby="decodeMeters"><h4 id="decodeMeters">Time signatures</h4><p>The top number tells how many written pulses fill a measure. The bottom number names the written unit: 2 = half note, 4 = quarter note, 8 = eighth note.</p><div class="stb-plan-table-wrap"><table><thead><tr><th scope="col">Signature</th><th scope="col">Name</th><th scope="col">How to count and group it</th></tr></thead><tbody>' + meters + '</tbody></table></div></section>' +
       '<section aria-labelledby="decodeValues"><h4 id="decodeValues">Rhythm and rest values</h4><p>A note makes sound; its matching rest measures silence for the same duration. A dot adds half the original value.</p><div class="stb-plan-table-wrap"><table><thead><tr><th scope="col">Sound value</th><th scope="col">Matching silence</th><th scope="col">Duration and use</th></tr></thead><tbody>' + values + '</tbody></table></div></section>' +
       '<section aria-labelledby="decodeTerms"><h4 id="decodeTerms">Musical terms and directions</h4><dl class="stb-term-reference">' + terms + '</dl></section></section>' +
-      '<section class="stb-plan-progress" aria-labelledby="planProgress"><h4 id="planProgress">Practice record</h4><table><thead><tr><th scope="col">Drill</th><th scope="col">Correct / tried</th><th scope="col">Notes</th></tr></thead><tbody>' + rows + '</tbody></table><p>Scores shown are saved only in this browser. Update the record by hand after printing.</p></section>';
+      '<section class="stb-plan-progress" aria-labelledby="planProgress"><h4 id="planProgress">Practice record</h4><table><thead><tr><th scope="col">Drill</th><th scope="col">Correct / tried</th><th scope="col">Notes</th></tr></thead><tbody>' + rows + '</tbody></table><ul id="stbPlanActivities">' + activitySummary() + '</ul><p>Scores shown are saved only in this browser. Update the record by hand after printing.</p></section>';
   }
 
-  function selectLevel(i, silent) {
+  function cancelReset() {
+    if (!el.resetProgress) return;
+    el.resetProgress.removeAttribute('data-confirm');
+    el.resetProgress.textContent = 'Reset this level’s progress';
+  }
+  function selectLevel(i, skill) {
+    cancelReset();
     state.level = i;
+    setSkill(skill);
     var L = lv();
     state.colors = L.colors; state.solfege = L.solfege || state.level === 0;
     state.clef = 'mix';
@@ -1528,40 +1791,172 @@
     document.documentElement.style.setProperty('--stb-level', String(i));
     if (L.locked && L.locked[state.drill]) state.drill = 'note-id';
     state.guided = false; state.mistakes = [];
-    renderLevels(); renderDrills(); renderToolbar(); renderProgress(); renderStudyGuide(); renderGuided();
+    el.levels.value = String(i);
+    renderDrills(); renderToolbar(); renderProgress(); renderStudyGuide();
     el.nudge.hidden = true;
-    var lvLabel = $('stbLevelLabel'); if (lvLabel) lvLabel.textContent = L.name + ' · ' + L.tag;
     newQuestion();
     try { localStorage.setItem('stb-level', String(i)); } catch (e) { /* ignore */ }
   }
 
   /* ---------- Events ---------- */
+  function bindExplorer() {
+    var lab = $('stbLab'), paper = $('labPaper'), clef = $('labClef');
+    var step = 0, alt = 0, drag = null;
+    function pitch() { return fromDia(CLEFS[clef.value].bottom + step, alt); }
+    function sound() {
+      if (state.sound) { audioReady = true; audio(); playNotes([pitch()], 'seq'); }
+    }
+    function maps(m) {
+      var base = Math.max(24, Math.min(96, Math.floor(m / 12) * 12));
+      if (m < 24) base = 12;
+      var keys = '', whites = 0;
+      for (var i = 0; i <= 12; i++) {
+        var white = NAT.indexOf(i % 12) >= 0;
+        var x = whites * 40 - (white ? 0 : 12);
+        var key = '<rect x="' + x + '" y="1" width="' + (white ? 40 : 24) + '" height="' + (white ? 106 : 65) +
+          '" rx="3" stroke="#292834" fill="' + (base+i === m ? '#f3aa39' : white ? '#fffefa' : '#252636') + '"/>';
+        keys = white ? key + keys : keys + key;
+        if (white) whites++;
+      }
+      $('labPiano').innerHTML = m < 21 || m > 108 ? 'Outside the 88-key range.' :
+        '<svg viewBox="0 0 320 110" aria-hidden="true">' + keys + '</svg>C' + (base/12-1) + ' – C' + base/12 + ' · ' + nmOct(pitch());
+      var tuning = [64,59,55,50,45,40], positions = [], neck = '';
+      var start = Math.max(0, m - 64 - 8);
+      for (var f = 0; f <= 8; f++) {
+        var xPos = 36 + f*33;
+        neck += '<text x="' + xPos + '" y="12">' + (f+start) + '</text><path d="M'+(xPos+16)+' 17v90" stroke="#c3b9aa" stroke-width="'+(f+start===0?4:1)+'"/>';
+      }
+      tuning.forEach(function (open, j) {
+        var y = 25+j*15, fret = m-open;
+        neck += '<text x="8" y="'+(y+4)+'">'+'EBGDAE'[j]+'</text><path d="M20 '+y+'H316" stroke="#736959" stroke-width="'+(1+j*.25)+'"/>';
+        if (fret >= start && fret <= start+8 && fret <= 22) {
+          positions.push('string '+(j+1)+' '+(fret ? 'fret '+fret : 'open'));
+          neck += '<circle cx="'+(36+(fret-start)*33)+'" cy="'+y+'" r="7" fill="#007965"/>';
+        }
+      });
+      $('labGuitar').innerHTML = positions.length ? '<svg viewBox="0 0 320 110" text-anchor="middle" aria-hidden="true">'+neck+'</svg>'+positions.join(' · ') : 'Outside the 22-fret range.';
+    }
+    function explain(part) {
+      var n = pitch(), count = MN.ledgerSteps(step).length;
+      $('labExplain').textContent = ({
+        clef: {treble:'Treble clef curls around G4 on line 2.', bass:'Bass clef dots surround F3 on line 4.', alto:'Alto clef centers on middle C on line 3.'}[clef.value],
+        line: 'Count the five lines from the bottom. Each move from line to space advances one letter.',
+        ledger: 'Count outward from the staff. Each short line continues the pattern of lines and spaces.',
+        accidental: alt ? 'A ' + ACC_NAME[alt] + (alt>0?' raises ':' lowers ') + LET[n.l]+' by '+Math.abs(alt)+' half step'+(Math.abs(alt)>1?'s':'')+'. The staff position stays the same.' : 'A natural cancels a sharp or flat. The piano key returns to the white key.',
+        note: 'The notehead shows pitch by its height. The filled head and stem make a quarter note.'
+      })[part] || (count ? 'Follow the short lines outward from the staff.' : 'Compare the gold piano key with the green guitar positions. Both show sounding pitch.');
+    }
+    function render(part) {
+      var n = pitch(), count = MN.ledgerSteps(step).length;
+      paper.innerHTML = staffSVG({clef:clef.value, items:[{n:n}], crop:[-11,19], width:360, inspect:true});
+      paper.querySelectorAll('.stb-ledger').forEach(function (line,i) { line.style.animationDelay = i*180+'ms'; });
+      paper.setAttribute('aria-valuemin', '-9');
+      paper.setAttribute('aria-valuemax', '17');
+      paper.setAttribute('aria-valuenow', step);
+      paper.setAttribute('aria-valuetext', nmOct(n));
+      $('labReadout').textContent = nmOct(n)+' · '+placeDesc(step)+' · '+(440*Math.pow(2,(midi(n)-69)/12)).toFixed(1)+' Hz';
+      lab.querySelectorAll('[data-alt]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.alt === alt); });
+      $('labListen').disabled = !state.sound;
+      $('labListen').textContent = state.sound ? 'Hear note' : 'Sound off';
+      maps(midi(n));
+      explain(part || (count ? 'ledger' : ''));
+    }
+    function move(to) {
+      to = Math.max(-9,Math.min(17,to));
+      if (to !== step) { step = to; render(); sound(); }
+    }
+    function open(n) {
+      stopPlayback();
+      clef.value = state.ex.clef;
+      step = n ? stepOf(n,clef.value) : 4;
+      alt = n ? n.a : 0;
+      render();
+      lab.showModal();
+      paper.focus({preventScroll:true});
+    }
+    $('stbInspect').onclick = function () {
+      var ex = state.ex;
+      var wrong = state.disp.items.find(function (item) { return item.cls === 'is-bad'; });
+      var note = ex.target || (wrong && wrong.n) || (ex.playItems || [])[0];
+      open(note);
+    };
+    $('stbExplore').onclick = function () {
+      var item = state.answered && state.disp.items[0];
+      open(item && item.n);
+    };
+    el.stage.addEventListener('click', function (e) {
+      var node = e.target.closest('[data-pitch-index]');
+      if (node && state.answered) open(state.disp.items[+node.dataset.pitchIndex].n);
+    });
+    lab.onclose = function () { drag = null; stopPlayback(); };
+    clef.onchange = function () { render('clef'); sound(); };
+    lab.onclick = function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-move')) move(step + +b.dataset.move);
+      if (b.hasAttribute('data-alt')) { alt = +b.dataset.alt; render('accidental'); sound(); }
+      if (b.id === 'labListen') sound();
+    };
+    paper.onkeydown = function (e) {
+      if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); move(step+(e.key==='ArrowUp'?1:-1)); }
+    };
+    function inspect(e) {
+      var symbol = e.target.closest('[data-part],.stb-ledger,.stb-line,.stb-note');
+      if (symbol) explain(symbol.dataset.part || (symbol.matches('.stb-line')?'line':symbol.matches('.stb-ledger')?'ledger':'note'));
+    }
+    paper.onpointerover = inspect;
+    paper.onpointerdown = function (e) {
+      inspect(e);
+      if (!e.target.closest('.stb-note')) return;
+      drag = {y:e.clientY, step:step, scale:paper.querySelector('svg').getScreenCTM().d*HS};
+      paper.setPointerCapture(e.pointerId);
+      sound();
+    };
+    paper.onpointermove = function (e) {
+      if (drag && paper.hasPointerCapture(e.pointerId)) move(drag.step + Math.round((drag.y-e.clientY)/drag.scale));
+    };
+    paper.onlostpointercapture = function () { drag = null; };
+  }
+
   function bind() {
+    bindExplorer();
+    $('sr-open').addEventListener('click', stopPlayback);
+    $('rhOpen').addEventListener('click', stopPlayback);
+    $('stbFade').onchange = function () {
+      updateAids();
+      drawStage();
+      if (!state.answered) renderAnswers();
+    };
+    var focusButton = $('stbFocus');
+    focusButton.addEventListener('click', function () {
+      var focused = $('trainer').classList.toggle('stb-focused');
+      focusButton.setAttribute('aria-pressed', String(focused));
+      focusButton.textContent = focused ? 'Exit focus' : 'Focus';
+      $('trainer').scrollIntoView({ block: 'start' });
+    });
     if (el.guidedStart) el.guidedStart.addEventListener('click', startGuided);
     if (el.reviewMistakes) el.reviewMistakes.addEventListener('click', function () {
       if (!state.mistakes.length) return;
-      state.guided = false; state.drill = state.mistakes.shift();
-      renderDrills(); renderGuided(); newQuestion();
+      var missed = state.mistakes.shift();
+      state.mistakes.push(missed);
+      state.guided = false; state.drill = missed.id;
+      renderDrills(); renderGuided(); newQuestion(missed);
       el.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    if (el.chooseDrill) el.chooseDrill.addEventListener('click', function () {
-      var hidden = el.drills.classList.toggle('is-collapsed');
-      el.chooseDrill.setAttribute('aria-expanded', String(!hidden));
-      el.chooseDrill.textContent = hidden ? 'Choose any activity' : 'Hide activity list';
-    });
     if (el.planLevel) el.planLevel.addEventListener('change', function () { selectLevel(+el.planLevel.value); });
-    if (el.printPlan) el.printPlan.addEventListener('click', function () { document.body.classList.add('stb-print-plan'); window.print(); });
+    if (el.printPlan) el.printPlan.addEventListener('click', function () { renderStudyGuide(); document.body.classList.add('stb-print-plan'); window.print(); });
     window.addEventListener('afterprint', function () { document.body.classList.remove('stb-print-plan'); });
-    el.levels.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-level]'); if (!b) return;
+    el.levels.addEventListener('change', function () {
       audioReady = true; audio();
-      selectLevel(+b.getAttribute('data-level'));
+      selectLevel(+el.levels.value);
+      document.dispatchEvent(new CustomEvent('trainer:progress'));
     });
     el.drills.addEventListener('click', function (e) {
       var b = e.target.closest('[data-drill]'); if (!b) return;
       var id = b.getAttribute('data-drill');
       if (lv().locked && lv().locked[id]) { say(lv().locked[id], 'warn'); return; }
       audioReady = true; audio();
+      leaveSkill();
       state.guided = false; state.drill = id; renderDrills(); renderGuided(); newQuestion();
       if (window.innerWidth < 900) el.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1574,6 +1969,7 @@
       if (c) { state.clef = c.getAttribute('data-clef'); renderToolbar(); newQuestion(); }
       if (t) {
         var k = t.getAttribute('data-toggle'); state[k] = !state[k];
+        if (k !== 'sound' && state.fadeNames) { $('stbFade').checked = false; updateAids(); }
         renderToolbar();
         if (k === 'sound') { if (state.sound) { audioReady = true; audio(); } else stopPlayback(); return; }
         drawStage();
@@ -1631,26 +2027,38 @@
       else if (e.key === '-') { state.acc = Math.max(lv().dblUi ? -2 : -1, state.acc - 1); renderControls(); setGhost(state.cursorStep); }
     });
     el.next.addEventListener('click', advanceGuided);
-    el.retry.addEventListener('click', function () { newQuestion(true); });
+    el.retry.addEventListener('click', function () { newQuestion(state.ex); });
     el.hear.addEventListener('click', function () {
       audioReady = true;
-      if (state.answered && state.ex.input === 'staff' && state.placed.length) playNotes(state.placed, state.ex.layout === 'stack' ? 'stack' : 'seq');
+      if (state.answered && state.ex.input === 'staff') playNotes(fullNotes(state.ex, state.placed), state.ex.layout);
       else playEx();
     });
     el.hearAnswer.addEventListener('click', function () {
       audioReady = true;
-      var solution = state.ex.solve();
-      var notes = Array.isArray(solution) ? solution : (state.ex.playItems || state.ex.items || []).map(function (item) { return item.n || item; });
-      playNotes(notes, state.ex.layout === 'stack' ? 'stack' : 'seq');
+      var ex = state.ex;
+      if (ex.input === 'staff') playNotes(fullNotes(ex, ex.solve()), ex.layout);
+      else playEx();
+    });
+    $('stbCompare').addEventListener('click', function () {
+      var ex = state.ex;
+      if (!state.sound) { say('Turn on sound in Practice settings to compare.', 'warn'); return; }
+      audioReady = true;
+      var mine = fullNotes(ex, state.placed);
+      var model = fullNotes(ex, ex.solve());
+      var id = stopPlayback();
+      scheduleNotes(mine, ex.layout);
+      var delay = ex.layout === 'stack' ? 2000 : (mine.length - 1) * (mine.length > 9 ? 200 : 380) + 1550;
+      laterPlayback(function () { scheduleNotes(model, ex.layout); }, delay, id);
     });
     el.hintBtn.addEventListener('click', function () {
-      var ex = state.ex; if (!ex || state.answered) return;
-      el.hintText.hidden = false; el.hintText.textContent = ex.hint || '';
-      if (ex.hintGhost && ex.input === 'staff' && state.level < 5) {
-        var tgt = ex.expectNotes || [];
-        var st = tgt.length ? stepOf(tgt[Math.min(state.placed.length + (ex.items ? ex.items.length : 0), tgt.length - 1)], ex.clef) : 4;
-        state.cursorStep = st; setGhost(st);
-      }
+      var ex = state.ex;
+      if (!ex || state.answered) return;
+      state.hint = true;
+      state.hintStep = Math.min(3, state.hintStep + 1);
+      el.hintText.hidden = false;
+      el.hintText.textContent = state.hintStep === 1 ? teachingStep(ex) : state.hintStep === 2 ? anchorHint(ex) : guidedHint(ex);
+      el.hintBtn.textContent = state.hintStep < 3 ? 'Hint ' + (state.hintStep + 1) + ' of 3' :
+        ex.input === 'staff' ? 'Guide next note' : 'Repeat hint';
     });
     el.nudgeGo.addEventListener('click', function () { selectLevel(state.level + 1); });
     el.nudgeNo.addEventListener('click', function () { el.nudge.hidden = true; });
@@ -1661,13 +2069,17 @@
         return;
       }
       DRILLS.forEach(function (d) { delete stats[lv().id + ':' + d.id]; });
-      saveStats(); renderProgress(); renderStudyGuide(); renderGuided();
-      el.resetProgress.removeAttribute('data-confirm'); el.resetProgress.textContent = 'Reset this level’s progress';
+      Object.keys(activityNames).forEach(function (key) { delete stats[lv().id + ':activity:' + key]; });
+      state.mistakes = [];
+      saveStats(); renderProgress(); renderGoal(); renderStudyGuide(); renderGuided();
+      cancelReset();
     });
     document.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       var ex = state.ex; if (!ex) return;
-      if (state.answered && (e.key === 'Enter') && document.activeElement === document.body) { newQuestion(); return; }
+      // Enter is the Next button: inside a guided set it moves the set on rather than leaving it.
+      if (state.answered && (e.key === 'Enter') && document.activeElement === document.body) { advanceGuided(); return; }
       if (state.answered || ex.input !== 'note' || e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key.toLowerCase(), i = 'cdefgab'.indexOf(k);
       if (i >= 0 && (state.level > 0 || i <= 4)) { audioReady = true; submit({ l: i, a: state.acc }); }
@@ -1679,14 +2091,18 @@
   function init() {
     el = {
       stbRoot: $('stb'), levels: $('stbLevels'), drills: $('stbDrills'), card: $('stbCard'), tools: $('stbTools'),
-      kicker: $('stbKicker'), title: $('stbTitle'), score: $('stbScore'), prompt: $('stbPrompt'), stage: $('stbStage'),
+      title: $('stbTitle'), score: $('stbScore'), prompt: $('stbPrompt'), stage: $('stbStage'),
       controls: $('stbControls'), answers: $('stbAnswers'), feedback: $('stbFeedback'), answerStaff: $('stbAnswerStaff'),
       next: $('stbNext'), retry: $('stbRetry'), hear: $('stbHear'), hearAnswer: $('stbHearAnswer'), hintBtn: $('stbHintBtn'), hintText: $('stbHint'),
       nudge: $('stbNudge'), nudgeGo: $('stbNudgeGo'), nudgeNo: $('stbNudgeNo'), progress: $('stbProgress'),
       planLevel: $('stbPlanLevel'), printPlan: $('stbPrintPlan'), planSheet: $('stbPlanSheet'),
-      guidedStart: $('stbGuidedStart'), reviewMistakes: $('stbReviewMistakes'), chooseDrill: $('stbChooseDrill'), recommendation: $('stbRecommendation'), sessionMeter: $('stbSessionMeter'), resetProgress: $('stbResetProgress')
+      guidedStart: $('stbGuidedStart'), reviewMistakes: $('stbReviewMistakes'), sessionMeter: $('stbSessionMeter'), resetProgress: $('stbResetProgress')
     };
     if (!el.stbRoot) return;
+    var presets = ['First bells', 'Letter names', 'Two clefs', 'Major & minor', 'Advanced', 'Extended theory'];
+    LEVELS.forEach(function (level, i) {
+      el.levels.add(new Option(presets[i], String(i)));
+    });
     bind();
     var saved = 0;
     try { saved = parseInt(localStorage.getItem('stb-level') || '0', 10) || 0; } catch (e) { saved = 0; }
@@ -1787,9 +2203,96 @@
     if (fig) fig.innerHTML = staffSVG({ clef: 'treble', key: null, items: notes.map(function (n) { return { n: n, color: BELL[n.l] }; }), layout: 'seq', slots: 8, crop: [-4, 12] });
   }
 
+  // Generate both sides together without changing the exercise in progress.
+  function paperQuestion(level, drill, target, original) {
+    const live = state;
+    state = { ...live, level, drill, clef: 'mix', solfege: level === 0, colors: false, skill: null, settings: null };
+    try {
+      let ex = original || generate();
+      if (!original && target) {
+        for (let i = 0; i < 16 && ex.focusSkill !== target; i++) ex = generate();
+      }
+      const solution = ex.solve();
+      const display = {
+        clef: ex.clef, layout: ex.layout, slots: ex.slots, items: ex.items.map(item => ({ ...item, color: null })),
+        key: ex.key, slotMarks: ex.slotMarks, width: ex.drill === 'scale' ? 640 : 360
+      };
+      const question = staffSVG(display);
+      let answer = '';
+      if (ex.input === 'staff') {
+        display.items = ex.items.concat(solution.map((n, i) => ({
+          n, slot: (ex.startSlot || 0) + (ex.mode === 'append' ? i : 0)
+        })));
+        display.slotMarks = false;
+        answer = 'Example: ' + solution.map(noteLabel).join(' · ');
+      } else if (ex.input === 'keysig') {
+        display.key = solution;
+        answer = sigText(ex.sc);
+      } else if (ex.input === 'note') {
+        answer = noteLabel(ex.target);
+      } else {
+        const choice = ex.choices?.find(c => c.id === ex.correct);
+        answer = choice ? choice.label : ex.correct;
+      }
+      const prompt = ex.prompt.replace(/^Listen to the (two )?bells\. /, '')
+        .replace(/Ring the (.+?) bell! Tap the staff where it belongs\./, 'Draw the $1 bell on the staff.')
+        .replace(/ Pattern: .*/, '').replace(/ \(Major sounds.*/, '')
+        .replace(/, one for each slot/, '').replace(/ \(Count letters.*/, '');
+      return { prompt, question, answer, solved: staffSVG(display), identify: ex.kind === 'id' };
+    } finally {
+      state = live;
+    }
+  }
+
+  // A placement question: the drill's own question as four or fewer choices, with nothing recorded.
+  function quizQuestion(skill) {
+    var live = state;
+    state = Object.assign({}, live, { drill: skill.drill, level: skill.level, clef: 'mix', solfege: false, fadeColors: true });
+    setSkill(skill);
+    try {
+      var ex = generate(), right, wrong = [];
+      if (ex.input === 'note') {
+        var n = ex.target;
+        right = { id: nm(n), label: nm(n) };
+        [-1, 1, 2, -2].forEach(function (step) { wrong.push(LET[fromDia(dia(n) + step).l] + ACC[n.a]); });
+        if (lv().acc && lv().accProb) wrong.splice(0, 1, n.a ? LET[n.l] : LET[n.l] + ACC[n.l === 2 || n.l === 6 ? -1 : 1]);
+      } else if (ex.input === 'interval') {
+        var s = ex.solve();
+        right = { id: ivLabel(s.q, s.n), label: ivLabel(s.q, s.n) };
+        shuffle(ivCombos(lv())).sort(function (a, b) { return Math.abs(a.num - s.n) - Math.abs(b.num - s.n); })
+          .forEach(function (c) { wrong.push(ivLabel(c.q, c.num)); });
+      } else {
+        var choices = ex.choices.map(function (c) { return { id: c.id, label: c.aria || c.label }; });
+        right = choices.find(function (c) { return c.id === ex.correct; });
+        wrong = shuffle(choices);
+      }
+      wrong = wrong.map(function (w) { return w.id ? w : { id: w, label: w }; });
+      var seen = [right.id];
+      wrong = wrong.filter(function (w) { return seen.indexOf(w.id) < 0 && seen.push(w.id); }).slice(0, 3);
+      return {
+        prompt: ex.prompt, correct: right.id, choices: shuffle([right].concat(wrong)),
+        svg: staffSVG({ clef: ex.clef, key: ex.key, layout: ex.layout, slots: ex.slots,
+          items: ex.items.map(function (it) { return { n: it.n }; }) })
+      };
+    } finally {
+      state = live;
+    }
+  }
+
   window.SheetMusicTrainer = {
+    practiceSkill: practiceSkill, quizQuestion: quizQuestion,
+    // A module script runs before DOMContentLoaded, which is when init() builds the trainer.
+    whenReady: function (fn) { if (el.stbRoot) fn(); else document.addEventListener('DOMContentLoaded', fn, { once: true }); },
+    freePractice: function () { leaveSkill(); renderDrills(); newQuestion(); },
+    activeSkill: function () { return state.skill && state.skill.id; },
+    stats: function () { return stats; },
+    clearSkills: function () {
+      Object.keys(stats).forEach(function (k) { if (/^(skill|round):/.test(k)) delete stats[k]; });
+      saveStats(); renderGoal(); updateAids();
+    },
+    paperQuestion, sessionSettings, recordActivity, recordRound, reviewTarget,
     _theory: { N: N, dia: dia, semi: semi, above: above, scaleNotes: scaleNotes, buildChord: buildChord, classifyInterval: classifyInterval, intervalSemis: intervalSemis, SCALES: SCALES, CHORDS: CHORDS, LEVELS: LEVELS, DRILLS: DRILLS },
-    _gen: function (level, drill) { state.level = level; state.drill = drill; state.colors = LEVELS[level].colors; return generate(); },
+    _gen: function (level, drill, set) { setSkill(set && { id: 'test', level: level, set: set }); state.level = level; state.drill = drill; state.colors = lv().colors; return generate(); },
     _staff: staffSVG
   };
 

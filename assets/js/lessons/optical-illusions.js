@@ -151,7 +151,7 @@
       var truth = (state > 0 && def.a) ? ' <span class="oi-truth">Drawing check: ' + def.a + '</span>' : '';
       var credit = def.credit ? '<span class="oi-credit">' + def.credit + '</span>' : '';
       cap.setAttribute('aria-live', 'polite');
-      cap.innerHTML = '<strong>' + def.title + '</strong> ' + def.q + truth + credit;
+      cap.innerHTML = '<strong>' + def.title + ':</strong> ' + def.q + truth + credit;
     }
     function schedule() { if (!pending) { pending = true; requestAnimationFrame(render); } }
 
@@ -310,32 +310,94 @@
       }
       counts[def.sec] = (counts[def.sec] || 0) + (def.count || 1);
     });
-    // A compact index makes the long collection navigable without hiding any demos.
+    // A compact index makes the long collection navigable without taking over the top of the page.
     var finder = document.querySelector('.oi-finder');
     var search = document.getElementById('oi-search');
     var results = document.getElementById('oi-search-results');
     var status = document.getElementById('oi-search-status');
+    var toggleBtn = document.getElementById('oi-search-toggle');
+    var chipsHost = document.getElementById('oi-filter-chips');
     if (finder && search && results && status) {
-      var entries = order.filter(function (def) { return !def.bare && document.getElementById('oi-' + def.id); }).map(function (def) {
+      var SEC_LABELS = {
+        negative: 'Afterimages', brightness: 'Light & dark', color: 'Color',
+        size: 'Size', lines: 'Lines', motion: 'Motion', contours: 'Contours',
+        ambiguous: 'Two readings & 3D', mind: 'Mind tricks', make: 'Design studio'
+      };
+      var entries = [];
+      order.forEach(function (def) {
+        if (def.bare) {
+          if (def.searchItems) {
+            def.searchItems.forEach(function (it) {
+              entries.push({ id: it.id, href: it.href, title: it.title, sec: def.sec, section: SEC_LABELS[def.sec] || def.sec,
+                terms: (it.title + ' ' + (it.terms || '') + ' ' + def.sec).toLowerCase() });
+            });
+          }
+          return;
+        }
+        if (!document.getElementById('oi-' + def.id)) return;
         var section = document.querySelector('[data-oi-gallery="' + def.sec + '"]').closest('section');
         var heading = section && section.querySelector('h2');
-        return { id: def.id, title: plain(def.title), section: heading ? heading.textContent : def.sec,
-          terms: (plain(def.title) + ' ' + plain(def.q || '') + ' ' + def.sec + ' ' + (heading ? heading.textContent : '')).toLowerCase() };
+        entries.push({ id: def.id, href: '#oi-' + def.id, title: plain(def.title), sec: def.sec, section: SEC_LABELS[def.sec] || (heading ? heading.textContent : def.sec),
+          terms: (plain(def.title) + ' ' + plain(def.q || '') + ' ' + def.sec + ' ' + (heading ? heading.textContent : '')).toLowerCase() });
       });
+      var activeSec = 'all', expanded = false;
       function updateIndex() {
         var query = search.value.trim().toLowerCase();
         var words = query.split(/\s+/).filter(Boolean);
-        var matches = entries.filter(function (entry) { return words.every(function (word) { return entry.terms.indexOf(word) !== -1; }); });
-        results.textContent = '';
-        matches.forEach(function (entry) {
-          var li = document.createElement('li'), link = document.createElement('a'), label = document.createElement('span');
-          link.href = '#oi-' + entry.id; link.textContent = entry.title;
-          label.textContent = entry.section; link.appendChild(label); li.appendChild(link); results.appendChild(li);
+        var matches = entries.filter(function (entry) {
+          if (activeSec !== 'all' && entry.sec !== activeSec) return false;
+          return words.every(function (word) { return entry.terms.indexOf(word) !== -1; });
         });
-        status.textContent = matches.length + (matches.length === 1 ? ' activity' : ' activities') + (query ? ' found.' : ' to explore.');
+        var showList = expanded || !!query || activeSec !== 'all';
+        results.hidden = !showList;
+        results.textContent = '';
+        if (showList) {
+          matches.forEach(function (entry) {
+            var li = document.createElement('li'), link = document.createElement('a'), label = document.createElement('span');
+            link.href = entry.href; link.textContent = entry.title;
+            label.textContent = entry.section; link.appendChild(label); li.appendChild(link); results.appendChild(li);
+          });
+        }
+        if (toggleBtn) {
+          toggleBtn.setAttribute('aria-expanded', showList ? 'true' : 'false');
+          toggleBtn.textContent = expanded && !query && activeSec === 'all' ? 'Hide list' : 'Browse all';
+        }
+        status.textContent = showList
+          ? matches.length + (matches.length === 1 ? ' match' : ' matches') + (query ? ' for “' + search.value.trim() + '”.' : (activeSec !== 'all' ? ' in ' + SEC_LABELS[activeSec] + '.' : ' shown.'))
+          : n + ' demos ready — type a keyword, pick a topic, or click Browse all.';
+      }
+      if (chipsHost) {
+        [{ key: 'all', label: 'All (' + entries.length + ')' }].concat(SECTIONS.map(function (sec) {
+          var c = entries.filter(function (e) { return e.sec === sec; }).length;
+          return { key: sec, label: (SEC_LABELS[sec] || sec) + ' (' + c + ')' };
+        })).forEach(function (chip) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'oi-filter-chip'; b.textContent = chip.label;
+          b.setAttribute('aria-pressed', chip.key === 'all' ? 'true' : 'false');
+          b.addEventListener('click', function () {
+            activeSec = (activeSec === chip.key && chip.key !== 'all') ? 'all' : chip.key;
+            chipsHost.querySelectorAll('.oi-filter-chip').forEach(function (btn, idx) {
+              var k = idx === 0 ? 'all' : SECTIONS[idx - 1];
+              btn.setAttribute('aria-pressed', k === activeSec ? 'true' : 'false');
+            });
+            updateIndex();
+          });
+          chipsHost.appendChild(b);
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          if (search.value.trim() || activeSec !== 'all') { expanded = true; search.value = ''; activeSec = 'all'; if (chipsHost) chipsHost.querySelectorAll('.oi-filter-chip').forEach(function (b, i) { b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); }); }
+          else { expanded = !expanded; }
+          updateIndex();
+        });
       }
       search.addEventListener('input', updateIndex);
-      document.getElementById('oi-search-clear').addEventListener('click', function () { search.value = ''; updateIndex(); search.focus(); });
+      document.getElementById('oi-search-clear').addEventListener('click', function () {
+        search.value = ''; activeSec = 'all'; expanded = false;
+        if (chipsHost) chipsHost.querySelectorAll('.oi-filter-chip').forEach(function (b, i) { b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); });
+        updateIndex(); search.focus();
+      });
       updateIndex(); finder.hidden = false;
     }
     document.querySelectorAll('.oi-total').forEach(function (e) { e.textContent = n; });

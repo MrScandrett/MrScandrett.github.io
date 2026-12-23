@@ -1,0 +1,401 @@
+.data-studio {
+  --rule: color-mix(in srgb,currentColor 21%,transparent);
+  --wash: color-mix(in srgb,#16ae86 11%,transparent);
+  --range-wash: color-mix(in srgb,#16ae86 18%,transparent);
+  --sql-kw: #0b5ed7;
+  --sql-fn: #7c3aed;
+  --sql-str: #0d7a4f;
+  --sql-num: #b45309;
+  --sql-com: color-mix(in srgb,currentColor 56%,transparent);
+  width:min(1160px,96%); margin:12px auto 5rem; color:var(--text);
+}
+html[data-lighting="night"] .data-studio {
+  --sql-kw: #7cc4ff;
+  --sql-fn: #d2a8ff;
+  --sql-str: #7ee787;
+  --sql-num: #f7b955;
+}
+.data-studio * {box-sizing:border-box}
+.data-studio :is(#studio,article) {
+  background:var(--surface-elevated,var(--bg)); border:1px solid var(--rule);
+  border-radius:18px; padding:clamp(12px,1.6vw,18px);
+}
+.data-studio [hidden] {display:none !important}
+.ds-head,.ds-row,.ds-foot {display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.ds-row {margin:6px 0}
+.ds-head {justify-content:space-between}
+.data-studio small {font:bold .72rem monospace; letter-spacing:.06em}
+.data-studio h1 {font-size:clamp(1.25rem,2.6vw,1.75rem); margin:2px 0; line-height:1.15}
+.data-studio label {max-width:100%; min-width:0}
+.data-studio :is(button,input,select,textarea,.ds-file) {
+  font:inherit; font-size:.88rem; color:inherit; background:var(--bg);
+  border:1px solid var(--rule); border-radius:7px; padding:5px 8px; min-height:32px;
+  max-width:100%;
+}
+.data-studio :is(button,.ds-file) {cursor:pointer; font-weight:600}
+.data-studio :is(button,.ds-file):hover {border-color:#17a57f}
+.data-studio button:disabled {cursor:default; opacity:.48}
+.data-studio :is(button[aria-pressed=true],button.ds-primary) {background:#08654f; color:white; border-color:#08654f}
+.data-studio select option {background:var(--bg); color:var(--text)}
+.ds-file {position:relative; display:inline-flex; align-items:center}
+.ds-file input {position:absolute; inset:0; opacity:0; cursor:pointer}
+.ds-file:focus-within {outline:2px solid #17a57f}
+.ds-tabs a {margin-left:auto; color:inherit; font-size:.9rem}
+.ds-sep {width:1px; height:22px; background:var(--rule); margin:0 2px}
+#sqlHistory {width:168px; text-overflow:ellipsis}
+#sheetName {width:128px}
+.ds-fx {display:flex; align-items:center; gap:6px; flex:1 1 220px; min-width:0}
+.ds-fx b {min-width:2.6em; font-family:monospace}
+#fx {flex:1; min-width:0; font-family:monospace}
+
+.ds-scroll {overflow:auto; max-height:min(44vh,340px); max-width:100%; border-radius:8px}
+.ds-sql-results {max-height:min(30vh,230px)}
+.data-studio table {border-collapse:collapse; font-variant-numeric:tabular-nums}
+.data-studio :is(td,th) {border:1px solid var(--rule); padding:4px 8px; text-align:left; font-size:.88rem}
+.data-studio th {background:var(--wash)}
+#grid {width:100%; user-select:none}
+#grid td {padding:0; min-width:88px}
+#grid th {text-align:center; min-width:34px; font-size:.8rem}
+#grid tr:first-child :is(td,th) {position:sticky; top:0; z-index:2; background:var(--surface-elevated,var(--bg))}
+#grid th:first-child {position:sticky; left:0; z-index:1; background:var(--surface-elevated,var(--bg))}
+#grid tr:first-child td:first-child {position:sticky; left:0; top:0; z-index:3}
+.data-studio #grid input {
+  width:100%; min-width:88px; min-height:28px; border:0; border-radius:0;
+  background:transparent; padding:2px 6px; cursor:cell;
+}
+.data-studio #grid input.ds-editing {cursor:text; user-select:text; background:var(--bg)}
+#grid td.ds-in-range {background:var(--range-wash)}
+#grid td.ds-selected {outline:2px solid #17a57f; outline-offset:-2px}
+#grid input.ds-number {text-align:right; font-family:monospace}
+#grid input.ds-error {font-weight:bold; font-style:italic}
+
+.ds-split {display:grid; grid-template-columns:minmax(0,240px) minmax(0,1fr); gap:14px; margin-top:6px}
+.ds-split aside {background:var(--wash); border-radius:12px; padding:10px; min-width:0}
+.ds-aside-head {display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px}
+.ds-split aside h2 {font-size:1rem; margin:0}
+#fkToggle {font-size:.76rem; padding:3px 8px; min-height:26px}
+#tables {list-style:none; padding:0; margin:0 0 8px; max-height:220px; overflow:auto}
+#tables li {margin-bottom:8px; overflow-wrap:anywhere}
+#tables button.ds-tbl-btn {width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; text-align:left; font-size:.84rem; padding:4px 8px; min-height:28px}
+.ds-count {font:600 .72rem monospace; opacity:.85}
+.ds-cols {margin-top:3px; font-size:.78rem; line-height:1.35}
+.ds-col-line {display:flex; align-items:baseline; gap:4px; flex-wrap:wrap}
+.ds-badge {display:inline-block; font:700 .66rem monospace; padding:1px 4px; border-radius:4px; border:1px solid var(--rule); background:var(--bg)}
+.ds-warn {border-color:#d97706}
+.ds-ddl {margin-top:3px; font-size:.75rem}
+.ds-ddl summary {cursor:pointer; opacity:.85}
+.ds-ddl pre {margin:3px 0 0; padding:5px; border-radius:6px; background:var(--bg); border:1px solid var(--rule); white-space:pre-wrap; font-size:.72rem; overflow-wrap:anywhere}
+.ds-split aside > button {width:100%; margin-top:6px}
+
+.ds-sql-pane {min-width:0}
+.ds-sql-head {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.ds-sql-wrap {position:relative; margin-top:4px; border:1px solid var(--rule); border-radius:8px; background:var(--bg); max-width:100%; min-width:0}
+.ds-sql-wrap:focus-within {border-color:#17a57f; outline:1px solid #17a57f}
+.ds-sql-highlight, #sql {
+  margin:0; padding:8px 10px; width:100%; min-height:106px; max-height:160px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  font-size:13px; line-height:1.45; tab-size:2; letter-spacing:normal;
+  white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; border:0; border-radius:8px;
+}
+.ds-sql-highlight {
+  position:absolute; inset:0; overflow:auto; pointer-events:none; color:var(--text); background:transparent;
+}
+#sql {
+  position:relative; display:block; background:transparent; resize:vertical; overflow:auto;
+  color:var(--text); -webkit-text-fill-color:transparent; caret-color:var(--text);
+}
+#sql::placeholder {-webkit-text-fill-color:color-mix(in srgb,currentColor 55%,transparent)}
+.ds-tok-keyword {color:var(--sql-kw); font-weight:700}
+.ds-tok-function {color:var(--sql-fn); font-weight:600}
+.ds-tok-string {color:var(--sql-str)}
+.ds-tok-number {color:var(--sql-num)}
+.ds-tok-comment {color:var(--sql-com); font-style:italic}
+
+.ds-ac {
+  position:absolute; left:8px; right:8px; top:calc(100% + 2px); z-index:20;
+  list-style:none; margin:0; padding:4px; max-height:170px; overflow:auto;
+  background:var(--surface-elevated,var(--bg)); border:1px solid var(--rule); border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.ds-ac li {
+  display:flex; justify-content:space-between; gap:8px; padding:4px 8px;
+  border-radius:5px; cursor:pointer; font:13px/1.35 monospace;
+}
+.ds-ac li[aria-selected="true"], .ds-ac li:hover {background:var(--wash)}
+.ds-ac small {font-weight:600; opacity:.75}
+
+.ds-pager {justify-content:flex-start; font-size:.84rem}
+.ds-pager button {min-height:28px; padding:3px 9px}
+#results table {margin-bottom:10px; width:100%}
+#results th button.ds-sort-col {
+  background:none; border:0; padding:0; min-height:0; font-weight:700; width:100%; text-align:left;
+}
+#results td {white-space:nowrap}
+#results td.ds-null {font-style:italic; opacity:.62}
+
+.ds-chart-stage {
+  position:relative; margin-top:6px; border:1px solid var(--rule); border-radius:12px;
+  background:var(--bg); padding:8px; height:min(46vh,360px); display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.ds-chart-canvas {width:100%; height:100%; display:flex; align-items:center; justify-content:center}
+.ds-chart-canvas > svg {width:100%; height:100%; max-height:100%; display:block}
+.ds-chart-empty {opacity:.78; text-align:center; padding:1rem}
+.ds-chart-tip {
+  position:absolute; pointer-events:none; z-index:10; padding:4px 8px; border-radius:6px;
+  background:var(--surface-elevated,var(--bg)); border:1px solid var(--rule);
+  font-size:.8rem; font-weight:600; box-shadow:0 4px 12px rgba(0,0,0,.18); white-space:nowrap;
+}
+#chartTitle {width:170px}
+
+.ds-foot {justify-content:space-between; margin-top:6px; gap:10px}
+#status {margin:0; min-height:1.3em; font-size:.88rem}
+.ds-stats {margin:0; font:600 .8rem monospace; opacity:.88}
+
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #studio {
+  display:flex; flex-direction:column; height:100%; min-height:0;
+}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #sheetView,
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #chartView {
+  display:flex; flex-direction:column; flex:1; min-height:0;
+}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #dataView {flex:1; min-height:0; display:flex; flex-direction:column}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) .ds-split {flex:1; min-height:0}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) .ds-sql-pane {display:flex; flex-direction:column; min-height:0}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) .ds-scroll {max-height:none; flex:1; min-height:120px}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) .ds-chart-stage {height:auto; flex:1; min-height:200px}
+
+.data-studio article {max-width:850px; margin:24px auto; line-height:1.65}
+.data-studio article :is(h2,h3) {margin:1.4em 0 .4em; line-height:1.25}
+.data-studio article h2:first-child {margin-top:0}
+.data-studio article a {color:inherit; text-decoration:underline}
+.data-studio article code {background:var(--wash); overflow-wrap:anywhere}
+
+@media (max-width:760px) {
+  .ds-split {grid-template-columns:minmax(0,1fr)}
+  .ds-fx {flex:1 1 100%}
+  #sheetName, #chartTitle {width:auto; flex:1 1 120px}
+  .ds-sep {display:none}
+  .data-studio :is(button,select,.ds-file,#sheetName,#fx,#chartTitle,#grid input) {min-height:44px}
+  .data-studio #tables button.ds-tbl-btn, .ds-pager button, #fkToggle {min-height:38px}
+}
+
+/* Printing gives the filled part of the current sheet and the notes, not the controls. */
+@media print {
+  .data-studio :is(.ds-row,.ds-head button,.ds-file,.ds-foot,.ds-split aside,.ds-sql-wrap,.ds-sql-head) {display:none !important}
+  .ds-scroll {max-height:none; overflow:visible}
+  .ds-split {display:block}
+  .data-studio #grid {table-layout:fixed; width:100%}
+  .data-studio #grid :is(td,th) {min-width:0; position:static}
+  .data-studio #grid input {min-width:0; font-size:8pt; border:0}
+  .data-studio #grid tr.ds-blank {display:none}
+  #results td {white-space:normal; overflow-wrap:anywhere}
+}
+
+#analysisView :is(input,select,strong) {max-width:min(100%,16rem); overflow-wrap:anywhere}
+#analysisView label {min-width:0}
+#analysisView p {margin:.55rem 0; font-size:.9rem}
+#analysisRows {width:100%}
+#analysisRows th {position:sticky; top:0; background:var(--surface-elevated,var(--bg))}
+#analysisRows th button {width:100%; text-align:left; overflow-wrap:anywhere}
+#analysisRows td {max-width:24rem; overflow-wrap:anywhere}
+#analysisRows td.ds-number {text-align:right}
+#analysisRows tbody tr:nth-child(even) {background:var(--wash)}
+
+/* Workspace navigation and workbook tabs */
+.data-studio {width:min(1480px,97%)}
+.data-studio #studio {padding:10px 14px}
+.ds-tabs {background:var(--wash);border-radius:10px;padding:4px}
+.data-studio .ds-tabs button {padding-inline:18px}
+.data-studio .ds-tabs button[aria-pressed=false],.data-studio #sheetTabs button {
+  background:transparent;border-color:transparent;color:inherit
+}
+.data-studio .ds-tabs button:hover,.data-studio #sheetTabs button:hover {background:var(--range-wash);color:inherit}
+.ds-tabs a {margin-right:10px}
+.ds-books,#sheetTabs {display:flex;align-items:center;gap:4px;min-width:0}
+.ds-books {border-bottom:1px solid var(--rule);padding-bottom:4px}
+#sheetTabs {overflow-x:auto;flex:1}
+#sheetTabs button,#sheetAdd {flex:none;white-space:nowrap}
+.data-studio #sheetTabs button[aria-pressed=true] {background:var(--wash);box-shadow:inset 0 -3px #16ae86;border-radius:5px 5px 0 0}
+#sheetPick {max-width:28%}
+#sheetLayout {display:grid;grid-template-columns:minmax(0,1fr);min-height:0;flex:1}
+#sheetLayout:has(#insight:not([hidden])) {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+#grid {table-layout:fixed;min-width:calc(var(--columns,8) * 88px + 36px)}
+#grid tr:first-child td {width:36px}
+#insight,#gallery {background:var(--surface-elevated,var(--bg));color:var(--text);border:1px solid var(--rule);border-radius:12px;padding:12px}
+#insight {overflow:auto;overflow-wrap:anywhere}
+#miniPlot > svg,#dsExamples button div > svg {display:block;width:100%;height:auto;max-height:25vh}
+#promptText,#gallery p {font-size:.9rem;margin:6px 0}
+#gallery {width:min(1020px,94vw);max-height:86dvh;margin:auto;padding:20px}
+#gallery::backdrop {background:#061d2b99}
+#gallery h2 {margin:0}
+#dsExamples {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-top:16px}
+#dsExamples button {display:flex;flex-direction:column;text-align:left;padding:14px;gap:5px;border-radius:12px;font-weight:400}
+#dsExamples button:hover {background:var(--wash)}
+#dsExamples strong {font-size:1.1rem}
+#dsExamples small {text-transform:uppercase}
+#dsExamples button div {width:100%;pointer-events:none}
+@media screen and (min-width:961px) {
+  .data-studio .ds-toolbar {gap:5px}
+  .data-studio .ds-toolbar :is(button,select,input) {font-size:.82rem}
+  .data-studio .ds-grid-scroll {max-height:clamp(185px,calc(100dvh - 405px),650px)}
+  .data-studio .ds-chart-stage {height:clamp(180px,calc(100dvh - 405px),650px)}
+}
+@media(max-width:960px) {
+  #sheetLayout:has(#insight:not([hidden])) {grid-template-columns:minmax(0,1fr)}
+  .ds-tabs {display:grid;grid-template-columns:1fr 1fr}
+  .data-studio .ds-tabs button {padding-inline:3px}
+  .ds-tabs a {grid-column:1/-1;margin:auto}
+  .data-studio #sheetName {width:110px}
+}
+@media print {.ds-books,#insight {display:none!important} #sheetLayout {display:block!important}}
+#dsExamples button[data-kind=real] span:last-child {margin-top:auto;padding-top:6px;border-top:1px solid var(--rule);font-size:.78rem;font-weight:600;width:100%}
+#datasetSource {font-size:.82rem;color:inherit;text-underline-offset:3px}
+
+#profile {
+  display:flex; flex-wrap:wrap; gap:1px; margin:5px 0 9px;
+  border:1px solid var(--rule); border-radius:9px; overflow:hidden;
+}
+#profile div {flex:1 1 82px; padding:6px 10px; background:var(--wash); min-width:0; overflow-wrap:anywhere}
+#profile span {font-size:.78rem}
+#profile strong {display:block; font-variant-numeric:tabular-nums; font-size:1.02rem}
+#analysisView .ds-scroll {max-height:clamp(150px,calc(100dvh - 500px),540px)}
+@media(max-width:760px) {
+  #analysisView :is(button,input,select) {min-height:42px}
+  #analysisView .ds-scroll {max-height:50dvh}
+}
+
+/* Row spacers carry the height of cells outside the viewport. */
+.ds-grid-scroll {overflow-anchor:none}
+#grid .ds-gap td {border:0;padding:0;min-width:0}
+#grid input {scroll-margin-top:42px;scroll-margin-left:56px}
+#grid tr:first-child td {width:54px}
+#grid {min-width:calc(var(--columns,8) * 88px + 54px)}
+
+/* Column controls share the sheet's existing header. */
+.data-studio .ds-format {gap:5px}
+.ds-format b {font:600 .85rem monospace}
+.data-studio .ds-format :is(select,button) {font-size:.82rem}
+#grid tr:first-child th {padding:0;height:32px;z-index:6}
+#grid tr:first-child td:first-child {z-index:8}
+#grid tr:first-child button {border:0;padding:0 12px 0 4px;width:100%;min-height:30px;background:transparent;color:inherit}
+#grid tr:first-child button:hover,#grid tr:first-child button.active {background:var(--range-wash);box-shadow:inset 0 -3px #17a57f}
+#grid .ds-resize {position:absolute;right:-1px;top:0;bottom:0;width:12px;cursor:col-resize;touch-action:none}
+#grid .ds-resize:hover {background:var(--range-wash);border-right:3px solid #17a57f}
+#grid td,.data-studio #grid input {min-width:0}
+#grid .ds-hot input {background:color-mix(in srgb,#efa012 26%,transparent);box-shadow:inset 3px 0 #d88700;font-weight:bold}
+#grid.freeze-left tr:not(:first-child) td:nth-child(2),#grid.freeze-left tr:first-child th:nth-child(2) {position:sticky;left:54px;background:var(--surface-elevated,var(--bg));box-shadow:2px 0 var(--rule);z-index:2}
+#grid.freeze-top tr[data-first] > * {position:sticky;top:var(--head-h,32px);background:var(--surface-elevated,var(--bg));box-shadow:0 2px var(--rule);z-index:3}
+#grid.freeze-top tr[data-first] th,#grid.freeze-top.freeze-left tr[data-first] td:nth-child(2) {z-index:4}
+#grid.freeze-left tr:first-child th:nth-child(2) {z-index:7}
+#grid.freeze-top input {scroll-margin-top:90px}
+#grid.freeze-left input {scroll-margin-left:calc(56px + var(--first-w))}
+#columnDialog,#formulaHints {background:var(--surface-elevated,var(--bg));color:var(--text);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px #0003}
+#columnDialog {width:min(94vw,360px);margin:auto;padding:18px}
+#columnDialog::backdrop {background:#071f3455}
+#columnForm {display:grid;gap:12px}
+#columnForm label {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#columnForm input[type=number] {width:95px}
+#columnForm small {text-transform:none;letter-spacing:normal;font:inherit;font-size:.85rem}
+#columnTitle {overflow-wrap:anywhere;max-width:70%}
+.ds-formula {position:relative}
+#formulaHints {position:absolute;top:100%;left:0;z-index:12;padding:6px;width:min(360px,100%);font: .85rem monospace}
+#formulaHints button {display:block;text-align:left;width:100%;border:0;background:transparent}
+#formulaHints button.current,#formulaHints button:hover {background:var(--range-wash)}
+@media screen and (min-width:961px) {
+  .data-studio .ds-grid-scroll {max-height:clamp(160px,calc(100dvh - 444px),650px)}
+  .data-studio .ds-format :is(button,select) {min-height:28px;padding-block:3px}
+}
+@media (max-width:760px) {
+  .data-studio .ds-format :is(button,select),#grid tr:first-child button,#columnForm :is(button,select,input) {min-height:44px}
+}
+
+#formulaHints.above {top:auto;bottom:100%}
+#formulaHints {max-height: min(240px,30vh);overflow:auto}
+#grid.freeze-left tr:not(:first-child) td.ds-in-range:nth-child(2),
+#grid.freeze-top tr[data-first] td.ds-in-range {background:color-mix(in srgb,#16ae86 18%,var(--surface-elevated,var(--bg)))}
+
+/* SQL workspace */
+#dataView .ds-split {grid-template-columns:minmax(190px,22%) minmax(0,1fr);gap:10px}
+#schemaSearch {width:100%;margin-bottom:8px}
+#tables {max-height:clamp(125px,calc(100dvh - 548px),420px)}
+#tables details {font-size:.8rem;margin:4px 0 0 5px}
+#tables summary {cursor:pointer}
+#tables .ds-col-line {justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--rule)}
+#tables .ds-col-line > span:first-child {font-family:monospace}
+#queryTabs {display:flex;flex:1;position:relative;min-width:0;gap:3px;overflow-x:auto}
+#dataView .ds-sql-head {gap:4px}
+#queryTabs button {flex:none;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queryTabs button[aria-pressed=true] {color:inherit;background:var(--wash);border-color:var(--rule);box-shadow:inset 0 -3px #16ae86}
+#dataView .ds-sql-pane :is(button,select) {font-size:.8rem;min-height:29px;padding:4px 7px}
+#dataView .ds-sql-pane select {max-width:112px}
+#dataView .ds-sql-pane .ds-sort-col {min-height:0;padding:0}
+#dataView .ds-sql-wrap {display:grid;grid-template-columns:46px minmax(0,1fr);overflow:visible}
+#dataView :is(#sqlHighlight,#sql,#sqlLines) {
+  font:13px/19px ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  margin:0;white-space:pre;overflow-wrap:normal;padding:8px;tab-size:2;
+  border:0;min-height:111px;max-height:clamp(130px,30vh,390px);border-radius:0
+}
+#dataView #sqlLines {position:absolute;inset:0 auto 0 0;width:46px;text-align:right;overflow:hidden;background:var(--wash);border-right:1px solid var(--rule);border-radius:8px 0 0 8px;user-select:none}
+#dataView #sql {grid-column:2;min-width:0;width:100%;overflow:auto}
+#dataView #sqlHighlight {left:46px;width:auto;overflow:hidden}
+#dataView #sqlHighlight span {font-weight:400}
+.ds-run-info {font:12px/1.4 ui-monospace,monospace;gap:8px;margin:5px 0}
+#queryInfo {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#sqlPosition {white-space:nowrap}
+#dataView #results {max-height:clamp(98px,calc(100dvh - 606px),420px)}
+#results tr:first-child th {position:sticky;top:0;background:var(--surface-elevated,var(--bg));z-index:1}
+#results tr:hover {background:var(--wash)}
+#dataView .ds-db-dialog {width:min(94vw,740px);max-height:85dvh;margin:auto;padding:18px;background:var(--surface-elevated,var(--bg));color:var(--text);border:1px solid var(--rule);border-radius:14px}
+#dataView .ds-db-dialog::backdrop {background:#061c3199}
+#dataView #queryDialog {width:min(94vw,380px)}
+.ds-db-dialog h3 {margin:0 0 10px}
+.ds-db-dialog pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wash);padding:10px}
+.ds-relation {display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:12px;margin:14px 0}
+.ds-relation > div {border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.ds-relation :is(strong,code) {display:block;padding:6px 10px;overflow-wrap:anywhere}
+.ds-relation strong {background:var(--wash)}
+.ds-relation > span {font:bold .85rem monospace}
+.ds-plan-step {display:grid;gap:5px;margin:8px 0;padding:9px;border-left:3px solid #17a57f;background:var(--wash);overflow-wrap:anywhere}
+.ds-plan-step span {font-size:.88rem}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #dataView :is(#tables,#results) {max-height:none}
+[data-creation-app]:is(:fullscreen,.creation-app-expanded) #dataView aside {overflow:auto}
+@media (max-width:760px) {
+  #dataView .ds-split {grid-template-columns:minmax(0,1fr)}
+  #dataView aside {order:2}
+  #dataView .ds-sql-head {flex-wrap:wrap}
+  #queryTabs {flex-basis:100%}
+  #dataView .ds-sql-pane :is(button,select) {min-height:42px}
+  #dataView #results {max-height:36dvh}
+  .ds-relation {grid-template-columns:1fr auto 1fr;gap:5px}
+  .ds-relation button {grid-column:1/-1}
+}
+
+/* Chart controls and the keyboard-accessible value inspector */
+#chartView select {max-width:min(165px,42vw);text-overflow:ellipsis}
+#chartView .ds-chart-options {gap:6px 12px;font-size:.84rem}
+#chartView .ds-chart-options label {display:inline-flex;align-items:center;gap:5px}
+#chartView input[type=checkbox] {accent-color:#098669;width:17px;height:17px;min-height:0;margin:0}
+#chartHint {font-size:.84rem}
+#chartCanvas:focus-visible {outline:2px solid #159e80;outline-offset:3px}
+#chartCanvas [data-tip] {cursor:pointer}
+#chartCanvas :is([data-tip]:hover,.ds-pinned) {filter:drop-shadow(0 0 2px currentColor)}
+#chartCanvas .ds-pinned:not(g),#chartCanvas g.ds-pinned rect {stroke:currentColor;stroke-width:2}
+#chartCanvas text {pointer-events:none}
+#chartTip {max-width:min(320px,95%);white-space:normal;overflow-wrap:anywhere}
+#markReadout {flex:1;min-width:0;overflow-wrap:anywhere;font-size:.86rem;font-variant-numeric:tabular-nums}
+#chartInspect {margin-bottom:0}
+@media screen and (min-width:961px) {
+  .data-studio #chartView .ds-chart-stage {height:clamp(165px,calc(100dvh - 457px),650px)}
+  .data-studio #chartView :is(select,button,input:not([type=checkbox])) {min-height:29px;padding:4px 7px;font-size:.82rem}
+  #chartView #chartTitle {flex:1 1 115px;min-width:0}
+}
+@media screen and (max-width:760px) {
+  #chartView .ds-chart-stage {overflow:auto;justify-content:flex-start;height:280px}
+  #chartCanvas {min-width:540px}
+  #chartView :is(button,select,.ds-chart-options label) {min-height:44px}
+}
+@media print {
+  #chartView .ds-chart-stage {height:auto}
+  #chartCanvas {min-width:0}
+}

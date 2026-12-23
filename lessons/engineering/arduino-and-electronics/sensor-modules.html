@@ -9,14 +9,16 @@
     name="description"
     content="Explore hardware sensor modules, analog and digital signals, I²C and SPI, voltage compatibility, calibration, filtering, accuracy, and sensor labs."
   />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/grove-ide.css" />
   <style>
     .sm-page {
+      --sm-stage-top: #f0f8fa;
+      --sm-stage-bottom: #c8dde7;
+      --sm-stage-grid: rgba(54, 99, 121, 0.10);
       width: min(100%, 1180px);
       margin: 0 auto;
       padding: 1rem clamp(1rem, 3vw, 1.6rem) 1.5rem;
@@ -31,9 +33,9 @@
       border: 1px solid color-mix(in srgb, var(--line, #d2d2d7) 80%, transparent);
       border-radius: 18px;
       background:
-        radial-gradient(circle at 100% 0%, rgba(96,232,240,0.22), transparent 34%),
-        linear-gradient(135deg, rgba(255,255,255,0.94), rgba(238,253,255,0.86));
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,.08));
+        radial-gradient(ellipse at 94% 12%, rgba(96,232,240,0.28), transparent 53%),
+        linear-gradient(155deg, #fcfeff 22%, #e1f1f5);
+      box-shadow: inset 0 1px 0 #fff, 0 3px 4px #16394613, 0 16px 38px #1639461f;
       text-align: left;
     }
     .sm-hero-layout {
@@ -82,28 +84,48 @@
     }
     .sm-back-link:hover { text-decoration: underline; }
     .sm-feature-panel {
-      border: 1px solid color-mix(in srgb, var(--line, #d2d2d7) 78%, transparent);
+      color: #173542;
+      border: 1px solid #9ebdc9;
       border-radius: 16px;
-      background:
-        linear-gradient(135deg, rgba(96,232,240,0.2), transparent 36%),
-        rgba(255,255,255,0.82);
-      padding: 0.9rem;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+      background: linear-gradient(160deg, #fff, #dcecf1);
+      padding: 0.8rem;
+      box-shadow: inset 0 1px 0 #fff, 0 3px 0 #a9c1cb, 0 12px 24px #123f5030;
     }
-    .sm-feature-panel img {
+    .sm-feature-panel figure { margin: 0; }
+    .sm-feature-panel img,
+    .sm-hero-figure img {
       display: block;
       width: 100%;
-      height: clamp(150px, 24vw, 220px);
       object-fit: contain;
-      border-radius: 12px;
       background:
-        radial-gradient(circle at 30% 20%, rgba(96,232,240,0.26), transparent 34%),
-        linear-gradient(180deg, rgba(255,255,255,0.96), rgba(238,253,255,0.92));
-      padding: 0.85rem;
+        radial-gradient(ellipse at 24% 0%, #ffffffd9, transparent 66%),
+        repeating-linear-gradient(90deg, var(--sm-stage-grid) 0 1px, transparent 1px 22px),
+        repeating-linear-gradient(0deg, var(--sm-stage-grid) 0 1px, transparent 1px 22px),
+        linear-gradient(155deg, var(--sm-stage-top), var(--sm-stage-bottom));
+      box-shadow: inset 0 2px 8px #20445923, inset 0 0 0 1px #20445924;
+    }
+    .sm-feature-panel img {
+      aspect-ratio: 3 / 2;
+      border-radius: 10px;
+    }
+    .sm-feature-panel figcaption {
+      margin-top: 0.45rem;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: #415266;
+    }
+    .plb-img[src*="/images/lessons/sensor-modules/"] {
+      background: radial-gradient(ellipse at 23% 12%, #f8fcff, #c3dbe7);
+    }
+    :where(html[data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"]) .sm-hero {
+      background:
+        radial-gradient(ellipse at 94% 10%, #1f4b59, transparent 65%),
+        linear-gradient(155deg, #152b3a, #11212e);
+      box-shadow: inset 0 1px 0 #ffffff24, 0 8px 28px #050e1670;
     }
     .sm-feature-kicker {
       margin: 0.7rem 0 0.35rem;
-      color: var(--text-muted, #64748b);
+      color: #415266;
       font-size: 0.7rem;
       font-weight: 800;
       letter-spacing: 0.08em;
@@ -111,7 +133,7 @@
     }
     .sm-feature-panel strong {
       display: block;
-      color: var(--text, #1d1d1f);
+      color: #173542;
       font-size: 1rem;
       line-height: 1.25;
     }
@@ -165,38 +187,34 @@
     }
     .sm-hero-media {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-      gap: 0.7rem;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
+      gap: 0.8rem;
     }
     .sm-hero-figure {
       position: relative;
       overflow: hidden;
       margin: 0;
       min-width: 0;
-      border: 1px solid var(--line, #d2d2d7);
-      border-radius: 14px;
-      background: rgba(255,255,255,0.78);
-      outline: none;
+      border: 1px solid #a9c3d0;
+      border-radius: 12px;
+      background: linear-gradient(155deg, #fff, #e7eff4);
+      box-shadow: inset 0 1px 0 #fff, 0 2px 0 #9bb6c3, 0 5px 10px #16374426;
     }
-    .sm-hero-figure:focus-visible {
-      box-shadow: 0 0 0 3px rgba(0,122,255,0.24);
+    .sm-hero-figure:focus-within {
+      outline: 2px solid var(--accent, #007aff);
+      outline-offset: 2px;
     }
     .sm-hero-figure img {
-      display: block;
-      width: 100%;
-      height: 108px;
-      object-fit: contain;
-      background:
-        radial-gradient(circle at 30% 22%, rgba(96,232,240,0.28), transparent 36%),
-        linear-gradient(180deg, rgba(255,255,255,0.94), rgba(238,253,255,0.9));
-      padding: 0.65rem;
+      aspect-ratio: 10 / 7;
+      border-radius: 11px 11px 0 0;
     }
+    .sm-hero-figure img[src$=".jpg"] { padding: 0.5rem; }
     .sm-hero-figure figcaption {
-      margin-top: 0.45rem;
-      color: var(--text-muted, #64748b);
-      font-size: 0.72rem;
-      line-height: 1.45;
-      text-align: center;
+      padding: 0.5rem 0.55rem 0.55rem;
+      color: #334c60;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      text-align: left;
     }
     .sm-pin-overlay {
       position: absolute;
@@ -211,14 +229,17 @@
       color: #f8fbff;
       opacity: 0;
       pointer-events: none;
-      transform: translateY(6px);
-      transition: opacity 160ms ease, transform 160ms ease;
+      transition: opacity 160ms ease;
     }
-    .sm-hero-figure:hover .sm-pin-overlay,
+    @media (hover: hover) {
+      .sm-hero-figure:hover .sm-pin-overlay { opacity: 1; }
+    }
     .sm-hero-figure:focus .sm-pin-overlay,
-    .sm-hero-figure:focus-within .sm-pin-overlay {
+    .sm-hero-figure:has(img:focus-visible) .sm-pin-overlay {
       opacity: 1;
-      transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sm-pin-overlay { transition: none; }
     }
     .sm-pin-overlay strong {
       display: block;
@@ -317,7 +338,7 @@
     .sm-project-grid,
     .sm-trouble-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
       gap: 0.8rem;
       margin-top: 0.85rem;
     }
@@ -536,9 +557,9 @@
               </div>
               <aside class="sm-feature-panel" aria-label="Featured sensor module">
                 <figure data-zoomable>
-  <img data-lightbox-group="sensor-modules" src="../../../assets/thumbs/ultrasonicsensor.png" alt="Ultrasonic sensor module with two circular transducers" />
-  <figcaption>Ultrasonic sensor module with two circular transducers</figcaption>
-</figure>
+                  <img src="../../../assets/images/lessons/sensor-modules/ultrasonicsensor.webp" alt="Ultrasonic distance module with two raised silver transducers on a blue circuit board" />
+                  <figcaption>One transducer sends a sound pulse. The other picks up the echo.</figcaption>
+                </figure>
                 <p class="sm-feature-kicker">Featured Module</p>
                 <strong>Ultrasonic distance sensing</strong>
                 <small>Students can see timing, measurement, and feedback all in one simple parking-sensor style project.</small>
@@ -555,13 +576,13 @@
             <div class="sm-gallery-head">
               <div>
                 <h2>Sensor Module Gallery</h2>
-                <p>Use these photos as quick visual anchors while students sort the kit by what each board senses.</p>
+                <p>Select a module to enlarge it. The 3D illustrations show typical layouts. Check the markings on your own board before wiring.</p>
               </div>
               <span class="sm-gallery-count">33 Examples</span>
             </div>
               <div class="sm-hero-media" aria-label="Example sensor modules">
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/ultrasonicsensor.png" alt="Ultrasonic sensor module with two circular transducers" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/ultrasonicsensor.webp" alt="Angled 3D illustration of ultrasonic distance sensor" />
                   <div class="sm-pin-overlay" aria-label="Ultrasonic sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -572,7 +593,7 @@
                   <figcaption>Ultrasonic sensor module for distance measurement.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/PIRsensor.png" alt="PIR motion sensor module with a white domed lens" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/pirsensor.webp" alt="Angled 3D illustration of PIR motion sensor" />
                   <div class="sm-pin-overlay" aria-label="PIR sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -582,7 +603,7 @@
                   <figcaption>PIR sensor module for detecting motion.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/flamesensormodule.jpeg" alt="Flame sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/flamesensormodule.webp" alt="Angled 3D illustration of flame sensor" />
                   <div class="sm-pin-overlay" aria-label="Flame sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -593,7 +614,7 @@
                   <figcaption>Flame sensor module for detecting infrared light from fire.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/linearhallmodule.jpg" alt="Linear Hall magnetic sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/linearhallmodule.webp" alt="Angled 3D illustration of hall sensor" />
                   <div class="sm-pin-overlay" aria-label="Linear Hall sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -604,7 +625,7 @@
                   <figcaption>Linear Hall module for sensing magnetic fields.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/digitaltempmodule.jpg" alt="Digital temperature sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/digitaltempmodule.webp" alt="Angled 3D illustration of temperature module" />
                   <div class="sm-pin-overlay" aria-label="Digital temperature sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -614,7 +635,7 @@
                   <figcaption>Digital temperature module for sensing heat.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/tempsensor18b20.png" alt="18B20 temperature sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/tempsensor18b20.webp" alt="Angled 3D illustration of digital temperature sensor" />
                   <div class="sm-pin-overlay" aria-label="18B20 temperature sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V or 3.3V</span>
@@ -624,7 +645,7 @@
                   <figcaption>18B20 module for digital temperature readings.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/tempandhumiditymodule.jpg" alt="Temperature and humidity sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/tempandhumiditymodule.webp" alt="Angled 3D illustration of temperature and humidity" />
                   <div class="sm-pin-overlay" aria-label="Temperature and humidity sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V or 3.3V</span>
@@ -634,7 +655,7 @@
                   <figcaption>Temperature and humidity module for measuring air conditions.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/photoresistormodule.jpg" alt="Photoresistor light sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/photoresistormodule.webp" alt="Angled 3D illustration of light sensor module" />
                   <div class="sm-pin-overlay" aria-label="Photoresistor sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -645,7 +666,7 @@
                   <figcaption>Photoresistor module for measuring light level.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/accelerationgyroscope.jpg" alt="Acceleration and gyroscope sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/accelerationgyroscope.webp" alt="Angled 3D illustration of acceleration and rotation" />
                   <div class="sm-pin-overlay" aria-label="GY-521 motion sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 3.3V or 5V</span>
@@ -656,7 +677,7 @@
                   <figcaption>GY-521 motion module for acceleration and rotation.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/AvoidanceModule.jpg" alt="Infrared obstacle avoidance sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/avoidancemodule.webp" alt="Angled 3D illustration of infrared obstacle sensor" />
                   <div class="sm-pin-overlay" aria-label="Avoidance sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -676,7 +697,7 @@
                   <figcaption>Magnetic spring module for contact and position sensing.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/watersensormodule.png" alt="Water level sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/watersensormodule.webp" alt="Angled 3D illustration of water sensing board" />
                   <div class="sm-pin-overlay" aria-label="Water sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>+</code> to 5V</span>
@@ -686,7 +707,7 @@
                   <figcaption>Water sensor module for detecting liquid level.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/photo-interruptermodule.jpg" alt="Photo-interrupter sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/photo-interruptermodule.webp" alt="Angled 3D illustration of photo-interrupter" />
                   <div class="sm-pin-overlay" aria-label="Photo-interrupter sensor wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -696,7 +717,7 @@
                   <figcaption>Photo-interrupter module for detecting when an object breaks a light beam.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/RBG LED module.jpg" alt="RGB LED module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/rbg-led-module.webp" alt="Angled 3D illustration of RGB LED module" />
                   <div class="sm-pin-overlay" aria-label="RGB LED module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>R</code> to PWM digital pin</span>
@@ -707,7 +728,7 @@
                   <figcaption>RGB LED module for mixing red, green, and blue light with PWM.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/SMDRGBMODULE.jpg" alt="SMD RGB LED module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/smdrgbmodule.webp" alt="Angled 3D illustration of surface-mount RGB LED" />
                   <div class="sm-pin-overlay" aria-label="SMD RGB LED module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>R</code> to PWM digital pin</span>
@@ -718,7 +739,7 @@
                   <figcaption>SMD RGB module for compact color mixing with PWM control.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/TWOCOLORLEDMODULE.jpg" alt="Two-color LED module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/twocolorledmodule.webp" alt="Angled 3D illustration of two-color LED" />
                   <div class="sm-pin-overlay" aria-label="Two-color LED module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>R</code> to digital/PWM pin</span>
@@ -728,7 +749,7 @@
                   <figcaption>Two-color LED module for red, green, or mixed-color status output.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/LED7ColorFlash.jpg" alt="Seven-color flash LED module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/led7colorflash.webp" alt="Angled 3D illustration of color-cycling LED" />
                   <div class="sm-pin-overlay" aria-label="Seven-color flash LED module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital output</span>
@@ -738,7 +759,7 @@
                   <figcaption>Seven-color flash LED module for simple automatic color effects.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/ACTIVEBUZZER.jpeg" alt="Active buzzer module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/activebuzzer.webp" alt="Angled 3D illustration of active buzzer" />
                   <div class="sm-pin-overlay" aria-label="Active buzzer module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital output</span>
@@ -748,7 +769,7 @@
                   <figcaption>Active buzzer module for simple on/off sound output.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/PASSIVEBUZZER.jpg" alt="Passive buzzer module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/passivebuzzer.webp" alt="Angled 3D illustration of passive buzzer" />
                   <div class="sm-pin-overlay" aria-label="Passive buzzer module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to PWM/tone pin</span>
@@ -758,7 +779,7 @@
                   <figcaption>Passive buzzer module for programmable tones and pitches.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/RELAYMODULE.jpg" alt="Relay module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/relaymodule.webp" alt="Angled 3D illustration of relay module" />
                   <div class="sm-pin-overlay" aria-label="Relay module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -769,7 +790,7 @@
                   <figcaption>Relay module for switching a separate higher-power circuit.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/IRRECIEVER.jpeg" alt="Infrared receiver module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/irreciever.webp" alt="Angled 3D illustration of infrared receiver" />
                   <div class="sm-pin-overlay" aria-label="Infrared receiver module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S/OUT</code> to digital input</span>
@@ -779,7 +800,7 @@
                   <figcaption>IR receiver module for reading signals from infrared remotes.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/IREMISSION.jpg" alt="Infrared emission module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/iremission.webp" alt="Angled 3D illustration of infrared emitter" />
                   <div class="sm-pin-overlay" aria-label="Infrared emission module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S/IN</code> to digital output</span>
@@ -789,7 +810,7 @@
                   <figcaption>IR emission module for sending infrared light signals.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/LASERTRANSMITTORDIODE.jpg" alt="Laser transmitter diode module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/lasertransmittordiode.webp" alt="Angled 3D illustration of laser module" />
                   <div class="sm-pin-overlay" aria-label="Laser transmitter diode module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S/IN</code> to digital output</span>
@@ -799,7 +820,7 @@
                   <figcaption>Laser transmitter diode module for narrow-beam light output.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/BIGSOUNDANDSMALLSOUNDMODULE.jpg" alt="Big and small sound sensor modules" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/bigsoundandsmallsoundmodule.webp" alt="Angled 3D illustration of sound sensor" />
                   <div class="sm-pin-overlay" aria-label="Sound sensor module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -810,7 +831,7 @@
                   <figcaption>Sound sensor modules for detecting noise level or sound events.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/DS1307MODULE.jpg" alt="DS1307 real-time clock module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/ds1307module.webp" alt="Angled 3D illustration of real-time clock" />
                   <div class="sm-pin-overlay" aria-label="DS1307 real-time clock module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -821,7 +842,7 @@
                   <figcaption>DS1307 real-time clock module for keeping date and time.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/LCDMODULE.jpg" alt="LCD display module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/lcdmodule.webp" alt="Angled 3D illustration of character LCD" />
                   <div class="sm-pin-overlay" aria-label="LCD module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -832,7 +853,7 @@
                   <figcaption>LCD module for displaying sensor values and messages.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/BreadboardSUpplyModule.jpg" alt="Breadboard power supply module" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/breadboardsupplymodule.webp" alt="Angled 3D illustration of breadboard power module" />
                   <div class="sm-pin-overlay" aria-label="Breadboard power supply module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>DC IN</code> to 6.5V-9V supply</span>
@@ -843,7 +864,7 @@
                   <figcaption>Breadboard power supply module for feeding 5V or 3.3V rails.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/JOYSTICKMODULE.jpeg" alt="Joystick module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/joystickmodule.webp" alt="Angled 3D illustration of joystick module" />
                   <div class="sm-pin-overlay" aria-label="Joystick module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>VCC</code> to 5V</span>
@@ -855,7 +876,7 @@
                   <figcaption>Joystick module for reading X/Y movement and push-button input.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/ROTARYENCODER.jpg" alt="Rotary encoder module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/rotaryencoder.webp" alt="Angled 3D illustration of rotary encoder" />
                   <div class="sm-pin-overlay" aria-label="Rotary encoder module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>+</code> to 5V</span>
@@ -867,7 +888,7 @@
                   <figcaption>Rotary encoder module for reading turns, direction, and button presses.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/BUTTON.jpg" alt="Button module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/button.webp" alt="Angled 3D illustration of button module" />
                   <div class="sm-pin-overlay" aria-label="Button module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital input</span>
@@ -877,7 +898,7 @@
                   <figcaption>Button module for simple press and release input.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/MEMBRANESWITCH.jpeg" alt="Membrane switch module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/membraneswitch.webp" alt="Angled 3D illustration of membrane keypad" />
                   <div class="sm-pin-overlay" aria-label="Membrane switch module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital input</span>
@@ -887,7 +908,7 @@
                   <figcaption>Membrane switch module for touch-style press input.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/METALTOUCH.jpg" alt="Metal touch sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/metaltouch.webp" alt="Angled 3D illustration of touch sensor" />
                   <div class="sm-pin-overlay" aria-label="Metal touch sensor module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital input</span>
@@ -897,7 +918,7 @@
                   <figcaption>Metal touch module for detecting finger contact on a conductive pad.</figcaption>
                 </figure>
                 <figure data-zoomable data-lightbox-group="sensor-modules" class="sm-hero-figure" tabindex="0">
-                  <img loading="lazy" decoding="async" src="../../../assets/thumbs/TAPMODULE.jpg" alt="Tap sensor module circuit board" />
+                  <img loading="lazy" decoding="async" src="../../../assets/images/lessons/sensor-modules/tapmodule.webp" alt="Angled 3D illustration of tap sensor" />
                   <div class="sm-pin-overlay" aria-label="Tap sensor module wiring">
                     <strong>Pin Wiring</strong>
                     <span><code>S</code> to digital input</span>
@@ -937,6 +958,144 @@
                 <small>Always identify whether a module is an input sensor, an output device, or an interface board before wiring it.</small>
               </div>
             </div>
+          </section>
+
+          <section class="sm-card" id="grove-beginner-kit" style="--sm-accent:#34c759;">
+            <h2>Another Kit: The Grove Beginner Kit</h2>
+            <p>The Seeed Studio <strong>Grove Beginner Kit for Arduino</strong> (Seeed part 110061162) does the same job a different way. It is one board instead of a bag of modules: an Arduino-compatible <strong>Seeeduino Lotus</strong> in the middle, with ten modules around it that are <em>already wired</em> to it through the circuit board. You plug in the USB cable, choose <strong>Arduino Uno</strong> as the board in the Arduino IDE, and every module works. Nothing to wire, and nothing to wire wrong.</p>
+
+            <div class="sm-overview-grid">
+              <div class="sm-overview-card">
+                <strong>Jumper-wire kit (above)</strong>
+                <small>Many more modules, and you learn how each one is wired. More can go wrong: a loose wire or a swapped pin looks exactly like broken code.</small>
+              </div>
+              <div class="sm-overview-card">
+                <strong>Grove Beginner Kit</strong>
+                <small>Fewer modules, but it works the moment it is plugged in. Start with the code and the data; learn the wiring later.</small>
+              </div>
+              <div class="sm-overview-card">
+                <strong>Using both</strong>
+                <small>Get a sketch working on the Grove board first, then rebuild it from jumper-wire modules. If the rebuild fails, you know the problem is the wiring, not the code.</small>
+              </div>
+            </div>
+
+            <h3>Which pin each module uses</h3>
+            <p>Because the modules are wired for you, each one always uses the same pin. Write these in your sketch exactly as shown.</p>
+            <table class="sm-table" aria-label="Grove Beginner Kit modules and their pins">
+              <thead>
+                <tr>
+                  <th>Module</th>
+                  <th>Type</th>
+                  <th>Connection</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>LED</td><td>Output</td><td>Digital pin <code>4</code></td></tr>
+                <tr><td>Buzzer</td><td>Output</td><td>Digital pin <code>5</code></td></tr>
+                <tr><td>Button</td><td>Input</td><td>Digital pin <code>6</code></td></tr>
+                <tr><td>Rotary potentiometer</td><td>Input</td><td>Analog pin <code>A0</code></td></tr>
+                <tr><td>Sound sensor</td><td>Sensor</td><td>Analog pin <code>A2</code></td></tr>
+                <tr><td>Light sensor</td><td>Sensor</td><td>Analog pin <code>A6</code></td></tr>
+                <tr><td>Temperature &amp; humidity</td><td>Sensor</td><td>Older kits (DHT11): digital pin <code>3</code>. Kits made after October 2025 (black DHT20): I2C</td></tr>
+                <tr><td>Air pressure</td><td>Sensor</td><td>I2C. Older kits: BMP280 at address <code>0x77</code>. Kits made after October 2025: SPA06-003</td></tr>
+                <tr><td>3-axis accelerometer (LIS3DHTR)</td><td>Sensor</td><td>I2C, address <code>0x19</code></td></tr>
+                <tr><td>0.96″ OLED display</td><td>Output</td><td>I2C, address <code>0x78</code> as Seeed lists it (<code>0x3C</code> in 7-bit form)</td></tr>
+              </tbody>
+            </table>
+
+            <div class="sm-callout info">
+              <strong>Check which version you have</strong>
+              Seeed changed two sensors in October 2025. If the temperature &amp; humidity sensor on your board is <strong>black</strong>, it is the newer DHT20, and the code examples marked “new version” on Seeed's Grove Beginner Kit wiki page are the ones to use. The four I2C modules all share the board's SDA and SCL lines. Each has its own address, so the Arduino can talk to one at a time on the same two wires.
+            </div>
+
+            <div class="sm-callout warn">
+              <strong>Pin 3 is already taken</strong>
+              On older kits the temperature sensor uses digital pin 3. If you plug an extra LED or module into D3, you can't use the temperature sensor at the same time.
+            </div>
+
+            <h3>Breaking the modules out</h3>
+            <p>Each module is joined to the main board by three small tabs. Once students are comfortable, they can cut a module free with flush cutters (cut <em>outside</em> the holes, never through them) and reconnect it with one of the six Grove cables in the box. A Grove cable is four wires in one plug: power, ground and two signals. It only fits one way, so it can't be plugged in backwards. If the OLED stops working after you break modules out, Seeed's fix is to slow the I2C bus with <code>u8x8.setBusClock(100000)</code>.</p>
+
+            <h3>First projects on this board</h3>
+            <div class="sm-project-grid">
+              <div class="sm-project-card">
+                <strong>Night Light</strong>
+                <small>Read the light sensor on A6 and turn on the LED on D4 when it gets dark. Then add hysteresis (see the Sensor Lab below) so the LED doesn't flicker at dusk.</small>
+              </div>
+              <div class="sm-project-card">
+                <strong>Clap Counter</strong>
+                <small>Watch the sound sensor on A2 for spikes above the room's background level and show the count on the OLED.</small>
+              </div>
+              <div class="sm-project-card">
+                <strong>Tilt Alarm</strong>
+                <small>Use the accelerometer to notice when the board is tipped and sound the buzzer on D5. Press the button on D6 to reset it.</small>
+              </div>
+              <div class="sm-project-card">
+                <strong>Classroom Weather Station</strong>
+                <small>Show temperature and humidity on the OLED, and use the potentiometer on A0 to switch between screens. Add air pressure as a third screen.</small>
+              </div>
+            </div>
+
+            <h3 id="grove-ide-heading">Grove IDE: pick a board, load a sketch, put it on the board</h3>
+            <p>Every module and all four projects are presets below. Choose the board you have (the kit board itself, an UNO R3 or R4, a Nano Every or an UNO Q), and the pins change to match. Edit the sketch, press <strong>Check</strong>, then send it to Arduino: <strong>Download .ino</strong> for Arduino IDE 2, <strong>Copy</strong> for the Cloud Editor or the UNO Q's App Lab. The steps for your board are listed beside the code. Have your own sketch? <strong>Import</strong> an <code>.ino</code> file or a preset pack (or drop it on the IDE), and <strong>Save as my preset</strong> keeps your edits in this browser.</p>
+
+            <div class="gide" id="grove-ide" data-grove-ide data-memory-ignore data-present role="region" aria-labelledby="grove-ide-heading">
+              <div class="gide-bar">
+                <label class="gide-field">Board
+                  <select data-gide="board"></select>
+                </label>
+                <label class="gide-field">Sketch
+                  <select data-gide="preset"></select>
+                </label>
+                <div class="gide-actions">
+                  <button type="button" class="gide-primary" data-gide-act="check">Check</button>
+                  <button type="button" data-gide-act="download">Download .ino</button>
+                  <button type="button" data-gide-act="copy">Copy</button>
+                </div>
+              </div>
+              <div class="gide-more">
+                <button type="button" data-gide-act="import">Import .ino or pack…</button>
+                <input type="file" data-gide="file" accept=".ino,.pde,.cpp,.c,.h,.txt,.json" hidden />
+                <button type="button" data-gide-act="save">Save as my preset</button>
+                <button type="button" data-gide-act="export">Download my presets</button>
+                <button type="button" data-gide-act="reset">Undo my changes</button>
+                <button type="button" data-gide-act="forget" data-gide="forget" hidden>Delete this preset</button>
+              </div>
+              <p class="gide-blurb" data-gide="blurb"></p>
+
+              <div class="gide-main">
+                <div>
+                  <div class="gide-editor">
+                    <pre class="gide-lines" data-gide="lines" aria-hidden="true">1</pre>
+                    <textarea class="gide-code" data-gide="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Arduino sketch"></textarea>
+                  </div>
+                  <p class="gide-hint">Tab indents. To leave the editor with the keyboard, press Esc, then Tab.</p>
+                  <pre class="gide-print" data-gide="print" aria-hidden="true"></pre>
+                </div>
+                <div class="gide-side">
+                  <div class="gide-art" data-gide="art"></div>
+                  <details>
+                    <summary>Where each module plugs in on the <span data-gide="board-name">kit board</span></summary>
+                    <table class="gide-wiring"><tbody data-gide="wiring"></tbody></table>
+                  </details>
+                  <details open class="gide-problems-box">
+                    <summary>Check</summary>
+                    <ul class="gide-problems" data-gide="problems"></ul>
+                  </details>
+                  <details open>
+                    <summary>Libraries this sketch needs</summary>
+                    <ul data-gide="libs"></ul>
+                  </details>
+                  <details open>
+                    <summary>Put it on the <span data-gide="board-name">kit board</span></summary>
+                    <ol data-gide="steps"></ol>
+                    <p data-gide="cloud"><a href="https://app.arduino.cc/sketches" target="_blank" rel="noopener">Open the Arduino Cloud Editor ↗</a> (free account; needs the Arduino Cloud Agent to upload)</p>
+                  </details>
+                </div>
+              </div>
+              <p class="gide-status" data-gide="status" role="status" aria-live="polite"></p>
+            </div>
+            <p class="gide-hint">Presets follow Seeed's Grove Beginner Kit wiki examples, rewritten for class. The page can't compile code: Check catches the common mistakes (missing <code>setup()</code>, unclosed brackets, a pin the board doesn't have, dimming a pin that can't), and Arduino's compiler has the last word.</p>
           </section>
 
           <section class="sm-card" style="--sm-accent:#007aff;">
@@ -1103,7 +1262,7 @@
 
           <section class="sm-card" style="--sm-accent:#30b0c7;">
             <h2>Starter Project Ideas</h2>
-            <p>These pairings help students see how different modules can work together. Combining two sensors that measure the same thing is called <em>sensor fusion</em>: the GY-521's gyro and accelerometer are the classic pair. See <a href="../robotics/sensor-fusion.html">Sensor Fusion</a>.</p>
+            <p>These pairings help students see how different modules can work together. Combining two sensors that measure the same thing is called <em>sensor fusion</em>: the GY-521's gyro and accelerometer are the classic pair. See <a href="../../computer-science/robotics/sensor-fusion.html">Sensor Fusion</a>.</p>
             <div class="sm-project-grid">
               <div class="sm-project-card">
                 <strong>Motion Alarm</strong>
@@ -1356,6 +1515,8 @@
 <script src="../../../assets/js/electricity-path.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/arduino-art.js"></script>
+<script type="module" src="../../../assets/js/lessons/grove-ide.mjs"></script>
 <script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/electronics-glossary.json"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>

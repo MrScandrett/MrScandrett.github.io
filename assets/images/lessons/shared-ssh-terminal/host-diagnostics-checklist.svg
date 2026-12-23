@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Diagnosing a slow host computer from the terminal</title>
+  <desc id="desc">Four-step terminal diagnostic checklist showing uptime, top, free -h, and df -h / to distinguish CPU, memory, and disk bottlenecks before modifying a machine.</desc>
+  <metadata>Original ClassroomOS educational illustration. Dedicated to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/</metadata>
+  <rect width="1200" height="650" rx="20" fill="#f8faf7"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="45" y="48" font-size="17" fill="#247568" font-weight="700" letter-spacing="1.2">COMPUTER FIELD GUIDE / SLOW-HOST TRIAGE</text>
+    <text x="45" y="94" font-size="34" fill="#10283d" font-weight="700">Find the bottleneck before changing anything</text>
+
+    <!-- Card 1: uptime -->
+    <rect x="48" y="132" width="538" height="208" rx="16" fill="#dcecf9" stroke="#1e5da8" stroke-width="2.5"/>
+    <text x="74" y="168" font-size="15" fill="#1e5da8" font-weight="700">STEP 1 · CHECK WORKLOAD TREND</text>
+    <rect x="74" y="182" width="486" height="44" rx="8" fill="#10283d"/>
+    <text x="90" y="210" font-size="20" fill="#9de5d1" font-family="monospace" font-weight="700">$ uptime</text>
+    <text x="220" y="210" font-size="15" fill="#d8e9f5" font-family="monospace">up 14 days · load avg: 2.84, 2.41, 1.95</text>
+    <text x="74" y="256" font-size="18" fill="#10283d" font-weight="700">What it tells you:</text>
+    <text x="74" y="284" font-size="16" fill="#183449">How long the computer has been running and whether demand</text>
+    <text x="74" y="308" font-size="16" fill="#183449">is rising or falling across 1, 5, and 15 minute windows.</text>
+
+    <!-- Card 2: top -->
+    <rect x="614" y="132" width="538" height="208" rx="16" fill="#fff0cf" stroke="#b07b16" stroke-width="2.5"/>
+    <text x="640" y="168" font-size="15" fill="#8f5a00" font-weight="700">STEP 2 · WATCH CPU PROCESSES</text>
+    <rect x="640" y="182" width="486" height="44" rx="8" fill="#10283d"/>
+    <text x="656" y="210" font-size="20" fill="#ffd97d" font-family="monospace" font-weight="700">$ top</text>
+    <text x="752" y="210" font-size="15" fill="#f1f7ff" font-family="monospace">update-indexer   94.2% CPU   (q to quit)</text>
+    <text x="640" y="256" font-size="18" fill="#10283d" font-weight="700">Watch 2 refreshes, then press q:</text>
+    <text x="640" y="284" font-size="16" fill="#183449">Look for one process staying near 80–100% CPU across two</text>
+    <text x="640" y="308" font-size="16" fill="#183449">updates rather than a brief startup spike.</text>
+
+    <!-- Card 3: free -h -->
+    <rect x="48" y="362" width="538" height="208" rx="16" fill="#e8e5f5" stroke="#5b469c" stroke-width="2.5"/>
+    <text x="74" y="398" font-size="15" fill="#5b469c" font-weight="700">STEP 3 · CHECK MEMORY (RAM)</text>
+    <rect x="74" y="412" width="486" height="44" rx="8" fill="#10283d"/>
+    <text x="90" y="440" font-size="20" fill="#c7b8ff" font-family="monospace" font-weight="700">$ free -h</text>
+    <text x="235" y="440" font-size="15" fill="#f1f7ff" font-family="monospace">Mem: 1.9Gi total · 910Mi available</text>
+    <text x="74" y="486" font-size="18" fill="#10283d" font-weight="700">Read the “available” column:</text>
+    <text x="74" y="514" font-size="16" fill="#183449">Linux uses spare RAM for disk cache; “available” shows how</text>
+    <text x="74" y="538" font-size="16" fill="#183449">much memory apps can still claim without heavy swapping.</text>
+
+    <!-- Card 4: df -h / -->
+    <rect x="614" y="362" width="538" height="208" rx="16" fill="#e4f3ee" stroke="#176b5e" stroke-width="2.5"/>
+    <text x="640" y="398" font-size="15" fill="#176b5e" font-weight="700">STEP 4 · CHECK STORAGE SPACE</text>
+    <rect x="640" y="412" width="486" height="44" rx="8" fill="#10283d"/>
+    <text x="656" y="440" font-size="20" fill="#9de5d1" font-family="monospace" font-weight="700">$ df -h /</text>
+    <text x="802" y="440" font-size="15" fill="#f1f7ff" font-family="monospace">Size 29G · Avail 18G · Use% 38%</text>
+    <text x="640" y="486" font-size="18" fill="#10283d" font-weight="700">Check “Avail” and “Use%”:</text>
+    <text x="640" y="514" font-size="16" fill="#183449">A drive near 95–100% blocks updates and logs. Back up files</text>
+    <text x="640" y="538" font-size="16" fill="#183449">and clear space cleanly before installing tools.</text>
+
+    <text x="45" y="622" font-size="16" fill="#496174">ClassroomOS · Original diagram · CC0 1.0 / Free to reuse</text>
+  </g>
+</svg>

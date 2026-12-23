@@ -62,3 +62,37 @@ test('fromTab: re-expresses other tunings in standard, and leaves gaps for the f
   assert.deepEqual(G.fromTab([c,{...c,start:4}],[{start:0,dur:1,f:[[3,2]]}],halfDown),[null,null]);
   assert.deepEqual(G.fromTab([c],[],halfDown),[]);
 });
+
+// Chord melody: an original progression (not from any published arrangement) with a melody note per chord.
+const tunes = [
+  { rootPC: 5, type: type('maj7', [0, 4, 7, 11]), melody: 76 },   // E over Fmaj7
+  { rootPC: 3, type: type('7', [0, 4, 7, 10]), melody: 69 },      // A over E♭7 (the ♯11)
+  { rootPC: 11, type: type('m7b5', [0, 3, 6, 10]), melody: 69 },  // A over Bø7
+  { rootPC: 9, type: type('m7', [0, 3, 7, 10]), melody: 67 },     // G over Am7
+  { rootPC: 2, type: type('7', [0, 4, 7, 10]), melody: 66 },      // F♯ over D7
+  { rootPC: 7, type: type('m7', [0, 3, 7, 10]), melody: 70 }      // B♭ over Gm7
+];
+test('chord-melody grips put the melody note on top, over the guide tones, in one hand position', () => {
+  const grips = G.plan(tunes, 'smooth', GT);
+  grips.forEach((g, i) => {
+    const c = tunes[i], notes = G.pitches(g.frets);
+    assert.ok(!g.melodyMissed, 'chord ' + i + ' found a melody grip');
+    assert.equal(notes.at(-1) % 12, c.melody % 12, 'melody is the highest note');
+    assert.ok([0, -12].includes(notes.at(-1) - c.melody), 'melody at pitch or an octave down');
+    const pcs = notes.slice(0, -1).map(n => (n - c.rootPC + 120) % 12), all = notes.map(n => n % 12);
+    const mel = (c.melody - c.rootPC + 120) % 12;
+    for (const guide of [c.type.intervals[1], c.type.intervals[3]]) assert.ok(guide === mel || pcs.includes(guide), 'guide tone ' + guide + ' under chord ' + i);
+    if (c.type.intervals.includes(6)) assert.ok(all.includes((c.rootPC + 6) % 12), 'ø7 keeps its ♭5');
+    assert.ok(new Set(all).size >= 3, 'three different notes');
+    const fretted = g.frets.filter(f => typeof f === 'number' && f > 0);
+    assert.ok(Math.max(...fretted) - Math.min(...fretted) <= 3);
+    assert.ok(!GT.computeFingering(g.frets).includes('?'));
+  });
+  // The melody stays in one octave from chord to chord rather than jumping between them.
+  const shifts = new Set(grips.map(g => g.shift));
+  assert.equal(shifts.size, 1);
+});
+test('a chord with no melody grip falls back to an ordinary grip and says so', () => {
+  const g = G.plan([{ rootPC: 0, type: type('maj7', [0, 4, 7, 11]), melody: 30 }], 'smooth', GT)[0];
+  assert.ok(g && g.melodyMissed);
+});

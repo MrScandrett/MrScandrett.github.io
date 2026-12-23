@@ -1,0 +1,316 @@
+/* Shared styles for the Seq2Seq and "Attention Is All You Need" lessons (att-*). */
+
+.att-page {
+  --att-accent: var(--accent, #2563eb);
+  --att-hot: #e0592a;
+  --att-cool: #2563eb;
+  --att-panel: var(--surface-elevated, #fff);
+  --att-line: var(--border-subtle, rgba(15, 23, 42, 0.14));
+  --att-muted: var(--text-muted, #5b6474);
+}
+
+.att-hero {
+  padding: 2rem 0 1.25rem;
+}
+.att-hero .eyebrow {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--att-muted);
+}
+.att-hero h1 {
+  font-size: min(3rem, 2.75rem, 1.25rem + 4.5vw);
+  line-height: 1.08;
+  margin: 0 0 0.6rem;
+}
+.att-hero .lede {
+  font-size: 1.15rem;
+  max-width: 46rem;
+  margin: 0;
+}
+.att-hero .att-paper {
+  margin: 0.8rem 0 0;
+  font-size: 0.92rem;
+  color: var(--att-muted);
+}
+
+.att-lab {
+  border: 1px solid var(--att-line);
+  border-radius: 16px;
+  background: var(--att-panel);
+  padding: 1.1rem 1.2rem 1.2rem;
+  margin: 1rem 0;
+}
+.att-lab h3 {
+  margin: 0 0 0.35rem;
+}
+.att-lab > p {
+  margin: 0 0 0.8rem;
+  max-width: 48rem;
+}
+.att-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin: 0 0 0.9rem;
+}
+.att-controls label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.92rem;
+}
+.att-controls input[type="text"] {
+  min-width: min(28rem, 100%);
+  flex: 1 1 18rem;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--att-line);
+}
+.att-controls select,
+.att-controls button {
+  font: inherit;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--att-line);
+  cursor: pointer;
+}
+.att-controls button[aria-pressed="true"] {
+  background: var(--att-accent);
+  color: var(--text-on-accent, #fff);
+  border-color: var(--att-accent);
+}
+.att-readout {
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid var(--att-accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--att-accent) 8%, transparent);
+  max-width: 52rem;
+}
+
+/* Bars: one per word */
+.att-bars {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 44rem;
+}
+.att-bar {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 3.2rem;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+.att-bar-word {
+  text-align: right;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-bar-track {
+  height: 0.9rem;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text, #111) 8%, transparent);
+  overflow: hidden;
+}
+.att-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--att-accent);
+}
+.att-bar-fill.is-hot { background: var(--att-hot); }
+.att-bar-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+.att-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+.att-two-col h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+/* Heatmaps */
+.att-heat-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.att-heat {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.att-heat th {
+  font-weight: 600;
+  padding: 0.2rem 0.35rem;
+  white-space: nowrap;
+}
+.att-heat thead th {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: left;
+  vertical-align: bottom;
+  height: 6.5rem;
+}
+.att-heat tbody th {
+  text-align: right;
+}
+.att-heat td {
+  width: 2.1rem;
+  height: 2.1rem;
+  min-width: 2.1rem;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, var(--text, #111) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  color: transparent;
+  cursor: pointer;
+}
+.att-heat.show-numbers td,
+.att-heat td.is-strong { color: inherit; }
+.att-heat tr.is-current th,
+.att-heat th.is-current { color: var(--att-hot); }
+.att-heat tr.is-current td { outline: 2px solid var(--att-hot); outline-offset: -2px; }
+.att-heat tr.is-future td { opacity: 0.25; }
+
+/* Word chips (sentence you can click) */
+.att-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.att-chip {
+  font: inherit;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--att-line);
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.att-chip[aria-pressed="true"] {
+  outline: 3px solid var(--att-hot);
+  outline-offset: 1px;
+}
+.att-chip-weight {
+  display: block;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* Matrices for the step-by-step calculator */
+.att-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.9rem;
+}
+.att-step h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+}
+.att-step p {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  color: var(--att-muted);
+}
+.att-matrix {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+.att-matrix th {
+  font-weight: 600;
+  padding: 0.15rem 0.35rem;
+  text-align: right;
+}
+.att-matrix td {
+  padding: 0.2rem 0.4rem;
+  text-align: right;
+  border: 1px solid color-mix(in srgb, var(--text, #111) 10%, transparent);
+  min-width: 2.6rem;
+}
+.att-matrix td.is-masked {
+  color: var(--att-muted);
+  font-style: italic;
+}
+
+.att-canvas {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--att-line);
+}
+.att-figure img {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  margin: 0 auto;
+}
+.att-figure figcaption {
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  color: var(--att-muted);
+}
+
+.att-formula {
+  font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+  font-size: 1.25rem;
+  text-align: center;
+  padding: 0.9rem;
+  border-radius: 12px;
+  border: 1px dashed var(--att-line);
+  margin: 0.8rem 0;
+}
+
+.att-glossary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+  margin: 0;
+}
+.att-glossary div {
+  border: 1px solid var(--att-line);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+}
+.att-glossary dt { font-weight: 700; margin-bottom: 0.2rem; }
+.att-glossary dd { margin: 0; font-size: 0.93rem; }
+
+@media print {
+  .att-controls { display: none; }
+  .att-heat td { color: inherit; }
+  .att-canvas { max-width: 100%; }
+}
+
+#sources .rhythm li > span {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--att-muted);
+}
+#sources .rhythm li + li { margin-top: 0.55rem; }
+
+.att-heat caption,
+.att-page .att-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.att-stack > * + * { margin-top: 1rem; }

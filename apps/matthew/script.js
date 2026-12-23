@@ -193,6 +193,13 @@ function createInitialState() {
       hasSauce: false,
       hasCheese: false,
       toppings: [],
+      toppingVisuals: [],
+    },
+    dayStats: {
+      served: 0,
+      earned: 0,
+      tips: 0,
+      missed: 0,
     },
     bake: {
       active: false,
@@ -274,11 +281,19 @@ const ui = {
   recipeUnlockStatus: document.getElementById("recipeUnlockStatus"),
   deliveryGrid: document.getElementById("deliveryGrid"),
   deliveryStatus: document.getElementById("deliveryStatus"),
+  bailoutBtn: document.getElementById("bailoutBtn"),
   hireBtn: document.getElementById("hireBtn"),
 };
 
 const SAVE_KEY = "pizza_sim_save_v1";
+const BASE_INGREDIENTS = ["Dough", "Sauce", "Cheese"];
 let servedRecipeNoticeTimer = null;
+let restartConfirmTimer = null;
+
+function formatMoney(n) {
+  const num = Math.round(Number(n) || 0);
+  return num < 0 ? `-$${Math.abs(num)}` : `$${num}`;
+}
 
 function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
@@ -358,28 +373,43 @@ function getCurrentRecipeDef() {
 }
 
 function getDeliveryEta() {
-  return hasUpgrade("dispatch_rider") ? 35 : 60;
+  const baseEta = hasUpgrade("dispatch_rider") ? 35 : 60;
+  return Math.max(12, baseEta - state.employees * 5);
 }
 
 function getDeliveryCostMultiplier() {
   return getEventDef().deliveryCostMult || 1;
 }
 
-function getMinUnitsForIngredient(name) {
-  if (ingredientDefs[name]?.type !== "topping") return 1;
-  return 2;
+function getMinUnitsForIngredient() {
+  return 1;
 }
 
-function getToppingPortionSize(name) {
-  const stock = state.inventory[name];
-  if (name === "Chicken") {
-    if (stock < 2) return 0;
-    const maxPortion = Math.min(5, stock);
-    return 2 + Math.floor(Math.random() * (maxPortion - 1));
+function getBakeStateKey() {
+  if (!state.pizza.hasDough) return "raw";
+  if (state.bake.active) return "baking";
+  if (!state.bake.done) return "raw";
+  return getBakeResult().id;
+}
+
+function updateBakeButton() {
+  if (!ui.bakeBtn) return;
+  ui.bakeBtn.disabled = !state.dayOpen || !state.currentOrder || state.paused;
+  if (state.bake.active) {
+    ui.bakeBtn.textContent = "Stop Bake";
+  } else if (state.bake.done) {
+    ui.bakeBtn.textContent = "Re-bake";
+  } else {
+    ui.bakeBtn.textContent = "Start Bake";
   }
-  if (stock < 2) return 0;
-  const maxPortion = Math.min(4, stock);
-  return 2 + Math.floor(Math.random() * (maxPortion - 1));
+}
+
+function syncShiftActionButtons() {
+  const canAct = state.dayOpen && Boolean(state.currentOrder) && !state.paused;
+  ui.serveBtn.disabled = !canAct;
+  ui.clearBtn.disabled = !canAct;
+  ui.pauseBtn.disabled = !state.dayOpen && !state.paused;
+  updateBakeButton();
 }
 
 function normalizeUnlockedRecipes(list) {
@@ -484,7 +514,7 @@ function makeQueue() {
 function renderHud() {
   const totalQueue = state.queue.length + (state.currentOrder ? 1 : 0);
   ui.day.textContent = String(state.day);
-  ui.money.textContent = String(state.money);
+  ui.money.textContent = formatMoney(state.money);
   ui.rep.textContent = String(state.reputation);
   ui.served.textContent = String(state.served);
   ui.combo.textContent = String(state.combo);
@@ -494,6 +524,7 @@ function renderHud() {
   ui.timerFill.style.width = `${clamp((state.timeLeft / state.timerMax) * 100, 0, 100)}%`;
   ui.ovenHeat.textContent = String(Math.round(state.bake.heat));
   ui.ovenFill.style.left = `${clamp(state.bake.heat, 0, 100)}%`;
+  if (ui.pizzaView) ui.pizzaView.dataset.bake = getBakeStateKey();
   ui.eventName.textContent = state.dayOpen ? getEventLabel() : "None";
   ui.customerType.textContent = state.currentOrder ? getCurrentCustomerDef().label : "-";
 }
@@ -511,6 +542,8 @@ function renderInventory() {
   for (const [name, amount] of Object.entries(state.inventory)) {
     const div = document.createElement("div");
     div.className = "inv-item";
+    if (amount <= 0) div.classList.add("empty");
+    else if (amount <= 3) div.classList.add("low");
     div.textContent = `${name}: ${amount}`;
     ui.inventory.appendChild(div);
   }
@@ -535,15 +568,40 @@ function renderRecipes() {
 }
 
 function resetPizza() {
-  state.pizza = { hasDough: false, hasSauce: false, hasCheese: false, toppings: [] };
+  state.pizza = { hasDough: false, hasSauce: false, hasCheese: false, toppings: [], toppingVisuals: [] };
   state.bake.active = false;
   state.bake.heat = 0;
   state.bake.dir = 1;
   state.bake.done = false;
+  updateBakeButton();
+}
+
+function createToppingVisuals(name, count) {
+  const visuals = [];
+  for (let i = 0; i < count; i += 1) {
+    const r = 70 * Math.sqrt(Math.random());
+    const t = Math.random() * Math.PI * 2;
+    const x = Math.round((124 + Math.cos(t) * r) * 10) / 10;
+    const y = Math.round((124 + Math.sin(t) * r) * 10) / 10;
+    const angle = Math.floor(Math.random() * 180) - 90;
+    const scale = (0.85 + Math.random() * 0.35).toFixed(2);
+    const squash = name === "Olive" ? (0.62 + Math.random() * 0.42).toFixed(2)
+      : name === "Pepper" ? (0.8 + Math.random() * 0.35).toFixed(2)
+      : name === "Pineapple" ? (0.88 + Math.random() * 0.24).toFixed(2)
+      : null;
+    const filter = name === "Chicken"
+      ? `saturate(${(0.9 + Math.random() * 0.35).toFixed(2)}) brightness(${(0.88 + Math.random() * 0.28).toFixed(2)})`
+      : name === "Ham"
+      ? `saturate(1.05) brightness(${(0.9 + Math.random() * 0.25).toFixed(2)})`
+      : null;
+    visuals.push({ name, x, y, angle, scale, squash, filter });
+  }
+  return visuals;
 }
 
 function renderPizza() {
   ui.pizzaView.innerHTML = "";
+  ui.pizzaView.dataset.bake = getBakeStateKey();
 
   if (!state.pizza.hasDough) {
     ui.pizzaView.style.opacity = "0.55";
@@ -564,60 +622,30 @@ function renderPizza() {
     ui.pizzaView.appendChild(cheese);
   }
 
-  for (const top of state.pizza.toppings) {
+  for (const item of state.pizza.toppingVisuals) {
     const dot = document.createElement("div");
-    dot.className = `topping ${top.toLowerCase()}`;
-    const r = 85 * Math.sqrt(Math.random());
-    const t = Math.random() * Math.PI * 2;
-    dot.style.left = `${124 + Math.cos(t) * r}px`;
-    dot.style.top = `${124 + Math.sin(t) * r}px`;
-    if (top === "Bacon") {
-      const angle = Math.floor(Math.random() * 90) - 45;
-      const scale = (0.85 + Math.random() * 0.45).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-    } else if (top === "Chicken") {
-      const angle = Math.floor(Math.random() * 130) - 65;
-      const scale = (0.8 + Math.random() * 0.55).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-      const sat = (0.9 + Math.random() * 0.35).toFixed(2);
-      const bright = (0.88 + Math.random() * 0.28).toFixed(2);
-      dot.style.filter = `saturate(${sat}) brightness(${bright})`;
-    } else if (top === "Onion") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.9 + Math.random() * 0.35).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-    } else if (top === "Jalapeno") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.9 + Math.random() * 0.25).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-    } else if (top === "Pepper") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.9 + Math.random() * 0.28).toFixed(2);
-      const squash = (0.8 + Math.random() * 0.35).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale}) scaleX(${squash})`;
-    } else if (top === "Olive") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.85 + Math.random() * 0.25).toFixed(2);
-      const squash = (0.62 + Math.random() * 0.42).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale}) scaleX(${squash})`;
-    } else if (top === "Mushroom") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.85 + Math.random() * 0.3).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-    } else if (top === "Ham") {
-      const angle = Math.floor(Math.random() * 90) - 45;
-      const scale = (0.92 + Math.random() * 0.38).toFixed(2);
-      const bright = (0.9 + Math.random() * 0.25).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale})`;
-      dot.style.filter = `saturate(1.05) brightness(${bright})`;
-    } else if (top === "Pineapple") {
-      const angle = Math.floor(Math.random() * 180) - 90;
-      const scale = (0.86 + Math.random() * 0.34).toFixed(2);
-      const squash = (0.88 + Math.random() * 0.24).toFixed(2);
-      dot.style.transform = `rotate(${angle}deg) scale(${scale}) scaleY(${squash})`;
+    dot.className = `topping ${item.name.toLowerCase()}`;
+    dot.style.left = `${item.x}px`;
+    dot.style.top = `${item.y}px`;
+    let transform = `translate(-50%, -50%) rotate(${item.angle}deg) scale(${item.scale})`;
+    if (item.squash) {
+      transform += item.name === "Pineapple" ? ` scaleY(${item.squash})` : ` scaleX(${item.squash})`;
     }
+    dot.style.transform = transform;
+    if (item.filter) dot.style.filter = item.filter;
     ui.pizzaView.appendChild(dot);
   }
+}
+
+function isTicketRowDone(item) {
+  if (item === "Dough") return state.pizza.hasDough;
+  if (item === "Sauce") return state.pizza.hasSauce;
+  if (item === "Cheese") return state.pizza.hasCheese;
+  if (item.startsWith("Drink: ")) {
+    const drink = item.slice(7);
+    return state.drinkStation.prepared === drink;
+  }
+  return state.pizza.toppings.includes(item);
 }
 
 function renderTicket() {
@@ -635,8 +663,9 @@ function renderTicket() {
   if (state.currentOrder.drink) rows.push(`Drink: ${state.currentOrder.drink}`);
   for (const item of rows) {
     const row = document.createElement("div");
-    row.className = "ticket-item";
-    row.textContent = item;
+    const done = isTicketRowDone(item);
+    row.className = `ticket-item${done ? " done" : ""}`;
+    row.textContent = `${done ? "✓ " : ""}${item}`;
     ui.orderTicket.appendChild(row);
   }
 }
@@ -646,9 +675,10 @@ function renderIngredients() {
   for (const name of Object.keys(ingredientDefs)) {
     const btn = document.createElement("button");
     btn.className = "ing-btn";
-    btn.textContent = name;
+    const stock = state.inventory[name];
+    btn.textContent = `${name} (${stock})`;
     const minUnits = getMinUnitsForIngredient(name);
-    btn.disabled = !state.dayOpen || state.inventory[name] < minUnits;
+    btn.disabled = !state.dayOpen || !state.currentOrder || state.paused || stock < minUnits;
     btn.addEventListener("click", () => addIngredient(name));
     ui.ingredientButtons.appendChild(btn);
   }
@@ -665,31 +695,42 @@ function renderDrinkStation() {
     ui.drinkCupLiquid.className = `cup-liquid ${liquidType}`;
   }
 
+  const canUseDrink = state.dayOpen && Boolean(state.currentOrder) && !state.paused;
   ui.drinkButtons.innerHTML = "";
   for (const name of Object.keys(drinkDefs)) {
     const btn = document.createElement("button");
     btn.className = `drink-btn${state.drinkStation.prepared === name ? " active" : ""}`;
     btn.textContent = `Pour ${name}`;
-    btn.disabled = !state.dayOpen || !state.currentOrder;
+    btn.disabled = !canUseDrink;
     btn.addEventListener("click", () => prepareDrink(name));
     ui.drinkButtons.appendChild(btn);
   }
 
-  ui.clearDrinkBtn.disabled = !state.dayOpen || !state.currentOrder || !state.drinkStation.prepared;
+  ui.clearDrinkBtn.disabled = !canUseDrink || !state.drinkStation.prepared;
 }
 
 function prepareDrink(name) {
   if (!state.dayOpen || !state.currentOrder) return;
+  if (state.paused) {
+    setStatus("Game is paused. Press Resume to continue.", "bad");
+    return;
+  }
   if (!drinkDefs[name]) return;
   state.drinkStation.prepared = name;
   setStatus(`${name} is ready at the drink station.`);
   renderDrinkStation();
+  renderTicket();
 }
 
 function clearPreparedDrink() {
+  if (state.paused) {
+    setStatus("Game is paused. Press Resume to continue.", "bad");
+    return;
+  }
   state.drinkStation.prepared = null;
   setStatus("Cleared prepared drink.");
   renderDrinkStation();
+  renderTicket();
 }
 
 function scoreDrink() {
@@ -747,6 +788,39 @@ function renderDeliveryShop() {
   }
 }
 
+function renderEmergencyRestock() {
+  if (!ui.bailoutBtn) return;
+  const pendingNames = new Set(state.delivery.pending.map((item) => item.name));
+  const costMult = getDeliveryCostMultiplier();
+  const emptyBase = BASE_INGREDIENTS.filter((name) => state.inventory[name] <= 0 && !pendingNames.has(name));
+  const minNeededCost = emptyBase.reduce(
+    (min, name) => Math.min(min, Math.ceil(ingredientDefs[name].cost * 2 * costMult)),
+    Infinity,
+  );
+  const softLocked = !state.dayOpen && emptyBase.length > 0 && state.money < minNeededCost;
+  ui.bailoutBtn.hidden = !softLocked;
+}
+
+function useEmergencyRestock() {
+  if (state.dayOpen) return;
+  const restocked = [];
+  for (const name of BASE_INGREDIENTS) {
+    if (state.inventory[name] < 4) {
+      state.inventory[name] = 4;
+      restocked.push(name);
+    }
+  }
+  if (state.money < 0) state.money = 0;
+  setStatus(`Emergency restock added ${restocked.join(", ")} (4 units each).`, "good");
+  renderHud();
+  renderInventory();
+  renderIngredients();
+  renderShop();
+  renderDeliveryShop();
+  renderEmergencyRestock();
+  saveGame();
+}
+
 function orderIngredient(name, qty, cost) {
   if (state.money < cost) {
     setStatus("Not enough money.", "bad");
@@ -766,35 +840,61 @@ function orderIngredient(name, qty, cost) {
   renderShop();
   renderDeliveryShop();
   renderDeliveryStatus();
+  renderEmergencyRestock();
+  saveGame();
 }
 
-function applyDelivery() {
+function applyDelivery(silent = false) {
   for (const item of state.delivery.pending) {
     state.inventory[item.name] += item.qty;
   }
   state.delivery.pending = [];
   state.delivery.eta = 0;
-  setStatus("Delivery arrived and added to inventory.", "good");
+  if (!silent) {
+    setStatus("Delivery arrived and added to inventory.", "good");
+  }
   renderInventory();
   renderIngredients();
   renderDeliveryStatus();
+  renderEmergencyRestock();
+  saveGame();
 }
 
 function addIngredient(name) {
-  if (!state.dayOpen) return;
+  if (!state.dayOpen || !state.currentOrder) return;
+  if (state.paused) {
+    setStatus("Game is paused. Press Resume to continue.", "bad");
+    return;
+  }
+  if (state.bake.active) {
+    setStatus("Stop the oven before adding ingredients.", "bad");
+    return;
+  }
+  if (state.bake.done) {
+    setStatus("Pizza is already baked. Serve it or clear it to rebuild.", "bad");
+    return;
+  }
   const def = ingredientDefs[name];
   if (!def) return;
 
   if (state.inventory[name] <= 0) {
-    setStatus("Out of that ingredient.", "bad");
+    setStatus(`Out of ${name}.`, "bad");
     return;
   }
 
   if (name === "Dough") {
+    if (state.pizza.hasDough) {
+      setStatus("Dough is already on the pizza.", "bad");
+      return;
+    }
     state.pizza.hasDough = true;
   } else if (name === "Sauce") {
     if (!state.pizza.hasDough) {
       setStatus("Put dough first.", "bad");
+      return;
+    }
+    if (state.pizza.hasSauce) {
+      setStatus("Sauce is already on the pizza.", "bad");
       return;
     }
     state.pizza.hasSauce = true;
@@ -803,33 +903,37 @@ function addIngredient(name) {
       setStatus("Add sauce before cheese.", "bad");
       return;
     }
+    if (state.pizza.hasCheese) {
+      setStatus("Cheese is already on the pizza.", "bad");
+      return;
+    }
     state.pizza.hasCheese = true;
   } else {
     if (!state.pizza.hasCheese) {
       setStatus("Add cheese before toppings.", "bad");
       return;
     }
-    const portionSize = getToppingPortionSize(name);
-    const minUnits = getMinUnitsForIngredient(name);
-    if (portionSize < minUnits) {
-      setStatus(`Need at least ${minUnits} ${name} in stock.`, "bad");
+    if (state.pizza.toppings.includes(name)) {
+      setStatus(`${name} is already on the pizza.`, "bad");
       return;
     }
-    for (let i = 0; i < portionSize; i += 1) {
-      state.pizza.toppings.push(name);
-    }
-    state.inventory[name] -= portionSize;
-    setStatus(`Added ${portionSize}x ${name}.`);
+    state.pizza.toppings.push(name);
+    state.pizza.toppingVisuals.push(...createToppingVisuals(name, 5));
+    state.inventory[name] -= 1;
+    setStatus(`Added ${name}.`);
     renderInventory();
     renderIngredients();
     renderPizza();
+    renderTicket();
     return;
   }
 
   state.inventory[name] -= 1;
+  setStatus(`Added ${name}.`);
   renderInventory();
   renderIngredients();
   renderPizza();
+  renderTicket();
 }
 
 function startOrder() {
@@ -846,10 +950,9 @@ function startOrder() {
   const customer = getCurrentCustomerDef();
   state.timerMax = clamp((60 - dayPressure + repRelief) * customer.timerMult * event.timerMult, 28, 75);
   state.timeLeft = state.timerMax;
-  ui.serveBtn.disabled = false;
-  ui.clearBtn.disabled = false;
-  ui.bakeBtn.disabled = false;
+  syncShiftActionButtons();
   renderTicket();
+  renderIngredients();
   renderDrinkStation();
   renderPizza();
   renderHud();
@@ -858,7 +961,7 @@ function startOrder() {
 
 function getBakeResult() {
   if (!state.bake.done) {
-    return { id: "undercooked", label: "Undercooked", scoreDelta: -2, tipDelta: -4 };
+    return { id: "unbaked", label: "Unbaked", scoreDelta: -2, tipDelta: -4 };
   }
 
   const heat = state.bake.heat;
@@ -868,9 +971,10 @@ function getBakeResult() {
   if (heat < 53) {
     return { id: "undercooked", label: "Undercooked", scoreDelta: -1, tipDelta: -2 };
   }
-
-  const overdoneTipPenalty = heat >= 86 ? -4 : -2;
-  return { id: "overdone", label: "Overdone", scoreDelta: -1, tipDelta: overdoneTipPenalty };
+  if (heat >= 86) {
+    return { id: "burned", label: "Burned", scoreDelta: -2, tipDelta: -4 };
+  }
+  return { id: "overdone", label: "Overdone", scoreDelta: -1, tipDelta: -2 };
 }
 
 function scorePizza() {
@@ -879,36 +983,90 @@ function scorePizza() {
       ok: false,
       perfect: false,
       score: 0,
-      bake: { id: "undercooked", label: "Undercooked", scoreDelta: -2, tipDelta: -4 },
+      bake: { id: "unbaked", label: "Unbaked", scoreDelta: -2, tipDelta: -4 },
+      reasons: ["no active order"],
     };
   }
   const customer = getCurrentCustomerDef();
   const bake = getBakeResult();
+  const reasons = [];
+
+  if (!state.pizza.hasDough || !state.pizza.hasSauce || !state.pizza.hasCheese) {
+    const missingBase = [];
+    if (!state.pizza.hasDough) missingBase.push("dough");
+    if (!state.pizza.hasSauce) missingBase.push("sauce");
+    if (!state.pizza.hasCheese) missingBase.push("cheese");
+    reasons.push(`missing ${missingBase.join(", ")}`);
+  }
+
+  if (!state.bake.done) {
+    reasons.push("not baked");
+  } else if (bake.id === "burned") {
+    reasons.push("burned");
+  }
+
+  const required = new Set(state.currentOrder.toppings);
+  const made = new Set(state.pizza.toppings);
+  const missingToppings = [];
+  const extraToppings = [];
 
   let score = 0;
   if (state.pizza.hasDough) score += 1;
   if (state.pizza.hasSauce) score += 1;
   if (state.pizza.hasCheese) score += 1;
 
-  const required = new Set(state.currentOrder.toppings);
-  const made = new Set(state.pizza.toppings);
-
   for (const topping of required) {
     if (made.has(topping)) score += 1;
-    else score -= 1;
+    else {
+      score -= 1;
+      missingToppings.push(topping);
+    }
   }
   for (const topping of made) {
-    if (!required.has(topping)) score -= 1;
+    if (!required.has(topping)) {
+      score -= 1;
+      extraToppings.push(topping);
+    }
   }
-
   score += bake.scoreDelta;
 
-  const perfectTarget = 3 + state.currentOrder.toppings.length + 2 + customer.perfectScoreBonus;
-  return { ok: score >= customer.minScore, perfect: score >= perfectTarget, score, bake };
+  if (missingToppings.length) reasons.push(`missing ${missingToppings.join(", ")}`);
+  if (extraToppings.length) reasons.push(`extra ${extraToppings.join(", ")}`);
+
+  const errors = missingToppings.length + extraToppings.length;
+  const hasCompleteBase = state.pizza.hasDough && state.pizza.hasSauce && state.pizza.hasCheese;
+  const perfect = hasCompleteBase && state.bake.done && errors === 0 && bake.id === "perfect";
+
+  let ok = false;
+  if (hasCompleteBase && state.bake.done) {
+    if (state.currentOrder.customerType === "picky") {
+      ok = errors === 0 && bake.id !== "burned";
+    } else if (state.currentOrder.customerType === "patient") {
+      ok = errors <= 2;
+    } else {
+      ok = errors <= 1 && bake.id !== "burned";
+    }
+  }
+
+  return { ok, perfect, score, bake, reasons };
 }
 
 function servePizza() {
-  if (!state.currentOrder) return;
+  if (!state.dayOpen || !state.currentOrder) return;
+  if (state.paused) {
+    setStatus("Game is paused. Press Resume to continue.", "bad");
+    return;
+  }
+  if (!state.pizza.hasDough) {
+    setStatus("Build a pizza first before serving!", "bad");
+    return;
+  }
+  if (state.bake.active) {
+    state.bake.active = false;
+    state.bake.done = true;
+    updateBakeButton();
+  }
+
   const result = scorePizza();
   const event = getEventDef();
   const customer = getCurrentCustomerDef();
@@ -916,8 +1074,10 @@ function servePizza() {
 
   if (!result.ok) {
     state.combo = 0;
+    state.dayStats.missed += 1;
     state.reputation = clamp(state.reputation - customer.failPenalty, 0, 100);
-    setStatus(`${customer.label} customer rejected the pizza.`, "bad");
+    const reasonNote = result.reasons.length ? ` (${result.reasons.join("; ")})` : "";
+    setStatus(`${customer.label} customer rejected the pizza${reasonNote}.`, "bad");
   } else {
     const base = 8 + state.currentOrder.toppings.length * 2 + recipe.baseBonus + event.payBonus;
     if (result.perfect) state.combo += 1;
@@ -936,9 +1096,13 @@ function servePizza() {
 
     const comboMilestone = result.perfect && state.combo > 0 && state.combo % 5 === 0;
     const milestoneBonus = comboMilestone ? 5 : 0;
+    const earned = base + tip + milestoneBonus;
 
-    state.money += base + tip + milestoneBonus;
+    state.money += earned;
     state.served += 1;
+    state.dayStats.served += 1;
+    state.dayStats.earned += base + milestoneBonus;
+    state.dayStats.tips += tip;
     const repGain = (result.perfect ? 3 : 1) + customer.repGainBonus + (result.perfect ? event.perfectRepBonus : 0);
     state.reputation = clamp(state.reputation + repGain + drink.repDelta, 0, 100);
     const drinkText = drink.requested ? `, ${drink.note}` : "";
@@ -952,16 +1116,16 @@ function servePizza() {
   startOrder();
   renderHud();
   renderShop();
+  renderDeliveryShop();
   renderRecipes();
   saveGame();
 }
 
 function endDay() {
+  const lastNote = ui.status.textContent ? `${ui.status.textContent} ` : "";
   state.dayOpen = false;
+  state.paused = false;
   state.dayEvent = { id: "none", spotlightRecipeId: null };
-  ui.serveBtn.disabled = true;
-  ui.clearBtn.disabled = true;
-  ui.bakeBtn.disabled = true;
   ui.nextDayBtn.disabled = false;
 
   const rent = 7 + state.day * 2;
@@ -975,6 +1139,7 @@ function endDay() {
   state.combo = 0;
   state.drinkStation.prepared = null;
   resetPizza();
+  syncShiftActionButtons();
   renderPizza();
   renderTicket();
   renderDrinkStation();
@@ -982,13 +1147,20 @@ function endDay() {
   renderIngredients();
   renderDeliveryShop();
   renderShop();
-  setStatus(`Day ended. Rent -$${rent}, wages -$${wages}.`, "");
+  renderEmergencyRestock();
+  const netToday = state.dayStats.earned + state.dayStats.tips - rent - wages;
+  setStatus(
+    `${lastNote}Day ${state.day} ended: ${state.dayStats.served} served, rent -$${rent}, wages -$${wages} (net ${formatMoney(netToday)}).`,
+    netToday < 0 ? "bad" : "",
+  );
   saveGame();
 }
 
 function openShop() {
-  if (state.dayOpen) return;
+  if (state.dayOpen || ui.openBtn.disabled) return;
   state.dayOpen = true;
+  state.paused = false;
+  state.dayStats = { served: 0, earned: 0, tips: 0, missed: 0 };
   ui.openBtn.disabled = true;
   ui.nextDayBtn.disabled = true;
   rollDayEvent();
@@ -996,14 +1168,19 @@ function openShop() {
   startOrder();
   renderIngredients();
   renderDeliveryShop();
+  renderEmergencyRestock();
   renderHud();
   setStatus(`Shop open. Event: ${getEventDescription()}`);
   saveGame();
 }
 
 function nextDay() {
-  if (state.dayOpen) return;
+  if (state.dayOpen || ui.nextDayBtn.disabled) return;
+  if (state.delivery.pending.length) {
+    applyDelivery(true);
+  }
   state.day += 1;
+  ui.nextDayBtn.disabled = true;
   ui.openBtn.disabled = false;
   const unlocked = unlockRecipesForDay(false);
   const unlockText = unlocked.length ? ` New recipes: ${unlocked.join(", ")}.` : "";
@@ -1011,13 +1188,29 @@ function nextDay() {
   renderHud();
   renderRecipes();
   renderDeliveryShop();
+  renderEmergencyRestock();
   saveGame();
 }
 
-function restartGame() {
-  const shouldRestart = window.confirm("Restart game and erase saved progress?");
-  if (!shouldRestart) return;
+function resetRestartConfirm() {
+  if (restartConfirmTimer) {
+    clearTimeout(restartConfirmTimer);
+    restartConfirmTimer = null;
+  }
+  ui.restartBtn.textContent = "Restart";
+  ui.restartBtn.classList.remove("confirming");
+}
 
+function restartGame() {
+  if (!ui.restartBtn.classList.contains("confirming")) {
+    ui.restartBtn.classList.add("confirming");
+    ui.restartBtn.textContent = "Confirm Restart?";
+    setStatus("Click Restart again within 4s to erase saved progress.", "bad");
+    restartConfirmTimer = setTimeout(resetRestartConfirm, 4000);
+    return;
+  }
+
+  resetRestartConfirm();
   Object.assign(state, createInitialState());
 
   try {
@@ -1028,10 +1221,8 @@ function restartGame() {
 
   ui.openBtn.disabled = false;
   ui.nextDayBtn.disabled = true;
-  ui.serveBtn.disabled = true;
-  ui.clearBtn.disabled = true;
-  ui.bakeBtn.disabled = true;
   ui.pauseBtn.textContent = "Pause";
+  syncShiftActionButtons();
 
   setStatus("Game restarted. Press Open Shop to begin.");
   renderHud();
@@ -1044,6 +1235,7 @@ function restartGame() {
   renderRecipes();
   renderDeliveryShop();
   renderDeliveryStatus();
+  renderEmergencyRestock();
   saveGame();
 }
 
@@ -1063,6 +1255,8 @@ function buyUpgrade(id) {
   setStatus(`${upgrade.label} purchased.`, "good");
   renderHud();
   renderShop();
+  renderDeliveryShop();
+  renderEmergencyRestock();
   saveGame();
 }
 
@@ -1077,6 +1271,7 @@ function hireEmployee() {
   renderHud();
   renderShop();
   renderDeliveryShop();
+  renderEmergencyRestock();
   saveGame();
 }
 
@@ -1084,7 +1279,7 @@ function tick() {
   if (state.paused) return;
 
   if (state.delivery.pending.length) {
-    state.delivery.eta -= 0.1;
+    state.delivery.eta -= state.dayOpen ? 0.1 : 0.4;
     if (state.delivery.eta <= 0) {
       applyDelivery();
     } else {
@@ -1093,8 +1288,9 @@ function tick() {
   }
 
   if (state.bake.active) {
-    const employeeBoost = 1 + state.employees * 0.15;
-    const speed = (hasUpgrade("fast_oven") ? 3.7 : 2.8) * employeeBoost;
+    const baseSpeed = hasUpgrade("fast_oven") ? 3.3 : 2.6;
+    const empSpeed = Math.min(0.8, state.employees * 0.16);
+    const speed = baseSpeed + empSpeed;
     state.bake.heat += speed * state.bake.dir;
     if (state.bake.heat >= 100) {
       state.bake.heat = 100;
@@ -1113,6 +1309,7 @@ function tick() {
   if (state.timeLeft <= 0) {
     state.timeLeft = 0;
     state.combo = 0;
+    state.dayStats.missed += 1;
     state.reputation = clamp(state.reputation - getCurrentCustomerDef().timeoutPenalty, 0, 100);
     setStatus(`${getCurrentCustomerDef().label} customer left after waiting too long.`, "bad");
     startOrder();
@@ -1127,6 +1324,9 @@ function togglePause() {
   }
   state.paused = !state.paused;
   ui.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+  syncShiftActionButtons();
+  renderIngredients();
+  renderDrinkStation();
   setStatus(state.paused ? "Paused." : "Resumed.");
 }
 
@@ -1141,6 +1341,7 @@ function saveGame() {
     inventory: state.inventory,
     ownedUpgrades: state.ownedUpgrades,
     unlockedRecipes: state.unlockedRecipes,
+    delivery: state.delivery,
   };
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
@@ -1149,24 +1350,37 @@ function saveGame() {
   }
 }
 
+function readNum(val, fallback) {
+  const parsed = Number(val);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
-    state.day = Number(data.day) || 1;
-    state.money = Number(data.money) || 15;
-    state.reputation = Number(data.reputation) || 50;
-    state.served = Number(data.served) || 0;
-    state.employees = Number(data.employees) || 0;
-    state.combo = Number(data.combo) || 0;
+    state.day = Math.max(1, Math.floor(readNum(data.day, 1)));
+    state.money = Math.round(readNum(data.money, 15));
+    state.reputation = clamp(Math.round(readNum(data.reputation, 50)), 0, 100);
+    state.served = Math.max(0, Math.floor(readNum(data.served, 0)));
+    state.employees = Math.max(0, Math.floor(readNum(data.employees, 0)));
+    state.combo = Math.max(0, Math.floor(readNum(data.combo, 0)));
     if (data.inventory && typeof data.inventory === "object") {
       for (const key of Object.keys(state.inventory)) {
-        if (typeof data.inventory[key] === "number") state.inventory[key] = data.inventory[key];
+        if (Number.isFinite(Number(data.inventory[key]))) {
+          state.inventory[key] = Math.max(0, Math.floor(Number(data.inventory[key])));
+        }
       }
     }
     if (Array.isArray(data.ownedUpgrades)) {
       state.ownedUpgrades = data.ownedUpgrades.filter((id) => upgrades[id]);
+    }
+    if (data.delivery && typeof data.delivery === "object" && Array.isArray(data.delivery.pending)) {
+      state.delivery.pending = data.delivery.pending
+        .filter((item) => item && ingredientDefs[item.name] && Number.isFinite(Number(item.qty)) && item.qty > 0)
+        .map((item) => ({ name: item.name, qty: Math.floor(item.qty) }));
+      state.delivery.eta = state.delivery.pending.length ? Math.max(1, readNum(data.delivery.eta, getDeliveryEta())) : 0;
     }
     state.unlockedRecipes = normalizeUnlockedRecipes(data.unlockedRecipes);
     unlockRecipesForDay(false);
@@ -1183,31 +1397,59 @@ function bind() {
   ui.pauseBtn.addEventListener("click", togglePause);
   ui.serveBtn.addEventListener("click", servePizza);
   ui.clearBtn.addEventListener("click", () => {
+    if (!state.dayOpen || !state.currentOrder) return;
+    if (state.paused) {
+      setStatus("Game is paused. Press Resume to continue.", "bad");
+      return;
+    }
     resetPizza();
     renderPizza();
+    renderTicket();
+    renderHud();
+    setStatus("Cleared pizza.");
   });
   if (ui.clearDrinkBtn) {
     ui.clearDrinkBtn.addEventListener("click", clearPreparedDrink);
   }
+  if (ui.bailoutBtn) {
+    ui.bailoutBtn.addEventListener("click", useEmergencyRestock);
+  }
   ui.restartBtn.addEventListener("click", restartGame);
   ui.bakeBtn.addEventListener("click", () => {
-    if (!state.dayOpen) return;
+    if (!state.dayOpen || !state.currentOrder) return;
+    if (state.paused) {
+      setStatus("Game is paused. Press Resume to continue.", "bad");
+      return;
+    }
     if (!state.pizza.hasCheese) {
       setStatus("Build pizza first before baking.", "bad");
       return;
     }
     state.bake.active = !state.bake.active;
-    if (!state.bake.active) state.bake.done = true;
+    if (state.bake.active) {
+      state.bake.done = false;
+      setStatus("Baking... press Stop Bake in the green zone.");
+    } else {
+      state.bake.done = true;
+      const bake = getBakeResult();
+      setStatus(`Bake stopped: ${bake.label} (${Math.round(state.bake.heat)}%).`, bake.id === "perfect" ? "good" : bake.id === "burned" ? "bad" : "");
+    }
+    updateBakeButton();
+    renderHud();
   });
   ui.hireBtn.addEventListener("click", hireEmployee);
   window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const activeTag = document.activeElement?.tagName;
+    const inInteractive = activeTag === "BUTTON" || activeTag === "A" || activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
     const key = event.key.toLowerCase();
-    if (key === "o") openShop();
-    if (key === "b") ui.bakeBtn.click();
-    if (key === "c") ui.clearBtn.click();
-    if (key === "d" && ui.clearDrinkBtn) ui.clearDrinkBtn.click();
-    if (key === "enter") ui.serveBtn.click();
-    if (key === " ") {
+    if (key === "o") ui.openBtn.click();
+    else if (key === "n") ui.nextDayBtn.click();
+    else if (key === "b") ui.bakeBtn.click();
+    else if (key === "c") ui.clearBtn.click();
+    else if (key === "d" && ui.clearDrinkBtn) ui.clearDrinkBtn.click();
+    else if (key === "enter" && !inInteractive) ui.serveBtn.click();
+    else if (key === " " && !inInteractive) {
       event.preventDefault();
       togglePause();
     }
@@ -1218,6 +1460,7 @@ function init() {
   loadGame();
   unlockRecipesForDay(false);
   bind();
+  syncShiftActionButtons();
   renderHud();
   renderInventory();
   renderIngredients();
@@ -1228,6 +1471,7 @@ function init() {
   renderRecipes();
   renderDeliveryShop();
   renderDeliveryStatus();
+  renderEmergencyRestock();
   setInterval(tick, 100);
   setInterval(saveGame, 5000);
 }

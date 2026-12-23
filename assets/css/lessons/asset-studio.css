@@ -6,8 +6,8 @@
   --as-cyan: #62c6d8;
   --as-orange: #f08b46;
   --as-green: #3a9b76;
-  --as-paper: #f4f8fa;
-  --as-grid: rgba(40,126,168,.1);
+  --as-paper: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated));
+  --as-grid: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -19,12 +19,12 @@ body { font-family: "DM Sans", sans-serif; }
 .asset-top a:hover,.asset-top a:focus-visible { color: #fff; text-decoration: underline; }
 .asset-top span { font: 700 .68rem "JetBrains Mono",monospace; letter-spacing: .07em; text-transform: uppercase; }
 .asset-course { width: min(1120px,calc(100% - 2rem)); margin: 0 auto; padding: 1rem 0 5rem; color: var(--text,var(--as-ink)); }
-.asset-hero,.asset-lesson-hero { position: relative; overflow: hidden; margin: 1rem 0; border: 1px solid rgba(40,126,168,.3); border-radius: 26px; background-color: #dcebf1; background-image: linear-gradient(var(--as-grid) 1px,transparent 1px),linear-gradient(90deg,var(--as-grid) 1px,transparent 1px),linear-gradient(135deg,#f7fbfd 0%,#d9eaf1 100%); background-size: 28px 28px,28px 28px,100% 100%; box-shadow: 0 22px 55px rgba(26,54,72,.12); }
-.asset-hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(320px,.85fr); gap: 2rem; align-items: center; padding: clamp(1.5rem,5vw,4rem); }
-.asset-lesson-hero { padding: clamp(1.5rem,5vw,3.5rem); }
+.asset-hero,.asset-lesson-hero { position: relative; overflow: hidden; margin: 1rem 0; border: 1px solid rgba(40,126,168,.3); border-radius: 26px; background-color: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated)); background-image: linear-gradient(var(--as-grid) 1px,transparent 1px),linear-gradient(90deg,var(--as-grid) 1px,transparent 1px),linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-elevated)), color-mix(in srgb, var(--accent) 18%, var(--surface-elevated))); background-size: 28px 28px,28px 28px,100% 100%; box-shadow: 0 22px 55px rgba(26,54,72,.12); }
+.asset-hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(320px,.85fr); gap: 2rem; align-items: center; padding: min(clamp(1.5rem,5vw,4rem), 2.5rem) clamp(1.5rem,5vw,4rem); }
+.asset-lesson-hero { padding: min(clamp(1.5rem,5vw,3.5rem), 2.5rem) clamp(1.5rem,5vw,3.5rem); }
 .asset-eyebrow,.asset-kicker { margin: 0 0 .65rem; color: #176d93; font-size: .72rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
-.asset-title { max-width: 19ch; margin: 0; color: var(--as-deep); font-family: "Archivo Black",sans-serif; font-size: clamp(2.35rem,5.8vw,5rem); font-weight: 400; letter-spacing: -.055em; line-height: .95; }
-.asset-lesson-hero .asset-title { font-size: clamp(2.2rem,5vw,4.15rem); }
+.asset-title { max-width: 19ch; margin: 0; color: var(--text-primary); font-family: "Archivo Black",sans-serif; font-size: clamp(2.35rem,5.8vw,5rem); font-weight: 400; letter-spacing: -.055em; line-height: .95; }
+.asset-lesson-hero .asset-title { font-size: min(clamp(2.2rem,5vw,4.15rem), 2.75rem, 1.25rem + 4.5vw); }
 .asset-lede { max-width: 65ch; color: #38586b; font-size: 1rem; line-height: 1.7; }
 .asset-actions,.asset-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .asset-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: .65rem 1rem; border: 0; border-radius: 8px; background: var(--as-deep); color: #fff; cursor: pointer; font: 800 .8rem "DM Sans",sans-serif; text-decoration: none; }
@@ -405,3 +405,9 @@ kbd { padding: .15rem .35rem; border: 1px solid #8da0ac; border-bottom-width: 3p
 :where(html[data-lighting="night"]) .asset-roundtrip b { color: #22a1da; }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .asset-roundtrip b { color: #22a1da; } }
 .asset-brief-actions { margin: 0; }
+
+/* The picture stays on one screen beside a long list of controls, instead of stretching to the list's height. */
+@media screen and (min-width: 781px) {
+  .texture-lab .asset-sim-body, .furniture-engine-grid { align-items: start; }
+  .texture-lab-stage, .furniture-viewport { position: sticky; top: 4.75rem; min-height: 0; height: clamp(380px, calc(100svh - 6rem), 680px); }
+}

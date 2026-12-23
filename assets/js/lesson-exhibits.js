@@ -28,7 +28,7 @@
       ['peg-solitaire', 'Depth-first search with a memory of dead ends found this 31-jump solution. Watch it play back.'],
       ['eight-queens', 'Backtracking, animated square by square: place, hit a dead end, undo, try the next column.']
     ],
-    'computer-science/algorithms-and-ai/minimax-1v1.html': [
+    'computer-science/artificial-intelligence/minimax-1v1.html': [
       ['nim', 'A game with a perfect strategy you can learn: the computer uses binary to know which positions are lost, the result minimax would reach by searching every move.'],
       ['tower-of-hanoi', 'Minimax calls itself on smaller boards; Hanoi is the classic first example of that kind of recursion.']
     ],
@@ -43,10 +43,10 @@
       ['knights-tour', 'Warnsdorff’s rule (1823) finishes a knight’s tour without any lookahead: a heuristic, like a chess engine’s evaluation, doing the work of search.'],
       ['eight-queens', 'The backtracking search at the heart of game-tree programs, on a simpler chess puzzle.']
     ],
-    'computer-science/algorithms-and-ai/go-ai.html': [
+    'computer-science/artificial-intelligence/go-ai.html': [
       ['nim', 'The 1951 Nimrod computer played Nim at the Festival of Britain, one of the first game-playing machines, long before computers could play Go.']
     ],
-    'computer-science/algorithms-and-ai/ai-concepts-foundations.html': [
+    'computer-science/artificial-intelligence/ai-concepts-foundations.html': [
       ['river-crossing', 'Problem solving as search through states: the oldest idea in AI, on a puzzle from about 800 AD.'],
       ['sliding-puzzle', 'Informed search: A* uses an estimate of the distance to the goal to decide where to look first.'],
       ['nim', 'A game an AI can play perfectly, because every position can be scored exactly.']
@@ -57,7 +57,7 @@
     'computer-science/algorithms-and-ai/sorting-algorithms.html': [
       ['tower-of-hanoi', 'Merge sort and quicksort solve a problem by solving smaller copies of it. Hanoi is the purest example of that recursion.']
     ],
-    'engineering/robotics/motion-planning.html': [
+    'computer-science/robotics/motion-planning.html': [
       ['sliding-puzzle', 'A* on a puzzle instead of a map: the same algorithm plans the shortest sequence of tile moves.']
     ],
     'mathematics/foundations/numbers.html': [
@@ -150,7 +150,8 @@
       box.appendChild(p);
     });
 
-    var host = document.querySelector('main') || document.body;
+    // Where <main> is the sim's flex row (.ll-stage), a block added to it squeezes the sim: use the scrolling column inside.
+    var host = document.querySelector('main.ll-stage > .ll-sim, main:not(.ll-stage)') || document.querySelector('main') || document.body;
     host.appendChild(box);
   }
 

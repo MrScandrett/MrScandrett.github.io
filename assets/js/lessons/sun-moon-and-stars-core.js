@@ -30,18 +30,9 @@
       return (1 - Math.cos(normAngle * Math.PI / 180)) / 2;
     }
 
-    /* The named phase whose angle is closest to normAngle (0–360). */
+    /* The named phase whose angle is closest to normAngle (0–360); the last few degrees round back to New Moon. */
     function nearestPhase(normAngle) {
-      let closest = moonPhasesData[0];
-      let minDiff = 999;
-      moonPhasesData.forEach(p => {
-        const diff = Math.abs(p.angle - normAngle);
-        if (diff < minDiff) {
-          minDiff = diff;
-          closest = p;
-        }
-      });
-      return closest;
+      return moonPhasesData[Math.round(normAngle / 45) % 8];
     }
 
     return {

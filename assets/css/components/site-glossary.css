@@ -163,11 +163,16 @@ html[data-theme="night"] {
   outline-offset: 2px;
 }
 
-.cos-glossary-definition {
+.cos-glossary-definition,
+.cos-glossary-example {
   margin: 0.72rem 0 0;
   color: var(--glossary-ink);
   font-size: 0.91rem;
   line-height: 1.5;
+}
+
+.cos-glossary-example strong {
+  display: block;
 }
 
 .cos-glossary-history {
@@ -221,4 +226,11 @@ html[data-theme="night"] {
 .cos-glossary-history[hidden],
 .cos-glossary-sense[hidden] {
   display: none;
+}
+
+/* When contrast-guard.js flips a term to black or white (a term on a dark hero, say), paint it
+   that colour: the text-fill above would otherwise keep the low-contrast blue. */
+.cos-glossary-term[data-contrast-guard="light"],
+.cos-glossary-term[data-contrast-guard="dark"] {
+  -webkit-text-fill-color: currentColor;
 }

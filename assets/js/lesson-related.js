@@ -10,8 +10,133 @@
 
   var CONSTELLATIONS = 'cosmology/constellations.html';
   var KHAYYAM = 'language-literature/pioneers/omar-khayyam.html';
+  var PRACTICE = 'humanities/how-to-practice.html';
+  var PRACTICE_TITLE = 'Practice: How to Get Good at Anything';
 
   var LINKS = {
+    'humanities/psychology-of-polymaths.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Range needs depth: how deliberate practice, retrieval and spacing make the hours in your anchor field count.']
+    ],
+    'music/instruments/piano.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Loop the hard bars slowly, space your sessions, and plan a 30-minute practice that actually sticks.']
+    ],
+    'music/instruments/guitar.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Deliberate practice for chord changes: slow and clean first, then raise the metronome.']
+    ],
+    'music/instruments/ukulele.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Turn strumming time into real progress with short, focused, spaced sessions.']
+    ],
+    'music/instruments/kalimba.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Play it from memory first: retrieval practice and a session plan for any instrument.']
+    ],
+    'music/instruments/drums.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rudiments are deliberate practice in pure form. Learn why, and how to plan each session.']
+    ],
+    'music/instruments/violin-fingerboard.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The violin study behind the 10,000-hour rule, and what it really found.']
+    ],
+    'music/theory/sheet-music-trainer.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Why quick-fire note drills work: retrieval, spacing and the forgetting curve.']
+    ],
+    'music/theory/fake-book.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Get more from every play-along with deliberate practice, variation and recording yourself.']
+    ],
+    'computer-science/algorithms-and-ai/chess-ai-core.html': [
+      [PRACTICE, PRACTICE_TITLE, 'How masters see chunks, not pieces, and how to train with puzzles and reviewed games.']
+    ],
+    'computer-science/algorithms-and-ai/chess-origins-how-to-play.html': [
+      [PRACTICE, PRACTICE_TITLE, 'From knowing the moves to playing well: how chess masters actually practise.']
+    ],
+    'computer-science/foundations/python-foundations.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rewrite it from a blank file: retrieval practice and a session plan for learning to code.']
+    ],
+    '2d-design/drawing-foundations.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Draw the thing you avoid, from a reference, slowly: deliberate practice for artists.']
+    ],
+    'mathematics/foundations/math-foundations-lab.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Mix problem types and test yourself: the study habits that triple math scores a week later.']
+    ],
+    'mathematics/foundations/multiplication.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Facts stick through retrieval and spacing, not rereading. Plan your practice.']
+    ],
+    'mathematics/advanced-and-calculus/rubiks-cube-math.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Speedcubers are chunking machines: how practice turns algorithms into instant patterns.']
+    ],
+    'language-literature/languages/language-foundations-lab.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Spaced review beats cramming: watch the forgetting curve and plan your vocabulary practice.']
+    ],
+    'humanities/productivity-10-80-10.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Apply 10-80-10 to practice: recall warm-up, deliberate edge work, review and log.']
+    ],
+    'humanities/when-tools-think.html': [
+      [PRACTICE, PRACTICE_TITLE, 'What the reps build that a tool cannot: deliberate practice, retrieval and desirable difficulty.']
+    ],
+    'music/pioneers/charlie-parker.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The cymbal, the woodshed, and the science of how practice builds mastery.']
+    ],
+    'music/pioneers/django-reinhardt.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rebuilding a technique around two fingers: what deliberate practice can do.']
+    ],
+    'music/pioneers/paganini.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Not a deal with the devil: what research says about practice and virtuosity.']
+    ],
+    'music/pioneers/mozart.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Prodigy or practice? Outliers, the 10,000-hour rule, and what the research says.']
+    ],
+    'humanities/pioneers/leonardo-da-vinci.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The notebooks are a practice log. Learn the methods that make practice work.']
+    ],
+    'humanities/nobel-prize.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Decades of practice behind every prize: how experts actually train.']
+    ],
+    'computer-science/artificial-intelligence/ngram-predictor.html': [
+      ['computer-science/artificial-intelligence/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'From counting the last two words to reading the whole sentence: how neural translators work.'],
+      ['computer-science/artificial-intelligence/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'The next-word predictor grown up: the 2017 architecture behind GPT.']
+    ],
+    'computer-science/algorithms-and-ai/life-lab.html': [
+      ['computer-science/artificial-intelligence/growing-neural-cellular-automata.html', 'Growing Neural Cellular Automata', 'Run Life backwards: start from the shape you want and train the local rule that grows it, then cut it and watch it heal.']
+    ],
+    'computer-science/artificial-intelligence/perceptron-lab.html': [
+      ['computer-science/artificial-intelligence/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'Stack neurons into a network that reads and writes sentences, then give it attention.']
+    ],
+    'computer-science/artificial-intelligence/ai-hacking.html': [
+      ['computer-science/artificial-intelligence/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'Look inside the model you are defending: how a Transformer reads every word of a prompt at once.']
+    ],
+    'engineering/mechanical-and-civil-design/hydra-matic-transmission.html': [
+      ['engineering/mechanical-and-civil-design/mechanical-drives.html', 'Mechanical Drives: How Motors Move Things', 'Planetary sets are one of eighteen drives: run them beside worms, harmonic drives, belts, chains and ball screws.']
+    ],
+    'engineering/mechanical-and-civil-design/simple-machines-lab.html': [
+      ['engineering/mechanical-and-civil-design/mechanical-drives.html', 'Mechanical Drives: How Motors Move Things', 'The screw and the wheel grown up: see how gears, belts and leadscrews carry a motor\'s power to a load.']
+    ],
+    'computer-science/robotics/robot-build-studio.html': [
+      ['engineering/mechanical-and-civil-design/mechanical-drives.html', 'Mechanical Drives: How Motors Move Things', 'Choose the gearbox for your robot: compare planetary, harmonic, cycloidal and worm drives on backlash, torque and holding.']
+    ],
+    'physics/waves-and-sound/sound-and-vibration.html': [
+      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Send a different tone to each ear and compare it with ordinary acoustic beats and a same-tone control.'],
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Sound is one kind of wave: compare it side by side with transverse, surface and electromagnetic waves.']
+    ],
+    'physics/waves-and-sound/point-wave.html': [
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Transverse, longitudinal or surface? Watch how the medium itself moves as a wave passes.']
+    ],
+    'earth-science/structural-geology-modeler.html': [
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Read P and S waves on a seismograph to locate a quake, and see how S-waves revealed the liquid outer core.']
+    ],
+    'technical-elements/audio-engineering/cymatics.html': [
+      ['physics/waves-and-sound/physics-of-music.html', 'Physics of Music', 'Harmonics, resonance and tuning: the standing waves on a string that match the ones on a Chladni plate.'],
+      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'From sound you can see to sound your brain assembles: compare beats in the air with beats between the ears.']
+    ],
+    'physics/waves-and-sound/physics-of-music.html': [
+      ['technical-elements/audio-engineering/cymatics.html', 'Cymatics: The Geometry of Sound', 'See standing waves and resonant modes made visible in sand, water and slime on a vibrating plate.'],
+      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Take the interference lab further: what happens when each tone goes to a different ear?']
+    ],
+    'physics/waves-and-sound/digital-signal-processing.html': [
+      ['mathematics/advanced-and-calculus/fourier-series.html', 'Fourier Series & Transform', 'Decompose any wave into sine components and explore epicycles, complex winding, and 2D image compression.'],
+      ['physics/waves-and-sound/physics-of-music.html', 'Physics of Music', 'Connect harmonic spectra to plucked strings, standing waves, and musical tuning ratios.'],
+      ['technical-elements/audio-engineering/eq-problem-frequency.html', 'Audio Equalizers: Find & Fix Problem Frequencies', 'Put digital filtering into studio practice with 7 equalizer architectures and real-time sweep-and-cut.']
+    ],
+    'life-sciences/human-ear-anatomy.html': [
+      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Put both ears to work: a listening lab on how the brain compares the signals from each side.']
+    ],
     'language-literature/pioneers/arnaut-daniel.html': [[KHAYYAM, 'Omar Khayyam & the Rubáiyát', 'Another poem built on a rule: the AABA rubāʿī, read in three layers from the Persian to FitzGerald, plus a quatrain forge.']],
     'mathematics/algebra/completing-the-square.html': [[KHAYYAM, 'Omar Khayyam: Cubics by Conics', 'Al-Khwarizmi completed the square with geometry; two centuries later Khayyam solved cubics where a parabola meets a circle.']],
     'cosmology/apollo-moon-landing.html': [['computer-science/pioneers/margaret-hamilton.html', 'Margaret Hamilton: Software for the Moon', 'Investigate Apollo guidance software and compare overload recovery policies in a computer workload lab.']],
@@ -122,7 +247,8 @@
       box.appendChild(p);
     });
 
-    var host = document.querySelector('main') || document.body;
+    // Where <main> is the sim's flex row (.ll-stage), a block added to it squeezes the sim: use the scrolling column inside.
+    var host = document.querySelector('main.ll-stage > .ll-sim, main:not(.ll-stage)') || document.querySelector('main') || document.body;
     host.appendChild(box);
   }
 

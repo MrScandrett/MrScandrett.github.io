@@ -1,14 +1,16 @@
-// Home-page daily puzzles (#home-puzzles): crossword, sudoku, Daily Double, chess, and
-// Sokoban, new every day, generated in the browser from the date (see daily-puzzles-core.mjs
-// and daily-sokoban-core.mjs).
-// Progress lives in one localStorage key; nothing leaves the browser.
+// Home-page daily puzzles (#home-puzzles), selected or generated from the date.
+// Puzzle progress lives in one localStorage key.
 
 import {
   dayKey, parseDayKey, shiftDayKey, makeSudoku, makeCrossword, sudokuConflicts, entryCells, PEERS,
-  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES
+  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES,
+  GRADE_BANDS, DEFAULT_GRADE_BAND, gradeBand
 } from './daily-puzzles-core.mjs';
 import { Chess } from '../vendor/chess.min.mjs';
 import * as Soko from './daily-sokoban-core.mjs';
+import './lessons/rubiks-cube-solver.js';
+import { makeRubik, recoveryPlan } from './daily-rubik-core.mjs';
+const Cube = globalThis.RubiksCube;
 
 const STORE_KEY = 'classroomos:puzzles:v1';
 const CONTENT_VERSION = 2;
@@ -25,7 +27,7 @@ function loadStore() {
         // The question rotation changed. Keep Sudoku, whose grid did not.
         for (const day of Object.values(raw.days)) {
           delete day.cross;
-          delete day.double;
+          for (const slot of DOUBLE_SLOTS) delete day[slot];
         }
         raw.contentVersion = CONTENT_VERSION;
         saveStore(raw);
@@ -56,6 +58,10 @@ const el = (tag, attrs = {}, ...kids) => {
   return node;
 };
 
+// Each grade band's Daily Double board saves separately; 9-12 keeps the original `double` slot.
+const doubleSlot = (band) => (band === DEFAULT_GRADE_BAND ? 'double' : `double:${band}`);
+const DOUBLE_SLOTS = GRADE_BANDS.map((b) => doubleSlot(b.id));
+
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function longDate(key) {
@@ -67,7 +73,10 @@ const ICONS = {
   crossword: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" stroke="currentColor" stroke-width="1.4"/><path d="M3.9 3.9h5.1v5.1H3.9zM15 15h5.1v5.1H15zM9 9h6v6H9z" fill="currentColor"/></svg>',
   sudoku: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18" stroke="currentColor" stroke-width="1" opacity=".55"/><text x="12" y="16.1" text-anchor="middle" font-size="9" font-weight="700" font-family="IBM Plex Sans, system-ui, sans-serif" fill="currentColor">7</text></svg>',
   'daily-double': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.6h6.3L9.6 22l9.9-12.4h-6.6z" fill="currentColor"/></svg>',
+  rubik: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v10M17 4.5l-10 5v10M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
   sokoban: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.8 4.8l14.4 14.4M19.2 4.8 4.8 19.2" stroke="currentColor" stroke-width="1.6"/><path d="M4 9.5h16M4 14.5h16" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>',
+  geo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 12h18M5 7h14M5 17h14" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  artifact: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.5h6M9.7 2.5v2.6C7 6.4 5.6 9.2 5.6 12.5c0 3.9 2.6 7.2 6.4 9 3.8-1.8 6.4-5.1 6.4-9 0-3.3-1.4-6.1-4.1-7.4V2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 11.2h12M6.6 15h10.8" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M5.6 8.8C3.3 8.8 3 12 5.7 13.4M18.4 8.8c2.3 0 2.6 3.2-.1 4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   chess: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20.5h11.5v-1.8c0-4.3-1.2-8-3.3-10.6l.9-3.1-2.8 1.5C11.7 5.2 9.6 6 8.2 7.7L5.4 11c-.6.8-.4 1.9.4 2.4l.7.4c.7.4 1.6.3 2.1-.3l1.3-1.4c.4 1.5-.4 3.1-1.8 4.5C7.2 17.5 7 18.8 7 20.5z" fill="currentColor"/><circle cx="10.3" cy="9.3" r="1" fill="var(--dp-icon-eye, #fff)"/></svg>'
 };
 const icon = (name) => { const s = el('span', { class: 'dp-ico', 'aria-hidden': 'true' }); s.innerHTML = ICONS[name]; return s; };
@@ -142,7 +151,8 @@ function mount(root, bank, doubleBank, chessBank) {
   const app = root.querySelector('[data-dp-app]');
   const store = loadStore();
   const today = dayKey(new Date());
-  const validTabs = ['crossword', 'sudoku', 'daily-double', 'chess', 'sokoban'];
+  const progressKey = { crossword: 'cross', sudoku: 'sudoku', 'daily-double': 'double', chess: 'chess', sokoban: 'soko', rubik: 'rubik', geo: 'geo', artifact: 'artifact' };
+  const validTabs = Object.keys(progressKey);
   const state = { key: today, tab: validTabs.includes(store.tab) ? store.tab : 'crossword' };
   const cache = new Map();
 
@@ -152,9 +162,10 @@ function mount(root, bank, doubleBank, chessBank) {
   function puzzlesFor(key) {
     if (!cache.has(key)) {
       cache.set(key, {
+        get rb() { return (this._rb ||= makeRubik(key, Cube)); },
         cw: makeCrossword(key, bank),
         su: makeSudoku(key),
-        dd: makeDailyDouble(key, doubleBank),
+        dd(band) { return ((this._dd ||= {})[band] ||= makeDailyDouble(key, doubleBank, { band })); },
         ch: makeDailyChess(key, chessBank),
         // The warehouse search is the slowest generator (up to ~150 ms on a Saturday), so it
         // only runs when someone opens the Sokoban tab.
@@ -164,10 +175,17 @@ function mount(root, bank, doubleBank, chessBank) {
     return cache.get(key);
   }
 
-  const isDone = (key, which) => !!(store.days[key] && store.days[key][which] && store.days[key][which].done);
+  // The Daily Double counts as done when any grade band's board is cleared.
+  const slotsOf = (which) => (which === 'double' ? DOUBLE_SLOTS : [which]);
+  const isDone = (key, which) => slotsOf(which).some((slot) => !!(store.days[key] && store.days[key][slot] && store.days[key][slot].done));
   // A day counts toward the streak when a puzzle was solved without "Reveal all".
-  const counts = (key, which) => isDone(key, which) && !store.days[key][which].gaveUp;
-  const played = (key) => counts(key, 'cross') || counts(key, 'sudoku') || counts(key, 'double') || counts(key, 'chess') || counts(key, 'soko');
+  const counts = (key, which) => slotsOf(which).some((slot) => {
+    const entry = store.days[key] && store.days[key][slot];
+    return !!(entry && entry.done && !entry.gaveUp);
+  });
+  const ddBand = () => gradeBand(store.ddBand).id;
+  const progressKeys = Object.values(progressKey);
+  const played = (key) => progressKeys.some((which) => counts(key, which));
   function streak() {
     let n = 0, k = played(today) ? today : shiftDayKey(today, -1);
     while (played(k)) { n++; k = shiftDayKey(k, -1); }
@@ -191,16 +209,25 @@ function mount(root, bank, doubleBank, chessBank) {
   const tabDouble = makeTab('daily-double', 'Daily Double', 'Double', 'STEAM trivia');
   const tabChess = makeTab('chess', 'Chess Quest', 'Chess', 'Find the mate');
   const tabSoko = makeTab('sokoban', 'Sokoban', 'Sokoban', 'Push the crates');
+  const tabRubik = makeTab('rubik', 'Daily Rubik’s', 'Rubik’s', 'Twist & solve');
+  const tabGeo = makeTab('geo', 'Daily GeoGuess', 'Geo', 'Find the place');
+  tabGeo.setAttribute('aria-label', 'Daily GeoGuess');
+  const tabArtifact = makeTab('artifact', 'Artifact Guesser', 'Artifact', 'Where & when?');
+  tabArtifact.setAttribute('aria-label', 'Daily Artifact Guesser');
+  const tabButtons = { crossword: tabCross, sudoku: tabSudoku, 'daily-double': tabDouble, chess: tabChess, sokoban: tabSoko, rubik: tabRubik, geo: tabGeo, artifact: tabArtifact };
   const bar = el('div', { class: 'dp-bar' },
-    el('div', { class: 'dp-tabs', role: 'tablist', 'aria-label': 'Puzzle' }, tabCross, tabSudoku, tabDouble, tabChess, tabSoko),
+    el('div', { class: 'dp-tabs', role: 'tablist', 'aria-label': 'Puzzle' }, ...validTabs.map((id) => tabButtons[id])),
     el('div', { class: 'dp-nav', role: 'group', 'aria-label': 'Choose a day' },
       el('div', { class: 'dp-daypick' }, prevBtn, dateLabel, nextBtn), todayBtn, streakEl));
   const panel = el('div', { class: 'dp-panel', id: 'dp-panel', role: 'tabpanel' });
   app.replaceChildren(bar, panel);
 
   let teardown = () => {};
+  // Collapsed until the student picks a puzzle: only the tab row shows.
+  let started = false;
 
   function refreshChrome() {
+    const cur = started ? state.tab : '';
     dateLabel.textContent = state.key === today ? `Today · ${longDate(state.key)}` : longDate(state.key);
     prevBtn.disabled = state.key <= shiftDayKey(today, -BACK_DAYS);
     nextBtn.disabled = state.key >= today;
@@ -208,37 +235,61 @@ function mount(root, bank, doubleBank, chessBank) {
     const n = streak();
     streakEl.hidden = n === 0;
     streakEl.textContent = `🔥 ${n}-day streak`;
-    tabCross.setAttribute('aria-selected', String(state.tab === 'crossword'));
-    tabSudoku.setAttribute('aria-selected', String(state.tab === 'sudoku'));
-    tabDouble.setAttribute('aria-selected', String(state.tab === 'daily-double'));
-    tabChess.setAttribute('aria-selected', String(state.tab === 'chess'));
-    tabSoko.setAttribute('aria-selected', String(state.tab === 'sokoban'));
-    tabCross.tabIndex = state.tab === 'crossword' ? 0 : -1;
-    tabSudoku.tabIndex = state.tab === 'sudoku' ? 0 : -1;
-    tabDouble.tabIndex = state.tab === 'daily-double' ? 0 : -1;
-    tabChess.tabIndex = state.tab === 'chess' ? 0 : -1;
-    tabSoko.tabIndex = state.tab === 'sokoban' ? 0 : -1;
-    tabCross.classList.toggle('is-done', isDone(state.key, 'cross'));
-    tabSudoku.classList.toggle('is-done', isDone(state.key, 'sudoku'));
-    tabDouble.classList.toggle('is-done', isDone(state.key, 'double'));
-    tabChess.classList.toggle('is-done', isDone(state.key, 'chess'));
-    tabSoko.classList.toggle('is-done', isDone(state.key, 'soko'));
-    panel.setAttribute('aria-labelledby', `dp-tab-${state.tab}`);
+    validTabs.forEach((id, index) => {
+      const tab = tabButtons[id];
+      tab.setAttribute('aria-selected', String(cur === id));
+      tab.tabIndex = cur === id || (!started && index === 0) ? 0 : -1;
+      tab.classList.toggle('is-done', isDone(state.key, progressKey[id]));
+    });
+    panel.hidden = !started;
+    root.classList.toggle('dp-collapsed', !started);
+    if (started) panel.setAttribute('aria-labelledby', `dp-tab-${state.tab}`);
   }
 
   function show() {
     teardown();
+    teardown = () => {};
     refreshChrome();
+    if (!started) { panel.replaceChildren(); return; }
+    if (state.tab === 'geo') {
+      const key = state.key;
+      const loading = el('p', { class: 'dp-status', role: 'status', text: 'Loading Daily GeoGuess…' });
+      panel.replaceChildren(loading);
+      import('./daily-geo.mjs').then(({ buildDailyGeo }) => {
+        if (loading.isConnected) buildDailyGeo(panel, key, dayState(key), persist, refreshChrome, el);
+      }).catch(() => {
+        if (loading.isConnected) loading.textContent = 'Daily GeoGuess is unavailable. Reload the page to try again.';
+      });
+      if (!reducedMotion()) replay(panel, 'is-enter');
+      return;
+    }
+    if (state.tab === 'artifact') {
+      const key = state.key;
+      const loading = el('p', { class: 'dp-status', role: 'status', text: 'Unwrapping today’s artifact…' });
+      panel.replaceChildren(loading);
+      import('./daily-artifact.mjs').then(async ({ loadArtifactBank, buildDailyArtifact }) => {
+        const artifacts = await loadArtifactBank();
+        if (loading.isConnected) buildDailyArtifact(panel, key, artifacts, dayState(key), persist, refreshChrome, el);
+      }).catch(() => {
+        if (loading.isConnected) loading.textContent = 'The Artifact Guesser is unavailable. Reload the page to try again.';
+      });
+      if (!reducedMotion()) replay(panel, 'is-enter');
+      return;
+    }
     const p = puzzlesFor(state.key);
     teardown = state.tab === 'crossword'
       ? buildCrossword(panel, p.cw, dayState(state.key), persist, refreshChrome)
       : state.tab === 'sudoku'
         ? buildSudoku(panel, p.su, dayState(state.key), persist, refreshChrome)
         : state.tab === 'daily-double'
-          ? buildDailyDouble(panel, p.dd, dayState(state.key), persist, refreshChrome)
+          ? buildDailyDouble(panel, p.dd(ddBand()), dayState(state.key), persist, refreshChrome, {
+            onBand: (band) => { store.ddBand = band; persist(); show(); }
+          })
           : state.tab === 'chess'
             ? buildChess(panel, p.ch, dayState(state.key), persist, refreshChrome)
-            : buildSokoban(panel, p.sk, dayState(state.key), persist, refreshChrome);
+            : state.tab === 'sokoban'
+              ? buildSokoban(panel, p.sk, dayState(state.key), persist, refreshChrome)
+              : buildRubik(panel, p.rb, dayState(state.key), persist, refreshChrome);
     if (!reducedMotion()) replay(panel, 'is-enter');
   }
 
@@ -247,21 +298,16 @@ function mount(root, bank, doubleBank, chessBank) {
   nextBtn.addEventListener('click', () => goDay(shiftDayKey(state.key, 1)));
   todayBtn.addEventListener('click', () => goDay(today));
 
-  const tabButtons = { 'crossword': tabCross, 'sudoku': tabSudoku, 'daily-double': tabDouble, chess: tabChess, sokoban: tabSoko };
   const setTab = (tab, focus) => {
-    state.tab = tab; store.tab = tab; persist(); show();
+    started = true; state.tab = tab; store.tab = tab; persist(); show();
     if (focus && tabButtons[tab]) tabButtons[tab].focus();
   };
-  tabCross.addEventListener('click', () => setTab('crossword'));
-  tabSudoku.addEventListener('click', () => setTab('sudoku'));
-  tabDouble.addEventListener('click', () => setTab('daily-double'));
-  tabChess.addEventListener('click', () => setTab('chess'));
-  tabSoko.addEventListener('click', () => setTab('sokoban'));
+  for (const id of validTabs) tabButtons[id].addEventListener('click', () => setTab(id));
 
   bar.querySelector('[role="tablist"]').addEventListener('keydown', (ev) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
     ev.preventDefault();
-    const currIdx = validTabs.indexOf(state.tab);
+    const currIdx = validTabs.indexOf(started ? state.tab : validTabs[0]);
     let nextIdx = currIdx;
     if (ev.key === 'Home') nextIdx = 0;
     else if (ev.key === 'End') nextIdx = validTabs.length - 1;
@@ -278,7 +324,7 @@ function mount(root, bank, doubleBank, chessBank) {
   let staged = false;
   document.addEventListener('creation-app-resize', () => {
     const now = root.matches(':fullscreen, .creation-app-expanded');
-    if (now && !staged) panel.querySelector('.dp-xinput, .dp-scell[tabindex="0"], .dp-dcell[tabindex="0"], .dp-chess-square, .dp-soko-board')?.focus({ preventScroll: true });
+    if (now && !staged) panel.querySelector('.dp-xinput, .dp-scell[tabindex="0"], .dp-dcell[tabindex="0"], .dp-chess-square, .dp-soko-board, .dp-rubik-stage, .dp-geo-step:not([hidden]) :is(.dp-geo-map:not([hidden]), .dp-geo-next, .dp-art-stage)')?.focus({ preventScroll: true });
     staged = now;
   });
   root.addEventListener('keydown', (ev) => {
@@ -566,7 +612,7 @@ function buildCrossword(panel, cw, saved, persist, onChange) {
 
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }
@@ -753,7 +799,7 @@ function buildSudoku(panel, su, saved, persist, onChange) {
   // Timer ticks only while this sudoku is on screen, unsolved and the tab is visible.
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }
@@ -766,10 +812,11 @@ function buildSudoku(panel, su, saved, persist, onChange) {
 }
 
 // ── daily double ─────────────────────────────────────────────────────────
-function buildDailyDouble(panel, dd, saved, persist, onChange) {
-  const st = saved.double && typeof saved.double === 'object' && saved.double.answers
-    ? saved.double
-    : (saved.double = { answers: {}, wagers: {}, score: 0, secs: 0, done: false, gaveUp: false });
+function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) {
+  const slot = doubleSlot(dd.band);
+  const st = saved[slot] && typeof saved[slot] === 'object' && saved[slot].answers
+    ? saved[slot]
+    : (saved[slot] = { answers: {}, wagers: {}, score: 0, secs: 0, done: false, gaveUp: false });
   st.answers ||= {};
   st.wagers ||= {};
   st.score |= 0;
@@ -862,6 +909,31 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
     el('span', { class: 'dp-dscore' }, el('small', { text: 'Bank' }), scoreEl),
     el('span', { class: 'dp-dprogwrap' }, progEl, prog.node), timerEl);
 
+  // Grade-level toggle: each band is its own board for the day, saved separately.
+  const bandBar = el('div', { class: 'dp-dbands', role: 'radiogroup', 'aria-label': 'Grade level' },
+    el('span', { class: 'dp-dbands-label', 'aria-hidden': 'true', text: 'Grades' }));
+  for (const b of GRADE_BANDS) {
+    const on = b.id === dd.band;
+    const other = saved[doubleSlot(b.id)];
+    const started = !on && !!(other && other.answers && Object.keys(other.answers).length);
+    const btn = el('button', {
+      type: 'button', role: 'radio', class: `dp-dband${on ? ' is-on' : ''}`, 'data-band': b.id,
+      'aria-checked': String(on), 'aria-label': `${b.name}${started ? ' (in progress)' : ''}`, tabindex: on ? '0' : '-1'
+    }, el('span', { text: b.label }), started ? el('i', { class: 'dp-dband-dot', 'aria-hidden': 'true' }) : null);
+    btn.addEventListener('click', () => { if (!on && onBand) onBand(b.id); });
+    bandBar.append(btn);
+  }
+  bandBar.addEventListener('keydown', (ev) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[ev.key];
+    if (!step || !onBand) return;
+    ev.preventDefault();
+    const i = GRADE_BANDS.findIndex((b) => b.id === dd.band);
+    const next = GRADE_BANDS[(i + step + GRADE_BANDS.length) % GRADE_BANDS.length].id;
+    onBand(next);
+    const again = panel.querySelector(`.dp-dband[data-band="${next}"]`);
+    if (again) again.focus();
+  });
+
   const gridEl = el('div', { class: 'dp-dgrid', role: 'grid', 'aria-label': '5 by 5 STEAM Jeopardy board. Arrow keys move; Enter or Space opens tile.' });
   const cellNodes = new Map(); // `${c},${r}` -> node
 
@@ -885,8 +957,10 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
         role: 'gridcell',
         'data-c': c,
         'data-r': r,
-        'aria-label': `${tile.category} for $${tile.value}`
+        'aria-label': `${tile.category} for $${tile.value}${tile.bigIdea ? ', a high-school idea made simple' : ''}`,
+        title: tile.bigIdea ? 'High-school idea, made simple' : null
       }, el('span', { class: 'dp-dcell-val', text: `$${tile.value}` }));
+      if (tile.bigIdea) node.classList.add('is-big');
 
       node.addEventListener('click', () => {
         selectCell(c, r);
@@ -931,7 +1005,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
   const status = el('p', { class: 'dp-status', role: 'status' });
   const tools = el('div', { class: 'dp-tools' }, soundBtn, restartBtn);
 
-  const leftWrap = el('div', { class: 'dp-dwrap' }, metaBar, el('div', { class: 'dp-dboard', 'data-skin-keep': '' }, gridEl), openClueBtn, tools, status);
+  const leftWrap = el('div', { class: 'dp-dwrap' }, bandBar, metaBar, el('div', { class: 'dp-dboard', 'data-skin-keep': '' }, gridEl), openClueBtn, tools, status);
   const sideConsole = el('div', { class: 'dp-dside' });
   const body = el('div', { class: 'dp-body dp-body--double' }, leftWrap, sideConsole);
   panel.replaceChildren(body);
@@ -1131,6 +1205,9 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
     );
 
     const questionBox = el('div', { class: 'dp-m-question', text: tile.clue });
+    const bigIdeaTag = tile.bigIdea
+      ? el('p', { class: 'dp-dbig', text: '🎓 High-school idea, made simple' })
+      : null;
     const choicesGrid = el('div', { class: 'dp-m-grid', role: 'group', 'aria-label': 'Answer options' });
 
     tile.choices.forEach((choiceText, optIdx) => {
@@ -1157,7 +1234,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
       choicesGrid.append(optBtn);
     });
 
-    const card = el('div', { class: 'dp-dcard' }, headBar, questionBox, choicesGrid);
+    const card = el('div', { class: 'dp-dcard' }, headBar, bigIdeaTag, questionBox, choicesGrid);
 
     // If answered, show educational feedback and lesson link
     if (ans) {
@@ -1267,7 +1344,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
 
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }
@@ -1689,7 +1766,191 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
   return () => { stopQueue(); persist(); };
 }
 
+// ── Daily Rubik’s ────────────────────────────────────────────────────────
+function buildRubik(panel, pz, saved, persist, onChange) {
+  const validMove = (m) => typeof m === 'string' && /^[URFDLB]'?$/.test(m);
+  const st = saved.rubik?.id === pz.id && Array.isArray(saved.rubik.moves) && saved.rubik.moves.every(validMove)
+    ? saved.rubik : (saved.rubik = { id: pz.id, moves: [], done: false, gaveUp: false });
+  let fac = Cube.applySeq(pz.facelets, st.moves);
+  let timer = 0, turnTimer = 0, busy = false, playing = false, disposed = false;
+  let plan = [], step = 0, pitch = -24, yaw = -32, drag = null;
+  const names = { U: 'Top', R: 'Right', F: 'Front', D: 'Bottom', L: 'Left', B: 'Back' };
+  const normals = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] };
+  const rotations = { U: 'rotateX(90deg)', D: 'rotateX(-90deg)', R: 'rotateY(90deg)', L: 'rotateY(-90deg)', F: '', B: 'rotateY(180deg)' };
+  const axes = { U: [1, 'Y', -1], D: [1, 'Y', 1], R: [0, 'X', 1], L: [0, 'X', -1], F: [2, 'Z', 1], B: [2, 'Z', -1] };
+  const cube = el('div', { class: 'dp-rubik-cube', 'aria-hidden': 'true' });
+  const stage = el('div', { class: 'dp-rubik-stage', 'data-night-keep': '', 'data-skin-keep': '', tabindex: '0', role: 'group', 'aria-label': '3D Rubik’s cube. Drag or use arrow keys to rotate the view. Use the face buttons below to turn a layer.' }, cube);
+  const status = el('p', { class: 'dp-status', role: 'status' });
+  const count = el('strong');
+  const algorithm = el('div', { class: 'dp-rubik-algorithm', hidden: true });
+  const sequence = el('div', { class: 'dp-rubik-sequence', 'aria-label': 'Solution algorithm' });
+  algorithm.append(el('p', { text: 'Inverse-move algorithm: undo your turns in reverse order, then reverse the scramble. Each move is replaced by its opposite. This guarantees a solution; a shorter route may exist.' }), sequence);
+  const btn = (text, action, label = text) => {
+    const b = el('button', { type: 'button', class: 'dp-btn', text, 'aria-label': label });
+    b.addEventListener('click', action); return b;
+  };
+  const turnButtons = [];
+  const controls = el('div', { class: 'dp-rubik-controls', role: 'group', 'aria-label': 'Turn a face' });
+  for (const f of Cube.FACES) {
+    const cw = btn(f, () => turn(f), `${names[f]} face clockwise (${f})`);
+    const ccw = btn(`${f}′`, () => turn(`${f}'`), `${names[f]} face counterclockwise (${f} prime)`);
+    turnButtons.push(cw, ccw);
+    controls.append(el('div', {}, el('small', { text: names[f] }), cw, ccw));
+  }
+  const undo = btn('Undo', () => {
+    if (busy || playing || !st.moves.length) return;
+    fac = Cube.applyMove(fac, Cube.invertMove(st.moves.pop()));
+    plan = []; algorithm.hidden = true; update();
+  });
+  const reset = btn('Restart', () => {
+    stop(); clearTimeout(turnTimer); busy = false;
+    st.moves = []; st.gaveUp = false; st.done = false;
+    fac = pz.facelets.slice(); plan = []; step = 0; algorithm.hidden = true; update();
+  });
+  const solve = btn('Computer solve', () => {
+    if (playing) { stop(); update(); return; }
+    if (busy || Cube.isSolved(fac)) return;
+    preparePlan(); playing = true; update(); advance();
+  });
+  const next = btn('Next step', () => {
+    if (busy || playing || Cube.isSolved(fac)) return;
+    if (!plan.length || step === plan.length) preparePlan();
+    demonstrate();
+  });
+  const net = el('div', { class: 'dp-rubik-net', 'data-night-keep': '', 'data-skin-keep': '', 'aria-label': 'All six faces' });
+  const netCells = [];
+  for (const f of Cube.FACES) {
+    const cells = el('div', { class: 'dp-rubik-face' });
+    const index = Cube.FACES.indexOf(f) * 9;
+    for (let i = 0; i < 9; i++) {
+      const cell = el('span'); netCells[index + i] = cell; cells.append(cell);
+    }
+    net.append(el('div', { class: `dp-rubik-net-${f}` }, el('small', { text: `${f} · ${names[f]}` }), cells));
+  }
+  const allFaces = el('details', {}, el('summary', { text: 'All six faces · labeled color view' }), net);
+  const body = el('div', { class: 'dp-rubik-body' },
+    el('div', { class: 'dp-rubik-visual' },
+      el('p', { class: 'dp-rubik-stats' }, count, ' turns · ', el('strong', { text: String(pz.target) }), ' target'), stage, controls,
+      el('div', { class: 'dp-tools' }, btn('View left', () => orbit(0, -45)), btn('View right', () => orbit(0, 45)), btn('Reset view', () => { pitch = -24; yaw = -32; orient(); })),
+      el('p', { class: 'dp-rubik-note', text: 'Drag the cube or use arrow keys to look around. Rotating the view costs no moves.' }), allFaces),
+    el('div', { class: 'dp-rubik-side' }, el('h4', { text: 'Daily Rubik’s' }),
+      el('p', { text: `Today’s challenge: a cube that needs at least ${pz.target} quarter turns. Aim for ${pz.target} turns, or take as many as you need. There is no turn limit.` }),
+      el('p', { class: 'dp-rubik-note', text: 'Each move turns one face 90°. Clockwise is viewed looking straight at that face. A prime (′) means counterclockwise. Match every sticker to its face’s center. Yellow starts on top; green faces you. The target is the verified minimum number of quarter turns.' }),
+      el('div', { class: 'dp-tools' }, undo, reset, solve, next), status, algorithm,
+      el('a', { href: 'lessons/mathematics/advanced-and-calculus/rubiks-cube-math.html', text: 'Explore our Rubik’s Cube lesson →' })));
+  panel.replaceChildren(body);
+
+  function orient() { cube.style.transform = `scale(var(--rubik-scale, 1)) rotateX(${pitch}deg) rotateY(${yaw}deg)`; }
+  function orbit(dp, dy) { pitch = Math.max(-80, Math.min(80, pitch + dp)); yaw += dy; orient(); }
+  stage.addEventListener('pointerdown', (ev) => {
+    drag = { x: ev.clientX, y: ev.clientY }; stage.setPointerCapture(ev.pointerId); stage.focus({ preventScroll: true });
+  });
+  stage.addEventListener('pointermove', (ev) => {
+    if (!drag) return;
+    orbit(-(ev.clientY - drag.y) * 0.5, (ev.clientX - drag.x) * 0.5);
+    drag = { x: ev.clientX, y: ev.clientY };
+  });
+  const endDrag = () => { drag = null; };
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('keydown', (ev) => {
+    const delta = { ArrowLeft: [0, -30], ArrowRight: [0, 30], ArrowUp: [-20, 0], ArrowDown: [20, 0] }[ev.key];
+    if (delta) { ev.preventDefault(); orbit(...delta); }
+  });
+  let stickers = [];
+  function draw() {
+    stickers = []; cube.replaceChildren();
+    for (const face of Cube.FACES) {
+      const normal = normals[face];
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+        const p = [x, y, z];
+        if (p.reduce((sum, v, i) => sum + v * normal[i], 0) !== 1) continue;
+        const index = Cube.faceletIndex(face, x, y, z);
+        const sticker = el('span', { class: 'dp-rubik-sticker', 'data-color': Cube.SCHEME[fac[index]], text: fac[index] });
+        sticker.style.transform = `translate3d(${x * 48 + normal[0] * 24}px,${-y * 48 - normal[1] * 24}px,${z * 48 + normal[2] * 24}px) ${rotations[face]}`;
+        cube.append(sticker); stickers.push({ p, sticker });
+      }
+    }
+    netCells.forEach((cell, i) => {
+      const color = Cube.SCHEME[fac[i]];
+      cell.dataset.color = color; cell.textContent = fac[i];
+      cell.setAttribute('aria-label', `${names[Cube.FACES[Math.floor(i / 9)]]} square ${i % 9 + 1}: ${Cube.COLOR_NAME[color]}`);
+    });
+  }
+  function update() {
+    const wasDone = st.done;
+    st.done = Cube.isSolved(fac); count.textContent = String(st.moves.length);
+    turnButtons.forEach((b) => { b.disabled = busy || playing || st.done; });
+    undo.disabled = busy || playing || !st.moves.length;
+    solve.disabled = busy || st.done; solve.textContent = playing ? 'Pause demonstration' : 'Computer solve';
+    solve.setAttribute('aria-label', solve.textContent);
+    next.disabled = busy || playing || st.done;
+    if (st.done) {
+      sayTo(status, st.gaveUp ? 'Computer demonstration complete. Restart to try it yourself!' : `Solved in ${st.moves.length} turns!${st.moves.length <= pz.target ? ' You met the target.' : ' Keep practicing to reach the target.'}`, 'good');
+      if (!wasDone && !st.gaveUp) celebrate(panel);
+    } else if (!plan.length) sayTo(status, `Target: ${pz.target} ${pz.target === 1 ? 'turn' : 'turns'}. Unlimited turns available.`);
+    draw(); orient(); persist(); onChange();
+  }
+  function turn(move, demo = false) {
+    if (busy || disposed || (!demo && (playing || st.done))) return;
+    if (!demo) { plan = []; step = 0; algorithm.hidden = true; }
+    busy = true; update();
+    const [axis, rotation, sign] = axes[move[0]];
+    const layer = normals[move[0]][axis];
+    const group = el('div', { class: 'dp-rubik-layer' });
+    cube.append(group);
+    for (const item of stickers) if (item.p[axis] === layer) group.append(item.sticker);
+    void group.offsetWidth;
+    group.style.transform = `rotate${rotation}(${sign * (move.endsWith("'") ? -90 : 90)}deg)`;
+    turnTimer = setTimeout(() => {
+      if (disposed) return;
+      fac = Cube.applyMove(fac, move); st.moves.push(move); busy = false; update();
+      if (playing) timer = setTimeout(advance, 650);
+    }, reducedMotion() ? 0 : 280);
+  }
+  function preparePlan() {
+    plan = recoveryPlan(pz, st.moves, Cube); step = 0; algorithm.hidden = false;
+    sequence.replaceChildren(...plan.map(({ move }) => el('span', { text: move.replace("'", '′') })));
+    st.gaveUp = true; persist();
+  }
+  function demonstrate() {
+    if (step >= plan.length) return;
+    const item = plan[step];
+    [...sequence.children].forEach((n, i) => { n.classList.toggle('is-current', i === step); });
+    sayTo(status, `${item.phase} · step ${step + 1} of ${plan.length}: ${names[item.move[0]]} ${item.move.endsWith("'") ? 'counterclockwise' : 'clockwise'} (${item.move.replace("'", '′')}).`);
+    step++; turn(item.move, true);
+  }
+  function advance() {
+    if (!playing || disposed) return;
+    if (Cube.isSolved(fac) || step >= plan.length) { stop(); update(); return; }
+    demonstrate();
+  }
+  function stop() { clearTimeout(timer); playing = false; }
+  update();
+  return () => {
+    disposed = true; stop(); clearTimeout(turnTimer);
+  };
+}
+
 // ── boot ─────────────────────────────────────────────────────────────────
+// This script loads lazily, so it can be newer than the stylesheet the page already has (a deploy
+// inside the host's cache window, or an old service-worker entry). Keep this in step with
+// --dp-css-rev in daily-puzzles.css. Resolves once the sheet is current, or after a short wait.
+const CSS_REV = 5;
+function ensureCurrentCss(root) {
+  const have = parseInt(getComputedStyle(root).getPropertyValue('--dp-css-rev'), 10) || 0;
+  if (have >= CSS_REV) return Promise.resolve();
+  const old = document.querySelector('link[rel="stylesheet"][href*="daily-puzzles"]');
+  const href = (old ? old.href : new URL('assets/css/daily-puzzles.css', document.baseURI).href).split('?')[0];
+  return new Promise((resolve) => {
+    const fresh = document.createElement('link');
+    fresh.rel = 'stylesheet';
+    fresh.href = `${href}?rev=${CSS_REV}`; // a query string skips both the HTTP cache entry and the service worker
+    fresh.onload = fresh.onerror = () => resolve();
+    setTimeout(resolve, 3000);
+    (old || document.head.lastElementChild).after(fresh);
+  });
+}
+
 if (typeof document !== 'undefined') {
   const root = document.getElementById('home-puzzles');
   if (root) {
@@ -1699,11 +1960,10 @@ if (typeof document !== 'undefined') {
       fetch('data/daily-chess-bank.json').then((r) => (r.ok ? r.json() : { puzzles: [] })).catch(() => ({ puzzles: [] }))
     ]).then(([crossData, doubleData, chessData]) => {
       if (!crossData.words || crossData.words.length < 40 || !doubleData.questions || doubleData.questions.length < 25 || !chessData.puzzles?.length) return;
-      const start = () => mount(root, crossData.words, doubleData, chessData.puzzles);
+      const start = () => ensureCurrentCss(root).then(() => mount(root, crossData.words, doubleData, chessData.puzzles));
       // Generation takes up to a couple hundred ms; let the first paint finish first.
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
       else setTimeout(start, 50);
     });
   }
 }
-

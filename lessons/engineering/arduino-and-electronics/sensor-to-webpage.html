@@ -6,23 +6,21 @@
   <title>Sensor to Webpage · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Wire a sensor to Arduino, print live readings to the Serial Monitor, then build a simple webpage that displays the sensor's value in real time as it changes." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
   <style>
     :root {
-      --s2w-ink: #14202a;
-      --s2w-paper: #eaf1f6;
-      --s2w-panel: #fffdfa;
+      --s2w-ink: var(--text-primary);
+      --s2w-paper: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+      --s2w-panel: var(--surface-elevated);
       --s2w-blue: #2b6ea3;
       --s2w-navy: #1b2e3f;
       --s2w-amber: #f2a53f;
       --s2w-lime: #7ec850;
       --s2w-red: #d9534b;
-      --s2w-line: rgba(20, 32, 42, 0.18);
+      --s2w-line: color-mix(in srgb, var(--text-primary) 20%, transparent);
       --s2w-grid: rgba(43, 110, 163, 0.08);
     }
     body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
@@ -32,16 +30,16 @@
     .s2w-page button { touch-action: manipulation; cursor: pointer; }
     .s2w-page :focus-visible { outline: 3px solid #0b83b1; outline-offset: 3px; }
 
-    .s2w-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: center; margin: .45rem 0 1rem; padding: clamp(1.35rem, 4vw, 2.8rem); border: 1px solid var(--s2w-line); border-radius: 10px; background-color: var(--s2w-paper); background-image: linear-gradient(var(--s2w-grid) 1px, transparent 1px), linear-gradient(90deg, var(--s2w-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: 0 18px 48px rgba(20,32,42,.12); }
-    .s2w-hero::before { content: "WEEK 7 · ENR1-07B"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: rgba(43,110,163,.13); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
+    .s2w-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: center; margin: .45rem 0 1rem; padding: min(clamp(1.35rem, 4vw, 2.8rem), 2.5rem) clamp(1.35rem, 4vw, 2.8rem); border: 1px solid var(--s2w-line); border-radius: 10px; background-color: var(--s2w-paper); background-image: linear-gradient(var(--s2w-grid) 1px, transparent 1px), linear-gradient(90deg, var(--s2w-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: 0 18px 48px rgba(20,32,42,.12); }
+    .s2w-hero::before { content: "WEEK 7 · ENR1-07B"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: color-mix(in srgb, #2b6ea3 40%, var(--text-primary)); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
     .s2w-kicker, .s2w-label { font: 700 .73rem/1.2 "IBM Plex Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
-    .s2w-kicker { color: var(--s2w-blue); }
-    .s2w-hero h1 { max-width: 14ch; margin: .3rem 0 .75rem; font: 800 clamp(2.1rem, 5.6vw, 4rem)/.88 "Barlow Condensed", sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
-    .s2w-hero h1 span { display: block; color: var(--s2w-amber); }
+    .s2w-kicker { color: color-mix(in srgb, var(--s2w-blue) 40%, var(--text-primary)); }
+    .s2w-hero h1 { max-width: 14ch; margin: .3rem 0 .75rem; font: 800 min(clamp(2.1rem, 5.6vw, 4rem), 2.75rem, 1.25rem + 4.5vw)/.88 "Barlow Condensed", sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
+    .s2w-hero h1 span { display: block; color: color-mix(in srgb, var(--s2w-amber) 40%, var(--text-primary)); }
     .s2w-lede { max-width: 58ch; margin: 0 0 1rem; font-size: 1rem; line-height: 1.7; }
     .s2w-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin: .8rem 0 1.05rem; }
-    .s2w-meta span { padding: .28rem .52rem; border: 1px solid var(--s2w-line); background: rgba(255,255,255,.56); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
-    .s2w-back { color: var(--s2w-blue); font-weight: 700; text-decoration: none; }
+    .s2w-meta span { padding: .28rem .52rem; border: 1px solid var(--s2w-line); background: var(--surface-elevated); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
+    .s2w-back { color: color-mix(in srgb, var(--s2w-blue) 40%, var(--text-primary)); font-weight: 700; text-decoration: none; }
     .s2w-back:hover { text-decoration: underline; }
 
     .s2w-hero-board { position: relative; z-index: 1; display: grid; grid-template-rows: auto auto auto; align-items: center; gap: .6rem; min-height: 220px; padding: 1rem; border: 3px solid #1b2e3f; border-radius: 12px; background: #16283a; color: #dcecf5; }
@@ -62,46 +60,46 @@
     .s2w-steps li { margin-bottom: .3rem; }
 
     .s2w-wiring { display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(260px, .9fr); gap: 1rem; margin-top: 1rem; }
-    .s2w-diagram { padding: 1rem; border: 1px solid var(--s2w-line); background: #f2f6f8; }
+    .s2w-diagram { padding: 1rem; border: 1px solid var(--s2w-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .s2w-diagram svg { display: block; width: 100%; height: auto; }
     .s2w-code { margin: 0; overflow: auto; padding: 1rem; border-radius: 4px; background: #17272f; color: #e7f0e8; font: 500 .77rem/1.62 "IBM Plex Mono", monospace; }
     .s2w-code .c { color: #a8c86e; } .s2w-code .k { color: #70c8e5; } .s2w-code .n { color: #f2bf3f; } .s2w-code .f { color: #dcdcaa; } .s2w-code .s { color: #e8a2a0; }
 
     .s2w-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; margin-top: 1rem; }
-    .s2w-flow-step { flex: 1 1 150px; padding: .8rem; border: 1px solid var(--s2w-line); border-radius: 6px; background: #f2f6f8; }
-    .s2w-flow-step b { display: block; font: 700 .8rem "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; color: var(--s2w-blue); margin-bottom: .25rem; }
+    .s2w-flow-step { flex: 1 1 150px; padding: .8rem; border: 1px solid var(--s2w-line); border-radius: 6px; background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .s2w-flow-step b { display: block; font: 700 .8rem "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .02em; color: color-mix(in srgb, var(--s2w-blue) 40%, var(--text-primary)); margin-bottom: .25rem; }
     .s2w-flow-step p { margin: 0; font-size: .82rem; line-height: 1.5; }
-    .s2w-flow-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: var(--s2w-blue); }
+    .s2w-flow-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: color-mix(in srgb, var(--s2w-blue) 40%, var(--text-primary)); }
 
     .s2w-build { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(280px, 1.2fr); gap: 1rem; margin-top: 1rem; align-items: start; }
     .s2w-build-panel { display: grid; place-items: center; gap: .8rem; padding: 1.2rem; border: 3px solid #1b2e3f; border-radius: 12px; background: #16283a; }
     .s2w-build-slider { width: 90%; }
     .s2w-build-caption { color: #cfe4e0; font: 600 .7rem "IBM Plex Mono", monospace; text-align: center; }
-    .s2w-build-page { border: 2px solid #1b2e3f; border-radius: 8px; overflow: hidden; background: white; }
+    .s2w-build-page { border: 2px solid #1b2e3f; border-radius: 8px; overflow: hidden; background: var(--surface-elevated); }
     .s2w-build-page-bar { padding: .35rem .6rem; background: #1b2e3f; color: #a9c3d4; font: 600 .68rem "IBM Plex Mono", monospace; }
     .s2w-build-page-body { padding: 1rem; text-align: center; }
-    .s2w-build-page-label { font: 600 .72rem "IBM Plex Mono", monospace; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
-    .s2w-build-page-value { font: 800 2.6rem/1.1 "Barlow Condensed", sans-serif; color: var(--s2w-blue); margin: .2rem 0; }
-    .s2w-build-page-gauge { height: 18px; border: 1px solid var(--s2w-line); border-radius: 9px; overflow: hidden; background: #eaf1f6; margin-top: .4rem; }
+    .s2w-build-page-label { font: 600 .72rem "IBM Plex Mono", monospace; color: color-mix(in srgb, var(--text-primary) 80%, transparent); text-transform: uppercase; letter-spacing: .06em; }
+    .s2w-build-page-value { font: 800 2.6rem/1.1 "Barlow Condensed", sans-serif; color: color-mix(in srgb, var(--s2w-blue) 40%, var(--text-primary)); margin: .2rem 0; }
+    .s2w-build-page-gauge { height: 18px; border: 1px solid var(--s2w-line); border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); margin-top: .4rem; }
     .s2w-build-page-gauge-fill { height: 100%; width: 40%; background: linear-gradient(90deg, #7ec850, #f2a53f); transition: width .2s ease; }
 
     .s2w-quiz { display: grid; gap: .85rem; margin-top: 1rem; }
-    .s2w-question { padding: 1rem; border: 1px solid var(--s2w-line); background: #f2f6f8; }
+    .s2w-question { padding: 1rem; border: 1px solid var(--s2w-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .s2w-question > p { font-weight: 700; }
     .s2w-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-    .s2w-option { padding: .65rem; border: 1px solid var(--s2w-line); background: white; color: var(--s2w-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-    .s2w-option:not(:disabled):hover { border-color: var(--s2w-blue); background: #e6f0f6; }
-    .s2w-option.is-correct { border-color: #5a7c18; background: #edf7d2; }
-    .s2w-option.is-wrong { border-color: #b5352e; background: #ffe2dc; }
+    .s2w-option { padding: .65rem; border: 1px solid var(--s2w-line); background: var(--surface-elevated); color: var(--s2w-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+    .s2w-option:not(:disabled):hover { border-color: var(--s2w-blue); background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
+    .s2w-option.is-correct { border-color: #5a7c18; background: color-mix(in srgb, #a8d926 13%, var(--surface-elevated)); }
+    .s2w-option.is-wrong { border-color: #b5352e; background: color-mix(in srgb, #ec3813 13%, var(--surface-elevated)); }
     .s2w-feedback { min-height: 1.4em; margin: .55rem 0 0; font-size: .82rem; font-weight: 600; }
 
-    [data-lighting="night"] .s2w-page, [data-theme="vaporwave"] .s2w-page, [data-theme="bark"] .s2w-page { --s2w-ink: #eaf2f5; --s2w-panel: #142228; --s2w-paper: #16262f; --s2w-line: rgba(234,242,245,.2); --s2w-grid: rgba(43,110,163,.12); }
+    [data-lighting="night"] .s2w-page, [data-theme="vaporwave"] .s2w-page, [data-theme="bark"] .s2w-page { --s2w-blue: #7ab8e8; }
     [data-lighting="night"] .s2w-diagram, [data-lighting="night"] .s2w-flow-step, [data-lighting="night"] .s2w-question,
     [data-theme="vaporwave"] .s2w-diagram, [data-theme="vaporwave"] .s2w-flow-step, [data-theme="vaporwave"] .s2w-question,
-    [data-theme="bark"] .s2w-diagram, [data-theme="bark"] .s2w-flow-step, [data-theme="bark"] .s2w-question { background: rgba(255,255,255,.04); }
-    [data-lighting="night"] .s2w-option, [data-theme="vaporwave"] .s2w-option, [data-theme="bark"] .s2w-option { background: #1a2f39; color: #eef6f3; }
-    [data-lighting="night"] .s2w-build-page, [data-theme="vaporwave"] .s2w-build-page, [data-theme="bark"] .s2w-build-page { background: #0e1a22; }
-    [data-lighting="night"] .s2w-build-page-value, [data-theme="vaporwave"] .s2w-build-page-value, [data-theme="bark"] .s2w-build-page-value { color: #7bd88f; }
+    [data-theme="bark"] .s2w-diagram, [data-theme="bark"] .s2w-flow-step, [data-theme="bark"] .s2w-question { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+    [data-lighting="night"] .s2w-option, [data-theme="vaporwave"] .s2w-option, [data-theme="bark"] .s2w-option { background: color-mix(in srgb, #35708d 13%, var(--surface-elevated)); color: var(--text-primary); }
+    [data-lighting="night"] .s2w-build-page, [data-theme="vaporwave"] .s2w-build-page, [data-theme="bark"] .s2w-build-page { background: var(--surface-elevated); }
+    [data-lighting="night"] .s2w-build-page-value, [data-theme="vaporwave"] .s2w-build-page-value, [data-theme="bark"] .s2w-build-page-value { color: color-mix(in srgb, #3ac558 38%, var(--text-primary)); }
 
     @media (max-width: 900px) {
       .s2w-hero, .s2w-wiring, .s2w-build { grid-template-columns: 1fr; }
@@ -115,7 +113,21 @@
       .s2w-flow-arrow { transform: rotate(90deg); }
     }
     @media print { .s2w-hero-board, .s2w-build-panel, .ll-panel, .ll-open-btn { display: none !important; } .s2w-card { break-inside: avoid; box-shadow: none; } }
-  </style>
+  
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+.s2w-diagram {
+  --s2w-ink: #14202a;
+  --s2w-paper: #eaf1f6;
+  --s2w-panel: #fffdfa;
+  --s2w-line: rgba(20, 32, 42, 0.18);
+  --surface-elevated: #ffffff;
+  --text-primary: #1d1d1f;
+  --text: #1d1d1f;
+  --text-muted: #5f5f64;
+  color-scheme: light;
+  color: var(--text-primary);
+}
+</style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>

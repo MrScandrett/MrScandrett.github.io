@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import vm from "node:vm";
 
-const css = fs.readFileSync("assets/css/main.css", "utf8");
+const css = fs.readFileSync("assets/css/main.css", "utf8") + "\n" + fs.readFileSync("assets/css/components/signature-themes.css", "utf8");
 
 const themes = [
+  ...["cosmos", "naturalist", "renaissance", "blueprint", "oceanic", "oceanic-day", "cathedral", "cathedral-day", "analog", "planetarium", "autumn", "snowfall"].map(name => ({ name, selector: `html:root[data-theme="${name}"]` })),
   { name: "day", selector: ":root" },
   { name: "night", selector: 'html[data-lighting="night"]' },
   { name: "sakura", selector: 'html[data-theme="sakura"]' },
@@ -57,7 +58,12 @@ function declarations(block) {
 const rootTokens = declarations(blockFor(":root"));
 
 function themeTokens(theme) {
-  return { ...rootTokens, ...declarations(blockFor(theme.selector)) };
+  const tokens = { ...rootTokens };
+  if (theme.selector.startsWith("html:root")) {
+    if (["cosmos", "blueprint", "oceanic", "cathedral", "analog", "planetarium"].includes(theme.name)) Object.assign(tokens, declarations(blockFor('html[data-lighting="night"]')));
+    Object.assign(tokens, declarations(blockFor('html:root:is([data-theme="cosmos"], [data-theme="naturalist"], [data-theme="renaissance"], [data-theme="blueprint"], [data-theme="oceanic"], [data-theme="oceanic-day"], [data-theme="cathedral"], [data-theme="cathedral-day"], [data-theme="analog"], [data-theme="planetarium"], [data-theme="autumn"], [data-theme="snowfall"])')));
+  }
+  return { ...tokens, ...declarations(blockFor(theme.selector)) };
 }
 
 function resolveToken(name, tokens, seen = new Set()) {
@@ -150,6 +156,9 @@ for (const theme of themes) {
 const registryContext = { window: {} };
 vm.runInNewContext(fs.readFileSync("assets/js/theme-registry.js", "utf8"), registryContext);
 const registry = registryContext.window.ClassroomOSThemeRegistry;
+for (const id of registry.IDS) {
+  if (!themes.some(theme => theme.name === id)) throw new Error("Missing contrast coverage for " + id);
+}
 const previewTokens = ["--bg", "--white", "--text", "--accent", "--accent-contrast"];
 for (const theme of themes) {
   const tokens = themeTokens(theme);
@@ -165,7 +174,7 @@ for (const theme of themes) {
 const glassCss = fs.readFileSync("assets/css/components/glass.css", "utf8");
 const glassRoot = declarations(glassCss.match(/:root\s*\{([\s\S]*?)\}/)[1]);
 const glassDark = declarations(glassCss.match(/html:not\(\[data-theme\]\)\[data-lighting="night"\]\s*\{([\s\S]*?)\}/)[1]);
-const darkThemes = new Set(["night", "bark", "vaporwave", "mandelbrot", "lavalamp"]);
+const darkThemes = new Set(registry.IDS.filter(registry.isDark));
 let glassChecks = 0;
 for (const theme of themes) {
   const escaped = theme.name.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
@@ -203,4 +212,4 @@ console.log(`Theme contrast check passed for ${themes.length} themes and ${pairs
 
 console.log("Glass contrast check passed for " + glassChecks + " material/background/text combinations.");
 
-console.log("Theme picker palettes match all 12 CSS themes.");
+console.log(`Theme picker palettes match all ${themes.length} CSS themes.`);

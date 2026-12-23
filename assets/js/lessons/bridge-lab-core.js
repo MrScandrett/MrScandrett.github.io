@@ -44,11 +44,12 @@
   const IDLE_RATIO = 0.01;
   const MIN_TRIANGLE_SHAPE = 0.08;
 
-  // maxLength in px: road 4.4 m (one deck panel), wood 4.9 m, steel 6.7 m (steel spans further).
+  // maxLength in px: road 4.4 m (one deck panel), wood 4.9 m, steel 6.7 m, cable 8.4 m (tension-only).
   const MATERIALS = {
     road: { label: 'Road', cost: 120, stiffness: 0.24, breakStrain: 0.035, maxLength: 121, width: 12, color: '#1b2734' },
     wood: { label: 'Wood', cost: 55, stiffness: 0.18, breakStrain: 0.08, maxLength: 135, width: 8, color: 'url(#bridgeWoodStroke)' },
-    steel: { label: 'Steel', cost: 90, stiffness: 0.26, breakStrain: 0.11, maxLength: 185, width: 8, color: 'url(#bridgeSteelStroke)' }
+    steel: { label: 'Steel', cost: 90, stiffness: 0.26, breakStrain: 0.11, maxLength: 185, width: 8, color: 'url(#bridgeSteelStroke)' },
+    cable: { label: 'Cable', cost: 35, stiffness: 0.22, breakStrain: 0.095, maxLength: 230, width: 4, tensionOnly: true, color: '#cbd5e1' }
   };
 
   function distance(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
@@ -153,14 +154,24 @@
   }
 
   function stressSample(member, lookup) {
+    const material = MATERIALS[member.type];
     const currentLength = distance(lookup.get(member.a), lookup.get(member.b));
     const delta = currentLength - member.restLength;
+    if (material.tensionOnly && delta < 0) {
+      return {
+        currentLength,
+        delta,
+        strain: 0,
+        ratio: 0,
+        mode: 'slack'
+      };
+    }
     const strain = Math.abs(delta) / Math.max(member.restLength, 1);
     return {
       currentLength,
       delta,
       strain,
-      ratio: strain / MATERIALS[member.type].breakStrain,
+      ratio: strain / material.breakStrain,
       mode: delta >= 0 ? 'tension' : 'compression'
     };
   }
@@ -176,24 +187,41 @@
   function measureBridge(state, simNodes, path) {
     const lookup = nodeMapFrom(simNodes);
     let maxStrain = 0;
+    let maxStrainMemberId = null;
+    let maxStrainMode = 'tension';
     let maxSag = 0;
+    let maxSagNodeId = null;
     let maxSlope = 0;
+    let maxSlopeNodeId = null;
     state.members.forEach((member) => {
-      maxStrain = Math.max(maxStrain, stressSample(member, lookup).ratio);
+      const sample = stressSample(member, lookup);
+      if (sample.ratio >= maxStrain) {
+        maxStrain = sample.ratio;
+        maxStrainMemberId = member.id;
+        maxStrainMode = sample.mode;
+      }
     });
     if (path) {
       for (let i = 1; i < path.length - 1; i += 1) {
         const node = lookup.get(path[i]);
-        maxSag = Math.max(maxSag, node.y - node.homeY);
+        const sag = node.y - node.homeY;
+        if (sag >= maxSag) {
+          maxSag = sag;
+          maxSagNodeId = node.id;
+        }
       }
       for (let i = 0; i < path.length - 1; i += 1) {
         const a = lookup.get(path[i]);
         const b = lookup.get(path[i + 1]);
         const dx = b.x - a.x;
-        maxSlope = Math.max(maxSlope, dx === 0 ? 1 : Math.abs((b.y - a.y) / dx));
+        const slope = dx === 0 ? 1 : Math.abs((b.y - a.y) / dx);
+        if (slope >= maxSlope) {
+          maxSlope = slope;
+          maxSlopeNodeId = Math.abs(b.y - b.homeY) >= Math.abs(a.y - a.homeY) ? b.id : a.id;
+        }
       }
     }
-    return { maxStrain, maxSag, maxSlope };
+    return { maxStrain, maxStrainMemberId, maxStrainMode, maxSag, maxSagNodeId, maxSlope, maxSlopeNodeId };
   }
 
   function failureReason(metrics) {
@@ -210,15 +238,34 @@
     return metrics.maxStrain > 1 || metrics.maxSag > ROAD_FAILURE_SAG || metrics.maxSlope > ROAD_FAILURE_SLOPE;
   }
 
+  function getVehiclePositions(path, simNodes, progress, opts) {
+    const count = (opts && opts.vehicleCount) || 1;
+    const gap = (opts && opts.vehicleGap) || 0.42;
+    const positions = [];
+    for (let i = 0; i < count; i += 1) {
+      const p = progress - (i * gap);
+      if (p >= 0 && p <= 1) {
+        const v = locateVehicle(path, simNodes, p);
+        if (v) positions.push({ ...v, progress: p, index: i });
+      }
+    }
+    return positions;
+  }
+
   // One fixed tick: SUBSTEPS of Verlet integration + ITERATIONS of member constraints.
-  function physicsTick(state, simNodes, path, progress) {
+  function physicsTick(state, simNodes, path, progress, opts, tickIndex) {
     const roadNodes = roadNodeSet(state);
-    const vehicle = locateVehicle(path, simNodes, progress);
+    const vehicles = getVehiclePositions(path, simNodes, progress, opts);
     const lookup = nodeMapFrom(simNodes);
+    const targetLoad = (opts && typeof opts.targetLoad === 'number') ? opts.targetLoad : TARGET_LOAD;
+    const scale = targetLoad / 105;
+    const windAmp = (opts && opts.windAmplitude) || 0;
+    const windFreq = (opts && opts.windFrequency) || 0.085;
+    const windPhase = (tickIndex || 0) * windFreq;
     for (let step = 0; step < SUBSTEPS; step += 1) {
       const loads = new Map(simNodes.map((node) => [node.id, roadNodes.has(node.id) ? 0.5 : 0.08]));
-      if (vehicle) {
-        const scale = TARGET_LOAD / 105;
+      for (let v = 0; v < vehicles.length; v += 1) {
+        const vehicle = vehicles[v];
         loads.set(vehicle.a, loads.get(vehicle.a) + (10 * scale * (1 - vehicle.t)));
         loads.set(vehicle.b, loads.get(vehicle.b) + (10 * scale * vehicle.t));
       }
@@ -229,10 +276,18 @@
         }
         const vx = (node.x - node.prevX) * VERLET_DAMPING;
         const vy = (node.y - node.prevY) * VERLET_DAMPING;
+        let windX = 0;
+        let windY = 0;
+        if (windAmp > 0) {
+          const spatial = (node.homeX - BUILD_ZONE.left) / (BUILD_ZONE.right - BUILD_ZONE.left);
+          const wave = Math.sin(windPhase + spatial * Math.PI * 1.4);
+          windX = wave * windAmp * 0.09;
+          windY = (Math.sin(windPhase * 1.35 + spatial * Math.PI) * 0.65 + 0.35) * windAmp * 0.075 * (roadNodes.has(node.id) ? 1 : 0.35);
+        }
         node.prevX = node.x;
         node.prevY = node.y;
-        node.x = clamp(BUILD_ZONE.left, node.x + vx, BUILD_ZONE.right);
-        node.y = clamp(BUILD_ZONE.top, node.y + vy + (loads.get(node.id) * 0.055), BUILD_ZONE.bottom + 28);
+        node.x = clamp(BUILD_ZONE.left, node.x + vx + windX, BUILD_ZONE.right);
+        node.y = clamp(BUILD_ZONE.top, node.y + vy + (loads.get(node.id) * 0.055) + windY, BUILD_ZONE.bottom + 28);
       });
       for (let iteration = 0; iteration < ITERATIONS; iteration += 1) {
         state.members.forEach((member) => {
@@ -242,7 +297,9 @@
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const length = Math.hypot(dx, dy) || 1;
-          const factor = ((length - member.restLength) / length) * MATERIALS[member.type].stiffness;
+          const material = MATERIALS[member.type];
+          if (material.tensionOnly && length <= member.restLength) return;
+          const factor = ((length - member.restLength) / length) * material.stiffness;
           if (a.fixed) { b.x -= dx * factor; b.y -= dy * factor; return; }
           if (b.fixed) { a.x += dx * factor; a.y += dy * factor; return; }
           a.x += dx * factor * 0.5; a.y += dy * factor * 0.5;
@@ -252,15 +309,23 @@
     }
   }
 
-  function createCrossing(state) {
+  function createCrossing(state, opts) {
     const path = findRoadPath(state, state.nodes);
+    const options = opts ? Object.assign({}, opts) : null;
+    const count = (options && options.vehicleCount) || 1;
+    const gap = (options && options.vehicleGap) || 0.42;
     return {
       path,
+      opts: options,
       simNodes: createSimulationNodes(state),
       progress: 0,
+      finishProgress: count > 1 ? 1 + ((count - 1) * gap) : 1,
       ticks: 0,
       status: path ? 'running' : 'fail',
       reason: path ? null : 'road',
+      failedMemberId: null,
+      failedMemberMode: null,
+      failedNodeId: null,
       maxStrain: 0,
       maxSag: 0,
       maxSlope: 0,
@@ -270,9 +335,11 @@
 
   function advanceCrossing(state, run) {
     if (run.status !== 'running') return run;
-    physicsTick(state, run.simNodes, run.path, run.progress);
+    const tickProgress = (run.opts && typeof run.opts.tickProgress === 'number') ? run.opts.tickProgress : TICK_PROGRESS;
+    const finishAt = run.finishProgress || 1;
+    physicsTick(state, run.simNodes, run.path, run.progress, run.opts, run.ticks);
     run.ticks += 1;
-    run.progress = Math.min(1, run.progress + TICK_PROGRESS);
+    run.progress = Math.min(finishAt, run.progress + tickProgress);
     computeMemberStress(state, run.simNodes).forEach((sample, id) => {
       run.peakRatios.set(id, Math.max(run.peakRatios.get(id) || 0, sample.ratio));
     });
@@ -284,14 +351,17 @@
     if (isFailing(metrics)) {
       run.status = 'fail';
       run.reason = failureReason(metrics);
-    } else if (run.progress >= 1) {
+      run.failedMemberId = run.reason === 'strain' ? metrics.maxStrainMemberId : null;
+      run.failedMemberMode = run.reason === 'strain' ? metrics.maxStrainMode : null;
+      run.failedNodeId = run.reason === 'sag' ? metrics.maxSagNodeId : (run.reason === 'slope' ? metrics.maxSlopeNodeId : null);
+    } else if (run.progress >= finishAt) {
       run.status = 'arrived';
     }
     return run;
   }
 
-  function simulateCrossing(state, maxTicks) {
-    const run = createCrossing(state);
+  function simulateCrossing(state, maxTicks, opts) {
+    const run = createCrossing(state, opts);
     const limit = maxTicks || 2000;
     while (run.status === 'running' && run.ticks < limit) advanceCrossing(state, run);
     return run;
@@ -351,19 +421,202 @@
     return toMeters(distance(lookup.get(member.a), lookup.get(member.b))) * MATERIALS[member.type].cost;
   }
 
-  function calculateScore(state, run) {
-    const costRatio = computeCost(state) / LEVEL_BUDGET;
+  function calculateScore(state, run, opts) {
+    const budget = (opts && opts.budget) || LEVEL_BUDGET;
+    const costRatio = computeCost(state) / budget;
     const risk = Math.max(run.maxStrain, run.maxSag / ROAD_FAILURE_SAG, run.maxSlope / ROAD_FAILURE_SLOPE);
     return Math.max(100, Math.round(1000 - (costRatio * 360) - (Math.min(1, risk) * 360)));
   }
 
+  function evaluateStars(state, run, opts) {
+    if (!run || run.status !== 'arrived') return 0;
+    const budget = (opts && opts.budget) || LEVEL_BUDGET;
+    const parCost = (opts && opts.parCost) || Math.round(budget * 0.85);
+    const cost = computeCost(state);
+    if (cost > budget) return 0;
+    const risk = Math.max(run.maxStrain, run.maxSag / ROAD_FAILURE_SAG, run.maxSlope / ROAD_FAILURE_SLOPE);
+    const lowRisk = risk <= 0.78;
+    const underPar = cost <= parCost;
+    if (lowRisk && underPar) return 3;
+    if (lowRisk || underPar) return 2;
+    return 1;
+  }
+
+  function makeNode(id, x, y, fixed) {
+    return { id, x, y, fixed: Boolean(fixed) };
+  }
+
+  function makeMember(id, a, b, type, nodes) {
+    const lookup = nodeMapFrom(nodes);
+    return { id, a, b, type, restLength: distance(lookup.get(a), lookup.get(b)) };
+  }
+
+  function buildFromSpec(nodeList, memberList) {
+    const nodes = nodeList.map(([id, x, y, fixed]) => makeNode(id, x, y, fixed));
+    const members = memberList.map(([a, b, type], id) => makeMember(id, a, b, type, nodes));
+    const maxNodeId = nodes.reduce((m, n) => Math.max(m, n.id), -1);
+    return { nodes, members, nextNodeId: maxNodeId + 1, nextMemberId: members.length };
+  }
+
+  const CLASSIC_DECK_NODES = [
+    [LEFT_ANCHOR_ID, 170, DECK_Y, true],
+    [1, 280, DECK_Y, false],
+    [2, 390, DECK_Y, false],
+    [3, 500, DECK_Y, false],
+    [RIGHT_ANCHOR_ID, 610, DECK_Y, true]
+  ];
+  const CLASSIC_ROAD = [[0, 1, 'road'], [1, 2, 'road'], [2, 3, 'road'], [3, 4, 'road']];
+
+  const CAMPAIGN_LEVELS = [
+    {
+      id: 'creek-crossing',
+      number: 1,
+      name: 'Creek Crossing',
+      subtitle: 'Ambulance · 105 kN design load',
+      description: 'A storm washed out the rural clinic crossing. Build a deck truss so the ambulance arrives safely under budget.',
+      targetLoad: 105,
+      vehicleWeight: 64,
+      vehicleLabel: 'Ambulance',
+      budget: 4800,
+      parCost: 4200,
+      windAmplitude: 0,
+      vehicleCount: 1,
+      hasPier: false,
+      createStarter: () => buildFromSpec(CLASSIC_DECK_NODES, CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 225, 244], [6, 335, 244], [7, 445, 244], [8, 555, 244]],
+        [...CLASSIC_ROAD,
+          [0, 5, 'wood'], [5, 1, 'wood'], [1, 6, 'wood'], [6, 2, 'wood'],
+          [2, 7, 'wood'], [7, 3, 'wood'], [3, 8, 'wood'], [8, 4, 'wood'],
+          [5, 6, 'steel'], [6, 7, 'steel'], [7, 8, 'steel']]
+      )
+    },
+    {
+      id: 'budget-squeeze',
+      number: 2,
+      name: 'Budget Squeeze',
+      subtitle: 'Value engineering · $4,150 cap',
+      description: 'The steel-chord truss costs $4,450 — over budget! Swap bottom chords to tension Cable (only $35/m) to cut cost and stay rock-solid.',
+      targetLoad: 105,
+      vehicleWeight: 64,
+      vehicleLabel: 'Ambulance',
+      budget: 4150,
+      parCost: 3850,
+      windAmplitude: 0,
+      vehicleCount: 1,
+      hasPier: false,
+      createStarter: () => buildFromSpec(CLASSIC_DECK_NODES, CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 225, 244], [6, 335, 244], [7, 445, 244], [8, 555, 244]],
+        [...CLASSIC_ROAD,
+          [0, 5, 'wood'], [5, 1, 'wood'], [1, 6, 'wood'], [6, 2, 'wood'],
+          [2, 7, 'wood'], [7, 3, 'wood'], [3, 8, 'wood'], [8, 4, 'wood'],
+          [5, 6, 'cable'], [6, 7, 'cable'], [7, 8, 'cable']]
+      )
+    },
+    {
+      id: 'heavy-engine',
+      number: 3,
+      name: 'Heavy Rescue',
+      subtitle: 'Fire engine · 320 kN load test',
+      description: 'A heavy rescue truck slams the deck with over 3× normal load. Deep triangles and stiff steel chords keep sag and strain in check.',
+      targetLoad: 320,
+      vehicleWeight: 195,
+      vehicleLabel: 'Fire Engine',
+      budget: 5600,
+      parCost: 4800,
+      windAmplitude: 0,
+      vehicleCount: 1,
+      hasPier: false,
+      createStarter: () => buildFromSpec(CLASSIC_DECK_NODES, CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 225, 244], [6, 335, 244], [7, 445, 244], [8, 555, 244]],
+        [...CLASSIC_ROAD,
+          [0, 5, 'steel'], [5, 1, 'wood'], [1, 6, 'wood'], [6, 2, 'wood'],
+          [2, 7, 'wood'], [7, 3, 'wood'], [3, 8, 'wood'], [8, 4, 'steel'],
+          [5, 6, 'steel'], [6, 7, 'steel'], [7, 8, 'steel']]
+      )
+    },
+    {
+      id: 'gale-narrows',
+      number: 4,
+      name: 'Gale Narrows',
+      subtitle: 'Heavy crosswind · Tacoma lesson',
+      description: 'Fierce valley gusts push the deck sideways and upward. Slack cables let wind whip the span apart — rigid steel chords lock it down!',
+      targetLoad: 115,
+      vehicleWeight: 70,
+      vehicleLabel: 'Ambulance',
+      budget: 5200,
+      parCost: 4600,
+      windAmplitude: 3.2,
+      vehicleCount: 1,
+      hasPier: false,
+      createStarter: () => buildFromSpec(CLASSIC_DECK_NODES, CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 225, 244], [6, 335, 244], [7, 445, 244], [8, 555, 244]],
+        [...CLASSIC_ROAD,
+          [0, 5, 'wood'], [5, 1, 'wood'], [1, 6, 'wood'], [6, 2, 'wood'],
+          [2, 7, 'wood'], [7, 3, 'wood'], [3, 8, 'wood'], [8, 4, 'wood'],
+          [5, 6, 'steel'], [6, 7, 'steel'], [7, 8, 'steel']]
+      )
+    },
+    {
+      id: 'river-pier',
+      number: 5,
+      name: 'River Pier',
+      subtitle: 'Center stone pier · 360 kN load',
+      description: 'A bedrock pier stands mid-river! Brace straight down to it to cut the span in half and carry a massive supply convoy on a lean budget.',
+      targetLoad: 360,
+      vehicleWeight: 220,
+      vehicleLabel: 'Supply Convoy',
+      budget: 4300,
+      parCost: 3900,
+      windAmplitude: 0,
+      vehicleCount: 1,
+      hasPier: true,
+      pierNode: { x: 390, y: 244 },
+      createStarter: () => buildFromSpec([...CLASSIC_DECK_NODES, [5, 390, 244, true]], CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 390, 244, true], [6, 280, 244], [7, 500, 244]],
+        [...CLASSIC_ROAD,
+          [2, 5, 'wood'], [1, 5, 'wood'], [3, 5, 'wood'],
+          [0, 6, 'wood'], [1, 6, 'wood'], [6, 5, 'wood'],
+          [5, 7, 'wood'], [3, 7, 'wood'], [7, 4, 'wood']]
+      )
+    },
+    {
+      id: 'twin-convoy',
+      number: 6,
+      name: 'Twin Convoy',
+      subtitle: '2 vehicles + wind · 210 kN each',
+      description: 'Two heavy emergency vehicles cross back-to-back in gusting wind. Build a rock-solid bridge with zero weak links!',
+      targetLoad: 210,
+      vehicleWeight: 128,
+      vehicleLabel: 'Twin Ambulances',
+      budget: 5600,
+      parCost: 4800,
+      windAmplitude: 1.4,
+      vehicleCount: 2,
+      vehicleGap: 0.44,
+      hasPier: false,
+      createStarter: () => buildFromSpec(CLASSIC_DECK_NODES, CLASSIC_ROAD),
+      createExample: () => buildFromSpec(
+        [...CLASSIC_DECK_NODES, [5, 225, 244], [6, 335, 244], [7, 445, 244], [8, 555, 244]],
+        [...CLASSIC_ROAD,
+          [0, 5, 'steel'], [5, 1, 'wood'], [1, 6, 'wood'], [6, 2, 'wood'],
+          [2, 7, 'wood'], [7, 3, 'wood'], [3, 8, 'wood'], [8, 4, 'steel'],
+          [5, 6, 'steel'], [6, 7, 'steel'], [7, 8, 'steel']]
+      )
+    }
+  ];
+
   return {
     TARGET_LOAD, AMBULANCE_WEIGHT, LEVEL_BUDGET, LEFT_ANCHOR_ID, RIGHT_ANCHOR_ID, DECK_Y, BUILD_ZONE, GRID,
     METERS_PER_PIXEL, ROAD_FAILURE_SAG, ROAD_FAILURE_SLOPE, VERLET_DAMPING, TICK_PROGRESS, REQUIRED_TRIANGLES,
-    LOADED_RATIO, IDLE_RATIO, MATERIALS,
+    LOADED_RATIO, IDLE_RATIO, MATERIALS, CAMPAIGN_LEVELS,
     distance, clamp, nodeMapFrom, toMeters, memberTooLong, computeCost, memberCost, findRoadPath, locateVehicle,
-    createSimulationNodes, roadNodeSet, stressSample, computeMemberStress, measureBridge, failureReason, isFailing,
-    physicsTick, createCrossing, advanceCrossing, simulateCrossing, analyzeTriangles, bracingTriangles,
-    loadedTriangles, idleMembers, calculateScore
+    getVehiclePositions, createSimulationNodes, roadNodeSet, stressSample, computeMemberStress, measureBridge,
+    failureReason, isFailing, physicsTick, createCrossing, advanceCrossing, simulateCrossing, analyzeTriangles,
+    bracingTriangles, loadedTriangles, idleMembers, calculateScore, evaluateStars, makeNode, makeMember, buildFromSpec
   };
 }));

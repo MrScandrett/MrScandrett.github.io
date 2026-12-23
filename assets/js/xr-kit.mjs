@@ -1,3 +1,7 @@
+import { createInspector } from './vr/xr-inspect.mjs';
+import { createWristMenu } from './vr/xr-menu.mjs';
+import { createSound } from './vr/sphere-sound.mjs';
+
 // xr-kit.mjs — shared WebXR helpers for the VR Lab experiences (vr/*.html) and any
 // lesson sim that wants an "Enter VR" button. Pairs with assets/vendor/three-bundle.min.js
 // and sim-kit-three.mjs's createScene(); pass the THREE namespace in, like createScene.
@@ -70,7 +74,10 @@ export function mountVRButton(renderer, { button, status, rig, onStart, onEnd, e
         renderer.xr.setReferenceSpaceType('local');
         await renderer.xr.setSession(session);
       }
-      if (rig && !floor) rig.position.y += rig.userData.eyeHeight || 1.6;
+      if (rig && !floor) {
+        rig.userData.localOffset = rig.userData.eyeHeight || 1.6;
+        rig.position.y += rig.userData.localOffset;
+      }
       session.addEventListener('end', () => finish(floor), { once: true });
       button.textContent = exitLabel;
       button.disabled = false;
@@ -87,7 +94,10 @@ export function mountVRButton(renderer, { button, status, rig, onStart, onEnd, e
 
   function finish(floor) {
     session = null;
-    if (rig && !floor) rig.position.y -= rig.userData.eyeHeight || 1.6;
+    if (rig && !floor) {
+      rig.position.y -= rig.userData.localOffset;
+      rig.userData.localOffset = 0;
+    }
     button.textContent = enterLabel;
     button.disabled = false;
     say('VR ended. The preview below still works, or press Enter VR again.');
@@ -124,7 +134,7 @@ export function mountVRButton(renderer, { button, status, rig, onStart, onEnd, e
  *
  * Returns { update(), teleportTo(point), turn(radians), face(point) }. Call update() every frame.
  */
-export function createPointer(THREE, renderer, { rig, camera, canvas, targets, onSelect, onHover, onAim, maxDistance = 40 }) {
+export function createPointer(THREE, renderer, { rig, camera, canvas, targets, onSelect, onHover, onAim, sound, beginDrag, maxDistance = 40 }) {
   const raycaster = new THREE.Raycaster();
   raycaster.far = maxDistance;
   const tmpMatrix = new THREE.Matrix4();
@@ -156,8 +166,7 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
   }
 
   function viewerWorldPosition(out) {
-    const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-    return cam.getWorldPosition(out);
+    return camera.getWorldPosition(out);
   }
 
   function teleportTo(point) {
@@ -180,6 +189,60 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
   }
 
   /* ── VR controllers / hands ─────────────────────────────────── */
+  const inspector = createInspector(THREE, rig.parent);
+  const home = rig.position.clone();
+  const homeYaw = rig.rotation.y;
+  const audio = sound || (typeof window !== 'undefined' ? createSound() : null);
+  const forward = new THREE.Vector3();
+  function lift(amount) {
+    const old = rig.userData.lift || 0;
+    const next = THREE.MathUtils.clamp(old + amount, -0.6, 0.8);
+    rig.position.y += next - old;
+    rig.userData.lift = next;
+  }
+  function recenter() {
+    inspector.clear();
+    teleportTo(home);
+    camera.getWorldDirection(forward);
+    turn(homeYaw - Math.atan2(-forward.x, -forward.z));
+  }
+  function seated() {
+    // Camera height is relative to the rig, independent of ground elevation.
+    const eye = camera.position.y + (rig.userData.localOffset || 0);
+    lift(rig.userData.eyeHeight - eye - (rig.userData.lift || 0));
+  }
+  const menu = createWristMenu(THREE, rig.parent, camera, [
+    ['Recenter', recenter], ['Seated', seated],
+    ['Lower 10 cm', () => lift(-0.1)], ['Raise 10 cm', () => lift(0.1)],
+    ['Turn left', () => turn(Math.PI / 6)], ['Turn right', () => turn(-Math.PI / 6)],
+    ['Reset height', () => lift(-(rig.userData.lift || 0))], ['Put away', () => inspector.clear()],
+    ['Resume', () => {}], ['Exit VR', () => renderer.xr.getSession()?.end().catch(() => {})]
+  ]);
+  function feedback(data, point) {
+    try { data.gamepad?.hapticActuators?.[0]?.pulse?.(0.32, 22)?.catch(() => {}); } catch {}
+    audio?.wake();
+    audio?.listen(viewerWorldPosition(tmpVec), camera.getWorldDirection(forward), up);
+    audio?.tick(point);
+  }
+  function startGrab(controller, gesture) {
+    const data = controller.userData;
+    if (menu.active || !data.connected || !controller.visible) return;
+    const target = data.hit && selectableAncestor(data.hit.object);
+    if (target?.userData.xrAction) return;
+    if (!inspector.held && !data.drag && beginDrag && data.hit) {
+      const move = beginDrag(data.hit);
+      if (move) {
+        data.drag = { move, gesture, hit: data.hit, moved: false };
+        if (gesture === 'select') data.consumed = true;
+        return;
+      }
+    }
+    if (inspector.grab(controller, inspector.held ? inspector.model : target, gesture)) {
+      if (gesture === 'select') data.consumed = true;
+      feedback(data, controller.getWorldPosition(new THREE.Vector3()));
+      if (target?.userData.inspect) onSelect?.({ ...data.hit, object: target });
+    }
+  }
   const controllers = [0, 1].map(i => {
     const controller = renderer.xr.getController(i);
     const line = new THREE.Line(
@@ -192,17 +255,49 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     dot.visible = false;
     controller.userData = { line, dot, hit: null, connected: false, turnArmed: true, gamepad: null };
+    const data = controller.userData;
+    data.grip = renderer.xr.getControllerGrip?.(i);
+    data.hand = renderer.xr.getHand?.(i);
+    if (data.grip) rig.add(data.grip);
+    if (data.hand) rig.add(data.hand);
     controller.addEventListener('connected', e => {
+      data.side = e.data.handedness;
+      data.isHand = !!e.data.hand;
+      data.consumed = false;
       controller.userData.connected = e.data.targetRayMode !== 'gaze';
       controller.userData.gamepad = e.data.gamepad || null;
       line.visible = controller.userData.connected;
     });
+    function endDrag(gesture) {
+      const held = data.drag;
+      if (!held || (gesture && held.gesture !== gesture)) return;
+      data.drag = null;
+      held.move(null);
+      if (gesture === 'select' && !held.moved) activate(held.hit);
+    }
+    data.cancelDrag = () => endDrag();
     controller.addEventListener('disconnected', () => {
+      endDrag();
+      inspector.release(controller);
+      data.hit = null;
       controller.userData.connected = false;
       line.visible = false;
       dot.visible = false;
     });
-    controller.addEventListener('select', () => activate(controller.userData.hit));
+    controller.addEventListener('squeezestart', () => startGrab(controller, 'squeeze'));
+    controller.addEventListener('squeezeend', () => { endDrag('squeeze'); inspector.release(controller, 'squeeze'); });
+    controller.addEventListener('selectstart', () => {
+      data.consumed = false;
+      if (data.isHand) startGrab(controller, 'select');
+    });
+    controller.addEventListener('selectend', () => { endDrag('select'); inspector.release(controller, 'select'); });
+    controller.addEventListener('select', () => {
+      if (!data.connected || !controller.visible || data.consumed || !data.hit) return;
+      const hit = data.hit;
+      feedback(data, hit.point);
+      if (hit.object.userData.xrAction) hit.object.userData.xrAction();
+      else if (!menu.active && !inspector.held && hit.object !== inspector.model) activate(hit);
+    });
     rig.add(controller);
     rig.parent.add(dot);
     return controller;
@@ -242,6 +337,10 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
   }
   canvas.addEventListener('pointerdown', e => {
     drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId };
+    if (beginDrag && e.shiftKey) {
+      const hit = castFromScreen(e);
+      if (hit) drag.move = beginDrag(hit);
+    }
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
@@ -252,6 +351,11 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
       drag.moved += Math.abs(dx) + Math.abs(dy);
       drag.x = e.clientX;
       drag.y = e.clientY;
+      if (drag.move) {
+        castFromScreen(e);
+        drag.move(raycaster.ray);
+        return;
+      }
       yaw += dx * 0.005;
       pitch = Math.max(-1.2, Math.min(1.2, pitch + dy * 0.005));
       applyLook();
@@ -265,11 +369,12 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
   });
   canvas.addEventListener('pointerup', e => {
     if (!drag || drag.id !== e.pointerId) return;
-    const click = drag.moved < 6;
+    const click = drag.moved < 6 && !drag.move;
+    drag.move?.(null);
     drag = null;
     if (click && !renderer.xr.isPresenting) activate(castFromScreen(e));
   });
-  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag?.move?.(null); drag = null; });
   canvas.addEventListener('pointerleave', () => { if (!drag) { setHover(null); onAim?.(null); } });
   if (!canvas.hasAttribute('tabindex')) canvas.tabIndex = 0;
   canvas.addEventListener('keydown', e => {
@@ -289,6 +394,9 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
   canvas.style.touchAction = 'none';
 
   renderer.xr.addEventListener?.('sessionend', () => {
+    inspector.clear();
+    menu.reset();
+    lift(-(rig.userData.lift || 0));
     // The headset pose was written into the camera; put the preview camera back.
     camera.position.set(0, rig.userData.eyeHeight || 1.6, 0);
     applyLook();
@@ -297,6 +405,7 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
     for (const controller of controllers) {
       const data = controller.userData;
       data.hit = null;
+      data.cancelDrag();
       data.turnArmed = true;
       data.dot.visible = false;
     }
@@ -305,19 +414,36 @@ export function createPointer(THREE, renderer, { rig, camera, canvas, targets, o
 
   function update() {
     if (!renderer.xr.isPresenting) return;
+    rig.updateMatrixWorld(true);
+    menu.update(controllers);
+    inspector.update();
     let anyHover = null;
     let aimHit = null;
     for (const controller of controllers) {
       const data = controller.userData;
-      if (!data.connected) continue;
-      snapTurn(controller);
+      if (!data.connected || !controller.visible) {
+        data.cancelDrag();
+        inspector.release(controller);
+        data.hit = null;
+        data.dot.visible = false;
+        continue;
+      }
+      const pressed = data.gamepad?.buttons?.[4]?.pressed;
+      if (pressed && !data.menuPressed) menu.open();
+      data.menuPressed = pressed;
+      if (!menu.active && !inspector.held) snapTurn(controller);
       aim(controller);
-      const hit = cast();
+      if (data.drag && data.drag.move(raycaster.ray)) data.drag.moved = true;
+      const ui = raycaster.intersectObjects(menu.targets(controller), false)[0];
+      const study = !ui && !menu.active && inspector.model && raycaster.intersectObject(inspector.model, true)[0];
+      const hit = ui || (study ? { ...study, object: inspector.model } : menu.active ? null : cast());
       data.hit = hit;
       data.line.scale.z = hit ? hit.distance : 5;
       data.dot.visible = !!hit;
       if (hit) {
         data.dot.position.copy(hit.point);
+        data.dot.material.color.setHex(ui ? 0x58daca : study ? 0xffce70 : 0xffffff);
+        if (ui || study) continue;
         anyHover = anyHover || selectableAncestor(hit.object);
         aimHit = aimHit || hit;
       }

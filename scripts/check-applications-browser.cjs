@@ -55,7 +55,7 @@ await page.setViewportSize({width:1365,height:1000});
 await page.goto((process.env.APPLICATIONS_BASE_URL || 'http://localhost:8080') + '/applications.html');
 await page.locator('#access-filter').selectOption('all');
 await page.locator('#grade-filter').selectOption('K-2');
-await page.locator('.access-controls > a').click();
+await page.locator('.access-controls > a[href="#project-paths"]').click();
 assert.equal(await page.locator('#access-filter').inputValue(),'all','Project jump preserves access');
 assert.equal(await page.locator('#grade-filter').inputValue(),'K-2','Project jump preserves grade');
 assert.equal(await page.locator('.project-path').count(),1,'Only age-matched paths shown');

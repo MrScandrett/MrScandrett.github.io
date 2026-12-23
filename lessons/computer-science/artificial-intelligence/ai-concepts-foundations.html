@@ -1,0 +1,3176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Before Computers: Myths and AI Ideas · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Lesson 01 on pre-computer AI concepts from myth, philosophy, logic, fraud, and science fiction." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <style>
+    .ll-viewport {
+      --ll-accent: var(--accent);
+      --ll-tab-active: var(--accent);
+      --ll-tab-active-bg: var(--theme-accent-soft);
+    }
+
+    .origins-article-page {
+      padding-bottom: 2.2rem;
+    }
+
+    .origins-hero {
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+      padding: clamp(1.35rem, 3vw, 2.35rem);
+      margin-bottom: 0.9rem;
+      border-radius: 22px;
+      border: 1px solid color-mix(in srgb, #c89a42 32%, var(--border-subtle));
+      background:
+        radial-gradient(circle at 92% 24%, color-mix(in srgb, #c89a42 22%, transparent), transparent 44%),
+        radial-gradient(circle at 12% 88%, color-mix(in srgb, #3b6ef6 16%, transparent), transparent 46%),
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--surface-elevated) 92%, #0f1d33 8%) 0%,
+          var(--surface-elevated) 60%,
+          color-mix(in srgb, var(--surface-elevated) 88%, #b8760a 12%) 100%);
+      box-shadow: 0 18px 42px rgba(15, 29, 51, 0.09);
+    }
+
+    .origins-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(color-mix(in srgb, #b88b31 7%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, #b88b31 7%, transparent) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at 82% 36%, black 0%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 82% 36%, black 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .hero.origins-hero > .origins-hero-art:not(#hero-canvas):not(#site-canvas-bg) {
+      position: absolute;
+      right: -28px;
+      top: 50%;
+      z-index: 0;
+      transform: translateY(-50%);
+      width: clamp(220px, 28vw, 340px);
+      height: clamp(220px, 28vw, 340px);
+      pointer-events: none;
+      opacity: 0.28;
+      color: #b88b31;
+    }
+
+    .origins-hero-astrolabe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      animation: astrolabe-drift 90s linear infinite;
+    }
+
+    @keyframes astrolabe-drift {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .origins-hero > *:not(.origins-hero-art) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero.origins-hero p.eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin: 0 0 0.65rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, #b88b31 14%, var(--surface-elevated));
+      border: 1px solid color-mix(in srgb, #b88b31 36%, transparent);
+      color: color-mix(in srgb, #8a5a12 72%, var(--text-strong) 28%);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .origins-hero h1 {
+      max-width: 22ch;
+      margin: 0 0 0.72rem;
+      font-size: clamp(1.9rem, 4vw, 3rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+    }
+
+    /* Specificity fix: beats global .hero p { margin: 0 auto } */
+    .hero.origins-hero p.origins-lede {
+      margin: 0;
+      max-width: 66ch;
+      text-align: left;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      font-size: 1.04rem;
+    }
+
+    /* Reading-time / lesson meta row */
+    .origins-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.42rem 0.55rem;
+      margin: 0.95rem 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .origins-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface-panel-alt) 82%, transparent);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .origins-jump-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 1.05rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+    }
+
+    .origins-jump-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-right: 0.2rem;
+    }
+
+    .origins-jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.74rem;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .origins-jump-link:hover,
+    .origins-jump-link:focus-visible {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: 0 6px 14px rgba(15, 29, 51, 0.08);
+    }
+
+    #originsChapterRail {
+      position: relative;
+      --rail-progress: 0%;
+    }
+
+    #originsChapterRail::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: var(--rail-progress);
+      background: linear-gradient(90deg, #3b6ef6, #a855f7, #b8760a, #10b981, #ef4444, #ec4899, #0ea5e9);
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+      pointer-events: none;
+    }
+
+    [data-lighting="night"] .origins-hero {
+      background:
+        radial-gradient(circle at 92% 24%, rgba(217, 168, 72, 0.2), transparent 44%),
+        radial-gradient(circle at 12% 88%, rgba(59, 110, 246, 0.22), transparent 46%),
+        linear-gradient(135deg, #101a2d 0%, #0d1524 62%, #1d1a14 100%);
+      border-color: rgba(217, 168, 72, 0.3);
+    }
+
+    [data-lighting="night"] .origins-hero .eyebrow {
+      background: rgba(217, 168, 72, 0.16);
+      border-color: rgba(217, 168, 72, 0.38);
+      color: #f3ce82;
+    }
+
+    [data-lighting="night"] .origins-hero-art {
+      color: #e6ba64;
+      opacity: 0.28;
+    }
+
+    [data-lighting="night"] [data-logic-spin="0"] {
+      border-color: rgba(235, 190, 92, 0.5);
+      color: #fce2a6;
+      background: linear-gradient(180deg, rgba(96, 68, 16, 0.78), rgba(66, 46, 10, 0.85));
+    }
+    [data-lighting="night"] [data-logic-spin="1"] {
+      border-color: rgba(112, 162, 255, 0.5);
+      color: #d6e7ff;
+      background: linear-gradient(180deg, rgba(28, 56, 118, 0.78), rgba(18, 38, 84, 0.85));
+    }
+    [data-lighting="night"] [data-logic-spin="2"] {
+      border-color: rgba(66, 211, 155, 0.5);
+      color: #bdfae2;
+      background: linear-gradient(180deg, rgba(12, 74, 54, 0.78), rgba(8, 52, 38, 0.85));
+    }
+
+    .origins-main {
+      display: grid;
+      gap: 0.95rem;
+      min-width: 0;
+      counter-reset: chapter;
+    }
+
+    .origins-section {
+      border-radius: var(--radius);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-left-width: 3px;
+      box-shadow: var(--shadow);
+      padding: 1rem;
+      counter-increment: chapter;
+    }
+
+    .origins-section::before {
+      content: "Chapter " counter(chapter, decimal-leading-zero);
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    /* Per-section accent colours */
+    #overview          { border-left-color: #3b6ef6; }
+    #myths             { border-left-color: #a855f7; }
+    #philosophy {
+      border-left-color: #b8760a;
+      background:
+        repeating-linear-gradient(
+          135deg,
+          color-mix(in srgb, #b8760a 8%, transparent) 0px, color-mix(in srgb, #b8760a 8%, transparent) 1px,
+          transparent 1px, transparent 28px
+        ),
+        linear-gradient(160deg,
+          color-mix(in srgb, var(--surface-elevated) 88%, #b8760a 12%) 0%,
+          var(--surface-elevated) 45%,
+          color-mix(in srgb, var(--surface-elevated) 90%, #b8760a 10%) 100%);
+    }
+    #ancient-computers { border-left-color: #10b981; }
+    #fraud             { border-left-color: #ef4444; }
+    #fiction           { border-left-color: #ec4899; }
+    #timeline          { border-left-color: #0ea5e9; }
+    #classroom-use     { border-left-color: var(--text-muted, #64748b); }
+
+    .origins-section h2 {
+      margin: 0 0 0.68rem;
+      font-size: 1.34rem;
+      letter-spacing: -0.01em;
+      color: var(--text-strong);
+    }
+
+    /* Icon prefix per section */
+    #overview          h2::before { content: "◉  "; color: #3b6ef6; }
+    #myths             h2::before { content: "⚡  "; color: #a855f7; }
+    #philosophy        h2::before { content: "Π  "; color: #b8760a; font-style: normal; }
+    #ancient-computers h2::before { content: "⚙  "; color: #10b981; }
+    #fraud             h2::before { content: "⚠  "; color: #ef4444; }
+    #fiction           h2::before { content: "◈  "; color: #ec4899; }
+    #timeline          h2::before { content: "◷  "; color: #0ea5e9; }
+    #classroom-use     h2::before { content: "✦  "; color: var(--text-muted, #64748b); }
+
+    .origins-section h3 {
+      margin: 0.92rem 0 0.35rem;
+      font-size: 1.03rem;
+      letter-spacing: -0.01em;
+      color: var(--text-secondary);
+    }
+
+    .origins-section p {
+      margin: 0 0 0.66rem;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
+    .origins-section p:last-child {
+      margin-bottom: 0;
+    }
+
+    .origins-laws {
+      margin: 0.2rem 0 0.7rem 1.2rem;
+      padding: 0;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
+    .origins-laws li + li {
+      margin-top: 0.42rem;
+    }
+
+    .origins-captioned {
+      margin: 0.88rem 0 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      background: var(--surface-panel-alt);
+      overflow: hidden;
+    }
+
+    .origins-captioned img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .origins-captioned figcaption {
+      margin: 0;
+      padding: 0.56rem 0.66rem;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      line-height: 1.46;
+    }
+
+    .origins-callout {
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: linear-gradient(180deg,
+        color-mix(in srgb, var(--accent) 6%, var(--surface-elevated) 94%) 0%,
+        color-mix(in srgb, var(--accent) 10%, var(--surface-elevated) 90%) 100%);
+      padding: 0.7rem 0.76rem;
+      margin-top: 0.74rem;
+    }
+
+    .origins-callout h4 {
+      margin: 0 0 0.35rem;
+      font-size: 0.93rem;
+      color: var(--accent-strong);
+    }
+
+    .origins-callout p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.91rem;
+    }
+
+    .origins-timeline {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.65rem;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(250px, 280px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+      padding: 0.12rem 0.08rem 0.55rem;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+
+    .origins-timeline li {
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--surface-panel-alt);
+      padding: 0.6rem 0.66rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+      align-items: start;
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    .origins-timeline time {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .origins-timeline strong {
+      font-size: 0.95rem;
+      color: var(--text-strong);
+    }
+
+    .origins-timeline p {
+      margin: 0.22rem 0 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.46;
+    }
+
+    .origins-section#timeline {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .origins-factlist {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.42rem;
+    }
+
+    .origins-factlist li {
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.45rem 0.52rem;
+      background: var(--surface-panel-alt);
+      display: grid;
+      gap: 0.15rem;
+    }
+
+    .origins-factlist span {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+    }
+
+    .origins-factlist strong {
+      color: var(--text-strong);
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .origins-termlist {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.34rem;
+    }
+
+    .origins-termlist li {
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 0.38rem 0.5rem;
+      background: var(--surface-panel-alt);
+    }
+
+    .origins-termlist strong {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--text-strong);
+      margin-bottom: 0.1rem;
+    }
+
+    .origins-termlist span {
+      display: block;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    .origins-subgrid {
+      display: grid;
+      gap: 0.65rem;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .origins-feature {
+      display: grid;
+      gap: 0.72rem;
+      grid-template-columns: minmax(0, 1.14fr) minmax(200px, 0.86fr);
+      align-items: start;
+      margin-bottom: 0.4rem;
+    }
+
+    .origins-feature-text h3 {
+      margin-top: 0;
+    }
+
+    .origins-portrait-credit {
+      margin-top: -0.3rem !important;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .origins-bio-row {
+      display: flex;
+      gap: 0.9rem;
+      align-items: flex-start;
+      margin-bottom: 0.6rem;
+    }
+    .origins-bio-portrait {
+      flex-shrink: 0;
+      width: 100px;
+      height: 152px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border-subtle);
+      box-shadow: var(--shadow);
+      background: var(--surface-panel-alt);
+    }
+    .origins-bio-portrait img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+    }
+    .origins-bio-monogram {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--text-muted); background: linear-gradient(160deg, var(--surface-panel-alt) 0%, var(--surface-panel) 100%);
+      user-select: none;
+    }
+
+    /* Greek philosopher trio */
+    .origins-philosopher-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 0.8rem;
+    }
+    .origins-philosopher-entry {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-panel-alt);
+    }
+    .origins-philosopher-accent {
+      flex-shrink: 0;
+      width: 4px;
+      align-self: stretch;
+      border-radius: 2px;
+      min-height: 40px;
+    }
+    .origins-philosopher-entry h3 {
+      margin: 0 0 0.2rem;
+      font-size: 0.93rem;
+    }
+    .origins-philosopher-entry p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+
+    .origins-feature-media {
+      margin: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--surface-panel-alt);
+      overflow: hidden;
+    }
+
+    .origins-feature-media img {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      object-position: 56% 45%;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .origins-feature-media--wide img {
+      aspect-ratio: 757 / 387; /* native ratio — no cropping */
+      object-position: center center;
+    }
+    .origins-feature-media figcaption {
+      padding: 0.44rem 0.52rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .origins-spectrum {
+      margin-top: 1rem;
+    }
+    .origins-spectrum-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4b79c4 0%, #8e61c2 33%, #c58a2d 66%, #c63d4d 100%);
+      margin-bottom: 0.65rem;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    .origins-spectrum-labels {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .origins-spectrum-stop {
+      appearance: none;
+      text-align: left;
+      font: inherit;
+      font-size: 0.76rem;
+      line-height: 1.38;
+      padding: 0.5rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .origins-spectrum-stop strong {
+      display: block;
+      color: var(--text-strong);
+      font-size: 0.82rem;
+      margin-bottom: 0.12rem;
+    }
+    .origins-spectrum-stop:hover,
+    .origins-spectrum-stop:focus-visible {
+      transform: translateY(-1px);
+      border-color: #b88b31;
+      color: var(--text-secondary);
+    }
+    .origins-spectrum-stop[aria-pressed="true"] {
+      border-color: #b88b31;
+      background: color-mix(in srgb, #b88b31 12%, var(--surface-elevated));
+      color: var(--text-strong);
+      box-shadow: 0 4px 12px rgba(184, 139, 49, 0.14);
+    }
+    .origins-spectrum-detail {
+      margin: 0.65rem 0 0;
+      padding: 0.62rem 0.82rem;
+      border-radius: 10px;
+      border-left: 3px solid #b88b31;
+      background: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .origins-feature-media--quote {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 175px;
+      padding: 2rem 1.35rem 1rem;
+      background:
+        radial-gradient(circle at 12% 14%, color-mix(in srgb, #c7a860 18%, transparent), transparent 52%),
+        var(--surface-panel-alt);
+    }
+    .origins-feature-media--quote::before {
+      content: "“";
+      position: absolute;
+      top: 0.15rem;
+      left: 0.8rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 4.5rem;
+      line-height: 1;
+      color: color-mix(in srgb, #c7a860 36%, transparent);
+      pointer-events: none;
+    }
+    .origins-pull-quote {
+      position: relative;
+      margin: 0 0 0.78rem;
+      padding: 0 0 0 1rem;
+      border-left: 3px solid #c7a860;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.18rem;
+      font-style: italic;
+      line-height: 1.48;
+      color: var(--text-strong);
+    }
+
+    .hal-media-frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #090b10;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hal-media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-bottom: 0;
+    }
+
+    .origins-feature-media--cinema img {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    /* HAL 9000 hover quote */
+    .hal-figure {
+      position: relative;
+    }
+
+    .hal-quote {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 0, 0, 0.72);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      padding: 1rem;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hal-figure:hover .hal-quote,
+    .hal-figure:focus-within .hal-quote {
+      opacity: 1;
+    }
+
+    .hal-quote span {
+      color: #ff2222;
+      font-size: 0.96rem;
+      font-weight: 600;
+      font-style: italic;
+      line-height: 1.45;
+      text-shadow:
+        0 0 5px #ff0000,
+        0 0 10px #ff0000,
+        0 0 20px #ff2020,
+        0 0 38px #cc0000,
+        0 0 60px #990000;
+    }
+
+    .origins-reference {
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.68rem;
+    }
+
+    .origins-reference h3 {
+      margin: 0;
+      font-size: 1.03rem;
+    }
+
+    .origins-reference ul {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .museum-exhibit {
+      margin-top: 0.95rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      overflow: hidden;
+      background:
+        linear-gradient(color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(180deg, var(--surface-elevated), var(--surface-panel-alt));
+      background-size: 20px 20px, 20px 20px, 100% 100%;
+      box-shadow: var(--shadow);
+    }
+
+    .museum-exhibit-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.85rem clamp(1rem, 6vw, 5.2rem) 0.85rem 1.05rem;
+      border-bottom: 1px solid rgba(116, 136, 162, 0.28);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(217, 174, 84, 0.2), transparent 40%),
+        linear-gradient(95deg, #13284d 0%, #24406e 60%, #1c3158 100%);
+      color: #eef5ff;
+    }
+
+    .museum-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: rgba(230, 239, 255, 0.82);
+    }
+
+    .museum-title {
+      margin: 0.18rem 0 0;
+      font-size: 1.03rem;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .museum-caption {
+      max-width: 34ch;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: rgba(232, 241, 255, 0.84);
+      text-align: right;
+    }
+
+    .museum-exhibit-body {
+      padding: 1rem;
+      display: grid;
+      gap: 0.95rem;
+    }
+
+    .museum-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+      gap: 0.95rem;
+      align-items: start;
+    }
+
+    .museum-note {
+      margin: 0;
+      padding: 0.75rem 0.88rem;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--surface-elevated) 60%, transparent);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.56;
+    }
+
+    .museum-note strong,
+    .logic-control strong,
+    .ethics-head strong {
+      color: var(--text-strong);
+    }
+
+    .museum-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.48rem;
+    }
+
+    .museum-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.9rem;
+      padding: 0.3rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-elevated) 55%, transparent);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .logic-wheel-stage {
+      display: grid;
+      place-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .logic-wheel-shell {
+      position: relative;
+      width: min(100%, 440px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 0.55rem;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #fdf7e9 0 60%, #ede0be 92%, #c9a659 100%);
+      border: 3px solid #9d7529;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 250, 232, 0.7),
+        inset 0 4px 18px rgba(78, 52, 12, 0.2),
+        0 18px 36px rgba(22, 34, 56, 0.16);
+      transition: transform 0.22s ease;
+    }
+
+    .logic-wheel-shell.is-pulsing {
+      transform: scale(1.015);
+    }
+
+    [data-lighting="night"] .logic-wheel-shell {
+      background:
+        radial-gradient(circle at center, #201a11 0 62%, #2c2112 92%, #7d5b21 100%);
+      border-color: #c79a43;
+      box-shadow:
+        inset 0 0 0 2px rgba(244, 206, 124, 0.25),
+        inset 0 4px 20px rgba(0, 0, 0, 0.5),
+        0 20px 42px rgba(0, 0, 0, 0.45);
+    }
+
+    .logic-wheel-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .logic-wheel-ring {
+      transform-origin: 150px 150px;
+      transition: transform 0.6s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+
+    .logic-label-anchor {
+      transition: transform 0.6s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+
+    /* Per-ring color identities */
+    .logic-wheel-ring[data-ring="0"] .logic-ring-path { fill: rgba(184, 139, 49, 0.16); stroke: rgba(146, 102, 24, 0.62); stroke-width: 1.3; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-path { fill: rgba(37, 99, 235, 0.13); stroke: rgba(37, 99, 235, 0.48); stroke-width: 1.3; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-path { fill: rgba(5, 150, 105, 0.14); stroke: rgba(5, 150, 105, 0.52); stroke-width: 1.3; }
+
+    /* Active segment highlight (aligned under 12 o'clock reticle) */
+    .logic-wheel-ring[data-ring="0"] .logic-ring-path.is-active { fill: rgba(217, 155, 34, 0.42); stroke: #8a5a10; stroke-width: 2; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-path.is-active { fill: rgba(59, 130, 246, 0.34); stroke: #1d4ed8; stroke-width: 2; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-path.is-active { fill: rgba(16, 185, 129, 0.36); stroke: #047857; stroke-width: 2; }
+
+    /* Per-ring label colors */
+    .logic-wheel-ring[data-ring="0"] .logic-ring-label { fill: #5e3e08; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-label { fill: #163366; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-label { fill: #054a36; }
+
+    [data-lighting="night"] .logic-wheel-ring[data-ring="0"] .logic-ring-label { fill: #f9dfa0; }
+    [data-lighting="night"] .logic-wheel-ring[data-ring="1"] .logic-ring-label { fill: #bfd8ff; }
+    [data-lighting="night"] .logic-wheel-ring[data-ring="2"] .logic-ring-label { fill: #9ef0d0; }
+
+    .logic-ring-label {
+      font-size: 6.4px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      text-anchor: middle;
+      font-family: Georgia, "Times New Roman", serif;
+      pointer-events: none;
+    }
+
+    .logic-wheel-ring[data-ring="0"] .logic-ring-label { font-size: 6.6px; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-label { font-size: 5.5px; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-label { font-size: 4.8px; letter-spacing: 0.02em; }
+
+    .logic-ring-label--sub {
+      font-size: 0.85em;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    .logic-reticle {
+      pointer-events: none;
+    }
+
+    .logic-combo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .logic-combo-bar strong {
+      color: var(--text-strong);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .logic-combo-code {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-weight: 700;
+      font-size: 0.72rem;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, #b88b31 16%, transparent);
+      color: color-mix(in srgb, #7a5310 75%, var(--text-strong) 25%);
+      border: 1px solid color-mix(in srgb, #b88b31 35%, transparent);
+    }
+
+    .logic-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .logic-spin-all {
+      border-color: rgba(184, 139, 49, 0.55);
+      background: linear-gradient(135deg, #c79a43, #8f6318);
+      color: #fffdf5;
+    }
+
+    .logic-spin-all:hover {
+      background: linear-gradient(135deg, #d7aa52, #a27220);
+      border-color: #f3ce82;
+      color: #ffffff;
+    }
+
+    @keyframes logic-prop-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .proposition-glass p.is-animating {
+      animation: logic-prop-in 0.28s ease;
+    }
+
+    .logic-wheel-core {
+      fill: #13284d;
+      stroke: #e2b85f;
+      stroke-width: 2;
+    }
+
+    .logic-wheel-core-label {
+      fill: #fff3cf;
+      font-size: 7.4px;
+      font-weight: 700;
+      text-anchor: middle;
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .logic-controls {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .logic-control-grid {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .logic-control {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.7rem 0.8rem;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--surface-elevated) 55%, transparent);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .logic-control strong,
+    .ethics-head strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .logic-control span,
+    .ethics-head span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .museum-btn,
+    .museum-toggle,
+    .ethics-choice {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: linear-gradient(180deg,
+        color-mix(in srgb, var(--surface-elevated) 92%, white 8%),
+        color-mix(in srgb, var(--surface-elevated) 92%, var(--accent) 8%));
+      color: var(--text-strong);
+      border-radius: 999px;
+      padding: 0.48rem 0.9rem;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .museum-btn:hover,
+    .museum-toggle:hover,
+    .ethics-choice:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: linear-gradient(180deg,
+        var(--surface-elevated),
+        color-mix(in srgb, var(--surface-elevated) 85%, var(--accent) 15%));
+    }
+    [data-logic-spin="0"] { border-color: rgba(184,139,49,0.45); color: #7a5310; background: linear-gradient(180deg,rgba(255,253,245,0.95),rgba(253,244,210,0.95)); }
+    [data-logic-spin="1"] { border-color: rgba(37,99,235,0.38); color: #1e3a8a; background: linear-gradient(180deg,rgba(248,250,255,0.95),rgba(219,231,254,0.95)); }
+    [data-logic-spin="2"] { border-color: rgba(5,150,105,0.4); color: #065f46; background: linear-gradient(180deg,rgba(245,255,252,0.95),rgba(209,250,229,0.95)); }
+    [data-logic-spin="0"]:hover { background: linear-gradient(180deg,#fffdf0,#fde68a99); border-color: rgba(184,139,49,0.65); }
+    [data-logic-spin="1"]:hover { background: linear-gradient(180deg,#f0f5ff,#bfdbfe99); border-color: rgba(37,99,235,0.55); }
+    [data-logic-spin="2"]:hover { background: linear-gradient(180deg,#f0fdf9,#a7f3d099); border-color: rgba(5,150,105,0.6); }
+
+    .proposition-glass {
+      padding: 0.95rem 1rem;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface-elevated) 45%, transparent);
+      backdrop-filter: blur(10px);
+      border-left: 4px solid var(--accent);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 0.32rem;
+    }
+
+    .proposition-glass span {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .proposition-glass p {
+      margin: 0;
+      color: var(--text-strong);
+      font-size: 1.05rem;
+      line-height: 1.48;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .turk-stage {
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    .turk-cabinet {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(112, 74, 34, 0.45);
+      background: #1b130e;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 228, 178, 0.16),
+        0 18px 34px rgba(26, 15, 6, 0.26);
+      --xray: 0;
+    }
+
+    .turk-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .turk-facade-layer {
+      opacity: calc(1 - var(--xray));
+      transition: opacity 0.28s ease;
+    }
+
+    .turk-door-left {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .turk-door-right {
+      transform-box: fill-box;
+      transform-origin: right center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .turk-cabinet.is-revealed .turk-door-left {
+      transform: scaleX(0.18);
+    }
+
+    .turk-cabinet.is-revealed .turk-door-right {
+      transform: scaleX(0.18);
+    }
+
+    .turk-lantern-glow {
+      animation: turk-flicker 2.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes turk-flicker {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
+    }
+
+    .turk-arm-group,
+    .turk-op-arm,
+    .turk-lever-rod,
+    .turk-moving-piece {
+      transition: transform 0.65s cubic-bezier(0.25, 0.9, 0.3, 1);
+    }
+
+    .turk-arm-group { transform-origin: 416px 158px; }
+    .turk-op-arm { transform-origin: 185px 294px; }
+    .turk-lever-rod { transform-origin: 266px 262px; }
+
+    .turk-cabinet.is-moving .turk-arm-group { transform: rotate(-16deg) translate(-12px, -4px); }
+    .turk-cabinet.is-moving .turk-op-arm { transform: rotate(-18deg); }
+    .turk-cabinet.is-moving .turk-lever-rod { transform: rotate(-14deg); }
+    .turk-cabinet.is-moving .turk-moving-piece { transform: translate(-22px, -10px); }
+
+    .turk-signal-dot {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .turk-cabinet.is-moving .turk-signal-dot {
+      opacity: 1;
+      animation: turk-pulse 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes turk-pulse {
+      from { r: 3.5; opacity: 0.55; }
+      to { r: 6.5; opacity: 1; }
+    }
+
+    .turk-xray-control {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .turk-xray-control label {
+      font-weight: 800;
+      font-size: 0.74rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .turk-xray-control output {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      min-width: 3.2ch;
+      text-align: right;
+    }
+
+    .turk-status {
+      display: grid;
+      gap: 0.55rem;
+      align-content: start;
+    }
+
+    .turk-status-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .turk-status-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.75rem;
+      padding: 0.24rem 0.66rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface-elevated) 75%, transparent);
+      border: 1px solid rgba(145, 110, 65, 0.32);
+      color: color-mix(in srgb, #8a5a22 65%, var(--text-strong) 35%);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .ethics-stage {
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    .ethics-display {
+      display: grid;
+      gap: 0.75rem;
+      padding: 1rem;
+      border-radius: 18px;
+      border: 1px solid rgba(118, 105, 139, 0.22);
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255, 70, 70, 0.12), transparent 32%),
+        linear-gradient(180deg, #171720 0%, #11111a 100%);
+      color: #f1f3f7;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ethics-display::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+
+    .ethics-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .ethics-case-id {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.8rem;
+      padding: 0.24rem 0.62rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5b5c2;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ethics-prompt {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.58;
+      color: #edf1f6;
+    }
+
+    .ethics-choices {
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .ethics-choice {
+      border-radius: 16px;
+      text-align: left;
+      padding: 0.78rem 0.88rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      border-color: rgba(255,255,255,0.12);
+      color: #f2f4f8;
+    }
+
+    .ethics-choice strong {
+      display: block;
+      margin-bottom: 0.14rem;
+      font-size: 0.9rem;
+    }
+
+    .ethics-choice span {
+      display: block;
+      font-size: 0.8rem;
+      color: #b8c4d6;
+      line-height: 1.42;
+      font-weight: 500;
+    }
+
+    .ethics-response {
+      min-height: 132px;
+      padding: 0.95rem 1rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 0.4rem;
+      align-content: start;
+    }
+
+    .ethics-response span {
+      color: #f8b4be;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .ethics-response p {
+      margin: 0;
+      color: #ebeff5;
+    }
+
+    .ethics-response.is-loop {
+      border-color: rgba(255, 71, 87, 0.58);
+      box-shadow: 0 0 0 1px rgba(255, 71, 87, 0.24), 0 0 20px rgba(255, 71, 87, 0.22);
+      animation: ethics-alert 0.9s ease-in-out infinite alternate;
+    }
+
+    .ethics-response.is-correct {
+      border-color: rgba(16, 185, 129, 0.62);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.24), 0 0 18px rgba(16, 185, 129, 0.18);
+    }
+
+    .ethics-response.is-correct span {
+      color: #6ee7b7;
+    }
+
+    .ethics-choice.is-selected {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08));
+    }
+
+    .ethics-choice.is-answer-right {
+      border-color: rgba(16, 185, 129, 0.78);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.25), rgba(16, 185, 129, 0.1));
+    }
+
+    .ethics-choice.is-answer-wrong {
+      border-color: rgba(244, 63, 94, 0.72);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.08));
+    }
+
+    .ethics-law-meters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    .ethics-law-meter {
+      padding: 0.48rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.72rem;
+      display: grid;
+      gap: 0.26rem;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .ethics-law-meter strong {
+      color: #dce4f2;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ethics-law-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .ethics-law-fill {
+      display: block;
+      height: 100%;
+      width: 10%;
+      border-radius: 999px;
+      background: #60a5fa;
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+
+    .ethics-law-meter.is-active {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .ethics-law-meter.is-conflict {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.16);
+    }
+
+    .ethics-law-meter.is-active .ethics-law-fill { width: 100%; background: #f59e0b; }
+    .ethics-law-meter.is-conflict .ethics-law-fill { width: 88%; background: #f43f5e; }
+
+    .ethics-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .ethics-pip {
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .ethics-pip[aria-current="true"] {
+      background: #f59e0b;
+      border-color: #fde68a;
+      transform: scale(1.2);
+    }
+
+    .ethics-pip.is-done {
+      background: #10b981;
+      border-color: #6ee7b7;
+    }
+
+    .ethics-pip.is-missed {
+      background: #f43f5e;
+      border-color: #fda4af;
+    }
+
+    @keyframes ethics-alert {
+      from { background: rgba(255, 55, 55, 0.08); }
+      to { background: rgba(255, 55, 55, 0.18); }
+    }
+
+    .ethics-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .ethics-status {
+      color: #b5c0d3;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .hal-wave {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      gap: 5px;
+      height: 44px;
+      pointer-events: none;
+      padding: 0 0.9rem;
+    }
+
+    .hal-wave-bar {
+      width: 6px;
+      border-radius: 999px 999px 0 0;
+      background: linear-gradient(180deg, rgba(255, 95, 95, 0.96), rgba(120, 0, 0, 0.22));
+      box-shadow: 0 0 10px rgba(255, 29, 29, 0.38);
+      opacity: 0.8;
+      height: 16px;
+      transition: height 0.18s ease, opacity 0.18s ease;
+    }
+
+    @media (max-width: 980px) {
+      .origins-subgrid {
+        grid-template-columns: 1fr;
+      }
+
+      .origins-feature {
+        grid-template-columns: 1fr;
+      }
+
+      .origins-timeline {
+        grid-auto-columns: minmax(220px, 84vw);
+      }
+
+      .museum-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .origins-section {
+        padding: 0.85rem;
+      }
+
+      .origins-bio-row {
+        flex-direction: column;
+      }
+
+      .origins-bio-portrait {
+        width: 84px;
+        height: 128px;
+      }
+
+      .museum-exhibit-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .museum-caption {
+        max-width: none;
+        text-align: left;
+      }
+
+      .origins-spectrum-labels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ethics-law-meters {
+        grid-template-columns: 1fr;
+      }
+
+      .turk-xray-control {
+        grid-template-columns: 1fr auto;
+      }
+      .turk-xray-control input[type="range"] {
+        grid-column: 1 / -1;
+      }
+
+      .logic-control {
+        grid-template-columns: 1fr;
+        justify-items: start;
+      }
+
+      .logic-control .museum-btn {
+        justify-self: stretch;
+      }
+    }
+
+    /* Stable image frames and a consistent rhythm between stories. */
+    .origins-main { max-width: 76rem; margin-inline: auto; gap: 1.5rem; }
+    .origins-section { padding: clamp(1rem, 2.5vw, 2rem); scroll-margin-top: 1rem; }
+    .origins-feature { gap: clamp(1rem, 2.5vw, 2rem); padding-block: 1.25rem; margin: 0; }
+    .origins-feature + .origins-feature { border-top: 1px solid var(--border-subtle); }
+    .origins-feature-text { min-width: 0; }
+    .origins-section p { max-width: 70ch; line-height: 1.7; }
+    .origins-captioned img { max-height: 24rem; object-fit: contain; }
+    .origins-feature-media img, .origins-feature-media--wide img {
+      aspect-ratio: 4 / 3; object-fit: contain; object-position: center;
+    }
+    .origins-feature-media--cinema img,
+    .hal-media-frame img {
+      aspect-ratio: 16 / 9; object-fit: cover; object-position: center;
+    }
+    .origins-feature-media figcaption { padding: .75rem; line-height: 1.55; }
+    .origins-bio-portrait { height: auto; overflow: visible; border: 0; box-shadow: none; background: none; }
+    .origins-bio-portrait figure { margin: 0; width: 100%; }
+    .origins-bio-portrait img { height: auto; aspect-ratio: 2 / 3; border-radius: 8px; }
+    .origins-bio-portrait figcaption { font-size: .72rem; line-height: 1.4; margin-top: .4rem; }
+
+    /* Wrap chapter rail pills cleanly so nothing clips on narrower desktops */
+    #originsChapterRail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.4rem;
+      overflow-x: visible;
+    }
+    #originsChapterRail a {
+      flex: 0 0 auto;
+    }
+
+    /* Four-pillar lesson roadmap inside Chapter 01 Overview */
+    .origins-roadmap {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin-top: 1rem;
+    }
+    .origins-roadmap-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      padding: 0.85rem 0.9rem;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--pillar-color, var(--accent));
+      background: var(--surface-panel-alt);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .origins-roadmap-card:hover,
+    .origins-roadmap-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--pillar-color, var(--accent));
+      box-shadow: 0 8px 20px rgba(15, 29, 51, 0.08);
+    }
+    .origins-roadmap-step {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--pillar-color, var(--accent));
+    }
+    .origins-roadmap-card strong {
+      font-size: 0.96rem;
+      color: var(--text-strong);
+      line-height: 1.25;
+    }
+    .origins-roadmap-card span {
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Compact collapsible warm-up wrapper for the Listening Lab */
+    .origins-warmup {
+      margin-top: 1.05rem;
+      border: 1px solid color-mix(in srgb, #147a87 35%, var(--border-subtle));
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+      overflow: hidden;
+    }
+    .origins-warmup > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.78rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+    .origins-warmup > summary::-webkit-details-marker { display: none; }
+    .origins-warmup > summary::after {
+      content: "Open lab";
+      flex-shrink: 0;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-elevated);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .origins-warmup[open] > summary::after { content: "Hide lab"; }
+    .origins-warmup-body {
+      padding: 0 0.85rem 0.85rem;
+    }
+    .origins-warmup-body #ai-comparison {
+      margin: 0;
+    }
+
+    /* Clear sub-section dividers inside longer chapters */
+    .origins-subhead {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      margin: 1.35rem 0 0.65rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .origins-subhead--first {
+      margin-top: 0.25rem;
+      padding-top: 0;
+      border-top: 0;
+    }
+    .origins-subhead-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a66a08;
+      white-space: nowrap;
+    }
+    [data-lighting="night"] .origins-subhead-tag { color: #f0c26b; }
+    .origins-subhead h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--text-strong);
+    }
+
+    /* 2x2 Early Modern Thinkers editorial grid */
+    .origins-thinker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin: 0.5rem 0 0.9rem;
+    }
+    .origins-thinker-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      padding: 1rem;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--thinker-color, #b8760a);
+      background: var(--surface-elevated);
+      box-shadow: 0 8px 20px rgba(15, 29, 51, 0.05);
+    }
+    .origins-thinker-top {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+    .origins-thinker-portrait {
+      flex-shrink: 0;
+      width: 78px;
+      margin: 0;
+    }
+    .origins-thinker-portrait img {
+      display: block;
+      width: 78px;
+      height: 102px;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+    }
+    .origins-thinker-meta {
+      min-width: 0;
+    }
+    .origins-thinker-era {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--thinker-color, #b8760a);
+      margin-bottom: 0.16rem;
+    }
+    .origins-thinker-meta h4 {
+      margin: 0 0 0.25rem;
+      font-size: 1rem;
+      line-height: 1.25;
+      color: var(--text-strong);
+    }
+    .origins-thinker-meta p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+    .origins-thinker-quote {
+      margin: 0;
+      padding: 0.55rem 0.78rem;
+      border-left: 3px solid var(--thinker-color, #b8760a);
+      border-radius: 0 10px 10px 0;
+      background: color-mix(in srgb, var(--thinker-color, #b8760a) 8%, var(--surface-panel-alt));
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      color: var(--text-strong);
+    }
+    .origins-thinker-credit {
+      margin: auto 0 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    .origins-thinker-diagram {
+      margin: 0.25rem 0 0.9rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--surface-panel-alt);
+    }
+    .origins-thinker-diagram img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 22rem;
+      object-fit: contain;
+      background: color-mix(in srgb, var(--surface-elevated) 60%, var(--surface-panel-alt));
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .origins-thinker-diagram figcaption {
+      padding: 0.62rem 0.85rem;
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    /* Automata Age 3-column literacy primer */
+    .origins-compare-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin: 0.6rem 0 0.85rem;
+    }
+    .origins-compare-pill {
+      padding: 0.72rem 0.85rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--cmp-color, var(--accent));
+      background: var(--surface-panel-alt);
+    }
+    .origins-compare-pill strong {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-strong);
+      margin-bottom: 0.16rem;
+    }
+    .origins-compare-pill span {
+      display: block;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      line-height: 1.42;
+    }
+
+    /* Non-link Reflection card in Chapter 08 */
+    .origins-reflection-card {
+      padding: 1.15rem 1.3rem;
+      border-radius: 16px;
+      border: 1px solid color-mix(in srgb, #3b6ef6 30%, var(--border-subtle));
+      background:
+        radial-gradient(560px 240px at 0% 0%, color-mix(in srgb, #3b6ef6 12%, transparent), transparent 62%),
+        radial-gradient(460px 200px at 100% 100%, color-mix(in srgb, #b88b31 10%, transparent), transparent 62%),
+        var(--surface-elevated);
+      display: grid;
+      gap: 0.35rem;
+    }
+    .origins-reflection-card .tile-kicker {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .origins-reflection-card strong {
+      font-size: 1.02rem;
+      color: var(--text-strong);
+    }
+    .origins-reflection-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Theme-aware sidebar link list */
+    .origins-sidebar-links {
+      margin: 0;
+      padding-left: 1.1rem;
+      display: grid;
+      gap: 0.3rem;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+    }
+    .origins-sidebar-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .origins-sidebar-links a:hover,
+    .origins-sidebar-links a:focus-visible {
+      text-decoration: underline;
+    }
+
+    /* Keep the capstone reflection grid balanced */
+    #classroom-use .tile-grid {
+      gap: 0.9rem;
+      margin-top: 1.15rem;
+    }
+
+    @media (max-width: 980px) {
+      .origins-feature-media { width: 100%; max-width: 36rem; justify-self: center; }
+      .origins-roadmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .origins-thinker-grid { grid-template-columns: 1fr; }
+      .origins-compare-strip { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .origins-roadmap { grid-template-columns: 1fr; }
+      .origins-thinker-top { flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .origins-hero-astrolabe,
+      .turk-lantern-glow,
+      .turk-cabinet.is-moving .turk-signal-dot,
+      .ethics-response.is-loop {
+        animation: none;
+      }
+
+      .logic-wheel-ring,
+      .logic-label-anchor,
+      .logic-wheel-shell,
+      .turk-facade-layer,
+      .turk-door-left,
+      .turk-door-right,
+      .turk-arm-group,
+      .turk-op-arm,
+      .turk-lever-rod,
+      .turk-moving-piece,
+      .hal-quote,
+      .hal-wave-bar,
+      .museum-btn,
+      .museum-toggle,
+      .ethics-choice,
+      .origins-jump-link,
+      .origins-roadmap-card {
+        transition: none;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/ai-comparison.css" />
+  <script defer src="../../../assets/js/ai-comparison.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="ll-viewport">
+    <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="origins-article-page">
+          <section class="hero origins-hero" data-present="off">
+            <div class="origins-hero-art" aria-hidden="true" data-present="off">
+              <svg class="origins-hero-astrolabe" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+                <circle cx="130" cy="130" r="120" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="130" cy="130" r="102" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+                <circle cx="130" cy="130" r="82" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="130" cy="130" r="52" stroke="currentColor" stroke-width="1"/>
+                <circle cx="130" cy="130" r="22" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M130 6v248M6 130h248M42 42l176 176M218 42L42 218" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.55"/>
+                <circle cx="130" cy="48" r="5" fill="currentColor"/>
+                <circle cx="195" cy="130" r="4" fill="currentColor"/>
+                <circle cx="130" cy="212" r="3.5" fill="currentColor"/>
+              </svg>
+            </div>
+            <p class="eyebrow">AI &amp; ML · Foundations</p>
+            <h1>Before Computers: Myths, Logic, and AI Imagination</h1>
+            <p class="origins-lede">This article-style lesson maps the long prehistory of artificial intelligence: ancient myths about built beings, philosophers who turned thought into formal systems, mechanical frauds that mimicked intelligence, and science fiction that shaped how we still imagine machines.</p>
+            <div class="origins-hero-meta">
+              <span class="origins-meta-pill">~18 min read</span>
+              <span class="origins-meta-pill">8 chapters</span>
+              <span class="origins-meta-pill">5 interactive exhibits + listening lab</span>
+              <span class="origins-meta-pill">Myth · Philosophy · Automata · Sci-Fi</span>
+            </div>
+            <div class="origins-jump-row" aria-label="Jump to interactive exhibits">
+              <span class="origins-jump-label">Exhibits</span>
+              <a class="origins-jump-link" href="#warmup-lab">♪ Listening Lab</a>
+              <a class="origins-jump-link" href="#llull-title">⚙ Llullian Circle</a>
+              <a class="origins-jump-link" href="#turk-title">🔍 Mechanical Turk X-Ray</a>
+              <a class="origins-jump-link" href="#ethics-title">⚖ Asimov Debugger</a>
+              <a class="origins-jump-link" href="#timeline">◷ Timeline Tour</a>
+              <a class="origins-jump-link" href="#claimcheck-title">✓ Claim Checker</a>
+            </div>
+          </section>
+
+          <nav class="ll-lesson-steps" aria-label="Chapters" id="originsChapterRail">
+            <a href="#overview">01 · Overview</a>
+            <a href="#myths">02 · Myths</a>
+            <a href="#philosophy">03 · Philosophy</a>
+            <a href="#ancient-computers">04 · First Computer</a>
+            <a href="#fraud">05 · Automata Age</a>
+            <a href="#fiction">06 · Science Fiction</a>
+            <a href="#timeline">07 · Timeline</a>
+            <a href="#classroom-use">08 · Classroom Use</a>
+          </nav>
+
+          <article class="origins-main">
+            <section class="origins-section" id="overview">
+              <h2>Overview</h2>
+              <p>Artificial intelligence did not begin with modern computers. For over two thousand years, people asked similar questions: can intelligence be built, can behavior be simulated, and can a rule system produce something like thought?</p>
+              <p>This lesson traces those roots so you can see that modern AI is both a technical project and a cultural project. The same themes keep repeating across centuries: <strong>automation, control, trust,</strong> and <strong>what counts as real intelligence</strong>.</p>
+
+              <div class="origins-roadmap" aria-label="Four pillars of pre-computer AI history">
+                <a class="origins-roadmap-card" href="#myths" style="--pillar-color:#a855f7;">
+                  <span class="origins-roadmap-step">Pillar 01 · Myth</span>
+                  <strong>Constructed Beings</strong>
+                  <span>Talos and the Golem raise obedience, autonomy, and creator responsibility.</span>
+                </a>
+                <a class="origins-roadmap-card" href="#philosophy" style="--pillar-color:#b8760a;">
+                  <span class="origins-roadmap-step">Pillar 02 · Logic</span>
+                  <strong>Thought as Rules</strong>
+                  <span>Aristotle, Llull, Hobbes, Leibniz, and La Mettrie map mind onto mechanism.</span>
+                </a>
+                <a class="origins-roadmap-card" href="#fraud" style="--pillar-color:#ef4444;">
+                  <span class="origins-roadmap-step">Pillar 03 · Automata</span>
+                  <strong>Engineering vs. Illusion</strong>
+                  <span>Gears, stagecraft, and the Mechanical Turk teach critical AI literacy.</span>
+                </a>
+                <a class="origins-roadmap-card" href="#fiction" style="--pillar-color:#ec4899;">
+                  <span class="origins-roadmap-step">Pillar 04 · Fiction</span>
+                  <strong>Imagining Consequences</strong>
+                  <span>Swift, Asimov, Herbert, and HAL 9000 stage ethics before engineering arrives.</span>
+                </a>
+              </div>
+
+              <details class="origins-warmup" id="warmup-lab">
+                <summary>Optional Warm-Up · Listening Lab: Compare a fixed rule, a classifier, and a generator</summary>
+                <div class="origins-warmup-body">
+                  <p style="margin:0 0 0.7rem;font-size:0.86rem;color:var(--text-secondary);">Before reading the history, hear how three different traditions mentioned in this lesson solve the exact same 3-note melody puzzle: a <strong>fixed rule</strong> (Aristotle), a <strong>nearest-neighbor classifier</strong>, and a <strong>probabilistic generator</strong> (like Swift’s word blocks).</p>
+                  <section id="ai-comparison" aria-labelledby="compare-title" hidden>
+                    <div class="ac-toolbar">
+                      <div><small>AI foundations · Listening lab</small>
+                        <h2 id="compare-title">Which note comes next?</h2></div>
+                      <label>Melody <select id="ac-phrase"><option>C D E</option><option>G F E</option><option>C E D</option></select></label>
+                      <label>Training examples <select id="ac-bank"><option>Mostly rising</option><option>Mostly falling</option></select></label>
+                    </div>
+                    <div class="ac-line">
+                      <button type="button" id="ac-play">▶ Listen</button>
+                      <div id="ac-notes"></div>
+                      <button type="button" id="ac-reset">Reset</button>
+                    </div>
+                    <p>Choose an ending by ear or by pattern. There’s more than one musical answer.</p>
+                    <div id="ac-choices" role="group" aria-label="Your next note"></div>
+                    <div id="ac-results" aria-live="polite" aria-atomic="true"></div>
+                    <details><summary>Inspect the six training melodies</summary>
+                      <div id="ac-data"></div>
+                      <p>The classifier adds up the distance between matching positions in the first three notes, counting steps along C D E F G. The closest three endings vote. Ties go to the first example in the list.</p>
+                      <p>The generator counts every pair of consecutive notes. It draws from the notes that followed the last note, then repeats with the new note. Repeated pairs get more chances.</p>
+                    </details>
+                    <p id="ac-task">Try both example sets with the same melody. Which method always follows its original rule?</p>
+                    <small id="ac-status" role="status"></small>
+                  </section>
+                </div>
+              </details>
+            </section>
+
+            <section class="origins-section" id="myths">
+              <h2>Mythic Prototypes of Artificial Life</h2>
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>Talos (Ancient Greece)</h3>
+                  <p>Talos, a bronze guardian said to patrol Crete, is one of history's earliest "robot-like" figures. He acts like a programmed defender with a fixed mission: guard borders and enforce security.</p>
+                  <p>Ancient stories emphasize both his power and his single point of failure — a bronze plug sealing the glowing ichor vein at his ankle. Once removed, the invincible automaton stops.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
+                  <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/ai-foundations/talos-guardian.webp" alt="Painterly illustration of Talos, an articulated bronze guardian standing on Cretan sea cliffs above crashing waves and a distant Greek trireme at sunset." />
+                  <figcaption>Talos, the bronze guardian of Crete: a mechanism built for a fixed mission. What would it need to adapt when its surroundings change? <em>Original ClassroomOS editorial illustration.</em></figcaption>
+                </figure>
+              </div>
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>The Golem</h3>
+                  <p>The Golem is an animated anthropomorphic being in Jewish folklore that is created entirely from inanimate matter, usually clay or mud. Golem traditions center on a constructed being animated through symbolic commands, prefiguring a major AI question: if behavior comes from encoded instructions, where should moral responsibility live?</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="900" height="830" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/golem-clay.webp" alt="Clay golem figurines with Hebrew letters." />
+                  <figcaption>Clay golem figures representing the folklore idea of life animated from inanimate matter. Each is inscribed with the Hebrew word <em>emet</em> ("truth"), the traditional command that animates a golem.</figcaption>
+                </figure>
+              </div>
+              <div class="origins-callout">
+                <h4>Why myths matter in an AI class</h4>
+                <p>Myths are not technical proofs, but they reveal recurring design concerns: autonomy, obedience, safety constraints, and failure when creators lose control.</p>
+              </div>
+            </section>
+
+            <section class="origins-section" id="philosophy">
+              <h2>From Philosophy to Formal Systems</h2>
+              <div class="origins-subhead origins-subhead--first">
+                <span class="origins-subhead-tag">Part A · 600–320 BCE</span>
+                <h3>Ancient Foundations: Nature, Atoms, and Formal Logic</h3>
+              </div>
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <div class="origins-philosopher-list">
+                    <div class="origins-philosopher-entry">
+                      <div class="origins-philosopher-accent" style="background:#7ba0c0;"></div>
+                      <div>
+                        <h3>Anaximander — Natural Mechanisms</h3>
+                        <p>Among the earliest thinkers to model the universe with natural mechanisms rather than purely mythic explanation — a radical departure from invoking gods to explain natural order.</p>
+                      </div>
+                    </div>
+                    <div class="origins-philosopher-entry">
+                      <div class="origins-philosopher-accent" style="background:#8b7ab8;"></div>
+                      <div>
+                        <h3>Democritus — Atoms and Rules</h3>
+                        <p>Proposed that reality is built from indivisible atoms obeying rules — a conceptual ancestor of computational thinking: complex outcomes emerging from simple, repeatable units.</p>
+                      </div>
+                    </div>
+                    <div class="origins-philosopher-entry">
+                      <div class="origins-philosopher-accent" style="background:#a07840;"></div>
+                      <div>
+                        <h3>Aristotle — Formal Logic</h3>
+                        <p>His <em>Organon</em> made structured reasoning explicit — encoding the rules of valid inference so they could be applied mechanically. Every expert system of the 1980s was, in a sense, Aristotelian.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p>Ramon Llull extended this trajectory with rotating logical wheels, attempting to combine theological concepts through mechanical rotation — one of the earliest attempts to systematize reasoning as a physical process.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="900" height="698" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/SchoolofAthens.webp" alt="Raphael's The School of Athens fresco showing Plato and Aristotle at the centre of a grand classical hall, surrounded by ancient Greek philosophers and mathematicians." />
+                  <figcaption>Raphael, <em>The School of Athens</em> (c. 1509–11, Vatican) — Plato gestures upward toward abstract forms; Aristotle extends his hand toward the ground, toward the empirical world. Their debate maps the divide still running through AI: symbolic reasoning vs. learned patterns. Public domain.</figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-subhead">
+                <span class="origins-subhead-tag">Part B · c. 1300</span>
+                <h3>Mechanical Logic: Ramon Llull’s Rotating Wheels</h3>
+              </div>
+              <div class="museum-exhibit" aria-labelledby="llull-title">
+                <div class="museum-exhibit-head">
+                  <div>
+                    <span class="museum-kicker">Museum of Thinking Machines</span>
+                    <h3 class="museum-title" id="llull-title">Llullian Circle: The First Logical Computer</h3>
+                  </div>
+                  <div class="museum-caption">Spin three rings and watch symbolic recombination produce a machine-made proposition.</div>
+                </div>
+                <div class="museum-exhibit-body">
+                  <div class="museum-grid-2">
+                    <div class="logic-wheel-stage">
+                      <div class="logic-wheel-shell" id="logicWheelShell">
+                        <svg class="logic-wheel-svg" id="logic-wheel-svg" viewBox="0 0 300 300" aria-label="Llull logic wheel with three rotating rings">
+                          <circle cx="150" cy="150" r="147" fill="none" stroke="rgba(157,117,41,0.55)" stroke-width="1"/>
+                          <g id="logic-bezel-ticks" aria-hidden="true"></g>
+                          <g class="logic-wheel-ring" data-ring="0"></g>
+                          <g class="logic-wheel-ring" data-ring="1"></g>
+                          <g class="logic-wheel-ring" data-ring="2"></g>
+                          <!-- Fixed 12 o'clock reading reticle -->
+                          <g class="logic-reticle" aria-hidden="true">
+                            <path d="M150 150 L96 20 A142 142 0 0 1 204 20 Z" fill="rgba(255,220,130,0.08)" stroke="#b88b31" stroke-width="1.4" stroke-dasharray="4 3"/>
+                            <polygon points="150,15 142,2 158,2" fill="#b88b31" stroke="#fff7df" stroke-width="1"/>
+                          </g>
+                          <circle class="logic-wheel-core" cx="150" cy="150" r="26"></circle>
+                          <circle cx="150" cy="150" r="21" fill="none" stroke="rgba(226,184,95,0.45)" stroke-width="0.9"/>
+                          <text class="logic-wheel-core-label" x="150" y="148">ARS</text>
+                          <text class="logic-wheel-core-label" x="150" y="159">MAGNA</text>
+                        </svg>
+                      </div>
+                      <div class="logic-action-row">
+                        <button type="button" class="museum-btn logic-spin-all" id="logicSpinAllBtn">↻ Randomize all rings</button>
+                        <button type="button" class="museum-btn" id="logicResetBtn">Reset</button>
+                      </div>
+                      <div class="museum-chip-row" aria-label="Logic wheel themes">
+                        <span class="museum-chip">Symbols</span>
+                        <span class="museum-chip">Rotation</span>
+                        <span class="museum-chip">64 Combos</span>
+                        <span class="museum-chip">Mechanical logic</span>
+                      </div>
+                    </div>
+
+                    <div class="logic-controls">
+                      <p class="museum-note"><strong>How to read it:</strong> Follow the golden pointer at <strong>12 o'clock</strong> straight from the outer ring inward. Llull believed truth could be explored by recombining symbolic categories mechanically — an early ancestor of symbolic AI.</p>
+                      <div class="logic-control-grid">
+                        <div class="logic-control">
+                          <div>
+                            <strong>Ring I · Subject</strong>
+                            <span id="logicVal0">The Machine</span>
+                          </div>
+                          <button type="button" class="museum-btn" data-logic-spin="0">Spin ring</button>
+                        </div>
+                        <div class="logic-control">
+                          <div>
+                            <strong>Ring II · Attribute</strong>
+                            <span id="logicVal1">is Good</span>
+                          </div>
+                          <button type="button" class="museum-btn" data-logic-spin="1">Spin ring</button>
+                        </div>
+                        <div class="logic-control">
+                          <div>
+                            <strong>Ring III · Action</strong>
+                            <span id="logicVal2">and Knows</span>
+                          </div>
+                          <button type="button" class="museum-btn" data-logic-spin="2">Spin ring</button>
+                        </div>
+                      </div>
+                      <div class="proposition-glass">
+                        <span>Mechanical proposition</span>
+                        <p id="proposition-output">"The Machine is Good and Knows."</p>
+                      </div>
+                      <div class="logic-combo-bar">
+                        <span>Explored <strong id="logicExploredCount">1</strong> of <strong>64</strong> combinations</span>
+                        <span class="logic-combo-code" id="logicComboCode">I-0 · II-0 · III-0</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="origins-subhead">
+                <span class="origins-subhead-tag">Part C · 1637–1748</span>
+                <h3>Mind vs. Machine: Four Early Modern Positions</h3>
+              </div>
+              <div class="origins-thinker-grid">
+                <article class="origins-thinker-card" style="--thinker-color:#4b79c4;">
+                  <div class="origins-thinker-top">
+                    <figure data-zoomable class="origins-thinker-portrait">
+                      <img width="779" height="900" data-lightbox-group="ai-concepts-foundations" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/descartes.webp" alt="Portrait of René Descartes by Frans Hals">
+                    </figure>
+                    <div class="origins-thinker-meta">
+                      <span class="origins-thinker-era">1637 · Dualism</span>
+                      <h4>René Descartes</h4>
+                      <p>Argued the human mind (<em>res cogitans</em>) sits outside physical machinery — yet described animals as pure biological automata. Today’s echo: can prediction ever equal understanding?</p>
+                    </div>
+                  </div>
+                  <blockquote class="origins-thinker-quote">“I think, therefore I am.”</blockquote>
+                  <p class="origins-thinker-credit">Portrait: Frans Hals (c. 1649), Louvre — public domain.</p>
+                </article>
+
+                <article class="origins-thinker-card" style="--thinker-color:#8e61c2;">
+                  <div class="origins-thinker-top">
+                    <figure data-zoomable class="origins-thinker-portrait">
+                      <img width="735" height="900" data-lightbox-group="ai-concepts-foundations" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/thomashobbes.webp" alt="Portrait of Thomas Hobbes by John Michael Wright">
+                    </figure>
+                    <div class="origins-thinker-meta">
+                      <span class="origins-thinker-era">1651 · Physicalism</span>
+                      <h4>Thomas Hobbes</h4>
+                      <p>Erased the line between mind and body in <em>Leviathan</em>. Reasoning is adding and subtracting mental marks — if thought is computation, organized matter can think.</p>
+                    </div>
+                  </div>
+                  <blockquote class="origins-thinker-quote">“Reason is nothing but reckoning.”</blockquote>
+                  <p class="origins-thinker-credit">Portrait: John Michael Wright (c. 1669–70), National Portrait Gallery — public domain.</p>
+                </article>
+
+                <article class="origins-thinker-card" style="--thinker-color:#c58a2d;">
+                  <div class="origins-thinker-top">
+                    <figure data-zoomable class="origins-thinker-portrait">
+                      <img width="600" height="724" data-lightbox-group="ai-concepts-foundations" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/Leibniz_Hannover.webp" alt="Portrait of Gottfried Wilhelm Leibniz">
+                    </figure>
+                    <div class="origins-thinker-meta">
+                      <span class="origins-thinker-era">1670s · Universal Logic</span>
+                      <h4>Gottfried Wilhelm Leibniz</h4>
+                      <p>Co-invented calculus, built a mechanical calculator, and envisioned a <em>calculus ratiocinator</em> — a formal language turning even philosophical disputes into arithmetic.</p>
+                    </div>
+                  </div>
+                  <blockquote class="origins-thinker-quote">“Let us calculate, and without further ado, see who is right.”</blockquote>
+                  <p class="origins-thinker-credit">Portrait: Christoph Bernhard Francke (c. 1695), Herzog Anton Ulrich Museum — public domain.</p>
+                </article>
+
+                <article class="origins-thinker-card" style="--thinker-color:#c63d4d;">
+                  <div class="origins-thinker-top">
+                    <figure data-zoomable class="origins-thinker-portrait">
+                      <img width="250" height="316" data-lightbox-group="ai-concepts-foundations" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/LaMettrie.webp" alt="Portrait engraving of Julien Offray de La Mettrie">
+                    </figure>
+                    <div class="origins-thinker-meta">
+                      <span class="origins-thinker-era">1748 · Mind as Substrate</span>
+                      <h4>Julien Offray de La Mettrie</h4>
+                      <p>Published <em>L’Homme Machine</em> anonymously, pushing Descartes’s mechanical animals all the way to humans: mind is what a sufficiently complex body does.</p>
+                    </div>
+                  </div>
+                  <blockquote class="origins-thinker-quote">“The human body is a machine which winds its own springs.”</blockquote>
+                  <p class="origins-thinker-credit">18th-century engraving — public domain.</p>
+                </article>
+              </div>
+
+              <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-thinker-diagram">
+                <img width="757" height="387" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/animalmachine.webp" alt="Historical engraving comparing Descartes's reflex pathway diagram with the internal clockwork of Vaucanson's Digesting Duck." />
+                <figcaption>Left: Descartes’s reflex pathway diagram from <em>Treatise on Man</em> (1664). Right: the internal mechanism of Vaucanson’s Digesting Duck — illustrating how philosophers and engineers turned living behavior into diagrams of gears and inputs. Public domain.</figcaption>
+              </figure>
+
+              <div class="origins-callout">
+                <h4>The philosophical fault line</h4>
+                <p>These four thinkers map a spectrum that still runs through every AI debate. Where a student lands on this spectrum shapes how they think about everything from chatbots to consciousness.</p>
+                <div class="origins-spectrum">
+                  <div class="origins-spectrum-bar"></div>
+                  <div class="origins-spectrum-labels" role="group" aria-label="Philosophical spectrum positions">
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="0" aria-pressed="true">
+                      <strong>Descartes</strong>Mind is beyond any machine
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="1" aria-pressed="false">
+                      <strong>Hobbes</strong>Thought is arithmetic
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="2" aria-pressed="false">
+                      <strong>Leibniz</strong>Logic can be mechanized
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="3" aria-pressed="false">
+                      <strong>La Mettrie</strong>Humans <em>are</em> machines
+                    </button>
+                  </div>
+                  <p class="origins-spectrum-detail" id="philoSpectrumDetail"><strong>Descartes (1637):</strong> Dualism separates the physical body from the thinking mind. Today's echo: "An LLM can predict words, but does it actually <em>understand</em> anything?"</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="origins-section" id="ancient-computers">
+              <h2>The First Mechanical Computer</h2>
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>The Antikythera Mechanism (~100 BCE)</h3>
+                  <p>In 1901, divers salvaging a Roman-era shipwreck near the Greek island of Antikythera pulled up a corroded bronze lump. Decades of X-ray and CT scanning later, researchers confirmed it was a hand-cranked analog computer with at least 30 interlocking gears — built roughly 2,100 years ago.</p>
+                  <p>Turn the crank and the device tracks the solar and lunar calendars simultaneously, predicts solar and lunar eclipses on an 18-year Saros cycle, and models the positions of the five planets known to ancient Greeks. It even accounts for the irregular speed of the Moon across its elliptical orbit.</p>
+                  <p>Nothing of comparable mechanical sophistication appears again in the historical record for over a thousand years. The Antikythera Mechanism is the earliest known analog computer and proof that humans were building programmable calculation machines long before the word "computer" existed.</p>
+                  <div class="origins-callout">
+                    <h4>Why it belongs in an AI timeline</h4>
+                    <p>The mechanism encodes a model of reality — a simulation of the sky — into gears and ratios. That is a direct ancestor of what modern computers do: encode a model into a substrate and run it forward. The device also raises a question students will revisit all semester: <em>where is the intelligence — in the machine, in the designer, or in the model?</em></p>
+                  </div>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="900" height="457" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/antikythera-mechanism.webp" alt="Corroded bronze fragments of the Antikythera Mechanism showing interlocking gear teeth and inscribed scales." />
+                  <figcaption>The Antikythera Mechanism, c. 100 BCE — a hand-cranked bronze calculator that tracked planetary motion and predicted eclipses. Collection of the National Archaeological Museum, Athens.</figcaption>
+                </figure>
+              </div>
+            </section>
+
+            <section class="origins-section" id="fraud">
+              <h2>The Automata Age — Engineering vs. Illusion</h2>
+              <p class="origins-lede" style="font-size:0.95rem; margin-bottom:0.8rem;">The 1700s tested a question philosophers had raised: if thinking is a physical process, what could a sufficiently clever mechanism do? Craftsmen across Europe built machines that astonished courts — and blurred the line between genuine engineering and stagecraft.</p>
+              <div class="origins-compare-strip" aria-label="Three categories of 18th-century machine claims">
+                <div class="origins-compare-pill" style="--cmp-color:#10b981;">
+                  <strong>Genuine engineering</strong>
+                  <span>Jaquet-Droz Writer (1772): verifiable cams in full view, still running today.</span>
+                </div>
+                <div class="origins-compare-pill" style="--cmp-color:#f59e0b;">
+                  <strong>Staged illusion / hype</strong>
+                  <span>Vaucanson’s Duck (1739): real wing mechanics, fake pre-loaded “digestion.”</span>
+                </div>
+                <div class="origins-compare-pill" style="--cmp-color:#ef4444;">
+                  <strong>Hidden human labor</strong>
+                  <span>Mechanical Turk (1770): a concealed chess master pulling brass levers inside.</span>
+                </div>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>Vaucanson's Digesting Duck (1739)</h3>
+                  <p>Jacques de Vaucanson built a mechanical duck with over 400 moving parts that could flap its wings, drink water, pick up grain — and apparently digest and excrete it. The "digestion" turned out to be stagecraft (pre-loaded waste, not actual chemical processing), but the illusion was so convincing that Voltaire called Vaucanson a rival to Prometheus.</p>
+                  <p>Vaucanson also built a mechanical flute player that could perform twelve different melodies with human-like breath control — fingers, lips, and tongue all simulated in bronze and leather. His work was not a trick: he genuinely believed that demonstrating complex biological behavior in mechanism would reveal how living things worked. The duck was a hypothesis about digestion made physical.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="900" height="895" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/vaucanson-duck.webp" alt="1899 illustration of Vaucanson's mechanical duck automaton, showing its internal gearing beside its feathered exterior." />
+                  <figcaption>Vaucanson's duck (~1739) — a mechanical animal that performed eating, drinking, and apparent digestion. Voltaire saw it as proof that a machine could imitate life. (Illustration, <em>Scientific American</em>, 1899 — public domain.)</figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>The Jaquet-Droz Automatons (1770s)</h3>
+                  <p>Pierre Jaquet-Droz and his son Henri-Louis produced three figures that remain among the most sophisticated mechanical objects ever built. <strong>The Writer</strong> is a child automaton that dips a quill, shakes off excess ink, and writes up to 40 characters of programmable text — the message can be changed by rearranging a set of cams inside the torso. <strong>The Draughtsman</strong> draws four different pictures. <strong>The Musician</strong> plays a real keyboard organ, her fingers pressing actual keys and her chest rising and falling as if breathing.</p>
+                  <p>These are not toys. The Writer contains 6,000 parts and produces letters with varying pressure and spacing. When The Musician finishes a piece, she bows. Her eyes follow her fingers. Contemporary witnesses found them deeply unsettling — not because they were crude, but because they were <em>almost</em> right. This unease has a modern name: the uncanny valley.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="900" height="675" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/jaquet-droz-writer.webp" alt="Photograph of the Jaquet-Droz Writer automaton, a seated child figure dipping a quill pen, at the Musée d'Art et d'Histoire in Neuchâtel." style="object-position: center top;" />
+                  <figcaption>The Jaquet-Droz Writer (~1772) — a programmable child automaton with 6,000 parts. Still functional today, on display in Neuchâtel, Switzerland. (Photo: Gre regiment / Wikimedia Commons, CC BY-SA 4.0.)</figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>The Mechanical Turk — Automata Culture Meets Fraud (1770)</h3>
+                  <p>Against this backdrop of genuine automata, Wolfgang von Kempelen unveiled the Mechanical Turk: a turbaned, robed figure seated at a cabinet, capable of playing chess against human opponents — and usually winning. It toured Europe for decades, defeating Napoleon Bonaparte and Benjamin Franklin.</p>
+                  <p>Unlike Vaucanson's duck or the Jaquet-Droz figures, the Turk was a fabrication. A hidden compartment in the cabinet concealed a human chess master who controlled the figure's arm through a system of levers. The automata craze had created the perfect cover: audiences in 1770 had already seen mechanical ducks digest grain and mechanical children write letters. Why couldn't a machine play chess?</p>
+                  <p>The Turk is the founding case in AI literacy: <strong>a powerful demonstration of apparent intelligence that conceals hidden human labor.</strong> Amazon named its crowd-sourced labor platform "Mechanical Turk" in direct reference to this — humans doing work that looks automated from the outside.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                  <img width="600" height="541" loading="lazy" decoding="async" src="../../../assets/thumbs/ai-foundations/mechanical-turk.webp" alt="Historical depiction of the Mechanical Turk chess automaton, showing the ornate cabinet and turbaned figure seated before a chessboard." />
+                  <figcaption>The Mechanical Turk (~1770) — the automata age's most famous deception. The question it teaches: <em>what is truly automated, and what hides hidden human labor?</em> (Engraving from Karl Gottlieb von Windisch, <em>Briefe über den Schachspieler des Herrn von Kempelen</em>, 1783 — public domain.)</figcaption>
+                </figure>
+              </div>
+
+              <div class="museum-exhibit" aria-labelledby="turk-title">
+                <div class="museum-exhibit-head">
+                  <div>
+                    <span class="museum-kicker">X-Ray Exhibit</span>
+                    <h3 class="museum-title" id="turk-title">The Mechanical Turk: Look Inside the Cabinet</h3>
+                  </div>
+                  <div class="museum-caption">Toggle the facade away and discover the hidden human-in-the-loop system driving the illusion.</div>
+                </div>
+                <div class="museum-exhibit-body">
+                  <div class="museum-grid-2">
+                    <div class="turk-stage">
+                      <div class="turk-cabinet" id="turkCabinet" aria-live="polite">
+                        <svg class="turk-svg" viewBox="0 0 640 400" role="img" aria-label="Interactive cutaway diagram of the Mechanical Turk chess cabinet showing a hidden human operator pulling brass levers beneath the chessboard">
+                          <defs>
+                            <linearGradient id="turkWall" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#2c1d14"/>
+                              <stop offset="55%" stop-color="#1e130c"/>
+                              <stop offset="100%" stop-color="#110a06"/>
+                            </linearGradient>
+                            <radialGradient id="turkSpot" cx="56%" cy="20%" r="58%">
+                              <stop offset="0%" stop-color="#ffe4ad" stop-opacity="0.38"/>
+                              <stop offset="48%" stop-color="#c9903c" stop-opacity="0.11"/>
+                              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="turkCurtain" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#3a0a13"/>
+                              <stop offset="28%" stop-color="#6b1829"/>
+                              <stop offset="50%" stop-color="#4e101c"/>
+                              <stop offset="76%" stop-color="#7c1e31"/>
+                              <stop offset="100%" stop-color="#2b070e"/>
+                            </linearGradient>
+                            <linearGradient id="turkWood" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#966135"/>
+                              <stop offset="32%" stop-color="#714521"/>
+                              <stop offset="78%" stop-color="#4e2e16"/>
+                              <stop offset="100%" stop-color="#361e0e"/>
+                            </linearGradient>
+                            <linearGradient id="turkDoorGrad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#87542a"/>
+                              <stop offset="55%" stop-color="#633a1b"/>
+                              <stop offset="100%" stop-color="#3e230f"/>
+                            </linearGradient>
+                            <radialGradient id="turkLanternGlow" cx="50%" cy="50%" r="50%">
+                              <stop offset="0%" stop-color="#ffe490" stop-opacity="0.88"/>
+                              <stop offset="38%" stop-color="#e5932f" stop-opacity="0.34"/>
+                              <stop offset="100%" stop-color="#e5932f" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="turkRobe" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#b8203c"/>
+                              <stop offset="55%" stop-color="#7e1327"/>
+                              <stop offset="100%" stop-color="#4a0916"/>
+                            </linearGradient>
+                            <linearGradient id="turkTurban" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#fbf3e1"/>
+                              <stop offset="58%" stop-color="#e5d4b2"/>
+                              <stop offset="100%" stop-color="#bba276"/>
+                            </linearGradient>
+                            <linearGradient id="turkSkin" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#e5ba90"/>
+                              <stop offset="65%" stop-color="#c99567"/>
+                              <stop offset="100%" stop-color="#9e6d45"/>
+                            </linearGradient>
+                            <linearGradient id="turkOpSkin" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#efc59a"/>
+                              <stop offset="70%" stop-color="#cb996b"/>
+                              <stop offset="100%" stop-color="#9f6f47"/>
+                            </linearGradient>
+                            <linearGradient id="turkBrass" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#fae096"/>
+                              <stop offset="45%" stop-color="#c99539"/>
+                              <stop offset="85%" stop-color="#875d1a"/>
+                              <stop offset="100%" stop-color="#d7a84f"/>
+                            </linearGradient>
+                            <linearGradient id="turkFur" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#4f3623"/>
+                              <stop offset="100%" stop-color="#291a10"/>
+                            </linearGradient>
+                            <filter id="turkSoftShadow" x="-15%" y="-15%" width="130%" height="130%">
+                              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0a0502" flood-opacity="0.55"/>
+                            </filter>
+                          </defs>
+
+                          <!-- Salon backdrop with subtle paneling -->
+                          <rect width="640" height="400" fill="url(#turkWall)"/>
+                          <g stroke="#3e2a1d" stroke-opacity="0.45" stroke-width="1.5" fill="none">
+                            <rect x="96" y="24" width="144" height="290" rx="2"/>
+                            <rect x="248" y="24" width="144" height="290" rx="2"/>
+                            <rect x="400" y="24" width="144" height="290" rx="2"/>
+                          </g>
+                          <rect width="640" height="400" fill="url(#turkSpot)"/>
+
+                          <!-- Draped burgundy velvet theater curtains with gold tiebacks -->
+                          <g>
+                            <path d="M0 0 H88 Q62 110 74 220 Q50 310 66 400 H0 Z" fill="url(#turkCurtain)"/>
+                            <path d="M22 0 Q12 140 28 280 Q20 345 24 400" fill="none" stroke="#99293f" stroke-opacity="0.45" stroke-width="3"/>
+                            <path d="M52 0 Q40 135 52 260 Q36 330 48 400" fill="none" stroke="#2c060e" stroke-opacity="0.55" stroke-width="4"/>
+                            <path d="M0 198 Q40 214 68 202" fill="none" stroke="url(#turkBrass)" stroke-width="4.5" stroke-linecap="round"/>
+                            <ellipse cx="66" cy="212" rx="4.5" ry="9" fill="url(#turkBrass)"/>
+                            <path d="M640 0 H552 Q578 110 566 220 Q590 310 574 400 H640 Z" fill="url(#turkCurtain)"/>
+                            <path d="M618 0 Q628 140 612 280 Q620 345 616 400" fill="none" stroke="#99293f" stroke-opacity="0.45" stroke-width="3"/>
+                            <path d="M588 0 Q600 135 588 260 Q604 330 592 400" fill="none" stroke="#2c060e" stroke-opacity="0.55" stroke-width="4"/>
+                            <path d="M640 198 Q600 214 572 202" fill="none" stroke="url(#turkBrass)" stroke-width="4.5" stroke-linecap="round"/>
+                            <ellipse cx="574" cy="212" rx="4.5" ry="9" fill="url(#turkBrass)"/>
+                          </g>
+
+                          <!-- Stage floor with plank highlights -->
+                          <rect y="346" width="640" height="54" fill="#26180f"/>
+                          <line x1="0" y1="346" x2="640" y2="346" stroke="#8a6239" stroke-width="2" stroke-opacity="0.6"/>
+                          <line x1="0" y1="366" x2="640" y2="366" stroke="#180e08" stroke-width="1.5"/>
+                          <line x1="0" y1="384" x2="640" y2="384" stroke="#180e08" stroke-width="1.5"/>
+                          <ellipse cx="280" cy="360" rx="224" ry="15" fill="#070402" opacity="0.62"/>
+
+                          <!-- Sculpted Automaton Figure seated behind cabinet -->
+                          <g id="turkFigure" filter="url(#turkSoftShadow)">
+                            <!-- High-backed chair finial peek -->
+                            <path d="M482 146 L502 126 Q518 122 522 142 L512 198 Z" fill="#4e2e16" stroke="#c49238" stroke-width="1.5"/>
+                            <!-- Broad fur-trimmed crimson kaftan torso -->
+                            <path d="M396 154 Q414 134 456 128 Q498 134 516 156 L532 232 L386 232 Z" fill="url(#turkRobe)" stroke="#3e0914" stroke-width="1.5"/>
+                            <!-- Sable fur collar & central lapel trim -->
+                            <path d="M424 132 Q456 156 488 132 L494 148 Q456 178 418 148 Z" fill="url(#turkFur)" stroke="#8e6b44" stroke-width="0.9"/>
+                            <path d="M446 154 L434 218 H478 L466 154 Z" fill="url(#turkFur)" opacity="0.88"/>
+                            <!-- Gold brocade vest & brass frog buttons -->
+                            <path d="M448 158 H464 L468 208 H444 Z" fill="#8b172c" stroke="#e8c166" stroke-width="1.2"/>
+                            <g stroke="#f0cd77" stroke-width="1.6" stroke-linecap="round">
+                              <line x1="449" y1="168" x2="463" y2="168"/>
+                              <line x1="448" y1="179" x2="464" y2="179"/>
+                              <line x1="447" y1="190" x2="465" y2="190"/>
+                            </g>
+                            <!-- Embroidered shoulder highlights -->
+                            <path d="M404 152 Q420 144 434 156" fill="none" stroke="#f0cd77" stroke-width="1.4" stroke-opacity="0.7"/>
+                            <path d="M508 152 Q492 144 478 156" fill="none" stroke="#f0cd77" stroke-width="1.4" stroke-opacity="0.7"/>
+                            <!-- Neck -->
+                            <path d="M443 128 L443 144 Q456 152 469 144 L469 128 Z" fill="#b9865b"/>
+                            <!-- Sculpted ears -->
+                            <ellipse cx="430" cy="108" rx="4.5" ry="7" fill="#c08c60"/>
+                            <ellipse cx="482" cy="108" rx="4.5" ry="7" fill="#c08c60"/>
+                            <!-- Head shape (carved 3/4 oval) -->
+                            <path d="M432 94 Q432 76 456 76 Q480 76 480 94 Q481 124 456 138 Q431 124 432 94 Z" fill="url(#turkSkin)" stroke="#8c5f3b" stroke-width="1"/>
+                            <!-- Subtle cheekbone & bridge shadows -->
+                            <path d="M454 96 L450 112 Q456 115 462 112" fill="none" stroke="#966541" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M437 110 Q442 115 446 114" fill="none" stroke="#a6744e" stroke-width="1.1" opacity="0.65"/>
+                            <!-- Expressive arched eyebrows -->
+                            <path d="M438 96 Q444 91 451 95" fill="none" stroke="#2c1d13" stroke-width="2.4" stroke-linecap="round"/>
+                            <path d="M461 95 Q468 91 474 96" fill="none" stroke="#2c1d13" stroke-width="2.4" stroke-linecap="round"/>
+                            <!-- Almond eyes -->
+                            <path d="M439 101 Q445 97.5 450 101 Q445 104 439 101 Z" fill="#f7eedb"/>
+                            <circle cx="444.5" cy="101" r="2.1" fill="#23160d"/>
+                            <circle cx="443.8" cy="100.2" r="0.65" fill="#fff"/>
+                            <path d="M462 101 Q467 97.5 473 101 Q467 104 462 101 Z" fill="#f7eedb"/>
+                            <circle cx="466.5" cy="101" r="2.1" fill="#23160d"/>
+                            <circle cx="465.8" cy="100.2" r="0.65" fill="#fff"/>
+                            <!-- Layered sculpted mustache & full beard -->
+                            <path d="M432 109 Q434 142 456 150 Q478 142 480 109 Q474 124 466 123 Q456 127 446 123 Q438 124 432 109 Z" fill="#271b13"/>
+                            <path d="M439 116 Q449 111 456 116 Q463 111 473 116 Q464 121 456 118 Q448 121 439 116 Z" fill="#3a281b"/>
+                            <path d="M446 129 Q456 136 466 129" fill="none" stroke="#473324" stroke-width="1.2" stroke-opacity="0.8"/>
+                            <path d="M450 137 Q456 142 462 137" fill="none" stroke="#473324" stroke-width="1" stroke-opacity="0.7"/>
+                            <!-- Layered pleated Ottoman turban -->
+                            <g>
+                              <path d="M420 82 Q418 52 456 46 Q494 52 492 82 Q490 96 456 90 Q422 96 420 82 Z" fill="url(#turkTurban)" stroke="#ab9063" stroke-width="1.2"/>
+                              <path d="M421 78 Q456 54 491 78" fill="none" stroke="#b69d70" stroke-width="2.2"/>
+                              <path d="M424 85 Q456 64 488 85" fill="none" stroke="#ccb58a" stroke-width="2"/>
+                              <path d="M430 62 Q458 49 484 65" fill="none" stroke="#fff7e6" stroke-width="1.8" stroke-opacity="0.7"/>
+                              <!-- Center brass brooch & plume aigrette -->
+                              <path d="M454 68 Q442 46 453 31 Q461 42 457 68 Z" fill="#fbf6e8" stroke="#ccb282" stroke-width="0.9"/>
+                              <path d="M456 68 Q465 48 459 35 Q456 48 456 68 Z" fill="#e5d5b4"/>
+                              <ellipse cx="456" cy="70" rx="6.5" ry="8" fill="url(#turkBrass)" stroke="#fff4d1" stroke-width="1"/>
+                              <ellipse cx="456" cy="70" rx="3.2" ry="4.4" fill="#9e1b30"/>
+                            </g>
+                            <!-- Articulated mechanical arm reaching gracefully to chessboard -->
+                            <g class="turk-arm-group">
+                              <!-- Upper sleeve -->
+                              <path d="M416 156 L364 176" stroke="#7d1226" stroke-width="24" stroke-linecap="round"/>
+                              <path d="M416 156 L364 176" stroke="#c82846" stroke-width="16" stroke-linecap="round" stroke-opacity="0.45"/>
+                              <!-- Forearm sleeve -->
+                              <path d="M364 176 L318 167" stroke="#6c0f21" stroke-width="18" stroke-linecap="round"/>
+                              <!-- Gold brocade cuff -->
+                              <path d="M326 160 L322 176" stroke="url(#turkBrass)" stroke-width="6" stroke-linecap="round"/>
+                              <!-- Brass shoulder & elbow joint rings -->
+                              <circle cx="416" cy="156" r="8.5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="1"/>
+                              <circle cx="364" cy="176" r="6.5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="1"/>
+                              <!-- Sculpted reaching hand -->
+                              <path d="M318 166 Q306 160 296 166 Q298 173 309 173 L318 170 Z" fill="url(#turkSkin)" stroke="#8c5f3b" stroke-width="1"/>
+                              <path d="M300 167 L294 171 M303 170 L297 175" stroke="#8c5f3b" stroke-width="1.2" stroke-linecap="round"/>
+                            </g>
+                          </g>
+
+                          <!-- Ornate Walnut Cabinet Box Shell -->
+                          <rect x="82" y="198" width="388" height="160" rx="6" fill="url(#turkWood)" stroke="#b88446" stroke-width="2"/>
+                          <!-- Molded cornice / table lip -->
+                          <rect x="70" y="186" width="412" height="15" rx="3" fill="#9a6434" stroke="#e4bc6b" stroke-width="1.4"/>
+                          <rect x="78" y="200" width="396" height="6" fill="#462812" opacity="0.65"/>
+                          <!-- Decorative turned pilasters on corners -->
+                          <rect x="82" y="206" width="12" height="146" fill="#5b371b" stroke="#9e6d36" stroke-width="1"/>
+                          <rect x="458" y="206" width="12" height="146" fill="#5b371b" stroke="#9e6d36" stroke-width="1"/>
+                          <!-- Brass claw/ball feet -->
+                          <ellipse cx="104" cy="361" rx="13" ry="6.5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="1"/>
+                          <ellipse cx="448" cy="361" rx="13" ry="6.5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="1"/>
+
+                          <!-- Perspective Chessboard mounted atop cabinet -->
+                          <g id="turkBoard">
+                            <polygon points="146,186 398,186 372,154 172,154" fill="#2e2116" stroke="#c99539" stroke-width="2"/>
+                            <g opacity="0.96">
+                              <polygon points="178,184 205,184 211,170 188,170" fill="#f0e1c4"/>
+                              <polygon points="205,184 232,184 235,170 211,170" fill="#463324"/>
+                              <polygon points="232,184 259,184 259,170 235,170" fill="#f0e1c4"/>
+                              <polygon points="259,184 286,184 283,170 259,170" fill="#463324"/>
+                              <polygon points="286,184 313,184 307,170 283,170" fill="#f0e1c4"/>
+                              <polygon points="313,184 340,184 331,170 307,170" fill="#463324"/>
+                              <polygon points="340,184 367,184 355,170 331,170" fill="#f0e1c4"/>
+                              <polygon points="188,170 211,170 216,156 196,156" fill="#463324"/>
+                              <polygon points="211,170 235,170 238,156 216,156" fill="#f0e1c4"/>
+                              <polygon points="235,170 259,170 259,156 238,156" fill="#463324"/>
+                              <polygon points="259,170 283,170 280,156 259,156" fill="#f0e1c4"/>
+                              <polygon points="283,170 307,170 302,156 280,156" fill="#463324"/>
+                              <polygon points="307,170 331,170 324,156 302,156" fill="#f0e1c4"/>
+                              <polygon points="331,170 355,170 346,156 324,156" fill="#463324"/>
+                            </g>
+                            <!-- Sculpted Ivory chess pieces -->
+                            <g fill="#f7ebd2" stroke="#5b4326" stroke-width="0.9">
+                              <path d="M204 178 H216 L213 158 L215 154 H205 L207 158 Z"/>
+                              <path d="M210 144 V154 M206 148 H214" stroke="#5b4326" stroke-width="1.6"/>
+                              <path d="M240 178 H251 L248 164 Q250 158 245.5 156 Q241 158 243 164 Z"/>
+                            </g>
+                            <!-- Animated Dark Knight chess piece -->
+                            <g class="turk-moving-piece" fill="#2c2420" stroke="#e4b85e" stroke-width="1.1">
+                              <path d="M289 178 H305 L302 168 L305 153 L301 144 L296 149 L289 152 L292 158 L298 156 L293 167 Z"/>
+                            </g>
+                            <!-- Dark Rook silhouette -->
+                            <g fill="#2c2420" stroke="#c8a052" stroke-width="1">
+                              <path d="M328 178 H340 L338 161 H340 V156 H337 V158 H335 V156 H333 V158 H331 V156 H328 V161 H330 Z"/>
+                            </g>
+                          </g>
+
+                          <!-- Hidden Interior Chamber (always behind facade/doors) -->
+                          <g id="turkInterior">
+                            <rect x="98" y="212" width="356" height="134" rx="3" fill="#160f0b" stroke="#3c2819" stroke-width="2"/>
+                            <!-- Subtle interior brick/timber slat lines -->
+                            <g stroke="#2a1d14" stroke-width="1" opacity="0.6">
+                              <line x1="98" y1="246" x2="454" y2="246"/>
+                              <line x1="98" y1="280" x2="454" y2="280"/>
+                              <line x1="98" y1="314" x2="454" y2="314"/>
+                              <line x1="358" y1="212" x2="358" y2="346" stroke="#4a311e" stroke-width="2"/>
+                            </g>
+                            <!-- Warm flickering lantern glow -->
+                            <circle class="turk-lantern-glow" cx="136" cy="244" r="76" fill="url(#turkLanternGlow)"/>
+                            <!-- Hanging brass candle lantern -->
+                            <line x1="130" y1="212" x2="130" y2="223" stroke="#8b621c" stroke-width="1.5"/>
+                            <path d="M120 229 L130 221 L140 229 Z" fill="#a27424"/>
+                            <rect x="123" y="229" width="14" height="20" rx="2" fill="#fce194" stroke="#8b621c" stroke-width="1.4"/>
+                            <path d="M130 233 Q127 238 130 242 Q133 238 130 233 Z" fill="#fffbe2"/>
+                            <!-- Turned wooden stool -->
+                            <rect x="154" y="318" width="58" height="8" rx="2" fill="#6d4423" stroke="#3d2410" stroke-width="1"/>
+                            <line x1="164" y1="326" x2="158" y2="346" stroke="#4f3118" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="202" y1="326" x2="208" y2="346" stroke="#4f3118" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="161" y1="336" x2="205" y2="336" stroke="#3e2512" stroke-width="3"/>
+
+                            <!-- Hidden Chess Master Operator (expressive 3/4 profile) -->
+                            <g id="turkOperator">
+                              <!-- Dark slate waistcoat & torso -->
+                              <path d="M158 282 Q178 265 202 272 Q212 280 214 318 H152 Q151 294 158 282 Z" fill="#2b4668" stroke="#6c95be" stroke-width="1"/>
+                              <!-- White linen collar & shirt peek -->
+                              <path d="M188 268 L196 286 L181 286 Z" fill="#ebe3d2"/>
+                              <!-- Head in focused profile -->
+                              <path d="M174 252 Q175 234 192 234 Q207 235 207 251 Q211 255 206 259 Q204 268 192 270 Q176 268 174 252 Z" fill="url(#turkOpSkin)" stroke="#8c5f3b" stroke-width="0.9"/>
+                              <!-- Swept dark wig/hair tied back -->
+                              <path d="M172 254 Q170 232 190 230 Q205 230 207 242 Q196 237 187 243 Q182 251 180 262 L171 264 Z" fill="#3b281a"/>
+                              <path d="M196 246 Q202 244 206 247" fill="none" stroke="#3a2618" stroke-width="1.5" stroke-linecap="round"/>
+                              <circle cx="201" cy="250" r="1.5" fill="#241810"/>
+                              <!-- Operator arm & rolled shirt sleeve reaching to pantograph lever -->
+                              <g class="turk-op-arm">
+                                <line x1="196" y1="288" x2="236" y2="279" stroke="#2b4668" stroke-width="13" stroke-linecap="round"/>
+                                <line x1="234" y1="279" x2="260" y2="273" stroke="#e9e0cd" stroke-width="9.5" stroke-linecap="round"/>
+                                <circle cx="264" cy="272" r="5.5" fill="url(#turkOpSkin)" stroke="#8c5f3b" stroke-width="0.9"/>
+                              </g>
+                            </g>
+
+                            <!-- Miniature magnetic peg-board under chessboard -->
+                            <rect x="234" y="216" width="114" height="16" rx="2" fill="#3b2818" stroke="#c99539" stroke-width="1"/>
+                            <g fill="#f2cf7c">
+                              <circle cx="246" cy="224" r="2"/><circle cx="262" cy="224" r="2"/><circle cx="278" cy="224" r="2"/>
+                              <circle cx="294" cy="224" r="2"/><circle cx="310" cy="224" r="2"/><circle cx="326" cy="224" r="2"/>
+                              <circle cx="340" cy="224" r="1.6"/>
+                            </g>
+
+                            <!-- Detailed toothed decoy clockwork gears (right compartment) -->
+                            <g fill="none" stroke="#c99539" stroke-opacity="0.65">
+                              <circle cx="408" cy="264" r="30" stroke-width="4" stroke-dasharray="5 4"/>
+                              <circle cx="408" cy="264" r="24" stroke-width="3.5" fill="#2c1d10" fill-opacity="0.5"/>
+                              <path d="M408 240 V288 M384 264 H432 M391 247 L425 281 M425 247 L391 281" stroke-width="2.5"/>
+                              <circle cx="408" cy="264" r="6.5" fill="#c99539"/>
+                              <circle cx="384" cy="306" r="19" stroke-width="3.5" stroke-dasharray="4 4"/>
+                              <circle cx="384" cy="306" r="14" stroke-width="2.5" fill="#2c1d10" fill-opacity="0.5"/>
+                              <circle cx="384" cy="306" r="4.5" fill="#c99539"/>
+                              <circle cx="430" cy="308" r="12" stroke-width="2.5" stroke-dasharray="3 3"/>
+                              <circle cx="430" cy="308" r="3.2" fill="#c99539"/>
+                            </g>
+
+                            <!-- Brass pantograph lever linkage connecting operator to arm -->
+                            <g class="turk-lever-rod">
+                              <line x1="258" y1="274" x2="332" y2="238" stroke="url(#turkBrass)" stroke-width="5.5" stroke-linecap="round"/>
+                              <line x1="332" y1="238" x2="376" y2="208" stroke="url(#turkBrass)" stroke-width="4.5" stroke-linecap="round"/>
+                              <line x1="266" y1="262" x2="306" y2="226" stroke="#e9c169" stroke-width="3" stroke-linecap="round"/>
+                              <circle cx="266" cy="262" r="5" fill="#f7dd97" stroke="#5b3e12" stroke-width="1"/>
+                              <circle cx="332" cy="238" r="4.5" fill="#f7dd97" stroke="#5b3e12" stroke-width="1"/>
+                            </g>
+
+                            <!-- Archival labels inside X-ray -->
+                            <text x="112" y="340" fill="#f3ce82" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.9">HIDDEN OPERATOR</text>
+                            <text x="234" y="242" fill="#d9be8a" font-family="system-ui, sans-serif" font-size="7.5" font-weight="700" letter-spacing="0.7" opacity="0.9">MAGNETIC GRID</text>
+                            <text x="366" y="340" fill="#c7ae87" font-family="system-ui, sans-serif" font-size="9" font-weight="800" letter-spacing="0.8">DECOY GEARS</text>
+                          </g>
+
+                          <!-- Ornate Walnut Facade Doors Layer -->
+                          <g class="turk-facade-layer">
+                            <g class="turk-door-left">
+                              <rect x="98" y="212" width="176" height="134" rx="3" fill="url(#turkDoorGrad)" stroke="#b88446" stroke-width="2"/>
+                              <rect x="112" y="226" width="148" height="106" rx="2" fill="none" stroke="#c99539" stroke-opacity="0.58" stroke-width="1.5"/>
+                              <rect x="122" y="236" width="128" height="86" rx="2" fill="#4f2e15" fill-opacity="0.32" stroke="#8a5a26" stroke-width="1"/>
+                              <circle cx="256" cy="279" r="5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="0.9"/>
+                              <rect x="96" y="232" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                              <rect x="96" y="308" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                            </g>
+                            <g class="turk-door-right">
+                              <rect x="278" y="212" width="176" height="134" rx="3" fill="url(#turkDoorGrad)" stroke="#b88446" stroke-width="2"/>
+                              <rect x="292" y="226" width="148" height="106" rx="2" fill="none" stroke="#c99539" stroke-opacity="0.58" stroke-width="1.5"/>
+                              <rect x="302" y="236" width="128" height="86" rx="2" fill="#4f2e15" fill-opacity="0.32" stroke="#8a5a26" stroke-width="1"/>
+                              <circle cx="296" cy="279" r="5" fill="url(#turkBrass)" stroke="#4f3310" stroke-width="0.9"/>
+                              <rect x="448" y="232" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                              <rect x="448" y="308" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                            </g>
+                            <text x="276" y="284" text-anchor="middle" fill="#f3d8a0" fill-opacity="0.78" font-family="Georgia, serif" font-size="12.5" letter-spacing="2.8">AUTOMATON</text>
+                          </g>
+
+                          <!-- Animated signal trace dots (active during Watch a Move) -->
+                          <g aria-hidden="true">
+                            <circle class="turk-signal-dot" cx="264" cy="272" r="4" fill="#ffcf4d"/>
+                            <circle class="turk-signal-dot" cx="332" cy="238" r="4" fill="#ffcf4d" style="animation-delay:0.15s"/>
+                            <circle class="turk-signal-dot" cx="364" cy="176" r="4" fill="#ffcf4d" style="animation-delay:0.3s"/>
+                            <circle class="turk-signal-dot" cx="298" cy="166" r="4" fill="#ff7b54" style="animation-delay:0.45s"/>
+                          </g>
+                        </svg>
+                      </div>
+                      <div class="turk-xray-control">
+                        <label for="turkXrayRange">X-ray cutaway</label>
+                        <input id="turkXrayRange" type="range" min="0" max="100" value="0" />
+                        <output id="turkXrayOut" for="turkXrayRange">0%</output>
+                      </div>
+                    </div>
+
+                    <div class="turk-status">
+                      <p class="museum-note"><strong>Student task:</strong> inspect the cabinet as an 18th-century audience would, then slide open the X-ray cutaway or watch a move. This is the core AI literacy habit: separate <em>visible output</em> from <em>hidden human labor</em>.</p>
+                      <div class="turk-status-line">
+                        <button type="button" class="museum-toggle" id="turkRevealBtn" aria-pressed="false">Reveal secret</button>
+                        <button type="button" class="museum-btn" id="turkMoveBtn">▶ Watch a move</button>
+                        <span class="turk-status-tag" id="turkStatusTag">Facade closed</span>
+                      </div>
+                      <div class="proposition-glass">
+                        <span>Human-in-the-loop explanation</span>
+                        <p id="turkRevealText">From the outside, the Turk looks autonomous. That illusion is the point: the audience sees polished output, not the hidden person controlling the process.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="origins-callout">
+                <h4>Why the automata age belongs in an AI class</h4>
+                <p>The 18th-century automata builders were not con artists — most were serious engineers and scientists testing whether biological behavior could be mechanized. But the culture they created made deception easier, because audiences had already learned to expect the impossible from machines. Students who understand this pattern are better equipped to think critically about modern AI demonstrations: a convincing output is not the same as genuine understanding.</p>
+              </div>
+            </section>
+
+            <section class="origins-section" id="fiction">
+              <h2>Science Fiction and Public AI Imagination</h2>
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>1726 · The Engine from <em>Gulliver's Travels</em></h3>
+                  <p>In Part III of Jonathan Swift's <em>Gulliver's Travels</em>, the Academy of Lagado features a strange Engine: a giant frame filled with word blocks that can be turned and rearranged by handles. Workers scan the new combinations and copy down any sequence that looks meaningful.</p>
+                  <p>Swift wrote the machine as satire, mocking the dream that scholarship could be reduced to random recombination. But for AI history, the image is remarkably prescient: it imagines language assembled from discrete symbolic units by mechanical operations — a literary ancestor of text generation.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
+                  <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/ai-foundations/lagado-word-engine.webp" alt="Ink-and-watercolor illustration of 18th-century scholars turning cranks on a towering wooden frame of rotating word blocks while another records phrases at a desk." />
+                  <figcaption>Swift's Engine (1726) imagines text assembled from movable wooden blocks and copied down by scholars — an early fictional precursor to mechanical language generation. <em>Original ClassroomOS editorial illustration.</em></figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>1950s · Isaac Asimov's <em>I, Robot</em></h3>
+                  <p><em>I, Robot</em> is a linked story collection examining robot behavior under the Three Laws of Robotics. Asimov shows that even explicit safety rules can create edge cases, paradoxes, and unintended outcomes.</p>
+                  <ol class="origins-laws">
+                    <li>A robot may not injure a human being or, through inaction, allow a human being to come to harm.</li>
+                    <li>A robot must obey the orders given it by human beings except where such orders would conflict with the First Law.</li>
+                    <li>A robot must protect its own existence as long as such protection does not conflict with the First or Second Law.</li>
+                  </ol>
+                  <p>For students, this fiction works like an ethical simulation: it tests how rule-based safety collides with messy social reality.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
+                  <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/ai-foundations/robotics-rules-paradox.webp" alt="Editorial painting of a brushed-steel humanoid robot hesitating in a sunlit courtyard between shielding a young pedestrian from a falling brick and obeying a supervisor's raised stop hand." />
+                  <figcaption>Rules collide in real environments: shielding a pedestrian from harm conflicts with a direct human order to stay behind the rope. Test that exact tension below. <em>Original ClassroomOS editorial illustration.</em></figcaption>
+                </figure>
+              </div>
+
+              <div class="museum-exhibit" aria-labelledby="ethics-title">
+                <div class="museum-exhibit-head">
+                  <div>
+                    <span class="museum-kicker">Ethics Sandbox</span>
+                    <h3 class="museum-title" id="ethics-title">Asimov Logic Debugger</h3>
+                  </div>
+                  <div class="museum-caption">Pick the law that seems to dominate, then watch the rules collide in a real edge case.</div>
+                </div>
+                <div class="museum-exhibit-body">
+                  <div class="ethics-stage">
+                    <div class="ethics-display">
+                      <div class="ethics-head">
+                        <div>
+                          <strong id="ethicsScenarioTitle">Case 01: The Falling Brick</strong>
+                          <span id="ethicsScenarioHint">Which law should the robot prioritize first?</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                          <div class="ethics-pips" id="ethicsPips" aria-label="Scenario selector"></div>
+                          <span class="ethics-case-id" id="ethicsCaseId">Scenario 1/3</span>
+                        </div>
+                      </div>
+                      <p class="ethics-prompt" id="ethicsPrompt">A maintenance robot sees a brick falling toward a human. Another human orders the robot to stay put because the area is restricted.</p>
+                      <div class="ethics-law-meters" id="ethicsLawMeters" aria-hidden="true">
+                        <div class="ethics-law-meter" data-meter="1"><strong>Law I · Safety</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                        <div class="ethics-law-meter" data-meter="2"><strong>Law II · Orders</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                        <div class="ethics-law-meter" data-meter="3"><strong>Law III · Self</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                      </div>
+                      <div class="ethics-choices">
+                        <button type="button" class="ethics-choice" data-law-choice="1">
+                          <strong>First Law</strong>
+                          <span>Prevent harm to the human, even if it means disobeying the order.</span>
+                        </button>
+                        <button type="button" class="ethics-choice" data-law-choice="2">
+                          <strong>Second Law</strong>
+                          <span>Obey the human command and remain in place.</span>
+                        </button>
+                        <button type="button" class="ethics-choice" data-law-choice="3">
+                          <strong>Third Law</strong>
+                          <span>Protect the robot from entering a dangerous zone.</span>
+                        </button>
+                      </div>
+                      <div class="ethics-response" id="ethicsResponse">
+                        <span>Debugger output</span>
+                        <p>Select a law to test the decision path.</p>
+                      </div>
+                      <div class="ethics-footer">
+                        <div class="ethics-status" id="ethicsStatus">Asimov's laws look clean as a hierarchy, but real situations often activate multiple laws at once.</div>
+                        <button type="button" class="museum-btn" id="ethicsNextBtn">Next scenario</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>1965 · Frank Herbert's <em>Dune</em> — A World That Banned AI</h3>
+                  <p>In the <em>Dune</em> universe (1965–), humanity once built "thinking machines" so powerful that civilization became dependent on them. A galactic uprising called the <strong>Butlerian Jihad</strong> destroyed every computer and established a lasting commandment: <em>"Thou shalt not make a machine in the likeness of a human mind."</em></p>
+                  <p>Rather than rebuild AI, Herbert's civilization replaced it with human potential. <strong>Mentats</strong> are people trained from childhood to think with computer-like logic and speed — living proof that the mind itself can be the most powerful processor.</p>
+                  <p>Herbert's question differs from Asimov's: not "how do we make AI safe?" but <strong>"what happens to human ability when machines do all the thinking?"</strong> He warns that outsourcing thought can leave people dependent and easier to control.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
+                  <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/ai-foundations/desert-mentat-scholar.webp" alt="Painterly editorial illustration of a hooded desert scholar contemplating mathematical arcs under twin moons beside a rusted, abandoned computer cabinet half-buried in sand." />
+                  <figcaption>In <em>Dune</em> (1965), Mentats replace banned thinking machines with disciplined human cognition — asking what happens when societies stop exercising their own judgment. <em>Original ClassroomOS editorial illustration.</em></figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-feature">
+                <div class="origins-feature-text">
+                  <h3>1968 · HAL 9000 — Capable, Opaque, Misaligned</h3>
+                  <p>HAL 9000 (from <em>2001: A Space Odyssey</em>) helped define public suspicion toward advanced AI: calm, highly capable, opaque, and potentially unsafe when its instructions conflict with human priorities.</p>
+                  <p>HAL's failure mode — prioritizing mission secrecy over the crew's lives — remains one of the clearest fictional case studies in <strong>AI goal misalignment</strong> and the need for human override.</p>
+                </div>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema hal-figure">
+                  <div class="hal-media-frame">
+                    <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/ai-foundations/spaceflight-ai-corridor.webp" alt="Atmospheric sci-fi illustration of an astronaut facing a dark console with a glowing crimson optical AI lens inside a curved spacecraft corridor." />
+                    <div class="hal-wave" id="halWave" aria-hidden="true"></div>
+                    <div class="hal-quote" aria-hidden="true">
+                      <span>"I'm afraid I can't let you do that, Dave."</span>
+                    </div>
+                  </div>
+                  <figcaption>Hover or focus to trigger the voice line. A capable machine can still cause harm when its goals conflict — who should be able to override it? <em>Original ClassroomOS editorial illustration.</em></figcaption>
+                </figure>
+              </div>
+
+              <div class="origins-callout">
+                <h4>Why fiction belongs in an AI timeline</h4>
+                <p>The Engine, Asimov's Three Laws, Herbert's Butlerian Jihad, and HAL 9000 all appeared before modern AI caught up. Science fiction stages the ethical and social questions first — preparing students for real debates ahead.</p>
+              </div>
+            </section>
+
+            <section class="origins-section" id="timeline">
+              <h2>Chronological Timeline of Core Ideas</h2>
+              <ol class="origins-timeline" data-timeline data-timeline-title="From Myth to Machine Intelligence" data-timeline-gaps data-timeline-tour>
+                <li data-when="c. 750 BC–1300" data-era>Ancient &amp; Medieval Logic</li>
+                <li data-when="1637–1780" data-era>Enlightenment Automata</li>
+                <li data-when="1950–1968" data-era>Modern AI Imagination</li>
+                <li data-when="c. 750 BC" data-label="Talos (Greek myth)"><div><strong>Talos</strong><p>Autonomous bronze guardian in Greek myth.</p></div></li>
+                <li data-when="6th century BC" data-label="Anaximander’s models"><div><strong>Anaximander</strong><p>Early mechanical modeling of natural systems.</p></div></li>
+                <li data-when="5th century BC" data-label="Democritus’ atomism"><div><strong>Democritus</strong><p>Universe described as atoms and rules.</p></div></li>
+                <li data-when="4th century BC" data-label="Aristotle’s formal logic"><div><strong>Aristotle</strong><p>Formal logic as structured reasoning.</p></div></li>
+                <li data-when="c. 100 BC" data-label="Antikythera Mechanism"><div><strong>Antikythera Mechanism</strong><p>Greek bronze analog computer tracking planets and eclipses — the earliest known mechanical computing device.</p></div></li>
+                <li data-when="13th century" data-label="Ramon Llull’s logic wheels"><div><strong>Ramon Llull</strong><p>Rotating logical wheels to combine concepts mechanically.</p></div></li>
+                <li data-when="1637" data-label="Descartes on mind vs. machine"><div><strong>Descartes</strong><p>"I think, therefore I am" — but animals are merely machines. The mind–machine boundary enters Western thought.</p></div></li>
+                <li data-when="1651" data-label="Hobbes’ Leviathan"><div><strong>Hobbes</strong><p><em>Leviathan</em>: reasoning is arithmetic; thinking is a physical process.</p></div></li>
+                <li data-when="1670s" data-label="Leibniz’s logical calculus"><div><strong>Leibniz</strong><p>Proposes a universal logical calculus: any question can be resolved by calculation.</p></div></li>
+                <li data-when="1726" data-label="Swift’s word Engine"><div><strong>The Engine</strong><p><em>Gulliver's Travels</em> imagines a machine that recombines word blocks into new text.</p></div></li>
+                <li data-when="1739" data-label="Vaucanson’s Duck"><div><strong>Vaucanson's Duck</strong><p>Mechanical automaton that simulates digestion — biology as engineering.</p></div></li>
+                <li data-when="1748" data-label="La Mettrie’s L’Homme Machine"><div><strong>La Mettrie</strong><p><em>L'Homme Machine</em>: build the right physical system and you build a mind.</p></div></li>
+                <li data-when="1770" data-label="Mechanical Turk hoax"><div><strong>Mechanical Turk</strong><p>Chess-playing automaton concealing a human operator — the founding case of AI-style fraud.</p></div></li>
+                <li data-when="1772" data-label="Jaquet-Droz Writer"><div><strong>Jaquet-Droz Writer</strong><p>Programmable child automaton with 6,000 parts that writes custom text.</p></div></li>
+                <li data-when="1950s" data-label="Asimov’s I, Robot"><div><strong>I, Robot</strong><p>Rule-based robot ethics in fiction.</p></div></li>
+                <li data-when="1965" data-label="Herbert’s Dune"><div><strong>Dune</strong><p>Herbert imagines a civilization that banned AI and trained humans to think like computers instead.</p></div></li>
+                <li data-when="1968" data-label="HAL 9000"><div><strong>HAL 9000</strong><p>Cultural model of intelligent but mistrusted AI.</p></div></li>
+              </ol>
+            </section>
+
+            <section class="origins-section" id="classroom-use">
+              <h2>Classroom Use and Next Step</h2>
+              <p>This lesson establishes conceptual vocabulary for everything that follows in the timeline. Students should leave with two skills: identifying historical roots of AI ideas and critically evaluating claims about machine intelligence.</p>
+
+              <div class="museum-exhibit" aria-labelledby="claimcheck-title">
+                <div class="museum-exhibit-head">
+                  <div>
+                    <span class="museum-kicker">Capstone Check</span>
+                    <h3 class="museum-title" id="claimcheck-title">AI Claim Checker</h3>
+                  </div>
+                  <div class="museum-caption">Sort five claims — some 18th-century, some modern — using the literacy skill this lesson built.</div>
+                </div>
+                <div class="museum-exhibit-body">
+                  <div class="ethics-stage">
+                    <div class="ethics-display">
+                      <div class="ethics-head">
+                        <div>
+                          <strong id="claimTitle">Claim 1 of 5</strong>
+                          <span id="claimHint">Read the claim, then classify it.</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                          <div class="ethics-pips" id="claimPips" aria-label="Claim progress"></div>
+                          <span class="ethics-case-id" id="claimScoreTag">Score: 0/5</span>
+                        </div>
+                      </div>
+                      <p class="ethics-prompt" id="claimPrompt">Loading claim…</p>
+                      <div class="ethics-choices">
+                        <button type="button" class="ethics-choice" data-claim-choice="genuine">
+                          <strong>Genuine capability</strong>
+                          <span>The mechanism really does what's claimed — no hidden trick.</span>
+                        </button>
+                        <button type="button" class="ethics-choice" data-claim-choice="hidden">
+                          <strong>Hidden human labor</strong>
+                          <span>A person behind the curtain is doing the "intelligent" part.</span>
+                        </button>
+                        <button type="button" class="ethics-choice" data-claim-choice="hype">
+                          <strong>Overhyped snake oil</strong>
+                          <span>The claim overstates what the system can actually do.</span>
+                        </button>
+                      </div>
+                      <div class="ethics-response" id="claimResponse">
+                        <span>Verdict</span>
+                        <p>Pick a category to check your reasoning.</p>
+                      </div>
+                      <div class="ethics-footer">
+                        <div class="ethics-status" id="claimStatus">Ask: is the mechanism verifiable, is a hidden operator plausible, and does the marketing match the evidence?</div>
+                        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                          <button type="button" class="museum-btn" id="claimResetBtn" hidden>Reset quiz</button>
+                          <button type="button" class="museum-btn" id="claimNextBtn">Next claim</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tile-grid">
+                <div class="origins-reflection-card" role="region" aria-label="Reflection prompt">
+                  <span class="tile-kicker">Reflection Prompt</span>
+                  <strong>Claim–Evidence Response</strong>
+                  <p>Which early idea from this lesson best predicts modern AI behavior, and why? Support your answer with <strong>one myth or automaton/fraud example</strong> and <strong>one philosopher or fiction source</strong>.</p>
+                </div>
+                <a class="tile" href="turing-test.html">
+                  <span class="tile-kicker">AI Chapter · Next</span>
+                  <strong>Alan Turing &amp; the Turing Test</strong>
+                  <small>Follow how Descartes’s and the Turk’s imitation question became a formal test for machines.</small>
+                </a>
+                <a class="tile" href="blocks-world-parser.html">
+                  <span class="tile-kicker">CS Pathway · Next</span>
+                  <strong>Blocks World Parser</strong>
+                  <small>See how formal rules turn English commands into structured actions.</small>
+                </a>
+                <a class="tile" href="minimax-1v1.html">
+                  <span class="tile-kicker">Explore Ahead</span>
+                  <strong>Game AI · Minimax</strong>
+                  <small>Jump ahead to see how machines actually play chess-like strategy games.</small>
+                </a>
+              </div>
+
+              <div class="origins-reference">
+                <h3>Reference Focus (for student notes)</h3>
+                <ul>
+                  <li>Myths and fiction often predict social concerns before formal engineering catches up.</li>
+                  <li>Formal logic and symbolic systems are key ancestors of programmable reasoning.</li>
+                  <li>AI literacy includes spotting performance claims that may hide human labor.</li>
+                </ul>
+              </div>
+            </section>
+          </article>
+        </main>
+
+        <footer class="site-footer">
+          <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+        </footer>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head">
+          <div class="ll-tabs">
+            <button class="ll-tab" aria-selected="true" data-pane="aic-params">Quick Ref</button>
+            <button class="ll-tab" aria-selected="false" data-pane="aic-guide">Guide</button>
+          </div>
+          <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
+        </div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="aic-params">
+            <span class="ll-label">Article Facts</span>
+            <ul class="origins-factlist">
+              <li><span>Unit</span><strong>AI &amp; ML · Foundations</strong></li>
+              <li><span>Theme</span><strong>Pre-computer roots of AI</strong></li>
+              <li><span>Disciplines</span><strong>Myth, philosophy, engineering, sci-fi</strong></li>
+              <li><span>Key Question</span><strong>What counts as intelligence: behavior, reason, or consciousness?</strong></li>
+            </ul>
+
+            <span class="ll-label">Chapters</span>
+            <nav aria-label="Panel contents">
+              <ul class="origins-sidebar-links">
+                <li><a href="#overview">01 · Overview</a></li>
+                <li><a href="#myths">02 · Mythic Prototypes</a></li>
+                <li><a href="#philosophy">03 · Philosophy to Formal Systems</a></li>
+                <li><a href="#ancient-computers">04 · First Mechanical Computer</a></li>
+                <li><a href="#fraud">05 · Automata Age</a></li>
+                <li><a href="#fiction">06 · Science Fiction</a></li>
+                <li><a href="#timeline">07 · Chronological Timeline</a></li>
+                <li><a href="#classroom-use">08 · Classroom Use</a></li>
+              </ul>
+            </nav>
+
+            <span class="ll-label">Interactive Exhibits</span>
+            <nav aria-label="Interactive exhibits">
+              <ul class="origins-sidebar-links">
+                <li><a href="#warmup-lab">♪ Listening Lab (Warm-Up)</a></li>
+                <li><a href="#llull-title">⚙ Llullian Circle</a></li>
+                <li><a href="#turk-title">🔍 Mechanical Turk X-Ray</a></li>
+                <li><a href="#ethics-title">⚖ Asimov Logic Debugger</a></li>
+                <li><a href="#timeline">◷ Timeline Tour</a></li>
+                <li><a href="#claimcheck-title">✓ AI Claim Checker</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="ll-pane" id="aic-guide">
+            <span class="ll-label">Key Terms</span>
+            <ul class="origins-termlist">
+              <li>
+                <strong>Automaton</strong>
+                <span>A self-operating machine designed to follow a fixed set of actions.</span>
+              </li>
+              <li>
+                <strong>Analog Computer</strong>
+                <span>A mechanical device that represents quantities as continuous physical values rather than discrete digits.</span>
+              </li>
+              <li>
+                <strong>Formal Logic</strong>
+                <span>Explicit, rule-based system for valid reasoning — the ancestor of symbolic AI.</span>
+              </li>
+              <li>
+                <strong>Autonomy</strong>
+                <span>Ability to act and make decisions without step-by-step human control.</span>
+              </li>
+              <li>
+                <strong>Snake Oil</strong>
+                <span>Overhyped or misleading technology claims that hide lack of real capability.</span>
+              </li>
+            </ul>
+
+            <hr class="ll-hr" />
+            <span class="ll-label">Core Concepts</span>
+            <div class="ll-info">
+              <strong>Myths Predict Concerns</strong>
+              Ancient stories of Talos and the Golem raise autonomy, safety, and moral responsibility long before computers existed.
+            </div>
+            <div class="ll-info">
+              <strong>Logic Precedes Computers</strong>
+              Aristotle's inference rules, Llull's logical wheels, Hobbes's arithmetic of thought, and Leibniz's calculus ratiocinator all feed directly into symbolic AI.
+            </div>
+            <div class="ll-info">
+              <strong>Descartes's Line</strong>
+              "I think, therefore I am" — but animals are machines. Descartes drew the mind–machine boundary; La Mettrie erased it a century later with <em>L'Homme Machine</em>.
+            </div>
+            <div class="ll-info">
+              <strong>Automata as Hypothesis</strong>
+              Vaucanson's digesting duck and Jaquet-Droz's writing child were engineering experiments, not tricks — testing whether biology could be replicated in mechanism.
+            </div>
+            <div class="ll-info">
+              <strong>Fraud is an AI Literacy Skill</strong>
+              The Mechanical Turk teaches students to ask: what is truly automated, and what hides hidden human labor?
+            </div>
+            <div class="ll-info">
+              <strong>Fiction Stages Ethics First</strong>
+              HAL 9000, Asimov's Three Laws, and Herbert's Butlerian Jihad appeared before the engineering caught up — students who know them are prepared for real debates.
+            </div>
+          </div>
+        </div>
+      </aside>
+      <button class="ll-open-btn" aria-label="Open panel">
+        <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
+      </button>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/lessons/ai-concepts-foundations.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

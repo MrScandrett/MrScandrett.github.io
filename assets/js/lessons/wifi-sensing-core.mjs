@@ -138,6 +138,65 @@ export function sensitivityMap(room, { band = '2.4', k = 0, chestMm = 5, nx = 20
   return { nx, ny, values, max };
 }
 
+/** Metrics at one room position for a given subcarrier and chest displacement. */
+export function roomPointMetrics(room, pos, { band = '2.4', k = 1, chestMm = 5 } = {}) {
+  const f = subFreq(BANDS[band].f0, k || 1);
+  const wavelengthCm = wavelengthM(f) * 100;
+  const pHi = bodyPath(room, pos, chestMm / 2000);
+  const pLo = bodyPath(room, pos, -chestMm / 2000);
+  const pMid = bodyPath(room, pos, 0);
+  const deltaPathMm = Math.abs(pHi.len - pLo.len) * 1000;
+  const deltaPhaseDeg = (TAU * (deltaPathMm / 1000) / wavelengthM(f)) * (180 / Math.PI);
+  const S = staticField(room, f);
+  const ampLo = Math.hypot(...addPath(S, f, pLo));
+  const ampHi = Math.hypot(...addPath(S, f, pHi));
+  const ampMid = Math.hypot(...addPath(S, f, pMid));
+  const ampSwingPct = ampMid > 0 ? (Math.abs(ampHi - ampLo) / ampMid) * 100 : 0;
+  const spotClass = ampSwingPct >= 2.6 ? 'sweet' : ampSwingPct >= 1.0 ? 'moderate' : 'blind';
+  return { f, wavelengthCm, deltaPathMm, deltaPhaseDeg, ampLo, ampHi, ampMid, ampSwingPct, spotClass };
+}
+
+/** Find a nearby sweet spot or amplitude blind spot within `radius` metres of `pos`. */
+export function findSpotNear(room, pos, mode = 'sweet', { band = '2.4', k = 1, chestMm = 5, radius = 0.22, step = 0.008 } = {}) {
+  const minX = 0.55, maxX = room.w - 0.35;
+  const minY = 0.3, maxY = room.h - 0.3;
+  const x0 = Math.max(minX, pos[0] - radius), x1 = Math.min(maxX, pos[0] + radius);
+  const y0 = Math.max(minY, pos[1] - radius), y1 = Math.min(maxY, pos[1] + radius);
+  let bestPos = [Math.min(maxX, Math.max(minX, pos[0])), Math.min(maxY, Math.max(minY, pos[1]))];
+  let bestMetrics = roomPointMetrics(room, bestPos, { band, k, chestMm });
+  let bestScore = mode === 'sweet' ? -Infinity : Infinity;
+  let bestDist = Infinity;
+  let fallbackPos = bestPos, fallbackMetrics = bestMetrics, fallbackScore = Infinity, fallbackDist = Infinity;
+
+  for (let x = x0; x <= x1 + 1e-9; x += step) {
+    for (let y = y0; y <= y1 + 1e-9; y += step) {
+      if (Math.abs(y - room.tx[1]) < 0.25) continue;
+      const d = Math.hypot(x - pos[0], y - pos[1]);
+      if (d > radius + 1e-9) continue;
+      const cand = [x, y];
+      const m = roomPointMetrics(room, cand, { band, k, chestMm });
+      if (mode === 'sweet') {
+        if (m.ampSwingPct > bestScore + 1e-6 || (Math.abs(m.ampSwingPct - bestScore) <= 1e-6 && d < bestDist)) {
+          bestScore = m.ampSwingPct; bestDist = d; bestPos = cand; bestMetrics = m;
+        }
+      } else {
+        if (m.deltaPathMm >= 1.5) {
+          if (m.ampSwingPct < bestScore - 1e-6 || (Math.abs(m.ampSwingPct - bestScore) <= 1e-6 && d < bestDist)) {
+            bestScore = m.ampSwingPct; bestDist = d; bestPos = cand; bestMetrics = m;
+          }
+        }
+        if (m.ampSwingPct < fallbackScore - 1e-6 || (Math.abs(m.ampSwingPct - fallbackScore) <= 1e-6 && d < fallbackDist)) {
+          fallbackScore = m.ampSwingPct; fallbackDist = d; fallbackPos = cand; fallbackMetrics = m;
+        }
+      }
+    }
+  }
+  if (mode !== 'sweet' && bestScore === Infinity) {
+    bestPos = fallbackPos; bestMetrics = fallbackMetrics;
+  }
+  return { pos: bestPos, distM: Math.hypot(bestPos[0] - pos[0], bestPos[1] - pos[1]), metrics: bestMetrics };
+}
+
 /* ------------------------------------------------------------------ the breather */
 
 function ou(state, tau, sigma, dt, rng) {
@@ -206,6 +265,10 @@ export class CsiSynth {
     this.walkerUntil = this.t + seconds;
   }
   get walking() { return this.t < this.walkerUntil; }
+  get walkerProgress() {
+    if (!this.walking) return null;
+    return Math.min(1, Math.max(0, (this.t - this.walkerStart) / Math.max(0.01, this.walkerUntil - this.walkerStart)));
+  }
   get sigma() { return 0.002 + 0.04 * this.noise * this.noise; }
 
   /** Advance one packet and return {seq, t, rssi, amps, chestMm}. */

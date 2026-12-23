@@ -124,9 +124,10 @@
   // d = offset - base: which finger, and whether it's placed low or high.
   var V_D = { '-1': [1, 'low'], 0: [1, ''], 1: [2, 'low'], 2: [2, ''], 3: [3, ''], 4: [3, 'high'], 5: [4, ''] };
   function violinPositionLabel(p) { return V_ORD[p] + ' position'; }
-  function violinInPosition(midi, p) {
+  function violinInPosition(midi, p, stringIndex) {
     var best = null;
     for (var s = 0; s < 4; s++) {
+      if (stringIndex !== undefined && stringIndex !== s) continue;
       var off = midi - V_OPEN[s];
       if (off < 0 || off > V_MAX_OFF) continue;
       var finger, place = '', cost = 0;
@@ -321,7 +322,7 @@
 
   function create(host) {
     if (!host) return null;
-    var prefs = loadPrefs();
+    var prefs = loadPrefs(), linkedViolin = null, beforeViolin;
     var events = [], noteIdx = [], cursor = -1, plan = null, shift = 0, positions = [];
 
     host.innerHTML =
@@ -370,6 +371,7 @@
         if (prefs.gpos !== 'auto' && !positions.some(function (p) { return p.pos === Number(prefs.gpos); })) prefs.gpos = 'auto';
         plan = guitarRoute(midis, prefs.gpos === 'auto' ? 'auto' : Number(prefs.gpos));
       } else if (prefs.inst === 'violin') {
+        if (linkedViolin) { shift = 0; plan = linkedViolin; positions = []; syncControls(); return; }
         shift = bestShift(raw, 55, 76 + V_MAX_OFF, 72);
         var vx = Number(prefs.octave) || 0;
         if (raw.length && Math.min.apply(null, raw) + shift + vx >= 55 && Math.max.apply(null, raw) + shift + vx <= 76 + V_MAX_OFF) shift += vx;
@@ -405,9 +407,12 @@
         sel.innerHTML = '<option value="smooth">Smooth fingering</option><option value="five">Five-finger positions</option>';
         sel.value = prefs.pmode;
       }
+      var linked = !!linkedViolin && prefs.inst === 'violin';
+      sel.disabled = q('[data-mv-octave]').disabled = linked;
+      if (linked) sel.innerHTML = '<option>Follow violin guide</option>';
       q('[data-mv-hand-wrap]').hidden = prefs.inst !== 'piano';
       q('[data-mv-hand]').value = prefs.hand;
-      q('[data-mv-octave]').value = String(prefs.octave || 0);
+      q('[data-mv-octave]').value = String(linked ? 0 : prefs.octave || 0);
       q('[data-mv-body]').hidden = !!prefs.hidden;
       var tg = q('[data-mv-toggle]');
       tg.setAttribute('aria-pressed', String(!prefs.hidden));
@@ -500,6 +505,7 @@
         return where + '. ' + p + ' Guitar sounds an octave lower than written.';
       }
       if (prefs.inst === 'violin') {
+        if (linkedViolin) return where + '. Follow the string and finger shown on the sheet.';
         return where + '. ' + (prefs.vpos === 'auto' ? 'The route stays in one position as long as it can and shifts only when it has to.' :
           'Every note stays inside this position.') + ' The violin has no frets: a “low” or “high” finger sits a semitone off its usual spot, and your ear decides where.';
       }
@@ -704,7 +710,10 @@
 
     var api = {
       // list: [{ start, dur, bar, rest } | { start, dur, bar, midi, dia, name }], concert pitch
-      setMelody: function (list) {
+      setMelody: function (list, violinPlan) {
+        if (violinPlan && !linkedViolin) { beforeViolin = prefs.inst; prefs.inst = 'violin'; }
+        if (!violinPlan && linkedViolin && prefs.inst === 'violin') prefs.inst = beforeViolin;
+        linkedViolin = violinPlan || null;
         events = list || [];
         noteIdx = [];
         events.forEach(function (e, i) { if (!e.rest) noteIdx.push(i); });

@@ -174,6 +174,8 @@ function rightsFor(book, url) {
   if (host === "intra.engr.ucr.edu") return { rights: "Course handout, licence unverified", publicDomain: false };
   if (host === "archive.org")
     return { rights: "In copyright translation; digital library loan via Internet Archive", publicDomain: false };
+  if (host === "ndpr.nd.edu")
+    return { rights: "In copyright book; open-access scholarly review (Notre Dame Philosophical Reviews)", publicDomain: false };
   return { rights: "—", publicDomain: false };
 }
 
@@ -202,14 +204,19 @@ for (const book of shelves) {
     if (g.titleScore < 0.6) row.notes.push(`⚠ id ${gid} is “${g.catalogTitle}” — check the link`);
     if (!g.epubOk) row.notes.push("no EPUB3 file on Gutenberg");
     let se = null;
-    if (!QUICK && g.publicDomain) {
-      try {
-        se = await findStandardEbook(book);
-      } catch (err) {
-        // Lookup failed (rate limit, outage): keep the edition we found last time.
+    if (g.publicDomain) {
+      if (QUICK) {
         const prev = previous[book.href]?.sources.find((s) => s.label === "Standard Ebooks");
         if (prev) se = { url: prev.url, page: prev.info };
-        row.notes.push(`Standard Ebooks lookup failed (${err.message})`);
+      } else {
+        try {
+          se = await findStandardEbook(book);
+        } catch (err) {
+          // Lookup failed (rate limit, outage): keep the edition we found last time.
+          const prev = previous[book.href]?.sources.find((s) => s.label === "Standard Ebooks");
+          if (prev) se = { url: prev.url, page: prev.info };
+          row.notes.push(`Standard Ebooks lookup failed (${err.message})`);
+        }
       }
     }
     const sources = [];

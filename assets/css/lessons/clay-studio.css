@@ -1,0 +1,164 @@
+.clay-lesson {
+  width: min(1250px, calc(100% - 2rem));
+  margin: 0.45rem auto 3rem;
+}
+.clay-workspace {
+  color-scheme: dark;
+  color: #f8e9db;
+  background: #2b231f;
+  border: 1px solid #796054;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.clay-workspace .creation-app-fullscreen { color: #f8e9db; }
+.clay-desk { padding: 0.55rem; }
+.clay-desk h1 {
+  margin: 0 0.5rem 0.45rem;
+  padding-right: 8.5rem;
+  color: #ffdfba;
+  font: 600 clamp(1.2rem, 2.3vw, 1.75rem)/1.15 Georgia, serif;
+}
+.clay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 310px);
+  gap: 0.55rem;
+}
+.clay-view {
+  min-width: 0;
+  position: relative;
+  height: min(46vh, 470px);
+  min-height: 290px;
+  border: 1px solid #745d51;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #211d1a;
+}
+.clay-view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.clay-view-bar {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+.clay-view-bar button {
+  pointer-events: auto;
+  min-height: 30px;
+  padding: 0.18rem 0.48rem;
+  font-size: 0.78rem;
+  background: rgba(33, 27, 24, 0.88);
+}
+.clay-readout {
+  position: absolute;
+  inset: 0.5rem auto auto 0.5rem;
+  padding: 0.3rem 0.5rem;
+  background: #211b18;
+  border: 1px solid #715a50;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.clay-readout strong { color: #ffcf9c; }
+.clay-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.clay-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  font-size: 0.875rem;
+  color: #ffe6ce;
+}
+.clay-row, .clay-files {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.clay-row > label { flex: 1 1 105px; }
+.clay-workspace :is(button, select, input[type="number"]) {
+  font: inherit;
+  font-size: 0.875rem;
+  min-width: 0;
+  min-height: 35px;
+  color: #fff0df;
+  background: #3a302b;
+  border: 1px solid #9a7663;
+  border-radius: 6px;
+  padding: 0.25rem 0.52rem;
+}
+.clay-workspace button { cursor: pointer; }
+.clay-workspace button:disabled { opacity: 0.58; cursor: default; }
+.clay-workspace button[aria-pressed="true"], .clay-workspace .clay-action {
+  color: #251912;
+  background: #ffc895;
+  border-color: #ffc895;
+}
+.clay-workspace :focus-visible { outline: 2px solid #ffdaae; outline-offset: 2px; }
+.clay-workspace input[type="range"] { accent-color: #ffc895; width: 100%; }
+.clay-hint { min-height: 1.9rem; color: #f5d9c1; }
+.clay-hint, .clay-status { margin: 0; font-size: 0.82rem; line-height: 1.28; }
+.clay-nav-tip { font-size: 0.76rem; color: #e2c6ab; line-height: 1.25; }
+.clay-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.clay-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+}
+.clay-stages li {
+  text-align: center;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  padding: 0.24rem 0.2rem;
+  border-radius: 5px;
+  border: 1px solid #634f44;
+  background: #271f1b;
+  color: #cbb5a1;
+}
+.clay-stages li[data-state="done"] {
+  border-color: #7c6756;
+  background: #362c26;
+  color: #f2dcc6;
+}
+.clay-stages li[data-state="active"] {
+  border-color: #ffc895;
+  background: #4b392e;
+  color: #ffe8d2;
+  font-weight: 600;
+}
+.clay-warn { color: #ffb978; font-weight: 600; }
+.clay-status { min-height: 1.15rem; margin-top: 0.25rem; color: #ffdfba; }
+.clay-files { margin-top: 0.35rem; }
+.clay-files label { font-size: 0.875rem; }
+.clay-files input[type="number"] { width: 5.2rem; }
+.clay-content { width: min(860px, 100%); margin: 2rem auto 0; }
+.clay-content nav { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; }
+.clay-content h2 { margin: 1.4rem 0 0.4rem; }
+.clay-content :is(p, li) { line-height: 1.6; }
+.clay-content li + li { margin-top: 0.55rem; }
+.clay-workspace:is(:fullscreen, .creation-app-expanded) { background: #2b231f; }
+.clay-workspace:is(:fullscreen, .creation-app-expanded) .clay-view { height: calc(100dvh - 190px); }
+@media (max-width: 740px) {
+  .clay-lesson { width: calc(100% - 1rem); margin-top: 0.5rem; }
+  .clay-grid { grid-template-columns: minmax(0, 1fr); }
+  .clay-view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 270px; height: 42vh; }
+  .clay-workspace :is(button, select, input[type="number"]) { min-height: 44px; }
+  .clay-view-bar { position: static; padding: 0.3rem; background: #1c1613; }
+  .clay-view-bar button { min-height: 36px; }
+  .clay-workspace:is(:fullscreen, .creation-app-expanded) .clay-view { height: 44dvh; }
+}
+@media print {
+  .clay-workspace { border: 0; background: transparent; }
+  .clay-desk > :not(h1) { display: none; }
+  .clay-desk h1 { padding: 0; color: #171411; }
+}

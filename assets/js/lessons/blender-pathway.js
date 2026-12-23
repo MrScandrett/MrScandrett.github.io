@@ -144,6 +144,16 @@
         return;
       }
       const score = answers.filter(answer => answer.value === 'correct').length;
+      // Optional data-why on a fieldset: after checking, explain the reasoning under that question.
+      groups.forEach((name, index) => {
+        const fieldset = answers[index].closest('fieldset');
+        if (!fieldset?.dataset.why) return;
+        const right = answers[index].value === 'correct';
+        let why = fieldset.querySelector('.quiz-why');
+        if (!why) { why = document.createElement('p'); why.className = 'quiz-why'; fieldset.append(why); }
+        why.dataset.result = right ? 'right' : 'wrong';
+        why.textContent = `${right ? 'Right.' : 'Not quite.'} ${fieldset.dataset.why}`;
+      });
       result.textContent = score === groups.length ? `${score}/${groups.length} — solid work.` : `${score}/${groups.length} — revisit this lesson, then try again.`;
       result.style.color = score === groups.length ? '#047857' : '#b45309';
     });

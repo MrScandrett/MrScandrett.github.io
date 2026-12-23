@@ -1,26 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="t d">
   <title id="t">A breath changes the length of the reflected Wi-Fi path</title>
   <desc id="d">Router on the left, receiver on the right. A direct path is fixed. A second path runs from the router via the chest to the receiver; its length change depends on both angles at the chest.</desc>
-  <rect width="760" height="360" fill="#f8fafc"/>
+  <defs>
+    <linearGradient id="bp-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef6ff"/>
+    </linearGradient>
+    <marker id="bp-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="bp-arr-w" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 z" fill="#d97706"/>
+    </marker>
+  </defs>
+  <rect width="760" height="360" fill="url(#bp-bg)"/>
   <g font-family="Inter,Arial,sans-serif" font-size="15" fill="#1e293b">
-    <rect x="40" y="150" width="70" height="26" rx="6" fill="#334155"/><rect x="52" y="112" width="5" height="40" fill="#334155"/><rect x="92" y="112" width="5" height="40" fill="#334155"/>
-    <text x="40" y="198" font-weight="700">Router (TX)</text>
-    <rect x="650" y="150" width="70" height="26" rx="6" fill="#334155"/><rect x="663" y="112" width="5" height="40" fill="#334155"/><rect x="703" y="112" width="5" height="40" fill="#334155"/>
-    <text x="640" y="198" font-weight="700">Receiver (RX)</text>
-    <line x1="110" y1="150" x2="650" y2="150" stroke="#64748b" stroke-width="3"/>
-    <text x="300" y="138" fill="#475569">direct path: never changes</text>
-    <!-- body -->
-    <ellipse cx="380" cy="300" rx="70" ry="42" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-    <path d="M345 262 q35 -26 70 0" fill="none" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round"/>
-    <path d="M345 255 q35 -26 70 0" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" opacity=".7"/>
-    <text x="440" y="292" fill="#334155">chest</text>
-    <text x="440" y="311" font-size="13" fill="#64748b">inhale ≈ 5 mm out</text>
-    <polyline points="110,168 380,258 650,168" fill="none" stroke="#0ea5e9" stroke-width="3"/>
-    <polyline points="110,166 380,250 650,166" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>
-    <text x="150" y="232" fill="#0369a1" font-weight="700">reflected path</text>
-    <text x="150" y="252" font-size="13" fill="#0369a1">router → chest → receiver: geometry matters</text>
-    <rect x="48" y="300" width="250" height="44" rx="10" fill="#fff" stroke="#cbd5e1"/>
-    <text x="60" y="320" font-size="13">Wavelength at 2.4 GHz ≈ 12.3 cm</text>
-    <text x="60" y="337" font-size="13">5 mm chest move → 0–10 mm path change</text>
+    <!-- Subtle wavefront arcs around TX -->
+    <g fill="none" stroke="#bae6fd" stroke-width="1.5">
+      <path d="M126 112 A 54 54 0 0 1 126 196"/>
+      <path d="M150 94 A 86 86 0 0 1 150 214"/>
+      <path d="M175 76 A 120 120 0 0 1 175 232"/>
+    </g>
+
+    <!-- Router (TX) -->
+    <rect x="40" y="148" width="72" height="28" rx="7" fill="#1e293b"/>
+    <rect x="52" y="110" width="5" height="40" rx="2" fill="#334155"/>
+    <rect x="93" y="110" width="5" height="40" rx="2" fill="#334155"/>
+    <circle cx="62" cy="162" r="3" fill="#38bdf8"/>
+    <circle cx="74" cy="162" r="3" fill="#34d399"/>
+    <text x="38" y="198" font-weight="700">Router (TX)</text>
+
+    <!-- Receiver (RX) -->
+    <rect x="648" y="148" width="72" height="28" rx="7" fill="#1e293b"/>
+    <rect x="661" y="110" width="5" height="40" rx="2" fill="#334155"/>
+    <rect x="702" y="110" width="5" height="40" rx="2" fill="#334155"/>
+    <circle cx="670" cy="162" r="3" fill="#38bdf8"/>
+    <circle cx="682" cy="162" r="3" fill="#fbbf24"/>
+    <text x="636" y="198" font-weight="700">Receiver (RX)</text>
+
+    <!-- Direct path + subtle wave ripple -->
+    <line x1="112" y1="150" x2="648" y2="150" stroke="#64748b" stroke-width="3"/>
+    <path d="M140 150 q14 -8 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0" fill="none" stroke="#94a3b8" stroke-width="1.4" opacity=".65"/>
+    <rect x="275" y="116" width="210" height="24" rx="12" fill="#fff" stroke="#cbd5e1"/>
+    <text x="380" y="132" text-anchor="middle" font-size="13" fill="#475569" font-weight="600">direct path: fixed distance</text>
+
+    <!-- Person / chest -->
+    <ellipse cx="380" cy="304" rx="74" ry="40" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+    <path d="M342 268 q38 -28 76 0" fill="none" stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M342 254 q38 -28 76 0" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>
+    <!-- 5 mm inhale/exhale arrows -->
+    <line x1="380" y1="274" x2="380" y2="246" stroke="#d97706" stroke-width="2.2" marker-end="url(#bp-arr-w)" marker-start="url(#bp-arr-w)"/>
+    <text x="466" y="290" fill="#1e293b" font-weight="700">chest wall</text>
+    <text x="466" y="310" font-size="13" fill="#b45309" font-weight="600">inhale ≈ 5 mm forward</text>
+    <text x="466" y="328" font-size="12.5" fill="#475569">exhale ≈ 5 mm back</text>
+
+    <!-- Reflected path (exhale vs inhale) -->
+    <polyline points="112,168 380,262 648,168" fill="none" stroke="#0284c7" stroke-width="3" marker-mid="url(#bp-arr)"/>
+    <polyline points="112,166 380,248 648,166" fill="none" stroke="#0ea5e9" stroke-width="2.2" stroke-dasharray="6 5"/>
+    <path d="M140 178 q12 -7 25 -2 t25 9 t25 9 t25 9 t25 9 t25 9 t25 9 t25 9" fill="none" stroke="#38bdf8" stroke-width="1.3" opacity=".8"/>
+    <text x="150" y="228" fill="#0369a1" font-weight="700">reflected path</text>
+    <text x="150" y="248" font-size="13" fill="#0369a1">router → chest → receiver: angle sets Δpath</text>
+
+    <!-- Summary box -->
+    <rect x="38" y="290" width="256" height="54" rx="11" fill="#fff" stroke="#bae6fd" stroke-width="1.5"/>
+    <text x="52" y="313" font-size="13" font-weight="700" fill="#0f172a">2.4 GHz wavelength λ ≈ 12.3 cm</text>
+    <text x="52" y="332" font-size="12.5" fill="#334155">5 mm chest shift → 0–10 mm path change</text>
   </g>
 </svg>

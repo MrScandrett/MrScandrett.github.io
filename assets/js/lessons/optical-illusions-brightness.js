@@ -10,10 +10,11 @@
   /* ================= BRIGHTNESS ================= */
 
   OI.add({
-    id: 'checker-shadow', sec: 'brightness', kind: 'canvas', pixel: true, w: 600, h: 440, states: 2,
+    id: 'checker-shadow', sec: 'brightness', kind: 'canvas', pixel: true, w: 600, h: 440, states: 3,
+    stateLabels: ['Show the bridge', 'Isolate A & B', 'Back to full scene'],
     title: 'Checker shadow',
-    q: 'Square A and square B: which one is the lighter gray?',
-    a: 'A and B are exactly the same gray (#787878). The green cylinder\'s shadow fools your brain into brightening B. The bar joins them with one single gray.',
+    q: 'Square A and square B: which one is the lighter gray? (If measuring, click beside the letter.)',
+    a: 'A and B are exactly the same gray (#787878). The green cylinder\'s shadow fools your brain into brightening B. The bridge joins them with one gray; isolating them removes the shadow context.',
     credit: 'After Edward H. Adelson, 1995 (redrawn for this lesson)',
     why: '<p>Your brain knows that a surface in shadow reflects less light than one in the sun, so it <em>subtracts the shadow</em> before judging the color of the square. B is in shadow, so B must really be a lighter square; A is in the open, so A must be dark. The soft shadow edge and the checker pattern (a light square next to a dark one) make this correction strong. The computation is sensible, but it means you cannot trust your brain as a light meter.</p>',
     draw: function (ctx, w, h, st) {
@@ -63,11 +64,26 @@
         });
       });
       // cylinder
+      if (st === 2) {
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, w, h);
+        if (A && B) {
+          [[A, 'A'], [B, 'B']].forEach(function (e) {
+            var q = e[0].q;
+            ctx.fillStyle = gray(120);
+            ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (var k = 1; k < 4; k++) ctx.lineTo(q[k][0], q[k][1]); ctx.closePath(); ctx.fill();
+            ctx.font = '700 22px system-ui,Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(e[1], e[0].c[0], e[0].c[1]); ctx.fillStyle = '#fff'; ctx.fillText(e[1], e[0].c[0], e[0].c[1]);
+          });
+          ctx.fillStyle = '#be123c'; ctx.font = '700 18px system-ui,Arial,sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('Both squares isolated: exact same #787878', w / 2, 390);
+        }
+        return;
+      }
       ctx.fillStyle = '#2f855a'; ctx.strokeStyle = '#1c4d36'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(252, 150); ctx.lineTo(252, 250); ctx.ellipse(290, 250, 38, 14, 0, Math.PI, 0, true); ctx.lineTo(328, 150); ctx.fill();
       ctx.fillStyle = '#48bb78'; ctx.beginPath(); ctx.ellipse(290, 150, 38, 14, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
       if (A && B) {
-        if (st) {
+        if (st === 1) {
           ctx.strokeStyle = gray(120); ctx.lineCap = 'round'; ctx.lineWidth = 16;
           ctx.beginPath(); ctx.moveTo(A.c[0], A.c[1]); ctx.lineTo(B.c[0], B.c[1]); ctx.stroke();
         }
@@ -111,21 +127,22 @@
   });
 
   OI.add({
-    id: 'whites', sec: 'brightness', kind: 'svg', w: 560, h: 300, states: 2,
+    id: 'whites', sec: 'brightness', kind: 'svg', w: 560, h: 320, states: 2,
     title: "White's illusion",
-    q: 'The gray bars on the left sit in the black stripes, and those on the right in the white stripes. Are the two groups the same gray?',
-    a: 'All twelve gray bars are the same gray (#808080). The reveal removes only the stripes; all gray patches keep their original size and position.',
+    q: 'The gray bars on the left sit inside the black stripes; those on the right sit inside the white stripes. Which group looks lighter?',
+    a: 'All gray bars are the exact same neutral gray (#808080). Removing the stripes leaves them unchanged.',
     credit: 'Michael White, 1979',
-    why: '<p>Most people see the bars in the <em>black</em> stripes as lighter. That is a puzzle for simple edge contrast: those bars touch white along their long sides and black only at their short ends, so border contrast predicts they should look <em>darker</em>. The brain seems instead to treat each bar as part of the stripe it sits in, and judges it against that stripe: a patch belonging to a black stripe looks light. Because grouping beats raw border length here, White\'s illusion is a favorite test for computer models of vision.</p>',
+    why: '<p>Most people see the bars in the <em>black</em> stripes as noticeably lighter. That is a puzzle for simple edge contrast: those bars touch white along their long top and bottom edges and black only at their short ends, so border contrast predicts they should look <em>darker</em>. The brain seems instead to treat each bar as part of the stripe it sits inside, and judges it against that stripe: a patch belonging to a black stripe looks light. Because grouping beats raw border length here, White\'s illusion is a favorite test for computer models of vision.</p>',
     draw: function (st) {
-      var s = '', i, k, y;
-      if (!st) for (i = 0; i < 28; i++) s += S.rect(i * 20, 0, 20, 300, i % 2 ? '#fff' : '#000');
-      var blackStripes = [2, 6, 10], whiteStripes = [15, 19, 23], ys = [[50, 110], [190, 250]];
-      blackStripes.concat(whiteStripes).forEach(function (stripe) {
-        ys.forEach(function (yy) {
-          s += S.rect(stripe * 20, yy[0], 20, yy[1] - yy[0], gray(128));
-        });
-      });
+      var s = '', i, sh = 20, rows = 16;
+      if (!st) {
+        for (i = 0; i < rows; i++) s += S.rect(0, i * sh, 560, sh, i % 2 ? '#fff' : '#000');
+      } else {
+        s += S.rect(0, 0, 560, 320, '#f1f5f9');
+      }
+      // Left group sits on black (even) rows; right group sits on white (odd) rows
+      for (i = 2; i < rows - 2; i += 2) s += S.rect(68, i * sh, 152, sh, gray(128));
+      for (i = 3; i < rows - 2; i += 2) s += S.rect(340, i * sh, 152, sh, gray(128));
       return s;
     }
   });
@@ -193,31 +210,49 @@
   });
 
   OI.add({
-    id: 'hermann', sec: 'brightness', kind: 'svg', w: 520, h: 520, states: 2,
+    id: 'hermann', sec: 'brightness', kind: 'svg', w: 520, h: 520, states: 3,
+    stateLabels: ['Mark the crossings', 'Make the lanes wavy', 'Back to straight grid'],
     title: 'Hermann grid',
-    q: 'Look at the white crossings between the black squares. Do you see gray ghost dots appear? Do they vanish where you look directly?',
-    a: 'Every crossing is plain white, just like the lanes between the squares. The red rings mark where you saw gray dots.',
+    q: 'Look at the white crossings between the black squares. Do you see gray ghost dots appear? Try making the lanes wavy.',
+    a: 'Every crossing is plain white. Making the lanes wavy weakens or removes the ghost dots for many viewers, challenging the simple lateral-inhibition story (Geier et al., 2008).',
     credit: 'Ludimar Hermann, 1870',
     why: '<p>The textbook explanation: at a crossing, a retinal cell has bright lanes on four sides, so it is inhibited by more bright neighbors than a cell in the middle of a lane, and it signals "darker". The ghost vanishes where you look because cells at the center of gaze have much smaller receptive fields. This story has a problem, though: make the lanes slightly wavy and the dots disappear, even though the inhibition should be about the same (Geier and colleagues, 2008). So the real cause probably also involves orientation-tuned cells in the brain. Science is still sorting it out.</p>',
     draw: function (st) {
       var s = '', i, j;
-      for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) s += S.rect(20 + i * 100, 20 + j * 100, 80, 80, '#111', 'rx="6"');
-      if (st) for (j = 1; j < 5; j++) for (i = 1; i < 5; i++) s += S.circle(10 + i * 100, 10 + j * 100, 13, 'none', G, 3);
+      if (st === 2) {
+        function wavyTile(x, y, sz) {
+          var w = 6, m = sz / 2;
+          return 'M' + x + ',' + y
+            + ' Q' + (x + m / 2) + ',' + (y - w) + ' ' + (x + m) + ',' + y
+            + ' T' + (x + sz) + ',' + y
+            + ' Q' + (x + sz + w) + ',' + (y + m / 2) + ' ' + (x + sz) + ',' + (y + m)
+            + ' T' + (x + sz) + ',' + (y + sz)
+            + ' Q' + (x + m * 1.5) + ',' + (y + sz + w) + ' ' + (x + m) + ',' + (y + sz)
+            + ' T' + x + ',' + (y + sz)
+            + ' Q' + (x - w) + ',' + (y + m * 1.5) + ' ' + x + ',' + (y + m)
+            + ' T' + x + ',' + y + ' Z';
+        }
+        for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) s += S.path(wavyTile(20 + i * 100, 20 + j * 100, 80), '#111');
+      } else {
+        for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) s += S.rect(20 + i * 100, 20 + j * 100, 80, 80, '#111', 'rx="6"');
+        if (st === 1) for (j = 1; j < 5; j++) for (i = 1; i < 5; i++) s += S.circle(10 + i * 100, 10 + j * 100, 13, 'none', G, 3);
+      }
       return s;
     }
   });
 
   OI.add({
-    id: 'scintillating', sec: 'brightness', kind: 'svg', w: 520, h: 520,
+    id: 'scintillating', sec: 'brightness', kind: 'svg', w: 520, h: 520, states: 2,
+    stateLabels: ['Remove the white discs', 'Restore the white discs'],
     title: 'Scintillating grid',
     q: 'Let your eyes drift across the grid. Do black dots flicker in and out of the white discs?',
-    a: 'There are no black dots anywhere. Every disc is solid white.',
+    a: 'There are no black dots anywhere. Every disc is solid white. Removing the discs turns it into a plain gray grid so you can compare.',
     credit: 'Elke Lingelbach and Rudolf Schrauf, 1994',
     why: '<p>The scintillating grid is the Hermann grid with white discs added at the crossings. The dark dots appear in discs away from where you are looking and flash as your eyes jump around: the effect depends on eye movements and almost vanishes if the picture is held perfectly still on the retina. It is related to the Hermann grid, but its full explanation is still an open research question.</p>',
-    draw: function () {
+    draw: function (st) {
       var s = '', i, j;
       for (i = 0; i < 5; i++) { s += S.rect(0, 20 + i * 120, 520, 18, '#808080') + S.rect(20 + i * 120, 0, 18, 520, '#808080'); }
-      for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) s += S.circle(29 + i * 120, 29 + j * 120, 11, '#fff');
+      if (!st) for (j = 0; j < 5; j++) for (i = 0; i < 5; i++) s += S.circle(29 + i * 120, 29 + j * 120, 11, '#fff');
       return S.rect(0, 0, 520, 520, '#000') + s;
     }
   });
@@ -225,32 +260,126 @@
   /* ================= COLOR ================= */
 
   OI.add({
-    id: 'strawberries', sec: 'color', kind: 'svg', w: 600, h: 400, states: 2,
+    id: 'strawberries', sec: 'color', kind: 'canvas', pixel: true, w: 600, h: 400, states: 2,
+    stateLabels: ['Remove the cyan lighting', 'Restore the cyan lighting'],
     title: 'Gray strawberries on cyan (a color-context model)',
-    q: 'Do the gray strawberry shapes look slightly pink against the cyan? Compare your impression with the original photograph linked above; this simplified drawing may produce a much weaker effect.',
-    a: 'The flat body fill is neutral gray: RGB 140, 140, 140. The seeds and leaves use other colors. The two swatches show the body color outside the cyan surroundings; whether it looks pink in context varies.',
-    credit: 'Simplified color-context model inspired by Akiyoshi Kitaoka\'s strawberry photographs (2017); not a copy of the original',
-    why: '<p>Colors can look different depending on their surroundings. A neutral gray surrounded by cyan may appear warmer or pinkish by contrast, but this simple illustration is not a validated reproduction of Kitaoka’s photographic illusion. His image has a rich scene with many shades and a cyan cast; memory, context and visual processing may all influence what someone sees. The RGB values include a red channel: “no red pixels” means the pixels are not red in hue, not that their red channel is zero.</p>',
-    draw: function (st) {
-      var s = S.rect(0, 0, 600, 400, '#9bd9df');
-      // leaves/stems in teal, berries in pure gray
-      var berries = [[150, 180, 1.45], [350, 150, 1.15], [455, 270, 1.3], [255, 290, 1.0]];
-      function berry(cx, cy, k) {
-        var o = '<g transform="translate(' + cx + ' ' + cy + ') scale(' + k + ')">';
-        o += S.path('M0,-40 C32,-46 50,-18 42,12 C34,42 12,62 0,68 C-12,62 -34,42 -42,12 C-50,-18 -32,-46 0,-40 Z', gray(140));
-        var seeds = [[-22, -8], [0, -14], [22, -8], [-30, 12], [-10, 8], [10, 8], [30, 12], [-20, 30], [0, 26], [20, 30], [-8, 46], [8, 46]];
-        seeds.forEach(function (p) { o += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="2.6" ry="4" fill="' + gray(205) + '"/>'; });
-        o += S.path('M0,-40 L-24,-52 L-10,-42 L-6,-62 L2,-44 L18,-60 L16,-42 L34,-48 Z', '#4a9a8d', '#2d6b60', 2);
-        return o + '</g>';
+    q: 'Do the shaded strawberries look reddish or pinkish under the cyan light? Measure any spot on a berry body, then remove the cyan lighting.',
+    a: 'Every pixel of every strawberry body is strictly neutral gray (R = G = B, zero red bias). Removing the cyan wash reveals plain black-and-white shading.',
+    credit: 'ClassroomOS color-constancy model inspired by Akiyoshi Kitaoka\'s strawberry photograph (2017); not a copy of the original',
+    why: '<p>Your brain treats the whole scene as bathed in cyan light and automatically <em>subtracts cyan</em> (adding its opposite, red) to guess the true color of familiar objects. Here, 3D shading, specular highlights, cast shadows, and a cyan-tinted dish build a stronger illuminant cue than flat gray cutouts — yet every pixel on every berry has equal red, green, and blue channels (<code>R = G = B</code>). Because memory and display calibration also matter, perceived strength varies across viewers.</p>',
+    draw: function (ctx, w, h, st) {
+      // Background scene: rich cyan-cast table & dish (or pure neutral gray when st === 1)
+      if (!st) {
+        var bg = ctx.createRadialGradient(260, 180, 40, 300, 200, 420);
+        bg.addColorStop(0, '#c8f8fb');
+        bg.addColorStop(0.55, '#6ec8d4');
+        bg.addColorStop(1, '#266b78');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        // Subtle cyan-tinted tabletop dish rim for strong global illuminant cue
+        ctx.fillStyle = 'rgba(210, 252, 255, 0.35)';
+        ctx.beginPath(); ctx.ellipse(300, 222, 278, 166, 0, 0, 2 * Math.PI); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(300, 222, 260, 150, 0, 0, 2 * Math.PI); ctx.stroke();
+        // Diagonal cyan haze bands mimicking tinted light
+        ctx.fillStyle = 'rgba(0, 220, 235, 0.08)';
+        for (var b = 0; b < 5; b++) {
+          ctx.beginPath(); ctx.moveTo(-40 + b * 140, 0); ctx.lineTo(40 + b * 140, 0);
+          ctx.lineTo(-100 + b * 140, h); ctx.lineTo(-180 + b * 140, h); ctx.closePath(); ctx.fill();
+        }
+      } else {
+        var nbg = ctx.createRadialGradient(260, 180, 40, 300, 200, 420);
+        nbg.addColorStop(0, '#e5e5e5');
+        nbg.addColorStop(0.55, '#bdbdbd');
+        nbg.addColorStop(1, '#858585');
+        ctx.fillStyle = nbg; ctx.fillRect(0, 0, w, h);
       }
-      berries.forEach(function (b) { s += berry(b[0], b[1], b[2]); });
-      s += S.path('M20,380 C80,320 120,350 160,330', 'none', '#4a9a8d', 7, 'stroke-linecap="round"');
+
+      var berries = [
+        { x: 162, y: 185, s: 1.48, rot: -0.18 },
+        { x: 356, y: 158, s: 1.22, rot: 0.2 },
+        { x: 452, y: 268, s: 1.32, rot: -0.1 },
+        { x: 262, y: 286, s: 1.08, rot: 0.12 }
+      ];
+
+      function berryPath(c) {
+        c.beginPath();
+        c.moveTo(0, -42);
+        c.bezierCurveTo(36, -48, 52, -16, 43, 16);
+        c.bezierCurveTo(34, 46, 12, 65, 0, 70);
+        c.bezierCurveTo(-12, 65, -34, 46, -43, 16);
+        c.bezierCurveTo(-52, -16, -36, -48, 0, -42);
+        c.closePath();
+      }
+
+      // Draw each berry: body pixels are strictly neutral gray (R === G === B)
+      berries.forEach(function (b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.scale(b.s, b.s);
+
+        // Soft cast shadow on dish
+        ctx.fillStyle = st ? 'rgba(60, 60, 60, 0.32)' : 'rgba(10, 68, 78, 0.38)';
+        ctx.beginPath(); ctx.ellipse(10, 26, 42, 48, 0.12, 0, 2 * Math.PI); ctx.fill();
+
+        // Neutral gray 3D shaded body (R = G = B everywhere)
+        berryPath(ctx);
+        var grad = ctx.createRadialGradient(-16, -12, 6, 4, 10, 62);
+        grad.addColorStop(0, '#c8c8c8');
+        grad.addColorStop(0.28, '#989898');
+        grad.addColorStop(0.7, '#686868');
+        grad.addColorStop(1, '#3d3d3d');
+        ctx.fillStyle = grad; ctx.fill();
+
+        // Subtle pure-gray specular highlight spots
+        ctx.fillStyle = 'rgba(245, 245, 245, 0.55)';
+        ctx.beginPath(); ctx.ellipse(-18, -14, 11, 5.5, -0.55, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath(); ctx.ellipse(-20, -2, 4, 2.2, -0.45, 0, 2 * Math.PI); ctx.fill();
+
+        // Dimpled seeds (strictly neutral gray too)
+        var seeds = [
+          [-24, -12], [-4, -18], [16, -12], [30, -2],
+          [-30, 8], [-12, 4], [8, 4], [24, 12],
+          [-22, 26], [-4, 22], [14, 28], [-14, 42], [4, 44], [0, 56]
+        ];
+        seeds.forEach(function (p) {
+          ctx.fillStyle = '#303030';
+          ctx.beginPath(); ctx.ellipse(p[0], p[1] + 1, 3.2, 4.6, 0, 0, 2 * Math.PI); ctx.fill();
+          ctx.fillStyle = '#c4c4c4';
+          ctx.beginPath(); ctx.ellipse(p[0], p[1], 2.0, 3.4, 0, 0, 2 * Math.PI); ctx.fill();
+        });
+
+        // Leaves / calyx (teal-shifted in cyan lighting, neutral gray without)
+        ctx.fillStyle = st ? '#555555' : '#187c76';
+        ctx.strokeStyle = st ? '#2f2f2f' : '#0e4f4c';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -38);
+        ctx.lineTo(-28, -50); ctx.lineTo(-14, -40);
+        ctx.lineTo(-20, -64); ctx.lineTo(-4, -44);
+        ctx.lineTo(4, -68); ctx.lineTo(10, -44);
+        ctx.lineTo(28, -60); ctx.lineTo(16, -40);
+        ctx.lineTo(36, -46); ctx.lineTo(12, -34);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Stem highlight
+        ctx.strokeStyle = st ? '#969696' : '#5fd4cc';
+        ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(2, -46); ctx.quadraticCurveTo(6, -60, 14, -64); ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // Tiny pure-gray reference badge when cyan lighting is removed
       if (st) {
-        s += S.rect(400, 20, 180, 106, '#ffffff', 'rx="10" stroke="#475569" stroke-width="2"');
-        s += S.circle(450, 66, 28, gray(140), '#64748b', 2) + S.circle(520, 66, 28, gray(140), '#64748b', 2);
-        s += S.text(490, 112, 'gray 140, 140, 140', 14, '#111');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(190, 356, 220, 32);
+        ctx.fillStyle = '#111827';
+        ctx.font = '700 13px system-ui, Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Pure neutral gray (R = G = B)', 300, 372);
       }
-      return s;
     }
   });
 
@@ -304,54 +433,75 @@
   /* ================= MOTION FROM STILL IMAGES ================= */
 
   OI.add({
-    id: 'rotating-snakes', sec: 'motion', kind: 'canvas', w: 640, h: 420,
+    id: 'rotating-snakes', sec: 'motion', kind: 'canvas', w: 640, h: 420, states: 2,
+    stateLabels: ['Test in grayscale', 'Back to color'],
     title: 'Rotating snakes',
-    q: 'Look at the middle of the picture, not at any one disc. Do the discs turn in different directions?',
-    a: 'Nothing moves. The picture is a still image of rings of dark and light steps. Stare straight at a single disc and it slows or stops.',
+    q: 'Let your eyes drift gently between the discs, not straight at one. Do the rings seem to creep in opposite directions? Then test grayscale.',
+    a: 'Nothing moves. Even with all color removed, the asymmetric dark-to-light luminance steps can still trigger peripheral drift.',
     credit: 'Principle by Akiyoshi Kitaoka (2003); original rendering for this lesson',
-    why: '<p>Each ring repeats black, dark blue, white, yellow. The leading explanation is that dark and light steps are processed at slightly different speeds, so every step edge leaves a tiny motion signal pointing the same way around the ring. Because the signals all agree, they add up. The sequence reverses between neighboring discs, which can make them seem to turn in opposite directions. Your fast eye movements (saccades and blinks) restart the effect, which is why blinking makes it jump.</p>',
-    draw: function (ctx, w, h) {
-      ctx.fillStyle = '#e9e1c4'; ctx.fillRect(0, 0, w, h);
-      var cols = ['#000000', '#1d4ed8', '#ffffff', '#facc15'];
-      var discs = [[110, 110], [320, 110], [530, 110], [215, 310], [425, 310]];
+    why: '<p>Each ring repeats an <em>asymmetric</em> sequence of black, dark blue, white, and yellow (wide dark and light anchors separated by narrower mid-tone steps). The leading explanation is that dark and light steps are processed at slightly different speeds, so every step edge leaves a tiny motion signal pointing the same way around the ring. Because the sequence reverses between neighboring discs, they appear to turn in opposite directions. Fast eye movements (saccades and blinks) restart the effect.</p>',
+    draw: function (ctx, w, h, st) {
+      ctx.fillStyle = st ? '#dedede' : '#e6dfb8'; ctx.fillRect(0, 0, w, h);
+      // Asymmetric luminance-step fractions amplify the peripheral drift signal.
+      var cols = st ? ['#000000', '#585858', '#ffffff', '#c2c2c2'] : ['#000000', '#1638b8', '#ffffff', '#f5cb00'];
+      var fracs = [0.34, 0.16, 0.34, 0.16];
+      var discs = [[110, 108], [320, 108], [530, 108], [215, 310], [425, 310], [5, 310], [635, 310]];
       discs.forEach(function (d, discIndex) {
-        var ring, k;
-        for (ring = 0; ring < 4; ring++) {
-          var r0 = 14 + ring * 21, r1 = r0 + 21, m = 6 + 2 * ring, n = 4 * m;
-          for (k = 0; k < n; k++) {
-            var idx = (discIndex % 2 === 0) ? k % 4 : (4 - (k % 4)) % 4;
-            ctx.fillStyle = cols[idx];
-            ctx.beginPath();
-            ctx.arc(d[0], d[1], r1, k * 2 * Math.PI / n, (k + 1) * 2 * Math.PI / n);
-            ctx.arc(d[0], d[1], r0, (k + 1) * 2 * Math.PI / n, k * 2 * Math.PI / n, true);
-            ctx.closePath(); ctx.fill();
+        var dir = (discIndex % 2 === 0) ? 1 : -1;
+        var ring, k, j;
+        for (ring = 0; ring < 5; ring++) {
+          var r0 = 12 + ring * 18, r1 = r0 + 18, units = 10 + ring * 2;
+          var unitAng = 2 * Math.PI / units;
+          var phase = ring * 0.25;
+          for (k = 0; k < units; k++) {
+            var a = phase + k * unitAng;
+            for (j = 0; j < 4; j++) {
+              var idx = dir > 0 ? j : (3 - j);
+              var a0 = a, a1 = a + unitAng * fracs[idx];
+              ctx.fillStyle = cols[idx];
+              ctx.beginPath();
+              ctx.arc(d[0], d[1], r1, a0, a1 + 0.008);
+              ctx.arc(d[0], d[1], r0, a1 + 0.008, a0, true);
+              ctx.closePath(); ctx.fill();
+              a = a1;
+            }
           }
+          // Thin crisp ring separator
+          ctx.strokeStyle = st ? '#dedede' : '#e6dfb8'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(d[0], d[1], r1, 0, 2 * Math.PI); ctx.stroke();
         }
-        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(d[0], d[1], 9, 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = '#e9e1c4'; ctx.beginPath(); ctx.arc(d[0], d[1], 5, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(d[0], d[1], 10, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d[0], d[1], 4.5, 0, 2 * Math.PI); ctx.fill();
       });
     }
   });
 
   OI.add({
-    id: 'enigma', sec: 'motion', kind: 'canvas', w: 520, h: 520,
+    id: 'enigma', sec: 'motion', kind: 'canvas', w: 520, h: 520, states: 2,
+    stateLabels: ['Compare: show spokes through', 'Back to opaque rings'],
     title: 'Enigma (Leviant)',
-    q: 'Look at the pale rings among the spokes. Do you see them shimmer or turn slowly, like water swirling?',
-    a: 'Nothing is moving. The rings are flat, still, pale bands. The shimmer comes from your own eye movements.',
-    credit: 'Isia Leviant, 1981',
-    why: '<p>Your eyes are never perfectly still: they make tiny involuntary jumps called microsaccades. As the fine, high-contrast spokes slide across your retina with each jump, they create a strong, noisy motion signal, and the brain assigns that motion to the plain rings as if something were flowing around them. In 2008 Xoana Troncoso and colleagues showed that the shimmer gets stronger just after microsaccades. Earlier researchers blamed focusing changes in the eye, and the debate is not fully closed.</p>',
-    draw: function (ctx, w, h) {
-      var cx = w / 2, cy = h / 2, n = 96, k;
+    q: 'Stare at the center dot and let your gaze relax. Do the solid purple rings appear to shimmer or flow around in circles?',
+    a: 'Nothing is moving. The rings are completely flat, solid, opaque bands. Showing the spokes behind them shows why blocking the spokes creates the flow illusion.',
+    credit: 'Isia Leviant, 1981 (redrawn for this lesson)',
+    why: '<p>Your eyes are never perfectly still: they make tiny involuntary jumps called microsaccades. High-contrast radial spokes slide across your retina with each jump, creating a noisy motion signal. When <em>opaque</em> solid rings interrupt those spokes, the brain assigns that motion to the plain rings as if fluid were circulating inside them. Switch to the semi-transparent view to see how letting the spokes show through weakens the effect.</p>',
+    draw: function (ctx, w, h, st) {
+      var cx = w / 2, cy = h / 2, n = 120, k;
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       for (k = 0; k < n; k++) {
         if (k % 2) continue;
         ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, 250, k * 2 * Math.PI / n, (k + 1) * 2 * Math.PI / n); ctx.closePath(); ctx.fill();
+        ctx.arc(cx, cy, 254, k * 2 * Math.PI / n, (k + 1) * 2 * Math.PI / n); ctx.closePath(); ctx.fill();
       }
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 36, 0, 2 * Math.PI); ctx.fill();
-      var rings = [[82, 118, '#fbbf24'], [160, 196, '#34d399'], [232, 250, '#60a5fa']];
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#be123c'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 2 * Math.PI); ctx.fill();
+      // Classic Leviant Enigma uses solid opaque mauve/purple bands interrupting the spokes.
+      var rings = [[80, 110, '#a855f7'], [148, 178, '#9333ea'], [216, 242, '#a855f7']];
       rings.forEach(function (r) {
-        ctx.globalAlpha = 0.5; ctx.fillStyle = r[2]; ctx.beginPath(); ctx.arc(cx, cy, r[1], 0, 2 * Math.PI); ctx.arc(cx, cy, r[0], 0, 2 * Math.PI, true); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.globalAlpha = st ? 0.5 : 1;
+        ctx.fillStyle = r[2];
+        ctx.beginPath(); ctx.arc(cx, cy, r[1], 0, 2 * Math.PI); ctx.arc(cx, cy, r[0], 0, 2 * Math.PI, true); ctx.closePath(); ctx.fill();
+        ctx.restore();
       });
     }
   });

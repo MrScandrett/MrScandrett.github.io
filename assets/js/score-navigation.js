@@ -22,6 +22,7 @@
     var surface = options.surface, selector = options.selector, zoom = options.zoom || null;
     var unit = options.unit || 'Measure', cls = options.classes || {};
     var scroller = options.scroller || surface.closest('.ll-sim') || document.scrollingElement;
+    var listeners = new AbortController(), scrollListeners;
     var selected = 0, current = -1, following = options.follow !== false, paused = false;
     var cache = null, cells = [], view = [-1, -1], raf = 0, scrubbing = false, lastScrub = -1;
 
@@ -45,6 +46,11 @@
       '<span class="sn-status" role="status" aria-live="polite"></span>';
     if (!options.mount) surface.parentNode.insertBefore(nav, surface);
     var q = function (s) { return nav.querySelector(s); };
+    if (zoom && options.fitKey) {
+      var fitControl = q('[data-sn-zoom="fit"]');
+      fitControl.title = 'Fit the whole score on screen ( ' + options.fitKey.toUpperCase() + ' )';
+      fitControl.setAttribute('aria-keyshortcuts', options.fitKey);
+    }
     if (zoom && options.fitLabel) { var fitButton = q('[data-sn-zoom="fit"]'); fitButton.textContent = options.fitLabel; fitButton.title = options.fitTitle || options.fitLabel; }
     var mapEl = q('.sn-map'), gotoEl = q('.sn-goto input'), statusEl = q('.sn-status');
     var followEl = q('.sn-follow'), resumeEl = q('.sn-resume'), zoomOut = q('.sn-zoom output');
@@ -192,12 +198,12 @@
       else { for (i = st.length - 1; i >= 0; i--) if (st[i] < cur - 1e-6) return setZoom(st[i]); }
     }
     // The largest zoom (up to 100%) at which the whole score fits in the space it has.
-    function fit() {
+    function fit(preset) {
       if (zoom.fit) {
         var keep = current >= 0 ? current : Math.max(0, sel());
-        zoom.fit(); cache = null;
+        zoom.fit(preset); cache = null;
         scrollToMeasure(keep, { instant: true });
-        paint(); queueView(); announce('Score fitted to the reading pane.'); return;
+        paint(); queueView(); announce(preset === 'reading' ? 'Reading size restored.' : 'Score fitted to the reading pane.'); return;
       }
       var st = steps().filter(function (z) { return z <= 1 + 1e-6; }), pick = st[0];
       var room = options.fitRoom ? options.fitRoom() : (function (v) { return v.bottom - v.top - 40; })(viewport());
@@ -233,12 +239,25 @@
       var was = current; current = i;
       if (i >= 0) active = api;
       if (i < 0 || was < 0) paused = false;
-      paint();
+      if (was >= 0) {
+        if (options.markMeasures !== false) measures()[was]?.classList.remove('score-current');
+        cells[was]?.classList.remove('is-cur');
+      }
+      if (i >= 0) {
+        if (options.markMeasures !== false) measures()[i]?.classList.add('score-current');
+        cells[i]?.classList.add('is-cur');
+      }
+      resumeEl.hidden = !(i >= 0 && following && paused);
       if (i < 0 || !following || paused) return;
       var m = measures()[i]; if (!m) return;
       var v = viewport(), sr = surface.getBoundingClientRect(), r = m.getBoundingClientRect();
       if (sr.bottom < v.top + 100) return;           // the reader scrolled past the score entirely: hold still
-      if (r.bottom > v.bottom - 20 || r.top < v.top + 4 || (!isPage(scroller) && (r.right > v.right || r.left < v.left))) scrollToMeasure(i);
+      var sideways = !isPage(scroller) && (r.right > v.right || r.left < v.left);
+      // A system taller than the pane can never fit, so centring it scrolled on every bar.
+      // Pin its top instead, and only move when the top has drifted out of place.
+      if (r.height > v.bottom - v.top - 24) {
+        if (r.top < v.top - 4 || r.top > v.top + 48 || sideways) scrollToMeasure(i, { top: true });
+      } else if (r.bottom > v.bottom - 20 || r.top < v.top + 4 || sideways) scrollToMeasure(i);
     }
     function pauseFollow() {
       if (current >= 0 && following && !paused) { paused = true; paint(); }
@@ -311,21 +330,41 @@
       if (Math.abs(surface.__snWheel) > 40) { stepZoom(surface.__snWheel < 0 ? 1 : -1); surface.__snWheel = 0; }
     }, { passive: false });
     // The reader scrolling on their own pauses following until they ask for it back.
-    var scrollTarget = isPage(scroller) ? root : scroller;
-    scrollTarget.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) pauseFollow(); }, { passive: true });
-    scrollTarget.addEventListener('touchmove', pauseFollow, { passive: true });
-    if (!isPage(scroller)) scroller.addEventListener('pointerdown', function (ev) { if (ev.target === scroller) pauseFollow(); }, { passive: true });
-    scrollTarget.addEventListener('scroll', queueView, { passive: true });
-    if (!isPage(scroller) && scroller !== surface) root.addEventListener('scroll', queueView, { passive: true });
-    root.addEventListener('resize', function () { queueView(); });
+    function setScroller(next) {
+      if (scrollListeners) scrollListeners.abort();
+      scrollListeners = new AbortController();
+      scroller = next;
+      var config = { passive: true, signal: scrollListeners.signal };
+      var scrollTarget = isPage(scroller) ? root : scroller;
+      scrollTarget.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) pauseFollow(); }, config);
+      scrollTarget.addEventListener('touchmove', pauseFollow, config);
+      if (!isPage(scroller)) scroller.addEventListener('pointerdown', function (ev) { if (ev.target === scroller) pauseFollow(); }, config);
+      scrollTarget.addEventListener('scroll', queueView, config);
+      if (!isPage(scroller) && scroller !== surface) root.addEventListener('scroll', queueView, config);
+    }
+    setScroller(scroller);
+    root.addEventListener('resize', queueView, { signal: listeners.signal });
     var scope = options.keyScope || nav.parentNode;
     if (scope) {
-      scope.addEventListener('pointerdown', function () { active = api; }, true);
-      scope.addEventListener('focusin', function () { active = api; });
+      scope.addEventListener('pointerdown', function () { active = api; }, { capture: true, signal: listeners.signal });
+      scope.addEventListener('focusin', function () { active = api; }, { signal: listeners.signal });
     }
 
     var api = {
       el: nav,
+      scope: scope,
+      setScroller: function (next) {
+        if (scroller === next) return;
+        setScroller(next);
+        queueView();
+      },
+      destroy: function () {
+        listeners.abort();
+        scrollListeners.abort();
+        cancelAnimationFrame(raf);
+        instances = instances.filter(function (instance) { return instance !== api; });
+        if (active === api) active = null;
+      },
       refresh: function () {
         cache = null;
         var show = options.visible ? !!options.visible() : measures().length > 0;
@@ -346,6 +385,7 @@
       get selected() { return sel(); },
       get current() { return current; },
       get following() { return following && !paused; },
+      fitKey: options.fitKey || 'f',
       keys: function (ev) {
         var k = ev.key;
         if (k === '[') stepLine(-1); else if (k === ']') stepLine(1);
@@ -353,7 +393,7 @@
         else if (k === '-' || k === '_') stepZoom(-1);
         else if (k === '=' || k === '+') stepZoom(1);
         else if (k === '0') setZoom(1);
-        else if (k === 'f' || k === 'F') fit();
+        else if (k.toLowerCase() === (options.fitKey || 'f')) fit();
         else return false;
         return true;
       },
@@ -367,8 +407,16 @@
   // Keys go to the score used last (clicked, focused or playing), and never while typing in a field.
   document.addEventListener('keydown', function (ev) {
     var a = active;
+    if (ev.defaultPrevented || ev.isComposing || document.querySelector('dialog[open]')) return;
     if (!a || a.el.hidden || ev.ctrlKey || ev.metaKey || ev.altKey || inField(ev.target)) return;
     if (SCROLL_KEYS.indexOf(ev.key) >= 0) { a.pauseFollow(); return; }
+    // F is also Full screen (creation-app.js). Leave it to buttons with their own shortcut, the
+    // creation workspace itself, and anything outside this score.
+    if (ev.key.toLowerCase() === a.fitKey) {
+      var t = ev.target;
+      if (t && t.closest && (t.closest('button, [aria-keyshortcuts]') || (t.matches && t.matches('[data-creation-app]')))) return;
+      if (t && t !== document.body && t !== document.documentElement && a.scope && !a.scope.contains(t)) return;
+    }
     if (a.keys(ev)) ev.preventDefault();
   });
 })(window);

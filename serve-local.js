@@ -4,6 +4,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { scoreTitles, scorePreview } = require("./lib/score-assets.cjs");
 const { passwordMatches } = require("./portal/safety");
 
 const root = __dirname;
@@ -17,6 +18,138 @@ const ignoredEditorDirectories = new Set(["node_modules", ".git", "apps", "dist"
 const loopbackOnly = /^(?:127\.|localhost$|::1$)/i.test(host);
 const loopbackNames = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const loopbackOrigin = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+
+// Caching proxy for live ADS-B traffic and airport METARs so local classes share upstream quotas.
+// Tail numbers (r) and ICAO hex addresses are stripped before returning to match lesson privacy rules.
+const FLIGHT_CACHE_TTL_MS = 15 * 1000;
+const METAR_CACHE_TTL_MS = 5 * 60 * 1000;
+const flightCache = new Map();
+const metarCache = new Map();
+const AIRLINE_CALLSIGN_RE = /^[A-Z]{3}\d[0-9A-Z]{0,3}$/;
+function sanitizeFlightRecord(rec) {
+  if (!rec || typeof rec.lat !== "number" || typeof rec.lon !== "number") return null;
+  const rawCs = String(rec.flight != null ? rec.flight : rec.cs || "").trim().toUpperCase();
+  const cs = AIRLINE_CALLSIGN_RE.test(rawCs) ? rawCs : "";
+  const ground = rec.alt_baro === "ground" || rec.alt === 0;
+  const out = {
+    cs,
+    type: String(rec.t || rec.type || "").slice(0, 4),
+    lat: Math.round(rec.lat * 10000) / 10000,
+    lon: Math.round(rec.lon * 10000) / 10000,
+    alt: ground ? 0 : Math.round(Number.isFinite(rec.alt_baro) ? rec.alt_baro : (Number.isFinite(rec.alt) ? rec.alt : 0)),
+    gs: Math.round(Number.isFinite(rec.gs) ? rec.gs : 0),
+    trk: Math.round(Number.isFinite(rec.track) ? rec.track : (Number.isFinite(rec.trk) ? rec.trk : 0)),
+    vs: ground ? 0 : Math.round(Number.isFinite(rec.baro_rate) ? rec.baro_rate : (Number.isFinite(rec.vs) ? rec.vs : 0)),
+    sq: String(rec.squawk || rec.sq || ""),
+  };
+  if (Number.isFinite(rec.alt_geom)) out.alt_geom = Math.round(rec.alt_geom);
+  if (Number.isFinite(rec.nav_altitude_mcp)) out.nav_altitude_mcp = Math.round(rec.nav_altitude_mcp);
+  if (Number.isFinite(rec.nav_qnh)) out.nav_qnh = Math.round(rec.nav_qnh * 10) / 10;
+  if (Number.isFinite(rec.nav_heading)) out.nav_heading = Math.round(rec.nav_heading);
+  if (rec.category) out.category = String(rec.category).slice(0, 4);
+  if (rec.emergency && rec.emergency !== "none") out.emergency = String(rec.emergency);
+  if (Number.isFinite(rec.seen_pos)) out.seen_pos = Math.round(rec.seen_pos * 10) / 10;
+  if (typeof rec.type === "string" && rec.type) out.src_type = rec.type;
+  if (Array.isArray(rec.mlat) && rec.mlat.length) out.mlat = rec.mlat;
+  if (Number.isFinite(rec.rssi)) out.rssi = Math.round(rec.rssi * 10) / 10;
+  return out;
+}
+function normalizeOpenSkyStates(states) {
+  const FT_PER_M = 3.28084, KT_PER_MS = 1.943844;
+  const out = [];
+  for (const s of states || []) {
+    if (!Array.isArray(s) || typeof s[5] !== "number" || typeof s[6] !== "number") continue;
+    const rawCs = String(s[1] || "").trim().toUpperCase();
+    const ground = s[8] === true;
+    out.push({
+      cs: AIRLINE_CALLSIGN_RE.test(rawCs) ? rawCs : "",
+      type: "",
+      lat: Math.round(s[6] * 10000) / 10000,
+      lon: Math.round(s[5] * 10000) / 10000,
+      alt: ground ? 0 : Math.round((Number.isFinite(s[7]) ? s[7] : 0) * FT_PER_M),
+      gs: Math.round((Number.isFinite(s[9]) ? s[9] : 0) * KT_PER_MS),
+      trk: Math.round(Number.isFinite(s[10]) ? s[10] : 0),
+      vs: ground ? 0 : Math.round((Number.isFinite(s[11]) ? s[11] : 0) * FT_PER_M * 60),
+      sq: String(s[14] || ""),
+      src_type: "adsb_opensky",
+    });
+  }
+  return out;
+}
+async function fetchWithTimeout(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "ClassroomOS-FlightTracker/1.0" } });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function fetchLiveFlights(lat, lon, nm) {
+  const bucketKey = `${lat.toFixed(1)}:${lon.toFixed(1)}:${nm}`;
+  const now = Date.now();
+  const hit = flightCache.get(bucketKey);
+  if (hit && now - hit.at < FLIGHT_CACHE_TTL_MS) return { ...hit.payload, cached: true };
+
+  const providers = [
+    {
+      name: "adsb.lol",
+      license: "ODbL 1.0 (© adsb.lol contributors)",
+      url: `https://api.adsb.lol/v2/lat/${lat.toFixed(4)}/lon/${lon.toFixed(4)}/dist/${nm}`,
+      parse: (json) => (json.ac || json.aircraft || []).map(sanitizeFlightRecord).filter(Boolean),
+    },
+    {
+      name: "adsb.fi",
+      license: "ODbL 1.0 (© adsb.fi contributors)",
+      url: `https://opendata.adsb.fi/api/v2/lat/${lat.toFixed(4)}/lon/${lon.toFixed(4)}/dist/${nm}`,
+      parse: (json) => (json.aircraft || json.ac || []).map(sanitizeFlightRecord).filter(Boolean),
+    },
+    {
+      name: "opensky-network.org",
+      license: "OpenSky Network Terms of Use",
+      url: (() => {
+        const dLat = nm / 60;
+        const dLon = nm / (60 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+        return `https://opensky-network.org/api/states/all?lamin=${(lat - dLat).toFixed(3)}&lomin=${(lon - dLon).toFixed(3)}&lamax=${(lat + dLat).toFixed(3)}&lomax=${(lon + dLon).toFixed(3)}`;
+      })(),
+      parse: (json) => normalizeOpenSkyStates(json.states),
+    },
+  ];
+
+  const errors = [];
+  for (const p of providers) {
+    try {
+      const r = await fetchWithTimeout(p.url, 8000);
+      if (!r.ok) { errors.push(`${p.name}: HTTP ${r.status}`); continue; }
+      const json = await r.json();
+      const aircraft = p.parse(json);
+      const payload = {
+        source: p.name,
+        license: p.license,
+        capturedAt: new Date().toISOString(),
+        center: [lat, lon],
+        radiusNm: nm,
+        aircraft,
+      };
+      flightCache.set(bucketKey, { at: now, payload });
+      return { ...payload, cached: false };
+    } catch (err) {
+      errors.push(`${p.name}: ${err.message}`);
+    }
+  }
+  throw new Error(errors.join("; ") || "No ADS-B provider reachable");
+}
+async function fetchMetar(icao) {
+  const now = Date.now();
+  const hit = metarCache.get(icao);
+  if (hit && now - hit.at < METAR_CACHE_TTL_MS) return hit.payload;
+  const r = await fetchWithTimeout(`https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(icao)}&format=json`, 7000);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await r.json();
+  const payload = { source: "aviationweather.gov", fetchedAt: new Date().toISOString(), data };
+  metarCache.set(icao, { at: now, payload });
+  return payload;
+}
 
 // Git internals, dotfiles, and students' unreviewed uploads: never served, listed or saved.
 function isPrivatePath(relativePath) {
@@ -72,6 +205,7 @@ const mime = {
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -118,13 +252,58 @@ http
       return;
     }
 
+    if (urlPath === "/api/flights" && req.method === "GET") {
+      const qs = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`).searchParams;
+      const lat = Number(qs.get("lat"));
+      const lon = Number(qs.get("lon"));
+      const nmRaw = Number(qs.get("nm"));
+      const nm = Number.isFinite(nmRaw) ? Math.max(5, Math.min(250, Math.round(nmRaw))) : 60;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -85 || lat > 85 || lon < -180 || lon > 180) {
+        res.writeHead(400, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Invalid lat/lon query parameters." }));
+        return;
+      }
+      fetchLiveFlights(lat, lon, nm)
+        .then((payload) => {
+          res.writeHead(200, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(payload));
+        })
+        .catch((err) => {
+          res.writeHead(502, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: err.message }));
+        });
+      return;
+    }
+
+    if (urlPath === "/api/metar" && req.method === "GET") {
+      const qs = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`).searchParams;
+      const icao = String(qs.get("ids") || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{4}$/.test(icao)) {
+        res.writeHead(400, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Expected a 4-character ICAO airport code." }));
+        return;
+      }
+      fetchMetar(icao)
+        .then((payload) => {
+          res.writeHead(200, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(payload));
+        })
+        .catch((err) => {
+          res.writeHead(502, { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: err.message }));
+        });
+      return;
+    }
+
     // build:dist publishes each piece of the score library on its own; mirror that here so the
     // score engine fetches the same URLs in development (see loadScore in score-engine.js).
-    const scoreMatch = req.method === "GET" && /^\/data\/scores\/([a-z0-9-]+)\.json$/.exec(urlPath);
+    const scoreMatch = req.method === "GET" && /^\/data\/scores\/([a-z0-9-]+)(\.preview)?\.json$/.exec(urlPath);
     if (scoreMatch) {
       try {
         const library = JSON.parse(fs.readFileSync(path.join(root, "data", "score-library.json"), "utf8"));
-        const score = library.scores && library.scores[scoreMatch[1]];
+        const id = scoreMatch[1];
+        const source = library.scores[id];
+        const score = id === "index" ? scoreTitles(library.scores) : source && scoreMatch[2] ? scorePreview(source) : source;
         res.writeHead(score ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
         res.end(score ? JSON.stringify(score) : "{}");
       } catch (error) {
@@ -329,7 +508,15 @@ http
       }
 
       const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream" });
+      // Browsers skip ahead in audio and video by asking for part of the file.
+      const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+      const from = part ? Number(part[1]) : 0, to = part && part[2] ? Math.min(Number(part[2]), stat.size - 1) : stat.size - 1;
+      if (part && from <= to) {
+        res.writeHead(206, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream", "Accept-Ranges": "bytes", "Content-Range": `bytes ${from}-${to}/${stat.size}`, "Content-Length": to - from + 1 });
+        fs.createReadStream(filePath, { start: from, end: to }).on("error", () => res.destroy()).pipe(res);
+        return;
+      }
+      res.writeHead(200, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream", "Accept-Ranges": "bytes" });
       fs.createReadStream(filePath).on("error", () => res.destroy()).pipe(res);
     });
   })

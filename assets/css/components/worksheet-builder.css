@@ -1,0 +1,30 @@
+/* Printable worksheet builder (assets/js/lessons/worksheet-kit.js): settings beside a letter-page preview.
+   A lesson can set --ws-ink / --ws-paper / --ws-rule to match its own palette. */
+.ws-panel { margin-top: 1.25rem; border: 1px solid var(--ws-rule, color-mix(in srgb, currentColor 22%, transparent)); border-radius: 12px; }
+.ws-panel > summary { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .9rem; padding: 1rem 1.3rem; cursor: pointer; }
+.ws-panel > summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; line-height: 1; }
+.ws-panel[open] > summary::after { content: '−'; }
+.ws-panel > summary .eyebrow { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .15em; }
+.ws-panel > summary h2 { margin: 0; font-size: 1.15rem; }
+.ws-builder { padding: 0 1.3rem 1.3rem; }
+.ws-lede { max-width: 60ch; margin: 0 0 .9rem; line-height: 1.55; }
+.ws-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-bottom: .9rem; }
+.ws-actions button { padding: .5rem .9rem; border: 1px solid var(--ws-rule, #c8cbbf); border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.ws-actions .ws-primary { background: var(--ws-ink, var(--text, #111)); color: var(--ws-paper, var(--bg, #fff)); border-color: var(--ws-ink, var(--text, #111)); }
+.ws-actions label { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; }
+.ws-status { font-size: .85rem; opacity: .8; }
+.ws-layout { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.ws-settings { display: grid; gap: .55rem; }
+.ws-settings fieldset { margin: 0; padding: .5rem .7rem .6rem; border: 1px solid var(--ws-rule, #c8cbbf); border-radius: 8px; display: grid; gap: .3rem; }
+.ws-settings legend { padding: 0 .3rem; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+.ws-settings label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; }
+.ws-settings fieldset label, .ws-settings .ws-check { display: flex; align-items: center; gap: .4rem; font-weight: 500; }
+.ws-preview { width: 100%; height: clamp(420px, calc(100svh - 8rem), 860px); border: 1px solid var(--ws-rule, #c8cbbf); border-radius: 8px; background: #e9e7e1; }
+@media (max-width: 760px) {
+  .ws-layout { grid-template-columns: minmax(0, 1fr); }
+  .ws-settings { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+  .ws-settings fieldset { grid-column: 1 / -1; }
+  .ws-preview { height: 70svh; }
+}
+/* Printing the lesson itself leaves the builder out; the worksheet prints from its own button. */
+@media print { [data-worksheet] { display: none !important; } }

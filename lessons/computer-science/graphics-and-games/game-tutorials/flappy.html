@@ -3,14 +3,37 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tutorial: Flappy Clone · Mr. Scandrett's ClassroomOS</title>
-  <meta name="description" content="Tiny-loop tutorial — play and customize a real Flappy Clone with pre-built sprites and gravity physics, see the exact architecture powering it, then build the same loop yourself in Scratch or from real scratch in JavaScript." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <title>Twilight Flight · One-button game design · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Tiny-loop tutorial — play and customize Twilight Flight with pre-built sprites and gravity physics, see the exact architecture powering it, then build the same loop yourself in Scratch or from real scratch in JavaScript." />
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
+  <style>
+    .flight { container-type:inline-size; margin-top:0; padding:1rem }
+    .flight h1 { font-size:1.55rem; padding-right:7.5rem; margin:0 0 .5rem }
+    .flight-grid { display:grid; gap:1rem; align-items:start }
+    .flight-grid > div { min-width:0 }
+    .flight .game-wrap, .flight .config-panel { margin:0 auto; width:100%; box-sizing:border-box }
+    .flight .config-panel { padding:.8rem }
+    .flight .config-grid { gap:.5rem }
+    .flight .config-field:nth-child(n+3) { grid-column:1/-1 }
+    .flight .config-field select { min-height:38px }
+    .flight .config-actions { margin-top:.4rem }
+    .flight .config-actions button { padding:.4rem .6rem }
+    .flight .gt-overlay { background:rgba(10,14,42,.46); text-shadow:0 1px 4px #000; gap:.25rem }
+    .flight .gt-overlay-keys { color:white }
+    .flight .gt-overlay-btn { background:#ffdc85; color:#242044 }
+    .flight #coach { font-size:.9rem; margin:.6rem 0; line-height:1.45 }
+    @container (min-width:700px) {
+      .flight-grid { grid-template-columns:minmax(0,1fr) minmax(290px,34%) }
+    }
+    @media(max-width:560px) {
+      .flight .game-wrap { overflow:visible }
+      .flight .gt-overlay { padding:.25rem }
+      .flight .gt-overlay-keys { display:none }
+    }
+  </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -37,63 +60,25 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #5</p>
-          <h1>Tutorial: Flappy Clone</h1>
-          <div class="cl-hero-meta">
-            <span>Gravity</span><span class="dot"></span>
-            <span>Flap Impulse</span><span class="dot"></span>
-            <span>Scrolling Obstacles</span><span class="dot"></span>
-            <span>Collision</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Flappy Clone</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprite, gap size, and gravity strength using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
-        <!-- Architecture -->
-        <section class="cl-card">
-          <h2>🗺️ The Architecture</h2>
-          <p>Every tiny-loop game starts as a concept, then gets broken into a core loop, a systems list, and a structure — before anyone touches sprites or colors. Here's the Flappy Clone's architecture:</p>
-
-          <div class="stages-flow">
-            <div class="stages-step"><span class="stages-step-icon">🌱</span><strong>Concept</strong><small>Tap to flap against gravity and slip through as many gaps as possible.</small></div>
-            <div class="stages-arrow">→</div>
-            <div class="stages-step"><span class="stages-step-icon">🔁</span><strong>Core Loop</strong><small>Fall → tap to flap → obstacle scrolls in → pass the gap → repeat.</small></div>
-            <div class="stages-arrow">→</div>
-            <div class="stages-step"><span class="stages-step-icon">🧩</span><strong>Systems</strong><small>Gravity/flap physics, obstacle spawner, scroll, collision + score.</small></div>
-            <div class="stages-arrow">→</div>
-            <div class="stages-step"><span class="stages-step-icon">🏁</span><strong>Win/Lose</strong><small>Reach the score goal to win, hit an obstacle or the ground to lose.</small></div>
-          </div>
-
-          <p><strong>The four systems, in order of execution every frame:</strong></p>
-          <ol class="systems-list">
-            <li><strong>Physics system</strong> — gravity constantly pulls the player down; a key press or click sets a short upward "flap" impulse instead.</li>
-            <li><strong>Spawner system</strong> — every ~1.5 seconds, a new obstacle pair (top + bottom) spawns off-screen to the right with a random gap position.</li>
-            <li><strong>Scroll system</strong> — every obstacle's x position decreases each frame, so obstacles drift toward the player.</li>
-            <li><strong>Collision &amp; score system</strong> — AABB-checks the player against both parts of each obstacle; passing one safely scores a point, touching one or the ground/ceiling ends the game.</li>
-          </ol>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Flap with <strong>Space</strong> or <strong>↑</strong>, a click or tap on the game, or the touch button. The bird hovers until your first flap. Slip through the gaps, and don't touch the top or bottom edge.</p>
-
+        <section class="cl-card flight" id="flight" data-creation-app data-creation-fit>
+          <h1>Twilight Flight</h1>
+          <div class="flight-grid" id="flappy-studio-primary" data-creation-primary>
+          <div>
           <div class="game-wrap">
             <div class="game-hud">
               <span class="hud-score" id="g-score">Score: 0</span>
               <span class="hud-best" id="g-best"></span>
             </div>
-            <canvas id="flappy-canvas" width="480" height="280" aria-label="Flappy clone. Press space, the up arrow, click, or tap to flap." aria-describedby="flappy-status"></canvas>
+            <canvas id="flappy-canvas" width="480" height="280" aria-label="Twilight Flight. Press space, the up arrow, click, or tap to flap." aria-describedby="flappy-status"></canvas>
           </div>
           <p class="sr-only" id="flappy-status" aria-live="polite"></p>
-          <p class="game-focus-hint">Keys only work while the game has focus. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</p>
-
+          <p id="coach" role="status"></p>
+          <p class="game-focus-hint">Click, tap or press <kbd>Space</kbd> to flap. Press <kbd>P</kbd> to pause. Try X-Ray to see the collision circle.</p>
+          </div>
           <div class="config-panel" id="config-panel">
-            <h3>Tune the Game (limited, on purpose)</h3>
-            <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
+            <h3>Flight controls</h3>
+            <p class="config-lede">Changing a rule restarts the flight.</p>
             <div class="config-grid">
               <div class="config-field">
                 <label for="c-player">Player Sprite</label>
@@ -117,6 +102,14 @@
                 <input type="range" id="c-gravity" min="1" max="6" step="1" value="3" data-cfg="gravity" data-peek="cfg-gravity" data-rule />
               </div>
               <div class="config-field">
+                <label for="c-flap">Flap multiplier <output for="c-flap">1.6</output></label>
+                <input type="range" id="c-flap" min="1" max="2.2" step="0.1" value="1.6" data-cfg="flap" data-peek="cfg-flap" data-rule />
+              </div>
+              <div class="config-field">
+                <label for="c-scroll">Scroll speed (px/tick) <output for="c-scroll">3</output></label>
+                <input type="range" id="c-scroll" min="2" max="5" step="1" value="3" data-cfg="scroll" data-peek="cfg-scroll" data-rule />
+              </div>
+              <div class="config-field">
                 <label for="c-gap">Gap Size <output id="c-gap-out" for="c-gap">130</output></label>
                 <input type="range" id="c-gap" min="90" max="170" step="10" value="130" data-cfg="gapSize" data-peek="cfg-gapsize" data-rule />
               </div>
@@ -126,15 +119,146 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how flap physics work" or "how scrolling is timed." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Gravity Strength</strong> is multiplied into both the constant downward pull (<code>gravity × 0.15</code> added to velocity every frame) and the upward flap impulse (<code>-gravity × 1.6</code>) — raise it and both falling and flapping get snappier together, since one variable drives both. <strong>Gap Size</strong> only changes how tall the opening between the top and bottom obstacle rectangles is when <code>spawnObstacle()</code> builds them; the collision check and scroll speed never change.</p>
+          </div>
+          </div>
+        </section>
+
+        <!-- Architecture -->
+        <section class="cl-card">
+          <h2>Can you increase the rise by half without changing gravity?</h2>
+          <p>Start with the default settings. Increase only the flap multiplier and watch the predicted rise. Does 50% more height take 50% more push? Check your prediction in the <a href="#flappy-arc-lab">arc lab</a>, then fly through five gates.</p>
+          <p>Each tick, gravity adds <code>gravity × 0.15</code> to downward speed. A flap replaces that speed with <code>−gravity × flap</code>. Raising gravity strengthens both effects. Scroll speed changes how far the gates travel during one arc.</p>
+          <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+          <h2>🗺️ The Architecture</h2>
+          <p>Every tiny-loop game starts as a concept, then gets broken into a core loop, a systems list, and a structure — before anyone touches sprites or colors. Here's the Flappy Clone's architecture:</p>
+
+          <div class="stages-flow">
+            <div class="stages-step"><span class="stages-step-icon">🌱</span><strong>Concept</strong><small>Tap to flap against gravity and slip through as many gaps as possible.</small></div>
+            <div class="stages-arrow">→</div>
+            <div class="stages-step"><span class="stages-step-icon">🔁</span><strong>Core Loop</strong><small>Fall → tap to flap → obstacle scrolls in → pass the gap → repeat.</small></div>
+            <div class="stages-arrow">→</div>
+            <div class="stages-step"><span class="stages-step-icon">🧩</span><strong>Systems</strong><small>Gravity/flap physics, obstacle spawner, scroll, collision + score.</small></div>
+            <div class="stages-arrow">→</div>
+            <div class="stages-step"><span class="stages-step-icon">🏁</span><strong>Win/Lose</strong><small>Reach the score goal to win, hit an obstacle or the ground to lose.</small></div>
+          </div>
+
+          <p><strong>The four systems, in order of execution every frame:</strong></p>
+          <ol class="systems-list">
+            <li><strong>Physics system</strong> — gravity constantly pulls the player down; a key press or click sets a short upward "flap" impulse instead.</li>
+            <li><strong>Spawner system</strong> — every ~1.5 seconds, a new obstacle pair (top + bottom) spawns off-screen to the right with a random gap position.</li>
+            <li><strong>Scroll system</strong> — every obstacle's x position decreases each frame, so obstacles drift toward the player.</li>
+            <li><strong>Collision &amp; score system</strong> — AABB-checks the player against both parts of each obstacle; passing one safely scores a point, touching one or the ground/ceiling ends the game.</li>
+          </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="flappy-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/flappy-diagram.svg" alt="Parabolic flight arc under gravity and upward flap impulse with a forgiving inner collision circle." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Fair physics feel better:</strong> Every tap sets upward velocity while constant gravity curves the path back down. Shrinking the collision circle inside the sprite art prevents frustrating "air" hits.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Gravity, jump impulses, and fair hitboxes feel identical once you translate the units.</p>
+          <div data-rosetta="loop.frame move.gravity move.forgiveness col.overlap" data-rosetta-title="Translate this game pattern"></div>
+        </section>
+
+        <!-- Origin -->
+        <section class="cl-card">
+          <h2>🏛️ The Origin: One-Button Gravity Games (1998–2013)</h2>
+          <p>Flappy-style games strip action controls down to a single binary input: <strong>tap or don't tap</strong>. Everything else—tension, timing, and rhythm—comes straight from gravity pulling against that impulse.</p>
+          <div class="gt-origin-grid">
+            <article class="gt-era-card">
+              <span class="gt-era-badge">1998–2002 · Web &amp; TI-83</span>
+              <h3><em>SF-Cave</em> &amp; <em>Helicopter Game</em></h3>
+              <p>Early Flash and graphing-calculator classics proved that holding one button to rise against constant gravity through narrowing tunnels created instant, addictive tension.</p>
+            </article>
+            <article class="gt-era-card">
+              <span class="gt-era-badge">2009 · Adam Saltsman</span>
+              <h3><em>Canabalt</em></h3>
+              <p>Popularized the one-button endless runner on mobile and web—showing how clean silhouettes, parallax layers, and crisp camera motion make single-input games feel cinematic.</p>
+            </article>
+            <article class="gt-era-card">
+              <span class="gt-era-badge">2013 · Dong Nguyen</span>
+              <h3><em>Flappy Bird</em></h3>
+              <p>Replaced hold-to-thrust with a sharp instantaneous flap impulse (<code>vy = -jump</code>), demanding rhythmic taps to thread narrow gaps at a steady horizontal scroll.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Deep Dive Lab -->
+        <section class="cl-card">
+          <h2>📐 Deep Dive: Discrete Euler Integration &amp; Jump Arcs</h2>
+          <p>Every frame at 60 Hz, the game performs two tiny lines of numerical integration: <code>vy += gravity * 0.15</code>, then <code>y += vy</code>. Notice what happens when you flap: the engine <strong>overwrites</strong> <code>vy</code> instead of adding to it, so every tap produces a predictable parabolic arc regardless of how fast you were falling.</p>
+
+          <div class="gt-lab" id="flappy-arc-lab">
+            <div class="gt-lab-header">
+              <div>
+                <h3 class="gt-lab-title">Interactive Euler Gravity &amp; Flap Arc Lab</h3>
+                <p class="gt-lab-subtitle">Tune gravity, flap multiplier, and scroll speed to shape the dotted jump parabola</p>
+              </div>
+              <div class="gt-mode-toggle" role="group" aria-label="Physics preset">
+                <button type="button" class="gt-mode-btn" data-flappy-preset="classic" aria-pressed="true">Classic</button>
+                <button type="button" class="gt-mode-btn" data-flappy-preset="floaty" aria-pressed="false">Floaty Moon</button>
+                <button type="button" class="gt-mode-btn" data-flappy-preset="heavy" aria-pressed="false">Heavy Brick</button>
+              </div>
+            </div>
+            <div class="gt-lab-canvas-wrap">
+              <canvas id="flappy-lab-canvas" width="540" height="240" aria-label="Interactive flappy gravity parabola simulator"></canvas>
+            </div>
+            <div class="gt-lab-controls">
+              <div class="gt-lab-sliders">
+                <div class="gt-lab-slider-field">
+                  <label for="flappy-lab-grav">Gravity <output id="flappy-lab-grav-out" for="flappy-lab-grav">3</output></label>
+                  <input type="range" id="flappy-lab-grav" min="1" max="6" step="1" value="3" />
+                </div>
+                <div class="gt-lab-slider-field">
+                  <label for="flappy-lab-flap">Flap Multiplier <output id="flappy-lab-flap-out" for="flappy-lab-flap">1.6×</output></label>
+                  <input type="range" id="flappy-lab-flap" min="1.0" max="2.2" step="0.1" value="1.6" />
+                </div>
+                <div class="gt-lab-slider-field">
+                  <label for="flappy-lab-scroll">Scroll Speed <output id="flappy-lab-scroll-out" for="flappy-lab-scroll">3 px/f</output></label>
+                  <input type="range" id="flappy-lab-scroll" min="2" max="5" step="1" value="3" />
+                </div>
+              </div>
+              <div class="gt-lab-actions">
+                <button type="button" class="gt-lab-btn" id="flappy-lab-fire">Test flap</button>
+                <button type="button" class="gt-lab-btn" id="fly-settings">Fly these settings</button>
+              </div>
+            </div>
+            <div class="gt-telemetry-grid">
+              <div class="gt-telem-card"><span class="gt-telem-label">Peak Rise</span><span class="gt-telem-val" id="flappy-telem-rise">—</span></div>
+              <div class="gt-telem-card"><span class="gt-telem-label">Time to Apex</span><span class="gt-telem-val" id="flappy-telem-time">—</span></div>
+              <div class="gt-telem-card"><span class="gt-telem-label">Travel to apex</span><span class="gt-telem-val" id="flappy-telem-width">—</span></div>
+              <div class="gt-telem-card"><span class="gt-telem-label">Launch speed</span><span class="gt-telem-val" id="flappy-telem-verdict">—</span></div>
+            </div>
+            <div class="gt-lab-insight" id="flappy-lab-insight" aria-live="polite">Tune the physics sliders to inspect the Euler parabola.</div>
+          </div>
+
+          <div class="gt-compare">
+            <div class="gt-compare-card is-amber">
+              <h3>🟡 Frame-Rate Tied Physics (Buggy)</h3>
+              <ul>
+                <li>Running Euler steps directly inside <code>requestAnimationFrame</code> runs twice as many steps per second at 120 Hz as at 60 Hz.</li>
+                <li>Square bounding boxes snag on pipe corners even when the round bird looks clear.</li>
+                <li>Adding impulse instead of resetting <code>vy</code> makes fast falls nearly impossible to recover from.</li>
+              </ul>
+            </div>
+            <div class="gt-compare-card is-sky">
+              <h3>🔵 Fixed 60 Hz Euler + Circle-Rect Hitbox</h3>
+              <ul>
+                <li><code>GameTutorial.canvasGame</code> steps <code>update()</code> at a locked 60 Hz regardless of display Hz.</li>
+                <li>Uses <strong>circle-vs-rectangle</strong> closest-point clamping so round sprites graze corners cleanly.</li>
+                <li>Turn on <strong>🔍 X-Ray</strong> in the HUD above to see the collision circle, pipe boxes, and live <code>vy</code> vector!</li>
+              </ul>
+            </div>
           </div>
         </section>
 
         <!-- Peek at the code -->
         <section class="cl-card">
           <h2>👀 Peek at the Code</h2>
-          <p>The game running above <em>is</em> this code — nothing hidden. It's split into two parts on purpose: a small config object you just edited with the panel, and a locked engine that reads it.</p>
+          <p>The live settings below feed the game. The simplified loop shows where the engine uses them.</p>
 
           <span class="code-tag editable">✏️ Config — this is what the panel above edits</span>
           <div class="code-block">
@@ -142,18 +266,20 @@
   player:   <span class="str">'<span id="cfg-player">🐦</span>'</span>,
   obstacle: <span class="str">'<span id="cfg-obstacle">pipe</span>'</span>,
   gravity:  <span class="num" id="cfg-gravity">3</span>,
+  flap:     <span class="num" id="cfg-flap">1.6</span>,
+  scroll:   <span class="num" id="cfg-scroll">3</span>,
   gapSize:  <span class="num" id="cfg-gapsize">130</span>,
   winScore: <span class="num" id="cfg-winscore">10</span>
 };</pre>
           </div>
-          <p class="config-note" style="margin-top:-0.3rem;">👆 This block updates live. Change anything in the panel and the matching value flashes here. There's no separate "demo" version of the code; this <em>is</em> it.</p>
+          <p class="config-note" >👆 This block updates live. Change anything in the panel and the matching value flashes here. There's no separate "demo" version of the code; this <em>is</em> it.</p>
 
           <span class="code-tag locked">🔒 Engine — locked, shared by every version of this game</span>
           <div class="code-block">
             <pre><span class="kw">function</span> <span class="fn">update</span>() {
   <span class="cm">// 1. gravity always pulls down; flapping overrides it upward</span>
   player.vy += config.gravity * <span class="num">0.15</span>;
-  <span class="kw">if</span> (flapPressed) player.vy = -config.gravity * <span class="num">1.6</span>;
+  <span class="kw">if</span> (flapPressed) player.vy = -config.gravity * config.flap;
   player.y += player.vy;
 
   <span class="cm">// 2. spawn a new obstacle pair on a timer</span>
@@ -179,13 +305,14 @@
         <!-- Remix -->
         <section class="cl-card">
           <h2>🧪 Remix Challenges</h2>
-          <p>The panel can only turn the knobs the engine exposes. To change the <em>rules</em>, you change the engine. Each challenge edits one system. Try them in your own copy once you've built it in Lesson 2.</p>
+          <p>The panel can only turn the knobs the engine exposes. To change the <em>rules</em>, you change the engine. Each challenge edits one system. Cards marked <strong>▶ playable</strong> switch the change on in the game above, so you can feel it before you build it. Try the rest in your own copy once you've built it in Lesson 2.</p>
           <div class="gt-remix">
             <details>
               <summary><span class="gt-tier tweak">Tweak</span><span><strong>Speed up as you score</strong><small>Scroll system · one line</small></span></summary>
               <div class="gt-remix-body">
                 <p>Every 5 points, scroll the world a little faster. Players feel this as the game "waking up" and never notice the math.</p>
                 <div class="code-block"><pre>obstacles.<span class="fn">forEach</span>(o =&gt; o.x -= <span class="num">3</span> + <span class="fn">Math.floor</span>(score / <span class="num">5</span>) * <span class="num">0.5</span>);</pre></div>
+                <button data-remix="speedUp">▶ Try it in the game</button>
               </div>
             </details>
             <details>
@@ -195,6 +322,7 @@
                 <div class="code-block"><pre><span class="cm">// in spawnObstacle():</span>  phase: <span class="fn">Math.random</span>() * <span class="num">6.28</span>
 <span class="cm">// in update():</span>
 o.gapY += <span class="fn">Math.sin</span>(ticks / <span class="num">30</span> + o.phase) * <span class="num">0.8</span>;</pre></div>
+                <button data-remix="movingGaps">▶ Try it in the game</button>
               </div>
             </details>
             <details>
@@ -211,10 +339,43 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
         <!-- Build with Blockly -->
         <section class="cl-card" data-game-blockly="flappy"></section>
 
+        <!-- Check Your Understanding -->
+        <section class="cl-card gt-quiz-section">
+          <h2>🧠 Check Your Understanding</h2>
+          <p>Test your grasp of Euler gravity, fixed timesteps, and circle-vs-rectangle collision:</p>
+          <article class="gt-quiz-card">
+            <h3>Question 1: Why does a flap set <code>player.vy = -config.gravity * config.flap</code> instead of adding to <code>player.y</code> directly?</h3>
+            <div class="gt-quiz-options" role="group" aria-label="Question 1 options">
+              <button type="button" data-answer="wrong" data-explain="You could change y directly, but it would look like teleporting rather than a smooth arc.">Because JavaScript forbids changing y outside reset()</button>
+              <button type="button" data-answer="correct" data-explain="Correct! Resetting vy gives a crisp upward launch that smoothly decelerates under gravity into a natural parabolic arc—and cancels downward fall momentum consistently.">Resetting velocity produces a smooth, predictable parabolic arc and cancels downward fall speed</button>
+              <button type="button" data-answer="wrong" data-explain="Velocity works at any scroll speed.">Because pipes scroll horizontally</button>
+            </div>
+            <p class="gt-quiz-feedback" aria-live="polite"></p>
+          </article>
+          <article class="gt-quiz-card">
+            <h3>Question 2: Why does this tutorial use circle-vs-rectangle collision instead of a plain square AABB?</h3>
+            <div class="gt-quiz-options" role="group" aria-label="Question 2 options">
+              <button type="button" data-answer="correct" data-explain="Correct! By clamping the bird's center to the pipe rectangle, rounded edges don't trigger unfair invisible corner hits.">Because clamping to a circle (r = 14) prevents invisible square corners from snagging on pipe lips</button>
+              <button type="button" data-answer="wrong" data-explain="Circle-vs-rect uses a few extra multiplications per pipe, which is still effortless at 60 FPS.">Because square AABBs cannot detect horizontal pipes</button>
+              <button type="button" data-answer="wrong" data-explain="Both shapes can pass through gaps equally well.">To make the bird fall faster</button>
+            </div>
+            <p class="gt-quiz-feedback" aria-live="polite"></p>
+          </article>
+          <article class="gt-quiz-card">
+            <h3>Question 3: What would happen if <code>update()</code> ran once per <code>requestAnimationFrame</code> without a fixed 60 Hz timestep?</h3>
+            <div class="gt-quiz-options" role="group" aria-label="Question 3 options">
+              <button type="button" data-answer="wrong" data-explain="Higher refresh rates call rAF MORE often, not slower.">The game would freeze on laptops</button>
+              <button type="button" data-answer="correct" data-explain="Correct! A 120 Hz screen fires twice as many frames per second, making gravity pull twice as hard and pipes scroll twice as fast unless physics uses a fixed timestep.">On a 120 Hz display, gravity and pipe scrolling would run twice as fast as on a 60 Hz display</button>
+              <button type="button" data-answer="wrong" data-explain="Gap sizes are set in pixels, independent of refresh rate.">The obstacle gaps would shrink to zero</button>
+            </div>
+            <p class="gt-quiz-feedback" aria-live="polite"></p>
+          </article>
+        </section>
+
         <!-- Build it for real -->
         <section class="cl-card">
           <h2>🛠️ Now Build It For Real</h2>
-          <p>You've played a working Flappy Clone and seen exactly how it's built. Next, build this same architecture yourself — twice, in two different tools.</p>
+          <p>You've played Twilight Flight and seen exactly how it's built. Next, build this same architecture yourself — twice, in two different tools.</p>
 
           <div class="scratch-box">
             <h4>🧩 Step 1 — Build It in Scratch</h4>
@@ -249,9 +410,10 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
         <div class="ll-pane ll-active" id="pane-guide">
           <p class="ll-pane-title">Learning Goals</p>
           <ul class="ll-guide-list">
-            <li>Explain what a "core loop" is using the Flappy Clone as an example</li>
+            <li>Explain what a "core loop" is using Twilight Flight as an example</li>
+            <li>Trace discrete Euler integration (<code>vy += g; y += vy</code>)</li>
+            <li>Explain why circle-vs-rectangle collision feels fairer than square boxes</li>
             <li>Identify which parts of a game are "engine" vs. "content"</li>
-            <li>Tune a working game's difficulty without touching its logic</li>
             <li>Trace the same architecture across Scratch and JavaScript</li>
           </ul>
           <p class="ll-pane-title" style="margin-top:1rem;">Why the Limits?</p>
@@ -266,33 +428,40 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
 </div><!-- /.ll-viewport -->
 
 <script src="../../../../assets/js/sim-kit.js"></script>
+<script src="../../../../assets/js/lessons/twilight-bird.js"></script>
 <script src="../../../../assets/js/game-tutorial-kit.js"></script>
 <script>
   (function () {
     const W = 480, H = 280;
-    const SCROLL = 3, SPAWN_EVERY = 90, OB_W = 46;
+    const SPAWN_EVERY = 90, OB_W = 46;
     const obstacleColors = { pipe: ['#22c55e', '#15803d'], crystal: ['#a78bfa', '#7c3aed'], tree: ['#a16207', '#713f12'] };
 
     const $ = id => document.getElementById(id);
     const announce = msg => { $('flappy-status').textContent = msg; };
 
-    let config;
-    let player, obstacles, score, spawnTimer, flapPressed, waiting, dead, groundX;
+    let config, applyingLab = false;
+    let player, obstacles, puffs, score, spawnTimer, flapPressed, waiting, dead, groundX, skyX;
 
     function reset() {
-      player = { x: 90, y: H / 2, vy: 0, r: 14 };
-      obstacles = [];
+      player = { x: 90, y: H / 2, vy: 0, r: 14, lastFlap: 0 };
+      obstacles = [{ x: W - 94, w: OB_W, gapY: (H - config.gapSize) / 2,
+        gapH: config.gapSize, scored: false, phase: 0 }];
+      let rise = 0;
+      for (let v = config.gravity * config.flap; v > 0; v -= config.gravity * .15) rise += v;
+      $('coach').textContent = 'One flap rises ' + Math.round(rise) + ' px. The ' + config.gapSize + ' px gap leaves ' + (config.gapSize - 2 * player.r) + ' px for the center of your flyer.';
+      puffs = [];
       score = 0;
-      spawnTimer = SPAWN_EVERY - 30;
+      spawnTimer = Math.round(94 / config.scroll);
       flapPressed = false;
       waiting = true;           // hover until the first flap
       dead = 0;
       groundX = 0;
+      skyX = 0;
       updateHUD();
     }
 
     function updateHUD() {
-      $('g-score').textContent = 'Score: ' + score;
+      $('g-score').textContent = 'Gates ' + score + ' / ' + config.winScore;
       const b = GameTutorial.best('flappy', 'score').best;
       $('g-best').textContent = b ? 'Best ' + b : '';
     }
@@ -300,7 +469,7 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
     function spawnObstacle() {
       const margin = 30;
       const gapY = margin + Math.random() * (H - config.gapSize - margin * 2);
-      obstacles.push({ x: W, w: OB_W, gapY, gapH: config.gapSize, scored: false });
+      obstacles.push({ x: W, w: OB_W, gapY, gapH: config.gapSize, scored: false, phase: Math.random() * 6.28 });
     }
 
     function collides(a, rect) {
@@ -312,6 +481,7 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
     function finish(won) {
       const record = GameTutorial.best('flappy', 'score', score);
       updateHUD();
+      GameTutorial.sound.play(won ? 'win' : 'lose');
       game.end({
         title: won ? '🎉 You Won!' : 'Game Over',
         sub: (won ? `Reached ${config.winScore} points.` : `Final score: ${score}.`) + (record.isNew && score > 0 ? ' New personal best!' : '')
@@ -330,45 +500,106 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
 
       // 1. GRAVITY + FLAP: gravity always pulls; a flap overrides velocity upward
       player.vy += config.gravity * 0.15;
-      if (flapPressed) { player.vy = -config.gravity * 1.6; flapPressed = false; }
+      if (flapPressed) {
+        player.lastFlap = g.ticks;
+        player.vy = -config.gravity * config.flap;
+        flapPressed = false;
+        GameTutorial.sound.play('flap');
+        if (!g.reducedMotion) puffs.push({ x: player.x - 10, y: player.y + 6, t: 16 });
+      }
       player.y += player.vy;
 
       // 2. SPAWN an obstacle pair on a timer
       if (++spawnTimer > SPAWN_EVERY) { spawnObstacle(); spawnTimer = 0; }
 
       // 3. SCROLL everything toward the player
-      obstacles.forEach(o => { o.x -= SCROLL; });
+      const scroll = config.scroll + (config.remix.speedUp ? Math.floor(score / 5) * 0.5 : 0);
+      obstacles.forEach(o => {
+        o.x -= scroll;
+        if (config.remix.movingGaps) {   // slide the gap, but keep it on screen
+          o.gapY = Math.max(20, Math.min(H - o.gapH - 20, o.gapY + Math.sin(g.ticks / 30 + o.phase) * 0.8));
+        }
+      });
       obstacles = obstacles.filter(o => o.x > -60);
-      groundX = (groundX - SCROLL) % 24;
+      groundX = (groundX - scroll) % 24;
+      skyX = (skyX - scroll * 0.25) % W;
+      puffs.forEach(p => { p.x -= 1.5; p.t--; });
+      puffs = puffs.filter(p => p.t > 0);
 
       // 4. SCORE on a safe pass; crash on any collision
       let crashed = player.y - player.r < 0 || player.y + player.r > H;
       obstacles.forEach(o => {
         const top = { x: o.x, y: 0, w: o.w, h: o.gapY };
         const bottom = { x: o.x, y: o.gapY + o.gapH, w: o.w, h: H - (o.gapY + o.gapH) };
-        if (!o.scored && o.x + o.w < player.x - player.r) { score++; o.scored = true; updateHUD(); }
+        if (!o.scored && o.x + o.w < player.x - player.r) {
+          score++; o.scored = true; GameTutorial.sound.play('good'); updateHUD();
+        }
         if (collides(player, top) || collides(player, bottom)) crashed = true;
       });
 
-      if (crashed) { dead = 30; player.vy = Math.min(player.vy, 0); return; }
+      if (crashed) {
+        $('coach').textContent = player.y < player.r ? 'Ceiling hit. Wait longer between flaps.' :
+          player.y > H - player.r ? 'Ground hit. Flap before the flyer reaches the bottom.' :
+          obstacles.some(o => collides(player, {x:o.x, y:0, w:o.w, h:o.gapY})) ?
+          'Upper gate hit. Let the flyer drop before flapping again.' : 'Lower gate hit. Flap a little earlier on approach.';
+        GameTutorial.sound.play('bad'); dead = 30; player.vy = Math.min(player.vy, 0); return; }
       if (score >= config.winScore) finish(true);
     }
 
     function render(ctx, g) {
-      ctx.fillStyle = '#0a0a1f';
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#142052');
+      sky.addColorStop(.54, '#824f99');
+      sky.addColorStop(.83, '#ff9973');
+      sky.addColorStop(1, '#ffd783');
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = '#fff1bd';
+      for (let i = 0; i < 48; i++) {
+        const size = i % 7 ? 1 : 2;
+        ctx.fillRect((i * 103 + skyX + W) % W, i * i * 7 % 125, size, size);
+      }
+      ctx.beginPath();
+      ctx.arc(324, 74, 29, 0, Math.PI * 2);
+      ctx.fill();
+      // Two periodic ridges scroll at different fractions of gate speed.
+      ['#57447c', '#282751'].forEach((color, layer) => {
+        ctx.fillStyle = color;
+        for (let x = 0; x < W; x += 3) {
+          const t = (x - skyX * (layer + 1)) * Math.PI * 2 / W;
+          const y = 208 + layer * 37 + 19 * Math.sin(3*t + layer) + 9 * Math.cos(7*t) + 3 * Math.sin(19*t);
+          ctx.fillRect(x, Math.round(y), 3, H);
+        }
+      });
+      ctx.fillStyle = '#ffc579';
       for (let x = groundX; x < W; x += 24) ctx.fillRect(x, H - 3, 12, 3);
 
       const [fill, edge] = obstacleColors[config.obstacle] || obstacleColors.pipe;
       obstacles.forEach(o => {
         const bottomY = o.gapY + o.gapH;
-        ctx.fillStyle = fill;
+        const surface = ctx.createLinearGradient(o.x, 0, o.x + o.w, 0);
+        surface.addColorStop(0, edge);
+        surface.addColorStop(.18, fill);
+        surface.addColorStop(.26, '#fffae3');
+        surface.addColorStop(.31, fill);
+        surface.addColorStop(1, edge);
+        ctx.fillStyle = surface;
         ctx.fillRect(o.x, 0, o.w, o.gapY);
         ctx.fillRect(o.x, bottomY, o.w, H - bottomY);
         ctx.fillStyle = edge;                       // lip on each opening
-        ctx.fillRect(o.x - 3, o.gapY - 10, o.w + 6, 10);
-        ctx.fillRect(o.x - 3, bottomY, o.w + 6, 10);
+        ctx.fillRect(o.x, o.gapY - 10, o.w, 10);
+        ctx.fillRect(o.x, bottomY, o.w, 10);
+        if (g.xray) {
+          ctx.strokeStyle = 'rgba(244,63,94,0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(o.x, 0, o.w, o.gapY);
+          ctx.strokeRect(o.x, bottomY, o.w, H - bottomY);
+        }
+      });
+
+      puffs.forEach(p => {
+        ctx.fillStyle = `rgba(226,232,240,${p.t / 24})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4 * (p.t / 16), 0, Math.PI * 2); ctx.fill();
       });
 
       ctx.font = '30px sans-serif';
@@ -377,13 +608,30 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
       const angle = waiting ? 0 : Math.max(-0.4, Math.min(1.2, player.vy * 0.08));
       ctx.save();
       ctx.translate(player.x, player.y);
-      ctx.rotate(angle);
-      ctx.fillText(config.player, 0, 0);
+      if (config.player === '🐦') {
+        drawTwilightBird(ctx, g.ticks, g.ticks - player.lastFlap, player.vy, waiting, dead, g.reducedMotion);
+      } else {
+        ctx.rotate(angle);
+        ctx.fillText(config.player, 0, 0);
+      }
       ctx.restore();
 
+      if (g.xray) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(player.x, player.y + player.vy * 7); ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`X-RAY · r=${player.r} · vy=${player.vy.toFixed(2)}`, 8, 16);
+      }
+
       if (waiting && g.state === 'playing') {
-        ctx.font = '600 14px Inter, system-ui, sans-serif';
+        ctx.font = '600 14px "IBM Plex Sans", system-ui, sans-serif';
         ctx.fillStyle = 'rgba(226,232,240,0.85)';
+        ctx.textAlign = 'center';
         ctx.fillText('Flap to begin', W / 2, H / 2 + 44);
       }
       if (dead) {
@@ -394,7 +642,7 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
 
     config = GameTutorial.bindConfig({
       panel: $('config-panel'),
-      onChange: (cfg, change) => { if (change.rule) game.restart(); },
+      onChange: (cfg, change) => { if (change.rule && !applyingLab) game.restart(); },
       onRestart: () => game.restart()
     });
 
@@ -402,14 +650,29 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
       slug: 'flappy',
       canvas: $('flappy-canvas'),
       width: W, height: H,
+      xray: true,
       actions: { flap: ['Space', 'ArrowUp', 'KeyW'] },
       onPress: name => { if (name === 'flap' && !dead) flapPressed = true; },
       tapAction: 'flap',
       touch: { buttons: [{ label: '▲ Flap', aria: 'Flap', action: 'flap' }] },
-      readyTitle: '🐦 Flappy Clone',
-      readySub: 'Tap to flap. Gravity does the rest.',
+      readyTitle: 'Twilight Flight',
+      readySub: 'Fly through the openings. Avoid both edges.',
       keysHint: '<kbd>Space</kbd> / <kbd>↑</kbd> · click · tap',
       reset, update, render
+    });
+
+    $('fly-settings').addEventListener('click', () => {
+      applyingLab = true;
+      for (const key of ['grav', 'flap', 'scroll']) {
+        const field = $('c-' + (key === 'grav' ? 'gravity' : key));
+        field.value = $('flappy-lab-' + key).value;
+        field.dispatchEvent(new Event('input'));
+        field.dispatchEvent(new Event('change'));
+      }
+      applyingLab = false;
+      game.restart();
+      $('flight').scrollIntoView({ block: 'start' });
+      game.focus();
     });
 
     GameTutorial.mountSeries('flappy');
@@ -417,9 +680,15 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
 </script>
 <script src="../../../../assets/vendor/blockly.min.js"></script>
 <script src="../../../../assets/js/game-tutorial-blockly.js"></script>
+<script src="../../../../assets/js/lessons/game-tutorial-labs.js" defer></script>
 <script src="../../../../assets/js/lesson-layout.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../../assets/js/reveal.js"></script>
 <script src="../../../../assets/js/theme-registry.js"></script>
 <script src="../../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
 </body>
 </html>

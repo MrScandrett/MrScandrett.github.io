@@ -10,9 +10,14 @@ import ManifoldModule from '../../vendor/manifold/manifold.js';
 import { THREE, OrbitControls } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
 import { DEFAULT_PRINTER, bounds, placeOnBed, prepareForPrint, write3mf, writeBinaryStl, writeGlb, writeObj } from '../fab-io.mjs';
-import { sendAndOpen } from '../handoff.mjs';
+import { arrivedByHandoff, sendAndOpen, takeFile } from '../handoff.mjs';
+import { ACCEPT, readMesh, toMillimetres } from '../mesh-import.mjs';
+import { decodeAssets, encodeAssets, makeAsset } from '../workbench/assets.mjs';
+import { openAssetStore } from '../workbench/asset-store.mjs';
 import { DEFAULT_SETTINGS, concat, createEngine, resolveParams } from './engine.mjs';
 import { PARTS, PART_GROUPS, partById } from './parts.mjs';
+import { createDemoPlayer } from './demo-player.mjs';
+import { CURA_TARGETS, writeCuraProfile } from './cura-profile.mjs';
 
 const STORE_KEY = 'classroomos:forge:v1';
 const FORMAT = 'classroomos-forge';
@@ -36,22 +41,67 @@ const el = {
   search: $('forge-search'), undo: $('forge-undo'), redo: $('forge-redo'), saved: $('forge-save-status'),
   summary: $('forge-check-summary'), checkLabel: $('forge-check-label'), checkCount: $('forge-check-count'),
   readiness: $('forge-export-readiness'), quickStats: $('forge-quick-stats'),
-
+  demo: $('forge-demo'), demoReport: $('forge-demo-report'),
+  showSize: $('forge-show-size'), dims: $('forge-dims'), png: $('forge-dl-png'), share: $('forge-share'),
+  cura: $('forge-dl-cura'), curaPrinter: $('forge-cura-printer'),
 };
+const EXPORTS = () => [el.stl, el.glb, el.obj, el.partStls, el.sendPrint, el.png, el.cura];
 
 /* ── state ────────────────────────────────────────────────────────────── */
 
+let linkedFromLesson = false;
 const state = loadState();
 let result = null;
 let engine = null;
 
+/* Imported models ('model' params, e.g. the bobble head's sculpted head) live here by asset id, and in
+   IndexedDB, so the localStorage autosave only holds the id. A saved .forge.json carries copies. */
+const assets = new Map();
+const assetStore = openAssetStore('classroomos-forge');
+function modelIds(onlyCurrent = false) {
+  const ids = new Set();
+  for (const part of onlyCurrent ? [currentPart()] : PARTS) {
+    const given = state.params[part.id] || {};
+    for (const spec of part.params) if (spec.type === 'model' && typeof given[spec.id] === 'string' && given[spec.id]) ids.add(given[spec.id]);
+  }
+  return ids;
+}
+async function importModel(specId, bytes, filename, from = '') {
+  const mesh = await readMesh(bytes, filename);
+  const asset = makeAsset(toMillimetres(mesh.positions, mesh.units.unit), { name: filename.replace(/\.(stl|obj|3mf)$/i, ''), source: from });
+  assets.set(asset.id, asset);
+  assetStore.putAsset(asset).catch(() => notify('This browser could not store the model. Save a copy of the project so you keep it.'));
+  return asset;
+}
+
 function loadState() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { saved = {}; }
-  const fromUrl = new URLSearchParams(location.search).get('part');
+  const query = new URLSearchParams(location.search);
+  const fromUrl = query.get('part');
+  const params = typeof saved.params === 'object' && saved.params ? saved.params : {};
+  // A lesson can link straight to its example: forge.html?part=gears&teethA=12&teethB=28.
+  // Those settings are applied once and dropped from the address, so a reload keeps the student's edits.
+  const linked = partById(fromUrl);
+  if (linked) {
+    const given = {};
+    for (const spec of linked.params) {
+      if (!query.has(spec.id)) continue;
+      const raw = query.get(spec.id);
+      given[spec.id] = spec.type === 'toggle' ? !['0', 'false', 'off', ''].includes(raw) : spec.type === 'range' ? Number(raw) : raw;
+      query.delete(spec.id);
+    }
+    if (Object.keys(given).length) {
+      params[fromUrl] = { ...resolveParams(linked, params[fromUrl] || {}), ...given };
+      linkedFromLesson = true;
+      const url = new URL(location.href);
+      url.search = query.toString();
+      history.replaceState(null, '', url);
+    }
+  }
   return {
-    part: partById(fromUrl) ? fromUrl : (partById(saved.part) ? saved.part : PARTS[0].id),
-    params: typeof saved.params === 'object' && saved.params ? saved.params : {},
+    part: linked ? fromUrl : (partById(saved.part) ? saved.part : PARTS[0].id),
+    params,
     settings: { ...DEFAULT_SETTINGS, ...pickSettings(saved.settings || {}) },
     color: COLORS.some((c) => c.value === saved.color) ? saved.color : COLORS[0].value,
     name: typeof saved.name === 'string' ? saved.name : '',
@@ -129,6 +179,7 @@ const currentParams = () => resolveParams(currentPart(), state.params[state.part
 
 // Small line drawings make templates recognizable without loading 14 previews.
 const PART_ICONS = {
+  'technic-beam': '<rect x="3" y="12" width="28" height="9" rx="4.5"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="13.5" cy="16.5" r="2"/><circle cx="19.5" cy="16.5" r="2"/><circle cx="25.5" cy="16.5" r="2"/>',
   'rolling-tool': '<path d="M5 20V12Q16 2 27 12V20Z"/><circle cx="10" cy="23" r="4"/><circle cx="23" cy="23" r="4"/>',
   'wheel-axle': '<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/><path d="M16 5V12M16 20V27M5 16H12M20 16H27"/>',
   case: '<rect x="4" y="10" width="24" height="17" rx="3"/><path d="M8 6H24M10 14V18M16 14V18M22 14V18M9 23H23"/>',
@@ -136,6 +187,7 @@ const PART_ICONS = {
   spinner: '<path d="M12 13L9 6Q16 0 20 7L19 12L26 14Q30 22 22 25L17 21L11 26Q2 25 5 17Z"/><circle cx="16" cy="16" r="3"/>',
   hinge: '<path d="M4 7H14V26H4ZM18 7H28V26H18ZM14 9H18M14 15H18M14 22H18"/>',
   rings: '<path d="M16 3L20 11L29 12L23 19L24 28L16 24L8 28L9 19L3 12L12 11ZM16 10L18 15L23 16L19 20L16 18L12 20L13 16L9 15L14 14Z"/>',
+  'gear-train': '<circle cx="7" cy="17" r="5"/><circle cx="17" cy="17" r="5"/><circle cx="27" cy="17" r="5"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/><circle cx="27" cy="17" r="1.5"/>',
   gears: '<circle cx="11" cy="12" r="7"/><circle cx="23" cy="23" r="6"/><circle cx="11" cy="12" r="2"/><circle cx="23" cy="23" r="2"/><path d="M11 2V5M1 12H4M11 19V22M18 12H21M23 14V17M29 23H32"/>',
   tag: '<path d="M3 12L11 5H28V26H11L3 19Z"/><circle cx="9" cy="16" r="2"/><path d="M15 12H24M15 16H22M15 20H24"/>',
   box: '<path d="M4 12L16 6L28 12V25L16 30L4 25ZM4 12L16 18L28 12M16 18V30M7 5L16 1L25 5"/>',
@@ -186,7 +238,7 @@ function filterLibrary() {
 }
 function selectPart(id) {
   if (!partById(id)) return;
-  if (id !== state.part) { checkpoint(); state.part = id; persist(); }
+  if (id !== state.part) { checkpoint(); state.part = id; persist(); if (demoState) stopDemo(); }
   navigatePart(); renderControls(); activateTab('design');
   if (window.matchMedia('(max-width: 900px)').matches) $('forge-library-disclosure').open = false;
   framed = false; schedule();
@@ -218,8 +270,17 @@ function renderControls() {
     const label = document.createElement('label');
     label.htmlFor = id;
     label.textContent = spec.label;
-    top.append(label);
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'forge-param-reset';
+    reset.textContent = '↺';
+    const start = spec.type === 'toggle' ? (spec.default ? 'on' : 'off') : spec.type === 'select' ? (spec.options.find((o) => o.value === spec.default)?.label ?? spec.default) : spec.type === 'text' ? `“${spec.default}”` : spec.type === 'model' ? 'no model' : fmt(spec.default, spec);
+    reset.title = `Back to ${start}`;
+    reset.setAttribute('aria-label', `Reset ${spec.label} to ${start}`);
+    reset.addEventListener('click', () => resetParam(spec.id));
+    top.append(label, reset);
     let input;
+    let extra = [];
     if (spec.type === 'range') {
       const measure = document.createElement('span');
       measure.className = 'forge-measure';
@@ -265,10 +326,37 @@ function renderControls() {
       input = document.createElement('input');
       Object.assign(input, { type: 'text', value: params[spec.id], maxLength: spec.maxLength || 24, spellcheck: false });
       input.addEventListener('input', () => update(spec.id, input.value));
+    } else if (spec.type === 'model') {
+      const file = document.createElement('input');
+      Object.assign(file, { type: 'file', accept: ACCEPT, hidden: true });
+      input = document.createElement('button');
+      input.type = 'button';
+      input.className = 'forge-model-pick';
+      const asset = assets.get(params[spec.id]);
+      input.textContent = asset ? 'Choose a different model…' : 'Choose a model file…';
+      const shown = document.createElement('p');
+      shown.className = 'forge-help forge-model-name';
+      shown.textContent = asset ? `${asset.name} · ${(asset.triangles.length / 3).toLocaleString()} triangles` : params[spec.id] ? 'Not in this browser: choose the file again.' : 'No model yet (STL, OBJ or 3MF).';
+      input.addEventListener('click', () => file.click());
+      file.addEventListener('change', async () => {
+        const [f] = file.files;
+        file.value = '';
+        if (!f) return;
+        try {
+          const a = await importModel(spec.id, new Uint8Array(await f.arrayBuffer()), f.name, 'file');
+          historyKey = '';
+          update(spec.id, a.id, true);
+          renderControls();
+          notify(`Loaded ${f.name}. Check the plate: it is scaled to the width you set.`);
+        } catch (error) {
+          notify(`${f.name} could not be used: ${error.message}`);
+        }
+      });
+      extra = [file, shown];
     }
     input.id = id;
     field.append(top);
-    if (spec.type !== 'toggle') field.append(input);
+    if (spec.type !== 'toggle') field.append(input, ...extra);
     if (spec.help) {
       const help = document.createElement('p');
       help.className = 'forge-help';
@@ -280,6 +368,29 @@ function renderControls() {
     el.params.append(field);
   }
   applyVisibility();
+  syncModified();
+}
+
+/* A dot on every measurement that differs from the part's start, and a ↺ that puts just that one back. */
+function syncModified() {
+  const params = currentParams();
+  for (const spec of currentPart().params) {
+    const field = el.params.querySelector(`[data-param="${spec.id}"]`);
+    if (!field) continue;
+    const changed = params[spec.id] !== spec.default;
+    field.toggleAttribute('data-modified', changed);
+    field.querySelector('.forge-param-reset').hidden = !changed;
+  }
+}
+
+function resetParam(id) {
+  const spec = currentPart().params.find((s) => s.id === id);
+  if (!spec) return;
+  historyKey = '';
+  update(id, spec.default, true);
+  renderControls();
+  const field = el.params.querySelector(`[data-param="${id}"]`);
+  field?.querySelector('input:not([type="number"]), select')?.focus();
 }
 
 function applyVisibility() {
@@ -297,6 +408,7 @@ function update(id, value, structural = false) {
   state.params[state.part] = { ...currentParams(), [id]: value };
   persist();
   if (structural) applyVisibility();
+  syncModified();
   schedule();
 }
 
@@ -335,6 +447,7 @@ function renderSettings() {
 
 let view = null;
 let framed = false;
+let requestRender = () => {};
 
 function setupView() {
   try {
@@ -368,19 +481,132 @@ function setupView() {
     root.add(edge);
     const parts = new THREE.Group();
     root.add(parts);
-    view = { scene, camera, renderer, syncSize, controls, parts };
-    controls.addEventListener('start', () => setCameraButtons(null));
-    syncSize();
-    window.SimKit.loop(() => {
+    const sizeBox = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xf3e9a8, dashSize: 2, gapSize: 1.5, transparent: true, opacity: 0.9 }));
+    sizeBox.visible = false;
+    root.add(sizeBox);
+
+    let onScreen = true;
+    let needsRender = true;
+    let isDragging = false;
+    let rafId = null;
+    let lastTime = null;
+    const prevPos = new THREE.Vector3();
+    const prevQuat = new THREE.Quaternion();
+    const prevTarget = new THREE.Vector3();
+
+    function scheduleRender() {
+      if (rafId !== null || !onScreen || document.hidden) return;
+      rafId = requestAnimationFrame(renderFrame);
+    }
+    requestRender = () => {
+      needsRender = true;
+      scheduleRender();
+    };
+    function renderFrame(now) {
+      rafId = null;
+      if (!onScreen || document.hidden) return;
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      if (demoState) demoState.player.tick(dt);
+      prevPos.copy(camera.position);
+      prevQuat.copy(camera.quaternion);
+      prevTarget.copy(controls.target);
       controls.update();
+      const cameraMoved = prevPos.distanceToSquared(camera.position) > 1e-9
+        || Math.abs(prevQuat.dot(camera.quaternion)) < 0.9999999
+        || prevTarget.distanceToSquared(controls.target) > 1e-9;
+      needsRender = false;
       syncSize();
+      placeDims();
       renderer.render(scene, camera);
-    });
+      if (demoState || cameraMoved || isDragging || needsRender) {
+        scheduleRender();
+      } else {
+        lastTime = null;
+      }
+    }
+
+    view = { scene, camera, renderer, syncSize, controls, parts, root, sizeBox, box: null, requestRender };
+    controls.addEventListener('start', () => { isDragging = true; setCameraButtons(null); requestRender(); });
+    controls.addEventListener('end', () => { isDragging = false; requestRender(); });
+    controls.addEventListener('change', requestRender);
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(requestRender).observe(el.canvas.parentElement || el.canvas);
+    }
+    window.addEventListener('resize', requestRender);
+    syncSize();
+    if (window.SimKit?.onScreen) {
+      window.SimKit.onScreen(el.canvas, (visible) => {
+        onScreen = visible;
+        if (visible) {
+          if (needsRender || demoState || isDragging) scheduleRender();
+        } else {
+          if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+          lastTime = null;
+        }
+      });
+    } else {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (needsRender || demoState || isDragging)) scheduleRender();
+      });
+      scheduleRender();
+    }
   } catch (error) {
     view = null;
     el.canvas.hidden = true;
     el.nogl.hidden = false;
   }
+}
+
+/* Show size: a dashed box around everything on the bed, with its width, depth and height
+   pinned to the middle of three edges. Labels are HTML so they stay sharp and readable. */
+function measureBodies() {
+  if (!view || !result?.bodies.length) { if (view) view.box = null; return; }
+  const { min, max } = bounds(concat(result.bodies.map((b) => b.positions)));
+  view.box = { min, max };
+}
+
+const dimLabels = () => [...el.dims.querySelectorAll('[data-dim]')];
+function syncSizeBox() {
+  if (!view) return;
+  const on = el.showSize.checked && Boolean(view.box) && !demoState;
+  view.sizeBox.visible = on;
+  el.dims.hidden = !on;
+  if (!on) { requestRender(); return; }
+  const { min, max } = view.box;
+  const size = [0, 1, 2].map((k) => max[k] - min[k]);
+  // a fresh box each time (not a scaled unit box) so the dashes stay the same length on any part
+  view.sizeBox.geometry.dispose();
+  view.sizeBox.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(...size.map((v) => Math.max(v, 0.01))));
+  view.sizeBox.position.set(...[0, 1, 2].map((k) => (min[k] + max[k]) / 2));
+  view.sizeBox.computeLineDistances();
+  const mm = (v) => `${v < 100 ? Math.round(v * 10) / 10 : Math.round(v)} mm`;
+  const [w, d, h] = dimLabels();
+  w.textContent = `W ${mm(size[0])}`; d.textContent = `D ${mm(size[1])}`; h.textContent = `H ${mm(size[2])}`;
+  requestRender();
+}
+
+const dimPoint = new THREE.Vector3();
+function placeDims() {
+  if (!view || el.dims.hidden || !view.box) return;
+  const { min, max } = view.box;
+  // width on the bottom edge nearest the camera, depth on the near side edge, and height on the
+  // vertical edge at the far end of the width, so the three labels never pile into one corner
+  view.root.updateMatrixWorld();
+  const local = view.root.worldToLocal(view.camera.position.clone());
+  const fx = local.x < (min[0] + max[0]) / 2 ? min[0] : max[0];
+  const fy = local.y < (min[1] + max[1]) / 2 ? min[1] : max[1];
+  const cx = (min[0] + max[0]) / 2, cy = (min[1] + max[1]) / 2, cz = (min[2] + max[2]) / 2;
+  const hx = fx === min[0] ? max[0] : min[0];
+  const spots = [[cx, fy, min[2]], [fx, cy, min[2]], [hx, fy, cz]];
+  const rect = el.canvas.getBoundingClientRect();
+  dimLabels().forEach((label, i) => {
+    dimPoint.set(...spots[i]);
+    view.root.localToWorld(dimPoint).project(view.camera);
+    const behind = dimPoint.z > 1;
+    label.hidden = behind;
+    if (!behind) label.style.transform = `translate(${((dimPoint.x + 1) / 2) * rect.width}px, ${((1 - dimPoint.y) / 2) * rect.height}px) translate(-50%, -50%)`;
+  });
 }
 
 function showBodies() {
@@ -396,7 +622,80 @@ function showBodies() {
     view.parts.add(mesh);
   }
   paint();
+  measureBodies();
+  syncSizeBox();
   if (!framed) { frame(cameraView); framed = true; }
+  if (demoState) startDemo(true);
+  requestRender();
+}
+
+/* ── Demonstrate: assemble the printed pieces and run them ─────────────── */
+
+let demoState = null;
+let demoCheckTimer = 0;
+const DEMO_SHADES = [0, -0.16, 0.12, -0.3, 0.22, -0.08, 0.06];
+
+function syncDemoButton() {
+  const has = Boolean(result?.demo) && Boolean(view);
+  el.demo.hidden = !has;
+  el.demo.setAttribute('aria-pressed', String(Boolean(demoState)));
+  el.demo.textContent = demoState ? '■ Stop demo' : '▶ Demonstrate';
+  if (!has && demoState) stopDemo();
+}
+
+function startDemo(restart = false) {
+  if (!view || !result?.demo) { stopDemo(); return; }
+  if (demoState) demoState.player.stop();
+  const meshes = [...view.parts.children];
+  const player = createDemoPlayer(THREE, { group: view.parts, meshes, bodies: result.bodies, demo: result.demo });
+  meshes.forEach((mesh, i) => { const g = Boolean(result.demo.ghost?.includes(i)); mesh.material.transparent = g; mesh.material.opacity = g ? 0.35 : 1; mesh.material.depthWrite = !g; mesh.material.needsUpdate = true; });
+  demoState = { player, hits: new Set() };
+  syncSizeBox();
+  paint();
+  syncDemoButton();
+  if (!restart) frame(cameraView);
+  requestRender();
+  el.demoReport.hidden = false;
+  el.demoReport.dataset.tone = '';
+  el.demoReport.innerHTML = `<strong>${result.demo.input}.</strong> Checking that nothing binds…`;
+  clearTimeout(demoCheckTimer);
+  // the check rebuilds the part and intersects every pair of pieces at 12 positions, so let the frame paint first
+  demoCheckTimer = setTimeout(() => {
+    if (!demoState || !engine) return;
+    const demo = result.demo;
+    const check = engine.demoCheck(currentPart(), state.params[state.part], state.settings, 12, { assets });
+    if (!demoState) return;
+    if (!check || check.error) {
+      el.demoReport.dataset.tone = 'bad';
+      el.demoReport.textContent = `Could not check the motion: ${check?.error || 'no demo'}`;
+      return;
+    }
+    const names = result.bodies.map((b) => b.name);
+    demoState.hits = new Set(check.pairs.flatMap((h) => [names.indexOf(h.a), names.indexOf(h.b)]));
+    paint();
+    if (!check.worst) {
+      el.demoReport.dataset.tone = 'ok';
+      el.demoReport.innerHTML = `<strong>✓ ${demo.input}: it moves freely.</strong> No two pieces touch at any of ${check.samples} positions through the motion. ${demo.note}`;
+    } else {
+      const w = check.worst;
+      const where = demo.mode === 'swing' ? (Math.abs(w.u) > 0.8 ? 'near the end of the swing' : 'part way through the swing') : `${Math.round(((w.u % 1) + 1) % 1 * 360)}° into the turn`;
+      el.demoReport.dataset.tone = 'bad';
+      el.demoReport.innerHTML = `<strong>⚠ ${w.a} runs into ${w.b}</strong> ${where} (${w.volume < 10 ? w.volume.toFixed(1) : Math.round(w.volume)} mm³ of overlap, shown in red). As printed it will bind there: raise the clearance or change the design. ${check.pairs.length > 1 ? `${check.pairs.length} touching positions in all.` : ''}`;
+    }
+  }, 60);
+}
+
+function stopDemo() {
+  clearTimeout(demoCheckTimer);
+  if (demoState) demoState.player.stop();
+  demoState = null;
+  if (view) for (const mesh of view.parts.children) { mesh.material.transparent = false; mesh.material.opacity = 1; mesh.material.depthWrite = true; mesh.material.needsUpdate = true; }
+  el.demoReport.hidden = true;
+  syncSizeBox();
+  paint();
+  syncDemoButton();
+  if (view && result?.layout) frame(cameraView);
+  requestRender();
 }
 
 function paint() {
@@ -406,15 +705,20 @@ function paint() {
     // nested pieces sit inside each other, so shade every other one darker to
     // tell neighbours apart (a dozen locked rings would otherwise fade to black)
     const base = new THREE.Color(state.color);
-    if (result?.layout?.nested && i % 2) base.offsetHSL(0, 0, -0.2);
+    if (demoState) {
+      // while demonstrating, shade each piece differently so neighbours read apart; red if it collides
+      if (demoState.hits.has(i)) base.copy(OVERHANG); else base.offsetHSL(0, 0, DEMO_SHADES[i % DEMO_SHADES.length]);
+    } else if (result?.layout?.nested && i % 2) base.offsetHSL(0, 0, -0.2);
     const colors = mesh.geometry.getAttribute('color');
     const mask = mesh.userData.mask;
+    const overhangs = show && !demoState;
     for (let t = 0; t < mask.length; t++) {
-      const c = show && mask[t] === 1 ? OVERHANG : show && mask[t] === 2 ? BRIDGE : base;
+      const c = overhangs && mask[t] === 1 ? OVERHANG : overhangs && mask[t] === 2 ? BRIDGE : base;
       for (let k = 0; k < 3; k++) colors.setXYZ(t * 3 + k, c.r, c.g, c.b);
     }
     colors.needsUpdate = true;
   });
+  requestRender();
 }
 
 let cameraView = 'iso';
@@ -427,7 +731,7 @@ function frame(name = 'iso') {
   setCameraButtons(name);
   if (!view || !result?.layout) return;
   view.syncSize();
-  const [w, d, h] = result.layout.size;
+  const [w, d, h] = demoState ? demoState.player.size : result.layout.size;
   // distance that fits the bounding sphere in the narrower of the two view angles
   const radius = Math.max(Math.hypot(w, d, h) / 2, 25);
   const vFov = (view.camera.fov * Math.PI) / 180;
@@ -437,6 +741,7 @@ function frame(name = 'iso') {
   view.controls.target.copy(target);
   view.camera.position.copy(target).add(new THREE.Vector3(...({ iso: [-0.55, 0.62, 0.95], top: [0, 1, 0.0001], front: [0, 0, 1], side: [1, 0, 0] }[name] || [-0.55, 0.62, 0.95])).normalize().multiplyScalar(distance));
   view.controls.update();
+  requestRender();
 }
 
 /* ── build + report ───────────────────────────────────────────────────── */
@@ -444,7 +749,7 @@ function frame(name = 'iso') {
 let pending = 0;
 function schedule() {
   clearTimeout(pending);
-  [el.stl, el.glb, el.obj, el.partStls, el.sendPrint].forEach((b) => { b.disabled = true; });
+  EXPORTS().forEach((b) => { b.disabled = true; });
   el.readiness.textContent = 'Updating your model…';
   el.checkLabel.textContent = 'Updating print checks…';
   el.status.textContent = 'Updating model…';
@@ -456,7 +761,7 @@ function rebuild() {
   if (!engine) return;
   const started = performance.now();
   const part = currentPart();
-  result = engine.run(part, state.params[state.part], state.settings);
+  result = engine.run(part, state.params[state.part], state.settings, { assets });
   result.bodies.forEach((b) => { b.color = state.color; });
   renderReport();
   showBodies();
@@ -464,8 +769,10 @@ function rebuild() {
   el.status.textContent = result.error ? 'This design could not be built.' : `Built in ${ms} ms`;
   el.status.hidden = !result.error;
   const disabled = Boolean(result.error) || !result.bodies.length;
-  [el.stl, el.glb, el.obj, el.partStls, el.sendPrint].forEach((b) => { b.disabled = disabled; });
+  EXPORTS().forEach((b) => { b.disabled = disabled; });
+  el.png.disabled = disabled || !view;
   el.partStls.hidden = result.bodies.length < 2;
+  syncDemoButton();
   const summary = result.verdicts.map((v) => `${v.tag}: ${v.text}`).join(' ');
   el.canvas.setAttribute('aria-label', `${part.name} on the print bed. ${summary}`);
 }
@@ -526,6 +833,19 @@ function exportStl() {
   notify(`Saved ${slug()}.stl — ${result.bodies.length} part${result.bodies.length > 1 ? 's' : ''} on one plate.` + (red ? ` ${red} red check${red > 1 ? 's' : ''} still showing: review the Checks tab before printing.` : ' Slice at ' + state.settings.layer + ' mm layers.'));
 }
 
+/* A .curaprofile matched to this part (cura-profile.mjs says what each setting is for). */
+const CURA_KEY = 'classroomos:forge:cura-printer';
+function exportCuraProfile() {
+  if (!result?.bodies.length) return;
+  const target = el.curaPrinter.value;
+  try { localStorage.setItem(CURA_KEY, target); } catch { /* private mode */ }
+  const { bytes, values } = writeCuraProfile({ name: state.name || currentPart().name, result, settings: state.settings, group: currentPart().group, target });
+  download(bytes, `${slug()}-forge.curaprofile`, 'application/zip');
+  const red = result.verdicts.filter((v) => v.tone === 'bad').length;
+  notify(`Saved ${slug()}-forge.curaprofile: ${values.layer_height} mm layers, supports ${values.support_enable ? 'on' : 'off'}, ${values.adhesion_type}. Import it in Cura's Profiles, then slice ${slug()}.stl.`
+    + (red ? ` ${red} red check${red > 1 ? 's' : ''} still showing: fix those first.` : ''));
+}
+
 /* Each body as its own STL, e.g. for two filament colours. Every body keeps
    its place on the plate, so nested pieces load back inside each other. */
 function exportPartStls() {
@@ -571,11 +891,52 @@ async function sendToPrintPrep() {
   } catch (error) { notify(error.message); }
 }
 
+/* The 3D view as a PNG. The canvas keeps no copy of its last frame, so draw one and read it in the same task. */
+function exportPng() {
+  if (!view || !result?.bodies.length) return;
+  view.syncSize();
+  view.renderer.render(view.scene, view.camera);
+  el.canvas.toBlob((blob) => {
+    if (!blob) { notify('This browser could not save the picture.'); return; }
+    download(blob, `${slug()}.png`, 'image/png');
+    notify(`Saved ${slug()}.png.`);
+  }, 'image/png');
+}
+
+/* A link that rebuilds this exact part: every measurement goes in the address, which loadState() already reads. */
+function shareUrl() {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('part', state.part);
+  const params = currentParams();
+  for (const spec of currentPart().params) {
+    const v = params[spec.id];
+    if (spec.type === 'model') continue;      // a model is megabytes; it travels in the .forge.json instead
+    url.searchParams.set(spec.id, spec.type === 'toggle' ? (v ? '1' : '0') : String(v));
+  }
+  return url.toString();
+}
+
+async function copyShareLink() {
+  const link = shareUrl();
+  try {
+    await navigator.clipboard.writeText(link);
+    notify(modelIds(true).size
+      ? 'Link copied, with your measurements but not your imported model (a link cannot carry one). To share the whole thing, Save a copy and send the .forge.json.'
+      : 'Link copied. Anyone who opens it gets this part with your measurements.');
+  } catch {
+    window.prompt('Copy this link:', link);
+  }
+}
+
 function saveProject() {
   const project = {
     format: FORMAT, version: 1, name: state.name, part: state.part,
     params: currentParams(), settings: state.settings, color: state.color, savedAt: new Date().toISOString(),
   };
+  const used = modelIds(true);
+  if (used.size) project.assets = encodeAssets(assets, used);
   download(JSON.stringify(project, null, 2), `${slug()}.forge.json`, 'application/json');
   notify(`Saved ${slug()}.forge.json — open it here any time to keep working.`);
 }
@@ -584,6 +945,8 @@ async function openProject(file) {
   try {
     const project = JSON.parse(await file.text());
     if (project?.format !== FORMAT || !partById(project.part)) throw new Error('not a Forge project');
+    const carried = decodeAssets(project.assets);
+    for (const [id, a] of carried) { assets.set(id, a); assetStore.putAsset(a).catch(() => {}); }
     const params = resolveParams(partById(project.part), project.params && typeof project.params === 'object' ? project.params : {});
     const settings = { ...DEFAULT_SETTINGS, ...pickSettings(project.settings) };
     checkpoint();
@@ -659,7 +1022,7 @@ async function start() {
       spherical.phi += event.key === 'ArrowUp' ? -.15 : event.key === 'ArrowDown' ? .15 : 0;
       spherical.makeSafe(); offset.setFromSpherical(spherical);
     }
-    view.camera.position.copy(view.controls.target).add(offset); view.controls.update(); setCameraButtons(null);
+    view.camera.position.copy(view.controls.target).add(offset); view.controls.update(); setCameraButtons(null); requestRender();
   });
   document.addEventListener('keydown', (event) => {
     if (dialog.open) return;
@@ -669,20 +1032,32 @@ async function start() {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? travelHistory(future, past) : travelHistory(past, future); }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); travelHistory(future, past); }
     if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'f') { event.preventDefault(); frame(); }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 's') { event.preventDefault(); el.showSize.checked = !el.showSize.checked; el.showSize.dispatchEvent(new Event('change')); }
   });
   $('forge-library-disclosure').open = !window.matchMedia('(max-width: 900px)').matches;
   persist();
+  if (linkedFromLesson) notify('Opened with the measurements from the link. Check the plate, then export STL or send it to Print Prep to line it up on the bed.');
   el.showOverhangs.addEventListener('change', paint);
+  el.showSize.checked = localStorage.getItem('classroomos:forge:show-size') === '1';
+  el.showSize.addEventListener('change', () => {
+    try { localStorage.setItem('classroomos:forge:show-size', el.showSize.checked ? '1' : '0'); } catch { /* private mode */ }
+    syncSizeBox();
+  });
+  el.png.addEventListener('click', exportPng);
+  el.share.addEventListener('click', copyShareLink);
   el.resetView.addEventListener('click', frame);
+  el.demo.addEventListener('click', () => (demoState ? stopDemo() : startDemo()));
   el.stl.addEventListener('click', exportStl);
   el.partStls.addEventListener('click', exportPartStls);
   el.glb.addEventListener('click', exportGlb);
   el.obj.addEventListener('click', exportObj);
   el.sendPrint.addEventListener('click', sendToPrintPrep);
+  el.cura.addEventListener('click', exportCuraProfile);
+  try { const t = localStorage.getItem(CURA_KEY); if (CURA_TARGETS.some((c) => c.id === t)) el.curaPrinter.value = t; } catch { /* private mode */ }
   el.save.addEventListener('click', saveProject);
   el.open.addEventListener('click', () => el.openFile.click());
   el.openFile.addEventListener('change', () => { const f = el.openFile.files[0]; if (f) openProject(f); el.openFile.value = ''; });
-  [el.stl, el.glb, el.obj, el.partStls, el.sendPrint].forEach((b) => { b.disabled = true; });
+  EXPORTS().forEach((b) => { b.disabled = true; });
   setupView();
   try {
     const font = await fetch(new URL('../../vendor/fonts/droid-sans-bold.typeface.json', import.meta.url)).then((r) => r.json());
@@ -695,8 +1070,31 @@ async function start() {
     console.error(error);
     return;
   }
+  try {
+    const stored = await assetStore.getAssets(modelIds());
+    for (const [id, a] of stored) assets.set(id, a);
+    if (stored.size) { renderControls(); assetStore.pruneAssets(modelIds()).catch(() => {}); }
+  } catch { /* no IndexedDB: imported models last until the tab closes */ }
   rebuild();
   if (reduceMotion && view) view.controls.enableDamping = false;
+  if (arrivedByHandoff()) receiveHandoff();
+}
+
+/* A head sent from Clay Studio or Marble Studio ("Make a bobble head") becomes the bobble head's sculpted head. */
+async function receiveHandoff() {
+  try {
+    const file = await takeFile();
+    if (!file) { notify('The model that was sent here has expired. Send it again from the studio.'); return; }
+    const part = partById('bobble-head');
+    const asset = await importModel('sculpt', file.bytes, file.filename, file.from);
+    checkpoint();
+    state.part = part.id;
+    state.params[part.id] = { ...resolveParams(part, state.params[part.id] || {}), shape: 'custom', sculpt: asset.id };
+    persist(); navigatePart(); renderControls(); framed = false; schedule();
+    notify(`Your sculpture from ${file.from || 'another tool'} is now the head. Use “Turn to face the front” and “Cut off below” until it looks right, then check BALANCE.`);
+  } catch (error) {
+    notify(`The model that was sent here could not be used: ${error.message}`);
+  }
 }
 
 start();

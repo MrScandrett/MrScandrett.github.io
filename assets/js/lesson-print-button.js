@@ -170,7 +170,7 @@
 
   function stowInkControls() {
     var active = document.activeElement;
-    document.querySelectorAll('.lesson-print-menu__rule, [data-print-ink-option], [data-print-ink-toggle] > *')
+    document.querySelectorAll('.lesson-print-menu__rule, [data-print-ink-option], [data-print-present-option], [data-print-ink-toggle] > *')
       .forEach(function (element) {
         stowedInk.push([element, element.parentNode, element.nextSibling, element.contains(active)]);
       });
@@ -225,6 +225,21 @@
       '<span class="lesson-print-button__short-label" aria-hidden="true">Print / PDF</span>' +
       '<span class="lesson-print-button__compact-label" aria-hidden="true">Print</span>';
 
+    function isPresenting() {
+      return document.documentElement.hasAttribute('data-classroom-presentation');
+    }
+
+    function setPresenting(on) {
+      if (window.ClassroomOSThemeRegistry && typeof window.ClassroomOSThemeRegistry.setPresentation === 'function') {
+        window.ClassroomOSThemeRegistry.setPresentation(on);
+      } else {
+        try { localStorage.setItem('classroomos-presentation', on ? 'on' : 'off'); } catch (_) {}
+        document.documentElement.toggleAttribute('data-classroom-presentation', Boolean(on));
+        window.dispatchEvent(new CustomEvent('classroomos:presentationchange', { detail: { enabled: Boolean(on) } }));
+      }
+      if (on) withPageModules(function (modules) { modules.load('presenter-mode', script && script.src); });
+    }
+
     var menu = document.createElement('div');
     menu.className = 'lesson-print-menu';
     menu.setAttribute('role', 'menu');
@@ -236,11 +251,24 @@
       '<button type="button" role="menuitem" data-print-action="pdf">' +
         '<strong>Save as PDF</strong><small>Choose “Save to PDF” in the print window</small>' +
       '</button>' +
+      '<button type="button" role="menuitem" data-print-action="turnin" hidden>' +
+        '<strong>Turn-in summary</strong><small>Only your filled answers, ready to submit</small>' +
+      '</button>' +
       '<div class="lesson-print-menu__rule" role="separator"></div>' +
       '<button type="button" role="menuitemcheckbox" class="lesson-print-menu__ink" data-print-ink-option aria-checked="' + inkSaving() + '">' +
         '<span class="lesson-print-menu__check" aria-hidden="true"></span>' +
         '<strong>Save ink</strong><small>' + INK_HINT + '</small>' +
+      '</button>' +
+      '<button type="button" role="menuitemcheckbox" class="lesson-print-menu__ink" data-print-present-option aria-checked="' + isPresenting() + '">' +
+        '<span class="lesson-print-menu__check" aria-hidden="true"></span>' +
+        '<strong>Present to class</strong><small>Larger text &amp; section stepper (Shift+P)</small>' +
       '</button>';
+
+    function syncPresentOption() {
+      var item = menu.querySelector('[data-print-present-option]');
+      if (item) item.setAttribute('aria-checked', String(isPresenting()));
+    }
+    window.addEventListener('classroomos:presentationchange', syncPresentOption);
 
     function closeMenu() {
       menu.hidden = true;
@@ -248,18 +276,52 @@
     }
 
     button.addEventListener('click', function () {
+      // Start fetching lazy photos now, so they have arrived by the time Print is chosen.
+      if (menu.hidden) {
+        loadLazyImages();
+        var turnin = menu.querySelector('[data-print-action="turnin"]');
+        if (turnin) {
+          turnin.hidden = !(window.ClassroomOSMemory && typeof window.ClassroomOSMemory.hasAnswerFields === 'function' && window.ClassroomOSMemory.hasAnswerFields());
+        }
+        syncPresentOption();
+      }
       menu.hidden = !menu.hidden;
       button.setAttribute('aria-expanded', String(!menu.hidden));
-      if (!menu.hidden) menu.querySelector('button').focus();
+      if (!menu.hidden) {
+        menu.style.translate = '';
+        var rect = menu.getBoundingClientRect();
+        var shift = Math.max(8 - rect.left, Math.min(0, document.documentElement.clientWidth - 8 - rect.right));
+        menu.style.translate = shift + 'px';
+        var first = menu.querySelector('button:not([hidden])');
+        if (first) first.focus();
+      }
     });
-    menu.addEventListener('click', function (event) {
+    menu.addEventListener('click', async function (event) {
       if (event.target.closest('[data-print-ink-option]')) {
         setInkSaving(!inkSaving());
         return;
       }
+      if (event.target.closest('[data-print-present-option]')) {
+        var next = !isPresenting();
+        setPresenting(next);
+        syncPresentOption();
+        return;
+      }
       var action = event.target.closest('[data-print-action]');
       if (!action) return;
+      var kind = action.getAttribute('data-print-action');
       closeMenu();
+      if (kind === 'turnin') {
+        if (window.ClassroomOSMemory && typeof window.ClassroomOSMemory.openTurnInPacket === 'function') {
+          window.ClassroomOSMemory.openTurnInPacket();
+        }
+        return;
+      }
+      if (window.ScoreEngine && document.querySelector('figure[data-score][data-score-print="opening"]')) {
+        button.disabled = true;
+        try { await window.ScoreEngine.prepareLessonOpenings(); }
+        finally { button.disabled = false; }
+      }
       document.body.setAttribute('data-print-lesson', '');
       window.print();
     });
@@ -272,13 +334,26 @@
         button.focus();
       }
       if (!menu.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-        var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+        var items = Array.prototype.slice.call(menu.querySelectorAll('button:not([hidden])'));
         var at = items.indexOf(document.activeElement);
         var step = event.key === 'ArrowDown' ? 1 : -1;
-        items[(at + step + items.length) % items.length].focus();
+        if (items.length) items[(at + step + items.length) % items.length].focus();
         event.preventDefault();
       }
     });
+
+    if (!window.__classroomosPresentKeyBound) {
+      window.__classroomosPresentKeyBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'P' && e.key !== 'p')) return;
+        var t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (document.documentElement.dataset.themeScope === 'independent' ||
+            (document.body && document.body.dataset.themeScope === 'independent')) return;
+        e.preventDefault();
+        setPresenting(!isPresenting());
+      });
+    }
 
     wrapper.appendChild(button);
     wrapper.appendChild(menu);
@@ -298,6 +373,7 @@
 
     if (navHost) {
       navHost.appendChild(actions);
+      navHost.classList.add('lesson-print-header');
       return;
     }
 
@@ -529,11 +605,16 @@
   var printThemeRestore = null;
   var printColorRestore = [];
 
+  // Chrome reports a color-mix() result as color(srgb 0.1 0.2 0.3 / 0.5), channels 0 to 1.
+  var CSS_COLORS = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g;
+
   function parseColor(value) {
-    var m = String(value).match(/rgba?\(([^)]+)\)/);
+    var m = String(value).match(/(rgba?|color)\((?:srgb )?([^)]+)\)/);
     if (!m) return null;
-    var parts = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
-    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    var parts = m[2].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+    if (parts.slice(0, 3).some(isNaN)) return null;
+    var scale = m[1] === 'color' ? 255 : 1;
+    return { r: parts[0] * scale, g: parts[1] * scale, b: parts[2] * scale, a: parts.length > 3 ? parts[3] : 1 };
   }
 
   function luminance(c) {
@@ -546,7 +627,7 @@
     var bg = parseColor(style.backgroundColor);
     if (bg && bg.a >= 0.5 && luminance(bg) < limit) return true;
     if (style.backgroundImage.indexOf('gradient') === -1) return false;
-    var stops = style.backgroundImage.match(/rgba?\([^)]+\)/g) || [];
+    var stops = style.backgroundImage.match(CSS_COLORS) || [];
     var opaque = stops.map(parseColor).filter(function (c) { return c && c.a >= 0.5; });
     if (!opaque.length) return false;
     return opaque.reduce(function (sum, c) { return sum + luminance(c); }, 0) / opaque.length < limit;
@@ -610,7 +691,7 @@
     var bg = parseColor(style.backgroundColor);
     if (bg && bg.a >= 0.08 && luminance(bg) < 0.95) return bg;
     if (style.backgroundImage.indexOf('gradient') === -1) return null;
-    var stops = (style.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parseColor)
+    var stops = (style.backgroundImage.match(CSS_COLORS) || []).map(parseColor)
       .filter(function (c) { return c && c.a >= 0.08 && luminance(c) < 0.95; });
     return stops[0] || null;
   }
@@ -949,7 +1030,15 @@
     answerRestore = [];
   }
 
+  // Chrome fetches loading="lazy" images when it prints; Safari and every iOS browser (all WebKit)
+  // print them as empty frames. Switch them to eager before printing (and when the print menu
+  // opens, which gives them a head start). They stay eager: the bytes are spent either way.
+  function loadLazyImages() {
+    document.querySelectorAll('img[loading="lazy"]').forEach(function (img) { img.loading = 'eager'; });
+  }
+
   function prepareForPrint() {
+    loadLazyImages();
     restoreAfterPrint();
     // Print-only content (score-engine.js's opening bars) goes in here, so the planner measures it.
     window.dispatchEvent(new Event('classroomos:print-prepare'));

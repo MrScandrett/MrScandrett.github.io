@@ -123,6 +123,16 @@ Saved links, bookmarks and students' saved work point at old URLs, so moving a l
   `graph-expr.js` (graphing calculator's parser, `tests/graph-expr.test.mjs`) and `fourier-kit.js`
   (`tests/fourier-kit.test.mjs`) are the worked examples. Check the move by comparing canvas screenshots
   before and after; both of those pages came out pixel-identical.
+- **Theme scenes load when a theme uses them.** Every page downloads `canvas-bg.js`, so it holds only the loop, Day/Night and shared
+  brushes. Orbit, Herbarium, Drafting, Schematic, Meters, Atlas, Maples and Flurries live in `canvas-bg-scenes.js` (`SCENES` in
+  canvas-bg.js lists them; `host` passes the brushes, `sync()` the live state, also needed in image `onload`s). Draw a new theme's
+  scene there. Tests: `node --test tests/canvas-bg.test.mjs`.
+- **The Oceanic sea** (`canvas-bg-ocean.js`, background id `abyss`, lazy-loaded) is one WebGL2 scene with two casts: light themes
+  get the sunlit reef (`oceanic-day`), dark ones the abyss (`oceanic`), and switching dives between them. Animals are tubes of
+  ellipses (`build.<kind>`, about one unit long, facing +x), drawn instanced with the swimming done in the vertex shader (`mode`)
+  and the skin in the fragment shader (`kind`); `SPECIES` maps each to both. `createCast()` says who lives where: `Cruiser` for big
+  animals, `Shoal` (boids that flee sharks), `Drifter` for jellyfish. Keep the hazed reading column (`page` in `BODY_FS`): page text
+  sits right on the water. No WebGL2 falls back to `medusae()`. Tests: `node --test tests/ocean-bg.test.mjs`.
 - Fonts are self-hosted (`assets/fonts/`). Don't add Google Fonts / CDN font `@import`s to shared CSS.
 - Homepage JS lives in `assets/js/pages/index-*.js` (deferred), not inline. The featured video is picked
   from `data/video-library.json` and plays in `watch.html`; don't point it at `assets/videos/*.mp4` files
@@ -141,6 +151,13 @@ the deploy waits for it too: a page with more issues of a rule than `data/a11y-b
 The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, refresh it with
 `npm run a11y:update-baseline` (a full run against `npx serve . --listen 8080`) and check the diff only shrinks.
 
+**Generated files are synced by a pre-commit hook.** `.githooks/pre-commit` runs `npm run sync:generated`
+(`scripts/sync-generated.mjs`: lesson catalog → compendium → outline → module glossaries → recent updates) and
+adds what changed to the commit, so a lesson and its generated files land together. `npm install` turns it on
+(`git config core.hooksPath .githooks`). No hook (a fresh clone, a tool that commits with `--no-verify`)?
+Run `npm run sync:generated` before committing. A new lesson gets today's first-added date while it is still
+uncommitted, so it no longer needs a second "regenerate updates" commit.
+
 - `npm test` — every `tests/*.test.mjs`: no hand-started server needed, must stay green.
 - `npm run test:browser` — `tests/browser/*.test.mjs`, which drive heavy lesson sims in Chromium against
   `serve-local.js` on :8080 (started for you if it isn't running), one file at a time. Not run on deploy:
@@ -149,6 +166,71 @@ The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, 
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
+
+## Layout: phones to projectors
+
+Every page is meant to work from 320px phones to 4K, at 80–200% zoom, with enlarged text and in every skin. The shared
+pieces are `assets/css/components/layout-guard.css` (imported by classroom-home.css; nearly all of it `:where()`, so any
+lesson rule wins) and `assets/js/layout-guard.js` (page-modules). They already do these, so don't hand-build them:
+
+- Dropdowns and menus are nudged, capped and scrolled to stay on screen; a dropdown `<details>` closes on Escape or an
+  outside press (`data-menu-stay` keeps it open).
+- A row of tabs or tools that scrolls sideways (`overflow-x: auto`) fades at the end that has more (`data-more`), and a
+  wrapped `nav` of more than 3 lines folds into one row on phones (`data-one-row`).
+- The header drops its labels, then the link list, then Print when the row is too full (`data-tight`), so enlarged text fits.
+- Checkboxes, `summary` and nav links get finger-sized targets on touch screens. Opt out with `data-layout-guard="off"`.
+
+When writing lesson CSS:
+
+- Card grids: `repeat(auto-fit, minmax(min(260px, 100%), 1fr))`, never a bare `260px` (a test fails). Two columns beside
+  wide content: `minmax(0, 1fr)`.
+- Never style bare `svg`, `nav`, `header` or `button`; scope them to the lesson or they restyle the site header.
+- A sim beside a long control list: give it a height (`clamp(380px, calc(100svh - 6rem), 680px)`) and
+  `position: sticky`, don't let it stretch to the list. `SimKit.canvas2d` sizes the canvas to its parent, so give the canvas
+  its own wrapper.
+- Selected and focused must look different. The site's selected ring is in `theme-surfaces.css`.
+
+Checks: `npm run check:layout` (30 pages × 9 sizes against `docs/layout-baseline.json`, a ratchet; about a minute; runs on
+deploy as the `layout` job, which reports but does not block), `npm run audit:layout -- --match=<path>` for a page you
+touched (`--text=150`, `--skin=`, `--theme=`, `--shots=DIR`; with no filter every page, ~25 minutes), and
+`npm run audit:menus -- --match=<path>` opens every menu and checks it fits. Fix the page rather than the baseline.
+Tests: `node --test tests/layout-guard.test.mjs`.
+
+## Lesson library shelves and search
+
+`steam-lessons.html` is how students find lessons. Each subject shelf is chapters (`.module-cluster-label`)
+of tiles; the default **Guide** view (`assets/js/pages/steam-module-index.js`) turns each tile into a compact row
+(type badge, grades from `data/lessons.json`, the kicker's topics, a two-line summary) and gives the open shelf a
+chapter bar and a "find in this subject" box.
+
+- Every live lesson needs a real tile on a shelf (a link in a chapter blurb doesn't count), and a chapter with more
+  than 12 lessons is split into topic groups with `<p class="module-era-label">Topic <span>detail</span></p>`
+  before each group. `node --test tests/steam-lessons-shelves.test.mjs` enforces both.
+- Every lesson has one emoji `icon` in `data/lessons.json` (shown on its row and in ⌘K search) and every chapter
+  label a `data-icon`; pick one for what the lesson is about, not its subject. Under the Blocky skin each icon is
+  redrawn as a 16×16 pixel item in an inventory slot (`pixelArt()` in steam-module-index.js, styles in
+  `skins/blocky.css`). The same test checks that none are missing.
+- Catalog fields use a fixed vocabulary (`data/lesson-vocabulary.json`): `grades` is a list of adjacent bands
+  (`K-2`, `3-5`, `6-8`, `9-12`), `lessonType` is one of `lab`/`lesson`/`reading`/`project`/`biography`/`pathway`
+  (each maps to one shelf badge), and every live lesson has at least one listed `learningPaths` title. A new path
+  goes in the vocabulary first. `node --test tests/lesson-catalog-vocabulary.test.mjs` enforces it.
+- **Subject spines:** the shelf order *is* each subject's teaching order. `scripts/build-subject-spines.mjs` (run by
+  `sync:generated`) writes it to `data/subject-spines.json`, and `assets/js/subject-spine.js` (page-modules, idle)
+  adds a "where this lesson fits" bar at the end of every lesson: previous / next lesson, the chapter, the whole spine.
+  Reorder tiles to reorder it; never edit the JSON. Mathematics is skipped (its own `math-pathway-nav.js`); a page
+  opts out with `data-spine="off"`. Gaps per subject: `docs/subject-spine-gaps.md`. Tests: `tests/subject-spines.test.mjs`.
+- Site search (⌘K palette and the library search box) ranks with `assets/js/search-rank.js`: every typed word must
+  match a whole word or the start of one; typos are a fallback only. Never add scattered-letter "fuzzy" matching
+  (it put Tycho Brahe under "chess"). Tests: `node --test tests/search-rank.test.mjs`.
+
+## Lesson rule: openings stay compact
+
+The first screen should reach the lesson, not a poster. Page titles top out at 2.75rem (44px):
+write a big hero size as `min(<your size>, 2.75rem, 1.25rem + 4.5vw)` so it also shrinks on
+phones. Hero padding stays at or under 2.5rem top and bottom, hero `min-height` under 26rem,
+ledes at or under 1.2rem, and one short lede beats three paragraphs. `npm run audit:density`
+(needs `node serve-local.js`; `--width=390 --height=844` for phones, `--match=` for a subset)
+reports each lesson's hero height and title size and lists the tallest openings.
 
 ## Lesson rule: every photo must open in the lightbox
 
@@ -387,6 +469,12 @@ Three independent layers. A **theme** (`theme-registry.js`) sets colors and sugg
 glass, UI/heading fonts, press and hover feel; a **background** (`canvas-bg.js`) draws behind the page. A
 visitor's pinned skin (`classroomos-skin`) survives theme changes; "Match theme" un-pins it.
 
+- **A theme with a day and a night is one theme.** Internally it is two registry entries joined by `pair` (`day`/`night`,
+  `cathedral-day`/`cathedral`, `oceanic-day`/`oceanic`) with opposite `tone` and the same label. The picker shows one chip, and
+  the Day and Night buttons in Settings switch the light of the theme you are in (unpaired themes fall back to plain Day/Night).
+  Never add a separate "X Night" chip or a second switch. `nav-mobile.js` holds a fallback copy of the entries, pairs included.
+- Cathedral's windows are `canvas-bg-glass.js` (background id `rosewindow`, lazy-loaded WebGL, 2-D glass painted once then lit in
+  a shader): sun through the glass onto limestone by day, moon and candles by night. Keep the reading column (`page`) veiled.
 - Liquid Glass (`glass`) is the default and adds no CSS or JS. `theme-registry.js` sets `html[data-skin]`
   in `<head>` (no flash) and only fetches `skin-registry.js`, `skins/skin-core.css` + `skins/<id>.css`
   (media="screen", so print is untouched) and `skin-surfaces.js` while another skin is in play.
@@ -400,6 +488,12 @@ visitor's pinned skin (`classroomos-skin`) survives theme changes; "Match theme"
   only `skin-core.css` touches it; animations sit inside `prefers-reduced-motion: no-preference` *and*
   `:not([data-skin-motion="still"])`; fonts self-hosted. Reading text keeps a readable font: pixel and
   handwriting faces go on headings and buttons only, never lesson body text.
+- Day's scene (`daylight()` in `canvas-bg.js`) composites `day-sky.webp`: clouds and a valley ray-marched by
+  `node scripts/bake-day-sky.mjs` (needs a GPU, about 4 minutes; change the art there, not in the canvas code).
+  `dayVeil()` hazes the column where page text starts so muted text and links keep 4.5:1; it rests at 12 fps.
+  Night (`starlight()`) is the same scene after dark: `nightArt()` tints a copy of the day atlas, then `moon()` and `villages()`
+  light it, so a change to Day's land or clouds reaches Night on its own.
+  Tests: `node --test tests/day-sky.test.mjs`.
 - Add a skin: a registry entry (with `preview` for the settings chip) + `assets/css/skins/<id>.css`.
 
 ## Home-page class calendar
@@ -423,7 +517,7 @@ else is a marker with a category (holiday, birthday, history, science & sky):
 ## Daily puzzles (mini crossword + sudoku + daily double + chess + Sokoban)
 
 `#home-puzzles` on `index.html` (Today tab, under the verse of the day) is a new crossword, sudoku,
-Daily Double, chess puzzle and Sokoban every day, generated in the browser from the date: no server, no stored puzzles,
+Daily Double, chess puzzle, Sokoban, Rubik's, GeoGuess and Artifact Guesser every day, generated in the browser from the date: no server, no stored puzzles,
 and every student sees the same ones. It reuses the `.home-widget--schedule` surface like the class calendar,
 so all themes style it.
 
@@ -433,7 +527,10 @@ so all themes style it.
   never touch side by side) and keeps the densest, squarest one (12 words, at most 11×11).
   `makeDailyDouble(key, bank)` builds a 5×5 STEAM Jeopardy spoof board (Science, Technology, Engineering,
   Art, Math across $400–$2000 Double Jeopardy values = 25 tiles) with 2 secret "TRIPLE DOUBLE to the power of π"
-  wager tiles per day.
+  wager tiles per day. A **Grades** toggle (`GRADE_BANDS`: K–2, 3–5, 6–8, 9–12) picks the band's own pool
+  (`band` on each bank entry, 4 questions per category × value per band); each band's board saves in its own slot
+  (`double` for 9–12, `double:<band>` otherwise). Below 9–12 the $2000 row is a high-school idea explained simply
+  (`tile.bigIdea`, shown with 🎓).
 - `assets/js/daily-sokoban-core.mjs`: pure Sokoban generator + solver. `makeSokoban(key)` carves a warehouse,
   sets crates on random goals and *pulls* them away with a BFS over (crates, worker region) states; the deepest
   start becomes the level, so it is solvable by construction and `par` (BFS depth) is the exact fewest pushes.
@@ -444,7 +541,7 @@ so all themes style it.
   back), pencil notes, hints, Check, Reveal, streak. Daily Double uses a "Who Wants to Be a Millionaire"
   multiple-choice console (A/B/C/D) with suspense animations, synth audio, explanations, and links to real STEAM lessons.
   Progress is one localStorage key (`classroomos:puzzles:v1`, 60 days kept); solving any puzzle counts toward the streak.
-- **Banks:** `data/crossword-bank.json` (crossword vocab) and `data/daily-double-bank.json` (100 curated STEAM
+- **Banks:** `data/crossword-bank.json` (crossword vocab) and `data/daily-double-bank.json` (400 curated STEAM, 100 per grade band,
   questions linked to lessons).
 - Full screen (the shared `creation-app.js` control) is its own layout, in the "full screen" block of `daily-puzzles.css`:
   one row of chrome (`[data-dp-app]` and `.dp-bar` become `display: contents`), `.dp-panel` is a size container the boards
@@ -453,6 +550,24 @@ so all themes style it.
   On touch screens held upright the crossword's grid card (and Sudoku's board) is a size container that takes whatever height the top row,
   clue bar and keys leave, so it fits by construction (no rem budgets); sideways touch screens put the keys beside it.
   `npm run test:daily-puzzles:browser` (against `serve-local.js`, `PUZZLES_URL=`) checks phones, iPads, Split View and Slide Over.
+- **Artifact Guesser** (`artifact` tab; `assets/js/daily-artifact.mjs` UI, `daily-artifact-core.mjs` pure, bank
+  `data/daily-artifact-bank.json`): one artifact a day, in bank order from 2026-11-20. Students inspect it as a Sketchfab 3D model
+  and/or a zoomable photo, pin where it was made, and place a year on the **time ruler** (piecewise slider from 3 million BCE to today,
+  stretched so recent centuries are precise; arrow keys nudge by an era-sized step; or type "2,560 BCE"). Score is 5,000 place
+  (GeoGuessr curve, perfect inside 25 km) + 5,000 date (tolerance grows with the artifact's age, so 40 years is a miss for Apollo and
+  nothing for Lascaux); opening the clue costs 10%. Reuse what lessons already credit: 3D `sketchfab` ids must come from
+  `data/ages-lesson.json` (a test enforces it), images from `assets/images/lessons/` with the lesson's own credit in `credit2d`.
+  `year` is the single scored number (negative = BCE, no year 0); `dateLabel` is what students read. Add an entry by appending to the
+  bank (it rotates in order, so interleave 3D and 2D and spread eras and regions); `artifactProblems()` rejects a clue that names the
+  artifact, and the test checks every lesson link, image and credit. `daily-guess-map.mjs` is the shared pin-on-a-map piece
+  (Natural Earth, zoom, arrow-key pin) and the world-map loader that Daily GeoGuess also uses. Changing the daily-puzzles CSS means
+  bumping `CSS_REV` in daily-puzzles.mjs together with `--dp-css-rev` in the stylesheet. Tests: `node --test tests/daily-artifact.test.mjs`.
+- **Daily GeoGuess** (`geo` tab; `assets/js/daily-geo.mjs`, places in `daily-geo-locations.mjs`) shows students a live Google
+  Street View, so every place must be an **official** Google pano (camera car/trekker: faces and plates blurred), never a
+  user-uploaded photo sphere (`CAoS…`/`CIHM…`/`AF1Qip…` ids from a pasted "Share → Embed" link; those put a nude performer at the
+  Brandenburg Gate and an offensive poster in Italy in front of the class). Each entry is a `view` (`pano`, `at`, `heading`,
+  `pitch`) and the page builds the embed URL; look all the way around a new pano before adding it. The file header says how to
+  find one. Tests: `node --test tests/daily-geo.test.mjs` (fails on any non-official pano id).
 - Tests: `node --test tests/daily-puzzles.test.mjs` (unique sudoku solutions, crossword runs, daily double bank hygiene,
   deterministic boards, 2 triple doubles per day).
 
@@ -471,6 +586,10 @@ showcase cards, and a "welcome back" strip on the homepage.
   checkboxes inside `<main>`, then autosaves as the student types. Restoring is explicit,
   so opening a lesson never overwrites saved work. Put `data-memory-ignore` on any
   container whose inputs are sim controls rather than answers.
+- **Backup file** (Switching computers? in My Stuff): `exportBackup()` / `importBackup(text)` write and merge a
+  `classroomos-my-stuff` JSON (newer entries win, loading twice changes nothing, `local:` books skipped). The file is
+  untrusted: every entry is rebuilt field by field, lesson keys must be plain `*.html` site paths and project links
+  same-origin. `<span data-memory-avatar>` anywhere shows the current picture (the My Stuff settings tab uses it).
 - **Profile pictures** are curated lesson images listed in `data/avatars.json` (credit,
   license, source, lesson). To add one, append an entry and run `npm run build:avatars`.
   The entry's `src` must be an image its `lesson` actually uses; `npm run check:avatars`
@@ -555,6 +674,166 @@ note by note against its MIDI). A genuine excerpt must say so: `excerpt: { label
 `npm run check:scores` enforces all of this for `lessons/music/`; engine tests:
 `node --test tests/score-engine-whole-pieces.test.mjs`.
 
+Playback mix: `src/score-engine/mix.mjs` (pure) gives each staff a seat (divided orchestral seating),
+a family balance and EQ; `playback.mjs` builds the strips and the master bus (hall send, glue
+compressor, limiter). Its numbers came from rendering ensemble scores stem by stem and measuring how
+much of each part is audible over the rest, so judge changes the same way, not by ear alone. A score
+can nudge one staff with `mix: { db, pan }`. Tests: `node --test tests/score-mix.test.mjs`.
+
+Transport (`playback.mjs`): a loop is queued ahead of its seam and never restarts the player, so passes stay exactly in time.
+Anything drawn (cursor, lit notes, piano roll) uses `player.heardBeat()`, which allows for speaker delay; `beatAt(currentTime)` is
+for scheduling only. Grace notes carry `main` and `lead` so starting or looping on a bar brings them along. Source is
+`src/score-engine/`; run `npm run build:engines` after editing. `tests/score-playback-library.test.mjs` plays every score.
+
+Ornaments and tempo: `+tr +prall +mord +turn` (also `+pprall +pmord +dprall`) are played out by `ornaments.mjs`, from the upper note for
+Bach to Mozart and from the written note after that. `prall` is the plain zigzag, `mord` the one with a stroke; don't merge them.
+`playList(model, separate, true)` returns the printed notes only; use it when comparing with a source. `score.tempos`
+(`[{ bar, beat?, tempo, unit?, text?, to?, until? }]`) changes speed mid-piece. `clock.mjs` turns beats into seconds, tempo changes and
+held fermatas included, so never compute time as `beats * 60 / qpm`: use `clockOf(model)` or `player.clock`.
+
+Slurs and pedal (`phrasing.mjs`): `"slurs": "1:0-1:2.5 …"` beside a voice's `notes` and `"pedal": "1:0-1:3 …"` on the score, as
+measure:beat pairs (measures counted from 1 in written order, beats in quarter notes). Slurs shape loudness and lift the last note; the
+pedal gives piano notes a `ring`. Both are drawn. They come only from a source: `scripts/score-import/add-marks.mjs` lines the source up by
+its notes and drops any mark whose ends don't match. Don't write pedal or slurs in by hand.
+
+Dynamics and style: `score.dynamics` is one string per staff, `"1:0=p 3:0-4:0< 4:0=f 9:0-11:0cresc"` (`<` `>` hairpins, `cresc` / `dim` words; also from
+`add-marks.mjs`). A piano's two staves share their marks. `interpretation.mjs` is what the page leaves open, by the composer's era (`ERAS`): rubato inside
+one- to eight-bar slurs (a phrase always gives back the time it takes), a slower close, and short air between unslurred 18th-century notes. None of it
+changes a note or a printed tempo mark. Students switch the timing off in Score settings (`player.setRubato(false)`, `clockOf(model, true)`).
+
+Engraving (`engraving.mjs`): fix spacing here, never per score. `spacing.mjs` decides which voice steps aside, shared accidental columns and line breaks;
+`skyline.mjs` is one outline of the ink per staff, and tuplets, slurs, fingering, dynamics, pedal and the gap between staves are each set against it, then
+added to it. Anything drawn on top later asks `layout.systems[ev.sys].reach(staff, x0, x1, above)` and sizes itself by that system's own `S`: page view
+(`readingLayout: 'page'`) draws a bar too long for the paper smaller on its own line. "Whole page" is the default only where staff lines come out at least 3.5px
+apart, else page width. `npm run audit:engraving` counts overlaps in every score at three sizes (~20 s; `--match=`, `--show=acc/slur`, `--names`);
+`-- --check` compares with `docs/engraving-baseline.json`. Tests: `node --test tests/score-engraving-spacing.test.mjs`.
+
+Guided listening: under every score's guide, `listening-panel.mjs` shows the piece phrase by phrase and up to three ideas that keep coming back, in time
+with playback. `listening.mjs` (pure) works both out from the notes, so a new score needs nothing extra. `findMotifs()` finds runs of 4 to 9 notes heard three
+or more times (moved, mirrored, twice as slow or fast, one leap changed); `phrasesOf()` finds where the top line breathes and describes each phrase. Say only
+what was measured: no match is not proof a phrase is new, so it says nothing. Teaching about meaning belongs in the hand-written `guide`. Highlights are drawn
+behind the notes on `score:draw`; the choice is remembered in `classroomos-score-listen`. Tests: `node --test tests/score-listening.test.mjs`.
+
+Map of the piece: `architecture-panel.mjs` draws form, keys, returning ideas and the chords of the current phrase; `architecture.mjs` (pure) works them out.
+Keys and chords are best paths over beat slices, so a change has to earn its cost; an unclear chord is `null`, never a guess. The numbers were set against
+the keys named in the hand-written section names and guides (`tests/score-architecture.test.mjs` holds that agreement), so rerun it after touching one. Form
+names come only from printed section labels (`formOf`); how much of a section returns, and whether a theme's chords still fit a variation, is counted bar
+by bar, and a fit is claimed only if it beats the same test on the wrong bars. A variation that is its own score names its theme with `"variationOf": "<score id>"`.
+
+Listening by part: `parts-panel.mjs` lets students hear the melody, bass, accompaniment, an orchestral section or one voice on its own, in front, or left out to play
+along. `parts.mjs` (pure) decides what belongs to each: a named soloist or singer is the melody, else the top line; it is called "Top line" when voices imitate
+each other. Where the tune is somewhere else, say so on the score: `"tune": [{ "at": "76:0-84:0", "staff": 1, "voice"?: 0 }]` (written like slurs; staff `-1` = no
+tune yet; `[]` = on top throughout). In `playback.mjs` each layer of a staff has its own gain (`setParts`, `setFocus`), so a choice takes effect on notes already
+sounding; anything that draws notes asks `player.levelOf(note)`. Choosing a part clears the staff checkboxes and the other way round. Tests: `node --test tests/score-parts.test.mjs`.
+
+Grade levels: `levels-panel.mjs` puts K–2 / 3–5 / 6–8 / 9–12 over every guided score, remembered site-wide in `classroomos-score-level` (9–12 is the default and shows
+everything). `data-score-level` on the figure hides what is too advanced; nothing is removed. K–2 gets the shape of the tune, beat lamps and clapping; 3–5 letter names,
+colors and a one-staff simple version; 6–8 one bar up close. `levels.mjs` (pure) also writes "Check your listening": `questionsFor(model, found, level)` makes every
+question a score can answer, `roundOf(all, seed)` picks five. A new question kind is an `add(...)` there; ask only when the answer was measured *and* every wrong choice is
+certainly wrong, and leave unclear passages out. `followTune()` picks the line to follow: the melody where `parts.mjs` is sure of it, else the top line, and the wording says
+which. Leaving 3–5 puts the reader's own name and color settings back. Tests: `node --test tests/score-levels.test.mjs`.
+
+Practice coach: `practice.mjs` (pure) finds the bars that ask most (speed over six notes, jumps, notes outside the key, cross rhythm), plans the speed steps (`createRun`)
+and says when a held passage is due again; `practice-panel.mjs` lists them under the score and runs one from a strip over the notes, so it also works in full screen. Say
+what was counted, never that a passage *is* hard. Only the player's "That was clean" saves a checkpoint; speeding up by itself never does. Held passages live in
+`classroomos-score-practice`, by bar numbers from 0; measures marked in the ✎ Practice window are listed too. The count-in and click are scheduled in `playback.mjs` on the
+audio clock (`count()`, `pulses`, `player.breath` for a count before every pass, `player.onSeam` to change speed exactly at a seam); `pulse.mjs` says what the beat is.
+A count is a whole bar (two in short meters) plus the beats before a pickup. Tests: `node --test tests/score-practice.test.mjs`.
+
+Compare performances: a score with `recordings` lets students switch between the computer and a real performer at the same bar, with the notes following either, and see
+the speed of both. `performances.mjs` (pure) turns saved bar times into places, pace and facts; `performances-panel.mjs` plays the file, fetched only on Play. Add one with
+`scripts/score-import/align-recording.mjs <score> <track> <audio file> --by "Name"`: the track must already be in `data/recording-library.json` (so its license was checked on
+the composer page), it finds which repeats were played and whether the recording stops at a section's end, refuses a poor match (judged by how many bars stay `unsure`: right pairs had at most 10%, wrong ones 28% or more) and saves only bar times. Add `--until <second>` when the file runs on into another piece. `check:scores` fails if credit or source drift apart. Claim timing only,
+over a few bars at a time; a bar the three passes disagree on is `unsure` and never used. Wikimedia refuses unidentified scripts, so don't fetch from it in a loop.
+Tests: `node --test tests/score-performances.test.mjs`.
+
+Checking every selection: `npm run audit:composers -- --sweep=parts|sizes|looks|play` opens the real composer pages and expects **no faults**, so there is no baseline.
+`parts` is every selection in all nine instrument versions, `sizes` 320px to 4K with the panels open, `looks` every theme and skin (contrast and layout), `play` that each one plays,
+moves and stops. Run one sweep at a time, and only what you touched while working (`--match=<composer or piece>`; a full sweep takes 2 to 17 minutes); `--browser=webkit` is Safari's engine. A "stopped" fault on
+a busy computer is usually the computer: run that piece again alone. A staff or voice that rests throughout can't be picked in the workspace, and every single-line part is moved by octaves
+into its instrument's written range (`tests/composer-every-part.test.mjs`). An arrangement that replaces the staves must drop `tune`, which names staves by number.
+
+## Instrument lessons open with a sandbox
+
+The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
+thing in `<main>` (`assets/js/lessons/instrument-jam.js` + `instrument-jam.css`): a touch instrument with letter keys, sounds,
+a beat and a four-bar loop. The piano's version is its First sound keyboard (`instrument-first-sound.js`, `piano-voices.js`).
+
+- `jam-kits.js` (pure) says what each one plays: `surface`, tunings, keys, scales, beats and `sounds`. `instrument-voices.js`
+  turns a sound recipe into notes through AudioKit. Every sound needs an `about` line on how the instrument makes its sound.
+- `jam-scenes.js` paints the instrument on one canvas under the buttons and moves it only while something sounds. `neck()` is
+  the shared fret geometry (true 2^(-n/12) spacing), so a drawn fret and a touched fret agree. Text over the picture needs
+  its own background chip, or contrast-guard.js will recolour it. `jam-sound.js` has the rooms, finger and breath noises, kalimba wah.
+- A sound can be a different instrument: kit fields on the sound (`tuning`, `range`, `pads`, `art`…) win through `setup()`.
+  Labels always name the pitch heard, so never use `semis` to fake another size. Sax fingerings come from `saxophone-fingerings.js`.
+- Match a new sound's `gain` to its neighbours by rendering it in an `OfflineAudioContext`, not by ear alone.
+- Letter keys only play while the board is on screen and focus isn't in a field or another tool.
+- Tests: `node --test tests/instrument-jam.test.mjs tests/piano-voices.test.mjs`, and `tests/browser/instrument-jam.test.mjs`.
+
+## Drums: one workspace, one state
+
+The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) and one settings sidebar, a sheet on phones.
+`assets/js/lessons/drum-workspace-core.js` (pure) holds the defaults, presets, resets, saved beats and history; `drum-workspace.js` draws them.
+
+- Everything the beat builder and sidebar can change is one plain object. `BEAT` keys (meter, tempo, swing, hits) belong to the beat and are saved with it;
+  the rest are settings. Presets and **Reset settings** touch settings only, **Clear the beat** only the hits.
+- A new setting needs a default, a name in `NAMES` and one `data-dw-set` control in `#drSettings` (a test counts them); undo, reset and autosave follow.
+- The builder in `drums.js` gives `get()`, `put(changes)` and `onChange(label)`. `put()` never stops playback unless the meter changes.
+- The kit is shared with Music Lab (`classroomos.drumStudio.v1`), so the last choice made in either place wins. `DrumStudio` with `compact` is the sidebar's version.
+- A homework link (`#g1=`) loads over the student's own beat as one undo step.
+- **Rhythm engine** (`assets/js/rhythm-engine.js`, `RhythmEngine`, pure): the one place that knows where a hit falls. 5040 ticks to a quarter, so 3, 5, 6, 7 and 8 parts
+  are whole numbers. A pattern is `{ meter, splits, tracks, swing, swingStrength, swingUnit, feel }`: `splits` is `{ hands: [4, 3, …], feet: […] }`, parts per beat, kept only
+  where it isn't sixteenths, and a track string has one character per part (the kick follows `feet`, everything else `hands`). Never turn a string index into time by hand:
+  `layout()` gives the cells, `events()` what is played, `between()` what falls in a stretch of time, `setHit` / `setSplit` / `setMeter` / `regrid` the edits.
+- Three times are kept apart: written (`t`, what the staff draws), heard (`at`, with swing) and feel (`nudge()`, a few ms). Swing and feel never change the notation. Swing 100 is
+  2 to 1 and 150 is 3 to 1; it moves only straight beats, never tuplets or /8 meters.
+- `toNotes(pattern)` is for other tools: Music Lab opens `music-lab.html#g1=…`, the same code homework links use, through it. The Fake Book's drums aren't on the engine yet.
+- Links made before splits existed must keep opening the same; `encodeGroove` / `decodeGroove` in groove-sheet-core.js add `split`, `swing` and `feel` only when they are needed.
+- Tests: `node --test tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
+  (it also measures when each note is played).
+
+## Sheet Music Trainer: the PreK–12 learning path
+
+`lessons/music/theory/sheet-music-trainer.html#path` ("Your path") sits on top of the trainer's drills, rhythm room and
+sight-reading. `assets/js/lessons/trainer-curriculum.mjs` is the whole curriculum (pure): each skill has a grade, one of six
+strands (`STRANDS`: pitch, rhythm, aural, harmony, performance, creative), prerequisites and one `practice`.
+`trainer-path.mjs` only draws it. Phases 1 (path), 2 (early childhood), 3 (rhythm), 4 (notation), 5 (ear training), 6 (sight-reading) and 7 (instruments) of a larger roadmap are built; new exercises should arrive as skills here.
+
+- `drill(id, level, set)` practises a trainer drill with that level's `LEVELS` entry narrowed by `set` (`{ clefs: ['bass'], accProb: 0 }`);
+  `rhythm(set, mode, bars)` and `sight(level)` open those rooms; `map(id)` / `self(page, task, check)` are self-checks. A `map` skill
+  reuses the id and the saved rating of `music-curriculum.mjs` (the Music skill map), so rate it in either place.
+- Evidence lives in the trainer's own `stb-stats-v1` (`skill:<id>`, `round:tap:<set>`, `round:sight:<level>`); the starting point is
+  `classroomos:music-path:v1`. Shown = 80% over 8+ first tries, or 3 to 6 rounds. Never rename a skill id.
+- Grades are starting points, never locks. Skills below the start are assumed until practice says otherwise; a weak skill sends the
+  student to the prerequisite nobody has checked. Placement (`createPlacement`) sets a start per strand and never marks a skill shown.
+- `?skill=<id>` opens a skill (what teachers copy). Don't reorder the rhythm `SETS` or sight-reading `levels`: skills point at them by number.
+- **Rhythm room:** `rhythm-gen.js` (`window.RhythmGen`, no DOM) writes endless rhythms of 1 to 8 bars from each set's `cells`, 12 ticks to a
+  quarter (sixteenths 3, triplets 4), then counts, engraves, makes dictation look-alikes and the missing note. `rhythm-practice.js` is the
+  room: sound, tapping (two pads, F and J, for `poly` sets), grading. Add a rhythm by appending to `SETS`, with `need` listing what must appear.
+  A finished round also counts as `round:tap:<set>:4` or `:8` when it was that long; practising one bar of it counts for nothing.
+- **Notation room:** `notation-gen.js` (`window.NotationGen`, no DOM) and `notation-practice.js`. `read` sets are eight-note lines (landmarks,
+  by interval, grand staff, alto, tenor, clef changes); `mark` sets are one question about an accidental, dynamic or articulation. In the
+  curriculum: `line(set, pace)` and `mark(set)`. `sounding(notes, key)` is the one place the accidental rules live. A line also records
+  `round:read:<set>:20` and `:30`, which count only notes that were right first time *and* fast enough. Append to `SETS`; never reorder.
+- **Bell room** (PreK to Grade 1): `bell-games.js` (`window.BellGames`, no DOM) makes 16 games for children who can't read yet and
+  `bell-room.js` plays them. In the curriculum: `bells(game, need)`; evidence is `round:bell:<game>`, first tries only. Four `read` games fade
+  from colored bells to black notes (`aids()`). Keep words few and targets big. "Read it to me" uses on-device voices only. Append to `GAMES`; never reorder.
+- **Ear room** (Grades 2 to 11): `ear-gen.js` (`window.EarGen`, no DOM or microphone) writes, plays and checks 21 exercises and `ear-room.js` runs
+  them: writing tunes, rhythms and progressions down, naming chords, cadences and intervals, movable against fixed Do, and singing. In the
+  curriculum: `hear(set, need)`; evidence is `round:hear:<set>`, the first check only. Tunes are steps from movable Do (minor is La-based);
+  `name(piece, step, system)` gives movable, fixed or letter names. Rhythms are compared by sound, so two spellings of one silence match.
+  `listenFor()` grades the first steady note, in any octave, from `fake-book-pitch.js`; never let it listen while a sound plays. Append to `SETS`; never reorder.
+- **Sight-reading room:** `sight-gen.js` (`window.SightGen`, no DOM) composes and draws; `sight-reading.js` plays, listens and marks. Room levels 0 to 7 are
+  the older fixed pieces; `LEVELS[0]` is level 8 (`FIRST`), saved as `round:sight:8`. A phrase is a chord plan, a rhythm that comes back, chord notes on the beat and
+  steps between; `hands` is `steady`, `turns` or `canon`. Time is in quarter notes, but in 6/8 and 9/8 BPM counts dotted quarters (`quarter()`). Every level is drawn by
+  `svg()`, the older ones through `finish()`. Wait mode records notes found first try, not whole clean passes. Append to `LEVELS`; never reorder.
+- **Instrument room:** `inst-gen.js` (`window.InstrumentGen`, no DOM) and `inst-room.js`: read a line and answer on piano keys, a guitar / ukulele / violin neck,
+  saxophone keys, a drum kit or word buttons, plus one-question sets (chord diagrams, transposing). Pitches are written pitch; `sound` is what is heard. In the
+  curriculum: `play(set, need)`; evidence is `round:inst:<set>`. Strings are listed thinnest first, as tab prints them. Append to `SETS`; never reorder.
+- **Instrument pathways:** `TRACKS` in the curriculum. A skill with a `track` joins the path only when the learner picks that instrument (`instrument` in the saved plan),
+  and is never assumed known from a school grade. A track may need main-path skills, never another track's; the test also requires every room set to be on a track.
+- Tests: `node --test tests/inst-gen.test.mjs tests/sight-gen.test.mjs tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node scripts/check-trainer-interactions.cjs`.
+
 ## Shared sim helpers
 
 New lesson sims should reach for these instead of hand-rolling canvas/Three/Matter
@@ -614,6 +893,14 @@ print-checks; `engine.scoped(fn)` builds anything and frees the WebAssembly obje
 uses `new Manifold(...)` must pass it to `ctx.track`).
 
 - **Forge** (`forge.html`, `assets/js/forge/`) is parametric: pick one of the parts, set numbers, print.
+  - The **Drives** shelf (`drive-parts.mjs`, outlines in `drive-outlines.mjs`) prints helical/herringbone, bevel,
+    worm + wheel, planetary, rack, cycloidal and leadscrew parts for the Mechanical Drives lesson. Threads and worms
+    use 30° flanks so they print upright without supports.
+  - **Demonstrate**: a part with moving pieces returns `demo: { mode: 'spin'|'swing', input, note, pose(u), ghost? }`
+    from `build()`; `pose(u)` gives each body a list of steps in its own pre-layout mm (`['z', deg, pivot?]`,
+    `['t', x, y, z]`). `demo-player.mjs` plays it on Three.js meshes (Forge's button and `part-viewer.mjs`, the
+    lessons' 3D view); `engine.demoCheck()` moves the real solids through the same poses and reports overlaps.
+    A new moving part needs a demo, and `tests/forge-demos.test.mjs` fails if its defaults bind.
 - **Workbench** (`workbench.html`, `assets/js/workbench/`) is the free-form builder: shapes + holes
   (Tinkercad-style; a hole cuts the solids in its own group, top-level holes cut everything), groups
   with pivots, patterns, a keyframe timeline, print check, STL / animated GLB / OBJ / PNG.
@@ -629,6 +916,25 @@ uses `new Manifold(...)` must pass it to `ctx.track`).
   - Tests: `npm run test:workbench` (every shape at its range ends must be closed, every template
     must build, round-trip and fit the printer at its print scale). When you add a shape or template,
     the test covers it automatically.
+
+## Pivot animator rig library
+
+`＋ Rig library…` in `lessons/2d-design/pivot-stick-animator.html` adds jointed presets. A rig is plain data in
+`data/pivot-rigs.json` (categories + rigs); `lib/piv-rigs.js` (pure, no DOM) validates it and compiles it into the
+figure type `piv-engine.js` already draws, so rigs tween, mirror, undo and save like any figure.
+`assets/js/lessons/pivot-rig-library.js` is only the dialog (cards, search, "My rigs", share), and the animator's
+`addRigFigure()` puts a compiled rig on the stage. Tests: `node --test tests/pivot-rigs.test.mjs`.
+
+- A bone is `{ id, parent, a: joint, b: tip, w, color, shape: line|disc, z }`; parents come first. Angles are absolute
+  radians per bone, positive = clockwise (y is down). `poses` are degrees *added to a bone's rest angle*, by bone id.
+- Artwork bones add `els` (top-level element numbers of `svg.src`, counted after title/defs/style) and `clip`
+  `[x, y, w, h]`. The engine crops the SVG to the clip, keeps only those elements, rasterises it to a PNG data URI
+  and uses the joint as the pivot. Number elements by paint order; the test fails if an index or clip is off.
+  To rig a new site SVG: copy it under `assets/images/pivot-rigs/`, split it into parts, add a credit.
+- Library SVGs are cut by element number, so never edit those copies (the test compares them to the originals).
+- The `.piv` format has no joint offsets or artwork; the animator tells students to use Save drawing project instead.
+- Students save a stage figure as a rig (`Rigs.rigFromFigure`: stroke figures only, current pose = rest pose) into
+  `classroomos:pivot-rigs:v1`; shared `.rig.json` files may not carry artwork parts.
 
 ## Mesh import + Print Prep
 
@@ -721,9 +1027,172 @@ tables or "do this in Godot/Blender" steps by hand:
   `tests/rosetta2d.test.mjs` (headless: `new Game()` + `game.step(dt)`). Keyboard input
   goes to `Game.active` (last clicked/focused/started) so several games can share a page.
 
+## Game Studio 3D (Rosetta 3D)
+
+`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–10 of the 3D companion to Rosetta 2D: play a character in a
+level (Play), or build one (Build; `?build`, `?level=village` open it that way). **Playtest in 3D** in the Character Studio sends a humanoid-rigged GLB there through `handoff.mjs`.
+Pure or nearly pure modules in `assets/js/rosetta3d/`:
+
+- `scene.mjs`: the engine-neutral scene JSON (`classroomos-scene3d`: metres, Y up, yaw 0 faces +Z, like glTF) and its
+  validator. Keep new features serialisable; engine exporters will translate this file. It drops unknown fields, so a new field
+  must be added there. `testing-grounds.mjs` and `starter-levels.mjs` are the built-in levels.
+- `scene-edit.mjs` (pure): every edit, as functions that return a new scene and leave untouched objects `===` (undo and
+  `level-view.mjs` rely on it, so never change a scene in place). Also `PIECES` (the Add buttons), `review()` (Level check) and
+  file open/save. `editor.mjs` is only the mouse, keys and panel; `level-store.mjs` keeps a student's levels in localStorage.
+  Editing a built-in level makes a copy. `world.load(scene)` swaps levels in place; respawn the character after it.
+- `terrain.mjs` (pure): sculpted land (`scene.terrain`, a height and paint grid in base64), `water: { level }` and `plants`. It holds
+  the file format, collision (`rayLand`, `touchLand`), brushes, landscapes and planting. Every square is split along the same
+  diagonal in the collision and in `land-view.mjs`; change both or feet sink. Swap land with `setLand()` in scene-edit.mjs, which
+  carries whatever stands on it. `land-tools.mjs` is the brush and panel: a stroke keeps its own unrounded heights and starts from
+  the level as it was. The Wilderness level is grown from `SimKit.noise` when first opened, so it is a getter in `LEVELS`.
+- `physics.mjs` (pure): loose objects (`object.physics: { weight, bounce, grip }`, boxes and balls) and `scene.joints` (hinge, weld, rope,
+  spring). Our own soft-step solver, not a library: contacts found once per step, six substeps, sleeping groups. `createWorld()` makes one only
+  when a level has loose objects and rewrites their collision boxes in place, so rays and the character meet them where they are. The tests
+  compare it with textbook answers (free fall, sliding, rolling, pendulum and spring periods, floating depth); keep them passing if you touch
+  it. Joint points are world positions at the start of the level, so every edit that moves an object must move them (`carryJoints`) and every
+  edit that removes one must call `mend()`. A goal with `by: <object id>` waits for that object, not the player. `world.reset()` puts it all back.
+- `lighting.mjs` (pure): `scene.sky` (`time, turn, fog, fill, day`) and lamps. A lamp is any object with a `light`, so it moves, copies, falls and
+  is carried like the rest. `skyAt()` gives every colour and strength at one moment and must stay smooth through a whole day (a test steps
+  through it minute by minute); no `sky` means the light follows the site's day or night theme. Flames stay slow and shallow (flash safety).
+- `light-view.mjs` draws it: sky dome, sun or moon, fog, and a fixed set of Three.js lights that the nearest lamps take turns in (`createSlots`
+  fades them). Never add a Three.js light per lamp: changing how many there are rebuilds every material. Whatever swaps a level must call
+  `lights.sync(level)` beside `levelView.sync(level)`. `lights.update()` is the only place that sets the sun, fog and background.
+- `rules.mjs` (pure): game logic as data. `scene.vars` and `scene.rules` (`{ when, if, do, else, once, off }`), and the block lists `WHEN` / `IF` / `DO`
+  with each block's fields, starting values and plain-English wording. The editor, the validator and the sentences are all made from those lists, so
+  a new block is one entry there plus its case in `game.mjs`. A rule points at things by object id, `&Group`, `#tag` or `@it` (what set it off); `''` is
+  an empty slot. Use `mapRefs()` for anything that changes ids, and `goalsOf(scene)` for goals: `scene.zones` also holds areas (`area: true`).
+- `game.mjs` (pure): runs the rules and finds reached goals. Order each step: `world.step`, `player.step`, `game.step`; restart is `world.reset()`,
+  `player.respawn()`, `game.reset()`. Events are edges (arriving, not being there), all noticed before any rule acts. The world does the moving:
+  `slide()` (carries riders, waits for a player in the way), `setOff()`, `world.part(id)`. `showParts()` in level-view.mjs draws what is hidden.
+- `rule-editor.mjs`: the Rules and Variables cards. `GAME_PIECES` in scene-edit.mjs are pieces that bring their rules; `insert()` gives those new ids,
+  shares variables by name, and adds a rule about a tag only once.
+- `quest.mjs` (pure): hearts (`scene.health`), the bag (`scene.items`, twelve kinds, pictures from `ICONS`) and goals in order (`after`, `bonus`, `by: '@count'`
+  with a variable). `game.mjs` plays them: a hit is ignored for `safe` seconds after the last one, falls are measured from the highest point, and with no hearts
+  left the player goes to the checkpoint or the level restarts. A checkpoint is only a rule step (`checkpoint`) that sets `player.place`. A rule may finish a goal
+  before its turn. Pieces that hurt return `health: true`, which gives the level hearts. A `touch` rule's `again` repeats it while touching. An item does nothing until
+  a rule has `when: { type: 'item' }`. Items are shared by name when pieces are added. `quest-editor.mjs` is the Hearts and bag card and the goal fields.
+- `minds.mjs` (pure): the people in a level as data (`scene.people`). A mind is a state machine: `states` with a `do` from `ACTS` and `exits` from
+  `EXITS`; `talk` is lines and answers carrying the same IF / DO blocks as rules. A new act or exit is one entry there plus its case in
+  `people.mjs`. `PEOPLE_PIECES` are the ready-made ones. A rule names a person's state as `person/state`; anything that walks every rule block must
+  use `scripts(scene)`, which includes conversations, and `mapPerson()` when ids change.
+- `people.mjs` (pure): runs them: sense, think, act, each with its own `createCharacter(..., { home, hands: false })`. `world.near` makes people solid to each
+  other. All of them share a fixed amount of path-finding a step (`WORK`), so a search may take several steps.
+- `nav.mjs` (pure): A* over 40 cm squares that asks the world what the controller asks (step, slope, headroom), several floors to a square.
+  Whatever opens or shuts a way must raise `world.version`. Walkers don't jump, swim or ride. Nothing here may use `Math.random()`: levels replay the same.
+- `crowd-view.mjs` draws them (the dummy, dressed by bone) with speech signs. `person-editor.mjs` is the Selected panel for a person; a stop is
+  `person@2` to the editor. `panel-edits.mjs`: every field's edit goes through `later()`, or a click straight after typing is lost.
+- `controller.mjs`: the capsule character controller. The capsule floats at knee height and down-rays find the floor, which
+  is what climbs stairs; faces steeper than `maxSlope` push sideways only. Settings are heights and speeds, never raw forces.
+  Objects with `motion` carry riders: call `world.step(dt)` before `player.step(dt)`. Nothing handles being crushed, so
+  movers reach down to the ground and stop at least 1 m short of walls. Crouch stands up only with headroom.
+- `camera.mjs`: the five cameras (`MODES`: follow, shoulder, first, side, top) and their wall avoidance.
+- `animation-graph.mjs` (pure): which clips play, their weights (always summing to 1) and times. Idle, walk and run mix by speed
+  on one stride `phase`; `pace` (foot travel) stops skating and `lead` lines the feet up. Change playback here, not in the mixer.
+- `character.mjs`: loads any GLB (packed data only, never outside URLs), finds clips by name into `SLOTS` or takes the student's
+  choice (`setSlots`), strips root motion, measures pace and lead, then writes the graph's weights and times to the mixer. After it
+  come the hand-made bends (crouch, landing) and `foot-ik.mjs` (each foot reaches the ground under it); both are undone next frame.
+  Missing walk/run/jump clips are made only for rigs whose bones carry `userData.canonical`.
+
+`node --test tests/rosetta3d.test.mjs` steers a character through every station, so run it after moving a block or touching
+the controller; a new station or starter-level goal needs a route there (Market Town and Ember Keep have their own tests, played from start to finish). Later phases: engine export, publishing.
+
+## Formula explainer and its lab
+
+`assets/js/formula-explainer.js` (+ `components/formula-explainer.css`, loaded by page-modules.js) turns a
+lesson's formula box into clickable symbols with an explanation panel. Any formula it can work out also gets
+**the lab**: every quantity on its own slider, the answer written out with the numbers in, Lower / Now / Raise
+cards that show the outcome before you press them, and picture tabs.
+
+- A formula gets a lab two ways. Catalog entries made with `physics({ id, match, init, out, f, line, tokens })`
+  carry real units and hand-written text (`s: [param, min, max, step, unit]` on a token makes its slider;
+  `nudge: 4` makes Lower/Raise step by 4 instead of halving and doubling). Anything else is read by
+  `buildAutoCalc()` as plain arithmetic with unit-free numbers. It returns null rather than guess: trig (angle
+  units unknown), `a / b × c`, `√ab`, relations like `ab = cd`, and boxes holding several equations get no lab.
+- Pictures are scenes: `registerScene(name, { label, draw(ctx, w, h, env), caption(env) })`, where `env` is
+  `{ calc, st, focus, color(param), low, high }`. Every lab has `graph` and `bars`; a formula lists its own
+  first with `scenes: ['beats']`. Draw from `env.st` only, so a scene works for any formula with those inputs.
+  From a lesson: `ClassroomOSFormulaExplainer.define(...)` and `.registerScene(...)`.
+- The hand-built 3D formulas (Stokes, Navier–Stokes, gravitation, Snell) keep their one-symbol slider.
+- The reader understands `|a − b|` (bars that hug their contents; ` | ` with spaces still separates two
+  equations), two-word names (`Beat rate = …` is one result), and a formula line followed by `<br>` and an
+  example sentence. Tests: `node --test tests/formula-explainer.test.mjs` (includes a sweep of every catalog lab:
+  each must give an answer, and its hand-written `line` must agree with its `f`).
+- Worked arithmetic must read the way it is computed: `a / bc` is written "2 ÷ (3 × 4)", and a top-level `×`
+  after the slash (`c / 2 × √x`) is never stacked as a fraction. A stacked fraction too wide for its box shrinks
+  (≥ 13px) and, failing that, goes back on one line (`is-linear`).
+- `npm run audit:formulas` (needs `node serve-local.js`; `--phone`, `--match=`, `--out=`, `--check` /
+  `--save-baseline` against `docs/formula-audit-baseline.json`) opens every formula on the site and reports wrong
+  maths (dead or flat sliders, result lines or worked arithmetic that disagree with the answer) and visual faults
+  (panel off-screen or overflowing, clipped text, blank pictures, NaN text). `ClassroomOSFormulaExplainer.inspect(box)`
+  is what it reads.
+
+## AI Smart Blackboard (the ⇧W dock)
+
+`assets/js/smart-whiteboard-dock.js` (+ `components/smart-whiteboard-dock.css`) is the floating board on
+Mathematics, Physics and Chemistry lessons (nav-mobile.js adds the header button; both files gate on the path).
+The dock is wiring only; the thinking is three DOM-free files in `assets/js/smart-board/`, loaded when it opens:
+
+- `board-math.js`: `interpret(line)` decides what a line means (graph, 3D surface `z = f(x, y)`, implicit curve,
+  equation to solve with steps, arithmetic, chemical equation to balance) and `sliceSolid(kind, { tilt, spin, offset })`
+  cuts a cube, cylinder, cone or sphere at any angle and names the section with its area. Its parser is
+  recursive descent: never bring back `new Function` for typed or handwritten input.
+- `ink-recognizer.js`: the ✍️ Write tool. `readLine(strokes)` groups strokes into symbols, matches each against
+  template point clouds ($P), and lays out exponents. It reads printed digits, x y, + − = ( ) / . and, for
+  chemistry, H C N O. To teach it a symbol, add strokes to `GLYPHS`; `sample(text)` writes in the built-in hand
+  (used by the tests and the "Watch it write" chips).
+- `board-assist.js`: `parseCommand()` for the Ask box and the microphone (spoken maths becomes written maths),
+  lesson / glossary / quiz lookup over `data/lessons.json`, `glossary.json`, `daily-double-bank.json`, and
+  `summarize(events)` for 📋 Notes.
+
+Everything stays in the browser: ⏺ Rec is a MediaRecorder over the board canvas saved as a local file, and notes
+download as one HTML page. The one exception is 🎤 voice, which uses the browser's own speech recognition (that can
+send audio to the browser maker), so it stays off until the teacher accepts the notice. From a lesson:
+`SmartBlackboardDock.ask('graph y = x^2 - 4')`, `.write('2x+5=15')`. Tests: `node --test tests/smart-board.test.mjs`.
+
+## Shared 3D Scanning Engine (`assets/js/scan3d/`)
+
+Website-wide image-based 3D scanning and dot-orientation calibration (`docs/scan3d-engine.md`), used by **Brick Rally** and the **Class Fish Tank** (`fish-upload.html` + `assets/js/fish-upload.mjs` + `assets/js/student-fishtank.mjs`).
+- `core.mjs` (pure): photo transforms, flood-fill Otsu segmentation + eyedropper bg picks, 3-View & 360° Turntable visual-hull `carveVolume()`, Naive Surface Nets + Taubin smoothing (`volumeToMesh()`), voxel-brick quantization (`volumeToBrickGrid()`), shared `computeOrientationMatrix()` dot calibration, and `encodeColoredGlb()` / `encodeStl()` exports.
+- `calibrator.mjs`: reusable Three.js preview + landmark dot placement (`FISH_LANDMARKS`, `CAR_LANDMARKS`) on `three-bundle.min.js`.
+- `widget.mjs` + `assets/css/components/scan3d.css`: `mountScan3D(container, opts)` capture UI (3-View, Turntable, camera snap, rotate/flip, sensitivity slider, `.glb`/`.stl`/Print Prep handoff).
+- Tests: `node --test tests/scan3d.test.mjs`.
+
+## Brick Rally (multiplayer racing on the same WiFi)
+
+`lessons/computer-science/graphics-and-games/brick-rally.html` + `assets/js/brick-rally/`: build a voxel brick car
+or 3D-scan a real creation using the shared `scan3d` engine (`scan.mjs`: 3-View or 360° Turntable into either a full-color 3D scanned car mesh or editable brick build, plus `.stl`/`.glb` dot-calibrated import), then race bots or other people.
+Pure, tested modules: `car-model.mjs` (grid, stats, `v1:` RLE encoding, mesh), `scan.mjs`, `track.mjs`, `physics.mjs`.
+Its networking is the shared same-WiFi layer below; `brick-rally/net.mjs` is only Brick Rally's view of it (its channel,
+"Racer", track in the lobby beacon). The host relays car positions at 20 Hz and runs the bots.
+Tests: `node --test tests/brick-rally.test.mjs`.
+
+## Same-WiFi multiplayer (`assets/js/lan-play/`)
+
+Any game can let classmates play together with no server. `mqtt.mjs` is a hand-rolled MQTT 3.1.1 client over WebSocket
+(QoS 0). `net.mjs`: GitHub Pages has no server, so STUN's server-reflexive address (hashed, never sent) names "this WiFi",
+hosts beacon lobbies on public MQTT brokers (`BROKERS`, all used at once and de-duplicated) under that hash, a 4-letter
+code joins from anywhere, and each guest then opens a WebRTC data channel to the host (star topology), falling back to the
+broker if P2P is blocked. `new Bus({ app })` is required: each game's topics live under `classroomos/<app>/v1/`, so one
+game's lobbies never show in another's. Guests heartbeat every 3 s (the host drops anyone silent for 12 s).
+`?relay=ws://<private-ip>:<port>` swaps in a LAN broker (private addresses only).
+
+- **Turn-based games** use `turn-room.mjs` (`TurnHost` / `TurnGuest`) and the `lobby-panel.mjs` UI (name, Host, games on
+  this WiFi, join by code or `#join=CODE` link, seat list). The host is the referee: guests send a move, the game checks it
+  on the host (`'move'` event → `publish(state, last)` or `reject`), and every state is the whole game with a number, repeated
+  every 3 s, so a dropped relay message heals itself. Empty seats are `cpu`; a guest who drops out mid-game is `away` and
+  the host's computer plays for them until they rejoin (same id, kept per game in localStorage); newcomers mid-game watch.
+  Guests must validate the host's state before drawing it (anyone can publish on a public broker).
+- Worked example: Chinese Checkers (`student-projects/Mr. Scandrett/chinese-checkers/script.js`, "play with classmates").
+  Student projects import it by relative path and esbuild bundles it into `app.min.js`. The panel injects its own CSS
+  (inherited colours only), so it sits inside a game's card.
+- Tests: `node --test tests/lan-play.test.mjs` (seats, referee, dropout/rejoin, watchers, per-game channels) over the
+  in-process broker in `tests/helpers/fake-mqtt-broker.mjs`. Public relays aren't reachable from the dev container, so
+  drive pages in Chromium with `?relay=` pointed at that broker, and use two origins (`localhost` and `127.0.0.1`) for
+  two players: same-origin tabs share the saved player id.
+
 ## ELEGOO robot car (Robot Car Pilot lesson)
 
-`lessons/engineering/robotics/robot-car-pilot.html` drives the class ELEGOO Smart Robot Car
+`lessons/computer-science/robotics/robot-car-pilot.html` drives the class ELEGOO Smart Robot Car
 V4.0. `assets/js/elegoo-car.js` holds the JSON protocol (taken from ELEGOO's firmware), the
 Bluetooth/Wi-Fi/USB/simulator links, and `SimCar`, which obeys the same commands. Browsers
 can't open the car's raw TCP port, so Wi-Fi goes through `npm run robot-car`
@@ -772,6 +1241,162 @@ MuseEncore is GPL-3.0, so copy ideas, never its source.
   names as markers. Anything new the scheduler queues is exported by adding a `kind` case to `fromQueue()`.
 - Not done yet: MusicXML export, mic-to-notation entry, and a small optional soundfont.
 
+## Fake Book: settings, undo and presets
+
+`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Presets tab, the undo buttons and Ctrl+Z.
+
+- **Undo needs no hook.** `save()` compares the settings with last time and records what moved, so a new control is undoable as soon as it is in `DEFAULTS` and
+  calls `save()` or `refresh()`. Give it a name in `NAMES` (a test fails otherwise). If the page itself changes a setting, call `settingsHistory.absorb(key)`.
+- Say what a new setting is: `WORK` (made by the student: edits, fingerings, shapes), `TUNE` (only means something on its tune) or, by default, a control. Resets never
+  touch `WORK`, except Restore original arrangement, which takes back this tune's chord and note edits. A restore point only adds work back, never deletes it.
+- Presets are plain settings in `PRESETS`; each one sets every key in `PRESET_KEYS`, so switching leaves nothing behind. Change settings from code through `putSettings(next)`.
+- Tests: `node --test tests/fake-book-settings.test.mjs`. After editing `src/`, run `npm run build:engines`.
+
+**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its name, one plain
+sentence, the words someone might type, and `simple` if beginners need it. `guide-panel.mjs` draws settings search, the Simple / Everything switch and Explain from it.
+
+- A new control needs an entry there; `tests/fake-book-guide.test.mjs` fails until it has one. Give it `needs` if it only shows for some tunes or instruments.
+- Simple marks what is tucked away with `data-view-hidden`, never `hidden` (the page uses that itself), and always shows a setting the student has changed.
+- Someone with nothing saved starts in Simple with Explain on; anyone with saved settings keeps the full panel. The choice is in `fakebook:guide:v1`.
+
+## Fake Book: chord accuracy
+
+`src/fake-book/chords.mjs` (pure) is the one place that reads, spells and names chords; everything drawn or played asks it.
+
+- `plainQuality()` turns every way of typing a chord (`CMaj7`, `C7-9`, `Cø11`) into one key. Never change the key of something already accepted: saved
+  shapes depend on it. `formatDisplayQuality()` prints a name that must read back as the same chord.
+- Name a tone by its degree, never by counting semitones: the same black key is ♭3, ♯9 or 𝄫7 depending on the chord. Use `toneInfo(q, semitones)`,
+  `chordRecipe(c)` and `chordPitch(c, midi)`; `respell()` alone is only for notes that belong to no chord.
+- A root changed for easy reading (E𝄫7 → D7, by `plainRoot()`) keeps its strict spelling in `was`, so Roman numerals are the same in every key.
+- Saved guitar and piano shapes are looked up with `savedName()`, which still finds one saved under an older name for the same chord.
+- `tests/fake-book-chord-accuracy.test.mjs` holds a textbook table that shares no code with the parser. Add a new quality there first.
+
+## Chords & Extended Harmony: one harmony engine
+
+`src/harmony/` is the lesson `chords-and-extended-harmony.html` and the harmony behind `HarmonyDeck` (the instrument drawings on all seven instrument lessons).
+What is built and what is planned: `docs/harmony-lab-roadmap.md`. After editing, run `npm run build:engines` (writes `assets/js/lessons/harmony.js` and
+`assets/js/harmony-deck.js`; never edit those).
+
+- `theory.mjs` (pure) is the only place that reads, spells, names or analyses a chord there. It stands on `src/fake-book/chords.mjs`, so the lesson and the Fake Book
+  can't disagree. Don't add a chord table to a page: add a `CATALOG` entry (with its `level`) and its textbook formula in the test.
+- A chord is `{ root, q, bass }`: its name. `tones()` is the full formula, `voicings.mjs` is what a player does with it (order, spacing, hands, what is left out and why).
+  Never draw or play one as if it were the other.
+- Roman numerals count from the chosen scale's own steps (natural minor: VI, not ♭VI); Nashville numbers always from the major scale on the same home note.
+- `progression.mjs` (pure): any chord, 1 to 8 beats, major or minor. Every edit returns a new object, which is all undo needs. Saved in `classroomos:chord-playground:v1`;
+  `load()` must keep reading the old lists of scale degrees.
+- `sound.mjs` is the page's one player (`HarmonyDeck.sound`): starting anything stops the rest. The studio places chords on the audio clock ahead of time.
+- Levels: `data-ch-min="2"` to `"4"` on a part of the page hides it below that level (Beginner 1 to Expert 4, `classroomos:harmony-level:v1`). A link into a hidden part turns
+  the level up. New visitors start at Intermediate, so audit the page at Expert too.
+- Tests: `node --test tests/harmony-engine.test.mjs tests/harmony-map.test.mjs`; with `serve-local.js` running, `node scripts/check-harmony-studio.mjs`,
+  `scripts/check-chord-progressions.mjs` and `scripts/check-chord-progression-diagrams.mjs`.
+
+## Fake Book: voice leading
+
+`voiceChords()` in `src/fake-book/voicing.mjs` (pure) plans the connected piano styles (`LED`: smooth, common, shellSmooth, open) as one route through the
+whole tune, including the way back to the first chord. `COST` holds what it weighs, in half steps of movement: unresolved tendency tones, a half step on
+top, sitting above or rubbing against the melody, and the seam between choruses.
+
+- Pass `{ melody, fixed }`: the tune's events in concert pitch, and any shape the student picked, which stays while its neighbours lead into it. In the page
+  always go through `planVoicings()`; never overwrite `view.voicings[i]` afterwards.
+- These styles fit one hand: past five notes, `forOneHand()` drops the plain 5th, then the plain 9th, then the root, never a 3rd, 7th or altered tone.
+- The G3 floor keeps chords clear of every bass note. Tunes that sit low are therefore sometimes under the chords; that part can't be tuned away.
+- Judge a change to `COST` by the library-wide limits in `tests/fake-book-voice-leading.test.mjs`, not by one tune.
+- The Chord explorer's "How it moves to…" row is `describeMoves()`, from `voiceMoves()` and `tendencies()`, for piano and guitar.
+
+## Fake Book: reharmonization
+
+**Reharmonize the tune** (Harmony tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
+the changed bars, and `harmony-fit.mjs` holds the melody check it shares with the older harmony toggles in `reharm.mjs`.
+
+- `candidates()` is the only list of ideas. A new one is an `add()` or `link()` there, a name in `KIND`, a sentence in `whyChange()` and a hand-written case in the test.
+- An idea that leads somewhere carries an `aim`, and is used only when that chord really follows. `LEVELS` says how deep each level goes and the most bars it may change (`share`).
+- `planReharm()` picks one route through the whole tune and is cached per tune. The student's own bars never change it: `settle()` drops the plan there and takes back only a chord that was
+  aimed at one. So "Keep the original here" is an ordinary chord edit, and Undo works.
+- The toggles run after the plan, on whatever chords it chose. Pass `view.around` (the student's bars and a written bass line) to every `harmonize()` call, or the cards disagree with the sheet.
+- `suggest()` gives the same ideas for one chord, in the bar window and under a chord diagram.
+- Judge a change by the library-wide limits in `tests/fake-book-reharmonize.test.mjs`, not by one tune.
+
+## Fake Book: piano arrangements
+
+`VOICING` groups the piano styles. `src/fake-book/piano-styles.mjs` (pure) picks the notes of rootless and stacked-4th chords; `voicing.mjs` places and leads them
+(`LED`). `src/fake-book/piano-arrange.mjs` (pure) writes whole parts for two hands: block chords, two-hand ballad and stride (`SOLO`, with Melody on top).
+
+- `colors()` alone decides on a note the symbol doesn't name: it must suit the chord, belong to the key, and not rub against a held melody note. Triads keep their root.
+- `arrangePiano()` returns `byNote` (drawn on the tune's stem), `inner` (its own right-hand rhythm, drawn as `view.voice2`), `left` (drawn as `view.bass`) and `attacks`
+  (what plays). Playback, the live keyboard and hands-apart practice all read `attacks`, so sheet and sound can't disagree. `view.scoreBass` is the score's own bass line.
+- A `solo` part is its own bass, so the band's bass rests. Block chords double the tune, so that hand rests when the student plays the tune.
+- Each hand stays within an octave, the hands never cross, and nothing goes above the tune in its own hand. The tests check this on every tune, with a limit on chords
+  missing a 3rd or 7th. They also read the .mid export's queue, which is the player's own schedule.
+- Written hands use `handPitch()`, which prefers a plain key to a double flat; the Chord explorer keeps strict names.
+
+## Fake Book: guitar arrangements
+
+Four pure modules. `guitar-hand.mjs` is the hand: `holdGrip(frets)` gives the fingers and barres for a shape, or `null` when four fingers can't hold it (reach is measured
+in mm, so a stretch is easier up the neck); `changeCost()` prices a move and `spareFinger()` says which finger is free over a held grip. `guitar-grips.mjs` lists the shapes for each
+style and `planGrips()` picks one per chord as a route through the whole tune. `guitar-solo.mjs` writes the tab style **Solo guitar**: a grip under the tune at each chord and downbeat, the
+tune played over it with free fingers.
+
+- Never draw a shape that `holdGrip()` refuses. Anything that adds a note to a grip must check again. CAGED, Drop 2 and Drop 3 shapes are shown as they are: no added bass note.
+- Diagram grips are low to high, sounding pitch, `null` for a muted string. The tab uses `[string, fret]` pairs with string 1 the high E and *written* pitch, an octave higher.
+- A planned grip keeps its fingers (`fingers`) and how long it rings (`hold`) only if the tab router left it alone; octave, pin and limit choices still win.
+- `view.guitarLine` is what the tab sounds like. **Play uses this tab** (`tabSound`) queues it as `guitar: true` events, and the band leaves out what the guitar covers (`OWN_CHORDS`, `OWN_BASS`).
+  The .mid export doesn't go through `chordAttacks()`, so it can look right while playback is silent; test both.
+- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement).
+
+## Fake Book: instrument arrangements
+
+Three pure modules, used when **I play** names an instrument and the sheet is written for it (`myInstrument()`). All pitches in them are *written* pitches.
+
+- `instruments.mjs`: ranges at three levels (`start`, `easy`, `full`, the **Notes I know** setting), friendly keys, `fitPhrases()` and `easiestKey()`. A tune that doesn't fit has parts
+  moved by an octave, changing at rests and long notes where it can (a lone low note may move by itself), and the page says how many moved. The concert and written lines move together; "Play as written" is never touched.
+- `fingerings.mjs`: `CHARTS` for recorder, flute, clarinet, trumpet, horn, trombone, cello and bass guitar. The saxophone keeps `fake-book-sax.js`. They share one row under the notes (`saxFingers`, now called
+  Fingerings). Charts with `plan` (slide, cello, bass) choose a route through the whole tune. Every note in an instrument's full range needs a fingering.
+- `articulation.mjs`: slurs, short notes, bow directions and breaths. They are suggestions and must be labelled so. They change how long a note sounds (`len` on `mel` events, which the .mid export reads too),
+  never its pitch, its start or what the mic grades.
+- A student's picked fingering is saved per chart (`fingerKey()`); saxophone picks keep their old key.
+- Tests: `node --test tests/fake-book-instruments.test.mjs` (method-book fingerings, every library tune on every instrument at every level).
+
+## Fake Book: the band together
+
+Three modules make the band play as one group. `playBand()` in `src/fake-book/ensemble-lineup.mjs` (pure) is the only way to get band notes: patterns, humanizing, fills, empty
+chairs, room, then note lengths. `ensemble-space.mjs` (pure) keeps players out of each other's way. `ensemble-panel.mjs` draws **Who plays where** in the Band tab.
+
+- `makeRoom()` picks one route over every chord hit. The band may play the diagram's shape, that shape an octave away, or fewer of its notes, never a new note, so sheet and sound agree.
+  A chord keeps its 3rd unless the tune is on it. `CROWD` holds what it weighs; judge a change by the library-wide limits in the test, not by one tune.
+- A dropped note says why (`room.left`: `over`, `rub`, `same`, `low`, `steady`). The panel shows only those reasons, so give a new one a true sentence in `REASON`.
+- `sitOut` lists empty chairs. The others cover (`cover` on the event: left-hand roots for the bass, the bass adds 3rds for the chords) unless `mine` says the student has that part.
+- **Piano and guitar** (`compTone: 'both'`) splits the job: one keeps time, the other plays less. Never let both play the full pattern.
+- The band's bass goes no higher than E3 and the chords start at G3. `lowerBass()` drops whole bars when the tune itself is low.
+- With Responsive band off, everyone plays the plain pattern and nobody makes room or covers.
+- Changing the band while it plays goes through `bandChanged()`, which swaps only band notes not yet scheduled. Never restart the tune for it.
+- Tests: `node --test tests/fake-book-band.test.mjs` (every tune in four piano styles; every style, meter and line-up).
+
+## Fake Book: engraving
+
+`src/fake-book/engrave.mjs` (pure) makes the spacing decisions and `renderSheet()` in `index.mjs` draws them. Fix spacing there, never for one tune.
+
+- A bar is `cols` (one for every moment something starts, on any staff or in the chord row) plus `spans`. A word or chord name is a span, so a long one opens its bar and never slides off
+  its note. Anything new above or below the staff gets room the same way.
+- `setLine()` gives a whole line one spacing. `breakLines()` weighs every way to break the tune: phrases and sections start lines, and no bar is left alone if that can be helped. Phones get two bars a line at most.
+- `pulseOf(meter)` is the beat (a dotted quarter in 6/8). `decompose()` writes rhythms by it and `markBeams()` sets `pc.beam`, which every staff uses; never group beams by hand.
+- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither.
+- Print uses the same drawing. `buildPrintRoot()` picks the biggest size that adds no page; `fitLabels()` is only a safety net now.
+- `npm run audit:lead-sheets` draws every tune on phone, tablet, laptop, projector and paper and counts overlaps (about 80 s; `--match=`, `--views=`, `--show=head/sign`, `--shots=DIR`, and
+  `--set='{"names":true}'` for other settings; `-- --check` compares with `docs/lead-sheet-baseline.json`). Tests: `node --test tests/fake-book-engraving.test.mjs`.
+
+## Fake Book: arranging two staves for one instrument
+
+Both modules are pure and work on an imported score's melody and bass line; `src/fake-book/index.mjs` only draws them.
+
+- `src/fake-book/tab-arrange.mjs` (guitar): `placeBass()` moves the bass by octaves a bar at a time so it stays under the tune,
+  `arrangeOnsets()` arranges each section its own way, and `checkTab()` reads the finished frets back and names every planned note that
+  isn't there. Report a note that can't fit; never filter one out quietly. **Plan the arrangement** saves sections per tune in
+  `opts.tabPlan`; sections with the same name share settings, and `suggestPlan()` gives phrases that return the same letter.
+- `src/fake-book/violin-condense.mjs` (violin style **Melody + bass line**): bass notes fill the melody's rests or become the lower note
+  of a double stop on the next string down. Notes under a held melody note, or out of reach, are listed by bar. The melody never changes.
+- Tests: `node --test tests/fake-book-tab-arrange.test.mjs tests/fake-book-violin-condense.test.mjs`. After editing `src/`, run
+  `npm run build:engines`.
+
 ## Sheet music that exists only as a scan
 
 When a public-domain piece has no LilyPond/MusicXML source (early jazz and ragtime: Morton isn't on
@@ -779,4 +1404,4 @@ Mutopia), follow `scripts/scan-transcribe/README.md`: `fetch-imslp.mjs` download
 `omr.sh` runs Audiveris for a MusicXML draft (pitches mostly right; fix durations, 8va and key
 changes), and `zoom.py` checks each bar against the scan. Don't read noteheads by eye from scratch;
 it's far slower. Jazz standards go to `data/fake-book.json` as lead sheets.
-`scripts/scan-transcribe/morton-notes.md` tracks the unfinished Morton pieces.
+`scripts/scan-transcribe/morton-notes.md` documents the four completed Morton lead sheets.

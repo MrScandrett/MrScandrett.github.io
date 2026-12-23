@@ -37,13 +37,18 @@
     location.textContent = active.dataset.routeLabel || active.dataset.referenceLabel;
     if (!reference(active) && !returning) lastActivity = { target: active, offset: window.scrollY };
   }
+  // instrument-stations.js has already recorded the stations it opened; a second entry would make
+  // Back need two presses. (`location` is this bar's label in here, so spell out window.)
+  function record(target) {
+    if (window.location.hash !== '#' + target.id) history.pushState(null, '', '#' + target.id);
+  }
   function navigate(target) {
     if (reference(target) && lastActivity) returnButton.hidden = false;
     go(target, true);
   }
   picker.addEventListener('change', function () {
     var target = document.getElementById(picker.value);
-    if (target) { history.pushState(null, '', '#' + target.id); navigate(target); }
+    if (target) { record(target); navigate(target); }
   });
   document.addEventListener('click', function (event) {
     var a = event.target.closest('a[href^="#"]');
@@ -51,7 +56,7 @@
     var target = document.getElementById(a.getAttribute('href').slice(1));
     if (!target || !main.contains(target)) return;
     event.preventDefault();
-    history.pushState(null, '', '#' + target.id);
+    record(target);
     navigate(target);
   });
   returnButton.addEventListener('click', function () {

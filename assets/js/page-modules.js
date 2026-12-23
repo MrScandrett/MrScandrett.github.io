@@ -35,13 +35,21 @@
       file: 'lesson-related.js', marker: 'lessonRelated',
       why: 'Related-lesson links at the end of a lesson.'
     },
+    'subject-spine': {
+      file: 'subject-spine.js', global: 'ClassroomOSSpine', marker: 'subjectSpine',
+      why: 'Where this lesson fits in its subject: previous / next lesson and the whole spine (data/subject-spines.json).'
+    },
     'lesson-exhibits': {
       file: 'lesson-exhibits.js', marker: 'lessonExhibits',
       why: 'Exhibit links at the end of a lesson.'
     },
     'command-palette': {
-      file: 'command-palette.js',
+      file: 'command-palette.js', with: ['search-rank'],
       why: 'Cmd/Ctrl+K site search.'
+    },
+    'search-rank': {
+      file: 'search-rank.js', global: 'ClassroomOSSearchRank',
+      why: 'Shared search ranking (whole words and word starts, never scattered letters).'
     },
     'vr-mode': {
       file: 'vr-mode.js', global: 'ClassroomOSVR', marker: 'vrModeScript', needs: 'vr',
@@ -55,6 +63,7 @@
     'timeline': {
       file: 'timeline.js', global: 'ClassroomOSTimeline',
       needs: '[data-timeline], ol[class*="timeline"], ul[class*="timeline"], div[class*="timeline"]',
+      deferWhen: '[data-defer-timeline]',
       why: 'Shared Timeline engine.'
     },
     'family-tree': {
@@ -64,6 +73,30 @@
     'photo-lightbox': {
       file: 'photo-lightbox.js', global: 'PhotoLightbox',
       why: 'Click-to-enlarge photos.'
+    },
+    'script-explainer': {
+      file: 'script-explainer.js', global: 'ClassroomOSScriptExplainer',
+      needs: '[data-explain][data-language]',
+      why: 'Local code hints for reviewed examples.'
+    },
+    'formula-explainer': {
+      file: 'formula-explainer.js', global: 'ClassroomOSFormulaExplainer',
+      needs: '[data-formula], .fl-formula-box, .cl-formula-box, .equation-box, .ohm-formula-card, .jcm-eq-card, .iceq-card, .cgi-formula-box, .en-formula-box, .rh-formula-box, .pi-formula-box, .td-formula-box, .ue-formula-box, .fg-formula-box, .ap-formula-box, .nl-formula-box, .pd-formula-box, .ug-formula-box, .mc-formula-box, .ntl-formula-box, .vgb-formula-box, .vgg-formula-box, .al-formula-box, .ldv-formula-box, .ec-formula-box, .ae-equation, .em-formula, .en-formula, .four-formula, .fib-formula, .py-formula, .pn-formula, .music-formula, .acd-equation, [class~="equation"], [class~="formula"], [class~="eq"], [class$="-eq"], [class*="-eq "], [class$="-eqn"], [class*="-eqn "], [class$="-equation"], [class*="-equation "], [class$="-formula"], [class*="-formula "]',
+      why: 'Interactive symbol-by-symbol formula highlighter, explanation panel, and 2D/3D canvas visualizer.'
+    },
+    'presenter-mode': {
+      file: 'presenter-mode.js', global: 'ClassroomOSPresenter', marker: 'presenterMode',
+      needs: 'presenter',
+      why: 'Classroom presentation HUD: section stepper, live text scale, and distraction-free projection.'
+    },
+    'class-queue': {
+      file: 'class-queue.js', global: 'ClassroomOSQueue', marker: 'classQueue',
+      needs: 'queue',
+      why: 'URL-driven Today’s Class Queue playlist and step-by-step lesson bar (on-device, no accounts).'
+    },
+    'layout-guard': {
+      file: 'layout-guard.js', global: 'ClassroomOSLayoutGuard',
+      why: 'Floating menus stay on screen and close on Escape or a press elsewhere; iPhones stop zooming on small fields.'
     },
     'service-worker': {
       kind: 'service-worker',
@@ -77,19 +110,30 @@
     lesson: [
       ['contrast-guard', 'now'],
       ['visitor-memory', 'now'],
+      ['layout-guard', 'parsed'],
       ['service-worker', 'idle'],
       ['lesson-related', 'idle'],
+      ['subject-spine', 'idle'],
       ['lesson-exhibits', 'idle'],
       ['vr-mode', 'idle'],
       ['sim-present', 'idle'],
       ['timeline', 'parsed'],
       ['family-tree', 'parsed'],
+      ['presenter-mode', 'parsed'],
+      ['class-queue', 'parsed'],
+      ['script-explainer', 'visible'],
+      ['formula-explainer', 'visible'],
       ['site-glossary', 'parsed']
     ],
     // nav-mobile.js: pages with the site shell.
     site: [
       ['command-palette', 'idle'],
       ['contrast-guard', 'now'],
+      ['layout-guard', 'parsed'],
+      ['presenter-mode', 'parsed'],
+      ['class-queue', 'parsed'],
+      ['script-explainer', 'visible'],
+      ['formula-explainer', 'visible'],
       ['site-glossary', 'idle'],
       ['vr-mode', 'idle'],
       ['service-worker', 'idle'],
@@ -119,10 +163,35 @@
       (/Macintosh/.test(ua) && 'xr' in nav && nav.maxTouchPoints > 0);
   }
 
+  function presenterWanted(env) {
+    env = env || {};
+    var search = env.search != null ? env.search : (root.location && root.location.search) || '';
+    if (/[?&]present=(0|off|false)\b/i.test(search)) return false;
+    if (/[?&]present=(1|on|true)\b/i.test(search)) return true;
+    var pref = env.pref;
+    if (pref === undefined) {
+      try { pref = root.localStorage.getItem('classroomos-presentation'); } catch (e) { pref = null; }
+    }
+    return pref === 'on';
+  }
+
+  function queueWanted(env) {
+    env = env || {};
+    var search = env.search != null ? env.search : (root.location && root.location.search) || '';
+    if (/[?&]queue=[^&]/.test(search)) return true;
+    var stored = env.storedQueue;
+    if (stored === undefined) {
+      try { stored = root.sessionStorage && root.sessionStorage.getItem('classroomos:class-queue'); } catch (e) { stored = null; }
+    }
+    return Boolean(stored);
+  }
+
   function isNeeded(id, env) {
     var mod = MODULES[id];
     if (!mod.needs) return true;
     if (mod.needs === 'vr') return env.vrWanted;
+    if (mod.needs === 'presenter') return Boolean(env.presenterWanted);
+    if (mod.needs === 'queue') return Boolean(env.queueWanted);
     return env.has(mod.needs);
   }
 
@@ -161,11 +230,18 @@
   }
 
   function registerServiceWorker(base) {
+    if (!base) return;
+    var siteRoot = new URL('../../', base);
+    if (root.document && root.document.head && !root.document.querySelector('link[rel="manifest"]')) {
+      var manifestLink = root.document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = new URL('manifest.webmanifest', siteRoot).href;
+      root.document.head.appendChild(manifestLink);
+    }
     var nav = root.navigator;
-    if (!('serviceWorker' in nav) || root.__classroomosSwRegistered || !base) return;
+    if (!('serviceWorker' in nav) || root.__classroomosSwRegistered) return;
     if (root.location.protocol !== 'https:' && !/[?&]sw=on\b/.test(root.location.search)) return;
     root.__classroomosSwRegistered = true;
-    var siteRoot = new URL('../../', base);
     nav.serviceWorker.register(new URL('sw.js', siteRoot).href, { scope: siteRoot.pathname })
       .catch(function () { /* not published here */ });
   }
@@ -195,7 +271,9 @@
   function liveEnv() {
     return {
       has: function (selector) { return Boolean(root.document.querySelector(selector)); },
-      vrWanted: vrModeWanted()
+      vrWanted: vrModeWanted(),
+      presenterWanted: presenterWanted(),
+      queueWanted: queueWanted()
     };
   }
 
@@ -213,15 +291,37 @@
     else root.addEventListener('load', schedule, { once: true });
   }
 
+  var visibilityObservers = {};
+
+  function loadWhenVisible(id, base) {
+    if (isPresent(id)) return;
+    if (!root.IntersectionObserver) { ensure(id, base); return; }
+    if (!visibilityObservers[id]) {
+      visibilityObservers[id] = new root.IntersectionObserver(function (entries, observer) {
+        if (!entries.some(function (entry) { return entry.isIntersecting && entry.intersectionRatio >= 0.25; })) return;
+        observer.disconnect();
+        delete visibilityObservers[id];
+        load(id, base);
+      }, { threshold: 0.25 });
+    }
+    root.document.querySelectorAll(MODULES[id].needs).forEach(function (target) {
+      visibilityObservers[id].observe(target);
+    });
+  }
+
   // Run a host's plan. Selectors and the VR test are read when each step fires, not at boot,
   // so 'parsed' and 'idle' steps see the finished page.
   function boot(host, base) {
     if (!HOSTS[host]) throw new Error('Unknown page-modules host: ' + host);
     HOSTS[host].forEach(function (step) {
       var id = step[0];
-      var run = function () { ensure(id, base); };
+      var run = function () {
+        var deferWhen = MODULES[id].deferWhen;
+        if (step[1] === 'visible' || (deferWhen && root.document.querySelector(deferWhen))) loadWhenVisible(id, base);
+        else ensure(id, base);
+      };
       if (step[1] === 'now') run();
-      else if (step[1] === 'parsed') whenParsed(run);
+      else if (step[1] === 'parsed' || step[1] === 'visible') whenParsed(run);
       else whenIdle(run);
     });
   }
@@ -234,6 +334,8 @@
     load: load,
     ensure: ensure,
     vrModeWanted: vrModeWanted,
+    presenterWanted: presenterWanted,
+    queueWanted: queueWanted,
     whenIdle: whenIdle,
     whenParsed: whenParsed
   };

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Learning Paths · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
-  <meta name="description" content="Fourteen learning paths through the ClassroomOS lesson library — from waves and signals to 3D design, AI, and civilization." />
+  <meta name="description" content="Learning paths through the ClassroomOS lesson library — from waves and signals to 3D design, AI, and civilization." />
   <link rel="stylesheet" href="assets/css/main.css" />
   <link rel="stylesheet" href="assets/css/classroom-home.css" />
   <link rel="stylesheet" href="assets/css/liquid-woodland.css" />
@@ -37,7 +37,7 @@
     <section class="paths-hero">
       <p class="eyebrow">Cross-Disciplinary</p>
       <h1>Learning Paths</h1>
-      <p><span id="paths-count">Fourteen</span> curated arcs through the lesson library. Each path connects lessons across subjects into a coherent sequence — from opening questions to capstone understanding.</p>
+      <p><span id="paths-count">Sixteen</span> curated arcs through the lesson library. Each path connects lessons across subjects into a coherent sequence — from opening questions to capstone understanding.</p>
     </section>
 
     <nav class="paths-index" aria-label="Choose a learning path" id="paths-index"></nav>
@@ -46,8 +46,20 @@
     </div>
   </main>
 
+  <script src="assets/js/lessons/beginner-piano-path.js"></script>
   <script>
     const PATHS = [
+      {
+        id: 'beginner-piano',
+        title: 'Beginner Piano',
+        icon: '🎹',
+        color: '#496584',
+        colorBg: 'rgba(73,101,132,0.1)',
+        colorBorder: 'rgba(73,101,132,0.22)',
+        description: 'Learn “Mary Had a Little Lamb” by ear, find it on the keys, then play the melody with a backing band.',
+        badges: ['Music', 'First piano lesson'],
+        steps: window.BeginnerPianoPath.steps,
+      },
       {
         id: 'computing-pioneers',
         title: 'Computing Pioneers',
@@ -163,6 +175,49 @@
         ],
       },
       {
+        id: 'forces-motion',
+        title: 'Forces & Motion',
+        icon: '🚀',
+        color: '#b04a2a',
+        colorBg: 'rgba(176,74,42,0.1)',
+        colorBorder: 'rgba(176,74,42,0.22)',
+        description: 'Describe motion first, then explain it: speed and acceleration, vectors, Newton\u2019s laws, energy and momentum, then gravity from falling apples to planetary orbits, the body in sport and the flow of fluids.',
+        badges: ['Physics', 'Grades 6–12'],
+        sequence: [
+          'kinematics',
+          'vectors',
+          'newtons-laws',
+          'conservation-of-energy',
+          'conservation-of-momentum',
+          'universal-gravitation',
+          'keplers-laws',
+          'biomechanics-physics-of-sports',
+          'navier-stokes',
+        ],
+      },
+      {
+        id: 'machines-mechanisms',
+        title: 'Machines & Mechanisms',
+        icon: '⚙️',
+        color: '#1f6585',
+        colorBg: 'rgba(31,101,133,0.1)',
+        colorBorder: 'rgba(31,101,133,0.22)',
+        description: 'One new idea per step: sort tools, feel the force-for-distance trade of simple machines, measure it as torque and mechanical advantage, account for friction and efficiency, put it to work in chain reactions, then carry it into gear ratios, mechanical drives, a real automatic gearbox and your own robot.',
+        badges: ['Engineering · Physics', 'Grades K–12'],
+        sequence: [
+          'tools-and-machines-sort',
+          'simple-machines-lab',
+          'levers',
+          'wheel-and-axle',
+          'friction-and-efficiency',
+          'rube-goldberg',
+          'mechanisms-gears',
+          'mechanical-drives',
+          'hydra-matic-transmission',
+          'robot-build-studio',
+        ],
+      },
+      {
         id: 'circuits-sensors-control',
         title: 'Circuits, Sensors & Control',
         icon: '⚡',
@@ -231,6 +286,26 @@
         ],
       },
       {
+        id: 'computer-foundations',
+        title: 'Computer Foundations',
+        icon: '🖥️',
+        color: '#2e7d62',
+        colorBg: 'rgba(46,125,98,0.1)',
+        colorBorder: 'rgba(46,125,98,0.22)',
+        description: 'What a computer is and how to use one well: parts and files, bits and logic, the operating system and terminal, the office apps, spreadsheets and data, then a first program in Python.',
+        badges: ['Computer Science', 'Grades K–8'],
+        sequence: [
+          'my-first-computer',
+          'anatomy-of-a-computer',
+          'binary-bits-and-logic',
+          'operating-systems-and-terminal',
+          'office-os',
+          'data-lab',
+          'data-studio',
+          'python-foundations',
+        ],
+      },
+      {
         id: 'ideas-to-internet',
         title: 'Ideas to Internet',
         icon: '🌿',
@@ -250,6 +325,7 @@
           'web-project-studio',
           'web-flash-history',
           'web-creative-lab',
+          'web-local-server',
           'github-collaboration',
           'web-publish',
           'webxr-gallery',
@@ -274,6 +350,28 @@
           'minimax-1v1',
           'chess-ai-core',
           'perceptron-lab',
+        ],
+      },
+      {
+        id: 'game-development',
+        title: 'Game Development',
+        icon: '🎮',
+        color: '#a13d8c',
+        colorBg: 'rgba(161,61,140,0.1)',
+        colorBorder: 'rgba(161,61,140,0.22)',
+        description: 'Design a game on paper, build one from scratch in the browser, take a classic apart, then learn sprites, the game loop and movement feel before choosing an engine and shipping something in a game jam.',
+        badges: ['Computer Science · 2D Design', 'Grades 6–12'],
+        sequence: [
+          'game-design-thinking',
+          'from-scratch-browser-game',
+          'inside-classic-snake',
+          '2d-pathway',
+          '2d-pixel-art-sprites',
+          '2d-game-loop-rendering',
+          '2d-platformer-movement',
+          'rosetta-2d',
+          'godot-pathway',
+          'game-jam-week',
         ],
       },
       {
@@ -314,6 +412,28 @@
           '3d-printing',
           'vr-technology',
           'xr-extended-reality',
+        ],
+      },
+      {
+        id: 'music-musicianship',
+        title: 'Music & Musicianship',
+        icon: '🎼',
+        color: '#7a52aa',
+        colorBg: 'rgba(122,82,170,0.1)',
+        colorBorder: 'rgba(122,82,170,0.22)',
+        description: 'Read rhythm and pitch, find keys on the circle of fifths, make first sounds on piano, ukulele and guitar, build chord progressions and play from a lead sheet, then meet the composers and the physics underneath it all.',
+        badges: ['Music', 'Grades 3–12'],
+        sequence: [
+          'rhythm-values',
+          'sheet-music-trainer',
+          'circle-of-fifths',
+          'piano',
+          'ukulele',
+          'guitar',
+          'chord-progressions',
+          'fake-book',
+          'composers-pathway',
+          'physics-of-music',
         ],
       },
       {
@@ -360,6 +480,25 @@
           'panama-canal',
           'history-of-medicine',
           'baloney-detection-kit',
+        ],
+      },
+      {
+        id: 'languages-writing',
+        title: 'Languages & Writing',
+        icon: '✍️',
+        color: '#8c6e28',
+        colorBg: 'rgba(140,110,40,0.1)',
+        colorBorder: 'rgba(140,110,40,0.22)',
+        description: 'How writing began and how languages work: from pictures to the alphabet, hieroglyphs and cuneiform, the sounds and grammar every language shares, then first steps in Spanish and Latin and a spelling bee.',
+        badges: ['Language & Literature', 'Grades 3–12'],
+        sequence: [
+          'writing-evolution',
+          'egyptian-hieroglyphs',
+          'cuneiform',
+          'language-foundations-lab',
+          'spanish-foundations',
+          'latin-foundations',
+          'spelling-bee',
         ],
       },
     ];
@@ -419,10 +558,11 @@
         modBadge.textContent = lesson.primaryModule;
         meta.appendChild(modBadge);
 
-        if (lesson.gradeBand) {
+        const bands = lesson.grades || [];
+        if (bands.length) {
           const gradeBadge = document.createElement('span');
           gradeBadge.className = 'step-badge';
-          gradeBadge.textContent = `Gr. ${lesson.gradeBand}`;
+          gradeBadge.textContent = `Gr. ${bands[0].split('-')[0]}–${bands[bands.length - 1].split('-').pop()}`;
           meta.appendChild(gradeBadge);
         }
       }
@@ -443,6 +583,7 @@
     }
 
     function buildPathSection(path, lessonMap, isLast) {
+      const lessons = path.steps || path.sequence.map(id => lessonMap[id]);
       const section = document.createElement('section');
       section.className = 'path-section';
       section.id = path.id;
@@ -494,7 +635,7 @@
 
       const kicker = document.createElement('p');
       kicker.className = 'path-kicker';
-      kicker.textContent = `PATH ${String(PATHS.indexOf(path) + 1).padStart(2, '0')} / ${path.sequence.length} LESSONS`;
+      kicker.textContent = `PATH ${String(PATHS.indexOf(path) + 1).padStart(2, '0')} / ${lessons.length} ${path.steps ? 'STEPS' : 'LESSONS'}`;
       metaEl.appendChild(kicker);
       metaEl.appendChild(titleEl);
       metaEl.appendChild(descEl);
@@ -504,7 +645,7 @@
 
       const start = document.createElement('a');
       start.className = 'path-start';
-      start.href = lessonMap[path.sequence[0]]?.url || '#';
+      start.href = lessons[0]?.url || '#';
       start.textContent = 'Start path ↗';
       start.setAttribute('aria-label', `Start ${path.title}`);
       header.appendChild(start);
@@ -515,11 +656,10 @@
       rail.setAttribute('role', 'group');
       rail.setAttribute('aria-label', `${path.title} lesson sequence`);
 
-      path.sequence.forEach((id, i) => {
-        const lesson = lessonMap[id] || null;
+      lessons.forEach((lesson, i) => {
         const card = buildStepCard(i + 1, lesson, path.color);
         rail.appendChild(card);
-        if (i < path.sequence.length - 1) {
+        if (i < lessons.length - 1) {
           rail.appendChild(buildConnector());
         }
       });
@@ -528,7 +668,7 @@
       section.appendChild(rail);
 
       const credited = new Map();
-      [path.cover, ...path.sequence.map(id => lessonMap[id]?.preview)].filter(Boolean).forEach(image => {
+      [path.cover, ...lessons.map(lesson => lesson?.preview)].filter(Boolean).forEach(image => {
         if (image.creditUrl) credited.set(image.src, image);
       });
       if (credited.size) {
@@ -600,6 +740,7 @@
           index.appendChild(jump);
           container.appendChild(buildPathSection(path, lessonMap, i === PATHS.length - 1));
         });
+        if (location.hash === '#beginner-piano') document.getElementById('beginner-piano').scrollIntoView();
         (function () {
           var countEl = document.getElementById("paths-count");
           var words = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];

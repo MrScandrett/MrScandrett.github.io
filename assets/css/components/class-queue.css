@@ -1,0 +1,423 @@
+/* class-queue.css — Today's Class Queue card, sticky lesson bar & teacher builder modal.
+ * Loaded on demand by assets/js/class-queue.js when a queue is active or built. */
+
+.cq-card {
+  width: min(1100px, calc(100% - 2rem));
+  margin: 1rem auto 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #0071e3) 34%, var(--line, #cbd5e1));
+  border-radius: 18px;
+  background: var(--reading-surface, var(--surface-elevated, #ffffff));
+  color: var(--text-body, var(--text, #172033));
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.cq-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.cq-card__eyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent, #0071e3);
+}
+
+.cq-card__title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--text, #172033);
+}
+
+.cq-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.cq-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.15rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cq-btn:hover {
+  border-color: var(--accent, #0071e3);
+  background: color-mix(in srgb, var(--accent, #0071e3) 10%, transparent);
+}
+
+.cq-btn--primary {
+  border-color: var(--accent, #0071e3);
+  background: var(--accent, #0071e3);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.cq-btn--primary:hover {
+  background: var(--accent, #0071e3);
+  filter: brightness(1.08);
+}
+
+.cq-btn:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--accent, #0071e3));
+  outline-offset: 2px;
+}
+
+.cq-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cq-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 13px;
+  background: var(--reading-inset, color-mix(in srgb, currentColor 4%, transparent));
+  color: inherit;
+  text-decoration: none;
+}
+
+.cq-step:hover {
+  border-color: var(--accent, #0071e3);
+}
+
+.cq-step.is-done {
+  border-color: color-mix(in srgb, #16a34a 55%, currentColor);
+}
+
+.cq-step__num {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #0071e3) 14%, transparent);
+  color: var(--text, #172033);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.cq-step.is-done .cq-step__num {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.cq-step__meta {
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.cq-step__meta strong {
+  font-size: 0.86rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cq-step__meta span {
+  font-size: 0.72rem;
+  opacity: 0.78;
+}
+
+/* Sticky bar on queued lesson pages */
+.cq-bar {
+  position: fixed;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 9000;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.38rem 0.55rem;
+  border: 1.5px solid var(--glass-border, rgba(148, 163, 184, 0.5));
+  border-radius: 999px;
+  background: var(--glass-solid, #111827);
+  color: var(--glass-ink, #f8fafc);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  font: 600 0.8rem/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.cq-bar__info {
+  padding: 0 0.4rem;
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.cq-bar__btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1rem;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cq-bar__btn[aria-pressed="true"] {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.cq-bar__btn--primary {
+  background: var(--accent, #0071e3);
+  border-color: var(--accent, #0071e3);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.cq-bar__btn:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--accent, #0071e3));
+  outline-offset: 2px;
+}
+
+.cq-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5rem);
+  width: min(320px, calc(100vw - 2rem));
+  max-height: 280px;
+  overflow: auto;
+  padding: 0.55rem;
+  border: 1.5px solid var(--glass-border, rgba(148, 163, 184, 0.5));
+  border-radius: 16px;
+  background: var(--glass-solid, #ffffff);
+  color: var(--glass-ink, #172033);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.3);
+}
+
+.cq-popover[hidden] {
+  display: none;
+}
+
+.cq-popover ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.cq-popover a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+.cq-popover a[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent, #0071e3) 16%, transparent);
+  font-weight: 800;
+}
+
+.cq-popover a:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+@media (max-width: 640px) {
+  .cq-bar {
+    right: max(0.65rem, env(safe-area-inset-right));
+    left: max(0.65rem, env(safe-area-inset-left));
+    border-radius: 16px;
+  }
+  html[data-classroom-presentation] .cq-bar {
+    bottom: 5rem;
+  }
+}
+
+/* Teacher Queue Builder modal */
+.cq-builder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.58);
+}
+
+.cq-builder-dialog {
+  width: min(680px, 100%);
+  max-height: min(88dvh, 760px);
+  overflow: auto;
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.2rem;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.45));
+  border-radius: 20px;
+  background: var(--glass-solid, #ffffff);
+  color: var(--glass-ink, #172033);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.cq-builder-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cq-builder-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.cq-builder-head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  opacity: 0.82;
+}
+
+.cq-builder-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 0.6rem;
+}
+
+.cq-builder-inputs label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cq-builder-inputs input,
+.cq-builder-url input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.cq-builder-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.cq-builder-pane {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.cq-builder-pane h3 {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.cq-builder-results,
+.cq-builder-selected {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 230px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cq-builder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+
+.cq-builder-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cq-builder-row__btns {
+  display: inline-flex;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+}
+
+.cq-builder-url {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cq-builder-url input {
+  flex: 1 1 260px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+}
+
+@media print {
+  .cq-card,
+  .cq-bar,
+  .cq-builder-backdrop {
+    display: none !important;
+  }
+}

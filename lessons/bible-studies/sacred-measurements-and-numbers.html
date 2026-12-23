@@ -13,12 +13,12 @@
     .sm-page .cl-page { width: 100%; max-width: 1600px; box-sizing: border-box; margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 3rem) 5rem; }
 
     .sm-hero {
-      text-align: center; padding: 3.25rem 2rem; margin-bottom: 1.5rem;
+      text-align: center; padding: min(3.25rem, 2.5rem) 2rem; margin-bottom: 1.5rem;
       background: linear-gradient(135deg, #e9dcc0, #cbb27e);
       border-radius: 24px; border: 1px solid rgba(120, 92, 40, 0.2);
       box-shadow: 0 10px 30px rgba(120, 92, 40, 0.15);
     }
-    .sm-hero h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); margin: 0 0 .75rem; color: #4a3418; letter-spacing: -0.03em; }
+    .sm-hero h1 { font-size: min(clamp(2rem, 4.5vw, 3.1rem), 2.75rem, 1.25rem + 4.5vw); margin: 0 0 .75rem; color: #4a3418; letter-spacing: -0.03em; }
     .sm-hero .cl-lede { font-size: 1.15rem; color: #5a4426; margin: 0 auto; max-width: 46rem; }
     .sm-hero .verse-ref {
       display: inline-block; margin-top: 1rem; font-size: .9rem; font-weight: 700; letter-spacing: .03em;
@@ -105,7 +105,7 @@
     .sm-tab:focus-visible { outline: 3px solid #c2952f; outline-offset: 2px; }
     .sm-paper { background: #fffdf6; border: 1px solid #e6d9b8; border-radius: 12px; padding: .5rem; }
     .sm-paper svg { display: block; width: 100%; height: auto; }
-    .sm-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .4rem 1.25rem; margin: .85rem 0 0; padding: 0; list-style: none; font-size: .92rem; }
+    .sm-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: .4rem 1.25rem; margin: .85rem 0 0; padding: 0; list-style: none; font-size: .92rem; }
     .sm-legend li { display: flex; gap: .5rem; align-items: baseline; line-height: 1.4; font-size: .92rem; }
     .sm-legend i { flex: 0 0 .9rem; height: .9rem; border-radius: 3px; display: inline-block; transform: translateY(.1rem); border: 1px solid rgba(0,0,0,.25); }
     .sm-scene-note { font-size: .95rem; color: #5a4426; margin: .6rem 0 0; }
@@ -177,7 +177,7 @@
       .sm-converter { position: static; box-shadow: none; }
       .sm-table-wrap { overflow: visible; }
     }
-    .sm-workshop { display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem; }
+    .sm-workshop { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr));gap:1rem; }
     .sm-workshop label { display:grid;gap:.5rem;font-weight:700; }
     .sm-workshop input,.sm-workshop select { width:100%;box-sizing:border-box;font:inherit;padding:.7rem;border:1px solid #7a5a1f;border-radius:8px;background:#fff;color:#2c2418; }
     .sm-paper { margin:1rem 0; }
@@ -195,6 +195,18 @@
     .sm-photo .image-credit { display: block; margin-top: 1rem; font-size: .85rem; color: #5a4426; }
     .sm-photo a { color: #684713; }
     @media (max-width: 700px) { .sm-photo { grid-template-columns: 1fr; } .sm-photo img { height: 260px; } }
+    @media screen {
+      html[data-lighting="night"] .sm-paper {
+        background: #1e1a15;
+        border-color: #4f422d;
+        color: #f3ead8;
+      }
+      html[data-lighting="night"] .sm-paper img {
+        background: #fffdf6;
+        border-radius: 8px;
+      }
+      html[data-lighting="night"] .sm-scene-note { color: #d6c8b0; }
+    }
   </style>
   <link rel="stylesheet" href="../../assets/css/lessons/sacred-measurements.css" />
 </head>
@@ -226,7 +238,7 @@
         <p class="sm-eyebrow">Bible studies · Measurement, architecture &amp; meaning</p>
         <h1>Sacred Measurements &amp; Numbers</h1>
         <p class="cl-lede">Scripture does not wave its hands about God's buildings. It gives a <em>tape measure</em>: 300 × 50 × 30 for a boat, 2½ × 1½ × 1½ for a chest, a 20-cubit cube for the holiest room on earth, and a city measured by an angel. This lesson reads those numbers closely, builds them to scale, and asks the hard question: what do the numbers <em>do</em>?</p>
-        <p class="sm-meta">35-minute exploration · 3 hands-on labs · 8 review questions</p>
+        <p class="sm-meta">45-minute exploration · 3D architecture studio · 7 hands-on labs · 8 review questions</p>
         <span class="verse-ref">Genesis 6 · Exodus 25–27; 36–38 · 1 Kings 6–7 · Ezekiel 40–47 · Revelation 21</span>
       </header>
 
@@ -236,6 +248,7 @@
           <ul class="sm-jump">
         <li><a href="#route-title">Start here</a></li>
         <li><a href="#converter">Measuring stick</a></li>
+        <li><a href="#studio-3d">3D studio</a></li>
         <li><a href="#cubit">The cubit</a></li>
         <li><a href="#noah">Noah's Ark</a></li>
         <li><a href="#covenant-ark">Ark of the Covenant</a></li>
@@ -251,6 +264,19 @@
         <li><a href="#activities">Class activities</a></li>
           </ul>
         </details>
+        <div class="sm-side-conv" aria-label="Quick measuring stick">
+          <span class="sm-side-conv-title">Measuring stick</span>
+          <div class="sm-side-seg" role="group" aria-label="Cubit standard">
+            <button type="button" data-cubit="common" aria-pressed="true">Com.</button>
+            <button type="button" data-cubit="royal" aria-pressed="false">Royal</button>
+            <button type="button" data-cubit="mine" aria-pressed="false">Mine</button>
+          </div>
+          <div class="sm-side-seg two" role="group" aria-label="Units">
+            <button type="button" data-unit="imperial" aria-pressed="true">ft / in</button>
+            <button type="button" data-unit="metric" aria-pressed="false">m / cm</button>
+          </div>
+          <p class="sm-side-read" id="sideConvRead" aria-live="polite"></p>
+        </div>
         <a class="sm-top" href="#main-content">↑ Back to lesson top</a>
       </nav>
 
@@ -286,6 +312,44 @@
         <p class="sm-conv-read" id="convRead" aria-live="polite"></p>
       </div>
 
+      <!-- ── Interactive 3D Sacred Architecture Studio ──────────── -->
+      <section class="sm-section" id="studio-3d" aria-labelledby="studio3d-h">
+        <div class="sm-lab-head">
+          <h2 id="studio3d-h" style="margin:0">3D Sacred Architecture Studio</h2>
+          <span class="sm-badge model">Model · Interactive 3D</span>
+        </div>
+        <p>Orbit, zoom, and slice open five biblical structures at true cubit proportions. Compare Noah’s 6:1 hull beside the Babylonian cube, inspect the 48 Tabernacle boards under the 28-cubit linen drape, step inside Solomon’s 20-cubit gold cube, and see why doubling a cube multiplies volume by <strong>8×</strong>.</p>
+        <div class="sm-3d-shell">
+          <div class="sm-3d-tabs" role="group" aria-label="Choose a 3D structure">
+            <button type="button" class="sm-pill-btn" data-3d-scene="ark" aria-pressed="true">Ark vs. Gilgamesh</button>
+            <button type="button" class="sm-pill-btn" data-3d-scene="chest" aria-pressed="false">Covenant Ark</button>
+            <button type="button" class="sm-pill-btn" data-3d-scene="tabernacle" aria-pressed="false">Tabernacle</button>
+            <button type="button" class="sm-pill-btn" data-3d-scene="temple" aria-pressed="false">Solomon’s Temple</button>
+            <button type="button" class="sm-pill-btn" data-3d-scene="cubes" aria-pressed="false">The Cubes</button>
+          </div>
+          <div class="sm-3d-stage" id="sm3dStage">
+            <canvas id="sm3dCanvas" aria-label="Interactive 3D sacred architecture viewer"></canvas>
+            <div class="sm-3d-hud" aria-live="polite">
+              <strong id="sm3dHudTitle">Noah’s Ark vs. Gilgamesh’s Cube</strong>
+              <span id="sm3dHudBody">Drag to orbit · scroll to zoom.</span>
+            </div>
+          </div>
+          <div class="sm-3d-controls">
+            <div class="sm-3d-btn-group" role="group" aria-label="Camera angles">
+              <button type="button" class="sm-pill-btn" data-3d-cam="iso">3/4 view</button>
+              <button type="button" class="sm-pill-btn" data-3d-cam="top">Top plan</button>
+              <button type="button" class="sm-pill-btn" data-3d-cam="side">Side elevation</button>
+            </div>
+            <div class="sm-3d-btn-group" role="group" aria-label="Model display toggles">
+              <button type="button" class="sm-pill-btn" id="sm3dCutaway" aria-pressed="true">Cutaway X-ray</button>
+              <button type="button" class="sm-pill-btn" id="sm3dWater" aria-pressed="true">15-cubit waterline</button>
+              <button type="button" class="sm-pill-btn" id="sm3dLayer" aria-pressed="false" hidden>Show 30-cubit goat hair</button>
+            </div>
+          </div>
+          <ul class="sm-3d-legend" id="sm3dLegend"></ul>
+        </div>
+      </section>
+
       <!-- ── 1. The cubit ───────────────────────────── -->
       <section class="sm-section" id="cubit">
         <h2>The ruler God's builders used: your own arm</h2>
@@ -296,11 +360,21 @@
         </figure>
         <p>The Bible's basic length is the <strong>cubit</strong> (Hebrew <em>ʾammah</em>) — the distance from the elbow to the tip of the middle finger. It is a body measure, so it came with a built-in problem: arms differ. Everyone in the ancient Near East knew it, so standards were set. Smaller units are body parts too:</p>
         <div class="sm-ladder">
-          <div class="sm-rung"><b>Finger</b><small>one finger's width</small><span class="cvx" data-c="0.0417"></span></div>
-          <div class="sm-rung"><b>Handbreadth</b><small>4 fingers · the palm</small><span class="cvx" data-c="0.1667"></span></div>
-          <div class="sm-rung"><b>Span</b><small>3 handbreadths · thumb to little finger, hand spread</small><span class="cvx" data-c="0.5"></span></div>
-          <div class="sm-rung"><b>Cubit</b><small>6 handbreadths · elbow to fingertip</small><span class="cvx" data-c="1"></span></div>
-          <div class="sm-rung"><b>Reed</b><small>6 cubits · a measuring rod (Ezek 40:5)</small><span class="cvx" data-c="6"></span></div>
+          <div class="sm-rung" data-part="finger"><b>Finger</b><small>one finger's width</small><span class="cvx"></span><span class="ratio">1/24 cubit</span></div>
+          <div class="sm-rung" data-part="handbreadth"><b>Handbreadth</b><small>4 fingers · the palm</small><span class="cvx"></span><span class="ratio">1/6 cubit</span></div>
+          <div class="sm-rung" data-part="span"><b>Span</b><small>3 handbreadths · thumb to little finger, hand spread</small><span class="cvx"></span><span class="ratio">½ cubit</span></div>
+          <div class="sm-rung" data-part="cubit"><b>Cubit</b><small>elbow to fingertip</small><span class="cvx"></span><span class="ratio">6 handbreadths</span></div>
+          <div class="sm-rung" data-part="reed"><b>Reed</b><small>6 cubits · a measuring rod (Ezek 40:5)</small><span class="cvx"></span><span class="ratio">6 cubits</span></div>
+        </div>
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>Comparing the three cubits side by side</h3>
+            <span class="sm-badge model">Live ruler</span>
+          </div>
+          <div class="sm-svg-box">
+            <svg id="cubitRulerSvg" viewBox="0 0 760 170" role="img" aria-label="Side-by-side comparison of the common cubit, royal cubit, and your personal cubit"></svg>
+          </div>
+          <div class="sm-ruler-meta" id="cubitRulerMeta"></div>
         </div>
         <h3>Two cubits are in play</h3>
         <ul>
@@ -341,6 +415,37 @@
           <div class="stat-card"><strong id="noahDeck">—</strong><span>total deck area, all 3 decks</span></div>
           <div class="stat-card"><strong id="noahVol">—</strong><span>interior volume (a solid box)</span></div>
           <div class="stat-card"><strong id="noahField">—</strong><span>football fields of deck (360 × 160 ft each)</span></div>
+        </div>
+
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>Waterline &amp; stability lab: 6:1 barge vs. Gilgamesh’s cube</h3>
+            <span class="sm-badge model">Model · Hydrostatics</span>
+          </div>
+          <div class="sm-hydro-grid">
+            <div>
+              <div class="sm-svg-box">
+                <svg id="noahHydroSvg" viewBox="0 0 520 225" role="img" aria-label="Cross-section of Noah's Ark with adjustable waterline beside Gilgamesh's tilted cube"></svg>
+              </div>
+              <div class="sm-controls-row">
+                <label class="sm-slider-label">Draft (waterline):
+                  <input type="range" id="hydroSlider" min="0" max="30" step="1" value="15" />
+                  <span id="hydroVal">15 cubits</span>
+                </label>
+                <button type="button" class="sm-pill-btn" id="hydroHalfBtn">Snap to 15 cubits (Gen 7:20)</button>
+              </div>
+            </div>
+            <div>
+              <div class="sm-mini-stats">
+                <div class="sm-mini-stat"><strong id="hydroDraft">—</strong><span>draft depth submerged</span></div>
+                <div class="sm-mini-stat"><strong id="hydroFree">—</strong><span>freeboard left above water</span></div>
+                <div class="sm-mini-stat"><strong id="hydroDisp">—</strong><span>water displaced (seawater)</span></div>
+              </div>
+              <p class="sm-lab-note">For a flat box hull, buoyancy equals the weight of displaced water (Archimedes’ principle). At <strong>15 cubits</strong> — half the height — the Ark floats with wide, stable proportions. Gilgamesh’s 120-cubit cube has the same side in all directions, so currents easily spin and tilt it.</p>
+            </div>
+          </div>
+          <h3 style="margin:1.1rem 0 .25rem;font-size:1rem">How long is 300 cubits next to things you know?</h3>
+          <div class="sm-bars" id="arkScaleBars"></div>
         </div>
 
         <div class="closer-look">
@@ -400,6 +505,8 @@
           <button class="sm-tab" aria-pressed="true" data-scene="tent" type="button">Inside the tent</button>
           <button class="sm-tab" aria-pressed="false" data-scene="court" type="button">The court</button>
           <button class="sm-tab" aria-pressed="false" data-scene="temple" type="button">Solomon's Temple</button>
+          <button class="sm-tab" aria-pressed="false" data-scene="ark_gil" type="button">Ark vs. Gilgamesh</button>
+          <button class="sm-tab" aria-pressed="false" data-scene="scroll" type="button">Zechariah’s Scroll (20×10)</button>
           <button class="sm-tab" aria-pressed="false" data-scene="compare" type="button">Everything at once</button>
         </div>
         <figure class="sm-paper" data-night-keep data-zoomable>
@@ -424,15 +531,48 @@
         </table></div>
         <p class="sm-credit">Scholars also propose a pitched (ridge) roof; a pitched roof changes the fit. Either way, the printed sizes work out with whole numbers — and that is the point.</p>
 
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>Curtain-fit cross-section: flat roof vs. pitched roof</h3>
+            <span class="sm-badge model">Model comparison</span>
+          </div>
+          <div class="sm-controls-row" role="group" aria-label="Roof geometry assumption">
+            <button type="button" class="sm-pill-btn" data-roof="flat" aria-pressed="true">Flat roof (28 = 9+10+9)</button>
+            <button type="button" class="sm-pill-btn" data-roof="pitched" aria-pressed="false">Pitched 45° ridge</button>
+          </div>
+          <div class="sm-svg-box">
+            <svg id="curtainSvg" viewBox="0 0 580 230" role="img" aria-label="Tabernacle roof cross-section comparing 28-cubit linen and 30-cubit goat-hair drapes"></svg>
+          </div>
+          <p class="sm-lab-note" id="curtainNote"></p>
+        </div>
+
         <h3>Auditing Moses' books</h3>
         <p>The metal bill is in Exodus 38:24–31, and the numbers close exactly. A <strong>talent</strong> is 3,000 shekels (38:25–26).</p>
-        <div class="closer-look">
-          <ul>
-            <li><strong>Census tax:</strong> every man 20 years or older gave a half-shekel. Numbers 1:46 counts <strong>603,550</strong> men. 603,550 × ½ = <strong>301,775 shekels</strong>.</li>
-            <li><strong>Silver recorded:</strong> 100 talents + 1,775 shekels = 100 × 3,000 + 1,775 = <strong>301,775 shekels</strong>. ✓ Dead on.</li>
-            <li><strong>Where it went:</strong> 100 silver sockets, one talent each (38:27) — 48 frames × 2 sockets = 96, plus 4 for the veil's pillars = <strong>100</strong>. ✓ (And the frame count: 20 + 20 + 8 = 48.)</li>
-            <li><strong>Gold</strong> 29 talents 730 shekels; <strong>bronze</strong> 70 talents 2,400 shekels (38:24, 29).</li>
-          </ul>
+        <div class="sm-audit-grid">
+          <div class="sm-audit-card">
+            <h4>✓ Census tax matches silver</h4>
+            <span class="eq">603,550 × ½ = 301,775 shekels</span>
+            <span class="eq">100 × 3,000 + 1,775 = 301,775</span>
+            <p>Numbers 1:46 and Exodus 38:25–26 agree to the exact half-shekel.</p>
+          </div>
+          <div class="sm-audit-card">
+            <h4>✓ Frame &amp; socket count closes</h4>
+            <span class="eq">20 N + 20 S + 6 W + 2 corners = 48</span>
+            <span class="eq">48 × 2 + 4 veil pillars = 100 sockets</span>
+            <p>One talent of silver per socket accounts for all 100 talents (Ex 38:27).</p>
+          </div>
+          <div class="sm-audit-card">
+            <h4>✓ Remaining 1,775 shekels</h4>
+            <span class="eq">1,775 shekels → hooks, bands &amp; capitals</span>
+            <p>Used for the courtyard pillars’ silver hardware (Ex 38:28).</p>
+          </div>
+        </div>
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>How heavy was the Tabernacle’s metal bill?</h3>
+            <span class="sm-badge model">1 shekel ≈ 11.4 g</span>
+          </div>
+          <div class="sm-bars" id="metalWeightBars"></div>
         </div>
         <p>Whatever else you make of the story, the writer is doing <em>accounting</em>, and the accounting is internally consistent. That is a feature of the text worth noticing.</p>
       </section>
@@ -471,6 +611,28 @@
           </ul>
         </div>
 
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>The Bronze Sea &amp; π lab (1 Kings 7:23–26)</h3>
+            <span class="sm-badge model">Geometry check</span>
+          </div>
+          <p style="margin-top:0;font-size:.94rem">The basin is <strong>10 cubits brim to brim</strong>, <strong>30 cubits around</strong>, and <strong>1 handbreadth thick</strong>. Toggle outer vs. inner measurement and slide the rim thickness to watch <code>π × d</code> converge on 30.</p>
+          <div class="sm-controls-row">
+            <button type="button" class="sm-pill-btn" data-sea-mode="outer" aria-pressed="false">Outer brim (10 c)</button>
+            <button type="button" class="sm-pill-btn" data-sea-mode="inner" aria-pressed="true">Inner rim (10 − 2 walls)</button>
+            <label class="sm-slider-label">Wall thickness:
+              <input type="range" id="seaWallSlider" min="0" max="1.5" step="0.1" value="1.0" />
+              <span id="seaWallVal">1.0 handbreadths</span>
+            </label>
+          </div>
+          <div class="sm-pi-grid">
+            <div class="sm-svg-box">
+              <svg id="seaPiSvg" viewBox="0 0 270 230" role="img" aria-label="Top-down cross-section of the Bronze Sea showing outer and inner diameter"></svg>
+            </div>
+            <div class="sm-pi-readout" id="seaPiReadout"></div>
+          </div>
+        </div>
+
         <h3>Variants worth knowing about</h3>
         <p>The text sometimes reports the same thing two ways. Naming that is part of reading honestly, not a problem to hide.</p>
         <div class="sm-table-wrap"><table class="sm-table">
@@ -503,9 +665,21 @@
 
         <div class="stat-row">
           <div class="stat-card"><strong>12,000</strong><span>stadia on each side, and in height (Rev 21:16)</span></div>
-          <div class="stat-card"><strong id="njKm">—</strong><span>≈ in kilometres per side (1 stadion ≈ 185 m)</span></div>
+          <div class="stat-card"><strong id="njKm">—</strong><span>≈ in kilometres per side</span></div>
           <div class="stat-card"><strong id="njMi">—</strong><span>≈ in miles per side</span></div>
           <div class="stat-card"><strong>144 cubits</strong><span>wall thickness / height (21:17)</span></div>
+        </div>
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>How big is 12,000 stadia? (Test the assumption)</h3>
+            <span class="sm-badge model">Stadion length</span>
+          </div>
+          <div class="sm-controls-row" role="group" aria-label="Ancient stadion standard">
+            <button type="button" class="sm-pill-btn" data-stadion="177" aria-pressed="false">Attic · 177 m</button>
+            <button type="button" class="sm-pill-btn" data-stadion="185" aria-pressed="true">Roman · 185 m</button>
+            <button type="button" class="sm-pill-btn" data-stadion="192" aria-pressed="false">Olympic · 192 m</button>
+          </div>
+          <div class="sm-bars" id="njScaleBars"></div>
         </div>
         <div class="closer-look">
           <h3>The numbers inside the cube</h3>
@@ -564,13 +738,28 @@
         <p>Many scholars solve it with <strong>Nero Caesar</strong> written in Hebrew letters (<em>Nrwn Qsr</em>): 50 + 200 + 6 + 50 + 100 + 60 + 200 = <strong>666</strong>. An early variant of Revelation reads <strong>616</strong> — the number you get when "Nero" is spelled the Latin way without the final <em>n</em> (<em>Nrw Qsr</em>). One writer, one emperor, two spellings, both counting: that is a strong sign the puzzle was meant to be solved by John's first readers in the 90s AD, not by us as a code about our future.</p>
 
         <div class="sm-gem">
-          <strong>Try it.</strong> Press a preset, or type or paste Hebrew letters.
+          <div class="sm-gem-toolbar">
+            <div class="sm-controls-row" style="margin:0" role="group" aria-label="Script mode">
+              <button type="button" class="sm-pill-btn" data-gem-script="hebrew" aria-pressed="true">Hebrew gematria</button>
+              <button type="button" class="sm-pill-btn" data-gem-script="greek" aria-pressed="false">Greek isopsephy</button>
+            </div>
+            <div id="gemSofitWrap">
+              <button type="button" class="sm-pill-btn" id="gemSofitToggle" aria-pressed="false">Final forms: standard</button>
+            </div>
+          </div>
+          <strong>Try it.</strong> Pick a preset, type, or tap letters below.
           <div class="sm-gem-presets" id="gemPresets"></div>
-          <input type="text" id="gemInput" dir="rtl" lang="he" placeholder="דוד" aria-label="Hebrew word to count" autocomplete="off" />
+          <div class="sm-gem-input-row">
+            <input type="text" id="gemInput" dir="rtl" lang="he" placeholder="דוד" aria-label="Word to calculate value" autocomplete="off" />
+            <button type="button" class="sm-pill-btn" id="gemBack" aria-label="Delete last character">⌫</button>
+            <button type="button" class="sm-pill-btn" id="gemClear">Clear</button>
+          </div>
           <div class="sm-gem-out" id="gemOut" aria-live="polite"></div>
+          <div class="sm-gem-eq" id="gemEq"></div>
           <div class="sm-gem-letters" id="gemLetters"></div>
+          <div class="sm-gem-kbd rtl" id="gemKbd" role="group" aria-label="Clickable letter palette"></div>
         </div>
-        <p class="sm-credit">Final-form letters (ך ם ן ף ץ) use the ordinary values 20, 40, 50, 80, 90 here, the common "standard" method. Other methods exist.</p>
+        <p class="sm-credit">Hebrew standard mode counts final forms (ך ם ן ף ץ) as 20, 40, 50, 80, 90; toggle <em>500–900</em> to compare the extended system. Greek isopsephy includes the archaic numerals stigma (Ϛ = 6), koppa (Ϟ = 90), and sampi (Ϡ = 900) used in Revelation manuscripts.</p>
       </section>
 
       <!-- ── 10. Care ───────────────────────────── -->
@@ -586,25 +775,62 @@
           <h3>A good question to bring to every number</h3>
           <p>"What does this number <em>do</em> for the story?" — draws attention, shows completeness, echoes something earlier, proves a promise kept? If you can answer that from the text, you're reading. If the only answer is "it predicts…", step back.</p>
         </div>
+
+        <div class="sm-lab">
+          <div class="sm-lab-head">
+            <h3>Practice: label each claim (Text · Model · Interpretation)</h3>
+            <span class="sm-badge interp">Critical thinking</span>
+          </div>
+          <p style="margin-top:0;font-size:.94rem">Remember the three labels from the start of this lesson. Classify each statement below:</p>
+          <div class="sm-sort-list" id="sortBox"></div>
+        </div>
       </section>
 
-      <!-- ── 11. Quiz ───────────────────────────── -->
+      <!-- ── 11. Model lab & Quiz ───────────────────────────── -->
       <section class="sm-section" id="model-lab">
-        <h2>Scale-model workshop</h2>
-        <p>Predict first: if you double the model scale, what happens to length, floor area, and volume? Then change the scale below. These are rectangular bounding boxes, not estimates of usable interior space.</p>
+        <h2>Scale-model workshop &amp; foldable net</h2>
+        <p>Predict first: if you double the model scale, what happens to length, floor area, and volume? Then change the scale below to generate a printable flat cross-net pattern (bounding box).</p>
         <div class="sm-workshop">
-          <label>Object <select id="modelObject"><option value="ark">Noah’s Ark · 300 × 50 × 30</option><option value="chest">Ark of the Covenant · 2.5 × 1.5 × 1.5</option><option value="tent">Tabernacle tent · reconstructed 30 × 10 × 10</option><option value="room">Solomon’s Holy of Holies · 20 × 20 × 20</option></select></label>
-          <label>Model centimetres per cubit <input id="modelScale" type="number" min="0.1" max="10" step="0.1" value="1" aria-describedby="scaleHelp"></label>
+          <label>Object <select id="modelObject">
+            <option value="ark">Noah’s Ark · 300 × 50 × 30</option>
+            <option value="gil">Gilgamesh Cube · 120 × 120 × 120</option>
+            <option value="chest">Ark of the Covenant · 2.5 × 1.5 × 1.5</option>
+            <option value="altar">Altar of burnt offering · 5 × 5 × 3</option>
+            <option value="tent">Tabernacle tent · reconstructed 30 × 10 × 10</option>
+            <option value="court">Tabernacle court · 100 × 50 × 5</option>
+            <option value="room" selected>Solomon’s Holy of Holies · 20 × 20 × 20</option>
+            <option value="temple">Solomon’s Temple house · 60 × 20 × 30</option>
+          </select></label>
+          <label>Model centimetres per cubit <input id="modelScale" type="number" min="0.05" max="10" step="0.05" value="0.25" aria-describedby="scaleHelp"></label>
         </div>
-        <p id="scaleHelp">Choose 0.1–10 cm per cubit. At 1 cm per cubit, a 20-cubit side becomes 20 cm. This paper scale is independent of your selected historical cubit.</p>
-        <p id="modelResult" class="closer-look" role="status"></p>
+        <p id="scaleHelp">Choose 0.05–10 cm per cubit. This paper scale is independent of your selected historical cubit.</p>
+        <div class="sm-net-grid">
+          <div class="sm-svg-box">
+            <svg id="modelNetSvg" viewBox="0 0 460 230" role="img" aria-label="Foldable paper cross-net diagram for the selected sacred object"></svg>
+          </div>
+          <div>
+            <p id="modelResult" class="closer-look" role="status" style="margin-top:0"></p>
+            <span id="modelFitBadge" class="sm-fit-pill yes"></span>
+            <div class="sm-bars" style="margin-top:1rem">
+              <div class="sm-bar-row"><span>Double scale → Length</span><div class="sm-bar-track"><div class="sm-bar-fill" style="width:25%"></div></div><span class="sm-bar-val">×2</span></div>
+              <div class="sm-bar-row"><span>Double scale → Area</span><div class="sm-bar-track"><div class="sm-bar-fill alt" style="width:50%"></div></div><span class="sm-bar-val">×4 (2²)</span></div>
+              <div class="sm-bar-row"><span>Double scale → Volume</span><div class="sm-bar-track"><div class="sm-bar-fill green" style="width:100%"></div></div><span class="sm-bar-val">×8 (2³)</span></div>
+            </div>
+          </div>
+        </div>
         <details><summary>Reveal the scaling rule</summary><p>Double every length: floor area grows by 2² = 4 and volume by 2³ = 8. Changing your assumed historical cubit also changes reconstructed area and volume by these powers; the proportions in cubits stay the same.</p></details>
         <h3>Exit ticket</h3><p>Choose a dimension. Record its passage, its value in cubits, your chosen cubit in centimetres, and the multiplication that converts it. Finish with one sentence explaining what the text states and what your model assumes.</p>
       </section>
 
       <section class="sm-section" id="quiz">
         <h2>Check your measure</h2>
-        <p class="sm-score" id="quizScore" aria-live="polite">Score: 0 / 8</p>
+        <div class="sm-quiz-bar">
+          <p class="sm-score" id="quizScore" aria-live="polite" style="margin:0">Score: 0 / 8</p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.75rem">
+            <div class="sm-quiz-dots" id="quizDots" aria-hidden="true"></div>
+            <button type="button" class="sm-pill-btn" id="quizReset">Reset quiz</button>
+          </div>
+        </div>
         <div id="quizBox"></div>
       </section>
 
@@ -631,403 +857,8 @@
   </footer>
   </div><!-- /.ll-viewport -->
 
-  <script>
-  (function () {
-    'use strict';
-
-    /* ══ Cubit state + converter ═══════════════════════════ */
-    var CUBITS = { common: 44.5, royal: 52.4 };
-    var state = { system: 'common', unit: 'imperial', mineCm: 45 };
-
-    function cubitCm() { return state.system === 'mine' ? state.mineCm : CUBITS[state.system]; }
-
-    /* cubits → human string */
-    function fmt(c) {
-      var cm = c * cubitCm();
-      if (state.unit === 'metric') {
-        if (cm < 100) return (cm < 10 ? cm.toFixed(1) : Math.round(cm)) + ' cm';
-        var m = cm / 100;
-        if (m >= 1000) return (m / 1000).toFixed(2) + ' km';
-        return (m < 100 ? m.toFixed(1) : Math.round(m)) + ' m';
-      }
-      var inches = cm / 2.54;
-      if (inches < 12) return inches.toFixed(1) + ' in';
-      var ft = inches / 12;
-      if (ft >= 5280) return (ft / 5280).toFixed(2) + ' mi';
-      if (ft < 20) { var f = Math.floor(ft); var i = Math.round((ft - f) * 12); if (i === 12) { f++; i = 0; } return f + ' ft' + (i ? ' ' + i + ' in' : ''); }
-      return (ft < 100 ? ft.toFixed(1) : Math.round(ft)) + ' ft';
-    }
-
-    function renderAll() {
-      document.querySelectorAll('.cvx[data-c]').forEach(function (el) {
-        el.textContent = '≈ ' + fmt(parseFloat(el.getAttribute('data-c')));
-      });
-      document.querySelectorAll('.cvx3[data-c]').forEach(function (el) {
-        el.textContent = '≈ ' + el.getAttribute('data-c').split(',').map(function (n) { return fmt(parseFloat(n)); }).join(' × ');
-      });
-      var cm = cubitCm();
-      document.getElementById('convRead').textContent =
-        '1 cubit = ' + cm.toFixed(1) + ' cm = ' + (cm / 2.54).toFixed(1) + ' in  ·  1 handbreadth = ' + (cm / (state.system === 'royal' ? 7 : 6)).toFixed(1) + ' cm' +
-        (state.system === 'royal' ? '  (7 handbreadths)' : '  (6 handbreadths)');
-      noahFigures();
-      drawScene(currentScene);
-    }
-
-    function noahFigures() {
-      var m = cubitCm() / 100;
-      var deck = 3 * 300 * 50 * m * m;           /* m² */
-      var vol = 300 * 50 * 30 * m * m * m;       /* m³ */
-      var imperial = state.unit === 'imperial';
-      document.getElementById('noahDeck').textContent = imperial
-        ? Math.round(deck * 10.7639).toLocaleString() + ' ft²'
-        : Math.round(deck).toLocaleString() + ' m²';
-      document.getElementById('noahVol').textContent = imperial
-        ? (vol * 35.3147 / 1e6).toFixed(2) + ' million ft³'
-        : Math.round(vol).toLocaleString() + ' m³';
-      document.getElementById('noahField').textContent = (deck * 10.7639 / (360 * 160)).toFixed(1);
-    }
-
-    document.querySelectorAll('[data-cubit]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.system = b.getAttribute('data-cubit');
-        document.querySelectorAll('[data-cubit]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        document.getElementById('mineBox').classList.toggle('on', state.system === 'mine');
-        renderAll();
-      });
-    });
-    document.querySelectorAll('[data-unit]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.unit = b.getAttribute('data-unit');
-        document.querySelectorAll('[data-unit]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        renderAll();
-      });
-    });
-    document.getElementById('mineCm').addEventListener('input', function (e) {
-      var v = parseFloat(e.target.value);
-      if (v >= 25 && v <= 70) { state.mineCm = v; renderAll(); }
-    });
-
-    /* New Jerusalem: 12,000 stadia @ 185 m */
-    (function () {
-      var km = 12000 * 0.185;
-      document.getElementById('njKm').textContent = Math.round(km).toLocaleString() + ' km';
-      document.getElementById('njMi').textContent = Math.round(km * 0.621371).toLocaleString() + ' mi';
-    })();
-
-    /* ══ To-scale plan viewer ═══════════════════════════ */
-    var COLORS = { tent: '#d9c28e', holy: '#e8d7a8', hoh: '#f2e1a4', gold: '#d4a62a', wood: '#8a5a2b', bronze: '#b4693a', outline: '#4a3418', court: '#efe8d3', water: '#9ec7d6', stone: '#cdbfa5', cher: '#c2952f', dash: '#7a5a1f' };
-
-    var SCENES = {
-      tent: {
-        w: 30, h: 10, title: 'Inside the Tabernacle tent (floor plan, entrance on the right/east)',
-        note: 'The veil at the 10-cubit line splits a 10 × 10 Most Holy Place from a 20 × 10 Holy Place. Furniture is drawn at its stated size; the lampstand has no printed size so it is drawn dashed. Furniture placement (table north, lampstand south) follows Exodus 26:35.',
-        items: [
-          { x: 0, y: 0, w: 10, h: 10, fill: 'hoh', label: 'Most Holy Place · 10 × 10', short: 'Most Holy Place · 10 × 10', desc: 'Most Holy Place 10 × 10 cubits (derived)', dim: '10 × 10', lx: 5, ly: 9.2, lsz: 0.55, big: true },
-          { x: 10, y: 0, w: 20, h: 10, fill: 'holy', label: 'Holy Place · 20 × 10', short: 'Holy Place · 20 × 10', desc: 'Holy Place 20 × 10 cubits (derived)', dim: '20 × 10', lx: 20, ly: 9.3, lsz: 0.6, big: true },
-          { x: 3.75, y: 4.25, w: 2.5, h: 1.5, fill: 'gold', label: 'Ark of the Covenant 2½ × 1½', short: 'Ark 2½ × 1½', desc: 'Ark of the Covenant 2½ × 1½ cubits', dim: '2½ × 1½' },
-          { x: 11.4, y: 4.5, w: 1, h: 1, fill: 'gold', label: 'Altar of incense 1 × 1', short: 'Incense 1 × 1', desc: 'Altar of incense 1 × 1 cubit', dim: '1 × 1' },
-          { x: 19, y: 1.2, w: 2, h: 1, fill: 'wood', label: 'Table of the Presence 2 × 1', short: 'Table 2 × 1', desc: 'Table of the Presence 2 × 1 cubits', dim: '2 × 1' },
-          { x: 19.25, y: 7.1, w: 1.5, h: 1.5, fill: 'cher', dashed: true, label: 'Lampstand (size not given)', short: 'Lampstand ?', desc: 'Lampstand, size not stated; drawn as a dashed 1½-cubit square', dim: '?' },
-          { x: 9.85, y: 0, w: 0.3, h: 10, fill: 'outline', label: 'Veil', desc: 'The veil', dim: '', noLabel2: true }
-        ]
-      },
-      court: {
-        w: 100, h: 50, title: 'The Tabernacle court (floor plan, gate on the right/east)',
-        note: 'The fence has 60 pillars set 5 cubits apart (20 + 20 along the long sides, 10 + 10 at the ends). The tent sits in the west half; the altar is the first thing a worshipper meets. The basin stood "between the tent and the altar" (Ex 30:18); exact positions are not given.',
-        items: [
-          { x: 0, y: 0, w: 100, h: 50, fill: 'court', label: 'Court · 100 × 50', short: 'Court · 100 × 50', desc: 'Court 100 × 50 cubits', dim: '100 × 50', lx: 50, ly: 47, lsz: 3.1, big: true },
-          { x: 12, y: 20, w: 30, h: 10, fill: 'holy', label: 'Tent · 30 × 10', short: 'Tent 30 × 10', desc: 'Tent 30 × 10 cubits', dim: '30 × 10', lx: 32, ly: 26.2, lsz: 1.8 },
-          { x: 12, y: 20, w: 10, h: 10, fill: 'hoh', label: 'Most Holy Place · 10 × 10', desc: 'Most Holy Place', dim: '10 × 10', noLabel: true },
-          { x: 53, y: 22.5, w: 5, h: 5, fill: 'bronze', label: 'Altar of burnt offering 5 × 5', short: 'Altar 5×5', desc: 'Altar of burnt offering 5 × 5 cubits', dim: '5 × 5' },
-          { x: 46.3, y: 23.8, w: 2.4, h: 2.4, fill: 'bronze', dashed: true, label: 'Basin (size not given)', short: 'Basin ?', desc: 'Bronze basin, size not stated; drawn dashed', dim: '?' },
-          { x: 97, y: 21.5, w: 3, h: 7, fill: 'outline', label: 'Gate · 20 cubits wide', short: 'Gate', desc: 'Gate, 20 cubits wide hanging', dim: '', gate: true, noLabel2: true }
-        ],
-        pillars: { w: 100, h: 50, step: 5 }
-      },
-      temple: {
-        w: 70, h: 20, title: "Solomon's Temple (floor plan, porch on the right/east)",
-        note: 'Everything doubles: the Most Holy Place is a 20-cube, the hall 40 × 20, the porch 10 × 20. Two 10-cubit cherubim, wings of 5 + 5, span the whole 20 cubits of the inner room. Side chambers (5–7 cubits wide) wrapped the outside and are not drawn.',
-        items: [
-          { x: 0, y: 0, w: 20, h: 20, fill: 'hoh', label: 'Most Holy Place · 20 × 20', short: 'Most Holy Place · 20', desc: 'Inner sanctuary 20 × 20 cubits', dim: '20 × 20', lx: 10, ly: 18.8, lsz: 1.1, big: true },
-          { x: 20, y: 0, w: 40, h: 20, fill: 'holy', label: 'Holy Place · 40 × 20', short: 'Holy Place · 40 × 20', desc: 'Main hall 40 × 20 cubits', dim: '40 × 20', lx: 40, ly: 18.8, lsz: 1.2, big: true },
-          { x: 60, y: 0, w: 10, h: 20, fill: 'stone', label: 'Porch · 10 × 20', short: 'Porch · 10×20', desc: 'Porch 10 deep × 20 wide cubits', dim: '10 × 20', lx: 65, ly: 18.8, lsz: 1.1 },
-          { x: 0, y: 2.5, w: 10, h: 5, fill: 'cher', label: 'Cherub, wingspan 10 (5 + 5)', short: 'Cherub', desc: 'Cherub wingspan 10 cubits (5 + 5)', dim: '10', noLabel2: false },
-          { x: 10, y: 2.5, w: 10, h: 5, fill: 'cher', label: 'Second cherub, wingspan 10', short: 'Cherub', desc: 'Second cherub, wingspan 10 cubits', dim: '10' },
-          { x: 8.75, y: 12.5, w: 2.5, h: 1.5, fill: 'gold', label: 'Ark of the Covenant 2½ × 1½', short: 'Ark', desc: 'The Ark under the cherubim', dim: '2½ × 1½' },
-          { x: 19.8, y: 0, w: 0.4, h: 20, fill: 'outline', label: 'Door/veil', desc: 'Door and veil', dim: '', noLabel: true }
-        ]
-      },
-      compare: {
-        w: 300, h: 112, title: 'Everything at once, same scale',
-        note: "At this scale the Ark of the Covenant is a speck, Noah's boat is three tabernacle courts long, and Solomon's whole temple would fit inside the Tabernacle court's footprint, and Noah's boat is longer than either.",
-        items: [
-          { x: 0, y: 0, w: 300, h: 50, fill: 'water', label: "Noah's Ark · 300 × 50", short: "Noah's Ark · 300 × 50", desc: "Noah's Ark footprint 300 × 50 cubits", dim: '300 × 50', lx: 150, ly: 30, lsz: 11, big: true },
-          { x: 0, y: 60, w: 100, h: 50, fill: 'court', label: 'Tabernacle court · 100 × 50', short: 'Tabernacle court · 100 × 50', desc: 'Tabernacle court 100 × 50 cubits', dim: '100 × 50', lx: 50, ly: 90, lsz: 9, big: true },
-          { x: 110, y: 60, w: 60, h: 20, fill: 'holy', label: "Solomon's house · 60 × 20", short: "Solomon's house", desc: "Solomon's temple house 60 × 20 cubits", dim: '60 × 20', lx: 140, ly: 73, lsz: 7, big: true },
-          { x: 110, y: 90, w: 30, h: 10, fill: 'tent', label: 'Tent · 30 × 10', short: 'Tent', desc: 'Tabernacle tent 30 × 10 cubits', dim: '30 × 10', lx: 130, ly: 97, lsz: 5 },
-          { x: 113.75, y: 94.25, w: 2.5, h: 1.5, fill: 'gold', label: 'Ark of the Covenant 2½ × 1½ (a speck at this scale)', desc: 'Ark of the Covenant 2½ × 1½ cubits', dim: '2½ × 1½', noLabel: true },
-          { x: 180, y: 60, w: 20, h: 20, fill: 'hoh', label: 'Most Holy Place · 20', short: '20-cube', desc: 'Solomon’s inner sanctuary 20 × 20 × 20', dim: '20 × 20', lx: 190, ly: 72, lsz: 6 }
-        ]
-      }
-    };
-    var currentScene = 'tent';
-
-    var NS = 'http://www.w3.org/2000/svg';
-    function el(name, attrs, parent) {
-      var n = document.createElementNS(NS, name);
-      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
-      if (parent) parent.appendChild(n);
-      return n;
-    }
-
-    function drawScene(key) {
-      var s = SCENES[key]; if (!s) return;
-      var svg = document.getElementById('sceneSvg');
-      while (svg.lastChild && svg.lastChild.nodeName !== 'title' && svg.lastChild.nodeName !== 'desc') svg.removeChild(svg.lastChild);
-      var W = 900, M = 24, ppc = (W - 2 * M) / s.w, H = Math.round(s.h * ppc + 2 * M);
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      document.getElementById('sceneTitle').textContent = s.title;
-      document.getElementById('sceneDesc').textContent = s.items.map(function (i) { return i.desc; }).join('; ') + '.';
-
-      s.items.forEach(function (it) {
-        var x = M + it.x * ppc, y = M + it.y * ppc, w = it.w * ppc, h = it.h * ppc;
-        el('rect', {
-          x: x, y: y, width: w, height: h, fill: COLORS[it.fill], stroke: COLORS.outline,
-          'stroke-width': it.big ? 2.5 : 1.5, 'stroke-dasharray': it.dashed ? '6 4' : '', rx: it.gate ? 0 : 2
-        }, svg);
-      });
-      if (s.pillars) {
-        var p = s.pillars, n = 0;
-        for (var px = 0; px <= p.w; px += p.step) { [0, p.h].forEach(function (py) { dot(px, py); }); }
-        for (var py2 = p.step; py2 < p.h; py2 += p.step) { [0, p.w].forEach(function (px2) { dot(px2, py2); }); }
-        function dot(cx, cy) { n++; el('circle', { cx: M + cx * ppc, cy: M + cy * ppc, r: 3.5, fill: COLORS.outline }, svg); }
-      }
-      /* labels */
-      s.items.forEach(function (it) {
-        if (it.noLabel) return;
-        var name = it.short || it.label, t;
-        if (it.lx !== undefined) {
-          t = el('text', {
-            x: M + it.lx * ppc, y: M + it.ly * ppc, 'text-anchor': 'middle', 'font-size': Math.max(12, it.lsz * ppc * 0.78),
-            'font-family': 'Inter, system-ui, sans-serif', 'font-weight': 700, fill: COLORS.outline
-          }, svg);
-          t.textContent = name;
-        } else if (!it.noLabel2) {
-          t = el('text', {
-            x: M + (it.x + it.w / 2) * ppc, y: M + it.y * ppc - 6, 'text-anchor': 'middle', 'font-size': 13,
-            'font-family': 'Inter, system-ui, sans-serif', 'font-weight': 600, fill: COLORS.outline
-          }, svg);
-          t.textContent = name;
-        }
-      });
-      /* extra caption for the converted size, under the scene title row */
-      var cap = el('text', { x: W - M, y: H - 6, 'text-anchor': 'end', 'font-size': 14, fill: '#6b5a3a', 'font-family': 'Inter, system-ui, sans-serif' }, svg);
-      cap.textContent = 'Overall: ' + s.w + ' × ' + s.h + ' cubits ≈ ' + fmt(s.w) + ' × ' + fmt(s.h);
-
-      /* legend */
-      var lg = document.getElementById('sceneLegend'); lg.innerHTML = '';
-      s.items.forEach(function (it) {
-        if (it.gate && false) return;
-        if (!it.label || it.label === 'Veil' || it.label === 'Door/veil') { if (it.label) addLegend(it, true); return; }
-        addLegend(it);
-      });
-      function addLegend(it, skipSize) {
-        var li = document.createElement('li');
-        var sw = document.createElement('i'); sw.style.background = COLORS[it.fill]; if (it.dashed) sw.style.borderStyle = 'dashed';
-        var txt = document.createElement('span');
-        var sizeTxt = '';
-        if (!skipSize && it.w && it.h && !it.gate && it.fill !== 'outline') sizeTxt = ' — ' + fmt(it.w) + ' × ' + fmt(it.h);
-        txt.innerHTML = '<strong>' + it.label + '</strong>' + sizeTxt;
-        li.appendChild(sw); li.appendChild(txt); lg.appendChild(li);
-      }
-      document.getElementById('sceneNote').textContent = s.note;
-      var copy = svg.cloneNode(true); copy.removeAttribute('hidden');
-      copy.setAttribute('width', W); copy.setAttribute('height', H);
-      var image = document.getElementById('sceneImage');
-      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
-      image.alt = s.title + '. ' + document.getElementById('sceneDesc').textContent;
-      document.getElementById('sceneCaption').textContent = s.title + ' — ' + s.note + ' Original classroom diagram based on the cited passages. Select to enlarge.';
-    }
-
-    document.querySelectorAll('.sm-tab').forEach(function (b) {
-      b.addEventListener('click', function () {
-        document.querySelectorAll('.sm-tab').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        currentScene = b.getAttribute('data-scene');
-        drawScene(currentScene);
-      });
-    });
-
-    /* ══ Numbers lab ═══════════════════════════ */
-    var NUMS = [
-      { n: 3, tag: 'emphasis', head: 'Three — emphasis, confirmation',
-        pts: ['Three sons of Noah, three patriarchs, three feasts of pilgrimage (Ex 23:14–17)', '"Holy, holy, holy" (Isa 6:3; Rev 4:8) — the only attribute of God repeated three times', 'Jonah three days in the fish; Jesus raised "on the third day" (Matt 12:40; 1 Cor 15:4)', 'Three times Peter denies, three times Jesus restores (John 18; 21)'],
-        hedge: 'Repetition by three is how Hebrew writes a superlative: it means "supremely."' },
-      { n: 4, tag: 'the earth', head: 'Four — the world, in all directions',
-        pts: ['Four corners of the earth, four winds (Isa 11:12; Rev 7:1)', 'Four rivers out of Eden (Gen 2:10)', 'Four living creatures of Ezekiel 1 and Revelation 4', 'Four Gospels; four empires in Daniel 2 and 7'],
-        hedge: 'Four often points to "everywhere": all the compass, all the earth.' },
-      { n: 6, tag: 'work & man', head: 'Six — the human number (a day of labour)',
-        pts: ['Man is made on day six (Gen 1:26–31)', 'Six days of labour, a seventh of rest (Ex 20:9–10)', 'Goliath: 6 cubits, 600 shekels of spearhead, 6 pieces of armour (1 Sam 17)', '"The number of a man": 666 (Rev 13:18) — six repeated is "short of seven" again and again'],
-        hedge: 'Interpreters link it to humanity and imperfection; the text itself only says "number of a man."' },
-      { n: 7, tag: 'completeness', head: 'Seven — fullness, and promise',
-        pts: ['Seven days of creation; the Sabbath (Gen 1–2)', 'Hebrew for "swear" (<em>shavaʿ</em>) and "seven" (<em>sheva</em>) share a root; Beersheba = "well of the oath / of seven" (Gen 21:28–31)', 'Seven priests, seven trumpets, seven circuits at Jericho (Josh 6)', 'Seven lamps on the menorah; seven feasts; the seven churches, seals, trumpets and bowls of Revelation', '"Seventy times seven" forgiveness (Matt 18:22)'],
-        hedge: 'In Revelation, sevens are structural: they organise the whole book.' },
-      { n: 10, tag: 'order', head: 'Ten — a complete set',
-        pts: ['Ten Commandments (Ex 20); ten plagues (Ex 7–12)', 'The tithe: a tenth (Gen 14:20; Lev 27:30)', 'Tabernacle boards are 10 cubits tall; the Most Holy Place is a 10-cube', 'Ten virgins, ten servants, ten talents in parables'],
-        hedge: 'Ten is the natural "full count" of a base-10 hand — a tidy set.' },
-      { n: 12, tag: 'God’s people', head: 'Twelve — the people of God',
-        pts: ['Twelve sons of Jacob → twelve tribes; twelve stones on the high priest\'s breastpiece (Ex 28:21)', 'Twelve loaves on the Tabernacle table (Lev 24:5)', 'Twelve apostles; twelve baskets left over after the feeding (Matt 14:20)', 'New Jerusalem: 12 gates, 12 foundations; 144 = 12 × 12 (Rev 21)'],
-        hedge: 'A 12-fold structure signals "all of God\'s people, gathered."' },
-      { n: 40, tag: 'testing', head: 'Forty — a time of testing, then a new beginning',
-        pts: ['Flood: 40 days and nights of rain (Gen 7:12)', 'Moses on Sinai 40 days, twice (Ex 24:18; 34:28)', 'Israel in the wilderness 40 years (Num 14:33)', 'Elijah 40 days to Horeb (1 Kgs 19:8); Jesus fasts 40 days (Matt 4:2)'],
-        hedge: 'Forty also was just how long a generation was thought to be. Test and generation fit together.' },
-      { n: 50, tag: 'release', head: 'Fifty — jubilee, release',
-        pts: ['Jubilee year: every 50th, debts cancelled and land returned (Lev 25:8–13)', 'Pentecost = "fiftieth day" after Passover week (Lev 23:15–16; Acts 2)', 'The Tabernacle court is 50 wide; curtain loops, clasps and boards come in 50s (Ex 26–27)'],
-        hedge: '7 × 7 + 1 — "a sabbath of sabbaths," then release.' },
-      { n: 70, tag: 'nations', head: 'Seventy — the nations, and a long wait',
-        pts: ['70 nations in Genesis 10 (see the Table of Nations lesson)', '70 members of Jacob\'s family who went to Egypt (Ex 1:5)', '70 elders with Moses (Ex 24:1); 70 years of exile (Jer 25:11–12)', '"Seventy weeks" of Daniel 9; Jesus sends out 70 (Luke 10:1)'],
-        hedge: '70 = 7 × 10: all the nations. (A reading, not a rule.)' },
-      { n: 153, tag: 'a puzzle', head: '153 — a precise number with no agreed meaning',
-        pts: ['The miraculous catch (John 21:11), counted and recorded', 'Triangular number: 1 + 2 + 3 + … + 17 = 153 — an observation, not a proven intention', 'Ancient guesses include "fish species in the sea" (Jerome) and a symbol of the Church from all nations'],
-        hedge: 'A fine example of honest uncertainty: it is a number, it was recorded, and its meaning is debated.' }
-    ];
-    var numGrid = document.getElementById('numGrid'), numInfo = document.getElementById('numInfo');
-    NUMS.forEach(function (d) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'sm-numbtn'; b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = '<strong>' + d.n + '</strong><span>' + d.tag + '</span>';
-      b.addEventListener('click', function () {
-        numGrid.querySelectorAll('.sm-numbtn').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        numInfo.innerHTML = '<h3>' + d.head + '</h3><ul>' + d.pts.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul><p class="sm-hedge">' + d.hedge + '</p>';
-      });
-      numGrid.appendChild(b);
-    });
-
-    /* ══ Gematria ═══════════════════════════ */
-    var HEB = { 'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400 };
-    var NAMES = { 'א':'aleph','ב':'bet','ג':'gimel','ד':'dalet','ה':'he','ו':'vav','ז':'zayin','ח':'chet','ט':'tet','י':'yod','כ':'kaf','ך':'kaf','ל':'lamed','מ':'mem','ם':'mem','נ':'nun','ן':'nun','ס':'samekh','ע':'ayin','פ':'pe','ף':'pe','צ':'tsade','ץ':'tsade','ק':'qof','ר':'resh','ש':'shin','ת':'tav' };
-    var PRESETS = [
-      ['דוד', 'David → 14 (Matt 1:17)'],
-      ['אחד', 'echad "one" → 13 (Deut 6:4)'],
-      ['אהבה', 'ahavah "love" → 13'],
-      ['נרון קסר', 'Nero Caesar → 666 (Rev 13:18)'],
-      ['נרו קסר', 'Nero Caesar, Latin spelling → 616'],
-      ['אדם', 'Adam → 45'],
-      ['שלום', 'shalom → 376']
-    ];
-    var gemIn = document.getElementById('gemInput'), gemOut = document.getElementById('gemOut'), gemLetters = document.getElementById('gemLetters');
-    function gemCount() {
-      var chars = Array.from(gemIn.value), total = 0, parts = [];
-      chars.forEach(function (ch) { if (HEB[ch]) { total += HEB[ch]; parts.push(ch); } });
-      gemLetters.innerHTML = '';
-      if (!parts.length) { gemOut.textContent = 'Type Hebrew letters (or pick a preset).'; return; }
-      gemOut.innerHTML = 'Value: <strong>' + total + '</strong>' + (total === 666 ? ' — the number of Revelation 13:18 (the Greek-text main reading).' : '') + (total === 616 ? ' — the early variant reading of Revelation 13:18.' : '');
-      parts.forEach(function (ch) {
-        var s = document.createElement('span');
-        s.innerHTML = ch + '<small>' + NAMES[ch] + ' ' + HEB[ch] + '</small>';
-        gemLetters.appendChild(s);
-      });
-    }
-    var presetBox = document.getElementById('gemPresets');
-    PRESETS.forEach(function (p) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1];
-      b.addEventListener('click', function () { gemIn.value = p[0]; gemCount(); });
-      presetBox.appendChild(b);
-    });
-    gemIn.addEventListener('input', gemCount);
-    gemIn.value = 'דוד'; gemCount();
-
-    /* ══ Quiz ═══════════════════════════ */
-    var QUIZ = [
-      { q: "What are the stated dimensions of Noah's Ark (Gen 6:15)?", o: ['100 × 50 × 20 cubits', '300 × 50 × 30 cubits', '120 × 120 × 120 cubits', '500 × 100 × 50 cubits'], a: 1, why: 'Three hundred by fifty by thirty cubits — a 6 : 1 hull. The cube-shaped boat belongs to the Babylonian Gilgamesh story.' },
-      { q: 'How big is the Ark of the Covenant (Ex 25:10)?', o: ['2½ × 1½ × 1½ cubits', '5 × 5 × 3 cubits', '10 × 10 × 10 cubits', '20 × 10 cubits'], a: 0, why: '2½ by 1½ by 1½. (5 × 5 × 3 is the altar of burnt offering; 10 × 10 × 10 is the Tabernacle\'s Most Holy Place.)' },
-      { q: 'The Tabernacle\'s court measured…', o: ['50 × 25 cubits', '100 × 50 cubits', '300 × 50 cubits', '60 × 20 cubits'], a: 1, why: 'A rectangle 100 cubits long and 50 wide, fenced by 60 pillars (Ex 27:9–18).' },
-      { q: "Solomon's Holy of Holies was…", o: ['A 20 × 20 × 20 cube', '10 × 20 × 30', '40 × 20 × 30', '12 × 12 × 12'], a: 0, why: '1 Kings 6:20 — a perfect 20-cubit cube. Revelation 21:16 also explicitly gives equal length, width, and height for the New Jerusalem.' },
-      { q: 'Which is the other perfect cube in Scripture?', o: ['The Ark of the Covenant', 'Nebuchadnezzar\'s statue', 'The New Jerusalem (Rev 21:16)', 'The Bronze Sea'], a: 2, why: '"The length and the breadth and the height of it are equal." John\'s picture: the whole city is the Holy of Holies.' },
-      { q: 'What do the common and royal cubits differ by?', o: ['6 vs. 7 handbreadths', '4 vs. 5 spans', 'Wood vs. stone rods', 'Nothing — it\'s the same unit'], a: 0, why: 'The common cubit is 6 handbreadths (~17.5 in); the royal (Ezekiel\'s) cubit is 7 (~20.6 in).' },
-      { q: 'Which proposed explanation connects Matthew\'s groups of 14 with David?', o: ['Because there were exactly 42 generations', 'The Hebrew name David adds to 14, suggesting a Davidic pattern', 'It\'s a transcription error', 'Because Luke does it too'], a: 1, why: 'Matthew explicitly highlights fourteen in 1:17. A common interpretation connects this with David (4 + 6 + 4 = 14); Matthew does not explicitly explain the number that way.' },
-      { q: 'A good rule for reading biblical numbers is…', o: ['Every number hides a code about our future', 'Ask what the number does in the story, and check whether the author points to it', 'Ignore numbers: they\'re only decoration', 'Add up any verse until you find a pattern'], a: 1, why: 'Look at genre and at what the author highlights. Pattern isn\'t proof; Jesus warns that no one knows the day or hour (Matt 24:36).' }
-    ];
-    var quizBox = document.getElementById('quizBox'), scoreEl = document.getElementById('quizScore'), score = 0, answered = 0;
-    QUIZ.forEach(function (item, qi) {
-      var wrap = document.createElement('div'); wrap.className = 'sm-q';
-      wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-labelledby', 'question-' + qi);
-      wrap.innerHTML = '<p class="q" id="question-' + qi + '">' + (qi + 1) + '. ' + item.q + '</p><div class="sm-opts"></div><p class="sm-why" tabindex="-1" hidden></p>';
-      var opts = wrap.querySelector('.sm-opts'), why = wrap.querySelector('.sm-why');
-      item.o.forEach(function (text, oi) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'sm-opt'; b.textContent = text;
-        b.addEventListener('click', function () {
-          if (wrap.dataset.done) return;
-          wrap.dataset.done = '1'; answered++;
-          opts.querySelectorAll('button').forEach(function (x, xi) {
-            x.disabled = true;
-            if (xi === item.a) x.classList.add('right');
-            else if (x === b) x.classList.add('wrong');
-          });
-          if (oi === item.a) score++;
-          why.hidden = false; why.textContent = (oi === item.a ? 'Correct. ' : 'Not quite. Correct answer: ' + item.o[item.a] + '. ') + item.why;
-          why.focus();
-          scoreEl.textContent = 'Score: ' + score + ' / ' + QUIZ.length + (answered === QUIZ.length ? (score === QUIZ.length ? ' — perfect measure!' : ' — done. Revisit the sections above for the ones you missed.') : '');
-        });
-        opts.appendChild(b);
-      });
-      quizBox.appendChild(wrap);
-    });
-    scoreEl.textContent = 'Score: 0 / ' + QUIZ.length;
-
-    var modelSizes = { ark: [300,50,30], chest: [2.5,1.5,1.5], tent: [30,10,10], room: [20,20,20] };
-    function updateModel() {
-      var input = document.getElementById('modelScale'), scale = input.valueAsNumber;
-      var out = document.getElementById('modelResult');
-      if (!Number.isFinite(scale) || scale < 0.1 || scale > 10) {
-        out.textContent = 'Enter a scale between 0.1 and 10 cm per cubit.'; return;
-      }
-      var d = modelSizes[document.getElementById('modelObject').value];
-      var n = function (v) { return Number(v.toFixed(3)).toLocaleString(); };
-      out.textContent = 'Cut a footprint ' + n(d[0]*scale) + ' × ' + n(d[1]*scale) + ' cm; height ' + n(d[2]*scale) + ' cm. Floor area: ' + n(d[0]*d[1]*scale*scale) + ' cm². Bounding-box volume: ' + n(d[0]*d[1]*d[2]*scale*scale*scale) + ' cm³.';
-    }
-    document.getElementById('modelObject').addEventListener('change', updateModel);
-    document.getElementById('modelScale').addEventListener('input', updateModel);
-    updateModel();
-    renderAll();
-
-    var scrollArea = document.querySelector('.ll-sim');
-    var sectionLinks = Array.from(document.querySelectorAll('.sm-jump a[href^="#"]'));
-    var destinations = sectionLinks.map(function (link) {
-      var target = document.querySelector(link.getAttribute('href'));
-      if (target) target.setAttribute('tabindex', '-1');
-      link.addEventListener('click', function () {
-        if (target) target.focus({ preventScroll: true });
-      });
-      return target;
-    });
-    document.querySelector('.sm-top').addEventListener('click', function () {
-      document.getElementById('main-content').focus({ preventScroll: true });
-    });
-    document.querySelectorAll('.sm-table-wrap').forEach(function (tableWrap) {
-      tableWrap.setAttribute('tabindex', '0');
-      tableWrap.setAttribute('role', 'region');
-      var section = tableWrap.closest('section');
-      tableWrap.setAttribute('aria-label', (section ? section.querySelector('h2').textContent : 'Measurements') + ' table');
-    });
-    var pending = false;
-    function markSection() {
-      pending = false;
-      var edge = scrollArea.getBoundingClientRect().top + 100;
-      var active = 0;
-      destinations.forEach(function (target, index) {
-        if (target && target.getBoundingClientRect().top <= edge) active = index;
-      });
-      sectionLinks.forEach(function (link, index) {
-        if (index === active) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
-    }
-    scrollArea.addEventListener('scroll', function () {
-      if (!pending) { pending = true; requestAnimationFrame(markSection); }
-    }, { passive: true });
-    markSection();
-  })();
-  </script>
+  <script src="../../assets/js/lessons/sacred-measurements.js"></script>
+  <script type="module" src="../../assets/js/lessons/sacred-measurements-3d.mjs"></script>
   <script src="../../assets/js/photo-lightbox.js"></script>
   <script src="../../assets/js/theme-registry.js"></script>
   <script src="../../assets/js/nav-mobile.js"></script>

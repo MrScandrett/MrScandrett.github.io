@@ -37,7 +37,7 @@
       overflow: hidden;
       min-height: 390px;
       margin: .35rem 0 1.15rem;
-      padding: clamp(1.4rem, 4vw, 3.2rem);
+      padding: min(clamp(1.4rem, 4vw, 3.2rem), 2.5rem) clamp(1.4rem, 4vw, 3.2rem);
       display: grid;
       grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr);
       align-items: center;
@@ -65,7 +65,7 @@
     [data-theme="bark"] .cts-hero { background: radial-gradient(circle at 88% 18%, rgba(245,158,11,.16), transparent 25%), linear-gradient(135deg, rgba(124,58,237,.2), rgba(15,23,42,.68)); }
     .cts-hero-copy, .cts-hero-demo { position: relative; z-index: 1; }
     .cts-kicker { margin: 0 0 .7rem; color: var(--violet); font-size: .74rem; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
-    .cts-hero h1 { max-width: 12ch; margin: 0; font-size: clamp(2.35rem, 6vw, 4.85rem); line-height: .94; letter-spacing: -.065em; }
+    .cts-hero h1 { max-width: 12ch; margin: 0; font-size: min(clamp(2.35rem, 6vw, 4.85rem), 2.75rem, 1.25rem + 4.5vw); line-height: .94; letter-spacing: -.065em; }
     .cts-hero h1 span { display: block; color: var(--violet); }
     .cts-lede { max-width: 57ch; margin: 1.1rem 0 0; color: var(--muted); font-size: clamp(.95rem, 1.5vw, 1.08rem); line-height: 1.68; }
     .cts-hero-tags { display: flex; flex-wrap: wrap; gap: .48rem; margin-top: 1.2rem; }
@@ -130,6 +130,7 @@
     .cts-khwarizmi-body { display: grid; grid-template-columns: minmax(260px, 1.05fr) minmax(0, .95fr); gap: 1.1rem; align-items: center; }
     .cts-geo-svg-wrap { display: grid; place-items: center; padding: .75rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); }
     .cts-geo-svg { width: 100%; max-width: 390px; height: auto; overflow: visible; }
+    .cts-geo-svg .geo-area-label { color: #17233a; fill: currentColor; }
     .cts-geo-svg .geo-piece { transition: transform .48s cubic-bezier(.22, 1, .36, 1), opacity .38s ease, width .32s ease, height .32s ease, x .48s cubic-bezier(.22, 1, .36, 1), y .48s cubic-bezier(.22, 1, .36, 1); }
     .cts-geo-narration { display: grid; gap: .65rem; }
     .cts-geo-step-card { padding: .75rem .9rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); opacity: .62; transition: opacity .22s ease, border-color .22s ease, box-shadow .22s ease; cursor: pointer; }
@@ -251,6 +252,9 @@
       .cts-worked-step { opacity: 1 !important; transform: none !important; }
     }
   </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/arithmetic-workshop.css">
+  <script defer src="../../../assets/js/lessons/algebra-workshop.js"></script>
+  <script defer src="../../../assets/js/lessons/arithmetic-workshop.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -366,20 +370,20 @@
 
                     <!-- Base x^2 square -->
                     <g id="geo-base-group" class="geo-piece">
-                      <rect id="geo-base-rect" x="42" y="36" width="120" height="120" rx="10" fill="#6d28d9" stroke="#ffffff" stroke-width="2" />
-                      <text x="102" y="102" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="800">x²</text>
+                      <rect id="geo-base-rect" x="42" y="36" width="120" height="120" rx="10" fill="#d9c5fa" stroke="#6d28d9" stroke-width="2" />
+                      <text class="geo-area-label" x="102" y="102" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="800">x²</text>
                     </g>
 
                     <!-- Right strip (b/2)x -->
                     <g id="geo-strip-right-group" class="geo-piece">
-                      <rect id="geo-strip-right" x="162" y="36" width="48" height="120" rx="6" fill="#2563eb" stroke="#ffffff" stroke-width="2" />
-                      <text id="geo-strip-right-text" x="186" y="101" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="800">3x</text>
+                      <rect id="geo-strip-right" x="162" y="36" width="48" height="120" rx="6" fill="#bbd5fc" stroke="#2563eb" stroke-width="2" />
+                      <text id="geo-strip-right-text" class="geo-area-label" x="186" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="800">3x</text>
                     </g>
 
                     <!-- Moving second strip (starts on right in Step 1/2, moves to bottom in Step 3/4) -->
                     <g id="geo-strip-move-group" class="geo-piece">
-                      <rect id="geo-strip-move" x="42" y="156" width="120" height="48" rx="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2" />
-                      <text id="geo-strip-move-text" x="102" y="185" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="800">3x</text>
+                      <rect id="geo-strip-move" x="42" y="156" width="120" height="48" rx="6" fill="#a9c7f7" stroke="#1d4ed8" stroke-width="2" />
+                      <text id="geo-strip-move-text" class="geo-area-label" x="102" y="185" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="800">3x</text>
                     </g>
 
                     <!-- Slice line indicator (Step 2) -->
@@ -432,7 +436,7 @@
               <article style="--step-color:#f59e0b"><h3>Factor the square</h3><p>Rewrite the left side as <span class="cts-math">(x + b/2)²</span>.</p></article>
               <article style="--step-color:#e11d48"><h3>Use both roots</h3><p>Square root both sides. Remember the <span class="cts-math">±</span>, then isolate <span class="cts-math">x</span>.</p></article>
             </div>
-            <div class="cts-rule cts-math">x² + bx + (b/2)² = (x + b/2)²</div>
+            <div class="cts-rule cts-math" data-formula="completing-the-square">x² + bx + (b/2)² = (x + b/2)²</div>
           </section>
 
           <section class="cts-card" id="example" style="--section-color:var(--amber)">
@@ -591,7 +595,8 @@
             </details>
           </section>
 
-          <section class="cts-card" style="--section-color:var(--rose)">
+          <section id="arithmetic-workshop" data-mode="roots" aria-label="Algebra workshop" hidden></section>
+        <section class="cts-card" style="--section-color:var(--rose)">
             <div class="cts-section-head">
               <div><span class="cts-overline">Connect</span><h2>Why this move matters</h2></div>
               <span class="cts-section-number" aria-hidden="true">06</span>
@@ -1089,5 +1094,6 @@
   <script src="../../../assets/js/lesson-layout.js"></script>
   <script src="../../../assets/js/math-pathway-nav.js"></script>
   <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>1v1 Game AI: Minimax &amp; Alpha-Beta · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Interactive Minimax and Alpha-Beta pruning lab: play Tic-Tac-Toe, inspect the live game tree, compare node savings, and trace von Neumann's 1928 theorem." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/minimax-1v1.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mm-page" id="main-content">
+
+    <!-- ── Interactive Lab (First child of <main>, fits 1280×720) ───── -->
+    <section class="mm-workspace" data-creation-app data-creation-fit aria-label="Minimax and Alpha-Beta interactive lab">
+      <div data-creation-primary>
+        <div class="mm-topbar">
+          <div class="mm-title-group">
+            <h1>Minimax &amp; Alpha-Beta Lab</h1>
+            <span class="mm-eyebrow-pill">AI Origins · Lesson 02</span>
+          </div>
+          <div class="mm-mode-bar" role="group" aria-label="Player mode">
+            <button type="button" class="mm-seg-btn is-active" data-mm-mode="play-x" aria-pressed="true">Play X (MAX)</button>
+            <button type="button" class="mm-seg-btn" data-mm-mode="play-o" aria-pressed="false">Play O (MIN)</button>
+            <button type="button" class="mm-seg-btn" data-mm-mode="ai-vs-ai" aria-pressed="false">AI vs AI</button>
+          </div>
+        </div>
+
+        <div class="mm-workbench">
+          <!-- Left: Classroom Chalkboard -->
+          <div class="mm-board-card">
+            <div class="mm-board-head">
+              <p id="mm-turn-role" class="mm-turn-pill is-max" aria-live="polite">X · Maximizer</p>
+              <div class="mm-scoreboard" aria-label="Session score">
+                <span class="sb-x">X <span id="mm-score-x">0</span></span>
+                <span>·</span>
+                <span class="sb-d">D <span id="mm-score-d">0</span></span>
+                <span>·</span>
+                <span class="sb-o">O <span id="mm-score-o">0</span></span>
+              </div>
+            </div>
+
+            <div class="mm-gauge-row">
+              <svg class="mm-gauge-svg" viewBox="0 0 160 56" aria-hidden="true">
+                <path d="M18 46 A62 62 0 0 1 80 12" fill="none" stroke="rgba(92,164,255,0.88)" stroke-width="10" stroke-linecap="round"/>
+                <path d="M80 12 A62 62 0 0 1 142 46" fill="none" stroke="rgba(232,102,84,0.88)" stroke-width="10" stroke-linecap="round"/>
+                <g id="mm-gauge-needle" class="mm-gauge-needle">
+                  <line x1="80" y1="44" x2="80" y2="15" stroke="#fff7e2" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="80" cy="44" r="5.5" fill="#fff7e2"/>
+                </g>
+              </svg>
+              <div class="mm-gauge-copy">
+                <span class="mm-gauge-kicker">Balance of Power</span>
+                <span id="mm-tension-label" class="mm-gauge-label">X has a forced win</span>
+              </div>
+            </div>
+
+            <div class="mm-board-stage">
+              <div class="mm-coords-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span></div>
+              <div class="mm-coords-left" aria-hidden="true"><span>1</span><span>2</span><span>3</span></div>
+              <div class="mm-slate-wrap">
+                <div class="mm-board" id="mm-board" role="group" aria-label="Tic-Tac-Toe 3 by 3 board"></div>
+                <svg class="mm-slate-grid-svg" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M100 8 C96 92 104 198 99 292" stroke="rgba(240,235,214,0.56)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                  <path d="M200 9 C204 108 194 202 202 291" stroke="rgba(240,235,214,0.56)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                  <path d="M9 100 C94 97 195 106 291 99" stroke="rgba(240,235,214,0.56)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                  <path d="M10 200 C102 196 196 206 291 199" stroke="rgba(240,235,214,0.56)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                </svg>
+                <svg id="mm-win-line" class="mm-win-line-svg" viewBox="0 0 300 300" aria-hidden="true"></svg>
+                <div id="mm-dust-layer" class="mm-dust-layer" aria-hidden="true"></div>
+                <div id="mm-eraser" class="mm-eraser" aria-hidden="true">
+                  <div class="mm-eraser-block"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mm-board-actions">
+              <button id="mm-ai-move" class="mm-board-btn is-primary" type="button" title="Run AI move (M)">AI Move</button>
+              <button id="mm-undo" class="mm-board-btn" type="button" title="Undo last move (U)">Undo</button>
+              <button id="mm-reset" class="mm-board-btn" type="button" title="Reset board (R)">Reset</button>
+            </div>
+
+            <div id="mm-blunder-banner" class="mm-blunder-banner" hidden role="status"></div>
+            <p id="mm-ai-choice" class="mm-status-line" aria-live="polite">Choose a square to play or inspect the tree on the right.</p>
+          </div>
+
+          <!-- Right: Controls + Telemetry + Visual SVG Tree / Table / Trace -->
+          <div class="mm-inspector-col">
+            <div class="mm-controls-panel">
+              <div class="mm-controls-row">
+                <label class="mm-select-label" for="mm-depth">
+                  Depth
+                  <select id="mm-depth">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9" selected>9 (full)</option>
+                  </select>
+                </label>
+                <label class="mm-check"><input id="mm-alpha-beta" type="checkbox" checked /> Alpha-Beta Pruning</label>
+                <label class="mm-check"><input id="mm-auto-reply" type="checkbox" checked /> Auto-Reply</label>
+                <label class="mm-check"><input id="mm-fast-wins" type="checkbox" /> Faster Wins</label>
+                <label class="mm-check"><input id="mm-hints" type="checkbox" checked /> Move Hints</label>
+              </div>
+              <div class="mm-preset-row" role="group" aria-label="Board presets">
+                <span class="mm-preset-lbl">Presets:</span>
+                <button type="button" class="mm-chip" data-mm-preset="empty" aria-pressed="false">Empty</button>
+                <button type="button" class="mm-chip is-active" data-mm-preset="winningShot" aria-pressed="true">Winning Shot</button>
+                <button type="button" class="mm-chip" data-mm-preset="forkTrap" aria-pressed="false">Fork Trap</button>
+                <button type="button" class="mm-chip" data-mm-preset="doubleThreat" aria-pressed="false">Double Threat</button>
+              </div>
+            </div>
+
+            <div class="mm-kpi-grid" aria-live="polite">
+              <div class="mm-kpi">
+                <span class="mm-kpi-lbl">Nodes Searched</span>
+                <span id="mm-metric-nodes" class="mm-kpi-val">0</span>
+              </div>
+              <div class="mm-kpi">
+                <span class="mm-kpi-lbl">α-β Cutoffs</span>
+                <span id="mm-metric-pruned" class="mm-kpi-val">0</span>
+              </div>
+              <div class="mm-kpi">
+                <span class="mm-kpi-lbl">Nodes Saved</span>
+                <span id="mm-metric-saved" class="mm-kpi-val">0%</span>
+                <div class="mm-kpi-bar" aria-hidden="true"><span id="mm-metric-saved-bar"></span></div>
+              </div>
+              <div class="mm-kpi">
+                <span class="mm-kpi-lbl">Depth / Avg b</span>
+                <span id="mm-metric-branching" class="mm-kpi-val">0 / 0.0</span>
+              </div>
+            </div>
+            <p id="mm-metric-compare-note" class="mm-compare-note">Comparing Plain Minimax vs Alpha-Beta on this exact board.</p>
+
+            <div class="mm-explorer">
+              <div class="mm-tab-head">
+                <div class="mm-tabs" role="tablist" aria-label="Search visualization">
+                  <button type="button" role="tab" class="mm-tab-btn is-active" data-mm-tab="tree" aria-selected="true">Game Tree</button>
+                  <button type="button" role="tab" class="mm-tab-btn" data-mm-tab="table" aria-selected="false">Move Table</button>
+                  <button type="button" role="tab" class="mm-tab-btn" data-mm-tab="log" aria-selected="false">Trace Log</button>
+                </div>
+                <button type="button" id="mm-tree-depth" class="mm-mini-tool-btn">Tree: Ply 2</button>
+              </div>
+
+              <div class="mm-pane is-active" data-mm-pane="tree" role="tabpanel">
+                <div id="mm-tree-wrap" class="mm-tree-wrap"></div>
+                <div class="mm-tree-foot">
+                  <div id="mm-tree-inspector" class="mm-tree-inspector" aria-live="polite">Click any node to inspect its board, α/β window, and backed-up score.</div>
+                  <p id="mm-tree-caption" class="mm-tree-caption"></p>
+                </div>
+              </div>
+
+              <div class="mm-pane" data-mm-pane="table" role="tabpanel" hidden>
+                <div class="mm-table-scroll">
+                  <table class="mm-table">
+                    <thead>
+                      <tr>
+                        <th>Move</th>
+                        <th>Score</th>
+                        <th>Outcome</th>
+                        <th>Nodes</th>
+                        <th>Verdict</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mm-candidates-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="mm-pane" data-mm-pane="log" role="tabpanel" hidden>
+                <div class="mm-log-toolbar">
+                  <label class="mm-select-label" for="mm-log-filter">
+                    Filter
+                    <select id="mm-log-filter">
+                      <option value="all">All events</option>
+                      <option value="prune">α-β cutoffs only</option>
+                      <option value="terminal">Terminals only</option>
+                      <option value="cutoff">Depth cutoffs</option>
+                    </select>
+                  </label>
+                  <button type="button" id="mm-log-clear" class="mm-mini-tool-btn">Clear</button>
+                </div>
+                <div id="mm-eval-log" class="mm-eval-log" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Worked Example (Verified math + SVG tree!) ────────────────── -->
+    <section class="mm-lesson-section" id="minimax-worked-example" aria-labelledby="worked-title">
+      <div class="mm-section-head">
+        <h2 id="worked-title">Worked Example: Tracing Minimax &amp; Alpha-Beta</h2>
+        <p>This exact position loads as the <strong>Winning Shot</strong> preset above — follow every branch from the terminal leaves back up to the root decision.</p>
+      </div>
+      <article class="mm-card">
+        <div class="mm-worked-grid">
+          <figure class="mm-worked-figure">
+            <svg viewBox="0 0 180 180" width="168" height="168" role="img" aria-label="Tic-Tac-Toe board: X at A1, B1, A3; O at A2, B2, B3; empty C1, C2, C3">
+              <rect x="6" y="6" width="168" height="168" rx="8" fill="#2d4f34"/>
+              <line x1="62" y1="14" x2="62" y2="166" stroke="rgba(244,239,220,0.58)" stroke-width="2.5"/>
+              <line x1="118" y1="14" x2="118" y2="166" stroke="rgba(244,239,220,0.58)" stroke-width="2.5"/>
+              <line x1="14" y1="62" x2="166" y2="62" stroke="rgba(244,239,220,0.58)" stroke-width="2.5"/>
+              <line x1="14" y1="118" x2="166" y2="118" stroke="rgba(244,239,220,0.58)" stroke-width="2.5"/>
+              <!-- Row 1: X X C1 -->
+              <text x="34" y="45" text-anchor="middle" fill="#e6f2ff" font-family="system-ui,sans-serif" font-weight="800" font-size="34">X</text>
+              <text x="90" y="45" text-anchor="middle" fill="#e6f2ff" font-family="system-ui,sans-serif" font-weight="800" font-size="34">X</text>
+              <text x="146" y="38" text-anchor="middle" fill="#ffe588" font-family="ui-monospace,monospace" font-weight="700" font-size="13">C1</text>
+              <text x="146" y="53" text-anchor="middle" fill="#cfe6ff" font-family="ui-monospace,monospace" font-weight="700" font-size="12">+1</text>
+              <!-- Row 2: O O C2 -->
+              <text x="34" y="101" text-anchor="middle" fill="#ffdfd9" font-family="system-ui,sans-serif" font-weight="800" font-size="34">O</text>
+              <text x="90" y="101" text-anchor="middle" fill="#ffdfd9" font-family="system-ui,sans-serif" font-weight="800" font-size="34">O</text>
+              <text x="146" y="94" text-anchor="middle" fill="#f3ebd2" font-family="ui-monospace,monospace" font-weight="700" font-size="13">C2</text>
+              <text x="146" y="109" text-anchor="middle" fill="#f3ebd2" font-family="ui-monospace,monospace" font-weight="700" font-size="12">0</text>
+              <!-- Row 3: X O C3 -->
+              <text x="34" y="157" text-anchor="middle" fill="#e6f2ff" font-family="system-ui,sans-serif" font-weight="800" font-size="34">X</text>
+              <text x="90" y="157" text-anchor="middle" fill="#ffdfd9" font-family="system-ui,sans-serif" font-weight="800" font-size="34">O</text>
+              <text x="146" y="150" text-anchor="middle" fill="#ffd2c9" font-family="ui-monospace,monospace" font-weight="700" font-size="13">C3</text>
+              <text x="146" y="165" text-anchor="middle" fill="#ffd2c9" font-family="ui-monospace,monospace" font-weight="700" font-size="12">−1</text>
+            </svg>
+            <figcaption>Move 7 (X to play). Open squares: <strong>C1</strong>, <strong>C2</strong>, <strong>C3</strong>.</figcaption>
+          </figure>
+
+          <div>
+            <h3>Step-by-Step Evaluation (Move 7, X = MAX)</h3>
+            <ol class="mm-steps" style="margin-top:0.55rem;">
+              <li><strong>Branch C1 (Immediate win).</strong> X completes the top row (<code>A1–B1–C1</code>). Terminal score = <strong>+1</strong> with zero further recursion. Alpha-Beta now sets <code>α = +1</code>.</li>
+              <li><strong>Branch C2 (Blocks O's middle row).</strong> It becomes O's turn (MIN) with two replies:
+                <ul>
+                  <li><code>O → C1</code> blocks X; X fills <code>C3</code> → <strong>Draw (0)</strong>.</li>
+                  <li><code>O → C3</code> lets X win on <code>C1</code> → <strong>+1</strong>. <em>(Alpha-Beta skips this reply because <code>β = 0 ≤ α = +1</code>!)</em></li>
+                </ul>
+                O chooses <code>min(0, +1) = 0</code>, so C2 backs up as <strong>0</strong>.
+              </li>
+              <li><strong>Branch C3 (Misses both threats).</strong> O plays <code>C2</code> to complete <code>A2–B2–C2</code> → <strong>−1</strong>. (Alpha-Beta immediately skips <code>O → C1</code> because <code>β = −1 ≤ α = +1</code>!) Backed-up value = <strong>−1</strong>.</li>
+              <li><strong>Root decision (MAX).</strong> X evaluates <code>max(+1, 0, −1) = +1</code> and plays <strong>C1</strong>, guaranteeing victory.</li>
+            </ol>
+          </div>
+        </div>
+
+        <svg class="mm-worked-tree-svg" viewBox="0 0 800 220" role="img" aria-label="Game tree for Winning Shot: Root MAX picks C1 (+1); C2 (0) and C3 (-1) have dashed alpha-beta pruned replies">
+          <!-- Edges -->
+          <path d="M400 50 C400 76, 110 74, 110 98" fill="none" stroke="#d4940c" stroke-width="3"/>
+          <path d="M400 50 C400 76, 360 74, 360 98" fill="none" stroke="#8fa3bd" stroke-width="1.8"/>
+          <path d="M400 50 C400 76, 650 74, 650 98" fill="none" stroke="#8fa3bd" stroke-width="1.8"/>
+
+          <path d="M360 142 C360 158, 286 158, 286 172" fill="none" stroke="#8fa3bd" stroke-width="1.8"/>
+          <path d="M360 142 C360 158, 434 158, 434 172" fill="none" stroke="#cf453a" stroke-width="1.8" stroke-dasharray="5 3"/>
+
+          <path d="M650 142 C650 158, 576 158, 576 172" fill="none" stroke="#8fa3bd" stroke-width="1.8"/>
+          <path d="M650 142 C650 158, 724 158, 724 172" fill="none" stroke="#cf453a" stroke-width="1.8" stroke-dasharray="5 3"/>
+
+          <!-- Root -->
+          <rect x="316" y="10" width="168" height="40" rx="8" fill="#edf4ff" stroke="#1b63d6" stroke-width="2.2"/>
+          <text x="400" y="27" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#134c97">ROOT · X (MAX)</text>
+          <text x="400" y="42" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#1d2f48">max(+1, 0, −1) = +1</text>
+
+          <!-- Ply 1 -->
+          <rect x="34" y="98" width="152" height="44" rx="8" fill="#fff8e1" stroke="#d4940c" stroke-width="2.4"/>
+          <text x="110" y="116" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#8f6200">X → C1 (Win!)</text>
+          <text x="110" y="132" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#1d2f48">score +1 · α = +1</text>
+
+          <rect x="284" y="98" width="152" height="44" rx="8" fill="#fff2f0" stroke="#c94338" stroke-width="1.8"/>
+          <text x="360" y="116" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#a82c22">X → C2 · O (MIN)</text>
+          <text x="360" y="132" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#1d2f48">backed-up = 0</text>
+
+          <rect x="574" y="98" width="152" height="44" rx="8" fill="#fff2f0" stroke="#c94338" stroke-width="1.8"/>
+          <text x="650" y="116" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#a82c22">X → C3 · O (MIN)</text>
+          <text x="650" y="132" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="11" fill="#1d2f48">backed-up = −1</text>
+
+          <!-- Ply 2 -->
+          <rect x="224" y="172" width="124" height="38" rx="7" fill="#fff8e1" stroke="#d4940c" stroke-width="1.5"/>
+          <text x="286" y="188" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#1d2f48">O → C1 (→ C3)</text>
+          <text x="286" y="202" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#8f6200">Draw = 0</text>
+
+          <rect x="372" y="172" width="124" height="38" rx="7" fill="#fdeceb" stroke="#cf453a" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="434" y="188" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#a82c22">O → C3</text>
+          <text x="434" y="202" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10" fill="#a82c22">PRUNED (β≤α)</text>
+
+          <rect x="514" y="172" width="124" height="38" rx="7" fill="#fff8e1" stroke="#d4940c" stroke-width="1.5"/>
+          <text x="576" y="188" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#1d2f48">O → C2 (Win!)</text>
+          <text x="576" y="202" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#a82c22">O wins = −1</text>
+
+          <rect x="662" y="172" width="124" height="38" rx="7" fill="#fdeceb" stroke="#cf453a" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="724" y="188" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10.5" fill="#a82c22">O → C1</text>
+          <text x="724" y="202" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="10" fill="#a82c22">PRUNED (β≤α)</text>
+        </svg>
+
+        <div class="mm-selfcheck">
+          <h4>Self-Check Question</h4>
+          <p>If X faces a position where Move 1 leads to backed-up score <code>0</code>, Move 2 leads to <code>−1</code>, and Move 3 leads to <code>0</code>, which move(s) will X consider optimal, and what outcome does this guarantee?</p>
+          <details>
+            <summary>Show Answer &amp; Derivation</summary>
+            <p style="margin-top:0.45rem;"><strong>Answer:</strong> X selects either Move 1 or Move 3, guaranteeing at least a <strong>draw (score 0)</strong> because <code>max(0, −1, 0) = 0</code>. Rejecting Move 2 is essential because choosing it lets O force a win (<code>−1</code>).</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Under the Hood (Minimax vs Alpha-Beta code tabs) ──────────── -->
+    <section class="mm-lesson-section" id="minimax-backend" aria-labelledby="backend-title">
+      <div class="mm-section-head">
+        <h2 id="backend-title">Under the Hood: Minimax &amp; Alpha-Beta Code</h2>
+        <p>Toggle between plain recursion and Alpha-Beta pruning — notice that only four extra lines cut the empty Tic-Tac-Toe search from <strong>549,946</strong> nodes down to <strong>18,297</strong> (96.7% saved).</p>
+      </div>
+      <article class="mm-card">
+        <div class="mm-code-tabs" role="tablist" aria-label="Algorithm pseudocode">
+          <button type="button" role="tab" class="mm-seg-btn is-active" data-mm-code-tab="plain" aria-selected="true">Plain Minimax</button>
+          <button type="button" role="tab" class="mm-seg-btn" data-mm-code-tab="ab" aria-selected="false">With Alpha-Beta Pruning</button>
+        </div>
+
+        <pre class="mm-code-block" data-mm-code-pane="plain" role="tabpanel"><code>function minimax(board, isMax, depth) {
+  const winner = getWinner(board);
+  if (winner === "X") return 1;      // X forced win
+  if (winner === "O") return -1;     // O forced win
+  if (winner === "D") return 0;      // Draw (always strictly 0)
+
+  if (isMax) {
+    let best = -Infinity;
+    for (const move of availableMoves(board)) {
+      board[move] = "X";
+      best = Math.max(best, minimax(board, false, depth + 1));
+      board[move] = null;            // Backtrack!
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const move of availableMoves(board)) {
+      board[move] = "O";
+      best = Math.min(best, minimax(board, true, depth + 1));
+      board[move] = null;            // Backtrack!
+    }
+    return best;
+  }
+}</code></pre>
+
+        <pre class="mm-code-block" data-mm-code-pane="ab" role="tabpanel" hidden><code>function alphaBeta(board, isMax, depth, alpha = -Infinity, beta = Infinity) {
+  const winner = getWinner(board);
+  if (winner === "X") return 1;
+  if (winner === "O") return -1;
+  if (winner === "D") return 0;
+
+  if (isMax) {
+    let best = -Infinity;
+    for (const move of availableMoves(board)) {
+      board[move] = "X";
+      best = Math.max(best, alphaBeta(board, false, depth + 1, alpha, beta));
+      board[move] = null;
+      alpha = Math.max(alpha, best); // Best score MAX can already guarantee
+      if (beta &lt;= alpha) break;      // Cutoff: MIN will never pick this branch!
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const move of availableMoves(board)) {
+      board[move] = "O";
+      best = Math.min(best, alphaBeta(board, true, depth + 1, alpha, beta));
+      board[move] = null;
+      beta = Math.min(beta, best);   // Best score MIN can already guarantee
+      if (beta &lt;= alpha) break;      // Cutoff: MAX will never pick this branch!
+    }
+    return best;
+  }
+}</code></pre>
+
+        <div class="mm-score-trio">
+          <div class="mm-score-box">
+            <span>α (alpha)</span>
+            <strong>MAX floor</strong>
+            <p>The highest score X is already guaranteed along the current path.</p>
+          </div>
+          <div class="mm-score-box">
+            <span>β (beta)</span>
+            <strong>MIN ceiling</strong>
+            <p>The lowest score O is already guaranteed along the current path.</p>
+          </div>
+          <div class="mm-score-box">
+            <span>Pruning rule</span>
+            <strong>β ≤ α → break</strong>
+            <p>The remaining sibling moves can never change the parent's optimal choice.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Concept Overview + Biography Spotlight ────────────────────── -->
+    <section class="mm-lesson-section">
+      <div class="mm-two-col">
+        <article class="mm-card">
+          <p class="mm-kicker">Biography Spotlight</p>
+          <h3>John von Neumann: Architect of Strategic Computation</h3>
+          <p>John von Neumann (1903–1957) was a Hungarian-American mathematician and polymath whose theoretical frameworks still underpin modern computing and game AI.</p>
+          <p>In 1928, he proved the <strong>Minimax Theorem</strong> for two-player zero-sum games, establishing mathematically that rational opponents always have an optimal strategy minimizing worst-case loss. Along with the Von Neumann computer architecture and self-replicating automata, that paper launched formal adversarial reasoning in AI.</p>
+          <p><strong>What about "Faster Wins"?</strong> Pure minimax scores every win identically (<code>+1</code>), whether it takes 1 move or 5. Turning on <em>Faster Wins</em> subtracts a tiny depth penalty <em>only at terminal win leaves</em> — keeping draws strictly at <code>0</code> while guiding the AI toward shorter wins and longer defenses.</p>
+        </article>
+
+        <aside class="mm-card" aria-label="John von Neumann quick facts">
+          <figure data-zoomable data-lightbox-group="minimax-1v1" class="mm-portrait">
+            <img src="../../../assets/thumbs/john-von-neumann-bio.png" alt="John von Neumann seated in front of a chalkboard covered in equations." loading="lazy" decoding="async" />
+            <figcaption>John von Neumann in front of a chalkboard. Credit: Los Alamos National Laboratory archive (public domain).</figcaption>
+          </figure>
+          <ul class="mm-facts-list">
+            <li><span>Born / Died</span><strong>1903, Budapest · 1957, Washington, D.C.</strong></li>
+            <li><span>Key Paper</span><strong>Minimax Theorem (1928)</strong></li>
+            <li><span>Legacy</span><strong>Von Neumann Architecture, Game Theory, Automata</strong></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── Sources & Further Reading ─────────────────────────────────── -->
+    <section class="mm-lesson-section" id="minimax-sources" aria-labelledby="sources-title">
+      <div class="mm-section-head">
+        <h2 id="sources-title">Sources &amp; Further Reading</h2>
+        <p>Primary literature on game theory, adversarial tree search, and alpha-beta pruning complexity.</p>
+      </div>
+      <article class="mm-card">
+        <ul class="mm-facts-list">
+          <li>
+            <span>1928 Primary Paper</span>
+            <strong>von Neumann, John. &ldquo;Zur Theorie der Gesellschaftsspiele&rdquo; (On the Theory of Games of Strategy). <em>Mathematische Annalen</em>, 100, 295–320 (1928).</strong>
+          </li>
+          <li>
+            <span>1950 Chess Search</span>
+            <strong>Shannon, Claude E. &ldquo;Programming a Computer for Playing Chess.&rdquo; <em>Philosophical Magazine</em>, 41(314), 256–275 (1950).</strong>
+          </li>
+          <li>
+            <span>1975 Alpha-Beta Analysis</span>
+            <strong>Knuth, Donald E., &amp; Moore, Ronald W. &ldquo;An analysis of alpha-beta pruning.&rdquo; <em>Artificial Intelligence</em>, 6(4), 293–326 (1975). Shows optimal ordering lowers the effective branching factor from <em>b</em> to √<em>b</em>.</strong>
+          </li>
+          <li>
+            <span>Textbook Reference</span>
+            <strong>Russell, Stuart, &amp; Norvig, Peter. <em>Artificial Intelligence: A Modern Approach</em>. Chapter 5: Adversarial Search and Games. Pearson.</strong>
+          </li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ── Reflection & Next Lessons (Working actions!) ──────────────── -->
+    <section class="mm-lesson-section" aria-labelledby="next-title">
+      <div class="mm-section-head">
+        <h2 id="next-title">Reflection &amp; Next Steps</h2>
+        <p>Copy a live snapshot of your current board, scores, and node savings for your lab reflection, then scale up to Chess and Go.</p>
+      </div>
+      <div class="mm-action-grid">
+        <button type="button" id="mm-copy-snapshot" class="mm-action-card">
+          <span class="mm-action-kicker">Reflection Tool</span>
+          <strong>Copy Search Snapshot</strong>
+          <small>Copies board state, best move, score, depth, and Plain vs Alpha-Beta node savings.</small>
+          <span id="mm-copy-feedback" class="mm-copy-feedback" aria-live="polite"></span>
+        </button>
+
+        <a class="mm-action-card" href="../algorithms-and-ai/chess-ai-core.html">
+          <span class="mm-action-kicker">Next Lesson · Search at Scale</span>
+          <strong>Chess: Play &amp; Practice</strong>
+          <small>Why heuristic evaluation matters when the branching factor jumps from ~4 to ~35.</small>
+        </a>
+
+        <a class="mm-action-card" href="go-ai.html">
+          <span class="mm-action-kicker">Beyond Minimax</span>
+          <strong>Go &amp; Monte Carlo Search</strong>
+          <small>How sampling beats exhaustive tree search when branching explodes to ~200.</small>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+  </footer>
+
+  <!-- SVG filter: subtle chalk roughness applied to X and O marks -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <filter id="chalk-rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04 0.05" numOctaves="4" seed="2" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <script type="module" src="../../../assets/js/lessons/minimax-lab.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/site-glossary.js"></script>
+</body>
+</html>

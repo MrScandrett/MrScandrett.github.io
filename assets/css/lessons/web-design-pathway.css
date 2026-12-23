@@ -1,6 +1,6 @@
 /* Web workshop: a page that looks like the thing it teaches — an open browser tab
    over an editor gutter, section headers labelled with the tag they actually are. */
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+@import url('../lesson-fonts.css');
 
 body.web-course { margin:0; background:var(--web-paper); color:var(--web-ink); font-family:'Inter',var(--font-body,Arial,sans-serif) !important; font-size:17px; line-height:1.65; }
 .web-course *, .web-course *::before, .web-course *::after { box-sizing:border-box; }
@@ -39,7 +39,7 @@ body.web-course { margin:0; background:var(--web-paper); color:var(--web-ink); f
 .web-main { max-width:1160px; width:calc(100% - 56px); margin:0 auto; padding:0 0 64px; }
 
 .web-course h1,.web-course h2,.web-course h3 { color:var(--web-ink); font-family:'Space Grotesk',sans-serif !important; line-height:1.1; letter-spacing:-.02em; text-wrap:balance; font-weight:600; }
-.web-course h1 { font-size:clamp(2.3rem,5vw,4.2rem); margin:.25em 0; max-width:16ch; font-weight:700; }
+.web-course h1 { font-size:min(clamp(2.3rem,5vw,4.2rem), 2.75rem, 1.25rem + 4.5vw); margin:.25em 0; max-width:16ch; font-weight:700; }
 .web-course h2 { font-size:clamp(1.5rem,2.8vw,2.1rem); margin:0 0 .5em; }
 .web-course h3 { font-size:1.25rem; margin:1.3em 0 .5em; }
 .web-course p { max-width:76ch; margin:.65em 0 1em; }
@@ -91,8 +91,8 @@ body.web-course { margin:0; background:var(--web-paper); color:var(--web-ink); f
 .web-course details { border-top:1px solid var(--web-line); padding:15px 0; }
 .web-course summary { cursor:pointer; font-weight:650; }
 .web-checklist { list-style:none; padding:0; }
-.web-checklist label { display:flex; align-items:flex-start; gap:2px; padding:10px 0; font-weight:400; }
-.web-checklist input { margin-top:4px !important; }
+.web-checklist label { display:block; padding:10px 0; font-weight:400; }
+.web-checklist input { margin-right:6px !important; }
 .web-next { padding:30px 0; display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; font-family:'JetBrains Mono',monospace !important; font-size:.92rem; }
 .web-progress { padding:16px 0; display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; }
 .web-progress progress { accent-color:var(--web-accent); width:160px; }
@@ -214,6 +214,25 @@ body.web-course { margin:0; background:var(--web-paper); color:var(--web-ink); f
  .wb-selector-stage { grid-template-columns:1fr; }
 }
 @media(prefers-reduced-motion:reduce) { .web-course *, .web-course *::before, .web-course *::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; } }
+/* Run your site on a real server (web-local-server.html) */
+.wls-wide { width:100%; font-family:'JetBrains Mono',monospace !important; font-size:.9rem !important; }
+.wls-tries { flex-wrap:wrap; gap:6px; }
+.wls-tries button { padding:6px 10px !important; font-size:.84rem !important; }
+.wls-status { font-size:1rem; }
+.wls-status[data-status="2"] { color:var(--web-code); }
+.wls-status[data-status="3"] { color:#1d4ed8; }
+.wls-status[data-status="4"] { color:#9a3412; }
+.wls-hint:empty { display:none; }
+.wls-hint { padding:10px 12px; border-left:4px solid #b45309; background:var(--web-paper); }
+.wls-steps { padding-left:1.3em; color:var(--web-ink-soft); }
+.wls-steps li { margin:4px 0; }
+.wls-body { max-height:260px; overflow:auto; }
+.wls-fetch-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap:12px; margin:12px 0; }
+.wls-card { padding:12px 14px; border:1px solid var(--web-line); border-radius:6px; background:var(--web-paper); }
+.wls-card h4 { margin:0 0 4px; }
+.wls-card p { margin:0; }
+.wls-card .wls-kind { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--web-code); }
+
 @media print {
   .web-course { background:#fff !important; color:#000 !important; font-size:11pt; }
   .web-main { width:100%; max-width:none; padding:0; }
@@ -248,3 +267,5 @@ body.web-course { margin:0; background:var(--web-paper); color:var(--web-ink); f
   #js-trace { max-height:120px !important; font-size:8pt !important; }
   .web-course a { color:#000; }
 }
+
+@media (min-width: 1401px) and (min-height: 801px) { body:has(.site-music-launcher) .web-mascot { bottom: 76px; } } /* clear of the Music button */

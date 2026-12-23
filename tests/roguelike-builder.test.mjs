@@ -14,7 +14,9 @@ globalThis.RogueDungeon = D;
 const RogueEngine = require(path.join(ROOT, 'assets/js/rogue-lab.js'));
 
 const LESSON = fs.readFileSync(path.join(ROOT, 'lessons/computer-science/graphics-and-games/roguelike-builder.html'), 'utf8');
-const CRAWLSPACE_JS = fs.readFileSync(path.join(ROOT, 'student-projects/Mr. Scandrett/crawlspace/script.js'), 'utf8');
+const crawlspaceFile = (name) => fs.readFileSync(path.join(ROOT, 'student-projects/Mr. Scandrett/crawlspace', name), 'utf8');
+const CRAWLSPACE_ENGINE = crawlspaceFile('engine.js');
+const CRAWLSPACE_RENDERER = crawlspaceFile('renderer.js');
 
 const withGenerator = (generator, extra = {}) => ({ ...D.CRAWLSPACE, dungeon: { ...D.CRAWLSPACE.dungeon, generator, ...extra } });
 
@@ -65,10 +67,10 @@ test('bad rules are explained, not crashed on', () => {
 });
 
 test('Crawlspace builds its dungeons with the shared generator and its rules', () => {
-  assert.match(CRAWLSPACE_JS, /import RogueDungeon from "\.\.\/\.\.\/\.\.\/assets\/js\/rogue-dungeon\.js";/);
-  assert.match(CRAWLSPACE_JS, /const RULES = RogueDungeon\.CRAWLSPACE;/);
-  assert.match(CRAWLSPACE_JS, /RogueDungeon\.generate\(RULES, seed, depth\)/);
-  assert.match(CRAWLSPACE_JS, /get\("seed"\)/);
+  assert.match(CRAWLSPACE_ENGINE, /import RogueDungeon from "\.\.\/\.\.\/\.\.\/assets\/js\/rogue-dungeon\.js";/);
+  assert.match(CRAWLSPACE_ENGINE, /const RULES = RogueDungeon\.CRAWLSPACE;/);
+  assert.match(CRAWLSPACE_ENGINE, /RogueDungeon\.generate\(RULES, seed, depth\)/);
+  assert.match(crawlspaceFile('script.js'), /get\("seed"\)/);
   const built = fs.readFileSync(path.join(ROOT, 'apps/crawlspace/app.min.js'), 'utf8');
   assert.match(built, /keepLargest/, 'apps/crawlspace is stale: run node build-showcase.js --only=crawlspace');
 });
@@ -77,7 +79,10 @@ test('the lesson quotes Crawlspace lines that are really in its source', () => {
   const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const quotes = [...LESSON.matchAll(/<pre data-crawlspace-quote>([\s\S]*?)<\/pre>/g)].map((m) => unescape(m[1]));
   assert.ok(quotes.length >= 5);
-  for (const q of quotes) assert.ok(CRAWLSPACE_JS.includes(q), 'not in Crawlspace any more:\n' + q);
+  // The lesson shows the lines without the indent they have inside createGame().
+  const flush = (s) => s.split('\n').map((line) => line.trim()).join('\n');
+  const source = flush(CRAWLSPACE_ENGINE + '\n' + CRAWLSPACE_RENDERER);
+  for (const q of quotes) assert.ok(source.includes(flush(q)), 'not in Crawlspace any more:\n' + q);
 });
 
 function lessonPresets() {

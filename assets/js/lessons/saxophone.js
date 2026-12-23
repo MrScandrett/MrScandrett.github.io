@@ -20,13 +20,20 @@
   async function ready() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) throw new Error('Audio is unavailable in this browser. You can still read and compose.');
+    const kit = window.AudioKit;
     if (!ctx) {
+      // Share the page's AudioKit context (one context per page on iPad; the workspace's
+      // Stop sound and volume reach it). Fall back to a private one where AudioKit is missing.
+      const shared = kit && kit.context && kit.context();
+      if (shared) ctx = shared;
       // 'playback' = bigger hardware buffers; older iPads crackle at Safari's low-latency default.
-      try { ctx = new Audio({ latencyHint: 'playback' }); } catch (_) { ctx = new Audio(); }
+      else { try { ctx = new Audio({ latencyHint: 'playback' }); } catch (_) { ctx = new Audio(); } }
       out = ctx.createDynamicsCompressor();
       out.threshold.value = -10; out.knee.value = 6; out.ratio.value = 12; out.attack.value = .003; out.release.value = .15;
-      out.connect(ctx.destination);
+      out.connect(shared && kit.output ? kit.output() : ctx.destination);
+      if (kit && kit.onStop) kit.onStop(stop);
     }
+    if (kit && kit.notifyPlay) kit.notifyPlay({ source: 'saxophone' });
     await ctx.resume();
   }
   function tone(pitch, at, duration, click=false) {
@@ -45,25 +52,32 @@
   async function play(notes, host, countIn=true) {
     if(studioView==='scale')switchView('note');
     stop(); const ticket=generation;
-    try {await ready();} catch(e) {$('sxTransport').textContent=e.message;return;}
+    // The composer has its own status line beside its staff; the other players share sxTransport.
+    const say=text=>{(host&&host===$('sxComposeStaff')&&$('sxComposeStatus')||$('sxTransport')).textContent=text;};
+    try {await ready();} catch(e) {say(e.message);return;}
     if(ticket!==generation)return;
     const beat=60/Number($('sxTempo').value), start=ctx.currentTime+.08;
     let cursor=countIn?4:0;
-    if(countIn) for(let i=0;i<4;i++) {tone('C4',start+i*beat,.07,true);later(()=>{$('sxTransport').textContent=`Count-in: ${i+1} of 4`;},(start-ctx.currentTime+i*beat)*1000);}
+    if(countIn) for(let i=0;i<4;i++) {tone('C4',start+i*beat,.07,true);later(()=>{say(`Count-in: ${i+1} of 4`);},(start-ctx.currentTime+i*beat)*1000);}
     notes.forEach((n,i)=>{
       const delay=(start-ctx.currentTime+cursor*beat)*1000;
       if(n.pitch)tone(n.pitch,start+cursor*beat,n.beats*beat*($('sxArticulation').value==='slurred'?.995:.8));
       later(()=>{
-        $('sxTransport').textContent=`Beat ${cursorLabel(notes,i)} · ${n.pitch||'rest'} · ${n.beats} beat${n.beats>1?'s':''}`;
+        say(`Beat ${cursorLabel(notes,i)} · ${n.pitch||'rest'} · ${n.beats} beat${n.beats>1?'s':''}`);
         if(host){host.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));host.querySelector(`[data-note="${i}"]`)?.classList.add('active');}
         if(n.pitch) selectNote(n.pitch);
       },delay);
       cursor+=n.beats;
     });
-    later(()=>{if(ticket===generation){$('sxTransport').textContent='Phrase complete. Try counting it yourself.';host?.querySelectorAll('.active').forEach(n=>n.classList.remove('active'));}},(start-ctx.currentTime+cursor*beat)*1000);
+    later(()=>{if(ticket===generation){say('Phrase complete. Try counting it yourself.');host?.querySelectorAll('.active').forEach(n=>n.classList.remove('active'));}},(start-ctx.currentTime+cursor*beat)*1000);
   }
   const cursorLabel=(notes,i)=>notes.slice(0,i).reduce((s,n)=>s+n.beats,1);
+  // Note names / colours: every staff drawn here redraws when the student changes them.
+  const staffHosts = new Set();
+  if (MN.onPreferencesChange) MN.onPreferencesChange(() => { staffHosts.forEach(h => { if (h.isConnected) staff(h, h._sxNotes, h._sxNames); }); try { chart(); } catch (e) { /* not built yet */ } });
   function staff(host, notes, names=true) {
+    if (!host) return;
+    host._sxNotes = notes; host._sxNames = names; staffHosts.add(host);
     const space=14, bottom=112, width=Math.max(340,100+notes.length*58), height=160;
     let svg=`<svg xmlns="http://www.w3.org/2000/svg" class="sax-staff" viewBox="0 0 ${width} ${height}" role="img" aria-label="Written treble staff in four-four: ${notes.map(n=>(n.pitch||'rest')+' for '+n.beats+' beats').join(', ')}">`;
     for(let l=0;l<5;l++)svg+=`<line x1="8" x2="${width-8}" y1="${bottom-l*space}" y2="${bottom-l*space}"/>`;
@@ -77,6 +91,7 @@
         MN.ledgerSteps(step).forEach(s=>{svg+=`<line x1="${x-12}" x2="${x+12}" y1="${bottom-s*space/2}" y2="${bottom-s*space/2}"/>`;});
         if(p.a || notes.slice(0,i).some(prev=>prev.pitch && MN.parsePitch(prev.pitch).l===p.l && MN.parsePitch(prev.pitch).o===p.o && MN.parsePitch(prev.pitch).a))svg+=MN.accidental(p.a,x-24,y,space);
         svg+=MN.note(x,y,space,n.beats,false,step<4,'',step%2===0);
+        if(MN.preferredHead)svg+=MN.preferredHead(p,x,y,n.beats,space,'mn-nhead');
       }else svg+=MN.glyph('restQuarter',x-7,bottom-2*space,space);
       if(names)svg+=`<text x="${x}" y="145">${n.pitch||'rest'}</text>`;
       svg+='</g>';beats+=n.beats;
@@ -202,7 +217,7 @@
         svg+=`<g class="sx-staff-note" data-midi="${n.midi}" role="button" tabindex="0" aria-current="${current}" aria-label="Choose written ${name}: ${fingeringCode(n.variants[0].keys)}"><rect class="sx-staff-note-hit" x="${x-(compact?19:24)}" y="5" width="${compact?38:48}" height="112" rx="5"/>`;
         MN.ledgerSteps(step).forEach(s=>{svg+=`<line class="sx-dictionary-ledger" x1="${x-14}" x2="${x+14}" y1="${bottom-s*space/2}" y2="${bottom-s*space/2}"/>`;});
         if(parsed.a)svg+=MN.accidental(parsed.a,x-20,y,space);
-        svg+=MN.note(x,y,space,4,false,step<4,'',step%2===0)+`<text class="sx-staff-note-name" x="${x}" y="116">${name}</text></g>`;
+        svg+=MN.note(x,y,space,4,false,step<4,'',step%2===0)+(MN.preferredHead?MN.preferredHead(parsed,x,y,4,space,'mn-nhead'):'')+`<text class="sx-staff-note-name" x="${x}" y="116">${name}</text></g>`;
       });
       return svg+'</svg>';
     }).join('');
@@ -224,7 +239,7 @@
     stop();studioView=view;
     $('sxViewNote').setAttribute('aria-pressed',String(view==='note'));
     $('sxViewScale').setAttribute('aria-pressed',String(view==='scale'));
-    $('sxSingleControls').hidden=view!=='note';$('sxNoteStaff').hidden=view!=='note';$('sxFingeringStudio').querySelector('.sx-note-finder').hidden=view!=='note';
+    $('sxSingleControls').hidden=view!=='note';$('sxNoteStaff').hidden=view!=='note';{const finder=document.querySelector('.sx-note-finder');if(finder)finder.hidden=view!=='note';}
     $('sxScaleChoices').hidden=view!=='scale';$('sxScalePractice').hidden=view!=='scale';
     if(view==='scale'){$('sxFingerMode').value='explore';scale.index=0;renderPath(true);}
     else showFingering();

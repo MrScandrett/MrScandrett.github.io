@@ -6,9 +6,7 @@
   <title>Seasons and the Heavens · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta name="description" content="An Earth Science lesson on why we have seasons: axial tilt, sunlight angle, day length, solstices, equinoxes, perihelion, and precession, with a 3D orbit simulator, a pole-star sky map, and a Christian frame grounded in Scripture. Grades 6–12." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/seasons-and-the-heavens.css" />
@@ -41,18 +39,24 @@
 
         <!-- Hero Section -->
         <div class="sth-hero">
-          <h1>Seasons and the Heavens</h1>
-          <div class="sth-hero-meta">
-            <span>Earth Science Lesson 04</span>
-            <span class="dot"></span>
-            <span>Grades 6–12</span>
-            <span class="dot"></span>
-            <span>3D Orbit Simulator · Pole-Star Sky Map</span>
+          <div class="sth-cover">
+            <div class="sth-cover-copy">
+              <p class="sth-cover-meta">Earth Science 04 · Grades 6–12</p>
+              <h1>Seasons and the Heavens</h1>
+              <p>Why is July hot in Texas and cold in Chile? Follow the sunlight across Earth, then wind the clock forward to find our next pole star.</p>
+              <nav class="sth-cover-links" aria-label="Interactive models">
+                <a href="#sth-simulator">Explore the orbit ↓</a>
+                <a href="#sth-precession">Pole-star map ↓</a>
+              </nav>
+            </div>
+            <figure class="sth-cover-earth" data-zoomable data-lightbox-group="sth-photos">
+              <img src="../../assets/images/earth-blue-marble-nasa.jpg" alt="NASA Blue Marble composite showing oceans, land and cloud bands." width="1000" height="1000">
+              <figcaption>One planet, opposite seasons. <small>NASA Blue Marble · Public domain</small></figcaption>
+            </figure>
           </div>
-          <p class="sth-lede">Why is July hot in Texas and cold in Chile? Find out how Earth's tilt shapes the year. Measure sunlight and daylight at any spot on the globe, and watch the North Star change over thousands of years. Along the way, see how the order of the heavens points to the One who made them.</p>
 
-          <div class="sth-goals">
-            <h2 class="sth-goals-title">By the end you can…</h2>
+          <details class="sth-goals">
+            <summary>Lesson goals</summary>
             <ul>
               <li>Explain the two ways tilt warms a hemisphere: <strong>steeper sunlight</strong> and <strong>longer days</strong>.</li>
               <li>Use evidence (perihelion in January) to show that <strong>distance does not cause the seasons</strong>.</li>
@@ -60,7 +64,7 @@
               <li>Explain how precession changes the pole star over 26,000 years.</li>
               <li>Connect the reliable seasons to God's faithfulness in Scripture.</li>
             </ul>
-          </div>
+          </details>
 
           <div class="sth-hero-verse">
             <p class="sth-verse-text">"And God said, 'Let there be lights in the vault of the sky to separate the day from the night, and let them serve as signs to mark sacred times, and days and years.'"</p>
@@ -134,27 +138,37 @@
             <!-- Stage 1: Sunlight Angles (interactive beam) -->
             <div class="sth-stage-panel" data-stage="1" role="tabpanel" id="sth-stage-1" aria-labelledby="sth-tab-1">
               <div class="sth-stage-visual sth-stage-visual-col">
-                <svg id="sth-beam-svg" viewBox="0 0 320 250" class="sth-stage-svg sth-beam-svg" role="img" aria-label="A beam of sunlight of fixed width hitting the ground. At a low angle it spreads over a wider patch.">
+                <svg id="sth-beam-svg" viewBox="0 0 360 256" class="sth-stage-svg sth-beam-svg" role="img" aria-label="A beam of sunlight of fixed width hitting the ground. At a low angle it spreads over a wider patch.">
                   <defs>
                     <linearGradient id="sth-beam-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stop-color="#ffd34d" stop-opacity="0.15" />
-                      <stop offset="1" stop-color="#ffb52e" stop-opacity="0.75" />
+                      <stop offset="0" stop-color="#ffd34d" stop-opacity="0.22" />
+                      <stop offset="1" stop-color="#ffb52e" stop-opacity="0.82" />
                     </linearGradient>
                   </defs>
+                  <circle id="sth-beam-sun" cx="95" cy="40" r="18" fill="#ffd34d" stroke="#f59e0b" stroke-width="2" opacity="0.95" />
                   <polygon id="sth-beam-poly" fill="url(#sth-beam-grad)" stroke="#f59e0b" stroke-width="1.5" points="0,0" />
-                  <rect x="0" y="220" width="320" height="30" fill="#6b8f4e" />
-                  <line x1="0" y1="220" x2="320" y2="220" stroke="#3f5f2c" stroke-width="2" />
-                  <line id="sth-beam-patch" x1="130" y1="221" x2="190" y2="221" stroke="#ff6b1a" stroke-width="6" stroke-linecap="round" />
-                  <path id="sth-beam-arc" d="" fill="none" stroke="#fff" stroke-width="1.5" />
-                  <text id="sth-beam-angle" x="60" y="212" font-size="14" font-weight="800" fill="#fff" stroke="#1d1d1f" stroke-width="3" paint-order="stroke" text-anchor="end">70°</text>
-                  <text x="160" y="242" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">Heated patch of ground</text>
+                  <line id="sth-beam-ray-center" x1="180" y1="60" x2="180" y2="218" stroke="#fff3c4" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.85" />
+                  <rect x="0" y="218" width="360" height="38" fill="#5e8344" />
+                  <line x1="0" y1="218" x2="360" y2="218" stroke="#375325" stroke-width="2" />
+                  <line id="sth-beam-patch" x1="150" y1="219" x2="210" y2="219" stroke="#ff6b1a" stroke-width="7" stroke-linecap="round" />
+                  <path id="sth-beam-arc" d="" fill="none" stroke="#fff" stroke-width="2" />
+                  <text id="sth-beam-angle" x="120" y="206" font-size="14" font-weight="800" fill="#fff" stroke="#1d1d1f" stroke-width="3.5" paint-order="stroke" text-anchor="middle">73°</text>
+                  <text x="180" y="242" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">Heated patch of ground</text>
                 </svg>
+                <div class="sth-beam-meter" aria-hidden="true">
+                  <div class="sth-beam-meter-bar">
+                    <span id="sth-beam-meter-fill" style="width:96%"></span>
+                  </div>
+                  <span id="sth-beam-meter-label" class="sth-beam-meter-label">96% of overhead intensity</span>
+                </div>
                 <div class="sth-beam-controls">
-                  <label for="sth-beam-slider">Sun's height above the horizon: <strong id="sth-beam-val">70°</strong></label>
+                  <label for="sth-beam-slider">Sun's height above the horizon: <strong id="sth-beam-val">73°</strong></label>
                   <input type="range" id="sth-beam-slider" min="10" max="90" value="73" />
                   <div class="sth-mini-btns">
-                    <button type="button" class="sth-beam-btn" data-angle="73">Noon, June, 40°N (73°)</button>
-                    <button type="button" class="sth-beam-btn" data-angle="27">Noon, December, 40°N (27°)</button>
+                    <button type="button" class="sth-beam-btn" data-angle="90">Overhead (90°)</button>
+                    <button type="button" class="sth-beam-btn" data-angle="73">June noon, 40°N (73°)</button>
+                    <button type="button" class="sth-beam-btn" data-angle="27">Dec noon, 40°N (27°)</button>
+                    <button type="button" class="sth-beam-btn" data-angle="10">Low winter sun (10°)</button>
                   </div>
                   <p id="sth-beam-readout" class="sth-beam-readout" aria-live="polite"></p>
                 </div>
@@ -202,11 +216,11 @@
             <!-- Stage 3: Hemispheres -->
             <div class="sth-stage-panel" data-stage="3" role="tabpanel" id="sth-stage-3" aria-labelledby="sth-tab-3">
               <div class="sth-stage-visual sth-stage-visual-col">
-                <svg viewBox="0 0 320 210" class="sth-stage-svg sth-wide-svg" role="img" aria-label="Earth on opposite sides of the Sun in June and December. The axis points the same way both times, so the north leans toward the Sun in June and away in December.">
-                  <circle cx="160" cy="95" r="22" fill="#ffd34d" stroke="#f59e0b" stroke-width="3" />
-                  <text x="160" y="135" font-size="11" font-weight="700" text-anchor="middle" class="sth-svg-text">Sun</text>
+                <svg viewBox="0 0 420 220" class="sth-stage-svg sth-wide-svg" role="img" aria-label="Earth on opposite sides of the Sun in June and December. The axis points the same way both times, so the north leans toward the Sun in June and away in December.">
+                  <circle cx="210" cy="95" r="22" fill="#ffd34d" stroke="#f59e0b" stroke-width="3" />
+                  <text x="210" y="136" font-size="11" font-weight="700" text-anchor="middle" class="sth-svg-text">Sun</text>
                   <!-- June Earth (left) -->
-                  <g transform="translate(58 95)">
+                  <g transform="translate(86 95)">
                     <circle r="34" fill="#1f3550" />
                     <path d="M0,-34 A34,34 0 0 1 0,34 Z" fill="#3d8fd6" />
                     <line x1="-31.2" y1="-13.5" x2="31.2" y2="13.5" stroke="#cfe8ff" stroke-width="1.5" stroke-dasharray="3 3" />
@@ -214,19 +228,19 @@
                     <text x="22" y="-46" font-size="12" font-weight="800" fill="#ff6b6b">N</text>
                   </g>
                   <!-- December Earth (right) -->
-                  <g transform="translate(262 95)">
+                  <g transform="translate(334 95)">
                     <circle r="34" fill="#1f3550" />
                     <path d="M0,-34 A34,34 0 0 0 0,34 Z" fill="#3d8fd6" />
                     <line x1="-31.2" y1="-13.5" x2="31.2" y2="13.5" stroke="#cfe8ff" stroke-width="1.5" stroke-dasharray="3 3" />
                     <line x1="-18.3" y1="42.2" x2="18.3" y2="-42.2" stroke="#ff6b6b" stroke-width="3" stroke-linecap="round" />
                     <text x="22" y="-46" font-size="12" font-weight="800" fill="#ff6b6b">N</text>
                   </g>
-                  <text x="58" y="160" font-size="12" font-weight="800" text-anchor="middle" class="sth-svg-text">JUNE</text>
-                  <text x="58" y="176" font-size="10" text-anchor="middle" class="sth-svg-text">North leans in: summer</text>
-                  <text x="58" y="190" font-size="10" text-anchor="middle" class="sth-svg-text">South leans out: winter</text>
-                  <text x="262" y="160" font-size="12" font-weight="800" text-anchor="middle" class="sth-svg-text">DECEMBER</text>
-                  <text x="262" y="176" font-size="10" text-anchor="middle" class="sth-svg-text">North leans out: winter</text>
-                  <text x="262" y="190" font-size="10" text-anchor="middle" class="sth-svg-text">South leans in: summer</text>
+                  <text x="86" y="162" font-size="12" font-weight="800" text-anchor="middle" class="sth-svg-text">JUNE</text>
+                  <text x="86" y="179" font-size="9.5" text-anchor="middle" class="sth-svg-text">North leans in: summer</text>
+                  <text x="86" y="195" font-size="9.5" text-anchor="middle" class="sth-svg-text">South leans out: winter</text>
+                  <text x="334" y="162" font-size="12" font-weight="800" text-anchor="middle" class="sth-svg-text">DECEMBER</text>
+                  <text x="334" y="179" font-size="9.5" text-anchor="middle" class="sth-svg-text">North leans out: winter</text>
+                  <text x="334" y="195" font-size="9.5" text-anchor="middle" class="sth-svg-text">South leans in: summer</text>
                 </svg>
                 <figure data-zoomable data-lightbox-group="sth-photos" class="sth-inline-figure" data-full="https://upload.wikimedia.org/wikipedia/commons/1/16/An_Epic_View_of_the_Seasons_%281378514%29.jpg">
                   <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/An_Epic_View_of_the_Seasons_%281378514%29.jpg/500px-An_Epic_View_of_the_Seasons_%281378514%29.jpg" alt="Two NASA EPIC photos of the sunlit face of Earth, one from the December solstice and one from the June solstice, showing the poles tipped toward and away from the camera." loading="lazy" />
@@ -397,41 +411,106 @@
         <!-- Interactive Simulator -->
         <div class="sth-card sth-card-simulator" id="sth-simulator">
           <h2>See It in Action: Seasons Simulator</h2>
-          <p>Pick a date and a place on Earth. On the left, Earth travels its real orbit, and you can drag that view to turn it. On the right, Earth is shown with the Sun to the left. The <strong>gold ring</strong> is your latitude line: its gold part is daylight and its blue part is night. Use the <strong>Controls</strong> panel to change the date, latitude, and even Earth's tilt.</p>
+          <p>Pick a date and a place on Earth right below (or open the <strong>Controls</strong> drawer for more options). On the left, Earth travels its real orbit, and you can drag that view to turn it. On the right, Earth is shown with the Sun to the left. The <strong>gold ring</strong> is your latitude line: its gold part is daylight and its blue part is night.</p>
 
           <div class="sth-simulator-container">
             <div class="sth-sim-stage" id="sth-sim-stage">
               <canvas id="sth-orbit-canvas" role="img" aria-label="Earth orbiting the Sun with its tilted axis, and a close-up globe showing which part of the chosen latitude is in daylight. Exact values appear in the readouts below."></canvas>
             </div>
 
-            <div class="sth-readout-grid" aria-live="off">
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Date</div>
-                <div class="sth-readout-value" id="sth-date-readout">June 21</div>
+            <div class="sth-sim-controls" aria-label="Quick simulator controls">
+              <div class="sth-sim-row sth-sim-row-main">
+                <button type="button" class="sth-sim-play" data-sim-play aria-pressed="false">▶ Play the year</button>
+                <div class="sth-sim-scrubber">
+                  <div class="sth-sim-scrub-head">
+                    <label for="sth-inline-day">Day of year</label>
+                    <strong data-sim-day-label>June 21</strong>
+                  </div>
+                  <input type="range" id="sth-inline-day" data-sim-day min="0" max="364" value="171" />
+                </div>
+                <button type="button" class="sth-sim-reset" data-sim-reset title="Reset simulator">↻ Reset</button>
               </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Season at <span id="sth-lat-name-1">40°N</span></div>
-                <div class="sth-readout-value" id="sth-season-label">Summer</div>
+              <div class="sth-sim-row sth-sim-chips-row">
+                <span class="sth-sim-chip-label">Jump to:</span>
+                <div class="sth-mini-btns">
+                  <button type="button" data-sim-date="78.5">Mar Equinox</button>
+                  <button type="button" data-sim-date="171">Jun Solstice</button>
+                  <button type="button" data-sim-date="264.5">Sep Equinox</button>
+                  <button type="button" data-sim-date="354.5">Dec Solstice</button>
+                  <button type="button" data-sim-date="2.5">Perihelion (Jan 3)</button>
+                  <button type="button" data-sim-date="185">Aphelion (Jul 4)</button>
+                  <button type="button" data-sim-today>Today</button>
+                </div>
               </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Noon Sun height at <span id="sth-lat-name-2">40°N</span></div>
-                <div class="sth-readout-value" id="sth-noon-alt">73°</div>
+              <div class="sth-sim-row sth-sim-pickers">
+                <div class="sth-sim-picker">
+                  <span class="sth-sim-chip-label">Place: <strong data-sim-lat-label>40°N</strong></span>
+                  <div class="sth-mini-btns">
+                    <button type="button" data-sim-lat="90">N. Pole</button>
+                    <button type="button" data-sim-lat="66.6">Arctic</button>
+                    <button type="button" data-sim-lat="40">40°N</button>
+                    <button type="button" data-sim-lat="23.4">Tropic</button>
+                    <button type="button" data-sim-lat="0">Equator</button>
+                    <button type="button" data-sim-lat="-33.9">Sydney</button>
+                  </div>
+                </div>
+                <div class="sth-sim-picker">
+                  <span class="sth-sim-chip-label">Tilt: <strong data-sim-tilt-label>23.4°</strong></span>
+                  <div class="sth-mini-btns">
+                    <button type="button" data-sim-tilt="0">0°</button>
+                    <button type="button" data-sim-tilt="23.44">23.4° Earth</button>
+                    <button type="button" data-sim-tilt="45">45°</button>
+                    <button type="button" data-sim-tilt="82">82° Uranus</button>
+                  </div>
+                </div>
               </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Daylight at <span id="sth-lat-name-3">40°N</span></div>
-                <div class="sth-readout-value" id="sth-daylight-hours">14h 50m</div>
+            </div>
+
+            <div class="sth-readout-panel">
+              <div class="sth-readout-grid" aria-live="off">
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Date</div>
+                  <div class="sth-readout-value" id="sth-date-readout">June 21</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Season at <span id="sth-lat-name-1">40°N</span></div>
+                  <div class="sth-readout-value" id="sth-season-label">Summer</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Noon Sun height at <span id="sth-lat-name-2">40°N</span></div>
+                  <div class="sth-readout-value" id="sth-noon-alt">73°</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Daylight at <span id="sth-lat-name-3">40°N</span></div>
+                  <div class="sth-readout-value" id="sth-daylight-hours">14h 50m</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Daily sunlight at <span id="sth-lat-name-4">40°N</span></div>
+                  <div class="sth-readout-value" id="sth-insolation">483 W/m²</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Sun overhead at</div>
+                  <div class="sth-readout-value" id="sth-decl">23.4°N</div>
+                </div>
+                <div class="sth-readout-card">
+                  <div class="sth-readout-label">Earth–Sun distance</div>
+                  <div class="sth-readout-value" id="sth-distance">152.0 million km</div>
+                </div>
               </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Daily sunlight at <span id="sth-lat-name-4">40°N</span></div>
-                <div class="sth-readout-value" id="sth-insolation">483 W/m²</div>
-              </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Sun overhead at</div>
-                <div class="sth-readout-value" id="sth-decl">23.4°N</div>
-              </div>
-              <div class="sth-readout-card">
-                <div class="sth-readout-label">Earth–Sun distance</div>
-                <div class="sth-readout-value" id="sth-distance">152.0 million km</div>
+
+              <div class="sth-local-sun" aria-label="Live noon Sun altitude and day-night balance">
+                <svg id="sth-local-sun-svg" viewBox="0 0 180 118" role="img" aria-label="Diagram of the noon Sun height above your horizon and day versus night bar">
+                  <rect x="0" y="0" width="180" height="78" rx="8" fill="#13223f" />
+                  <path d="M 18 76 A 72 72 0 0 1 162 76" fill="none" stroke="rgba(214,228,248,0.28)" stroke-width="1.5" stroke-dasharray="3 3" />
+                  <line x1="12" y1="76" x2="168" y2="76" stroke="#6b8f4e" stroke-width="3" />
+                  <line id="sth-local-ray" x1="90" y1="76" x2="90" y2="16" stroke="#ffd34d" stroke-width="2" stroke-dasharray="3 3" />
+                  <circle id="sth-local-disc" cx="90" cy="18" r="8" fill="#ffd34d" stroke="#f59e0b" stroke-width="1.5" />
+                  <text id="sth-local-alt-txt" x="90" y="64" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">Noon 73°</text>
+                  <text x="16" y="96" font-size="9" font-weight="700" class="sth-svg-text">Day vs. night</text>
+                  <text id="sth-local-day-pct" x="164" y="96" font-size="9" font-weight="700" text-anchor="end" class="sth-svg-text">62% day</text>
+                  <rect x="16" y="102" width="148" height="10" rx="5" fill="#2c3e66" />
+                  <rect id="sth-local-day-bar" x="16" y="102" width="92" height="10" rx="5" fill="#f5b93d" />
+                </svg>
               </div>
             </div>
 
@@ -466,7 +545,10 @@
                 <canvas id="sth-sky-canvas" role="img" aria-label="Map of the northern sky showing the circle traced by Earth's north celestial pole over 26,000 years, and the stars it passes near: Thuban, Polaris, Errai, Alderamin, and Vega."></canvas>
               </div>
               <div class="sth-sky-controls">
-                <label for="sth-year-slider">Year: <strong id="sth-year-label">AD 2026</strong></label>
+                <div class="sth-sky-play-row">
+                  <button type="button" id="sth-sky-play" class="sth-sim-play" aria-pressed="false">▶ Play wobble</button>
+                  <label for="sth-year-slider">Year: <strong id="sth-year-label">AD 2026</strong></label>
+                </div>
                 <input type="range" id="sth-year-slider" min="-12000" max="16000" step="1" value="2026" />
                 <div class="sth-mini-btns">
                   <button type="button" class="sth-year-btn" data-year="-2600">2601 BC · Great Pyramid</button>
@@ -808,6 +890,7 @@
           <div class="sth-quiz-controls">
             <button id="sth-quiz-check" class="sth-btn-primary">✓ Check Answers</button>
             <button id="sth-quiz-clear" class="sth-btn-secondary">↻ Clear Selections</button>
+            <span id="sth-quiz-progress" class="sth-quiz-progress" aria-live="polite">0 of 12 answered</span>
           </div>
 
           <div id="sth-quiz-result" class="sth-quiz-result" style="display: none;" aria-live="polite"></div>

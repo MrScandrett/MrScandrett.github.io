@@ -8,10 +8,15 @@ const errors = [];
 const listed = new Set(pages.map(page => page.file));
 for (const { file, selector } of pages) {
   const $ = load(fs.readFileSync(path.join(root, file), 'utf8'));
-  const opening = $('main').first().children().first();
+  // Instrument lessons open with a playable sandbox (instrument-jam.js) directly above the workspace.
+  const top = $('main').first().children().first();
+  const opening = top.is('[data-jam]') ? top.next() : top;
   // Composer lessons introduce the person briefly before the sheet-music workspace.
   const composerIntro = opening.is('[data-composer-intro]') && opening.next().is('[data-composer-studio]');
-  const first = composerIntro ? opening.next() : opening;
+  // The guitar lesson opens with a short title and a Start button directly above its workspace.
+  const guitarIntro = file === 'lessons/music/instruments/guitar.html' && opening.is('section.gtr-hero')
+    && opening.find('h1').length === 1 && opening.find('p').length <= 1 && opening.next().is('[data-creation-app]');
+  const first = composerIntro || guitarIntro ? opening.next() : opening;
   if (composerIntro && (!opening.find('h1').length || !opening.find('figure[data-zoomable] img').length || !opening.find('.fl-lede').length)) errors.push(`${file}: include the composer name, portrait and brief biography.`);
   if (!first.is('[data-creation-app]') || !first.find(selector).length) errors.push(`${file}: put the application first inside main.`);
   if (first.parents('details:not([open]), [hidden]').length) errors.push(`${file}: the application starts hidden.`);

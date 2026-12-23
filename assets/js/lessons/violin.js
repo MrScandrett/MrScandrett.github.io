@@ -110,23 +110,90 @@
   };
   window.ViolinTheory = ViolinTheory;
 
-  /* ---------------- Audio: one MusicSynth violin voice per string ----------------
-     The site's bowed-string voice (music-synth.js) through AudioKit's shared context
-     and limiter (audio-kit.js). Dragging a finger along a string glides the held
-     voice rather than restarting it, so a slide sounds like a slide. */
+  /* ---------------- Audio: sampled solo violin + chamber room + pizzicato shaping ----------------
+     Uses the site's recorded solo violin bank (assets/audio/instruments/violin, ~390 KB)
+     loaded on the first user gesture through MusicSynth.prepare(), falling back immediately
+     to the body-resonant synth voice while samples decode or offline. Dragging along a string
+     glides the held voice rather than restarting it, so a slide sounds like a slide. */
 
   var Audio = (function () {
-    var master = null, muted = false, LEVEL = 0.8;
+    var master = null, arcoBus = null, pizzBus = null, muted = false, LEVEL = 0.82, bowStyle = 'arco';
     var voices = {}; /* stringLabel -> MusicSynth voice */
+    var warmPromise = null, warmed = false;
+    var VIOLIN_ROOTS = [57, 60, 67, 72, 79, 84, 91, 96];
+    var PLUCK_ROOTS = [57, 64, 69, 76, 82];
 
-    function bus() {
+    /* Deterministic small chamber impulse (early reflections + darkened tail), matching jam-sound.js. */
+    function chamberImpulse(c) {
+      var seconds = 0.95, rate = c.sampleRate, length = Math.max(1, Math.ceil(rate * seconds));
+      var early = [0.008, 0.015, 0.024, 0.036], dark = 0.52, seed = 41923;
+      function rand() { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; }
+      var buf = c.createBuffer(2, length, rate);
+      for (var side = 0; side < 2; side++) {
+        var out = buf.getChannelData(side), low = 0;
+        for (var i = Math.floor(early[0] * rate); i < length; i++) {
+          var t = i / rate, keep = Math.min(0.97, dark * (0.35 + t / seconds));
+          low = low * keep + rand() * (1 - keep);
+          out[i] = low * Math.exp(-6.9 * t / seconds) / Math.sqrt((1 - keep) / (1 + keep));
+        }
+        early.forEach(function (et, n) {
+          var idx = Math.min(length - 1, Math.floor((et + side * 0.0014 * (n + 1)) * rate));
+          out[idx] += (n % 2 ? -1 : 1) * 1.9 / (n + 1);
+        });
+      }
+      return buf;
+    }
+
+    function warm() {
+      var K = window.AudioKit, S = window.MusicSynth;
+      var c = K && K.peek ? K.peek() : null;
+      if (!c || !S || !S.prepare || warmPromise) return warmPromise;
+      warmPromise = Promise.resolve(S.prepare(c, [
+        { instrument: 'violin', pitches: VIOLIN_ROOTS },
+        { instrument: 'pluck', pitches: PLUCK_ROOTS }
+      ])).catch(function () { return null; }).then(function () { warmed = true; });
+      return warmPromise;
+    }
+
+    function ensureBuses() {
       var K = window.AudioKit;
       if (master) return master;
       if (!K || !window.MusicSynth || !K.context()) return null;
-      master = K.context().createGain();
+      var c = K.context();
+      master = c.createGain();
       master.gain.value = muted ? 0 : LEVEL;
       master.connect(K.output());
+
+      /* Shared warm chamber send (skipped under 200 Hz so low G-string notes stay clear). */
+      if (c.createConvolver) {
+        var send = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain();
+        send.type = 'highpass'; send.frequency.value = 200; send.Q.value = 0.7;
+        room.buffer = chamberImpulse(c);
+        wet.gain.value = 0.16;
+        master.connect(send); send.connect(room); room.connect(wet); wet.connect(K.output());
+      }
+
+      /* Arco bus: light rumble cut to keep bowed notes focused. */
+      arcoBus = c.createBiquadFilter();
+      arcoBus.type = 'highpass'; arcoBus.frequency.value = 150; arcoBus.Q.value = 0.7;
+      arcoBus.connect(master);
+
+      /* Pizzicato bus: shapes plucked strings toward a wooden violin body instead of acoustic guitar. */
+      var pHp = c.createBiquadFilter(), pBody = c.createBiquadFilter(), pLp = c.createBiquadFilter(), pGain = c.createGain();
+      pHp.type = 'highpass'; pHp.frequency.value = 185; pHp.Q.value = 0.7;
+      pBody.type = 'peaking'; pBody.frequency.value = 520; pBody.gain.value = 2.5; pBody.Q.value = 1.1;
+      pLp.type = 'lowpass'; pLp.frequency.value = 2650; pLp.Q.value = 0.65;
+      pGain.gain.value = 1.08;
+      pHp.connect(pBody); pBody.connect(pLp); pLp.connect(pGain); pGain.connect(master);
+      pizzBus = pHp;
+
+      warm();
       return master;
+    }
+
+    function ready(fn) {
+      if (!ensureBuses() || !warmPromise || warmed) { fn(); return; }
+      warmPromise.then(fn);
     }
 
     function setMuted(v) {
@@ -134,23 +201,44 @@
       if (master) master.gain.setTargetAtTime(muted ? 0 : LEVEL, window.AudioKit.now(), 0.02);
     }
 
-    function play(freq, duration) {
-      var dest = bus();
-      if (!dest) return null;
-      return window.AudioKit.note({ instrument: 'violin', hz: freq, velocity: 0.7, duration: duration, destination: dest });
+    function setBowStyle(style) {
+      bowStyle = style === 'pizz' ? 'pizz' : 'arco';
+      if (bowStyle === 'pizz') {
+        Object.keys(voices).forEach(function (l) { stop(l, true); });
+      }
+    }
+
+    function getBowStyle() { return bowStyle; }
+
+    function play(freq, duration, opts) {
+      if (!ensureBuses()) return null;
+      opts = opts || {};
+      var isPizz = bowStyle === 'pizz';
+      var inst = isPizz ? 'pluck' : 'violin';
+      var dest = isPizz ? pizzBus : arcoBus;
+      var dur = isPizz ? Math.min(0.45, Math.max(0.24, duration || 0.36)) : duration;
+      var vel = opts.velocity != null ? opts.velocity : (isPizz ? 0.76 : 0.72);
+      var settings = isPizz
+        ? { attack: 0.004, release: 0.18, scoreExpression: true }
+        : { attack: opts.attack != null ? opts.attack : 0.018, release: opts.release != null ? opts.release : 0.22, scoreExpression: true };
+      return window.AudioKit.note({ instrument: inst, hz: freq, velocity: vel, duration: dur, delay: opts.delay || 0, settings: settings, destination: dest });
     }
 
     function start(label, freq) {
       try {
         stop(label, true);
-        var v = play(freq, null);
+        if (bowStyle === 'pizz') {
+          play(freq, 0.42);
+          return;
+        }
+        var v = play(freq, null, { attack: 0.026, release: 0.26 });
         if (v) voices[label] = v;
       } catch (e) { /* audio is a bonus feature; ignore failures */ }
     }
 
     function update(label, freq) {
       var v = voices[label];
-      if (v) v.glide(window.AudioKit.hzToMidi(freq), window.AudioKit.now());
+      if (v) v.glide(window.AudioKit.hzToMidi(freq), window.AudioKit.now(), 0.018);
     }
 
     function stop(label, immediate) {
@@ -163,11 +251,17 @@
       } catch (e) { /* ignore */ }
     }
 
-    function blip(freq, ms) {
-      try { play(freq, Math.max(0.05, ms / 1000 - 0.08)); } catch (e) { /* ignore */ }
+    function blip(freq, ms, opts) {
+      try {
+        opts = opts || {};
+        var isPizz = bowStyle === 'pizz';
+        var dur = isPizz ? Math.min(0.45, Math.max(0.24, ms / 1000)) : Math.max(0.08, ms / 1000 - 0.04);
+        var vel = opts.velocity != null ? opts.velocity : ((isPizz ? 0.75 : 0.7) * (0.96 + Math.random() * 0.08));
+        play(freq, dur, { velocity: vel, delay: opts.delay || 0 });
+      } catch (e) { /* ignore */ }
     }
 
-    return { start: start, update: update, stop: stop, blip: blip, setMuted: setMuted };
+    return { start: start, update: update, stop: stop, blip: blip, ready: ready, warm: warm, setMuted: setMuted, setBowStyle: setBowStyle, getBowStyle: getBowStyle };
   })();
 
   /* ---------------- Fingerboard widget (percentage-based: always fills its container) ---------------- */
@@ -176,6 +270,7 @@
     this.root = root;
     this.span = FIRST_SPAN;
     this.showNames = true;
+    this.showTapes = true;
     this.highlight = null; /* {rootPC, pattern} */
     this.played = {}; /* label -> semitone (integer) or undefined */
     this.dragging = null;
@@ -235,6 +330,12 @@
 
   FingerboardWidget.prototype.setShowNames = function (v) { this.showNames = v; this.render(); };
 
+  FingerboardWidget.prototype.setShowTapes = function (v) {
+    this.showTapes = v;
+    this.root.classList.toggle('no-tapes', !v);
+    this.render();
+  };
+
   FingerboardWidget.prototype.setHighlight = function (h) { this.highlight = h; this.render(); };
 
   FingerboardWidget.prototype.setPlayed = function (label, semitone) {
@@ -242,6 +343,22 @@
     this.played[label] = semitone;
     this.render();
     if (this.onChange) this.onChange();
+  };
+
+  FingerboardWidget.prototype.playAll = function () {
+    var self = this;
+    var active = [];
+    STRINGS.forEach(function (str) {
+      var s = self.played[str.label];
+      if (s !== undefined) active.push(freqOfMidi(str.openMidi + s));
+    });
+    if (!active.length) return;
+    var vel = active.length > 2 ? 0.56 : active.length === 2 ? 0.64 : 0.72;
+    Audio.ready(function () {
+      active.forEach(function (freq, i) {
+        Audio.blip(freq, 950, { velocity: vel, delay: Audio.getBowStyle() === 'pizz' ? i * 0.018 : i * 0.028 });
+      });
+    });
   };
 
   FingerboardWidget.prototype.clear = function () {
@@ -261,12 +378,13 @@
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') next = (cur === undefined ? 0 : cur) - (e.shiftKey ? 7 : 1);
       else if (e.key === 'Home') next = 0;
       else if (e.key === 'End') next = self.span;
+      else if (e.key === 'Enter' || e.key === ' ') next = cur === undefined ? 0 : cur;
       else return;
       e.preventDefault();
       if (next < 0) next = 0;
       if (next > self.span) next = self.span;
       self.setPlayed(str.label, next);
-      Audio.blip(freqOfMidi(str.openMidi + next), 400);
+      Audio.blip(freqOfMidi(str.openMidi + next), 450);
     });
   };
 
@@ -314,11 +432,18 @@
       return nearest;
     }
 
+    // Each string follows its own finger. With one shared "dragging" slot, a second finger on another
+    // string took it over and the first string's note never stopped (and its listeners leaked).
+    var pointer = null;
+    var lastPluckSemi = null;
     function onDown(e) {
+      if (pointer !== null) return;
+      pointer = e.pointerId != null ? e.pointerId : 'mouse';
       e.preventDefault();
       track.focus();
       var clientY = e.touches ? e.touches[0].clientY : e.clientY;
       var raw = semitoneFromClientY(clientY);
+      lastPluckSemi = Math.round(raw);
       positionGhost(raw);
       Audio.start(str.label, freqOfMidi(str.openMidi + raw));
       self.dragging = { label: str.label, track: track, active: true };
@@ -331,22 +456,31 @@
     }
 
     function onMove(e) {
-      if (!self.dragging || self.dragging.track !== track) return;
+      if (pointer === null || (e.pointerId != null && e.pointerId !== pointer)) return;
       var clientY = e.touches ? e.touches[0].clientY : e.clientY;
       var raw = semitoneFromClientY(clientY);
       positionGhost(raw);
-      Audio.update(str.label, freqOfMidi(str.openMidi + raw));
+      if (Audio.getBowStyle() === 'pizz') {
+        var rounded = Math.round(raw);
+        if (rounded !== lastPluckSemi) {
+          lastPluckSemi = rounded;
+          Audio.blip(freqOfMidi(str.openMidi + rounded), 550);
+        }
+      } else {
+        Audio.update(str.label, freqOfMidi(str.openMidi + raw));
+      }
     }
 
     function onUp(e) {
-      if (!self.dragging || self.dragging.track !== track) return;
+      if (pointer === null || (e.pointerId != null && e.pointerId !== pointer)) return;
+      pointer = null;
       var clientY = (e.changedTouches ? e.changedTouches[0].clientY : e.clientY);
       var raw = typeof clientY === 'number' ? semitoneFromClientY(clientY) : 0;
       var nearest = Math.round(raw);
       Audio.stop(str.label);
       dot.hidden = true;
       lbl.hidden = true;
-      self.dragging = null;
+      if (self.dragging && self.dragging.track === track) self.dragging = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
@@ -386,6 +520,15 @@
       line.className = 'vln-string-line';
       track.appendChild(line);
 
+      if (self.span === FIRST_SPAN && self.showTapes) {
+        [2, 4, 5, 7].forEach(function (semi) {
+          var tape = document.createElement('div');
+          tape.className = 'vln-tape';
+          tape.style.top = ((semitoneFrac(semi) / semitoneFrac(self.span)) * 100) + '%';
+          track.appendChild(tape);
+        });
+      }
+
       var highlightSet = null;
       if (self.highlight) {
         highlightSet = {};
@@ -395,6 +538,7 @@
         });
       }
 
+      openButton.classList.toggle('is-step', self.stepLabel === str.label && self.stepOffset === 0);
       var openPC = mod12(str.openMidi);
       openButton.classList.toggle('is-pattern-note', !!highlightSet && highlightSet.hasOwnProperty(openPC));
       openButton.classList.toggle('is-outside-pattern', !!highlightSet && !highlightSet.hasOwnProperty(openPC));
@@ -433,7 +577,7 @@
         }
 
         var labelY = posPct / 100 * track.clientHeight;
-        var labelFits = self.span === FIRST_SPAN || labelY - lastLabelY >= 15 || self.played[str.label] === i || (self.stepLabel === str.label && self.stepOffset === i);
+        var labelFits = self.span === FIRST_SPAN || labelY - lastLabelY >= 16 || self.played[str.label] === i || (self.stepLabel === str.label && self.stepOffset === i);
         if (self.showNames && labelFits) {
           lastLabelY = labelY;
           var name = document.createElement('span');
@@ -510,6 +654,8 @@
   /* ---------------- Treble-clef range staff (compact, sized for a side panel) ---------------- */
 
   function buildRangeStaff(container) {
+    // Note names / colours: rebuild when the student changes them.
+    if (!container._vlnPrefs && window.MusicNotation.onPreferencesChange) container._vlnPrefs = window.MusicNotation.onPreferencesChange(function () { buildRangeStaff(container); });
     var REF = diatonicStep(64); /* E4 = bottom line */
     var LINE_SPACING = 13;
     var STEP_PX = LINE_SPACING / 2;
@@ -570,6 +716,7 @@
         }
         var info = pcInfo(pt.midi);
         svg += window.MusicNotation.glyph('quarter', x - 7, ny, LINE_SPACING, 'vln-notehead vln-hue-' + str.hue);
+        if (window.MusicNotation.preferredHead) svg += window.MusicNotation.preferredHead(window.MusicNotation.fromMidi(pt.midi), x, ny, 1, LINE_SPACING, 'mn-nhead');
         if (info.accidental) svg += window.MusicNotation.accidental(1, x - 22, ny, LINE_SPACING);
         svg += '<text x="' + x + '" y="' + (ny - 8) + '" class="vln-note-label">' + noteName(pt.midi) + '</text>';
       });
@@ -596,8 +743,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var score = document.getElementById('vlnLiveStaff');
   var scoreNote = document.getElementById('vlnScoreNote');
   var scorePlacement = document.getElementById('vlnScorePlacement');
+  var liveArgs = null;
+  if (window.MusicNotation && window.MusicNotation.onPreferencesChange) window.MusicNotation.onPreferencesChange(function () { if (liveArgs) drawLiveScore(liveArgs[0], liveArgs[1]); });
   function drawLiveScore(label, raw) {
     if (!score) return;
+    liveArgs = [label, raw];
     var MN = window.MusicNotation;
     var str = VT.STRINGS.find(function (s) { return s.label === label; });
     var selected = str && raw !== undefined;
@@ -630,6 +780,7 @@ document.addEventListener('DOMContentLoaded', function () {
       svg += '<path d="M90 ' + y + ' H207" stroke="#9b3535" stroke-dasharray="3 4" opacity=".5"/>';
       MN.ledgerSteps(step).forEach(function (s) { var ly = bottom - s * space / 2; svg += '<line x1="129" x2="164" y1="' + ly + '" y2="' + ly + '" stroke="currentColor" stroke-width="1.5"/>'; });
       svg += '<g style="color:' + ({G:'#6f470f',D:'#176354',A:'#65418d',E:'#8d2e46'}[label]) + '">' + MN.note(x, y, space, 1, false, step < 4, '', step % 2 === 0);
+      if (MN.preferredHead) svg += MN.preferredHead(pitch, x, y, 1, space, 'mn-nhead');
       if (pitch.a) svg += MN.accidental(pitch.a, x - 33, y, space);
       svg += '</g>';
     }
@@ -637,15 +788,47 @@ document.addEventListener('DOMContentLoaded', function () {
     // Fit the actual engraved symbols, including the clef's upper curl and tail.
     // Note-only estimates crop the clef when a low note moves the viewport down.
     var liveSvg = score.querySelector('svg');
-    var bounds = liveSvg.getBBox();
-    var top = Math.floor(bounds.y - 12);
-    var end = Math.ceil(bounds.y + bounds.height + 12);
-    liveSvg.setAttribute('viewBox', '0 ' + top + ' 260 ' + (end - top));
+    // A hidden panel (display: none) measures as an empty box at 0,0; keep the last good view.
+    var bounds = liveSvg.getClientRects().length ? liveSvg.getBBox() : null;
+    if (bounds && bounds.height > 0) {
+      var top = Math.floor(bounds.y - 12);
+      var end = Math.ceil(bounds.y + bounds.height + 12);
+      liveSvg.setAttribute('viewBox', '0 ' + top + ' 260 ' + (end - top));
+    }
     var cents = selected ? Math.round((raw - Math.round(raw)) * 100) : 0;
     var heading = selected ? noteText + ' · ' + label + ' string' : 'Place a note to begin';
     if (scoreNote.textContent !== heading) scoreNote.textContent = heading;
-    var placement = !selected ? 'The staff follows your finger, arrow keys, and pattern playback.' : (step < 0 ? 'Below the staff' : step > 8 ? 'Above the staff' : step % 2 === 0 ? 'Line ' + (step / 2 + 1) + ' from the bottom' : 'Space ' + ((step + 1) / 2) + ' from the bottom') + (cents ? ' · nearest note; ' + (cents > 0 ? '+' : '') + cents + ' cents' : ' · ' + VT.freqOfMidi(midi).toFixed(1) + ' Hz');
+    var placement = !selected ? 'The staff follows your finger, arrow keys, and pattern playback.' : (step < 0 ? 'Below the staff' : step > 8 ? 'Above the staff' : step % 2 === 0 ? 'Line ' + (step / 2 + 1) + ' from the bottom' : 'Space ' + ((step + 1) / 2) + ' from the bottom') + ' · ' + VT.freqOfMidi(midi).toFixed(1) + ' Hz';
     scorePlacement.textContent = placement;
+
+    var centsNeedle = document.getElementById('vlnCentsNeedle');
+    var centsText = document.getElementById('vlnCentsText');
+    var scoreRatio = document.getElementById('vlnScoreRatio');
+    if (centsNeedle && centsText) {
+      if (!selected) {
+        centsNeedle.style.left = '50%';
+        centsNeedle.classList.remove('is-in-tune');
+        centsText.textContent = 'Drag along a string to test pitch centering.';
+      } else {
+        var clamped = Math.max(-50, Math.min(50, cents));
+        centsNeedle.style.left = (50 + clamped) + '%';
+        centsNeedle.classList.toggle('is-in-tune', Math.abs(cents) <= 8);
+        if (Math.abs(cents) <= 4) centsText.textContent = 'Centered · ' + (cents === 0 ? '0¢' : (cents > 0 ? '+' : '') + cents + '¢');
+        else if (cents > 0) centsText.textContent = '+' + cents + '¢ sharp — slide toward scroll ↑';
+        else centsText.textContent = cents + '¢ flat — slide toward body ↓';
+      }
+    }
+    if (scoreRatio) {
+      if (!selected) {
+        scoreRatio.textContent = 'Tap G, D, A, or E — or slide down any string.';
+      } else {
+        var semi = Math.round(raw);
+        var pct = Math.round(Math.pow(2, -semi / 12) * 100);
+        var ivNames = ['Open string (unison)', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave'];
+        var iv = ivNames[semi] || ('+' + semi + ' semitones');
+        scoreRatio.textContent = iv + ' · ' + pct + '% of string vibrating';
+      }
+    }
   }
   board.onPreview = drawLiveScore;
   if (window.ResizeObserver) {
@@ -678,6 +861,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   var readout = document.getElementById('vlnReadout');
+  var playAllBtn = document.getElementById('vlnPlayAll');
   board.onChange = function () {
     var parts = [];
     VT.STRINGS.forEach(function (str) {
@@ -687,9 +871,14 @@ document.addEventListener('DOMContentLoaded', function () {
       parts.push(str.label + ' string · ' + VT.noteName(str.openMidi + s) + placement);
     });
     if (readout) readout.textContent = parts.length ? parts.join('  ·  ') : 'Click, tap, or drag a string to place a note.';
+    if (playAllBtn) playAllBtn.disabled = Object.keys(board.played).length < 2;
     drawLiveScore(board.lastPlayed, board.played[board.lastPlayed]);
     checkPractice();
   };
+  if (playAllBtn) playAllBtn.addEventListener('click', function () {
+    window.dispatchEvent(new Event('violin-user-action'));
+    board.playAll();
+  });
   board.onChange();
 
   /* Guided tasks assess the most recent placement, so old notes cannot earn a pass. */
@@ -697,7 +886,11 @@ document.addEventListener('DOMContentLoaded', function () {
     { title: 'Meet the open strings', prompt: 'Predict which string is lowest. Then play open G3 using its header or Home on the G string.', string: 'G', offset: 0, hint: 'G–D–A–E run from lowest to highest. Open means no finger down.', explain: 'G3 is the lowest open string. Adjacent open strings are a perfect fifth apart.' },
     { title: 'Place the first finger', prompt: 'Find E4 on the D string. Predict: does your finger move toward the body or the scroll?', string: 'D', offset: 2, hint: 'From open D4, move up two semitones. Look for finger 1.', explain: 'D4 → E4 is a whole step (two semitones). Shortening the string raises pitch.' },
     { title: 'Close the half-step gap', prompt: 'Find G4 on the D string. Compare its distance from F♯4 with the E4–F♯4 gap.', string: 'D', offset: 5, hint: 'Use finger 3, five semitones above open D. Finger 2 at F♯ is only one semitone away.', explain: 'F♯4 → G4 is a half step. Fingers 2 and 3 are closer than fingers 1 and 2 in this pattern.' },
-    { title: 'One pitch, two places', prompt: 'Hear open A4, then find the same pitch on the D string.', string: 'D', offset: 7, hint: 'Fourth finger on D is seven semitones above D4: the same pitch as open A4.', explain: 'Fourth-finger A4 on D and open A4 have the same frequency here. On a violin, their tone colors can differ.' }
+    { title: 'One pitch, two places', prompt: 'Hear open A4, then find the same pitch on the D string.', string: 'D', offset: 7, hint: 'Fourth finger on D is seven semitones above D4: the same pitch as open A4.', explain: 'Fourth-finger A4 on D and open A4 have the same frequency here. On a violin, their tone colors can differ.' },
+    { title: 'Low second finger', prompt: 'Switch to a minor third: find F4 (natural) on the D string.', string: 'D', offset: 3, hint: 'F4 sits one semitone above E4 (finger 1), so finger L2 touches finger 1.', explain: 'D4 → F4 is a minor third (three semitones). Pulling finger 2 back creates the Low-2 pattern.' },
+    { title: 'High on the A string', prompt: 'Match open E5 using your fourth finger on the A string.', string: 'A', offset: 7, hint: 'Move seven semitones down the A string to finger 4.', explain: 'E5 on A (finger 4) and open E5 sound the same pitch — a built-in fifths check on every string pair.' },
+    { title: 'Reach onto the G string', prompt: 'Find B3 on the G string — the major third above open G3.', string: 'G', offset: 4, hint: 'Four semitones above G3: look for finger 2 on the G string.', explain: 'G3 → B3 is a major third (four semitones). The exact same finger spacing works on every string.' },
+    { title: 'High third finger', prompt: 'Find G♯4 on the D string (a half step below finger 4 A4).', string: 'D', offset: 6, hint: 'Stretch finger 3 up one semitone past G4 to H3, right next to finger 4.', explain: 'H3 (G♯4) is one semitone below finger 4. That is the High-3 pattern used in A major.' }
   ];
   var taskIndex = 0, taskPassed = false;
   var feedback = document.getElementById('vlnPracticeFeedback');
@@ -743,11 +936,27 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  /* Bow style toggle (Arco / Pizz.) */
+  var bowBtns = document.querySelectorAll('[data-vln-bow]');
+  bowBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var style = btn.getAttribute('data-vln-bow');
+      bowBtns.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      VF.Audio.setBowStyle(style);
+    });
+  });
+
   document.addEventListener('visibilitychange', function () { if (document.hidden) { stopPlayback(); board.clear(); } });
 
-  /* Show-names toggle */
+  /* Show-names & tapes toggles */
   var namesToggle = document.getElementById('vlnShowNames');
   if (namesToggle) namesToggle.addEventListener('change', function () { board.setShowNames(namesToggle.checked); });
+  var tapesToggle = document.getElementById('vlnShowTapes');
+  if (tapesToggle) tapesToggle.addEventListener('change', function () { board.setShowTapes(tapesToggle.checked); });
 
   /* Mute toggle */
   var muteToggle = document.getElementById('vlnMute');
@@ -762,15 +971,18 @@ document.addEventListener('DOMContentLoaded', function () {
   var patternPicker = document.getElementById('vlnPatternPicker');
   var highlightOff = document.getElementById('vlnHighlightOff');
   var formulaOut = document.getElementById('vlnFormula');
+  var patternFingers = document.getElementById('vlnPatternFingers');
   var playBtn = document.getElementById('vlnPlayPattern');
   var currentRoot = VT.ROOTS[7]; /* G, matches the violin's lowest open string */
   var currentPattern = VT.PATTERNS[0];
   var highlightOn = false;
-  var playTimer = null;
+  var playTimer = null, playGen = 0;
 
   function playLabel() { return highlightOn ? '▶ Play one octave' : '▶ Play'; }
 
+  if (window.AudioKit) window.AudioKit.onStop(function () { stopPlayback(); });
   function stopPlayback() {
+    playGen++;
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
     board.clearStep();
     if (playBtn) playBtn.textContent = playLabel();
@@ -780,23 +992,47 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!highlightOn) return;
     var seq = board.getHighlightSequence();
     if (!seq.length) return;
-    var idx = 0;
+    var idx = 0, gen = ++playGen;
     if (playBtn) playBtn.textContent = '■ Stop';
     function step() {
       if (idx >= seq.length) { stopPlayback(); return; }
       var n = seq[idx];
       board.setStep(n.label, n.offset);
-      VF.Audio.blip(VT.freqOfMidi(n.midi), 380);
+      VF.Audio.blip(VT.freqOfMidi(n.midi), 395);
       idx++;
     }
-    step();
-    playTimer = setInterval(step, 420);
+    VF.Audio.ready(function () {
+      if (gen !== playGen) return;
+      step();
+      playTimer = setInterval(step, 420);
+    });
   }
 
   if (playBtn) {
     playBtn.addEventListener('click', function () {
       if (playTimer) stopPlayback(); else startPlayback();
     });
+  }
+
+  function describeHalfSteps() {
+    if (!highlightOn || currentPattern.kind !== 'Scale') return '';
+    var pcSet = {};
+    currentPattern.intervals.forEach(function (iv) { pcSet[VT.mod12(currentRoot.pc + iv)] = true; });
+    var touches = [];
+    VT.STRINGS.forEach(function (str) {
+      var offs = [];
+      for (var o = 0; o <= 7; o++) {
+        if (pcSet[VT.mod12(str.openMidi + o)]) offs.push(o);
+      }
+      var pairs = [];
+      for (var k = 0; k + 1 < offs.length; k++) {
+        if (offs[k + 1] - offs[k] === 1) {
+          pairs.push(VT.fingerForOffset(offs[k]) + '–' + VT.fingerForOffset(offs[k + 1]));
+        }
+      }
+      if (pairs.length) touches.push(str.label + ': ' + pairs.join(', '));
+    });
+    return touches.length ? 'Half-step touches · ' + touches.join(' · ') : '';
   }
 
   function applyHighlight() {
@@ -823,6 +1059,24 @@ document.addEventListener('DOMContentLoaded', function () {
         formulaOut.innerHTML = formulaHtml;
       }
     }
+    if (patternFingers) patternFingers.textContent = describeHalfSteps();
+  }
+
+  function syncPickerButtons() {
+    if (rootPicker) Array.prototype.forEach.call(rootPicker.children, function (c) {
+      var on = highlightOn && c.textContent === currentRoot.label;
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    if (patternPicker) Array.prototype.forEach.call(patternPicker.children, function (c) {
+      var on = highlightOn && c.textContent === currentPattern.name;
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    if (highlightOff) {
+      highlightOff.classList.toggle('is-active', !highlightOn);
+      highlightOff.setAttribute('aria-pressed', String(!highlightOn));
+    }
   }
 
   if (rootPicker) {
@@ -836,11 +1090,7 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.addEventListener('click', function () {
         currentRoot = root;
         highlightOn = true;
-        Array.prototype.forEach.call(rootPicker.children, function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed', 'false'); });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-pressed', 'true');
-        if (highlightOff) highlightOff.classList.remove('is-active');
-        if (highlightOff) highlightOff.setAttribute('aria-pressed', 'false');
+        syncPickerButtons();
         applyHighlight();
       });
       rootPicker.appendChild(btn);
@@ -857,11 +1107,7 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.addEventListener('click', function () {
         currentPattern = pt;
         highlightOn = true;
-        Array.prototype.forEach.call(patternPicker.children, function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed', 'false'); });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-pressed', 'true');
-        if (highlightOff) highlightOff.classList.remove('is-active');
-        if (highlightOff) highlightOff.setAttribute('aria-pressed', 'false');
+        syncPickerButtons();
         applyHighlight();
       });
       patternPicker.appendChild(btn);
@@ -870,14 +1116,21 @@ document.addEventListener('DOMContentLoaded', function () {
   if (highlightOff) {
     highlightOff.addEventListener('click', function () {
       highlightOn = false;
-      highlightOff.classList.add('is-active');
-      if (rootPicker) Array.prototype.forEach.call(rootPicker.children, function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed', 'false'); });
-      if (patternPicker) Array.prototype.forEach.call(patternPicker.children, function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed', 'false'); });
+      syncPickerButtons();
       applyHighlight();
     });
   }
   applyHighlight();
 
+  window.addEventListener('violin-technique-note', function (event) {
+    stopPlayback();
+    if (board.span !== VT.FIRST_SPAN) {
+      board.setSpan(VT.FIRST_SPAN);
+      spanBtns.forEach(function (b) { var active = b.dataset.vlnSpan === 'first'; b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active)); });
+    }
+    board.setStep(event.detail.label, event.detail.offset);
+  });
+  window.addEventListener('violin-technique-stop', function () { board.clearStep(); });
   window.addEventListener('violin-triad-start', function () { stopPlayback(); });
   window.addEventListener('violin-triad-stop', function () { board.clearStep(); });
   window.addEventListener('violin-triad-note', function (event) {
@@ -906,46 +1159,99 @@ document.addEventListener('DOMContentLoaded', function () {
   var staffEl = document.getElementById('vlnStaff');
   if (staffEl) VF.buildRangeStaff(staffEl);
 
-  /* Tabs */
-  var tabBtns = document.querySelectorAll('.vln-tab');
-  var panes = document.querySelectorAll('.vln-pane');
-  function activateTab(btn, moveFocus) {
-    tabBtns.forEach(function (b) {
-      var active = b === btn;
+  /* Unified practice desk switcher */
+  var deskTabs = Array.prototype.slice.call(document.querySelectorAll('.vln-desk-tabs [data-vln-view]'));
+  var deskBody = document.querySelector('.vln-desk-body');
+  function showDeskView(viewId, moveFocus) {
+    var targetBtn = deskTabs.find(function (b) { return b.getAttribute('data-vln-view') === viewId; });
+    if (!targetBtn) return false;
+    stopPlayback();
+    if (window.AudioKit) window.AudioKit.stopAll();
+    deskTabs.forEach(function (b) {
+      var active = b === targetBtn;
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-selected', String(active));
+      b.setAttribute('aria-pressed', String(active));
       b.tabIndex = active ? 0 : -1;
+      var panel = document.getElementById(b.getAttribute('data-vln-view'));
+      if (panel) {
+        panel.hidden = !active;
+        panel.classList.toggle('is-active', active);
+      }
     });
-    panes.forEach(function (p) {
-      var active = p.id === 'pane-' + btn.getAttribute('data-tab');
-      p.classList.toggle('is-active', active);
-      p.hidden = !active;
-    });
-    document.querySelector('.vln-panes').scrollTop = 0;
-    if (moveFocus) btn.focus();
+    if (deskBody) deskBody.scrollTop = 0;
+    if (viewId === 'vlnStaffView') drawLiveScore(board.lastPlayed, board.played[board.lastPlayed]);
+    if (moveFocus) targetBtn.focus();
+    return true;
   }
 
-  tabBtns.forEach(function (btn, index) {
-    btn.setAttribute('aria-controls', 'pane-' + btn.getAttribute('data-tab'));
+  deskTabs.forEach(function (btn, index) {
     btn.tabIndex = btn.classList.contains('is-active') ? 0 : -1;
     btn.addEventListener('click', function () {
-      activateTab(btn, false);
+      if (btn.classList.contains('is-active')) return;
+      showDeskView(btn.getAttribute('data-vln-view'), false);
     });
     btn.addEventListener('keydown', function (event) {
       var next = null;
-      if (event.key === 'ArrowRight') next = (index + 1) % tabBtns.length;
-      else if (event.key === 'ArrowLeft') next = (index - 1 + tabBtns.length) % tabBtns.length;
+      if (event.key === 'ArrowRight') next = (index + 1) % deskTabs.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + deskTabs.length) % deskTabs.length;
       else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = tabBtns.length - 1;
+      else if (event.key === 'End') next = deskTabs.length - 1;
       if (next === null) return;
       event.preventDefault();
-      activateTab(tabBtns[next], true);
+      showDeskView(deskTabs[next].getAttribute('data-vln-view'), true);
     });
   });
-  panes.forEach(function (pane) { pane.hidden = !pane.classList.contains('is-active'); });
+
+  function openStudioView(viewId) {
+    var app = document.querySelector('[data-creation-app]');
+    document.dispatchEvent(new CustomEvent('instrument-reveal', { detail: viewId }));
+    showDeskView(viewId, false);
+    if (app) app.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  window.ViolinDesk = {
+    show: openStudioView,
+    loadPattern: function (rootLabel, patternId) {
+      var r = VT.ROOTS.find(function (item) { return item.label === rootLabel; });
+      var p = VT.PATTERNS.find(function (item) { return item.id === patternId; });
+      if (r) currentRoot = r;
+      if (p) currentPattern = p;
+      highlightOn = true;
+      syncPickerButtons();
+      applyHighlight();
+      openStudioView('pane-highlight');
+    }
+  };
+
+  document.addEventListener('click', function (event) {
+    var jump = event.target.closest && event.target.closest('[data-studio-view]');
+    if (jump) {
+      event.preventDefault();
+      openStudioView(jump.getAttribute('data-studio-view'));
+      return;
+    }
+    var link = event.target.closest && event.target.closest('a[href^="#"]');
+    if (!link) return;
+    var hashId = link.getAttribute('href').slice(1);
+    if (deskTabs.some(function (b) { return b.getAttribute('data-vln-view') === hashId; })) {
+      event.preventDefault();
+      openStudioView(hashId);
+    }
+  }, true);
+
+  function checkDeskHash() {
+    var h = location.hash ? location.hash.slice(1) : '';
+    if (h && deskTabs.some(function (b) { return b.getAttribute('data-vln-view') === h; })) {
+      openStudioView(h);
+    }
+  }
+  window.addEventListener('hashchange', checkDeskHash);
+  checkDeskHash();
 
   /* Quiz */
   var checkBtn = document.getElementById('vlnCheckQuiz');
+  var resetQuizBtn = document.getElementById('vlnResetQuiz');
   if (checkBtn) checkBtn.addEventListener('click', function () {
     var quiz = document.getElementById('vlnQuiz');
     var total = quiz.querySelectorAll('fieldset').length;
@@ -956,8 +1262,50 @@ document.addEventListener('DOMContentLoaded', function () {
       if (isCorrect) correct++;
       fs.classList.toggle('is-correct', Boolean(isCorrect));
       fs.classList.toggle('is-incorrect', !isCorrect);
+      var msg = fs.getAttribute('data-explain');
+      if (msg) {
+        var note = fs.querySelector('.vln-q-explain');
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'vln-q-explain';
+          fs.appendChild(note);
+        }
+        note.textContent = (isCorrect ? '✓ ' : '✗ ') + msg;
+      }
     });
     var out = document.getElementById('vlnQuizResult');
     out.textContent = correct === total ? 'All ' + total + ' correct. Your map of the fingerboard is in tune.' : correct + ' of ' + total + ' correct. Review the highlighted questions and try again.';
+    if (correct === total && window.InstrumentPathway && window.InstrumentPathway.complete) {
+      window.InstrumentPathway.complete('check');
+    }
   });
+  if (resetQuizBtn) resetQuizBtn.addEventListener('click', function () {
+    var quiz = document.getElementById('vlnQuiz');
+    quiz.querySelectorAll('fieldset').forEach(function (fs) {
+      fs.classList.remove('is-correct', 'is-incorrect');
+      fs.querySelectorAll('input').forEach(function (inp) { inp.checked = false; });
+      var note = fs.querySelector('.vln-q-explain');
+      if (note) note.remove();
+    });
+    var out = document.getElementById('vlnQuizResult');
+    if (out) out.textContent = '';
+  });
+
+  /* Glossary filter */
+  var glossFilter = document.getElementById('vlnGlossFilter');
+  if (glossFilter) {
+    glossFilter.addEventListener('input', function () {
+      var q = glossFilter.value.trim().toLowerCase();
+      document.querySelectorAll('#pane-glossary details.vln-acc').forEach(function (acc) {
+        var any = false;
+        acc.querySelectorAll('.vln-gloss-row').forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.hidden = !show;
+          if (show) any = true;
+        });
+        acc.hidden = !any;
+        if (q && any) acc.open = true;
+      });
+    });
+  }
 });

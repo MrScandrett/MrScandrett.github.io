@@ -3,12 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Explore Rocks & Soil: how physical and chemical weathering pulverize bedrock, the 6 soil horizons, the USDA Soil Texture Triangle, Stokes' Law sediment settling, and percolation physics." />
+  <meta name="description" content="Explore how rock becomes sediment and how soil develops, classify mineral grains with the USDA texture triangle, and investigate sediment settling, water movement and field soil identification." />
   <title>Rocks &amp; Soil: From Bedrock to Living Earth · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <style>
@@ -33,7 +31,7 @@
     .rs-hero {
       position: relative;
       overflow: hidden;
-      padding: clamp(2rem, 4vw, 3.5rem);
+      padding: min(clamp(2rem, 4vw, 3.5rem), 2.5rem) clamp(2rem, 4vw, 3.5rem);
       border-radius: 24px;
       background: linear-gradient(135deg, #1c1917 0%, #451a03 50%, #78350f 100%);
       color: #fff;
@@ -54,7 +52,7 @@
     }
 
     .rs-hero h1 {
-      font: 700 clamp(2.2rem, 4.5vw, 3.8rem)/1.05 'Fraunces', Georgia, serif;
+      font: 700 min(clamp(2.2rem, 4.5vw, 3.8rem), 2.75rem, 1.25rem + 4.5vw)/1.05 'Fraunces', Georgia, serif;
       margin: 0 0 1rem;
       color: #fff;
     }
@@ -134,70 +132,15 @@
     /* Grid layouts */
     .rs-grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
       gap: 1.5rem;
       align-items: start;
     }
 
     .rs-grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
       gap: 1.25rem;
-    }
-
-    /* Horizon Explorer Cards */
-    .horizon-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
-    .horizon-btn {
-      display: grid;
-      grid-template-columns: 48px 1fr auto;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.85rem 1.1rem;
-      border-radius: 12px;
-      border: 2px solid transparent;
-      background: var(--surface-2, #f8fafc);
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      transition: all 0.2s ease;
-    }
-
-    .horizon-btn:hover {
-      background: #f1f5f9;
-      transform: translateX(4px);
-    }
-
-    .horizon-btn[aria-selected="true"] {
-      border-color: var(--accent-earth);
-      background: #fef3c7;
-    }
-
-    .horizon-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 1.2rem;
-      color: #fff;
-    }
-
-    .horizon-info strong {
-      display: block;
-      font-size: 1rem;
-      color: var(--text-strong, #0f172a);
-    }
-
-    .horizon-info small {
-      color: var(--text-muted, #64748b);
-      font-size: 0.82rem;
     }
 
     .horizon-detail-card {
@@ -362,7 +305,7 @@
 
     .slider-row {
       display: grid;
-      grid-template-columns: 80px 1fr 60px;
+      grid-template-columns: 65px minmax(0, 1fr) 48px;
       align-items: center;
       gap: 0.75rem;
     }
@@ -435,153 +378,6 @@
     }
 
     /* Stokes' Jar Experiment */
-    .jar-stage {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2rem;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      background: var(--surface-2, #f8fafc);
-      border-radius: 16px;
-      border: 1px solid var(--border-subtle, #e2e8f0);
-    }
-
-    .cylinder-mockup {
-      width: 140px;
-      height: 340px;
-      border: 4px solid #94a3b8;
-      border-top: none;
-      border-radius: 0 0 16px 16px;
-      background: #e0f2fe;
-      position: relative;
-      overflow: hidden;
-      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.08);
-    }
-
-    .layer-clay {
-      position: absolute;
-      bottom: 120px;
-      left: 0;
-      right: 0;
-      height: 40px;
-      background: var(--clay-color);
-      transition: height 0.6s ease;
-    }
-
-    .layer-silt {
-      position: absolute;
-      bottom: 50px;
-      left: 0;
-      right: 0;
-      height: 70px;
-      background: var(--silt-color);
-      transition: height 0.6s ease;
-    }
-
-    .layer-sand {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 50px;
-      background: var(--sand-color);
-      transition: height 0.6s ease;
-    }
-
-    .cylinder-liquid {
-      position: absolute;
-      top: 0;
-      bottom: 160px;
-      left: 0;
-      right: 0;
-      background: rgba(56, 189, 248, 0.3);
-      backdrop-filter: blur(1px);
-      transition: background 0.6s ease;
-    }
-
-    .cylinder-ruler {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: 4px;
-      width: 16px;
-      border-left: 1px solid #64748b;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      font-size: 0.62rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: #334155;
-      padding: 4px 0;
-    }
-
-    /* Percolation Sandbox */
-    .percolation-columns {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1rem;
-    }
-
-    .percolation-col {
-      background: var(--surface-2, #f8fafc);
-      border: 1px solid var(--border-subtle, #e2e8f0);
-      border-radius: 14px;
-      padding: 1.2rem;
-      text-align: center;
-      position: relative;
-    }
-
-    .column-tube {
-      width: 70px;
-      height: 180px;
-      margin: 1rem auto;
-      border: 3px solid #94a3b8;
-      border-radius: 8px;
-      position: relative;
-      overflow: hidden;
-      background: #f1f5f9;
-    }
-
-    .tube-soil {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 130px;
-    }
-
-    .tube-water-drop {
-      position: absolute;
-      width: 100%;
-      height: 0%;
-      top: 0;
-      background: rgba(56, 189, 248, 0.7);
-      transition: height 0.1s linear;
-    }
-
-    .beaker-bottom {
-      width: 80px;
-      height: 60px;
-      margin: 0 auto;
-      border: 3px solid #64748b;
-      border-top: none;
-      border-radius: 0 0 10px 10px;
-      position: relative;
-      overflow: hidden;
-      background: #fff;
-    }
-
-    .beaker-fill {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 0%;
-      background: #38bdf8;
-      transition: height 0.3s ease;
-    }
-
     /* Feel Test Interactive */
     .feel-test-card {
       background: #fff;
@@ -638,10 +434,7 @@
 
     @media (max-width: 768px) {
       .triangle-container {
-        grid-template-columns: 1fr;
-      }
-      .percolation-columns {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .sim-hud {
         grid-template-columns: 1fr 1fr;
@@ -652,6 +445,7 @@
       .triangle-container { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/lessons/rocks-and-soil.css" />
   <script src="../../assets/js/vr-mode.js" defer></script>
 </head>
 <body>
@@ -697,191 +491,320 @@
 
           <!-- HERO HEADER -->
           <header class="rs-hero">
-            <span class="rs-hero-eyebrow">
-              <span>🌱</span> Earth Materials &amp; Soil Science
-            </span>
-            <h1>Rocks &amp; Soil: From Bedrock to Living Earth</h1>
-            <p class="rs-hero-lede">
-              Soil is not broken dirt—it is a living, stratified skin forged over centuries as wind, water, and ice grind solid bedrock into sediment, and biological life infuses it with carbon, nutrients, and pore networks.
-            </p>
-            <div class="rs-nav-pills" role="navigation" aria-label="Lesson sections">
-              <a href="#horizons">1 · Soil Horizons Profile</a>
-              <a href="#weathering">2 · Weathering Simulator</a>
-              <a href="#texture">3 · Soil Texture Triangle</a>
-              <a href="#stokes">4 · Sediment Settling Jar</a>
-              <a href="#percolation">5 · Infiltration &amp; Drainage</a>
-              <a href="#diagnostic">6 · Field Feel Test</a>
+            <div class="rs-hero-copy">
+              <span class="rs-hero-eyebrow">Earth Science</span>
+              <h1>Rocks &amp; Soil: From Bedrock to Living Earth</h1>
+              <p class="rs-hero-lede">Follow rock from solid bedrock to the grains in a soil sample. Explore what lives in each layer and test how soil texture changes the way water moves.</p>
+              <a class="rs-start" href="#specimens">Explore the rock cabinet →</a>
             </div>
-          </header>
-
-          <!-- SECTION 1: SOIL HORIZONS PROFILE -->
-          <section id="horizons" class="rs-section" aria-labelledby="horizons-title">
-            <div class="rs-section-header">
-              <span class="rs-badge">Stratigraphy &amp; Weathering</span>
-              <h2 id="horizons-title">1 · The Living Soil Profile (Horizons O to R)</h2>
-              <p>As bedrock breaks down from the bottom up and organic matter decays from the top down, distinct horizontal layers form. Click on each horizon to examine its depth, composition, and ecological role.</p>
-            </div>
-
-            <!-- Zoomable Image Figure per Repo Guideline -->
-            <figure data-zoomable style="margin-bottom: 2rem;">
-              <img src="../../assets/images/lessons/rocks-and-soil/soil-horizon-weathering.svg" width="960" height="540" alt="Detailed cross-section diagram of soil horizons O, A, E, B, C, and solid R bedrock, showing physical and chemical weathering breakdown." loading="lazy" decoding="async" />
+            <figure data-zoomable data-lightbox-group="rs-rocks" class="rs-hero-photo">
+              <img src="../../assets/images/lessons/rock-cycle/sedimentary-rock.webp" width="1200" height="900" alt="An arid landscape of exposed sedimentary rock layers and eroded slopes" decoding="async" fetchpriority="high" />
               <figcaption>
-                <strong>Soil profile horizons and bedrock weathering.</strong> From the organic surface leaf litter (O horizon) down to unweathered bedrock (R horizon), each distinct layer reflects centuries of physical disintegration and chemical synthesis. Click to view high-resolution diagram.
+                <strong>Layers exposed by erosion</strong>
+                <span class="rs-credit"><a href="https://www.usgs.gov/media/images/sedimentary-rock">USGS · Public domain</a></span>
               </figcaption>
             </figure>
+          </header>
 
-            <div class="rs-grid-2">
-              <div class="horizon-list" role="tablist" aria-label="Soil horizons selector">
-                <button type="button" class="horizon-btn" role="tab" aria-selected="true" data-h="O">
-                  <div class="horizon-badge" style="background:#2b1d14;">O</div>
-                  <div class="horizon-info">
-                    <strong>O Horizon · Organic Layer</strong>
-                    <small>0 to 5 cm · Fresh leaf litter, humus &amp; fungi</small>
+          <section class="rs-overview" aria-labelledby="journey-title">
+            <h2 id="journey-title">How does rock become living soil?</h2>
+            <p>Follow the material, then investigate what happens when water moves through it.</p>
+            <ol class="rs-process">
+              <li><strong>Weathering</strong><span>Rock breaks down or minerals change in place.</span></li>
+              <li><strong>Erosion</strong><span>Water, wind, ice or gravity remove and transport material.</span></li>
+              <li><strong>Deposition</strong><span>Transported sediment settles or accumulates.</span></li>
+              <li><strong>Soil formation</strong><span>Parent material changes as organisms, water and the environment interact over time.</span></li>
+            </ol>
+            <p class="rs-model-note">This is one possible journey, not a required sequence. Soil can form directly from rock or from sediment deposited elsewhere. Soil contains mineral and organic matter, air, water and living organisms.</p>
+            <nav class="rs-journey" aria-label="Lesson stations">
+              <div><strong>Formation</strong><a href="#specimens">Rock &amp; mineral cabinet</a><a href="#weathering">1. Weathering</a><a href="#horizons">2. Soil horizons</a></div>
+              <div><strong>Investigation</strong><a href="#texture">3. Texture</a><a href="#stokes">4. Settling jar</a></div>
+              <div><strong>Application</strong><a href="#percolation">5. Water movement</a><a href="#diagnostic">6. Field identification</a></div>
+            </nav>
+          </section>
+
+          <section id="specimens" class="rs-section rs-specimen-section" aria-labelledby="specimen-title">
+            <div class="rs-section-header">
+              <h2 id="specimen-title">Rock &amp; Mineral Cabinet</h2>
+              <p>Examine 14 representative specimens. A mineral has its own composition and structure; most rocks contain a mixture of minerals or other natural materials. Use texture and other properties rather than color alone.</p>
+            </div>
+            <div class="rs-cabinet" id="rsCabinet">
+              <div class="rs-cabinet-toolbar">
+                <label for="rsSpecimenSelect">Specimen</label>
+                <select id="rsSpecimenSelect">
+                  <optgroup label="Igneous rocks">
+                    <option value="granite">Granite</option><option value="basalt">Basalt</option>
+                    <option value="obsidian">Obsidian</option><option value="pumice">Pumice</option>
+                  </optgroup>
+                  <optgroup label="Sedimentary rocks"><option value="sandstone">Sandstone</option><option value="limestone">Limestone</option></optgroup>
+                  <optgroup label="Metamorphic rocks"><option value="gneiss">Gneiss</option><option value="marble">Marble</option></optgroup>
+                  <optgroup label="Minerals">
+                    <option value="quartz">Quartz</option><option value="feldspar">Orthoclase feldspar</option>
+                    <option value="calcite">Calcite</option><option value="mica">Muscovite mica</option>
+                    <option value="olivine">Olivine</option><option value="hematite">Hematite</option>
+                  </optgroup>
+                </select>
+                <button type="button" id="rsSpecimenPrev" aria-label="Previous specimen">←</button>
+                <output id="rsSpecimenCount" aria-live="polite">1 / 14</output>
+                <button type="button" id="rsSpecimenNext" aria-label="Next specimen">→</button>
+              </div>
+              <div class="rs-cabinet-grid">
+                <div class="rs-cabinet-view">
+                  <div class="rs-cabinet-stage">
+                    <div class="rs-cabinet-preview" id="rsSpecimenPreview" data-shape="block" aria-hidden="true"></div>
+                    <canvas id="rsSpecimenCanvas" hidden aria-label="Rotatable illustrative three-dimensional specimen"></canvas>
+                    <canvas id="rsSpecimenFallbackCanvas" hidden aria-label="Rotatable software-rendered three-dimensional specimen"></canvas>
+                    <div class="rs-cabinet-stage-label" id="rsSpecimenStatus" role="status">Preparing specimen viewer</div>
                   </div>
-                  <span>→</span>
-                </button>
-                <button type="button" class="horizon-btn" role="tab" aria-selected="false" data-h="A">
-                  <div class="horizon-badge" style="background:#54351e;">A</div>
-                  <div class="horizon-info">
-                    <strong>A Horizon · Topsoil</strong>
-                    <small>5 to 25 cm · Mineral soil rich in humus &amp; roots</small>
+                  <div class="rs-cabinet-tools" role="group" aria-label="Specimen view controls">
+                    <button type="button" data-specimen-view="left" aria-label="Orbit left">↶</button>
+                    <button type="button" data-specimen-view="right" aria-label="Orbit right">↷</button>
+                    <button type="button" data-specimen-view="up" aria-label="Tilt upward">↑</button>
+                    <button type="button" data-specimen-view="down" aria-label="Tilt downward">↓</button>
+                    <button type="button" data-specimen-view="in" aria-label="Zoom in">＋</button>
+                    <button type="button" data-specimen-view="out" aria-label="Zoom out">−</button>
+                    <button type="button" data-specimen-view="detail" aria-pressed="false">Close-up</button>
+                    <button type="button" data-specimen-view="reset">Reset view</button>
                   </div>
-                  <span>→</span>
-                </button>
-                <button type="button" class="horizon-btn" role="tab" aria-selected="false" data-h="E">
-                  <div class="horizon-badge" style="background:#8c775d;">E</div>
-                  <div class="horizon-info">
-                    <strong>E Horizon · Eluviation / Leaching</strong>
-                    <small>25 to 40 cm · Pale layer stripped of clay &amp; iron</small>
-                  </div>
-                  <span>→</span>
-                </button>
-                <button type="button" class="horizon-btn" role="tab" aria-selected="false" data-h="B">
-                  <div class="horizon-badge" style="background:#b45d2d;">B</div>
-                  <div class="horizon-info">
-                    <strong>B Horizon · Subsoil</strong>
-                    <small>40 to 80 cm · Zone of accumulation (clay &amp; minerals)</small>
-                  </div>
-                  <span>→</span>
-                </button>
-                <button type="button" class="horizon-btn" role="tab" aria-selected="false" data-h="C">
-                  <div class="horizon-badge" style="background:#78716c;">C</div>
-                  <div class="horizon-info">
-                    <strong>C Horizon · Weathered Bedrock (Regolith)</strong>
-                    <small>80 to 150 cm · Partially broken parent rock</small>
-                  </div>
-                  <span>→</span>
-                </button>
-                <button type="button" class="horizon-btn" role="tab" aria-selected="false" data-h="R">
-                  <div class="horizon-badge" style="background:#292524;">R</div>
-                  <div class="horizon-info">
-                    <strong>R Horizon · Solid Bedrock</strong>
-                    <small>150+ cm · Unweathered parent stone foundation</small>
-                  </div>
-                  <span>→</span>
-                </button>
+                  <p class="rs-model-note">Drag to orbit; scroll or use +/− for zoom. Close-up enlarges the illustrated surface, not a calibrated microscope image. Models are not to a common physical scale.</p>
+                </div>
+                <div class="rs-cabinet-detail" aria-live="polite" aria-atomic="true">
+                  <span id="rsSpecimenFamily" class="rs-specimen-family">Igneous rock</span>
+                  <h3 id="rsSpecimenName">Granite</h3>
+                  <p id="rsSpecimenFormula" class="rs-specimen-formula" hidden></p>
+                  <dl class="rs-specimen-properties">
+                    <div><dt>Composition</dt><dd id="rsSpecimenComposition">Quartz, feldspar, and commonly mica</dd></div>
+                    <div><dt>Texture</dt><dd id="rsSpecimenTexture">Coarse, interlocking crystals</dd></div>
+                    <div><dt>Scratch hardness</dt><dd id="rsSpecimenHardness">Varies by constituent mineral</dd></div>
+                    <div><dt>Porosity</dt><dd id="rsSpecimenPores">Usually few connected pores; fractures matter</dd></div>
+                  </dl>
+                  <div class="rs-specimen-clue"><strong>Look for</strong><p id="rsSpecimenClue">Distinct light and dark interlocking grains.</p></div>
+                  <div class="rs-specimen-clue"><strong>Weathering connection</strong><p id="rsSpecimenWeather">Quartz can persist as grains; feldspar can alter to clay.</p></div>
+                  <a class="rs-specimen-lab rs-start" id="rsSpecimenExperiment" href="#weathering">Test granite in the weathering lab →</a>
+                </div>
+              </div>
+            </div>
+            <div class="rs-scratch-panel">
+              <h3>Which mineral scratches the other?</h3>
+              <p>Mohs hardness is an ordered scratch-resistance scale, not a linear strength measurement. Compare two minerals.</p>
+              <div class="rs-scratch-inputs">
+                <label>Mineral A <select id="rsScratchA"><option value="quartz">Quartz</option><option value="feldspar">Orthoclase feldspar</option><option value="calcite">Calcite</option><option value="mica">Muscovite mica</option><option value="olivine">Olivine</option><option value="hematite">Hematite</option></select></label>
+                <label>Mineral B <select id="rsScratchB"><option value="quartz">Quartz</option><option value="feldspar">Orthoclase feldspar</option><option value="calcite" selected>Calcite</option><option value="mica">Muscovite mica</option><option value="olivine">Olivine</option><option value="hematite">Hematite</option></select></label>
+                <p id="rsScratchResult" role="status">Quartz should scratch calcite.</p>
+              </div>
+              <div class="rs-mohs-scale" aria-label="Comparison on the Mohs scale">
+                <div class="rs-mohs-track" aria-hidden="true">
+                  <span data-mohs="a" class="rs-mohs-marker" style="--value:66.6667%">A</span>
+                  <span data-mohs="b" class="rs-mohs-marker" style="--value:22.2222%">B</span>
+                </div>
+                <div class="rs-mohs-ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                <p id="rsMohsValues">A: Quartz 7 · B: Calcite 3</p>
+              </div>
+            </div>
+            <details class="rs-concept-check">
+              <summary>Specimen reference sources</summary>
+              <ul>
+                <li><a href="https://www.nps.gov/articles/000/junior-ranger-rockin-rocks.htm">National Park Service — rock families and examples</a></li>
+                <li><a href="https://www.nps.gov/common/uploads/teachers/lessonplans/GUMO%20Geology%20Lesson%202.pdf">National Park Service — rock identification chart</a></li>
+                <li><a href="https://pubs.usgs.gov/gip/gemstones/mineral.html">USGS — reference mineral hardness scale</a></li>
+                <li><a href="https://mineralseducationcoalition.org/minerals-database/mica/">Minerals Education Coalition — mica properties</a></li>
+                <li><a href="https://geology.com/minerals/mohs-hardness-scale.shtml">Geology.com — mineral hardness ranges</a></li>
+                <li><a href="https://geology.com/minerals/olivine.shtml">Geology.com — olivine composition</a></li>
+              </ul>
+              <p>All 3D objects are original representative illustrations, not scans of real specimens. Natural rocks and minerals vary in color, composition and shape.</p>
+            </details>
+          </section>
+
+          <!-- SECTION 1: INTERACTIVE WEATHERING SIMULATOR -->
+          <section id="weathering" class="rs-section" aria-labelledby="weathering-title">
+            <div class="rs-section-header">
+              <span class="rs-badge">Physics &amp; Chemistry</span>
+              <h2 id="weathering-title">1 · From Bedrock to Sediment</h2>
+              <p><b>Physical weathering</b> breaks rock without changing the minerals; <b>chemical weathering</b> changes or dissolves minerals. Living things can contribute to both. Compare two rocks under the same weathering agent and predict which will change more.</p>
+            </div>
+
+            <div class="sim-card">
+              <div class="sim-controls">
+                <div class="weathering-choice">
+                  <label for="rockSelect">Parent bedrock</label>
+                  <select id="rockSelect" class="sim-select">
+                    <option value="granite">Granite</option>
+                    <option value="limestone">Limestone</option>
+                    <option value="basalt">Basalt</option>
+                    <option value="sandstone">Sandstone</option>
+                  </select>
+
+                </div>
+                <div class="weathering-choice">
+                  <label for="agentSelect">Weathering agent</label>
+                  <select id="agentSelect" class="sim-select">
+                    <option value="freeze-thaw">Frost wedging</option>
+                    <option value="acid-rain">Acid dissolution</option>
+                    <option value="oxidation">Oxidation</option>
+                    <option value="thermal">Thermal shock</option>
+                    <option value="root">Root wedging</option>
+                  </select>
+
+                </div>
+                <div class="jar-actions">
+                  <button type="button" id="startWeatheringBtn" class="sim-btn sim-btn-primary">Run a weathering cycle</button>
+                  <button type="button" id="resetWeatheringBtn" class="sim-btn">Reset rock</button>
+                </div>
               </div>
 
-              <div class="horizon-detail-card" id="horizonDetail">
-                <h3 id="hDetailTitle">O Horizon: Organic Humus Layer</h3>
-                <p id="hDetailDesc">The uppermost skin of the forest or meadow. Consists of decomposing plant debris, decomposing leaf litter, mycelial networks, insects, and dark decomposed organic matter (humus). Humus acts like a sponge, holding up to 90% of its weight in water.</p>
-                
+              <div class="sim-canvas-wrap">
+                <canvas id="weatheringCanvas" aria-label="Illustration of the selected rock undergoing weathering"></canvas>
+              </div>
+
+              <div class="sim-hud" aria-live="polite" aria-atomic="true">
+                <div class="hud-stat">
+                  <span>Rock remaining</span>
+                  <b id="hudIntegrity">100%</b>
+                </div>
+                <div class="hud-stat">
+                  <span>Loose material</span>
+                  <b id="hudGravel">0%</b>
+                </div>
+                <div class="hud-stat">
+                  <span>Dissolved material</span>
+                  <b id="hudSoil">0%</b>
+                </div>
+                <div class="hud-stat">
+                  <span>Model cycles</span>
+                  <b id="hudYears">0</b>
+                </div>
+              </div>
+            </div>
+
+            <p class="rs-model-note">Illustrative model: percentages track the original rock material, not a measured field sample. Each cycle represents an arbitrary exposure, not a fixed number of years. The limestone dissolution example assumes pure carbonate rock; other cases show simplified loose weathered material. Weathering rates vary with mineralogy, cracks, climate and water availability.</p>
+            <div class="rs-grid-3" style="margin-top: 1.5rem;">
+              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #38bdf8;">
+                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Frost Wedging (Ice)</h4>
+                <p style="font-size:0.88rem; margin:0; line-height:1.5;">Water enters cracks. Freezing, thawing and ice growth can widen them over repeated cold cycles. Water supply and the shape of the fractures matter.</p>
+              </div>
+              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #f59e0b;">
+                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Carbonation &amp; Acid Rain</h4>
+                <p style="font-size:0.88rem; margin:0; line-height:1.5;">Water containing dissolved CO₂ forms weak carbonic acid. It can dissolve carbonate minerals in limestone and gradually enlarge openings, contributing to karst landscapes such as Florida’s.</p>
+              </div>
+              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #ef4444;">
+                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Hydrolysis into Clay</h4>
+                <p style="font-size:0.88rem; margin:0; line-height:1.5;">Some feldspar minerals react with water and dissolved acids, producing clay minerals and dissolved ions. The particular products depend on the minerals and environmental conditions.</p>
+              </div>
+            </div>
+            <div class="rs-field-block">
+              <h3>Read the evidence in the field</h3>
+              <div class="rs-photo-grid">
+                <figure data-zoomable data-lightbox-group="rs-rocks" class="rs-field-photo">
+                  <img src="../../assets/images/lessons/rock-cycle/geologic-mapping.webp" width="900" height="1200" loading="lazy" decoding="async" alt="Geologist inspecting fractures in a rock outcrop" />
+                  <figcaption><strong>Cracks in bedrock</strong><span>Fractures are openings for water and roots. Look for lines that cut across the solid rock.</span>
+                    <span class="rs-credit"><a href="https://www.usgs.gov/media/images/geologic-mapping">USGS · Public domain</a></span></figcaption>
+                </figure>
+                <figure data-zoomable data-lightbox-group="rs-rocks" class="rs-field-photo">
+                  <img src="../../assets/images/lessons/rock-cycle/columnar-basalt.webp" width="310" height="350" loading="lazy" decoding="async" alt="Geometric columns and joints in basalt at Yellowstone" />
+                  <figcaption><strong>Joints in basalt</strong><span>These columns formed as lava cooled and contracted. The joints can later provide paths for weathering.</span>
+                    <span class="rs-credit"><a href="https://www.usgs.gov/media/images/columnar-basalt">USGS · Public domain</a></span></figcaption>
+                </figure>
+              </div>
+            </div>
+            <div class="rs-handoff"><p><strong>Think:</strong> How would a piece of weathered granite differ from soil under a tree?</p><a href="#horizons">Examine the soil layers →</a></div>
+          </section>
+
+          <!-- SECTION 2: SOIL HORIZONS PROFILE -->
+          <section id="horizons" class="rs-section" aria-labelledby="horizons-title">
+            <div class="rs-section-header">
+              <span class="rs-badge">Soil formation</span>
+              <h2 id="horizons-title">2 · The Living Soil Profile</h2>
+              <p>Weathered material is not automatically soil. Climate, organisms, landscape position, parent material and time shape soil development. Select each layer in this example, starting at the surface; compare it with the underlying rock.</p>
+            </div>
+
+            <div class="rs-grid-2 horizon-exhibit">
+              <div class="horizon-profile">
+                <div class="horizon-surface" aria-hidden="true"></div>
+                <div class="horizon-list" role="group" aria-label="Soil layers in an example profile">
+                  <button type="button" class="horizon-btn" aria-pressed="true" aria-controls="horizonDetail" data-h="O">
+                    <span class="horizon-badge">O</span><strong>Organic litter</strong><small>0–5 cm</small>
+                  </button>
+                  <button type="button" class="horizon-btn" aria-pressed="false" aria-controls="horizonDetail" data-h="A">
+                    <span class="horizon-badge">A</span><strong>Topsoil</strong><small>5–25 cm</small>
+                  </button>
+                  <button type="button" class="horizon-btn" aria-pressed="false" aria-controls="horizonDetail" data-h="E">
+                    <span class="horizon-badge">E</span><strong>Leached layer</strong><small>25–40 cm</small>
+                  </button>
+                  <button type="button" class="horizon-btn" aria-pressed="false" aria-controls="horizonDetail" data-h="B">
+                    <span class="horizon-badge">B</span><strong>Subsoil</strong><small>40–80 cm</small>
+                  </button>
+                  <button type="button" class="horizon-btn" aria-pressed="false" aria-controls="horizonDetail" data-h="C">
+                    <span class="horizon-badge">C</span><strong>Parent material</strong><small>80–150 cm</small>
+                  </button>
+                  <button type="button" class="horizon-btn" aria-pressed="false" aria-controls="horizonDetail" data-h="R">
+                    <span class="horizon-badge">R</span><strong>Bedrock</strong><small>150+ cm</small>
+                  </button>
+                </div>
+                <p class="rs-model-note">Illustrated material cutaway; example depths are not to scale. Real profiles vary in color, thickness and which horizons occur. R is hard bedrock beneath the soil.</p>
+              </div>
+
+              <div class="horizon-detail-card" id="horizonDetail" aria-live="polite">
+                <h3 id="hDetailTitle">O Horizon: Organic Surface Layer</h3>
+                <p id="hDetailDesc">In soils with an O horizon, leaves and other organic remains decompose at the surface. Fungi, microbes and soil animals help recycle nutrients. Organic matter can help soil retain water.</p>
+
                 <div class="horizon-stats">
                   <div class="stat-box">
                     <span>Organic Content</span>
-                    <strong id="hDetailOrganic">&gt; 20–90%</strong>
+                    <strong id="hDetailOrganic">Mostly organic</strong>
                   </div>
                   <div class="stat-box">
                     <span>Biological Activity</span>
-                    <strong id="hDetailBio">Maximal (Earthworms, Fungi)</strong>
+                    <strong id="hDetailBio">Often high</strong>
                   </div>
                   <div class="stat-box">
                     <span>Water Holding</span>
-                    <strong id="hDetailWater">Extremely High</strong>
+                    <strong id="hDetailWater">Variable; often high</strong>
                   </div>
                   <div class="stat-box">
                     <span>Agricultural Value</span>
-                    <strong id="hDetailAgri">Critical Soil Conditioner</strong>
+                    <strong id="hDetailAgri">Organic inputs</strong>
                   </div>
                 </div>
 
                 <div style="margin-top:auto; padding:0.8rem; background:rgba(0,0,0,0.03); border-radius:8px; font-size:0.88rem;">
                   <strong style="color:var(--accent-earth);">Geologist Note:</strong>
-                  <span id="hDetailNote">In agricultural plowed fields, the O and A horizons are often churned together into a single homogenized plow layer (Ap horizon).</span>
+                  <span id="hDetailNote">Cultivation can mix surface organic material into the A horizon, producing a plow layer called Ap.</span>
                 </div>
               </div>
             </div>
-          </section>
+            <!-- Zoomable Image Figure per Repo Guideline -->
+            <figure data-zoomable data-lightbox-group="rs-horizons" class="rs-reference">
+              <img src="../../assets/images/lessons/rocks-and-soil/soil-horizon-weathering.svg" width="960" height="540" alt="Detailed cross-section diagram of soil horizons O, A, E, B, C, and solid R bedrock, showing physical and chemical weathering breakdown." loading="lazy" decoding="async" />
+              <figcaption>
+                <strong>Soil profile horizons and bedrock weathering.</strong> From the organic surface leaf litter (O horizon) down to unweathered bedrock (R horizon), this example shows where organic matter builds up, where minerals move, and where rock begins to break down.
+              </figcaption>
+            </figure>
 
-          <!-- SECTION 2: INTERACTIVE WEATHERING SIMULATOR -->
-          <section id="weathering" class="rs-section" aria-labelledby="weathering-title">
-            <div class="rs-section-header">
-              <span class="rs-badge">Physics &amp; Chemistry</span>
-              <h2 id="weathering-title">2 · Bedrock Weathering Engine</h2>
-              <p>Bedrock is torn down by two fundamental forces: <b>Physical/Mechanical weathering</b> (which fractures rock into smaller pieces without altering minerals) and <b>Chemical weathering</b> (which dissolves or transforms minerals into clays and oxides).</p>
-            </div>
-
-            <div class="sim-card">
-              <div class="sim-controls">
-                <label for="rockSelect">Parent Bedrock:</label>
-                <select id="rockSelect" class="sim-select">
-                  <option value="granite">Granite (Igneous · Quartz, Feldspar, Mica)</option>
-                  <option value="limestone">Limestone (Sedimentary · Calcite CaCO₃)</option>
-                  <option value="basalt">Basalt (Igneous · Pyroxene, Plagioclase)</option>
-                  <option value="sandstone">Sandstone (Sedimentary · Quartz Grains)</option>
-                </select>
-
-                <label for="agentSelect">Weathering Agent:</label>
-                <select id="agentSelect" class="sim-select">
-                  <option value="freeze-thaw">Frost Wedging (Ice Expands 9% at 0°C)</option>
-                  <option value="acid-rain">Acid Rain / Carbonic Acid (Chemical Dissolution)</option>
-                  <option value="oxidation">Oxidation (Rusting of Iron Minerals)</option>
-                  <option value="thermal">Thermal Shock (Desert Day/Night Extremes)</option>
-                  <option value="root">Root Wedging (Plant Expansion)</option>
-                </select>
-
-                <button type="button" id="startWeatheringBtn" class="sim-btn sim-btn-primary">Apply Force</button>
-                <button type="button" id="resetWeatheringBtn" class="sim-btn">Reset Rock</button>
-              </div>
-
-              <div class="sim-canvas-wrap">
-                <canvas id="weatheringCanvas"></canvas>
-              </div>
-
-              <div class="sim-hud">
-                <div class="hud-stat">
-                  <span>Rock Integrity</span>
-                  <b id="hudIntegrity">100%</b>
-                </div>
-                <div class="hud-stat">
-                  <span>Gravel Produced</span>
-                  <b id="hudGravel">0 kg</b>
-                </div>
-                <div class="hud-stat">
-                  <span>Sand / Silt / Clay</span>
-                  <b id="hudSoil">0 kg</b>
-                </div>
-                <div class="hud-stat">
-                  <span>Elapsed Sim Time</span>
-                  <b id="hudYears">0 Years</b>
-                </div>
-              </div>
-            </div>
-
-            <div class="rs-grid-3" style="margin-top: 1.5rem;">
-              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #38bdf8;">
-                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Frost Wedging (Ice)</h4>
-                <p style="font-size:0.88rem; margin:0; line-height:1.5;">Liquid water enters microscopic fissures. When temperature drops below 0°C, ice crystals expand by 9%, exerting outward pressures exceeding 200 megapascals—enough to shatter granite boulders.</p>
-              </div>
-              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #f59e0b;">
-                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Carbonation &amp; Acid Rain</h4>
-                <p style="font-size:0.88rem; margin:0; line-height:1.5;">Rainwater naturally absorbs atmospheric CO₂ to form weak carbonic acid (H₂CO₃). On limestone (calcite CaCO₃), it dissolves the rock into soluble calcium bicarbonate, creating sinkholes and caverns.</p>
-              </div>
-              <div style="background:var(--surface-2,#f8fafc); padding:1rem; border-radius:12px; border-left:4px solid #ef4444;">
-                <h4 style="margin:0 0 0.35rem; color:var(--text-strong,#0f172a);">Hydrolysis into Clay</h4>
-                <p style="font-size:0.88rem; margin:0; line-height:1.5;">When feldspar in granite reacts with acidic water, potassium ions are leached away and the hard silicate mineral breaks down into microscopic sheets of soft, hydrated kaolinite clay.</p>
-              </div>
-            </div>
+            <details class="rs-profile-photos" id="rsProfilePhotos">
+              <summary>Compare real soil profiles (online photographs)</summary>
+              <p>Look for differences in topsoil color and layer thickness. The local diagram above remains available offline.</p>
+              <div class="rs-photo-grid" id="rsProfilePhotoGrid"></div>
+              <template id="rsProfilePhotoTemplate">
+                <figure data-lightbox-group="rs-real-soils" class="rs-field-photo">
+                  <div class="rs-photo-frame">
+                    <img data-photo-src="https://upload.wikimedia.org/wikipedia/commons/f/fc/Soil_profile_in_Iowa.jpg" width="365" height="512" decoding="async" alt="Central Iowa soil cross-section showing dark topsoil" />
+                    <p class="rs-photo-unavailable" hidden>Photograph unavailable offline. Open the source below when connected.</p>
+                  </div>
+                  <figcaption><strong>Central Iowa soil profile</strong><span>Notice the dark upper soil and the lighter material beneath it.</span>
+                    <span class="rs-credit"><a href="https://commons.wikimedia.org/wiki/File:Soil_profile_in_Iowa.jpg">Lynn Betts, USDA NRCS · Public domain</a></span></figcaption>
+                </figure>
+                <figure data-lightbox-group="rs-real-soils" class="rs-field-photo">
+                  <div class="rs-photo-frame">
+                    <img data-photo-src="https://upload.wikimedia.org/wikipedia/commons/1/19/JorySoilProfile.jpg" width="380" height="542" decoding="async" alt="Photograph of a Jory soil profile with visible changes in color down the exposed column" />
+                    <p class="rs-photo-unavailable" hidden>Photograph unavailable offline. Open the source below when connected.</p>
+                  </div>
+                  <figcaption><strong>Jory soil profile</strong><span>Compare colors and layer thicknesses with the Iowa photograph and the example cutaway.</span>
+                    <span class="rs-credit"><a href="https://commons.wikimedia.org/wiki/File:JorySoilProfile.jpg">USDA NRCS · Public domain</a></span></figcaption>
+                </figure>
+              </template>
+              <noscript><p><a href="https://commons.wikimedia.org/wiki/File:Soil_profile_in_Iowa.jpg">Iowa photograph</a> · <a href="https://commons.wikimedia.org/wiki/File:JorySoilProfile.jpg">Jory photograph</a></p></noscript>
+            </details>
+            <div class="rs-handoff"><p><strong>Think:</strong> Where do organic matter and minerals meet? Which layers could be missing in a real sample?</p><a href="#texture">Classify mineral grains →</a></div>
           </section>
 
           <!-- SECTION 3: USDA SOIL TEXTURE TRIANGLE -->
@@ -889,47 +812,53 @@
             <div class="rs-section-header">
               <span class="rs-badge">Soil Physics &amp; Grain Sizes</span>
               <h2 id="texture-title">3 · The USDA Soil Texture Triangle</h2>
-              <p>Soil texture is defined solely by the relative proportion of mineral particles smaller than 2 millimeters: <b>Sand</b> (0.05–2.0 mm, gritty), <b>Silt</b> (0.002–0.05 mm, floury), and <b>Clay</b> (&lt; 0.002 mm, sticky). Drag the sliders or click on the triangle diagram to discover the 12 USDA textural classes.</p>
+              <p>Soil texture describes the relative dry mass of mineral grains in the fine-earth fraction (smaller than 2 millimeters): <b>Sand</b> (0.05–2.0 mm, gritty), <b>Silt</b> (0.002–0.05 mm, floury), and <b>Clay</b> (&lt; 0.002 mm, sticky). Drag the sliders or click on the triangle diagram to discover the 12 USDA textural classes.</p>
             </div>
 
+            <div class="texture-presets" role="group" aria-label="Example soil mixes">
+              <button type="button" class="sim-btn" data-texture="90,5,5">Sand</button>
+              <button type="button" class="sim-btn" data-texture="40,40,20">Loam</button>
+              <button type="button" class="sim-btn" data-texture="20,20,60">Clay</button>
+            </div>
             <div class="triangle-container">
               <div class="triangle-canvas-wrap">
                 <canvas id="triangleCanvas" width="460" height="400" aria-label="Interactive USDA Soil Texture Triangle coordinate diagram"></canvas>
                 <div style="font-size:0.75rem; text-align:center; color:var(--text-muted); margin-top:0.4rem;">
-                  Click anywhere in the triangle to reposition the texture coordinate.
+                  Select a point or use the sliders. All three percentages add to 100%.
                 </div>
               </div>
 
               <div class="triangle-sliders">
                 <div class="slider-row">
-                  <label for="sandSlider" style="color:var(--sand-color);">Sand %</label>
+                  <label for="sandSlider">Sand %</label>
                   <input type="range" id="sandSlider" min="0" max="100" value="40" step="1" />
                   <output id="sandVal">40%</output>
                 </div>
                 <div class="slider-row">
-                  <label for="siltSlider" style="color:var(--silt-color);">Silt %</label>
+                  <label for="siltSlider">Silt %</label>
                   <input type="range" id="siltSlider" min="0" max="100" value="40" step="1" />
                   <output id="siltVal">40%</output>
                 </div>
                 <div class="slider-row">
-                  <label for="claySlider" style="color:var(--clay-color);">Clay %</label>
+                  <label for="claySlider">Clay %</label>
                   <input type="range" id="claySlider" min="0" max="100" value="20" step="1" />
                   <output id="clayVal">20%</output>
                 </div>
 
-                <div class="soil-classification-box" id="classBox">
+                <div class="soil-classification-box" id="classBox" aria-live="polite">
                   <span style="font-size:0.75rem; text-transform:uppercase; font-weight:800; letter-spacing:0.06em;">Classified Soil Type</span>
                   <h4 id="soilClassTitle">Loam</h4>
                   <p id="soilClassDesc" style="margin:0; font-size:0.9rem; line-height:1.45;">
-                    The gold standard for agriculture! Loam provides an ideal balance: sand allows drainage and root aeration, silt retains moisture, and clay holds vital mineral nutrients (cations).
+                    Loam contains a mixture of sand, silt and clay. Structure, organic matter and mineralogy also influence how well a soil supports plants.
                   </p>
                 </div>
 
+                <p class="rs-model-note">The bars show illustrative tendencies, not measured properties. Texture alone cannot determine infiltration rate, fertility, compaction or water availability.</p>
                 <div class="soil-meters">
                   <div class="soil-meter">
                     <div class="soil-meter-label">
-                      <span>Water Infiltration</span>
-                      <b id="meterDrainVal">Moderate (2.5 cm/hr)</b>
+                      <span>Infiltration tendency</span>
+                      <b id="meterDrainVal">Moderate</b>
                     </div>
                     <div class="soil-meter-bar">
                       <div class="soil-meter-fill" id="meterDrainBar" style="width:60%; background:#0284c7;"></div>
@@ -937,7 +866,7 @@
                   </div>
                   <div class="soil-meter">
                     <div class="soil-meter-label">
-                      <span>Nutrient Holding (CEC)</span>
+                      <span>Cation retention tendency</span>
                       <b id="meterNutrientVal">High</b>
                     </div>
                     <div class="soil-meter-bar">
@@ -946,7 +875,7 @@
                   </div>
                   <div class="soil-meter">
                     <div class="soil-meter-label">
-                      <span>Root Aeration</span>
+                      <span>Aeration tendency</span>
                       <b id="meterAirVal">Good</b>
                     </div>
                     <div class="soil-meter-bar">
@@ -965,60 +894,60 @@
                 </div>
               </div>
             </div>
+            <div class="rs-field-block">
+              <h3>Grain texture comparison</h3>
+              <div class="rs-material-grid">
+                <figure data-zoomable data-lightbox-group="rs-grains" class="rs-material-photo">
+                  <img src="../../assets/images/lessons/rocks-and-soil/materials/sand.webp" width="480" height="288" loading="lazy" decoding="async" alt="Illustration of sand grains" />
+                  <figcaption><strong>Sand</strong><span>Gritty · largest grains</span></figcaption>
+                </figure>
+                <figure data-zoomable data-lightbox-group="rs-grains" class="rs-material-photo">
+                  <img src="../../assets/images/lessons/rocks-and-soil/materials/silt.webp" width="480" height="288" loading="lazy" decoding="async" alt="Fine-grained silt illustration" />
+                  <figcaption><strong>Silt</strong><span>Smooth · smaller grains</span></figcaption>
+                </figure>
+                <figure data-zoomable data-lightbox-group="rs-grains" class="rs-material-photo">
+                  <img src="../../assets/images/lessons/rocks-and-soil/materials/clay.webp" width="480" height="288" loading="lazy" decoding="async" alt="Illustration of reddish cohesive clay material with fine surface cracks" />
+                  <figcaption><strong>Clay-rich material</strong><span>Fine particles · cohesive structure</span></figcaption>
+                </figure>
+              </div>
+              <p class="rs-model-note">Illustrated texture swatches, not microscope images or a common physical scale. Soil color alone does not identify texture.</p>
+            </div>
+            <div class="rs-handoff"><p><strong>Think:</strong> Compare sand and clay: which mixture should settle faster, and why?</p><a href="#stokes">Test sediment settling →</a></div>
           </section>
 
           <!-- SECTION 4: STOKES' LAW SEDIMENT SETTLING JAR -->
           <section id="stokes" class="rs-section" aria-labelledby="stokes-title">
             <div class="rs-section-header">
               <span class="rs-badge">Fluid Dynamics · Stokes' Law</span>
-              <h2 id="stokes-title">4 · Soil Texture Hydrometer Jar (Stokes' Law)</h2>
-              <p>How do soil scientists determine sand, silt, and clay percentages without a microscope? By shaking soil in water! According to <b>Stokes' Law</b>, terminal settling velocity depends directly on the square of grain diameter ($v \propto d^2$). Coarse sand sinks in seconds; microscopic clay floats for days.</p>
+              <h2 id="stokes-title">4 · Sediment Settling Jar</h2>
+              <p>Predict which grains settle first. Shake a sample in water and compare the layers as it settles. This demonstrates sediment deposition; a laboratory hydrometer test uses measurements rather than visual bands alone.</p>
             </div>
 
             <div class="jar-stage">
-              <div class="cylinder-mockup" id="jarMockup" role="img" aria-label="Graduated cylinder settling test simulation">
-                <div class="cylinder-liquid" id="jarLiquid"></div>
-                <div class="layer-clay" id="layerClay" style="height:0px;"></div>
-                <div class="layer-silt" id="layerSilt" style="height:0px;"></div>
-                <div class="layer-sand" id="layerSand" style="height:0px;"></div>
-                <div class="cylinder-ruler">
-                  <span>100%</span>
-                  <span>75%</span>
-                  <span>50%</span>
-                  <span>25%</span>
-                  <span>0%</span>
+              <div class="jar-display" aria-hidden="true">
+                <div class="sample-jar" data-stage="0">
+                  <div class="jar-liquid"></div>
+                  <div class="jar-layer jar-sand">Sand</div>
+                  <div class="jar-layer jar-silt">Silt</div>
+                  <div class="jar-layer jar-clay">Clay</div>
                 </div>
               </div>
-
-              <div style="max-width:480px;">
-                <h3 style="margin:0 0 0.5rem; font-size:1.25rem;">Mason Jar Soil Separation Lab</h3>
-                <p style="font-size:0.92rem; line-height:1.55; color:var(--text-muted);">
-                  Mix 1 cup of garden soil with water and 1 teaspoon of liquid detergent (to disperse clay clusters). Shake vigorously for 2 minutes. Watch the three distinct sediment horizons form over time:
-                </p>
-                <div style="display:flex; flex-direction:column; gap:0.5rem; margin:1rem 0;">
-                  <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.85rem;">
-                    <span style="display:inline-block; width:14px; height:14px; background:var(--sand-color); border-radius:3px;"></span>
-                    <b>1 Minute:</b> Sand particles settle immediately to the base ($d &gt; 0.05\text{ mm}$).
-                  </div>
-                  <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.85rem;">
-                    <span style="display:inline-block; width:14px; height:14px; background:var(--silt-color); border-radius:3px;"></span>
-                    <b>2 Hours:</b> Silt forms a silky middle band ($d = 0.002\text{--}0.05\text{ mm}$).
-                  </div>
-                  <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.85rem;">
-                    <span style="display:inline-block; width:14px; height:14px; background:var(--clay-color); border-radius:3px;"></span>
-                    <b>48 Hours:</b> Colloidal clay settles into a smooth top coat ($d &lt; 0.002\text{ mm}$).
-                  </div>
+              <div class="jar-controls">
+                <div class="jar-actions">
+                  <button type="button" id="shakeJarBtn" class="sim-btn sim-btn-primary">Shake &amp; settle</button>
+                  <button type="button" id="resetJarBtn" class="sim-btn">Reset jar</button>
                 </div>
-
-                <div style="display:flex; gap:0.75rem;">
-                  <button type="button" id="shakeJarBtn" class="sim-btn sim-btn-primary" style="color:#fff;">Shake Jar &amp; Settle</button>
-                  <button type="button" id="resetJarBtn" class="sim-btn">Empty Jar</button>
+                <div class="jar-timeline" role="group" aria-label="Simulated settling time">
+                  <button type="button" data-jar-stage="1" aria-pressed="false"><strong>Just shaken</strong><span>Mixed grains</span></button>
+                  <button type="button" data-jar-stage="2" aria-pressed="false"><strong>1 minute</strong><span>Sand settles</span></button>
+                  <button type="button" data-jar-stage="3" aria-pressed="false"><strong>2 hours</strong><span>Silt settles</span></button>
+                  <button type="button" data-jar-stage="4" aria-pressed="false"><strong>48 hours</strong><span>Clay settles</span></button>
                 </div>
-                <div id="jarStatus" style="margin-top:0.8rem; font-size:0.85rem; font-weight:700; color:var(--accent-earth);">
-                  Status: Jar ready. Click 'Shake Jar' to simulate Stokes' Law settling.
-                </div>
+                <p id="jarStatus" role="status">Shake the jar or choose a time to inspect the sample.</p>
+                <p class="rs-model-note">The timeline is illustrative, not a laboratory measurement. Sediment band heights are not exact mass fractions. Fine clay may stay suspended much longer. Stokes’ law describes settling of small, isolated, spherical particles in slow flow; shape, aggregation, grain density and water temperature affect real settling.</p>
               </div>
             </div>
+            <div class="rs-handoff"><p><strong>Think:</strong> How might grain size affect the spaces water moves through?</p><a href="#percolation">Investigate water movement →</a></div>
           </section>
 
           <!-- SECTION 5: PERCOLATION & INFILTRATION SANDBOX -->
@@ -1026,70 +955,63 @@
             <div class="rs-section-header">
               <span class="rs-badge">Hydrology &amp; Permeability</span>
               <h2 id="percolation-title">5 · Soil Percolation &amp; Water Infiltration</h2>
-              <p>Water movement through soil governs flood risk, groundwater aquifer recharge, and plant hydration. Test how identical 100 mL volumes of water drain through Sand, Loam, and Clay columns.</p>
+              <p>Infiltration is water entering the ground; percolation is its movement through soil. Compare identical 100 mL pours through sand, loam and clay. Predict which collects the most water during the same example trial.</p>
             </div>
 
-            <div style="text-align:center; margin-bottom:1.5rem;">
-              <button type="button" id="pourWaterBtn" class="sim-btn sim-btn-primary" style="font-size:1rem; padding:0.7rem 1.5rem;">
-                💧 Pour 100 mL Water Into All Columns
-              </button>
+            <div class="drainage-controls">
+              <button type="button" id="pourWaterBtn" class="sim-btn sim-btn-primary">Pour 100 mL into each column</button>
+              <p id="drainStatus" role="status">Predict which column will drain the most water.</p>
             </div>
 
             <div class="percolation-columns">
-              <!-- Column 1: Sand -->
-              <div class="percolation-col">
-                <h4 style="margin:0 0 0.25rem; color:var(--sand-color); font-size:1.15rem;">Sandy Soil</h4>
-                <small style="color:var(--text-muted);">Large macropores · Low capillarity</small>
-                <div class="column-tube">
-                  <div class="tube-soil" style="background:#eab308; opacity:0.85;"></div>
-                  <div class="tube-water-drop" id="waterSand"></div>
+              <div class="percolation-col" data-soil="sand" data-collected="90">
+                <h3>Sand</h3>
+                <p>Large pores</p>
+                <div class="column-tube" aria-hidden="true">
+                  <div class="tube-soil"></div>
+                  <div class="tube-water-drop"></div>
                 </div>
-                <div class="beaker-bottom">
-                  <div class="beaker-fill" id="beakerSand"></div>
+                <div class="beaker-bottom" aria-hidden="true">
+                  <div class="beaker-fill"></div>
                 </div>
-                <div style="margin-top:0.8rem; font-size:0.82rem;">
-                  <div>Infiltration: <b>Rapid (&lt; 3s)</b></div>
-                  <div>Drainage Collected: <b id="drainSandVal">0 mL</b></div>
-                  <div style="color:#0284c7; font-weight:700; margin-top:0.25rem;">High Leaching, Dries Fast</div>
-                </div>
+                <dl class="drain-readout">
+                  <div><dt>Collected</dt><dd class="drain-collected">—</dd></div>
+                  <div><dt>In or above soil</dt><dd class="drain-remaining">—</dd></div>
+                </dl>
               </div>
-
-              <!-- Column 2: Loam -->
-              <div class="percolation-col">
-                <h4 style="margin:0 0 0.25rem; color:var(--loam-color); font-size:1.15rem;">Loam Soil</h4>
-                <small style="color:var(--text-muted);">Balanced micro &amp; macropores</small>
-                <div class="column-tube">
-                  <div class="tube-soil" style="background:#4b382a;"></div>
-                  <div class="tube-water-drop" id="waterLoam"></div>
+              <div class="percolation-col" data-soil="loam" data-collected="50">
+                <h3>Loam</h3>
+                <p>Mixed pore sizes</p>
+                <div class="column-tube" aria-hidden="true">
+                  <div class="tube-soil"></div>
+                  <div class="tube-water-drop"></div>
                 </div>
-                <div class="beaker-bottom">
-                  <div class="beaker-fill" id="beakerLoam"></div>
+                <div class="beaker-bottom" aria-hidden="true">
+                  <div class="beaker-fill"></div>
                 </div>
-                <div style="margin-top:0.8rem; font-size:0.82rem;">
-                  <div>Infiltration: <b>Steady (8s)</b></div>
-                  <div>Drainage Collected: <b id="drainLoamVal">0 mL</b></div>
-                  <div style="color:#16a34a; font-weight:700; margin-top:0.25rem;">Optimal Capillary Retention</div>
-                </div>
+                <dl class="drain-readout">
+                  <div><dt>Collected</dt><dd class="drain-collected">—</dd></div>
+                  <div><dt>In or above soil</dt><dd class="drain-remaining">—</dd></div>
+                </dl>
               </div>
-
-              <!-- Column 3: Clay -->
-              <div class="percolation-col">
-                <h4 style="margin:0 0 0.25rem; color:var(--clay-color); font-size:1.15rem;">Clay Soil</h4>
-                <small style="color:var(--text-muted);">Sub-microscopic pores · High friction</small>
-                <div class="column-tube">
-                  <div class="tube-soil" style="background:#991b1b; opacity:0.75;"></div>
-                  <div class="tube-water-drop" id="waterClay"></div>
+              <div class="percolation-col" data-soil="clay" data-collected="15">
+                <h3>Clay</h3>
+                <p>Small pores</p>
+                <div class="column-tube" aria-hidden="true">
+                  <div class="tube-soil"></div>
+                  <div class="tube-water-drop"></div>
                 </div>
-                <div class="beaker-bottom">
-                  <div class="beaker-fill" id="beakerClay"></div>
+                <div class="beaker-bottom" aria-hidden="true">
+                  <div class="beaker-fill"></div>
                 </div>
-                <div style="margin-top:0.8rem; font-size:0.82rem;">
-                  <div>Infiltration: <b>Sluggish (25s+)</b></div>
-                  <div>Drainage Collected: <b id="drainClayVal">0 mL</b></div>
-                  <div style="color:#dc2626; font-weight:700; margin-top:0.25rem;">Surface Ponding &amp; Runoff Risk</div>
-                </div>
+                <dl class="drain-readout">
+                  <div><dt>Collected</dt><dd class="drain-collected">—</dd></div>
+                  <div><dt>In or above soil</dt><dd class="drain-remaining">—</dd></div>
+                </dl>
               </div>
             </div>
+            <p class="rs-model-note">Each collector uses the same 0–100 mL scale. This is a fixed example comparison, not a calculated drainage rate. Real movement depends on soil structure, compaction, cracks, starting moisture and time. Water not collected may remain in or above the soil.</p>
+            <div class="rs-handoff"><p><strong>Think:</strong> Could two soils with the same texture drain differently? Explain one reason.</p><a href="#diagnostic">Identify field samples →</a></div>
           </section>
 
           <!-- SECTION 6: FIELD DIAGNOSTIC & FEEL TEST CHALLENGE -->
@@ -1097,7 +1019,7 @@
             <div class="rs-section-header">
               <span class="rs-badge">Field Geologist Skills</span>
               <h2 id="diagnostic-title">6 · The Field Feel &amp; Ribbon Test</h2>
-              <p>Soil scientists in the field don't carry sieves or hydrometers. They use the tactile <b>USDA Ribbon and Feel Method</b>. Can you deduce the texture class of these four mystery biome field samples?</p>
+              <p>Soil scientists can estimate texture in the field using the <b>USDA texture-by-feel method</b>, alongside laboratory analysis when needed. Use the clues to identify four illustrative samples, then explain your reasoning.</p>
             </div>
 
             <div class="rs-grid-2">
@@ -1105,28 +1027,28 @@
                 <span class="step-badge">Mystery Field Sample</span>
                 <h3 id="sampleName" style="margin:0 0 0.5rem; font-size:1.3rem;">Sample #1: Georgia Piedmont Subsoil</h3>
                 <p id="sampleScenario" style="font-size:0.92rem; line-height:1.5; color:var(--text-muted);">
-                  You take a walnut-sized soil ball, moisten it, and squeeze it between your thumb and forefinger. It rolls smoothly without cracking and pushes out into a cohesive, flexible ribbon over 6 cm long before snapping. When rubbed against your palm with excess water, it feels greasy, shiny, and sticky with almost no gritty feeling.
+                  You take a walnut-sized soil ball, moisten it, and squeeze it between your thumb and forefinger. It rolls smoothly without cracking and pushes out into a cohesive, flexible ribbon over 6 cm long before snapping. When rubbed in your palm with water, it is sticky, but neither grittiness nor smoothness predominates.
                 </p>
 
                 <div style="background:var(--surface-2,#f8fafc); padding:0.85rem; border-radius:10px; margin:1rem 0; font-size:0.85rem;">
-                  <strong>Field Clues:</strong>
-                  <ul style="margin:0.3rem 0 0; padding-left:1.2rem;">
+                  <strong>Field clues</strong>
+                  <ul id="sampleClues" style="margin:0.3rem 0 0; padding-left:1.2rem;">
                     <li>Ball test: Holds tightly together</li>
                     <li>Ribbon length: &gt; 5 cm (High plastic cohesion)</li>
-                    <li>Wet palm feel: Extremely sticky, zero grit</li>
+                    <li>Wet palm feel: Sticky; neither gritty nor unusually smooth</li>
                   </ul>
                 </div>
 
                 <div class="quiz-options" id="quizOpts">
                   <button type="button" class="quiz-opt" data-ans="clay">Clay</button>
                   <button type="button" class="quiz-opt" data-ans="sand">Sand</button>
-                  <button type="button" class="quiz-opt" data-ans="sandy-loam">Sandy Loam</button>
+                  <button type="button" class="quiz-opt" data-ans="clay-loam">Clay Loam</button>
                   <button type="button" class="quiz-opt" data-ans="silt-loam">Silt Loam</button>
                 </div>
 
-                <div id="quizFeedback" style="margin-top:1rem; font-size:0.9rem; font-weight:700;" aria-live="polite"></div>
+                <div id="quizFeedback" role="status" style="margin-top:1rem; font-size:0.9rem; font-weight:700;" aria-live="polite"></div>
                 <div style="margin-top:1.2rem; display:flex; justify-content:space-between; align-items:center;">
-                  <button type="button" id="nextSampleBtn" class="sim-btn" style="display:none;">Next Mystery Sample →</button>
+                  <button type="button" id="nextSampleBtn" class="sim-btn" style="display:none;">Next sample →</button>
                   <span id="quizScore" style="font-size:0.85rem; font-weight:700; color:var(--text-muted);">Score: 0 / 4</span>
                 </div>
               </div>
@@ -1134,20 +1056,41 @@
               <div>
                 <h3 style="margin:0 0 0.75rem; font-size:1.15rem;">Field Soil Scientist Flowchart</h3>
                 <div style="font-size:0.88rem; line-height:1.55; color:var(--text-muted); background:var(--surface-2,#f8fafc); padding:1.2rem; border-radius:14px; border:1px solid var(--border-subtle,#e2e8f0);">
-                  <p style="margin:0 0 0.75rem;"><b>Step 1: Ball Squeeze</b><br />Moisten a handful of soil. Squeeze into a ball. If it crumbles and cannot hold a ball shape, it is <b>Sand</b>.</p>
+                  <p style="margin:0 0 0.75rem;"><b>Step 1: Ball Squeeze</b><br />Moisten a handful of soil. Squeeze into a ball. If a properly moistened sample will not hold a ball, it points to sand. If it forms a ball but no ribbon, consider loamy sand.</p>
                   <p style="margin:0 0 0.75rem;"><b>Step 2: Ribbon Squeeze</b><br />Roll into a cigar-shaped cylinder (1/2" diameter). Push it upward between thumb and forefinger to form a ribbon of uniform thickness (1/8"). Let it self-break under its own weight:
                   </p>
                   <ul style="margin:0 0 0.75rem; padding-left:1.2rem;">
                     <li><b>&lt; 2.5 cm (1 inch):</b> Loam / Silt Loam / Sandy Loam</li>
-                    <li><b>2.5 to 5 cm (1–2 inches):</b> Clay Loam / Silty Clay Loam</li>
-                    <li><b>&gt; 5 cm (&gt; 2 inches):</b> Heavy Clay</li>
+                    <li><b>2.5 to 5 cm:</b> Sandy clay loam, clay loam or silty clay loam</li>
+                    <li><b>5 cm or longer:</b> Sandy clay, clay or silty clay</li>
                   </ul>
-                  <p style="margin:0;"><b>Step 3: Wet Palm Grit Check</b><br />Pinch a small pea-sized pinch into your palm, add water, and rub with index finger. If gritty = Sand dominant; if silky/floury like talcum powder = Silt dominant; if sticky and stain-inducing = Clay dominant.</p>
+                  <p style="margin:0;"><b>Step 3: Wet Palm Grit Check</b><br />Pinch a small pea-sized pinch into your palm, add water, and rub with index finger. Within each ribbon-length group, a very gritty feel suggests the sandier class, a very smooth feel suggests the siltier class, and neither suggests the middle class. Ribbon strength helps estimate clay content; confirm uncertain samples with measured particle sizes.</p>
                 </div>
               </div>
             </div>
+            <div class="rs-handoff"><p><strong>Think:</strong> Use observations from the labs to explain how a rock fragment might become part of a soil that supports plants.</p><a href="#synthesis">Connect the evidence →</a></div>
           </section>
 
+          <section id="synthesis" class="rs-section" aria-labelledby="synthesis-title">
+            <h2 id="synthesis-title">Connect the evidence</h2>
+            <p>A limestone fragment breaks away, washes down a slope and settles near a plant. Explain what may happen next using the terms weathering, erosion, deposition and soil formation. Consider water movement and the role of living organisms.</p>
+            <details class="rs-concept-check">
+              <summary>Check your explanation</summary>
+              <p>Weathering changes or breaks the rock. Erosion transports loose material; deposition occurs where it accumulates. Soil develops as parent material interacts with organisms, water, climate and the landscape over time. Particle sizes and soil structure influence water movement. Not all sediment becomes soil.</p>
+            </details>
+            <div class="rs-related"><a href="rock-cycle.html">Explore the Rock Cycle →</a><a href="water-cycle.html">Continue to the Water Cycle →</a><a href="structural-geology-modeler.html">Investigate the subsurface →</a></div>
+            <details class="rs-concept-check">
+              <summary>Scientific references</summary>
+              <ul>
+                <li><a href="https://pubs.usgs.gov/bul/2195/b2195.pdf">USGS — Sedimentary Rocks and Processes</a></li>
+                <li><a href="https://pubs.usgs.gov/info/clays/">USGS — Clay minerals and weathering</a></li>
+                <li><a href="https://www.nrcs.usda.gov/resources/education-and-teaching-materials/what-is-soil">USDA NRCS — What is Soil?</a></li>
+                <li><a href="https://www.nrcs.usda.gov/resources/education-and-teaching-materials/a-soil-profile">USDA NRCS — A Soil Profile</a></li>
+                <li><a href="https://www.nrcs.usda.gov/sites/default/files/2022-09/SSM-ch3.pdf">USDA Soil Survey Manual, Chapter 3 — Texture classes</a></li>
+                <li><a href="https://www.nrcs.usda.gov/sites/default/files/2023-12/Guide_to_Texture_by_Feel.pdf">USDA NRCS — Guide to Texture by Feel</a></li>
+              </ul>
+            </details>
+          </section>
         </main>
       </div>
     </div>
@@ -1160,8 +1103,12 @@
   <!-- LESSON INTERACTIVE SCRIPTS -->
   <script src="../../assets/js/sim-kit.js"></script>
 <script src="../../assets/js/lessons/rocks-and-soil-core.js"></script>
+<script src="../../assets/js/lessons/rocks-and-soil-visuals.js"></script>
 <script src="../../assets/js/lessons/rocks-and-soil.js"></script>
 
+<script src="../../assets/js/lessons/rocks-and-soil-water.js"></script>
+<script src="../../assets/js/lessons/rock-specimens-data.js"></script>
+<script src="../../assets/js/lessons/rock-specimens-ui.js"></script>
 <script src="../../assets/js/lesson-print-button.js"></script>
 <script src="../../assets/js/theme-registry.js"></script>
 <script src="../../assets/js/nav-mobile.js"></script>

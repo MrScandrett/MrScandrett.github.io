@@ -118,7 +118,7 @@
     body.library-page .hero.recipe-catalog-hero {
       max-width: 1180px;
       margin: clamp(0.75rem, 2vw, 1.5rem) auto 0;
-      padding: clamp(1.25rem, 3.2vw, 2.6rem) clamp(1.25rem, 4vw, 3.4rem);
+      padding: min(clamp(1.25rem, 3.2vw, 2.6rem), 2.5rem) clamp(1.25rem, 4vw, 3.4rem);
       border-radius: 28px;
       border: 1px solid var(--lib-border-strong);
       overflow: hidden;
@@ -167,7 +167,7 @@
       color: var(--lib-ink);
       font-family: Georgia, "Times New Roman", serif !important;
       font-weight: 600;
-      font-size: clamp(2.6rem, 5.5vw, 4.5rem);
+      font-size: min(clamp(2.6rem, 5.5vw, 4.5rem), 2.75rem, 1.25rem + 4.5vw);
       line-height: 0.98;
       letter-spacing: -0.045em;
       text-wrap: balance;
@@ -1075,7 +1075,7 @@
 
     .lib-continue-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
       gap: 0.65rem;
       margin: 0;
       padding: 0;
@@ -1465,7 +1465,7 @@
 
     .recipe-template-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 1.2rem;
     }
     .recipe-template-card {
@@ -1677,7 +1677,7 @@
     body.lib-cards .bookcase-flex,
     body.lib-cards .recipe-shelf-group .shelf-row {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
       align-items: stretch;
       gap: 0.85rem;
       min-height: 0;
@@ -2603,6 +2603,9 @@
     }
   </style>
   <link rel="stylesheet" href="assets/css/pages/library-shelves.css" />
+  <link rel="stylesheet" href="assets/css/pages/library-store.css" />
+  <link rel="stylesheet" href="assets/css/pages/library-comics.css" />
+  <link rel="stylesheet" href="assets/css/components/hubs.css" media="screen" />
 </head>
 <body class="library-page library-catalog">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -2648,7 +2651,7 @@
       <div class="library-hero-layout">
         <div>
           <p class="library-kicker">ClassroomOS resource library</p>
-          <h1 class="reveal" id="library-title">Library</h1>
+          <h1 class="reveal" id="library-title"><svg class="hub-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l3 1m6 0 3-1"/></svg>Library</h1>
           <p class="library-hero-lead">Discover a book. Keep a reading list. Find your next idea.</p>
           <p class="library-stat-row reveal" style="--i:1" id="libStatRow" aria-live="polite"></p>
           <div class="library-hero-actions" aria-label="Library shortcuts">
@@ -2680,65 +2683,83 @@
 
     <nav class="catalog-tabs" aria-label="Library views">
       <button type="button" data-catalog-tab="browse" aria-pressed="true">Browse books</button>
+      <button type="button" data-catalog-tab="comics" aria-pressed="false">Browse comics</button>
       <button type="button" data-catalog-tab="personal" aria-pressed="false">My Library Profile</button>
     </nav>
+    <div class="catalog-search">
+      <div class="lib-search-bar" role="search" aria-label="Search the library">
+        <span class="lib-search-icon" aria-hidden="true">⌕</span>
+        <input class="lib-search-input" id="librarySearch" type="search" aria-label="Search the library" placeholder="Search the library…" autocomplete="off" />
+        <span class="lib-search-stats" id="librarySearchStats" aria-live="polite"></span>
+        <button class="lib-search-clear" id="librarySearchClear" type="button" aria-label="Clear library search" hidden>×</button>
+        <kbd class="lib-search-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <p class="lib-empty-state" id="libEmptyState">Try a different keyword or <button type="button" class="lib-empty-clear" onclick="document.getElementById('librarySearchClear').click()">clear the search</button> to browse the current collection.</p>
+    </div>
+    <!-- Storefront (assets/js/pages/library-store.js): genre shelves built from the catalogue below. -->
+    <div class="ls-store" id="libStore" aria-label="Browse books by genre"></div>
+    <button class="ls-legacy-back" id="libStoreBack" type="button">‹ All books</button>
     <aside class="catalog-sidebar" aria-label="Library filters">
-      <section class="lib-reading-path" aria-labelledby="readingPathTitle">
-        <h2 id="readingPathTitle">Reading path</h2>
-        <p id="readingPathHelp">Search and saved shelves follow your grade. Each visit starts in Kindergarten.</p>
-        <div class="lib-seg lib-grade-options" role="group" aria-label="Choose a grade" aria-describedby="readingPathHelp">
-          <button type="button" data-grade="0-0" aria-pressed="true">Kindergarten</button>
+      <details class="lib-reading-path" id="libGradeOptions" open>
+        <summary id="readingPathTitle">Reading grade <span class="catalog-selection" id="libSelectedGrade">All grades</span></summary>
+        <div class="lib-seg lib-grade-options" role="group" aria-labelledby="readingPathTitle">
+          <button type="button" data-grade="0-0" aria-pressed="false">Kindergarten</button>
           <button type="button" data-grade="1-2" aria-pressed="false">Grades 1–2</button>
           <button type="button" data-grade="3-5" aria-pressed="false">Grades 3–5</button>
           <button type="button" data-grade="6-8" aria-pressed="false">Grades 6–8</button>
           <button type="button" data-grade="9-12" aria-pressed="false">Grades 9–12</button>
-          <button type="button" data-grade="all" aria-pressed="false">Educator: all grades</button>
+          <button type="button" data-grade="all" aria-pressed="true">All grades</button>
         </div>
-        <label for="libReadingDemand">Narrow by reading demand</label>
-        <select id="libReadingDemand" aria-describedby="readingDemandHelp">
-          <option value="all">Any reading demand</option>
-          <option value="early">Early / read together · K–2</option>
-          <option value="developing">Developing · grades 3–5</option>
-          <option value="extended">Extended · grades 6–8</option>
-          <option value="advanced">Advanced · grades 9–12</option>
-        </select>
-        <p id="readingDemandHelp">Groups use recommended starting grades, not tested reading levels. Older-grade books stay hidden. Preview unfamiliar books with an adult.</p>
         <p id="libGradeStatus" role="status"></p>
-        <button type="button" class="library-hero-action" id="libBrowseReading">Browse this path →</button>
+        <details class="lib-reading-filters">
+          <summary>Reading demand<span id="libDemandStatus" class="lib-filter-status"></span></summary>
+          <label for="libReadingDemand">Reading demand</label>
+          <select id="libReadingDemand" aria-describedby="readingDemandHelp">
+            <option value="all">Any reading demand</option>
+            <option value="early">Early / read together · K–2</option>
+            <option value="developing">Developing · grades 3–5</option>
+            <option value="extended">Extended · grades 6–8</option>
+            <option value="advanced">Advanced · grades 9–12</option>
+          </select>
+          <p id="readingDemandHelp">Groups use recommended starting grades, not tested reading levels. Older-grade books stay hidden. Preview unfamiliar books with an adult.</p>
+        </details>
         <noscript><p>Grade filtering needs JavaScript. Ask an educator to select a book before opening a reading link.</p></noscript>
-      </section>
-      <h2>Collections</h2>
-      <div class="lib-entry-grid" id="libEntryGrid">
-        <button class="lib-entry-card" type="button" data-room="classics" aria-controls="section-classics" aria-expanded="false">
-          <span class="entry-topline"><span class="entry-icon" aria-hidden="true">✦</span><span class="entry-room">Collection 01</span></span>
-          <span class="entry-purpose">Read &amp; imagine</span>
-          <span class="entry-heading">K–12 STEAM reading</span>
-          <span class="entry-desc">Renowned fiction and nonfiction paired with lessons in science, math, engineering, art, and human systems.</span>
-          <span class="entry-count">106 reading resources</span>
-        </button>
-        <button class="lib-entry-card" type="button" data-room="nasa" aria-controls="section-nasa" aria-expanded="false">
-          <span class="entry-topline"><span class="entry-icon" aria-hidden="true">◉</span><span class="entry-room">Collection 02</span></span>
-          <span class="entry-purpose">Discover real science</span>
-          <span class="entry-heading">NASA science library</span>
-          <span class="entry-desc">Mission books, activity packs, astronomy, Earth science, and astrophysics from NASA.</span>
-          <span class="entry-count">14 public resources</span>
-        </button>
-        <button class="lib-entry-card" type="button" data-room="recipes" aria-controls="section-recipes" aria-expanded="false">
-          <span class="entry-topline"><span class="entry-icon" aria-hidden="true">⌁</span><span class="entry-room">Collection 03</span></span>
-          <span class="entry-purpose">Make something</span>
-          <span class="entry-heading">Project recipe collection</span>
-          <span class="entry-desc">Start-to-finish builds for robotics, electronics, games, 3D design, and creative challenges.</span>
-          <span class="entry-count">22 guided builds</span>
-        </button>
-        <button class="lib-entry-card" type="button" data-room="manuals" aria-controls="section-manuals" aria-expanded="false">
-          <span class="entry-topline"><span class="entry-icon" aria-hidden="true">⌘</span><span class="entry-room">Collection 04</span></span>
-          <span class="entry-purpose">Learn your tools</span>
-          <span class="entry-heading">Manuals &amp; quick starts</span>
-          <span class="entry-desc">Official help for classroom software, creative tools, coding platforms, CAD, and game engines.</span>
-          <span class="entry-count">18 official guides</span>
-        </button>
-      </div>
+      </details>
+      <details class="lib-collections" id="libCollections">
+        <summary>Collection <span class="catalog-selection" id="libSelectedRoom"></span></summary>
+        <div class="lib-entry-grid" id="libEntryGrid">
+          <button class="lib-entry-card" type="button" data-room="classics" aria-controls="section-classics" aria-expanded="false">
+            <span class="entry-topline"><span class="entry-icon" aria-hidden="true">✦</span><span class="entry-room">Collection 01</span></span>
+            <span class="entry-purpose">Read &amp; imagine</span>
+            <span class="entry-heading">K–12 STEAM reading</span>
+            <span class="entry-desc">Renowned fiction and nonfiction paired with lessons in science, math, engineering, art, and human systems.</span>
+            <span class="entry-count">138 reading resources</span>
+          </button>
+          <button class="lib-entry-card" type="button" data-room="nasa" aria-controls="section-nasa" aria-expanded="false">
+            <span class="entry-topline"><span class="entry-icon" aria-hidden="true">◉</span><span class="entry-room">Collection 02</span></span>
+            <span class="entry-purpose">Discover real science</span>
+            <span class="entry-heading">NASA science library</span>
+            <span class="entry-desc">Mission books, activity packs, astronomy, Earth science, and astrophysics from NASA.</span>
+            <span class="entry-count">14 public resources</span>
+          </button>
+          <button class="lib-entry-card" type="button" data-room="recipes" aria-controls="section-recipes" aria-expanded="false">
+            <span class="entry-topline"><span class="entry-icon" aria-hidden="true">⌁</span><span class="entry-room">Collection 03</span></span>
+            <span class="entry-purpose">Make something</span>
+            <span class="entry-heading">Project recipe collection</span>
+            <span class="entry-desc">Start-to-finish builds for robotics, electronics, games, 3D design, and creative challenges.</span>
+            <span class="entry-count">22 guided builds</span>
+          </button>
+          <button class="lib-entry-card" type="button" data-room="manuals" aria-controls="section-manuals" aria-expanded="false">
+            <span class="entry-topline"><span class="entry-icon" aria-hidden="true">⌘</span><span class="entry-room">Collection 04</span></span>
+            <span class="entry-purpose">Learn your tools</span>
+            <span class="entry-heading">Manuals &amp; quick starts</span>
+            <span class="entry-desc">Official help for classroom software, creative tools, coding platforms, CAD, and game engines.</span>
+            <span class="entry-count">18 official guides</span>
+          </button>
+        </div>
+      </details>
     </aside>
+    <section id="catalogComics" hidden aria-label="Browse comics"></section>
     <section id="catalogPersonal" hidden aria-label="My Library Profile">      <div class="lib-personal" id="libPersonal" aria-label="Your reading shelves">
         <header class="library-profile-header">
           <h2>My Library Profile</h2>
@@ -2755,7 +2776,7 @@
         <p id="libShelfStatus" role="status" aria-live="polite"></p>
         <section aria-labelledby="libShelfTitle-reading">
           <h3 id="libShelfTitle-reading">Jump Right Back In <span id="libShelfCount-reading">0</span></h3>
-          <p class="lib-shelf-empty" id="libShelfEmpty-reading">Open a book and your place will appear here. <a href="reader.html">Read your own book</a> or browse a collection below.</p>
+          <p class="lib-shelf-empty" id="libShelfEmpty-reading">Open a book and your place will appear here. <a href="reader.html">Read your own book</a> or select Browse books.</p>
           <ul class="lib-personal-list" id="libShelf-reading"></ul>
         </section>
         <section aria-labelledby="libShelfTitle-want">
@@ -2777,31 +2798,199 @@
     </section>
     <!-- ══ Library Entry ════════════════════════ -->
     <section class="section lib-entry-section">
-      <div class="library-directory-head">
-        <h2>Find your next read</h2>
-        <p>Choose a collection, or search within your selected reading path. Project recipes and tool manuals are separate reference collections.</p>
-      </div>
-      <div class="lib-search-bar" role="search" aria-label="Search the library">
-        <span class="lib-search-icon" aria-hidden="true">⌕</span>
-        <input class="lib-search-input" id="librarySearch" type="search" aria-label="Search the library" placeholder="Search the library…" autocomplete="off" />
-        <span class="lib-search-stats" id="librarySearchStats" aria-live="polite"></span>
-        <button class="lib-search-clear" id="librarySearchClear" type="button" aria-label="Clear library search" hidden>×</button>
-        <kbd class="lib-search-kbd" aria-label="Press slash to focus search">/</kbd>
-      </div>
-      <p class="lib-empty-state" id="libEmptyState">No titles matched that search.<br>Try a different keyword or <button type="button" class="lib-empty-clear" onclick="document.getElementById('librarySearchClear').click()">clear the search</button> to browse by room.</p>
-
-      <div class="lib-tools">
-        <label class="catalog-sort" for="catalogSort">Sort titles
-          <select id="catalogSort"><option value="curated">Curated order</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option></select>
-        </label>
-        <div class="lib-seg lib-view-toggle" role="group" aria-label="How to show titles">
-          <span class="lib-tools-label">Show titles as</span>
-          <button type="button" data-view="covers" aria-pressed="true">Covers</button>
-          <button type="button" data-view="shelf" aria-pressed="false">Bookshelf</button>
-          <button type="button" data-view="list" aria-pressed="false">Easy-read list</button>
+      <section class="library-discovery" aria-labelledby="collectionHeading">
+        <h2 id="collectionHeading">Choose a collection</h2>
+        <div class="library-explore"><button type="button" data-explore="classics"><span aria-hidden="true">¶</span>STEAM reading</button>
+<button type="button" data-explore="nasa"><span aria-hidden="true">☾</span>NASA science</button>
+<button type="button" data-explore="recipes"><span aria-hidden="true">⚙</span>Project recipes</button>
+<button type="button" data-explore="manuals"><span aria-hidden="true">⌘</span>Tool manuals</button>
+</div>
+        <!-- book charts start -->
+        <details class="award-browser"><summary>Book awards <span>Rankings across all grades</span></summary><div class="award-categories">
+        <details class="book-award" name="book-awards"><summary>All-time reader favorites <small>(4)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1342"><b>#1</b><img loading="lazy" src="assets/images/covers/pride-and-prejudice.webp" width="44" height="66" alt=""><span><strong>Pride and Prejudice</strong><small>Jane Austen</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F514"><b>#2</b><img loading="lazy" src="assets/images/covers/little-women.webp" width="44" height="66" alt=""><span><strong>Little Women</strong><small>Louisa May Alcott</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1400"><b>#3</b><img loading="lazy" src="assets/images/covers/great-expectations.webp" width="44" height="66" alt=""><span><strong>Great Expectations</strong><small>Charles Dickens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F11"><b>#4</b><img loading="lazy" src="assets/images/covers/alice-s-adventures-in-wonderland.webp" width="44" height="66" alt=""><span><strong>Alice's Adventures in Wonderland</strong><small>Lewis Carroll</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Most influential in science <small>(3)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1228"><b>#1</b><span></span><span><strong>On the Origin of Species</strong><small>Charles Darwin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F944"><b>#2</b><img loading="lazy" src="assets/images/covers/the-voyage-of-the-beagle.webp" width="44" height="66" alt=""><span><strong>The Voyage of the Beagle</strong><small>Charles Darwin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5001"><b>#3</b><img loading="lazy" src="assets/images/covers/relativity-the-special-and-general-theory.webp" width="44" height="66" alt=""><span><strong>Relativity: The Special and General Theory</strong><small>Albert Einstein</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Adventure &amp; mystery <small>(11)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F345"><b>#1</b><img loading="lazy" src="assets/images/covers/dracula.webp" width="44" height="66" alt=""><span><strong>Dracula</strong><small>Bram Stoker</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1661"><b>#2</b><img loading="lazy" src="assets/images/covers/the-adventures-of-sherlock-holmes.webp" width="44" height="66" alt=""><span><strong>The Adventures of Sherlock Holmes</strong><small>Arthur Conan Doyle</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2852"><b>#3</b><img loading="lazy" src="assets/images/covers/the-hound-of-the-baskervilles.webp" width="44" height="66" alt=""><span><strong>The Hound of the Baskervilles</strong><small>Arthur Conan Doyle</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1268"><b>#4</b><img loading="lazy" src="assets/images/covers/the-mysterious-island.webp" width="44" height="66" alt=""><span><strong>The Mysterious Island</strong><small>Jules Verne</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F215"><b>#5</b><img loading="lazy" src="assets/images/covers/the-call-of-the-wild.webp" width="44" height="66" alt=""><span><strong>The Call of the Wild</strong><small>Jack London</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F120"><b>#6</b><img loading="lazy" src="assets/images/covers/treasure-island.webp" width="44" height="66" alt=""><span><strong>Treasure Island</strong><small>Robert Louis Stevenson</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F103"><b>#7</b><img loading="lazy" src="assets/images/covers/around-the-world-in-eighty-days.webp" width="44" height="66" alt=""><span><strong>Around the World in Eighty Days</strong><small>Jules Verne</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F11703"><b>#8</b><img loading="lazy" src="assets/images/covers/the-swiss-family-robinson.webp" width="44" height="66" alt=""><span><strong>The Swiss Family Robinson</strong><small>Johann David Wyss</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F421"><b>#9</b><img loading="lazy" src="assets/images/covers/kidnapped.webp" width="44" height="66" alt=""><span><strong>Kidnapped</strong><small>Robert Louis Stevenson</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F521"><b>#10</b><span></span><span><strong>Robinson Crusoe</strong><small>Daniel Defoe</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F950"><b>#11</b><span></span><span><strong>Tom Swift and His Electric Runabout</strong><small>Victor Appleton</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Art, music &amp; making <small>(8)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5000"><b>#1</b><span></span><span><strong>The Notebooks of Leonardo da Vinci</strong><small>Leonardo da Vinci</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/769"><b>#2</b><span></span><span><strong>The Book of Tea</strong><small>Kakuzō Okakura</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F22766"><b>#3</b><span></span><span><strong>Electricity for Boys</strong><small>James Slough Zerbe</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5321"><b>#4</b><span></span><span><strong>Concerning the Spiritual in Art</strong><small>Wassily Kandinsky</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F6798"><b>#5</b><span></span><span><strong>Aesthetical Essays of Friedrich Schiller</strong><small>Friedrich Schiller</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F12655"><b>#6</b><img loading="lazy" src="assets/images/covers/the-boy-mechanic-volume-1.webp" width="44" height="66" alt=""><span><strong>The Boy Mechanic, Volume 1</strong><small>H. H. Windsor (Popular Mechanics)</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F30325"><b>#7</b><span></span><span><strong>The Elements of Drawing</strong><small>John Ruskin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F17474"><b>#8</b><span></span><span><strong>How to Listen to Music</strong><small>Henry Edward Krehbiel</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Children’s classics <small>(14)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F45"><b>#1</b><img loading="lazy" src="assets/images/covers/anne-of-green-gables.webp" width="44" height="66" alt=""><span><strong>Anne of Green Gables</strong><small>L. M. Montgomery</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F113"><b>#2</b><img loading="lazy" src="assets/images/covers/the-secret-garden.webp" width="44" height="66" alt=""><span><strong>The Secret Garden</strong><small>Frances Hodgson Burnett</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/14838"><b>#3</b><span></span><span><strong>The Tale of Peter Rabbit</strong><small>Beatrix Potter</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F55"><b>#4</b><img loading="lazy" src="assets/images/covers/the-wonderful-wizard-of-oz.webp" width="44" height="66" alt=""><span><strong>The Wonderful Wizard of Oz</strong><small>L. Frank Baum</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F11757"><b>#5</b><span></span><span><strong>The Velveteen Rabbit</strong><small>Margery Williams</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F21"><b>#6</b><img loading="lazy" src="assets/images/covers/aesop-s-fables.webp" width="44" height="66" alt=""><span><strong>Aesop's Fables</strong><small>Aesop</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1874"><b>#7</b><span></span><span><strong>The Railway Children</strong><small>E. Nesbit</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F12"><b>#8</b><img loading="lazy" src="assets/images/covers/through-the-looking-glass.webp" width="44" height="66" alt=""><span><strong>Through the Looking-Glass</strong><small>Lewis Carroll</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F289"><b>#9</b><img loading="lazy" src="assets/images/covers/the-wind-in-the-willows.webp" width="44" height="66" alt=""><span><strong>The Wind in the Willows</strong><small>Kenneth Grahame</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1448"><b>#10</b><img loading="lazy" src="assets/images/covers/heidi.webp" width="44" height="66" alt=""><span><strong>Heidi</strong><small>Johanna Spyri</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F271"><b>#11</b><img loading="lazy" src="assets/images/covers/black-beauty.webp" width="44" height="66" alt=""><span><strong>Black Beauty</strong><small>Anna Sewell</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F11"><b>#12</b><img loading="lazy" src="assets/images/covers/alice-s-adventures-in-wonderland.webp" width="44" height="66" alt=""><span><strong>Alice's Adventures in Wonderland</strong><small>Lewis Carroll</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/10935"><b>#13</b><span></span><span><strong>The Wonderful Adventures of Nils</strong><small>Selma Lagerlöf</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F500"><b>#14</b><img loading="lazy" src="assets/images/covers/the-adventures-of-pinocchio.webp" width="44" height="66" alt=""><span><strong>The Adventures of Pinocchio</strong><small>Carlo Collodi</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Drama &amp; Shakespeare <small>(11)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F844"><b>#1</b><img loading="lazy" src="assets/images/covers/the-importance-of-being-earnest.webp" width="44" height="66" alt=""><span><strong>The Importance of Being Earnest</strong><small>Oscar Wilde</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1524"><b>#2</b><span></span><span><strong>Hamlet</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1519"><b>#3</b><span></span><span><strong>Much Ado About Nothing</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1526"><b>#4</b><span></span><span><strong>Twelfth Night</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1533"><b>#5</b><img loading="lazy" src="assets/images/covers/macbeth.webp" width="44" height="66" alt=""><span><strong>Macbeth</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1514"><b>#6</b><span></span><span><strong>A Midsummer Night’s Dream</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1513"><b>#7</b><span></span><span><strong>Romeo and Juliet</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F59112"><b>#8</b><img loading="lazy" src="assets/images/covers/r-u-r-rossum-s-universal-robots.webp" width="44" height="66" alt=""><span><strong>R.U.R. (Rossum's Universal Robots)</strong><small>Karel Čapek</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1522"><b>#9</b><span></span><span><strong>Julius Caesar</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1521"><b>#10</b><span></span><span><strong>Henry V</strong><small>William Shakespeare</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/1540"><b>#11</b><span></span><span><strong>The Tempest</strong><small>William Shakespeare</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Literary fiction <small>(16)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1342"><b>#1</b><img loading="lazy" src="assets/images/covers/pride-and-prejudice.webp" width="44" height="66" alt=""><span><strong>Pride and Prejudice</strong><small>Jane Austen</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F514"><b>#2</b><img loading="lazy" src="assets/images/covers/little-women.webp" width="44" height="66" alt=""><span><strong>Little Women</strong><small>Louisa May Alcott</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1727"><b>#3</b><img loading="lazy" src="assets/images/covers/the-odyssey.webp" width="44" height="66" alt=""><span><strong>The Odyssey</strong><small>Homer (trans. Samuel Butler)</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2600"><b>#4</b><span></span><span><strong>War and Peace</strong><small>Leo Tolstoy (trans. Louise &amp; Aylmer Maude)</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/883"><b>#5</b><span></span><span><strong>Our Mutual Friend</strong><small>Charles Dickens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F46"><b>#6</b><img loading="lazy" src="assets/images/covers/a-christmas-carol.webp" width="44" height="66" alt=""><span><strong>A Christmas Carol</strong><small>Charles Dickens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F43"><b>#7</b><img loading="lazy" src="assets/images/covers/the-strange-case-of-dr-jekyll-and-mr-hyde.webp" width="44" height="66" alt=""><span><strong>The Strange Case of Dr. Jekyll and Mr. Hyde</strong><small>Robert Louis Stevenson</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/44747"><b>#8</b><span></span><span><strong>The Red and the Black</strong><small>Stendhal · translated by Horace B. Samuel</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/580"><b>#9</b><span></span><span><strong>The Pickwick Papers</strong><small>Charles Dickens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F6157"><b>#10</b><span></span><span><strong>What Men Live By, and Other Tales</strong><small>Leo Tolstoy (trans. Louise &amp; Aylmer Maude)</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F986"><b>#11</b><span></span><span><strong>Master and Man</strong><small>Leo Tolstoy (trans. Louise &amp; Aylmer Maude)</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1400"><b>#12</b><img loading="lazy" src="assets/images/covers/great-expectations.webp" width="44" height="66" alt=""><span><strong>Great Expectations</strong><small>Charles Dickens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F38025"><b>#13</b><span></span><span><strong>Fables for Children, Stories for Children</strong><small>Leo Tolstoy (trans. Leo Wiener)</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F8868"><b>#14</b><span></span><span><strong>Botchan (Master Darling)</strong><small>Natsume Sōseki · Yasotaro Mori, translator</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F73131"><b>#15</b><img loading="lazy" src="assets/images/covers/kusamakura-unhuman-tour.webp" width="44" height="66" alt=""><span><strong>Kusamakura (Unhuman Tour)</strong><small>Natsume Sōseki · Kazutomo Takahashi, translator</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F51708"><b>#16</b><span></span><span><strong>Tolstoi for the Young: Select Tales</strong><small>Leo Tolstoy (trans. R. S. Townsend)</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Lives &amp; society <small>(11)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F408"><b>#1</b><img loading="lazy" src="assets/images/covers/the-souls-of-black-folk.webp" width="44" height="66" alt=""><span><strong>The Souls of Black Folk</strong><small>W. E. B. Du Bois</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2397"><b>#2</b><img loading="lazy" src="assets/images/covers/the-story-of-my-life.webp" width="44" height="66" alt=""><span><strong>The Story of My Life</strong><small>Helen Keller</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F23"><b>#3</b><img loading="lazy" src="assets/images/covers/narrative-of-the-life-of-frederick-douglass.webp" width="44" height="66" alt=""><span><strong>Narrative of the Life of Frederick Douglass</strong><small>Frederick Douglass</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F20203"><b>#4</b><img loading="lazy" src="assets/images/covers/the-autobiography-of-benjamin-franklin.webp" width="44" height="66" alt=""><span><strong>The Autobiography of Benjamin Franklin</strong><small>Benjamin Franklin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F69617"><b>#5</b><img loading="lazy" src="assets/images/covers/pierre-curie.webp" width="44" height="66" alt=""><span><strong>Pierre Curie</strong><small>Marie Curie</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/3300"><b>#6</b><span></span><span><strong>The Wealth of Nations</strong><small>Adam Smith</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2376"><b>#7</b><img loading="lazy" src="assets/images/covers/up-from-slavery.webp" width="44" height="66" alt=""><span><strong>Up from Slavery</strong><small>Booker T. Washington</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F37423"><b>#8</b><span></span><span><strong>How We Think</strong><small>John Dewey</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/10376"><b>#9</b><span></span><span><strong>American Indian Stories</strong><small>Zitkala-Ša</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/23031"><b>#10</b><span></span><span><strong>Wonderful Adventures of Mrs. Seacole in Many Lands</strong><small>Mary Seacole</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2010"><b>#11</b><span></span><span><strong>The Autobiography of Charles Darwin</strong><small>Charles Darwin</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Mathematics &amp; puzzles <small>(6)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F33283"><b>#1</b><img loading="lazy" src="assets/images/covers/calculus-made-easy.webp" width="44" height="66" alt=""><span><strong>Calculus Made Easy</strong><small>Silvanus P. Thompson</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F21076"><b>#2</b><img loading="lazy" src="assets/images/covers/the-first-six-books-of-the-elements-of-euclid.webp" width="44" height="66" alt=""><span><strong>The First Six Books of the Elements of Euclid</strong><small>Euclid, edited by John Casey</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F16713"><b>#3</b><span></span><span><strong>Amusements in Mathematics</strong><small>Henry E. Dudeney</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F28696"><b>#4</b><span></span><span><strong>Symbolic Logic</strong><small>Lewis Carroll</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F27635"><b>#5</b><span></span><span><strong>The Canterbury Puzzles</strong><small>Henry E. Dudeney</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F4763"><b>#6</b><span></span><span><strong>The Game of Logic</strong><small>Lewis Carroll</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Nature &amp; field science <small>(10)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F2441"><b>#1</b><span></span><span><strong>The Burgess Animal Book for Children</strong><small>Thornton W. Burgess</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F3074"><b>#2</b><span></span><span><strong>The Burgess Bird Book for Children</strong><small>Thornton W. Burgess</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F67000"><b>#3</b><img loading="lazy" src="assets/images/covers/fabre-s-book-of-insects.webp" width="44" height="66" alt=""><span><strong>Fabre's Book of Insects</strong><small>Jean-Henri Fabre</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F944"><b>#4</b><img loading="lazy" src="assets/images/covers/the-voyage-of-the-beagle.webp" width="44" height="66" alt=""><span><strong>The Voyage of the Beagle</strong><small>Charles Darwin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1228"><b>#5</b><span></span><span><strong>On the Origin of Species</strong><small>Charles Darwin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F365"><b>#6</b><img loading="lazy" src="assets/images/covers/the-land-of-little-rain.webp" width="44" height="66" alt=""><span><strong>The Land of Little Rain</strong><small>Mary Austin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F205"><b>#7</b><img loading="lazy" src="assets/images/covers/walden.webp" width="44" height="66" alt=""><span><strong>Walden</strong><small>Henry David Thoreau</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F10012"><b>#8</b><img loading="lazy" src="assets/images/covers/the-mountains-of-california.webp" width="44" height="66" alt=""><span><strong>The Mountains of California</strong><small>John Muir</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F35002"><b>#9</b><span></span><span><strong>Among the Pond People</strong><small>Clara Dillingham Pierson</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5726"><b>#10</b><span></span><span><strong>The Fairy-Land of Science</strong><small>Arabella B. Buckley</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Philosophy &amp; faith <small>(6)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F3296"><b>#1</b><span></span><span><strong>The Confessions of St. Augustine</strong><small>Saint Augustine</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F8438"><b>#2</b><span></span><span><strong>Nicomachean Ethics</strong><small>Aristotle</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F45988"><b>#3</b><span></span><span><strong>Novum Organum</strong><small>Francis Bacon</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F17611"><b>#4</b><span></span><span><strong>Summa Theologica, Part I (Prima Pars)</strong><small>Saint Thomas Aquinas</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F39713"><b>#5</b><span></span><span><strong>The Foundations of Science</strong><small>Henri Poincaré</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F60333"><b>#6</b><span></span><span><strong>Selections from the Writings of Kierkegaard</strong><small>Søren Kierkegaard</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Physical science &amp; discovery <small>(11)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F33504"><b>#1</b><span></span><span><strong>Opticks</strong><small>Isaac Newton</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F14474"><b>#2</b><span></span><span><strong>The Chemical History of a Candle</strong><small>Michael Faraday</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5001"><b>#3</b><img loading="lazy" src="assets/images/covers/relativity-the-special-and-general-theory.webp" width="44" height="66" alt=""><span><strong>Relativity: The Special and General Theory</strong><small>Albert Einstein</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F15491"><b>#4</b><img loading="lazy" src="assets/images/covers/micrographia.webp" width="44" height="66" alt=""><span><strong>Micrographia</strong><small>Robert Hooke</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F46036"><b>#5</b><img loading="lazy" src="assets/images/covers/the-sidereal-messenger.webp" width="44" height="66" alt=""><span><strong>The Sidereal Messenger</strong><small>Galileo Galilei</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F77842"><b>#6</b><img loading="lazy" src="assets/images/covers/microbe-hunters.webp" width="44" height="66" alt=""><span><strong>Microbe Hunters</strong><small>Paul de Kruif</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F27378"><b>#7</b><span></span><span><strong>The Story of the Heavens</strong><small>Sir Robert S. Ball</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F45515"><b>#8</b><img loading="lazy" src="assets/images/covers/experiments-and-observations-on-electricity.webp" width="44" height="66" alt=""><span><strong>Experiments and Observations on Electricity</strong><small>Benjamin Franklin</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F14725"><b>#9</b><span></span><span><strong>Treatise on Light</strong><small>Christiaan Huygens</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F47021"><b>#10</b><img loading="lazy" src="assets/images/covers/the-story-of-the-solar-system.webp" width="44" height="66" alt=""><span><strong>The Story of the Solar System</strong><small>George F. Chambers</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F4710"><b>#11</b><span></span><span><strong>The Story of Electricity</strong><small>John Munro</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Poetry <small>(5)</small></summary><ol class="library-rankings">
+<li><a href="https://www.gutenberg.org/ebooks/1934"><b>#1</b><span></span><span><strong>Songs of Innocence and of Experience</strong><small>William Blake</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/76703"><b>#2</b><span></span><span><strong>Sing-Song: A Nursery Rhyme Book</strong><small>Christina Rossetti</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/18338"><b>#3</b><span></span><span><strong>The Complete Poems of Paul Laurence Dunbar</strong><small>Paul Laurence Dunbar</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/136"><b>#4</b><span></span><span><strong>A Child's Garden of Verses</strong><small>Robert Louis Stevenson</small></span></a></li>
+<li><a href="https://www.gutenberg.org/ebooks/13646"><b>#5</b><span></span><span><strong>A Book of Nonsense</strong><small>Edward Lear</small></span></a></li>
+</ol></details>
+        <details class="book-award" name="book-awards"><summary>Speculative fiction <small>(19)</small></summary><ol class="library-rankings">
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F84"><b>#1</b><img loading="lazy" src="assets/images/covers/frankenstein-or-the-modern-prometheus.webp" width="44" height="66" alt=""><span><strong>Frankenstein; or, The Modern Prometheus</strong><small>Mary Shelley</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F35"><b>#2</b><img loading="lazy" src="assets/images/covers/the-time-machine.webp" width="44" height="66" alt=""><span><strong>The Time Machine</strong><small>H.G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F139"><b>#3</b><img loading="lazy" src="assets/images/covers/the-lost-world.webp" width="44" height="66" alt=""><span><strong>The Lost World</strong><small>Arthur Conan Doyle</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F164"><b>#4</b><span></span><span><strong>Twenty Thousand Leagues Under the Sea</strong><small>Jules Verne</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F36"><b>#5</b><img loading="lazy" src="assets/images/covers/the-war-of-the-worlds.webp" width="44" height="66" alt=""><span><strong>The War of the Worlds</strong><small>H.G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F18857"><b>#6</b><img loading="lazy" src="assets/images/covers/journey-to-the-center-of-the-earth.webp" width="44" height="66" alt=""><span><strong>Journey to the Center of the Earth</strong><small>Jules Verne</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F86"><b>#7</b><img loading="lazy" src="assets/images/covers/a-connecticut-yankee-in-king-arthur-s-court.webp" width="44" height="66" alt=""><span><strong>A Connecticut Yankee in King Arthur's Court</strong><small>Mark Twain</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F201"><b>#8</b><img loading="lazy" src="assets/images/covers/flatland-a-romance-of-many-dimensions.webp" width="44" height="66" alt=""><span><strong>Flatland: A Romance of Many Dimensions</strong><small>Edwin A. Abbott</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F829"><b>#9</b><img loading="lazy" src="assets/images/covers/gulliver-s-travels.webp" width="44" height="66" alt=""><span><strong>Gulliver's Travels</strong><small>Jonathan Swift</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F83"><b>#10</b><img loading="lazy" src="assets/images/covers/from-the-earth-to-the-moon.webp" width="44" height="66" alt=""><span><strong>From the Earth to the Moon</strong><small>Jules Verne</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F5230"><b>#11</b><img loading="lazy" src="assets/images/covers/the-invisible-man.webp" width="44" height="66" alt=""><span><strong>The Invisible Man</strong><small>H.G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F72890"><b>#12</b><img loading="lazy" src="assets/images/covers/the-eternal-moment-the-machine-stops-and-other-stories.webp" width="44" height="66" alt=""><span><strong>The Eternal Moment: “The Machine Stops” and Other Stories</strong><small>E. M. Forster</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1013"><b>#13</b><img loading="lazy" src="assets/images/covers/the-first-men-in-the-moon.webp" width="44" height="66" alt=""><span><strong>The First Men in the Moon</strong><small>H.G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F32"><b>#14</b><img loading="lazy" src="assets/images/covers/herland.webp" width="44" height="66" alt=""><span><strong>Herland</strong><small>Charlotte Perkins Gilman</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F25439"><b>#15</b><img loading="lazy" src="assets/images/covers/looking-backward-2000-1887.webp" width="44" height="66" alt=""><span><strong>Looking Backward: 2000–1887</strong><small>Edward Bellamy</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F775"><b>#16</b><span></span><span><strong>When the Sleeper Wakes</strong><small>H. G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F11696"><b>#17</b><span></span><span><strong>The Food of the Gods and How It Came to Earth</strong><small>H. G. Wells</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1906"><b>#18</b><img loading="lazy" src="assets/images/covers/erewhon.webp" width="44" height="66" alt=""><span><strong>Erewhon</strong><small>Samuel Butler</small></span></a></li>
+<li><a href="reader.html?src=https%3A%2F%2Fwww.gutenberg.org%2Febooks%2F1329"><b>#19</b><img loading="lazy" src="assets/images/covers/a-voyage-to-arcturus.webp" width="44" height="66" alt=""><span><strong>A Voyage to Arcturus</strong><small>David Lindsay</small></span></a></li>
+</ol></details>
+        </div><details class="chart-sources"><summary>Sources and ranking method</summary>
+        <p>All-time favorites compares four featured classics by their average place in the <a href="https://www.bbc.co.uk/arts/bigread/top100.shtml">BBC</a>, <a href="https://www.pbs.org/the-great-american-read/results/">PBS</a>, and <a href="https://stevegerlach.com/files/archive-2004.html">ABC Australia</a> reader polls.</p>
+        <p>Science influence follows <a href="https://www.discovermagazine.com/25-greatest-science-books-of-all-time-15865">Discover’s science editors</a> for three featured works. Its two Darwin books tied. The <a href="https://www.publishers.org.uk/public-chooses-charles-darwins-on-the-origin-of-species-as-most-influential-academic-book-in-history/">Academic Book Week influence poll</a> breaks that tie in favor of <i>On the Origin of Species</i>.</p>
+        <p>The genre awards compare 128 books by reader reception. Each book gets equal weight for its relative standing within the category in Goodreads reader stars and Project Gutenberg downloads over 30 days. Missing measures receive the category midpoint. Ties go alphabetically. Figures come from indexed pages reviewed November 26, 2026 and cover different reporting windows. <a href="data/book-chart-snapshot.json">View the data</a>.</p></details></details>
+        <!-- book charts end -->
+      </section>
+      <details class="lib-display-options" id="libDisplayOptions">
+        <summary>Sort and display</summary>
+        <div class="lib-tools">
+          <label class="catalog-sort" for="catalogSort">Sort titles
+            <select id="catalogSort"><option value="curated">Curated order</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option></select>
+          </label>
+          <div class="lib-seg lib-view-toggle" role="group" aria-label="How to show titles">
+            <span class="lib-tools-label">Show titles as</span>
+            <button type="button" data-view="covers" aria-pressed="true">Covers</button>
+            <button type="button" data-view="shelf" aria-pressed="false">Bookshelf</button>
+            <button type="button" data-view="list" aria-pressed="false">Easy-read list</button>
+          </div>
+          <a class="lib-own-file" href="reader.html">Read your own EPUB, PDF or text file <span aria-hidden="true">→</span></a>
         </div>
-        <a class="lib-own-file" href="reader.html">Read your own EPUB, PDF or text file <span aria-hidden="true">→</span></a>
-      </div>
+      </details>
 
 
 
@@ -2831,7 +3020,7 @@
       <div class="lib-room-header">
         <div class="lib-room-eyebrow">
           <span class="lib-room-num">Room I</span>
-          <span class="lib-room-count-tag">112 resources · 21 curated shelves · Free texts &amp; publisher access</span>
+          <span class="lib-room-count-tag">138 resources · 26 curated shelves · Free texts &amp; publisher access</span>
         </div>
         <h2>K–12 STEAM Reading Library</h2>
         <p>Professionally published fiction and nonfiction, organized by grade band and paired with the science, technology, engineering, arts, math, and systems lessons they illuminate.</p>
@@ -3055,7 +3244,7 @@
               <p class="book-popup-tag">🔭 Grades 7–10 · Universe · G.F. Chambers · 1895</p>
               <p class="book-popup-title">The Story of the Solar System</p>
               <p class="book-popup-author">George F. Chambers — Project Gutenberg</p>
-              <p class="book-popup-desc">A Victorian-era astronomy guide describing what scientists believed about the solar system in 1895. Reading it today is fascinating — some of it is shockingly accurate, some of it is beautifully wrong. Science in motion.</p>
+              <p class="book-popup-desc">A Victorian-era astronomy guide describing what scientists believed about the solar system in 1895. Some of it is still accurate and some has since been proved wrong, so it shows how science changes over time.</p>
               <a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/47021" target="_blank" rel="noreferrer noopener">Read free on Gutenberg ↗</a>
             </div>
           </div>
@@ -3547,11 +3736,11 @@
           <div class="book" style="width:46px; height:218px; --sc:#80512c;" data-rtags="grades 10 11 12 foundations christian philosophy theology alvin plantinga science religion naturalism philosophy belief knowledge epistemology theology">
             <div class="book-spine"><span class="book-spine-label">Where the Conflict Really Lies</span></div>
             <div class="book-popup">
-              <p class="book-popup-tag">Grades 10–12 · Science, Belief &amp; Naturalism · Guided excerpts · Copyrighted · Publisher overview · Full text requires access</p>
+              <p class="book-popup-tag">Grades 10–12 · Science, Belief &amp; Naturalism · Guided excerpts · Copyrighted · Open-access scholarly review · Full book via library</p>
               <p class="book-popup-title">Where the Conflict Really Lies: Science, Religion, and Naturalism</p>
-              <p class="book-popup-author">Alvin Plantinga — Oxford University Press · Official publisher page</p>
-              <p class="book-popup-desc">Use the publisher’s abstract and contents to introduce Plantinga’s argument about science, theism, and naturalism. Separate the scientific method from philosophical claims about what exists, then formulate an objection and reply. Obtain the book through a library, institutional subscription, or purchase for extended reading.</p>
-              <div class="book-popup-links"><a class="book-popup-cta" href="https://academic.oup.com/book/5857" data-reading-access="publisher" target="_blank" rel="noreferrer noopener">Publisher overview ↗</a><a class="book-popup-cta book-popup-lesson" href="steam-lessons.html#module-lifesci">Related lessons →</a></div>
+              <p class="book-popup-author">Alvin Plantinga — Reviewed in Notre Dame Philosophical Reviews · University of Notre Dame</p>
+              <p class="book-popup-desc">Use this open-access scholarly review to introduce Plantinga’s argument about science, theism, and naturalism. Separate the scientific method from philosophical claims about what exists, then formulate an objection and reply. Obtain the book through a library, institutional subscription, or purchase for extended reading.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://ndpr.nd.edu/reviews/where-the-conflict-really-lies-science-religion-and-naturalism/" data-reading-access="publisher" target="_blank" rel="noreferrer noopener">Scholarly review ↗</a><a class="book-popup-cta book-popup-lesson" href="steam-lessons.html#module-lifesci">Related lessons →</a></div>
             </div>
           </div>
         </div>
@@ -4061,8 +4250,30 @@
             </div>
           </div>
 
+          <div class="book" style="width:42px; height:204px; --sc:#576f46;" data-rtags="garden map sequence rabbit">
+            <div class="book-spine"><span class="book-spine-label">The Tale of Peter Rabbit</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades K–3 · Picture books and maps · U.S. public domain</p>
+              <p class="book-popup-title">The Tale of Peter Rabbit</p>
+              <p class="book-popup-author">Beatrix Potter — Project Gutenberg</p>
+              <p class="book-popup-desc">“First he ate some lettuces and some French beans” Draw Peter’s route through the garden. Add arrows, then trade maps and see whether a partner can retell his escape.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/14838" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:204px; --sc:#61486e;" data-rtags="poetry music rhythm shadow">
+            <div class="book-spine"><span class="book-spine-label">A Child's Garden of Verses</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades K–5 · Poetry and rhythm · U.S. public domain</p>
+              <p class="book-popup-title">A Child's Garden of Verses</p>
+              <p class="book-popup-author">Robert Louis Stevenson — Project Gutenberg</p>
+              <p class="book-popup-desc">“I have a little shadow that goes in and out with me” Read “My Shadow” aloud. Tap a steady beat while a partner speaks the line, then mark the syllables that land on the beat.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/136" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
         </div><!-- /shelf 16 -->
-        <div class="shelf-board"><span class="shelf-label">📖 Read-Aloud Classics · Grades K–7 · 6 texts</span></div>
+        <div class="shelf-board"><span class="shelf-label">📖 Read-Aloud Classics · Grades K–7 · 8 texts</span></div>
         <div class="shelf-spacer"></div>
 
         <!-- ── Shelf 17 · Middle-Grade Classics (5) ── -->
@@ -4123,8 +4334,19 @@
             </div>
           </div>
 
+          <div class="book" style="width:42px; height:204px; --sc:#315e72;" data-rtags="railways trains signal communication engineering">
+            <div class="book-spine"><span class="book-spine-label">The Railway Children</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 5–8 · Railways and communication · U.S. public domain</p>
+              <p class="book-popup-title">The Railway Children</p>
+              <p class="book-popup-author">E. Nesbit — Project Gutenberg</p>
+              <p class="book-popup-desc">“They were not railway children to begin with.” In chapter VI, the children must warn a train about a landslide. Sketch what the driver can see as the train approaches. Where would a signal first become visible?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1874" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
         </div><!-- /shelf 17 -->
-        <div class="shelf-board"><span class="shelf-label">🗺 Middle-Grade Classics · Grades 5–9 · 5 texts</span></div>
+        <div class="shelf-board"><span class="shelf-label">🗺 Middle-Grade Classics · Grades 5–9 · 6 texts</span></div>
         <div class="shelf-spacer"></div>
 
         <!-- ── Shelf 18 · High School Literature (5) ── -->
@@ -4147,8 +4369,8 @@
               <p class="book-popup-tag">👑 Grades 9–12 · Drama · 1606 · Public Domain</p>
               <p class="book-popup-title">Macbeth</p>
               <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
-              <p class="book-popup-desc">Three witches, one prophecy, and a chain of murders. Shakespeare’s shortest tragedy, about ambition, guilt, and how choices compound.</p>
-              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1533" target="_blank" rel="noreferrer noopener">Read free ↗</a><a class="book-popup-cta book-popup-lesson" href="steam-lessons.html#module-language">Language lessons →</a></div>
+              <p class="book-popup-desc">Three witches, one prophecy, and a chain of murders. Shakespeare’s shortest tragedy, about ambition, guilt, and how choices compound. Lincoln wrote to actor James Hackett, “I think nothing equals MacBeth.”</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1533" target="_blank" rel="noreferrer noopener">Read free ↗</a><a href="https://tile.loc.gov/storage-services/service/rbc/lprbscsm/scsm0853/scsm0853.pdf" target="_blank" rel="noopener noreferrer">Lincoln’s letter (PDF) ↗</a><a class="book-popup-cta book-popup-lesson" href="steam-lessons.html#module-language">Language lessons →</a></div>
             </div>
           </div>
 
@@ -4261,11 +4483,247 @@
         </div><!-- /shelf 19 -->
         <div class="shelf-board"><span class="shelf-label">📜 Leo Tolstoy · Parables, Tales &amp; Novellas · Grades K–12 · 6 texts</span></div>
 
+        <div class="shelf-spacer"></div>
+        <div class="shelf-row">
+          <div class="book" style="width:44px; height:212px; --sc:#416c78;" data-rtags="understanding the world geography and ecology">
+            <div class="book-spine"><span class="book-spine-label">The Wonderful Adventures of Nils</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 3–8 · Geography and ecology · U.S. public domain</p>
+              <p class="book-popup-title">The Wonderful Adventures of Nils</p>
+              <p class="book-popup-author">Selma Lagerlöf — Project Gutenberg</p>
+              <p class="book-popup-desc">Sweden looks different from the back of a goose. Trace one leg of the flock’s journey on a map. What can Nils see from above that a traveler on foot might miss?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/10935" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#51683c;" data-rtags="understanding the world japan, art and design">
+            <div class="book-spine"><span class="book-spine-label">The Book of Tea</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Japan, art and design · U.S. public domain</p>
+              <p class="book-popup-title">The Book of Tea</p>
+              <p class="book-popup-author">Kakuzō Okakura — Project Gutenberg</p>
+              <p class="book-popup-desc">Begin with “The Tea-Room.” Sketch the entrance and choose one detail that changes how guests move or greet each other. How can a room teach a custom before anyone speaks?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/769" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#87592d;" data-rtags="understanding the world yankton dakota history and memoir">
+            <div class="book-spine"><span class="book-spine-label">American Indian Stories</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Yankton Dakota history and memoir · U.S. public domain</p>
+              <p class="book-popup-title">American Indian Stories</p>
+              <p class="book-popup-author">Zitkala-Ša — Project Gutenberg</p>
+              <p class="book-popup-desc">Pair “Impressions of an Indian Childhood” with “The School Days of an Indian Girl.” Who gets to teach, and who gets to decide what counts as learning? Find a scene from each account to support your answer.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/10376" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#725477;" data-rtags="understanding the world caribbean history and global travel">
+            <div class="book-spine"><span class="book-spine-label">Wonderful Adventures of Mrs. Seacole in Many Lands</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Caribbean history and global travel · U.S. public domain</p>
+              <p class="book-popup-title">Wonderful Adventures of Mrs. Seacole in Many Lands</p>
+              <p class="book-popup-author">Mary Seacole — Project Gutenberg</p>
+              <p class="book-popup-desc">Follow Seacole from Jamaica to Panama and the Crimea. Mark where she travels to care for people and where she encounters barriers. Which details could only come from someone who was there?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/23031" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#395878;" data-rtags="understanding the world economics and manufacturing">
+            <div class="book-spine"><span class="book-spine-label">The Wealth of Nations</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · Economics and manufacturing · U.S. public domain</p>
+              <p class="book-popup-title">The Wealth of Nations</p>
+              <p class="book-popup-author">Adam Smith — Project Gutenberg</p>
+              <p class="book-popup-desc">Start with the pin factory in Book I, chapter I. Diagram how the workers divide the job. If one station slows down, what happens to the factory’s output? Test your prediction with a paper assembly line.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/3300" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="shelf-board"><span class="shelf-label">Understanding the World · Grades 3–12 · 5 texts</span></div>
+
+        <div class="shelf-spacer"></div>
+        <div class="shelf-row">
+          <div class="book" style="width:44px; height:212px; --sc:#593553;" data-rtags="presidential favorites US presidents Abraham Lincoln">
+            <div class="book-spine"><span class="book-spine-label">Hamlet</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · Abraham Lincoln · U.S. public domain</p>
+              <p class="book-popup-title">Hamlet</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">In an 1863 letter to actor James Hackett, Lincoln named Hamlet among the plays he read repeatedly. Read the scene where Hamlet coaches the actors. Why would a prince care how a line is delivered?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1524" target="_blank" rel="noreferrer noopener">Read free ↗</a><a href="https://tile.loc.gov/storage-services/service/rbc/lprbscsm/scsm0853/scsm0853.pdf" target="_blank" rel="noopener noreferrer">Lincoln’s letter (PDF) ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#425977;" data-rtags="presidential favorites US presidents Theodore Roosevelt">
+            <div class="book-spine"><span class="book-spine-label">The Pickwick Papers</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Theodore Roosevelt · U.S. public domain</p>
+              <p class="book-popup-title">The Pickwick Papers</p>
+              <p class="book-popup-author">Charles Dickens — Project Gutenberg</p>
+              <p class="book-popup-desc">Roosevelt listed this comedy among the books he read over and over. Try the opening club meeting aloud. Which grand-sounding words make an ordinary disagreement funny?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/580" target="_blank" rel="noreferrer noopener">Read free ↗</a><a href="https://erenow.org/biographies/man-arena-selected-writings-theodore-roosevelt-reader/15.php" target="_blank" rel="noopener noreferrer">Roosevelt’s reading essay ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#3f6656;" data-rtags="presidential favorites US presidents Theodore Roosevelt">
+            <div class="book-spine"><span class="book-spine-label">Our Mutual Friend</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · Theodore Roosevelt · U.S. public domain</p>
+              <p class="book-popup-title">Our Mutual Friend</p>
+              <p class="book-popup-author">Charles Dickens — Project Gutenberg</p>
+              <p class="book-popup-desc">Roosevelt named this novel alongside Pickwick in his account of favorite rereads. Follow the dust heaps through the story. Who earns money from what other Londoners throw away?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/883" target="_blank" rel="noreferrer noopener">Read free ↗</a><a href="https://erenow.org/biographies/man-arena-selected-writings-theodore-roosevelt-reader/15.php" target="_blank" rel="noopener noreferrer">Roosevelt’s reading essay ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:44px; height:212px; --sc:#773b38;" data-rtags="presidential favorites US presidents John F. Kennedy">
+            <div class="book-spine"><span class="book-spine-label">The Red and the Black</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · John F. Kennedy · U.S. public domain</p>
+              <p class="book-popup-title">The Red and the Black</p>
+              <p class="book-popup-author">Stendhal · translated by Horace B. Samuel — Project Gutenberg</p>
+              <p class="book-popup-desc">A 1961 list of Kennedy’s favorites included this French novel. Watch Julien Sorel enter a wealthy household as a tutor. Which of his abilities earn respect, and which does he learn to conceal?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/44747" target="_blank" rel="noreferrer noopener">Read free ↗</a><a href="https://www.govinfo.gov/content/pkg/GPO-CRECB-1961-pt4/pdf/GPO-CRECB-1961-pt4-3-1.pdf" target="_blank" rel="noopener noreferrer">1961 Congressional Record · p. 4337 ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="shelf-board"><span class="shelf-label">Presidential Favorites · Grades 6–12 · 4 texts</span></div>
+
+        <div class="shelf-spacer"></div>
+        <div class="shelf-row">
+          <div class="book" style="width:42px; height:208px; --sc:#536448;" data-rtags="william shakespeare drama theatre theater performance comedy">
+            <div class="book-spine"><span class="book-spine-label">A Midsummer Night’s Dream</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Comedy · U.S. public domain</p>
+              <p class="book-popup-title">A Midsummer Night’s Dream</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act I, scene 2. Assign one student to cast the play and another to play Bottom, who wants every part. How many different characters can the audience recognize from voice alone?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1514" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#555581;" data-rtags="william shakespeare drama theatre theater performance comedy">
+            <div class="book-spine"><span class="book-spine-label">Twelfth Night</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Comedy · U.S. public domain</p>
+              <p class="book-popup-title">Twelfth Night</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act II, scene 2. Viola receives a ring she never gave Olivia. Read her speech twice. On the second pass, pause at the exact word where she figures out what the ring means.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1526" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#8a4655;" data-rtags="william shakespeare drama theatre theater performance comedy">
+            <div class="book-spine"><span class="book-spine-label">Much Ado About Nothing</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Comedy · U.S. public domain</p>
+              <p class="book-popup-title">Much Ado About Nothing</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act II, scene 3. Benedick overhears a conversation staged for his benefit. Place him where the audience can see his reactions, then play the scene without letting the speakers look at him.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1519" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#236574;" data-rtags="william shakespeare drama theatre theater performance romance">
+            <div class="book-spine"><span class="book-spine-label">The Tempest</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Romance · U.S. public domain</p>
+              <p class="book-popup-title">The Tempest</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act I, scene 1. Assign voices to the sailors and nobles, then build the storm with paper, breath, and fingertips. Can the audience hear the instant the boatswain takes charge?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1540" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#846730;" data-rtags="william shakespeare drama theatre theater performance history">
+            <div class="book-spine"><span class="book-spine-label">Henry V</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · History · U.S. public domain</p>
+              <p class="book-popup-title">Henry V</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try the opening Chorus. Give one reader the speech and three actors an empty stage. Which words help the audience picture horses, armies, and a kingdom?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1521" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#784a40;" data-rtags="william shakespeare drama theatre theater performance tragedy">
+            <div class="book-spine"><span class="book-spine-label">Julius Caesar</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · Tragedy · U.S. public domain</p>
+              <p class="book-popup-title">Julius Caesar</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act III, scene 2. Give Brutus and Antony a speaker each and make the class the Roman crowd. Ask listeners to mark the line that first changes their minds.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1522" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:208px; --sc:#673857;" data-rtags="william shakespeare drama theatre theater performance tragedy">
+            <div class="book-spine"><span class="book-spine-label">Romeo and Juliet</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 9–12 · Tragedy · U.S. public domain</p>
+              <p class="book-popup-title">Romeo and Juliet</p>
+              <p class="book-popup-author">William Shakespeare — Project Gutenberg</p>
+              <p class="book-popup-desc">Try Act I, scene 5. Read the first conversation between Romeo and Juliet in two voices. Mark the rhyming words and listen for the moment two speakers finish one sonnet.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1513" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="shelf-board"><span class="shelf-label">Shakespeare on Stage · Grades 6–12 · 7 plays</span></div>
+
+        <div class="shelf-spacer"></div>
+        <div class="shelf-row">
+          <div class="book" style="width:42px; height:204px; --sc:#496447;" data-rtags="poetry read aloud poems lullabies and rhythm">
+            <div class="book-spine"><span class="book-spine-label">Sing-Song: A Nursery Rhyme Book</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades K–5 · Lullabies and rhythm · U.S. public domain</p>
+              <p class="book-popup-title">Sing-Song: A Nursery Rhyme Book</p>
+              <p class="book-popup-author">Christina Rossetti — Project Gutenberg</p>
+              <p class="book-popup-desc">Start with the rhyme beginning “Love me.” Let one group sing the line high and another answer low. Can you change the tune while keeping the words on the same beat?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/76703" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:204px; --sc:#795325;" data-rtags="poetry read aloud poems limericks and rhyme">
+            <div class="book-spine"><span class="book-spine-label">A Book of Nonsense</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 3–8 · Limericks and rhyme · U.S. public domain</p>
+              <p class="book-popup-title">A Book of Nonsense</p>
+              <p class="book-popup-author">Edward Lear — Project Gutenberg</p>
+              <p class="book-popup-desc">Read the limerick beginning “There was an Old Man of the North.” Split the class into two groups, one for each rhyme sound. Each group claps when it hears its ending.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/13646" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:204px; --sc:#675079;" data-rtags="poetry read aloud poems questions and imagery">
+            <div class="book-spine"><span class="book-spine-label">Songs of Innocence and of Experience</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Questions and imagery · U.S. public domain</p>
+              <p class="book-popup-title">Songs of Innocence and of Experience</p>
+              <p class="book-popup-author">William Blake — Project Gutenberg</p>
+              <p class="book-popup-desc">Read “The Lamb” in two voices. One reader asks the questions and the other answers. Which words make the second voice sound sure? Compare it with the questioning voice in the tiger poem.</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/1934" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+
+          <div class="book" style="width:42px; height:204px; --sc:#305f69;" data-rtags="poetry read aloud poems voice and metaphor">
+            <div class="book-spine"><span class="book-spine-label">The Complete Poems of Paul Laurence Dunbar</span></div>
+            <div class="book-popup">
+              <p class="book-popup-tag">Grades 6–12 · Voice and metaphor · U.S. public domain</p>
+              <p class="book-popup-title">The Complete Poems of Paul Laurence Dunbar</p>
+              <p class="book-popup-author">Paul Laurence Dunbar — Project Gutenberg</p>
+              <p class="book-popup-desc">Begin with “We Wear the Mask.” Give the repeated line to a chorus and the other lines to a solo reader. Where does the chorus sound confident, and where does the same phrase begin to hurt?</p>
+              <div class="book-popup-links"><a class="book-popup-cta" href="https://www.gutenberg.org/ebooks/18338" target="_blank" rel="noreferrer noopener">Read free ↗</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="shelf-board"><span class="shelf-label">Poetry to Read Aloud · Grades K–12 · 4 collections</span></div>
+
       </div><!-- /classics-bookcase -->
       <div class="bookcase-base"></div>
 
       <div class="classics-source-note">
-        📖 One hundred and eight texts are <strong>public domain in the United States</strong> and linked to their Project Gutenberg catalog records, where they can be read online or downloaded. Best sources:
+        📖 The books linked to Project Gutenberg are <strong>public domain in the United States</strong> and can be read online or downloaded from their catalog records. Best sources:
         <a href="https://www.gutenberg.org" target="_blank" rel="noreferrer noopener">Project Gutenberg</a> ·
         <a href="https://standardebooks.org" target="_blank" rel="noreferrer noopener">Standard Ebooks</a>.
         Origen’s <em>Against Celsus</em> links to New Advent’s free online historical translation. Plantinga’s <em>Where the Conflict Really Lies</em> links to Oxford’s official publisher overview; the full copyrighted text requires library, institutional, or purchased access. Natsume Sōseki’s <em>Kokoro</em> links to the Internet Archive’s digital lending library (Edwin McClellan’s 1957 English translation). Three other texts remain copyrighted: <em>The Egg</em> is linked to Andy Weir's authorized online copy. Isaac Asimov's <em>The Feeling of Power</em> and <em>The Fun They Had</em> link to externally hosted classroom PDFs at Rutgers and John Spence, respectively.
@@ -4387,7 +4845,7 @@
               <p class="book-popup-tag">NASA · Earth Science</p>
               <p class="book-popup-title">Earth at Night</p>
               <p class="book-popup-author">Source: NASA</p>
-              <p class="book-popup-desc">A visual journey through how humans, cities, wildfires, and ocean bioluminescence light up the planet — as seen from orbit.</p>
+              <p class="book-popup-desc">Satellite photos of Earth's night side, showing the light from cities, wildfires, and glowing ocean plankton.</p>
               <a class="book-popup-cta" href="https://www.nasa.gov/ebooks/earth-at-night/" target="_blank" rel="noreferrer noopener">Read on NASA ↗</a>
             </div>
           </div>
@@ -4821,7 +5279,7 @@
               <p class="book-popup-title">HeavyM Help Center</p>
               <p class="book-popup-author">HeavyM — Official Documentation</p>
               <p class="book-popup-desc">Real-time projection mapping software for walls, stages, and 3D objects. Create motion graphics that stick to irregular surfaces — no coding required. Set up, patch, and perform in minutes.</p>
-              <a class="book-popup-cta" href="https://help.heavym.net/" target="_blank" rel="noreferrer noopener">Open Manual ↗</a>
+              <a class="book-popup-cta" href="https://help.heavym.net/hc/en-us" target="_blank" rel="noreferrer noopener">Open Manual ↗</a>
             </div>
           </div>
 
@@ -4872,7 +5330,7 @@
               <p class="book-popup-title">Algodoo</p>
               <p class="book-popup-author">Algoryx — Official Site</p>
               <p class="book-popup-desc">2D physics sandbox where you draw scenes and Algodoo simulates gravity, friction, water, electricity, and optics. Perfect for testing engineering hypotheses before building anything real.</p>
-              <a class="book-popup-cta" href="https://www.algodoo.com/" target="_blank" rel="noreferrer noopener">Open Site ↗</a>
+              <a class="book-popup-cta" href="https://www.algoryx.se/algodoo/" target="_blank" rel="noreferrer noopener">Open Site ↗</a>
             </div>
           </div>
 
@@ -5238,6 +5696,17 @@
         'The Secret Garden': 'Opens with the death of a child’s parents in a cholera outbreak and contains dated colonial attitudes about India.',
         'Black Beauty': 'Includes animal cruelty, injury, and death.',
         'Around the World in Eighty Days': 'Includes peril, a planned forced suicide of a widow (sati), and dated portrayals of people in India and the American West.',
+        'Romeo and Juliet': 'The full play depicts teen suicide, duels, and family violence.',
+        'Julius Caesar': 'The full play includes assassination, mob violence, and suicide.',
+        'Henry V': 'The play includes wartime threats against civilians and the killing of prisoners.',
+        'Sing-Song: A Nursery Rhyme Book': 'The suggested rhyme is a lullaby. Other poems in this collection address poverty, bereavement, and the death of children.',
+        'A Book of Nonsense': 'Some limericks feature slapstick violence, insults, or caricatures. The suggested verse focuses on sound and wordplay.',
+        'Songs of Innocence and of Experience': 'The full collection includes child exploitation, racial imagery, and death. Begin with the suggested animal poems.',
+        'The Complete Poems of Paul Laurence Dunbar': 'The full collection addresses racism and violence and includes historical racial language. Read the selected poem together in its historical context.',
+        'Hamlet': 'Includes murder, suicidal thoughts, and a drowning discussed as a possible suicide.',
+        'The Red and the Black': 'Includes adultery, an attempted murder, and an execution.',
+        'American Indian Stories': 'The boarding-school account describes forced assimilation, restraint, and the cutting of a child’s hair against her will.',
+        'Wonderful Adventures of Mrs. Seacole in Many Lands': 'The memoir includes racism, historical racial language, illness, and wartime deaths.',
         'Little Women': 'Includes the serious illness and death of a sister.',
         'A Christmas Carol': 'Includes ghosts, frightening images of death, and child poverty.',
         'The Hound of the Baskervilles': 'Includes suspenseful violence, deaths, and an abused captive.',
@@ -5918,20 +6387,12 @@
 
       /* ── Hero stat line ── */
       if (statRow) {
-        var recipeCount = document.querySelectorAll('#section-recipes .book').length;
-        statRow.textContent = LIBRARY_DATA.length + ' titles · 4 collections · ' + recipeCount + ' project recipes';
+        statRow.textContent = LIBRARY_DATA.length + ' catalog entries across 4 collections';
       }
 
-      /* ── Seed search stat ── */
-      if (searchStats) searchStats.textContent = LIBRARY_DATA.length + ' titles';
-
-      function updateSearchStats(visibleCount, totalCount, query) {
+      function updateSearchStats(visibleCount, query) {
         if (!searchStats) return;
-        if (query) {
-          searchStats.textContent = visibleCount + ' / ' + totalCount + ' matches';
-        } else {
-          searchStats.textContent = totalCount + ' titles';
-        }
+        searchStats.textContent = query ? visibleCount + (visibleCount === 1 ? ' match' : ' matches') : '';
         if (searchClear) searchClear.hidden = !query;
         if (emptyState) emptyState.classList.toggle('is-visible', !!query && visibleCount === 0);
       }
@@ -5970,13 +6431,15 @@
             room.hidden = !room.querySelector('.book.is-search-hit');
           });
         }
-        updateSearchStats(visibleCount, LIBRARY_DATA.length, normalized);
+        updateSearchStats(visibleCount, normalized);
       }
 
       /* ── Grade bands (reading room) ──────────────
          Use the start of each path as its age floor; unknown grades stay educator-only. */
       var gradeButtons = Array.from(document.querySelectorAll('[data-grade]'));
       var gradeStatus = document.getElementById('libGradeStatus');
+      var readingDemand = document.getElementById('libReadingDemand');
+      var demandStatus = document.getElementById('libDemandStatus');
       var readingBooks = Array.from(document.querySelectorAll('#section-classics .book, #section-nasa .book'));
       readingBooks.forEach(function (book) {
         var tag = book.querySelector('.book-popup-tag');
@@ -5997,7 +6460,7 @@
 
       function applyGrade(band) {
         var range = band === 'all' ? null : band.split('-').map(Number);
-        var demand = document.getElementById('libReadingDemand').value;
+        var demand = readingDemand.value;
         var shown = 0;
         readingBooks.forEach(function (book) {
           var lo = Number(book.dataset.gradeLo);
@@ -6013,10 +6476,11 @@
         gradeButtons.forEach(function (btn) {
           btn.setAttribute('aria-pressed', btn.dataset.grade === band ? 'true' : 'false');
         });
-        if (gradeStatus) {
-          var label = gradeButtons.find(function (btn) { return btn.dataset.grade === band; }).textContent;
-          gradeStatus.textContent = label + ' · ' + shown + ' reading resources. ' + (shown ? (range ? 'Only titles recommended from the start of this grade path are included.' : 'All grade recommendations are included. Preview content before assigning.') : 'No books fit these choices. Try another reading demand or ask an educator.');
-        }
+        var label = gradeButtons.find(function (btn) { return btn.dataset.grade === band; }).textContent;
+        document.getElementById('libSelectedGrade').textContent = label;
+        gradeStatus.textContent = shown + (shown === 1 ? ' reading resource' : ' reading resources') + ' · ' + label;
+        if (!shown) gradeStatus.textContent += '. Try a different reading filter.';
+        demandStatus.textContent = demand === 'all' ? '' : ' · ' + readingDemand.selectedOptions[0].textContent;
         document.documentElement.dataset.libraryGrade = band;
         document.dispatchEvent(new Event('library:path-change'));
         if (searchInput) applyArchiveSearch(searchInput.value);
@@ -6026,15 +6490,9 @@
       gradeButtons.forEach(function (btn) {
         btn.addEventListener('click', function () { applyGrade(btn.dataset.grade); });
       });
-      var savedGrade = '0-0';
-      document.getElementById('libReadingDemand').addEventListener('change', function () {
-        applyGrade(document.documentElement.dataset.libraryGrade || '0-0');
-      });
-      document.getElementById('libBrowseReading').addEventListener('click', function () {
-        openRoom('classics');
-        var heading = document.querySelector('#section-classics h2');
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
+      var savedGrade = 'all';
+      readingDemand.addEventListener('change', function () {
+        applyGrade(document.documentElement.dataset.libraryGrade || 'all');
       });
 
       function popupActions(book) {
@@ -6228,30 +6686,41 @@
       }());
 
       /* ── Entry card progressive disclosure ──────── */
+      var collectionsMenu = document.getElementById('libCollections');
+      var compactCatalog = window.matchMedia('(max-width: 800px)');
+      document.getElementById('libGradeOptions').open = !compactCatalog.matches;
+      collectionsMenu.open = !compactCatalog.matches;
+      document.getElementById('libDisplayOptions').open = !compactCatalog.matches;
       var entryGrid     = document.getElementById('libEntryGrid');
       var libRooms      = Array.from(document.querySelectorAll('.lib-anchor'));
       var extraSections = Array.from(document.querySelectorAll('[data-room-extra]'));
       var entryCardEls  = Array.from(document.querySelectorAll('.lib-entry-card'));
       var activeRoomId  = null;
 
-      function openRoom(roomId, scrollToRoom) {
+      function openRoom(roomId) {
         activeRoomId = roomId;
         if (entryGrid) entryGrid.classList.add('is-compact');
         libRooms.forEach(function (s) { s.hidden = s.id !== 'section-' + roomId; });
         extraSections.forEach(function (s) { s.hidden = s.dataset.roomExtra !== roomId; });
         entryCardEls.forEach(function (c) {
           var selected = c.dataset.room === roomId;
+          if (selected) document.getElementById('libSelectedRoom').textContent = c.querySelector('.entry-heading').textContent;
           c.classList.toggle('is-active', selected);
           c.setAttribute('aria-expanded', selected ? 'true' : 'false');
         });
         if (backBtn) backBtn.classList.add('is-visible');
         /* Keep the open room in the URL so it can be bookmarked or shared. */
         try { if (document.readyState !== 'loading') history.replaceState(history.state, '', '#section-' + roomId); } catch (e) { /* ignore */ }
-        var target = document.getElementById('section-' + roomId);
-        if (target && scrollToRoom !== false) setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
       }
 
       function closeAllRooms() {
+        if (searchInput.value) {
+          searchInput.value = '';
+          searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        selectCatalogTab('browse');
+        collectionsMenu.open = true;
+        document.getElementById('libSelectedRoom').textContent = 'Choose a collection';
         activeRoomId = null;
         if (entryGrid) entryGrid.classList.remove('is-compact');
         libRooms.forEach(function (s) { s.hidden = true; });
@@ -6262,19 +6731,44 @@
         });
         if (backBtn) backBtn.classList.remove('is-visible');
         try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* ignore */ }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        collectionsMenu.querySelector('summary').focus();
+        collectionsMenu.scrollIntoView({ block: 'nearest' });
       }
 
       if (backBtn) backBtn.addEventListener('click', closeAllRooms);
 
       /* library.html#section-classics (e.g. the reader's Library link) opens that room */
       var hashRoom = (location.hash.match(/^#section-([a-z]+)$/) || [])[1];
-      if (hashRoom && entryCardEls.some(function (c) { return c.dataset.room === hashRoom; })) openRoom(hashRoom, false);
-      else openRoom('classics', false);
+      if (hashRoom && entryCardEls.some(function (c) { return c.dataset.room === hashRoom; })) openRoom(hashRoom);
+      else openRoom('classics');
 
       entryCardEls.forEach(function (card) {
         card.addEventListener('click', function () {
-          openRoom(card.dataset.room, false);
+          openRoom(card.dataset.room);
+          if (searchInput.value) {
+            searchInput.value = '';
+            applyArchiveSearch('');
+            syncQueryParam();
+          }
+          selectCatalogTab('browse');
+          if (compactCatalog.matches) {
+            var heading = document.querySelector('#section-' + card.dataset.room + ' h2');
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+            heading.closest('.lib-anchor').scrollIntoView();
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-explore]').forEach(function (tile) {
+        tile.addEventListener('click', function () {
+          document.querySelector('.lib-entry-card[data-room="' + tile.dataset.explore + '"]').click();
+          if (!compactCatalog.matches) {
+            var heading = document.querySelector('#section-' + tile.dataset.explore + ' h2');
+            heading.tabIndex = -1;
+            heading.focus();
+            heading.scrollIntoView({ block: 'start' });
+          }
         });
       });
 
@@ -6282,15 +6776,19 @@
         searchInput.addEventListener('input', function () {
           var q = searchInput.value;
           if (q && q.trim()) {
+            document.getElementById('libSelectedRoom').textContent = 'Searching all collections';
             /* Show all rooms so search results are visible */
             if (entryGrid) entryGrid.classList.remove('is-compact');
             libRooms.forEach(function (s) { s.hidden = false; });
             extraSections.forEach(function (s) { s.hidden = true; });
-            entryCardEls.forEach(function (c) { c.classList.remove('is-active'); });
+            entryCardEls.forEach(function (c) {
+              c.classList.remove('is-active');
+              c.setAttribute('aria-expanded', 'false');
+            });
           } else {
             /* Restore previous room or close all */
             if (activeRoomId) { openRoom(activeRoomId); }
-            else { libRooms.forEach(function (s) { s.hidden = true; }); extraSections.forEach(function (s) { s.hidden = true; }); }
+            else { document.getElementById('libSelectedRoom').textContent = 'Choose a collection'; libRooms.forEach(function (s) { s.hidden = true; }); extraSections.forEach(function (s) { s.hidden = true; }); }
           }
           applyArchiveSearch(q);
         });
@@ -6300,27 +6798,43 @@
           if (!searchInput) return;
           searchInput.value = '';
           searchInput.focus();
-          if (activeRoomId) openRoom(activeRoomId);
-          else {
-            libRooms.forEach(function (s) { s.hidden = true; });
-            extraSections.forEach(function (s) { s.hidden = true; });
-          }
-          applyArchiveSearch('');
+          searchInput.dispatchEvent(new Event('input', { bubbles: true }));
         });
       }
-      function selectCatalogTab(name) {
+      function selectCatalogTab(name, opts) {
         var personal = name === 'personal';
+        var comics = name === 'comics';
         document.body.classList.toggle('catalog-personal-view', personal);
         document.getElementById('catalogPersonal').hidden = !personal;
+        document.body.classList.toggle('catalog-comics-view', comics);
+        document.getElementById('catalogComics').hidden = !comics;
+        var libStoreEl = document.getElementById('libStore');
+        if (libStoreEl) libStoreEl.hidden = name !== 'browse';
         document.querySelectorAll('[data-catalog-tab]').forEach(function (button) {
           button.setAttribute('aria-pressed', String(button.dataset.catalogTab === name));
         });
+        if (!opts || !opts.skipHash) {
+          try {
+            var nextHash = null;
+            if (comics && location.hash !== '#comics' && !/^#comics-/.test(location.hash)) nextHash = '#comics';
+            else if (personal && location.hash !== '#libPersonal') nextHash = '#libPersonal';
+            else if (name === 'browse' && (location.hash === '#comics' || /^#comics-/.test(location.hash) || location.hash === '#libPersonal')) nextHash = '';
+            if (nextHash !== null) history.replaceState(history.state, '', location.pathname + location.search + nextHash);
+          } catch (e) { /* ignore */ }
+        }
+        document.dispatchEvent(new CustomEvent('library:tab-change', { detail: { tab: name } }));
       }
       document.querySelectorAll('[data-catalog-tab]').forEach(function (button) {
         button.addEventListener('click', function () { selectCatalogTab(button.dataset.catalogTab); });
       });
+      if (location.hash === '#libPersonal') selectCatalogTab('personal', { skipHash: true });
+      else if (location.hash === '#comics' || /^#comics-/.test(location.hash)) selectCatalogTab('comics', { skipHash: true });
+      window.addEventListener('hashchange', function () {
+        if (location.hash === '#comics' || /^#comics-/.test(location.hash)) selectCatalogTab('comics', { skipHash: true });
+        else if (location.hash === '#libPersonal') selectCatalogTab('personal', { skipHash: true });
+        else selectCatalogTab('browse', { skipHash: true });
+      });
       document.querySelector('a[href="#libPersonal"]').addEventListener('click', function () { selectCatalogTab('personal'); });
-      document.getElementById('libBrowseReading').addEventListener('click', function () { selectCatalogTab('browse'); });
       document.getElementById('catalogSort').addEventListener('change', function (event) {
         var sort = event.target.value;
         document.querySelectorAll('.shelf-row, .bookcase-flex').forEach(function (row) {
@@ -6357,6 +6871,12 @@
           if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
           if (welcome && !welcome.hidden) return;
           event.preventDefault();
+          if (document.body.classList.contains('catalog-comics-view')) {
+            var lcSearch = document.getElementById('lcSearchInput');
+            if (lcSearch) { lcSearch.focus(); lcSearch.select(); }
+            return;
+          }
+          selectCatalogTab('browse');
           searchInput.focus();
           searchInput.select();
         });
@@ -6365,7 +6885,6 @@
           searchInput.value = initialQuery;
           searchInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        searchInput.placeholder = 'Search the library… (press / to focus)';
       }
 
       /* ── Classics gold-leaf labels ───────────────── */
@@ -6454,22 +6973,6 @@
         }
         if (e.key === 'Escape' && readerBackdrop && readerBackdrop.classList.contains('is-open')) {
           closeReader();
-          return;
-        }
-        /* / focuses the search bar; Escape clears and blurs it */
-        if (e.key === '/' && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey) {
-          var tag = document.activeElement && document.activeElement.tagName;
-          if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-            e.preventDefault();
-            if (searchInput) { searchInput.focus(); searchInput.select(); }
-          }
-        }
-        if (e.key === 'Escape' && document.activeElement === searchInput) {
-          searchInput.value = '';
-          applyArchiveSearch('');
-          searchInput.blur();
-          if (activeRoomId) { openRoom(activeRoomId); }
-          else { libRooms.forEach(function (s) { s.hidden = true; }); extraSections.forEach(function (s) { s.hidden = true; }); }
         }
       });
 
@@ -6577,5 +7080,7 @@
 
     }());
   </script>
+  <script src="assets/js/pages/library-store.js" defer></script>
+  <script src="assets/js/pages/library-comics.js" defer></script>
 </body>
 </html>

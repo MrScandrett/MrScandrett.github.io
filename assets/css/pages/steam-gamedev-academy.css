@@ -1,0 +1,386 @@
+/* Game Development Academy: compact entry points and the canonical builder chapter. */
+#module-gamedev {
+  --academy-bg: #19162a;
+  --academy-panel: #252139;
+  --academy-text: #f4f1ff;
+  --academy-muted: #c8c1da;
+  --academy-line: #49415f;
+  --academy-focus: #d0baff;
+}
+
+#module-gamedev .gamedev-academy {
+  min-width: 0;
+  padding: clamp(.65rem, 1.3vw, 1rem);
+  background: var(--academy-bg);
+  color: var(--academy-text);
+  border: 1px solid var(--academy-line);
+  border-radius: 12px;
+  margin: .65rem 0;
+}
+
+#module-gamedev .gamedev-academy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .2rem .8rem;
+  margin-bottom: .45rem;
+}
+
+#module-gamedev .gamedev-academy-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--academy-text);
+}
+
+#module-gamedev .gamedev-academy-head > a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .3rem .25rem;
+  color: var(--academy-focus);
+  font-size: .86rem;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#module-gamedev .gamedev-quick-grid,
+#module-gamedev .gamedev-progression-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  gap: .45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+#module-gamedev .gamedev-quick-grid > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: .1rem .45rem;
+  min-width: 0;
+  min-height: 64px;
+  padding: .55rem .65rem;
+  border: 1px solid var(--academy-line);
+  border-radius: 8px;
+  background: var(--academy-panel);
+  text-decoration: none;
+  color: var(--academy-text);
+}
+
+#module-gamedev .gamedev-quick-grid > a > span {
+  font-size: 1.2rem;
+  grid-row: 1 / span 2;
+  line-height: 1;
+}
+
+#module-gamedev .gamedev-quick-grid strong,
+#module-gamedev .gamedev-progression-steps strong {
+  min-width: 0;
+  font-size: .87rem;
+  line-height: 1.25;
+  color: var(--academy-text);
+  overflow-wrap: anywhere;
+}
+
+#module-gamedev .gamedev-quick-grid small,
+#module-gamedev .gamedev-progression-steps small {
+  min-width: 0;
+  color: var(--academy-muted);
+  font-size: .76rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+#module-gamedev .gamedev-progression {
+  margin-top: .75rem;
+  padding-top: .4rem;
+  border-top: 1px solid var(--academy-line);
+}
+
+#module-gamedev .gamedev-progression-steps > li {
+  min-width: 0;
+  display: flex;
+}
+
+#module-gamedev .gamedev-progression-steps a {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: .18rem .45rem;
+  min-width: 0;
+  min-height: 65px;
+  padding: .52rem .58rem;
+  border: 1px solid var(--academy-line);
+  border-radius: 8px;
+  color: var(--academy-text);
+  text-decoration: none;
+  background: #201c32;
+}
+
+#module-gamedev .gamedev-progression-steps a > span {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: .42rem;
+  background: #433762;
+  color: #f4eaff;
+  font-size: .8rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+#module-gamedev .gamedev-academy a:not([aria-disabled="true"]):is(:hover,:focus-visible) {
+  border-color: var(--academy-focus);
+  background: #35294c;
+  color: var(--academy-text);
+}
+
+#module-gamedev .gamedev-academy a:focus-visible,
+#module-gamedev :is(.gamedev-builder-tile,.gamedev-tutorial-tile):focus-visible {
+  outline: 2px solid var(--academy-focus);
+  outline-offset: 2px;
+}
+
+/* Keep the whole progression visible when a grade or search filter is active.
+   Unavailable chapter links are visibly disabled and cannot jump to hidden rows. */
+#module-gamedev .gamedev-academy a[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: var(--academy-bg);
+}
+
+#module-gamedev .gamedev-academy a[aria-disabled="true"] :is(strong, small) {
+  color: #a99fbf;
+}
+
+#module-gamedev [data-catalog-anchor] {
+  scroll-margin-top: 10rem;
+}
+
+/* Chapter 2 is the builder library in both List and Cards views. Each link is
+   an existing lesson tile, so the catalog's search, grades and counts still
+   work and no duplicate catalog entries are needed. */
+#module-gamedev .lesson-pathway:has(:is(#gamedev-builders,#gamedev-program)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+#module-gamedev .lesson-pathway:has(:is(#gamedev-builders,#gamedev-program)) > .module-cluster-label {
+  border-right: 0;
+}
+
+#module-gamedev .lesson-pathway:has(:is(#gamedev-builders,#gamedev-program)) .lesson-pathway-track {
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: stretch;
+  gap: .6rem;
+  min-width: 0;
+  padding: .65rem;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+#module-gamedev .lesson-pathway:has(:is(#gamedev-builders,#gamedev-program)) .lesson-pathway-track::after {
+  display: none;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  align-content: start;
+  align-items: start;
+  gap: .22rem .55rem;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: .75rem;
+  border: 1px solid color-mix(in srgb, var(--builder-accent) 60%, var(--academy-line)) !important;
+  border-top-width: 3px !important;
+  border-radius: 10px;
+  background: var(--academy-panel) !important;
+  color: var(--academy-text);
+  box-shadow: none !important;
+  text-decoration: none;
+  scroll-snap-align: none;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile):is(.grade-hidden,.lesson-hidden,.shelf-miss) {
+  display: none !important;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile):is(:hover,:focus-visible) {
+  background: #302942 !important;
+  border-color: var(--builder-accent) !important;
+  transform: none;
+}
+
+/* Beginner Arcade: show all three learning groups in either shelf layout.
+   At a narrow viewport break the rows down instead of hiding a project offscreen. */
+#module-gamedev .lesson-pathway:has(#gamedev-program) .lesson-pathway-track {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#module-gamedev .lesson-pathway:has(#gamedev-program) .module-era-label:not(.shelf-miss,.era-empty) {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .5rem;
+  margin: .25rem 0 0;
+  padding: .5rem .3rem .15rem;
+  border-top: 1px solid var(--academy-line);
+  color: var(--academy-text);
+  font-size: .79rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+#module-gamedev .lesson-pathway:has(#gamedev-program) .module-era-label span {
+  font-size: .76rem;
+  color: var(--academy-muted);
+  overflow-wrap: anywhere;
+}
+
+#module-gamedev .gamedev-tutorial-tile[data-tutorial-stage="events"] { --builder-accent: #82d5b1; }
+#module-gamedev .gamedev-tutorial-tile[data-tutorial-stage="movement"] { --builder-accent: #8fc5f3; }
+#module-gamedev .gamedev-tutorial-tile[data-tutorial-stage="systems"] { --builder-accent: #d4aaf5; }
+
+@media (max-width: 880px) {
+  #module-gamedev .lesson-pathway:has(#gamedev-program) .lesson-pathway-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  #module-gamedev .lesson-pathway:has(#gamedev-program) .lesson-pathway-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Supersede the generic list-view clipping and decorative thumbnail overlays. */
+#module-gamedev :is(.gamedev-builder-tile,.gamedev-tutorial-tile)::before,
+#module-gamedev :is(.gamedev-builder-tile,.gamedev-tutorial-tile)::after,
+#module-gamedev :is(.gamedev-builder-tile,.gamedev-tutorial-tile) > strong::before {
+  content: none !important;
+  display: none !important;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > :is(strong,small,.tile-kicker,.tile-badges,.gamedev-card-open,.tile-icon) {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-clamp: none;
+  -webkit-line-clamp: unset;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > strong {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--academy-text) !important;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > .tile-icon {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.3rem;
+  line-height: 1;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--builder-accent) 20%, var(--academy-bg));
+  color: var(--academy-text);
+  border: 1px solid color-mix(in srgb, var(--builder-accent) 55%, var(--academy-line));
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > .tile-kicker {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--builder-accent) !important;
+  font-size: .68rem;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > small {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  color: var(--academy-muted) !important;
+  font-size: .84rem;
+  line-height: 1.45;
+  margin-top: .3rem;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > .tile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: start;
+  margin-top: .25rem;
+}
+
+#module-gamedev .lesson-pathway-track a:is(.gamedev-builder-tile,.gamedev-tutorial-tile) > .gamedev-card-open {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  color: var(--builder-accent);
+  border-top: 1px solid var(--academy-line);
+  margin-top: .35rem;
+  padding-top: .45rem;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  #module-gamedev .gamedev-quick-grid,
+  #module-gamedev .gamedev-progression-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #module-gamedev .gamedev-quick-grid > a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #module-gamedev .gamedev-quick-grid > a > span {
+    grid-row: auto;
+  }
+  #module-gamedev .lesson-pathway:has(:is(#gamedev-builders,#gamedev-program)) .lesson-pathway-track {
+    padding: .5rem;
+  }
+}
+
+@media print {
+  #module-gamedev .gamedev-academy { display: none; }
+}

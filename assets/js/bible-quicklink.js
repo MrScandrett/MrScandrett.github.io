@@ -425,13 +425,16 @@
     }));
   }
 
-  function loadPathwayNavigation() {
-    if (location.pathname.indexOf('/lessons/bible-studies/') === -1 || document.getElementById('bible-pathway-data-script')) return;
+  function loadPathwayNavigation(done) {
+    if (location.pathname.indexOf('/lessons/bible-studies/') === -1) return;
+    if (document.getElementById('bible-pathway-data-script')) { done(); return; }
     function loadNav() {
-      if (document.getElementById('bible-pathway-nav-script')) return;
+      if (document.getElementById('bible-pathway-nav-script')) { done(); return; }
       var nav = document.createElement('script');
       nav.id = 'bible-pathway-nav-script';
       nav.src = new URL('assets/js/bible-pathway-nav.js', base).href;
+      nav.addEventListener('load', done, { once: true });
+      nav.addEventListener('error', done, { once: true });
       document.body.appendChild(nav);
     }
     if (window.BiblePathway) { loadNav(); return; }
@@ -439,7 +442,31 @@
     dataScript.id = 'bible-pathway-data-script';
     dataScript.src = new URL('assets/js/bible-pathway-data.js', base).href;
     dataScript.addEventListener('load', loadNav, { once: true });
+    dataScript.addEventListener('error', done, { once: true });
     document.body.appendChild(dataScript);
+  }
+
+  function loadWorkshop() {
+    if (!window.BiblePathway) { loadClassroomGuide(); return; }
+    var study = document.createElement('script');
+    study.type = 'module';
+    study.src = new URL('assets/js/bible-passage-workshop.mjs', base).href;
+    // Load the theme connections after the workshop so the classroom section
+    // guide can scan the complete set of lesson headings in their actual order.
+    study.addEventListener('load', loadThemes, { once: true });
+    study.addEventListener('error', loadThemes, { once: true });
+    document.body.appendChild(study);
+  }
+
+  function loadThemes() {
+    if (document.getElementById('bible-theme-explorer-script')) { loadClassroomGuide(); return; }
+    var themeStudy = document.createElement('script');
+    themeStudy.id = 'bible-theme-explorer-script';
+    themeStudy.type = 'module';
+    themeStudy.src = new URL('assets/js/bible-theme-explorer.mjs', base).href;
+    themeStudy.addEventListener('load', loadClassroomGuide, { once: true });
+    themeStudy.addEventListener('error', loadClassroomGuide, { once: true });
+    document.body.appendChild(themeStudy);
   }
 
   function loadClassroomGuide() {
@@ -453,8 +480,7 @@
   function init() {
     addStyles();
     placePill();
-    loadPathwayNavigation();
-    loadClassroomGuide();
+    loadPathwayNavigation(loadWorkshop);
     loadMeta().then(linkReferences).catch(function () { /* no data: links still open the reader */ });
   }
 

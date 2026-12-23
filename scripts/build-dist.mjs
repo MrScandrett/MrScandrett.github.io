@@ -1,8 +1,9 @@
 // Produces a minified copy of the site in dist/ for GitHub Pages deploy.
 // Source files stay untouched and readable; only the dist/ copy is minified.
 import { cp, rm, mkdir, rename, readFile, writeFile, readdir, stat } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import os from "node:os";
+import scoreAssets from "../lib/score-assets.cjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
@@ -19,7 +20,8 @@ const STAGING = path.join(os.tmpdir(), `mrscandrett-dist-${Date.now()}`);
 const EXCLUDE_DIRS = new Set([
   "node_modules", ".git", ".github", "dist", "screenshots", "test-results",
   "tmp", ".claude", ".vscode", "student-projects", "student-projects-review",
-  "portal", "scripts",
+  "portal", "src", "scripts", "output", "tests", "reports",
+  "generated_images", "docs",
 ]);
 
 // The repository root also contains authoring tools and internal documentation.
@@ -71,10 +73,17 @@ async function copySite() {
 }
 
 const SITE_ORIGIN = "https://mrscandrett.github.io";
+// Live public standalone pages (excludes 404.html, OSeditor.html, vr/page-sphere.html,
+// and meta-refresh/noindex redirects: browse.html, login.html, recipe-book.html, students.html).
 const PUBLIC_ROOT_PAGES = [
-  "", "about.html", "applications.html", "class-downloads.html", "music-lab.html",
-  "paths.html", "project.html", "quizzes.html", "library.html", "showcase.html",
-  "steam-lessons.html", "video-library.html", "bible.html", "code-bridge.html",
+  "", "about.html", "ai-studio-galaxy.html", "applications.html", "bible.html",
+  "class-downloads.html", "code-bridge.html", "comics-reader.html", "creative-portfolio.html",
+  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "music-lab.html",
+  "paths.html", "practice-room.html", "print-prep.html", "project.html",
+  "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
+  "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",
+  "updates.html", "video-library.html", "vr.html", "vr/showcase-gallery.html",
+  "vr/solar-system.html", "watch.html", "workbench.html",
 ];
 
 function escapeXml(value) {
@@ -131,7 +140,7 @@ function resolveCleanCssBin() {
 // A stylesheet that @imports another one can't start downloading the import until
 // the parent has arrived, so every page paid an extra round trip before first paint.
 // Inline the small, shared ones into their parent in dist/ (sources keep the @import).
-const INLINE_IMPORTS = ["./classroom-fonts.css", "./components/lesson-shell.css"];
+const INLINE_IMPORTS = ["./classroom-fonts.css", "./components/lesson-shell.css", "./components/header-row.css", "./components/layout-guard.css"];
 
 async function inlineSharedImports(cssFiles) {
   const cssDir = path.join(DIST, "assets", "css");
@@ -160,7 +169,9 @@ async function minifyCssFiles() {
   const cleancss = resolveCleanCssBin();
   let before = 0;
   let after = 0;
-  for (const file of cssFiles) {
+  // One cleancss process per file, several at a time: started one by one, the ~576 Node
+  // start-ups were most of build:dist's time.
+  async function minifyOne(file) {
     const originalSize = (await stat(file)).size;
     // --inline none: minify each file standalone, don't inline @import targets
     // (several stylesheets @import a huge shared file; inlining would duplicate it).
@@ -170,19 +181,32 @@ async function minifyCssFiles() {
     // invoking it from the repo root rewrote "./classroom-fonts.css" to
     // "dist/assets/css/classroom-fonts.css" — a path that 404s once deployed, and
     // that grew another prefix on every rebuild.
-    const run = spawnSync(cleancss, ["-O2", "--inline", "none", path.basename(file)], {
-      cwd: path.dirname(file),
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024 * 64,
+    const run = await new Promise((resolve) => {
+      const child = spawn(cleancss, ["-O2", "--inline", "none", path.basename(file)], { cwd: path.dirname(file) });
+      const out = [];
+      const err = [];
+      child.stdout.on("data", (chunk) => out.push(chunk));
+      child.stderr.on("data", (chunk) => err.push(chunk));
+      child.on("error", (error) => resolve({ status: 1, stdout: "", stderr: error.message }));
+      child.on("close", (status) => resolve({
+        status,
+        stdout: Buffer.concat(out).toString("utf8"),
+        stderr: Buffer.concat(err).toString("utf8"),
+      }));
     });
     if (run.status !== 0) {
       console.warn(`  CSS minify skipped for ${path.relative(DIST, file)}: ${run.stderr || "unknown error"}`);
-      continue;
+      return;
     }
     await writeFile(file, run.stdout, "utf8");
     before += originalSize;
     after += run.stdout.length;
   }
+  let next = 0;
+  const workers = Math.max(1, os.cpus().length);
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < cssFiles.length) await minifyOne(cssFiles[next++]);
+  }));
   console.log(`CSS: ${cssFiles.length} files, ${(before / 1024).toFixed(0)}KB -> ${(after / 1024).toFixed(0)}KB`);
 }
 
@@ -218,25 +242,49 @@ async function minifyJsFiles() {
 const IMAGE_MIN_BYTES = 150 * 1024;
 const IMAGE_MAX_WIDTH = 1920;
 const webpFor = new Set();
+// Converting every large image took minutes on each deploy, so results are kept by the hash of the
+// source bytes (and these settings): <hash>.webp, or <hash>.skip when a WebP didn't save enough.
+// CI restores the folder between runs (deploy.yml); delete it to force a fresh conversion.
+const WEBP_CACHE = process.env.DIST_WEBP_CACHE || path.join(ROOT, ".cache", "dist-webp");
+const WEBP_SETTINGS = `v1 w${IMAGE_MAX_WIDTH} q82 smart lossless-e4 keep<0.75`;
+
+async function webpFromCache(source) {
+  const key = createHash("sha256").update(WEBP_SETTINGS).update(source).digest("hex");
+  const hit = await readFile(path.join(WEBP_CACHE, `${key}.webp`)).catch(() => null);
+  if (hit) return { key, cached: true, webp: hit };
+  if (await stat(path.join(WEBP_CACHE, `${key}.skip`)).catch(() => null)) return { key, cached: true, webp: null };
+  return { key, cached: false };
+}
 
 async function optimizeImages() {
   const { default: sharp } = await import("sharp");
+  await mkdir(WEBP_CACHE, { recursive: true });
   const files = [];
   for (const ext of [".png", ".jpg", ".jpeg"]) {
     for (const dir of ["assets/images", "lessons"]) files.push(...(await walk(path.join(DIST, dir), ext)));
   }
   let before = 0;
   let after = 0;
-  for (const file of files) {
+  let reused = 0;
+  async function convert(file) {
     const { size } = await stat(file);
     const webp = file.replace(/\.(png|jpe?g)$/i, ".webp");
-    if (size < IMAGE_MIN_BYTES || (await stat(webp).catch(() => null))) continue;
+    if (size < IMAGE_MIN_BYTES || (await stat(webp).catch(() => null))) return;
     try {
-      const resize = { width: IMAGE_MAX_WIDTH, withoutEnlargement: true };
-      const candidates = [await sharp(file).resize(resize).webp({ quality: 82, smartSubsample: true }).toBuffer()];
-      if (/\.png$/i.test(file)) candidates.push(await sharp(file).resize(resize).webp({ lossless: true, effort: 4 }).toBuffer());
-      const best = candidates.sort((a, b) => a.length - b.length)[0];
-      if (best.length > size * 0.75) continue;
+      const source = await readFile(file);
+      const cache = await webpFromCache(source);
+      let best = cache.webp;
+      if (cache.cached) {
+        reused += 1;
+      } else {
+        const resize = { width: IMAGE_MAX_WIDTH, withoutEnlargement: true };
+        const candidates = [await sharp(source).resize(resize).webp({ quality: 82, smartSubsample: true }).toBuffer()];
+        if (/\.png$/i.test(file)) candidates.push(await sharp(source).resize(resize).webp({ lossless: true, effort: 4 }).toBuffer());
+        best = candidates.sort((a, b) => a.length - b.length)[0];
+        if (best.length > size * 0.75) best = null;
+        await writeFile(path.join(WEBP_CACHE, `${cache.key}.${best ? "webp" : "skip"}`), best || "");
+      }
+      if (!best) return;
       await writeFile(webp, best);
       webpFor.add(path.relative(DIST, file).split(path.sep).join("/"));
       before += size;
@@ -245,7 +293,13 @@ async function optimizeImages() {
       console.warn(`  Image skipped for ${path.relative(DIST, file)}: ${error.message.split("\n")[0]}`);
     }
   }
-  console.log(`Images: ${webpFor.size} large PNG/JPG got a WebP, ${(before / 1048576).toFixed(1)}MB -> ${(after / 1048576).toFixed(1)}MB`);
+  // A few at once: sharp does its work off the main thread.
+  let next = 0;
+  const workers = Math.max(1, Math.min(4, os.cpus().length));
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < files.length) await convert(files[next++]);
+  }));
+  console.log(`Images: ${webpFor.size} large PNG/JPG got a WebP, ${(before / 1048576).toFixed(1)}MB -> ${(after / 1048576).toFixed(1)}MB (${reused} from cache)`);
 }
 
 // Once pages point at the WebP, an original that no published page, script, stylesheet or data
@@ -270,11 +324,19 @@ async function pruneImageOriginals() {
   console.log(`Images: ${removed} originals no longer referenced, removed (${(bytes / 1048576).toFixed(1)}MB)`);
 }
 
+async function rewriteJsImages() {
+  if (!webpFor.has("assets/images/florida/mangrove-estuary.jpg")) return;
+  const file = path.join(DIST, "assets/js/lessons/trail-landscape.js");
+  const src = await readFile(file, "utf8").catch(() => null);
+  if (!src || !src.includes("florida/mangrove-estuary.jpg")) return;
+  await writeFile(file, src.replaceAll("florida/mangrove-estuary.jpg", "florida/mangrove-estuary.webp"), "utf8");
+}
+
 // Point <img src>/data-full at the WebP, and lazy-load images after the first two on the page
 // (those are usually the logo and the hero, which should load straight away).
 function stripLocalOnlyLinks(html) {
   // OSeditor stays in the source home page for localhost, but dist has no such page.
-  const item = html.match(/<li>\s*<a [^>]*href="OSeditor\.html"[\s\S]*?<\/li>\s*/);
+  const item = html.match(/<li>\s*<a [^>]*href="OSeditor\.html(?:\?teacher)?"[\s\S]*?<\/li>\s*/);
   if (!item) return html;
   // The tool list's heading counts its links, so it drops by one too.
   const counts = [...html.slice(0, item.index).matchAll(/(explore-folder-count">)(\d+)( tools?)/g)];
@@ -364,7 +426,12 @@ async function splitScoreLibrary() {
   const outDir = path.join(DIST, "data", "scores");
   await mkdir(outDir, { recursive: true });
   const ids = Object.keys(library.scores || {}).filter((id) => /^[a-z0-9-]+$/.test(id));
-  for (const id of ids) await writeFile(path.join(outDir, `${id}.json`), JSON.stringify(library.scores[id]), "utf8");
+  await writeFile(path.join(outDir, "index.json"), JSON.stringify(scoreAssets.scoreTitles(library.scores)), "utf8");
+  for (const id of ids) {
+    const score = library.scores[id];
+    await writeFile(path.join(outDir, `${id}.json`), JSON.stringify(score), "utf8");
+    await writeFile(path.join(outDir, `${id}.preview.json`), JSON.stringify(scoreAssets.scorePreview(score)), "utf8");
+  }
   console.log(`Scores: ${ids.length} pieces split into data/scores/`);
 }
 
@@ -419,7 +486,11 @@ async function writeServiceWorker() {
     }
   }
   const template = await readFile(path.join(ROOT, "scripts", "sw-template.js"), "utf8");
-  const code = template.replace("__MANIFEST__", JSON.stringify(manifest));
+  const manifestJson = JSON.stringify(manifest);
+  const deployHash = createHash("sha1").update(manifestJson).digest("hex").slice(0, 8);
+  const code = template
+    .replace("__MANIFEST__", manifestJson)
+    .replace("__DEPLOY_HASH__", deployHash);
   const result = await esbuild.transform(code, { minify: true, target: "es2017", loader: "js" });
   await writeFile(path.join(DIST, "sw.js"), result.code, "utf8");
   console.log(`Service worker: ${count} cacheable files, sw.js ${(result.code.length / 1024).toFixed(0)}KB`);
@@ -450,6 +521,7 @@ async function main() {
   await minifyJsFiles();
   await minifyJsonFiles();
   await optimizeImages();
+  await rewriteJsImages();
   await compressModels();
   await splitScoreLibrary();
   await minifyHtmlFiles();

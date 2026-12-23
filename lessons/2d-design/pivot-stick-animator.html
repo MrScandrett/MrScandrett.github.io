@@ -13,7 +13,6 @@
   <style>
     :root { --fl-accent: #ea580c; --fl-accent-2: #2563eb; --fl-ink: #0f172a; }
   </style>
-<link rel="stylesheet" href="../../assets/css/creation-app.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -38,14 +37,14 @@
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="fl-page">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
+<div class="piv-app-host">
 <section class="piv-studio-section" id="piv-sec-studio" aria-label="Animation workspace">
             <div class="piv-studio-shell" id="piv-studio-root" tabindex="-1" data-present="off">
               <div class="piv-projectbar">
                 <label class="piv-project-label" for="piv-project-name">Project <input id="piv-project-name" maxlength="80" value="Walk cycle" autocomplete="off" /></label>
                 <span id="piv-save-status">Saved on this device</span>
                 <div class="piv-topbar-group">
-                  <button type="button" class="piv-btn" id="piv-btn-new">New</button>
+                  <button type="button" class="piv-btn" id="piv-btn-new" title="New animation"><span aria-hidden="true">＋</span><span class="piv-btn-text"> New</span></button>
                   <button type="button" class="piv-btn" id="piv-btn-undo" title="Undo (Ctrl / ⌘ Z)" disabled><span aria-hidden="true">↶</span><span class="piv-btn-text"> Undo</span></button>
                   <button type="button" class="piv-btn" id="piv-btn-redo" title="Redo (Ctrl / ⌘ Shift Z)" disabled><span aria-hidden="true">↷</span><span class="piv-btn-text"> Redo</span></button>
                   <button type="button" class="piv-btn piv-btn--full" id="piv-btn-focus" aria-pressed="false" title="Full screen (F)"><span class="piv-full-icon" aria-hidden="true">⛶</span><span class="piv-btn-text" id="piv-focus-label">Full screen</span></button>
@@ -76,11 +75,11 @@
                   <button type="button" class="piv-btn piv-btn--accent" id="piv-btn-save-piv">Save .piv</button>
                   <button type="button" class="piv-btn" id="piv-btn-export-spritesheet">Export sprite sheet</button>
                 </div>
-              </div>
-
-              <details class="piv-drawing-help"><summary>Paper drawings, puppet rigs, and saving your work</summary>
+                            <details class="piv-drawing-help"><summary>Paper drawings, puppet rigs &amp; saving</summary>
                   <p>Paper to animation: choose <b>＋ Drawing puppet</b>, take or upload a photo, then cut out parts and place their joints. Auto cutout removes edge-connected paper; Trace outline selects individual limbs. Zoom in for small joints, drag the labeled Pivot and Tip handles, or enter their exact coordinates. Use the parent’s bone tip to connect a limb, and Edit joints to correct a saved part. Use <b>Save drawing project</b> to keep artwork, rigs, and frames across devices. PNG sprite sheets include artwork; .piv keeps only stick-figure geometry.</p>
               </details>
+              </div>
+
 
               <!-- Workspace Grid: Left Tools + Center Stage + Right Rig Inspector -->
               <div class="piv-workspace">
@@ -98,6 +97,7 @@
                   <div class="piv-panel-section">
                     <h3 class="piv-panel-heading">Add to Stage</h3>
                     <div class="piv-btn-grid">
+                      <button type="button" class="piv-btn piv-btn--accent" id="piv-btn-rig-library" title="Jointed creatures, machines, animals and mechanisms, ready to pose">＋ Rig library…</button>
                       <button type="button" class="piv-btn piv-btn--accent" id="piv-btn-import-drawing">＋ Drawing puppet</button>
                       <button type="button" class="piv-btn" id="piv-btn-add-stick">＋ Stick Figure</button>
                       <button type="button" class="piv-btn" id="piv-btn-add-sword">＋ Sword Prop</button>
@@ -118,7 +118,7 @@
 
                 <!-- Center Stage Column -->
                 <div class="piv-stage-column">
-                  <div class="piv-stage-title"><strong>Stage</strong><span id="piv-stage-size">690 × 420</span><span class="piv-stage-tools"><button type="button" class="piv-btn" id="piv-btn-grid" aria-pressed="true">Grid</button><button type="button" class="piv-btn piv-btn--full" id="piv-btn-stage-full" aria-pressed="false" aria-label="Full screen"><span aria-hidden="true">⛶</span><span class="piv-btn-text"> Full screen</span></button></span></div>
+                  <div class="piv-stage-title"><span id="piv-stage-size" hidden>690 × 420</span><span class="piv-stage-tools"><button type="button" class="piv-btn" id="piv-btn-trail" aria-pressed="false" title="Trace the selected joint or hip across nearby frames">Motion trail</button><button type="button" class="piv-btn" id="piv-btn-grid" aria-pressed="true">Grid</button><button type="button" class="piv-btn piv-btn--full" id="piv-btn-stage-full" aria-pressed="false" aria-label="Full screen" hidden><span aria-hidden="true">⛶</span></button></span></div>
                   <div class="piv-canvas-wrap">
                     <canvas id="piv-stage-canvas" class="piv-canvas" tabindex="0" aria-describedby="piv-stage-help" width="690" height="420" aria-label="Stick figure animation stage. Drag the orange hip handle to position the figure or drag red joint handles to rotate segments."></canvas>
                     <div class="piv-stage-hud">
@@ -128,20 +128,19 @@
                   </div>
 
                   <div class="piv-transport-bar">
-                    <div style="display:flex;align-items:center;gap:0.4rem;">
-                      <button type="button" class="piv-btn piv-btn--accent" id="piv-btn-play" aria-pressed="false">▶ Play</button>
+                    <div class="piv-transport-main">
+                      <button type="button" class="piv-btn piv-btn--accent" id="piv-btn-play" aria-pressed="false"><span aria-hidden="true">▶</span> Play</button>
                       <button type="button" class="piv-btn" id="piv-btn-prev" aria-label="Previous frame">⏮</button>
                       <button type="button" class="piv-btn" id="piv-btn-next" aria-label="Next frame">⏭</button>
                       <button type="button" class="piv-btn" id="piv-btn-loop" aria-pressed="true" title="Turn off to play through once">Loop</button>
                     </div>
-                    <div style="display:flex;align-items:center;gap:0.55rem;min-width:170px;">
-                      <label for="piv-fps-slider" style="font-size:0.78rem;font-weight:700;white-space:nowrap;">Speed: <span id="piv-fps-val">10 FPS</span></label>
-                      <input type="range" id="piv-fps-slider" min="4" max="24" value="10" style="width:95px;accent-color:#2563eb;" />
+                    <div class="piv-speed">
+                      <label for="piv-fps-slider"><span class="piv-speed-word">Speed </span><span id="piv-fps-val">10 FPS</span></label>
+                      <input type="range" id="piv-fps-slider" min="4" max="24" value="10" />
                     </div>
-
                   </div>
 
-                  <p class="piv-stage-help" id="piv-stage-help"><span class="piv-handle-key"></span>Orange hip: move <span class="piv-handle-key piv-handle-key--joint"></span>Red joint: pose <span>Stage + arrows: nudge · Shift: larger steps · Alt + ← →: rotate joint</span></p>
+                  <p class="piv-stage-help" id="piv-stage-help"><span class="piv-handle-key"></span>Orange hip: move <span class="piv-handle-key piv-handle-key--joint"></span>Red joint: pose <span class="piv-help-keys">Arrows nudge · Shift = bigger · Alt + ← → rotate joint</span></p>
                 </div>
 
                 <!-- Right Panel: Rig Hierarchy & Live Math Inspector -->
@@ -159,11 +158,16 @@
                       <button type="button" class="piv-swatch" data-rgb="234,88,12" style="background:#ea580c;" aria-label="Blaze Orange"></button>
                       <button type="button" class="piv-swatch" data-rgb="22,163,74" style="background:#16a34a;" aria-label="Emerald Green"></button>
                       <button type="button" class="piv-swatch" data-rgb="147,51,234" style="background:#9333ea;" aria-label="Royal Purple"></button>
+                      <button type="button" class="piv-swatch piv-swatch--original" data-rgb="" aria-label="Original rig colors" title="Original colors (rig library figures)"></button>
                     </div>
                     <div class="piv-slider-row">
                       <label for="piv-scale-slider"><span>Figure Scale</span><span id="piv-scale-val">100%</span></label>
                       <input type="range" id="piv-scale-slider" min="50" max="175" value="100" />
                     </div>
+                    <label class="piv-pose-row" id="piv-pose-row" for="piv-pose-select" hidden>Rig pose
+                      <select id="piv-pose-select" class="piv-select" aria-describedby="piv-pose-hint"></select>
+                    </label>
+                    <p class="piv-pose-hint" id="piv-pose-hint" hidden>Poses snap every bone, so add a frame first to keep the old one.</p>
                     <div class="piv-btn-grid">
                       <button type="button" class="piv-btn" id="piv-btn-flip">⇄ Flip Pose</button>
                       <button type="button" class="piv-btn" id="piv-btn-reset-pose">↺ Stand Up</button>
@@ -181,37 +185,37 @@
                   </details>
                 </aside>
               </div>
-              <div class="piv-timeline" id="piv-dock-frames">
-              <div class="piv-timeline-heading"><h2>Timeline</h2><span id="piv-duration">8 frames</span><label for="piv-scrubber">Frame <output id="piv-current-frame">1</output></label><input id="piv-scrubber" type="range" min="1" max="8" value="1" aria-label="Scrub animation frames" /></div>
-              <!-- Filmstrip Timeline Bar -->
-              <div class="piv-filmstrip-bar">
-                <div class="piv-frame-actions">
-                  <button type="button" class="piv-btn piv-btn--primary" id="piv-btn-add-frame" title="Duplicate this pose into a new frame (N)">＋ Add frame <kbd>N</kbd></button>
-                  <div class="piv-layer-actions">
-                    <button type="button" class="piv-btn" id="piv-btn-frame-earlier" aria-label="Move current frame earlier" title="Move frame earlier">← Earlier</button>
-                    <button type="button" class="piv-btn" id="piv-btn-frame-later" aria-label="Move current frame later" title="Move frame later">Later →</button>
-                  </div>
+              <div class="piv-timeline" id="piv-dock-strip">
+                <div class="piv-timeline-heading"><h2>Timeline</h2><span id="piv-duration">8 frames</span><label for="piv-scrubber">Frame <output id="piv-current-frame">1</output></label><input id="piv-scrubber" type="range" min="1" max="8" value="1" aria-label="Scrub animation frames" /></div>
+                <div class="piv-filmstrip-bar">
+                  <button type="button" class="piv-btn piv-btn--primary piv-add-frame" id="piv-btn-add-frame" title="Duplicate this pose into a new frame (N)"><span aria-hidden="true">＋</span><span class="piv-btn-text"> Add frame</span> <kbd>N</kbd></button>
+                  <div class="piv-frames-scroll" id="piv-frames-scroll" role="region" aria-label="Animation timeline frames"></div>
                 </div>
-                <div class="piv-frames-scroll" id="piv-frames-scroll" role="region" aria-label="Animation timeline frames"></div>
               </div>
-              <div class="piv-timing-bar">
-                <div class="piv-tween-controls" role="group" aria-label="Create in-between frames">
-                  <label for="piv-tween-count">In-betweens <input id="piv-tween-count" type="number" min="1" max="24" step="1" value="3" /></label>
+              <div class="piv-framebar" id="piv-dock-frames" aria-label="Frame tools">
+                <div class="piv-clipboard-controls" role="group" aria-label="Frame editing">
+                  <button type="button" class="piv-btn" id="piv-btn-frame-earlier" aria-label="Move current frame earlier" title="Move frame earlier">← Earlier</button>
+                  <button type="button" class="piv-btn" id="piv-btn-frame-later" aria-label="Move current frame later" title="Move frame later">Later →</button>
+                  <button type="button" class="piv-btn" id="piv-btn-copy-frame" title="Copy this frame (Ctrl / ⌘ C)">Copy</button>
+                  <button type="button" class="piv-btn" id="piv-btn-paste-frame" title="Insert copied frame after this frame (Ctrl / ⌘ V)" disabled>Paste</button>
+                  <button type="button" class="piv-btn" id="piv-btn-del-frame" aria-label="Delete current frame" title="Delete current frame">Delete</button>
+                </div>
+                <div class="piv-tween-controls" role="group" aria-label="Insert frames">
+                  <select id="piv-insert-mode" class="piv-select" aria-label="Frame action">
+                    <option value="blend">In-betweens</option>
+                    <option value="arc">Jump arc</option>
+                    <option value="hold">Hold pose</option>
+                  </select>
+                  <label for="piv-tween-count">Frames <input id="piv-tween-count" type="number" min="1" max="24" step="1" value="3" /></label>
                   <label for="piv-tween-easing">Spacing <select id="piv-tween-easing" class="piv-select">
                     <option value="linear">Even</option>
                     <option value="ease-in-out">Slow start &amp; end</option>
                     <option value="ease-in">Slow start</option>
                     <option value="ease-out">Slow end</option>
                   </select></label>
-                  <button type="button" class="piv-btn" id="piv-btn-tween" aria-describedby="piv-tween-hint">Create in-betweens</button>
+                  <button type="button" class="piv-btn" id="piv-btn-tween" aria-describedby="piv-tween-hint">Create</button>
                   <span id="piv-tween-hint">Select frame 2 or later.</span>
                 </div>
-                <div class="piv-clipboard-controls" role="group" aria-label="Frame editing">
-                  <button type="button" class="piv-btn" id="piv-btn-copy-frame" title="Copy this frame (Ctrl / ⌘ C)">Copy frame</button>
-                  <button type="button" class="piv-btn" id="piv-btn-paste-frame" title="Insert copied frame after this frame (Ctrl / ⌘ V)" disabled>Paste frame</button>
-                  <button type="button" class="piv-btn" id="piv-btn-del-frame" aria-label="Delete current frame">Delete frame</button>
-                </div>
-              </div>
               </div>
 
               <nav class="piv-tabbar" aria-label="Full-screen panels">
@@ -282,6 +286,11 @@
                 <p>If the foot were the root, lifting your foot to take a step would move your entire body! Placing the root at the pelvis lets you move the body's core weight with one orange handle while the spine and legs branch outward independently.</p>
               </div>
             </div>
+
+            <div class="fl-mini-card">
+              <h3>Every rig in the Rig library is a few lines of data</h3>
+              <p>Press <strong>＋ Rig library…</strong> in the studio to add a Gearpod, a bird, an excavator or a door on a hinge. Each one is a list of bones: a <strong>parent</strong>, a <strong>joint</strong> <code>a</code> where the bone pivots, and a <strong>tip</strong> <code>b</code> where its children hang. The engine turns <code>b − a</code> into the length and rest angle you just learned about. Pose any figure, press <strong>Save to My rigs</strong>, and you have written a rig without typing a number. <strong>Share</strong> sends it to a classmate as a <code>.rig.json</code> file.</p>
+            </div>
           </section>
 
           <!-- SECTION 3: SPACING, ONION SKINNING & CENTER OF MASS -->
@@ -304,7 +313,8 @@
               </div>
               <div class="fl-mini-card">
                 <h3>4. Shortest-Arc Auto-Tweening</h3>
-                <p>Select the later of two keyframes, choose <strong>1–24 in-betweens</strong>, then click <strong>Create in-betweens</strong>. The studio blends each matching character's position, size, color, and joint angles. To prevent limbs from spinning the long way around (<code>350°</code> instead of <code>−10°</code>), it normalizes <code>Δθ = b − a</code> into <code>[−π, +π]</code> before blending.</p>
+                <p>Select the later of two keyframes, choose <strong>1–24 in-betweens</strong>, then click <strong>Create</strong>. The studio blends each matching character's position, size, color, and joint angles. To prevent limbs from spinning the long way around (<code>350°</code> instead of <code>−10°</code>), it normalizes <code>Δθ = b − a</code> into <code>[−π, +π]</code> before blending.</p>
+                <p>Try a jump. Move the hip sideways on frame 2, choose <strong>Jump arc</strong> and create 7 frames. Only the selected figure lifts. Click its hip and turn on <strong>Motion trail</strong> to see past positions in blue and future positions in amber. Select a wrist to trace its swing instead. To pause at the peak, select the highest frame and use <strong>Hold pose</strong> to add copies. At 12 FPS, 6 extra frames add half a second.</p>
                 <p>Use <strong>Even</strong> spacing for steady movement, <strong>Slow start</strong> to accelerate, <strong>Slow end</strong> to settle, or <strong>Slow start &amp; end</strong> for a gentle transition. More in-betweens make the action take longer at the same FPS. Figures added or removed appear or disappear at the later keyframe. Turn off <strong>Loop</strong> to watch the action once.</p>
               </div>
             </div>
@@ -459,9 +469,10 @@ fig.angles[s] = Math.atan2(my - startY[s], mx - startX[s]);</code></pre>
   <script src="../../assets/js/photo-lightbox.js"></script>
   <script src="../../assets/js/sim-kit.js"></script>
   <script src="../../lib/piv-engine.js"></script>
+  <script src="../../lib/piv-rigs.js"></script>
+  <script src="../../assets/js/lessons/pivot-rig-library.js" defer></script>
   <script src="../../assets/js/lessons/pivot-cutout.js"></script>
   <script src="../../assets/js/lessons/pivot-animator.js"></script>
   <script src="../../assets/js/site-glossary.js"></script>
-<script src="../../assets/js/creation-app.js"></script>
 </body>
 </html>

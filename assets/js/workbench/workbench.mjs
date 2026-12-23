@@ -207,14 +207,16 @@ function setPlaying(on) {
   el.play.textContent = playing ? 'Pause' : 'Play';
   el.play.setAttribute('aria-pressed', String(playing));
   view?.setGizmoVisible(!playing && mode !== 'export');
+  view?.setAnimating?.(playing);
 }
 
 function tick(dt) {
-  if (!playing) return;
+  if (!playing) return false;
   const d = project.animation.duration;
   let t = time + dt;
   if (t > d) { if (project.animation.loop) t %= d; else { t = d; setPlaying(false); } }
   setTime(t);
+  return playing;
 }
 
 /* ── selection ────────────────────────────────────────────────────────── */
@@ -281,9 +283,9 @@ function shapeSize(node) {
 function addShape(shapeId, at) {
   if (W.countNodes(project.objects) >= W.MAX_NODES) { say(`A project holds up to ${W.MAX_NODES} shapes.`); return; }
   const node = W.newShapeNode(project, shapeId, { color: nextColor() });
-  const [x, y] = at || view?.target() || [0, 0];
+  const [x, y, base = 0] = at || view?.target() || [0, 0];
   const size = shapeSize(node);
-  node.pos = [snapValue(x), snapValue(y), W.nice(size[2] / 2)];
+  node.pos = [snapValue(x), snapValue(y), W.nice(base + size[2] / 2)];
   project.objects.push(node);
   if (mode !== 'build') setMode('build');
   commit();
@@ -732,7 +734,7 @@ async function importModel(bytes, filename, { at, source = '' } = {}) {
   let read, asset;
   try {
     read = await readMesh(bytes, filename);
-    asset = makeAsset(read.positions, { name: filename.replace(/\.[^.]+$/, ''), source });
+    asset = makeAsset(read.positions, { name: filename.replace(/\.[^.]+$/, ''), source, simplify: true });
   } catch (error) { say(error.message || `${filename} could not be read.`); return; }
   const known = assets.get(asset.id);
   if (known) asset = known;
@@ -746,9 +748,9 @@ async function importModel(bytes, filename, { at, source = '' } = {}) {
   const unit = ['mm', 'cm', 'in', 'ft', 'm'].includes(read.units.unit) ? read.units.unit : 'mm';
   const node = W.newShapeNode(project, 'mesh', { color: nextColor(), params: { asset: asset.id, units: unit } });
   node.name = asset.name.slice(0, 40) || 'Imported model';
-  const [x, y] = at || view?.target() || [0, 0];
+  const [x, y, base = 0] = at || view?.target() || [0, 0];
   const size = shapeSize(node);
-  node.pos = [snapValue(x), snapValue(y), W.nice(size[2] / 2)];
+  node.pos = [snapValue(x), snapValue(y), W.nice(base + size[2] / 2)];
   project.objects.push(node);
   if (mode !== 'build') setMode('build');
   commit();
@@ -759,18 +761,22 @@ async function importModel(bytes, filename, { at, source = '' } = {}) {
   showMobilePanel('properties');
   const u = units();
   const dims = size.map((v) => fmt(v, 3)).join(' × ');
-  say(`Imported ${node.name}: ${dims} ${u}, read as ${UNIT_NAMES[unit]}${read.units.certain ? '' : ' (a guess: wrong size? change File units in Properties)'}. ${asset.solid ? 'It is a closed solid, so holes can cut it and it prints.' : 'It isn’t a closed solid, so it is display-only: no holes and no printing, but you can move, animate and export it.'}${read.warnings.length ? ' ' + read.warnings.join(' ') : ''}`);
+  const simplifyNote = asset.simplifiedFrom
+    ? ` Simplified from ${asset.simplifiedFrom.toLocaleString()} to ${(asset.triangles.length / 3).toLocaleString()} triangles.`
+    : '';
+  say(`Imported ${node.name}: ${dims} ${u}, read as ${UNIT_NAMES[unit]}${read.units.certain ? '' : ' (a guess: wrong size? change File units in Properties)'}.${simplifyNote} ${asset.solid ? 'It is a closed solid, so holes can cut it and it prints.' : 'It isn’t a closed solid, so it is display-only: no holes and no printing, but you can move, animate and export it.'}${read.warnings.length ? ' ' + read.warnings.join(' ') : ''}`);
 }
 
 /* An SVG drawing becomes outlines (svg-outline.mjs) pulled up by Height.
    Width starts at the drawing's real size when the file states one, and at a
    sensible 60 mm when it is only pixels and comes out huge or tiny. */
+let loadedFont = null;
 async function importSvg(text, filename, { at, heightMm = 0, source = '' } = {}) {
   if (!engine) { say('The geometry engine is still starting. Try again in a moment.'); return; }
   if (W.countNodes(project.objects) >= W.MAX_NODES) { say(`A project holds up to ${W.MAX_NODES} shapes.`); return; }
   let parsed, asset;
   try {
-    parsed = parseSvg(text);
+    parsed = parseSvg(text, { font: loadedFont });
     asset = makeOutlineAsset(parsed, { name: filename.replace(/\.[^.]+$/, ''), source });
   } catch (error) { say(error.message || `${filename} could not be read.`); return; }
   asset = assets.get(asset.id) || asset;
@@ -780,9 +786,9 @@ async function importSvg(text, filename, { at, heightMm = 0, source = '' } = {})
   if (!parsed.units.certain && (widthMm > 200 || widthMm < 5)) { widthMm = 60; resized = true; }
   const node = W.newShapeNode(project, 'svg', { color: nextColor(), params: { asset: asset.id, w: W.nice(widthMm / preset().toMm), h: W.nice((heightMm > 0 ? heightMm : 3) / preset().toMm) } });
   node.name = asset.name.slice(0, 40) || 'SVG drawing';
-  const [x, y] = at || view?.target() || [0, 0];
+  const [x, y, base = 0] = at || view?.target() || [0, 0];
   const size = shapeSize(node);
-  node.pos = [snapValue(x), snapValue(y), W.nice(size[2] / 2)];
+  node.pos = [snapValue(x), snapValue(y), W.nice(base + size[2] / 2)];
   project.objects.push(node);
   if (mode !== 'build') setMode('build');
   commit();
@@ -1160,6 +1166,130 @@ async function openProject(file) {
 
 /* ── library + templates ──────────────────────────────────────────────── */
 
+/* Drag a shape from the library onto the workplane. Pointer events, not
+   HTML5 drag-and-drop, so it works the same with a mouse, a pen and a finger,
+   and so the workplane can show the real shape where it will land (view.mjs
+   draws the ghost; it stacks on top faces and snaps to the grid). A mouse
+   drags after a few pixels; a finger holds still for a moment first, so a
+   swipe still scrolls the library. Escape, or letting go off the workplane,
+   cancels. A plain click still adds the shape at the centre of the view. */
+const libraryDrag = (() => {
+  const HOLD_MS = 220, MOUSE_SLOP = 4, TOUCH_SLOP = 9;
+  let s = null, swallowUntil = 0;
+  const off = [];
+  const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); off.push(() => target.removeEventListener(type, fn, opts)); };
+
+  function overWorkplane(x, y) {
+    const r = el.canvas.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit && (hit === el.canvas || hit.closest('.wb-canvas-wrap')) && !hit.closest('button, input, select'));
+  }
+
+  function makeChip(id) {
+    const shape = shapeById(id);
+    const chip = h('div', { class: 'wb-drag-chip', 'aria-hidden': 'true' },
+      h('img', { alt: '', src: thumbs.get(id) || null, width: '48', height: '48' }),
+      h('span', { class: 'wb-drag-chip-name', text: shape?.name || id }),
+      h('span', { class: 'wb-drag-chip-hint', text: 'Drop on the workplane' }));
+    document.body.append(chip);
+    return chip;
+  }
+
+  function activate() {
+    if (!s || s.active) return;
+    if (mode === 'export' || !view) { cleanup(); return; }
+    s.active = true;
+    clearTimeout(s.hold);
+    s.button.classList.add('is-dragging');
+    document.documentElement.classList.add('wb-dragging-shape');
+    try { s.button.setPointerCapture(s.pointerId); } catch { /* already released */ }
+    s.chip = makeChip(s.id);
+    s.color = PALETTE[colorTurn % 6][0];
+    try {
+      if (engine) {
+        const node = W.newShapeNode(project, s.id, { color: s.color });
+        view.beginDropGhost(engine.scoped((ctx) => W.shapeSoup(ctx, node, wopts())), s.color);
+      }
+    } catch { /* no ghost: the drop still works */ }
+    if (s.touch) navigator.vibrate?.(8);
+    place(s.x, s.y);
+  }
+
+  function place(x, y) {
+    if (!s?.active) return;
+    s.chip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    const over = overWorkplane(x, y);
+    s.at = over ? view.dropPointAt({ clientX: x, clientY: y }, snapValue) : null;
+    view.moveDropGhost(s.at);
+    s.chip.classList.toggle('is-over', Boolean(s.at));
+    el.canvas.classList.toggle('is-drop-target', Boolean(s.at));
+  }
+
+  function onMove(e) {
+    if (!s || e.pointerId !== s.pointerId) return;
+    s.x = e.clientX; s.y = e.clientY;
+    if (!s.active) {
+      const moved = Math.hypot(s.x - s.x0, s.y - s.y0);
+      if (s.touch) { if (moved > TOUCH_SLOP) cleanup(); return; }   // a swipe: let the library scroll
+      if (moved > MOUSE_SLOP) activate();
+      return;
+    }
+    e.preventDefault();
+    if (!s.frame) s.frame = requestAnimationFrame(() => { if (s) { s.frame = 0; place(s.x, s.y); } });
+  }
+
+  function onUp(e) {
+    if (!s || e.pointerId !== s.pointerId) return;
+    if (!s.active) { cleanup(); return; }
+    swallowUntil = performance.now() + 400;   // the click that follows this pointerup is not a second add
+    place(e.clientX, e.clientY);
+    const { id, at } = s;
+    cleanup();
+    if (at) { addShape(id, at); el.canvas.focus({ preventScroll: true }); }
+    else say('Let go over the workplane to add it, or click a shape to add it in the middle.');
+  }
+
+  function cancel(message) {
+    if (!s) return;
+    if (s.active) { swallowUntil = performance.now() + 400; if (message) say(message); }
+    cleanup();
+  }
+
+  function cleanup() {
+    if (!s) return;
+    clearTimeout(s.hold);
+    if (s.frame) cancelAnimationFrame(s.frame);
+    s.button.classList.remove('is-dragging');
+    s.chip?.remove();
+    if (s.active) view?.endDropGhost();
+    try { s.button.releasePointerCapture(s.pointerId); } catch { /* not captured */ }
+    document.documentElement.classList.remove('wb-dragging-shape');
+    el.canvas.classList.remove('is-drop-target');
+    while (off.length) off.pop()();
+    s = null;
+  }
+
+  return {
+    down(e, id) {
+      if (s || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.pointerType === 'mouse') e.preventDefault();   // no text selection or native image drag
+      const touch = e.pointerType !== 'mouse';
+      s = { id, button: e.currentTarget, pointerId: e.pointerId, touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false, at: null, frame: 0 };
+      if (touch) s.hold = setTimeout(activate, HOLD_MS);
+      on(window, 'pointermove', onMove, { passive: false });
+      on(window, 'pointerup', onUp);
+      on(window, 'pointercancel', (ev) => { if (s && ev.pointerId === s.pointerId) cancel('Drag cancelled.'); });
+      // once a finger drag has started, the page must not scroll under it
+      on(window, 'touchmove', (ev) => { if (s?.active) ev.preventDefault(); }, { passive: false });
+      on(window, 'keydown', (ev) => { if (ev.key === 'Escape' && s?.active) { ev.preventDefault(); ev.stopPropagation(); cancel('Drag cancelled.'); } }, true);
+      on(window, 'blur', () => cancel());
+      on(s.button, 'contextmenu', (ev) => { if (s?.touch) ev.preventDefault(); });   // long-press menu on phones
+    },
+    swallowClick(e) { if (performance.now() < swallowUntil) { e.preventDefault(); return true; } return false; },
+  };
+})();
+
 const thumbs = new Map();
 function renderLibrary() {
   const q = el.search.value.trim().toLowerCase();
@@ -1171,9 +1301,9 @@ function renderLibrary() {
     if (!shapes.length) continue;
     el.shapes.append(h('h3', { class: 'wb-group', text: group }), h('ul', { class: 'wb-shape-grid' }, ...shapes.map((s) => h('li', {},
       h('button', {
-        type: 'button', class: 'wb-shape', draggable: 'true', title: s.blurb, dataset: { shape: s.id },
-        onclick: () => { addShape(s.id); }, ondragstart: (e) => { e.dataTransfer.setData('text/x-workbench-shape', s.id); e.dataTransfer.effectAllowed = 'copy'; },
-      }, h('img', { alt: '', src: thumbs.get(s.id) || null, width: '64', height: '64', loading: 'lazy', dataset: { thumb: s.id } }), h('span', { text: s.name }))))));
+        type: 'button', class: 'wb-shape', title: `${s.blurb} Click to add, or drag it onto the workplane.`, dataset: { shape: s.id },
+        onclick: (e) => { if (libraryDrag.swallowClick(e)) return; addShape(s.id); }, onpointerdown: (e) => libraryDrag.down(e, s.id),
+      }, h('img', { alt: '', src: thumbs.get(s.id) || null, width: '64', height: '64', loading: 'lazy', draggable: 'false', dataset: { thumb: s.id } }), h('span', { text: s.name }))))));
   }
   if (!el.shapes.children.length) el.shapes.append(h('p', { class: 'wb-help', text: 'No shape matches that. Try “box”, “roof” or “gear”.' }));
 }
@@ -1299,6 +1429,7 @@ function wire() {
   document.querySelectorAll('[data-new-project]').forEach((button) => button.addEventListener('click', newProject));
   $('wb-add-box').addEventListener('click', () => { addShape('box'); el.canvas.focus({ preventScroll: true }); });
   $('wb-help').addEventListener('click', () => el.helpDialog.showModal());
+  $('wb-city').addEventListener('click', () => { openCityPlan(); });
   document.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
   $('wb-focus').addEventListener('click', toggleFocus);
   window.addEventListener('pagehide', () => {
@@ -1425,6 +1556,7 @@ async function start() {
   el.status.textContent = 'Starting the geometry engine…';
   try {
     const font = await fetch(new URL('../../vendor/fonts/droid-sans-bold.typeface.json', import.meta.url)).then((r) => r.json());
+    loadedFont = font;
     engine = await createEngine(ManifoldModule, { font });
   } catch (error) {
     console.error(error);
@@ -1448,12 +1580,55 @@ async function start() {
 function openFromLink() {
   const params = new URLSearchParams(location.search);
   const template = params.get('template'), blank = params.get('new'), linked = W.shapeLink(location.search);
-  if (!template && !blank && !params.get('shape')) return false;
+  if (!template && !blank && !params.get('shape') && params.get('tool') !== 'city') return false;
   window.history.replaceState(null, '', location.pathname + location.hash);
+  if (params.get('tool') === 'city') { openCityPlan(); return true; }
   if (template && templateById(template)) { startTemplate(template); return true; }
   if (blank && W.PRESETS[blank]) { startBlank(blank); return true; }
   if (linked) { startLinkedShape(linked); return true; }
   return false;
+}
+
+/* City plan: the Perspective City studio in a dialog. It shares its autosave with
+   the lesson, so a city drawn there is waiting here. Raising it replaces the
+   design with an Architecture project; Undo brings back what you had. */
+let cityStudio = null;
+async function openCityPlan() {
+  setPlaying(false);
+  const dialog = $('wb-city-dialog');
+  if (!cityStudio) {
+    if (!document.querySelector('link[data-perspective-city-css]')) {
+      const link = h('link', { rel: 'stylesheet', href: new URL('../../css/lessons/perspective-city.css', import.meta.url).href });
+      link.dataset.perspectiveCityCss = '';
+      document.head.append(link);
+    }
+    const { mountPerspectiveCity } = await import('../lessons/perspective-city.mjs');
+    cityStudio = mountPerspectiveCity(dialog.querySelector('[data-perspective-city]'), { threeD: false, workbench: raiseCity });
+  } else {
+    cityStudio.reload();
+  }
+  if (!dialog.open) dialog.showModal();
+  requestAnimationFrame(() => cityStudio.redraw());
+}
+
+async function raiseCity(city) {
+  if (!engine) { say('The geometry engine is still starting. Try again in a moment.'); return; }
+  let next;
+  try {
+    const [{ cityProject }, { parseCity }] = await Promise.all([import('./city.mjs'), import('../lessons/perspective-city-core.mjs')]);
+    next = cityProject(parseCity(city));
+  } catch (error) { say(`Could not raise that city: ${error.message}`); return; }
+  if (!next.objects.length) { say('Draw at least one footprint on the plan first.'); return; }
+  project = next;
+  el.multi.checked = false;
+  selection = [];
+  commit();
+  setMode('build');
+  projectChanged(true);
+  $('wb-city-dialog').close();
+  showLibrary('objects');
+  showMobilePanel('objects');
+  say(`Raised ${project.objects.length} towers (1 square = 1 m; prints at 1:100). Open a tower in Objects to edit its tiers. Undo brings back what you had before.`);
 }
 
 function startLinkedShape(link) {

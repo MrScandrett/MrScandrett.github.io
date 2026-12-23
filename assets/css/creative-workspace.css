@@ -1,0 +1,147 @@
+/* The same disclosure works for a property column or a tool settings row. */
+@media screen {
+  [data-dock-closed] { display: none !important; }
+  .creation-app .studio-toggle, .studio-export summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 34px;
+    padding: .35rem .6rem;
+    font: 600 .83rem/1.2 system-ui, sans-serif;
+    color: inherit;
+    background: transparent;
+    border: 1px solid color-mix(in srgb,currentColor 30%,transparent);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .studio-toggle::before { content: '+'; }
+  .studio-toggle[aria-expanded=true]::before { content: '−'; }
+  .studio-toggle[aria-expanded=true] { box-shadow: inset 0 -2px currentColor; }
+  .studio-export { position: relative; }
+  .studio-export summary::after { content: '▾'; }
+  .studio-export summary::-webkit-details-marker { display:none; }
+  .studio-export > div {
+    position: absolute;
+    z-index: 65;
+    inset: calc(100% + .25rem) 0 auto auto;
+    display: grid;
+    gap: .35rem;
+    min-width: 10rem;
+    padding: .45rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid currentColor;
+    border-radius: .6rem;
+    box-shadow: 0 8px 22px #0002;
+  }
+  .studio-export > div button { width: 100%; }
+  :is(.studio-export summary,.studio-toggle):focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  main :is(.comp-header,.poster-head,.th-studio-header,.form-lab-header) { gap: .4rem; align-items: center; }
+  main :is(.comp-header,.poster-head,.th-studio-header,.form-lab-header) h1 { font-size: clamp(1rem,1.6vw,1.35rem); }
+  main :is(.composition-project,.poster-head-actions,.th-project-bar) { gap: .3rem; align-items: center; }
+  main :is(.composition-project,.poster-head-actions,.th-project-bar) button { font-size: .84rem; padding: .4rem .6rem; }
+  main :is(.design-studio,.poster-grid,.studio-layout,.form-lab-grid,.sketch-grid):has(> [data-dock-closed]) {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  /* Give the editor the first screen, retaining lesson material underneath. */
+  .pe-lesson #pe-sec-workshop { padding: 0; margin-top: 0; }
+  .pe-lesson .pe-studio-wrap { margin-top: 0; }
+  .pe-lesson .pe-studio-host { min-height: 0; }
+  .pe-lesson .lls:not(.lls-maximized):not([data-layout=compact]) { height: clamp(420px,calc(100dvh - 166px),940px); }
+  /* Preserve the four grid slots when tool settings collapse. */
+  .lls:not(.lls-maximized[data-wheel]) > .lls-main { grid-row: 3; }
+  .lls:not(.lls-maximized[data-wheel]) > .lls-status { grid-row: 4; }
+  .lls .lls-menubar .studio-toggle { color: var(--ui-text); font-size: 12px; padding: 4px 7px; min-height: 30px; }
+  .lls:not([data-wheel]) .lls-options { gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .lls-options > :not(.lls-opt-tip) { flex-shrink: 0; }
+  .lls[data-layout=medium] .lls-menubar > button { padding-inline: 5px; }
+  .pe-lesson .lls:not(.lls-maximized) .lls-menubar > .lls-max,
+  #path-studio:not(:fullscreen,.vs-expanded) [data-command=fullscreen] { display:none; }
+  .pe-lesson [data-creation-app]:not(:fullscreen,.creation-app-expanded) .lls:not(.lls-maximized) .lls-menubar,
+  .vs-workshop .vs-topbar { padding-right: 8rem; min-height: 44px; }
+  .pe-lesson .creation-app-toolbar .creation-app-fullscreen,
+  .vs-lesson .creation-app-toolbar .creation-app-fullscreen { background:#173f3e; color:white; }
+
+  .vs-lesson { padding-top: .45rem; }
+  .vs-lesson .vs-workshop { margin-top: 0; }
+  .vs-workshop .vs-topbar { gap: 12px; padding-block: 3px; flex-wrap: wrap; }
+  .vs-workshop .vs-menubar, .vs-workshop .vs-options { padding: 4px 9px; gap: 5px; align-items: center; }
+  .vs-workshop .vs-menubar .studio-toggle { margin-left: auto; }
+  .vs-workshop .vs-statusbar { padding-block: 5px; }
+  #path-studio .vs-paper { min-width: 0; max-width: none; }
+  .vs-workshop .vs-canvas-scroll { padding: 12px; min-height: 0; max-height: none; }
+  .vs-workshop .vs-tools, .vs-workshop .vs-inspector { min-height: 0; overflow: auto; }
+  .vs-workshop .vs-tools button { flex-shrink: 0; }
+  .ss-studio .ss-heading { padding: .45rem 8rem .45rem .8rem; }
+  .ss-studio .ss-heading h1 { font-size: 1.2rem; }
+  .ss-studio .ss-heading p { display: none; }
+  .ss-studio .ss-heading a { max-width: none; font-size: .85rem; }
+  .ss-studio .ss-workspace { padding: .55rem; }
+  .ss-project-bar, .ss-selectors { padding: .25rem 0; gap: .4rem; }
+  .ss-workbench:has(.ss-preview[data-dock-closed]) { grid-template-columns: 170px minmax(0,1fr); }
+}
+@media screen and (min-width: 761px) {
+  #path-studio:not(.vs-expanded,:fullscreen) { display: flex; flex-direction: column; height: clamp(440px,calc(100dvh - 140px),980px); }
+  #path-studio .vs-workspace { flex: 1; min-height: 0; grid-template-rows: minmax(0,1fr); }
+  #path-studio .vs-workspace:has([data-dock-closed]) { grid-template-columns: 88px minmax(0,1fr); }
+  #path-studio .vs-tools { padding: 4px; gap: 2px; }
+  #path-studio .vs-tools button { padding: 4px 2px; }
+  #path-studio .vs-tools button > span { font-size: 19px; }
+}
+@media screen and (min-width: 1001px) {
+  .ss-studio .sprite-editor { height: clamp(460px,calc(100dvh - 190px),940px); display:flex; flex-direction:column; }
+  .ss-studio .ss-workbench { min-height:0; flex:1; grid-template-rows:minmax(0,1fr); gap:.6rem; }
+  .ss-workbench > section { max-height:100%; overflow:auto; box-sizing:border-box; }
+  .ss-studio :is(.ss-project-bar,.ss-selectors) label { display:flex; align-items:center; gap:.45rem; white-space:nowrap; }
+  .ss-studio :is(.ss-project-bar,.ss-selectors) :is(input,select) { min-width:0; margin:0; }
+  .ss-studio .ss-grid-wrap { width: min(100%,clamp(240px,calc(100dvh - 425px),510px)); margin:.35rem auto; }
+  .ss-studio #ss-grid-help { margin:0; font-size:.8rem; }
+}
+@media screen and (max-width:760px) {
+  .vs-workshop .vs-canvas-scroll { flex: none; height: min(70vw,440px); }
+  .vs-workshop .vs-doc { display:none; }
+  #path-studio .vs-tools { flex-wrap: nowrap; }
+  .ss-studio .ss-project-bar > *, .ss-studio .ss-selectors > * { max-width:100%; }
+  .ss-studio .ss-project-bar input { min-width:0; }
+  .vs-workshop .vs-options > span { flex-basis:100%; }
+  .ss-studio .ss-heading { padding-right: 7rem; }
+  .studio-export > div { position:static; min-width:0; }
+  .pe-lesson [data-creation-app]:not(:fullscreen,.creation-app-expanded) .lls:not(.lls-maximized) .lls-menubar { padding-right: 4px; }
+  .pe-lesson [data-creation-app][data-creation-fit] > .creation-app-toolbar { position:relative; inset:auto; }
+}
+@media screen and (pointer:coarse), screen and (max-width:760px) {
+  main .creation-app :is(.studio-toggle,.studio-export summary,.vs-menubar button,.studio-export button) { min-height:44px; }
+}
+@media screen and (max-width: 380px) {
+  .lls[data-layout=compact] .lls-menubar > button { padding-inline: 4px; }
+  .lls[data-layout=compact] .lls-mb-all span { display:none; }
+}
+@media screen {
+  @media (min-width:761px) { .vs-lesson [data-creation-app]:is(:fullscreen,.creation-app-expanded) #path-studio:not(.vs-expanded,:fullscreen) { height: calc(100dvh - 64px); } }
+  .pe-lesson [data-creation-app]:is(:fullscreen,.creation-app-expanded) .lls:not(.lls-maximized) { height: calc(100dvh - 64px); }
+  .pe-lesson .lls[data-layout=medium]:not(.lls-maximized) .lls-menubar { flex-wrap:nowrap; overflow-x:auto; }
+}
+@media print { .studio-toggle,.studio-export { display:none !important; } }
+
+@media screen and (max-width:1024px), screen and (any-pointer:coarse) {
+  .pe-lesson .lls :is(.lls-ptabs,.lls-lfoot,.lls-menubar,.lls-options) {
+    overscroll-behavior-inline:contain;
+    scroll-padding-inline:6px;
+  }
+  .pe-lesson .lls :is(.lls-ptabs button,.lls-sheet-x,.lls-lfoot button) {
+    min-width:44px; min-height:44px; flex-shrink:0;
+  }
+  .pe-lesson .lls .lls-lfoot { overflow-x:auto; justify-content:safe space-around; }
+  .pe-lesson [data-creation-app].creation-app-expanded .lls:not(.lls-maximized),
+  .vs-lesson [data-creation-app].creation-app-expanded #path-studio:not(.vs-expanded,:fullscreen) {
+    height:calc(var(--workspace-height,100dvh) - 64px);
+  }
+  main .creation-app :is(.poster-inspector,.vs-inspector) {
+    overscroll-behavior-y:contain; scroll-padding-block:12px;
+  }
+  main .creation-app :is(.poster-inspector,.vs-inspector) :is(select,input:not([type=range],[type=checkbox],[type=radio])) {
+    font-size:16px; min-height:44px; max-width:100%;
+  }
+}

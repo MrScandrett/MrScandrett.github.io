@@ -7,7 +7,6 @@
   var currentTheme = null;
   var CHANGE_EVENT = "classroomos:lightingchange";
   var isApplyingTheme = false;
-  var textureScrollQueued = false;
 
   function isThemeIndependent() {
     var htmlScope = document.documentElement && document.documentElement.dataset.themeScope;
@@ -57,6 +56,10 @@
   }
 
   function resolveTheme() {
+    // A lesson may preview a theme for its own page (e.g. a game's level).
+    // Keep the user's saved preference untouched and survive periodic syncs.
+    var preview = document.documentElement.dataset.themePreview;
+    if (preview && registry.isValid(preview)) return normalizeTheme(preview);
     return getMode() === "manual" ? getStoredTheme() : getAutoTheme(new Date());
   }
 
@@ -95,7 +98,7 @@
     }, 260);
   }
 
-  function applyTheme(theme) {
+  function applyTheme(theme, options) {
     if (isThemeIndependent()) {
       isApplyingTheme = true;
       document.documentElement.removeAttribute("data-theme");
@@ -153,7 +156,7 @@
     var shouldTransition = Boolean(currentTheme && currentTheme !== theme);
     var prefersReduced = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || reducedMotionOverride() || document.documentElement.hasAttribute("data-classroom-presentation");
 
-    if (shouldTransition && !prefersReduced) {
+    if (shouldTransition && !prefersReduced && (!options || options.transition !== false)) {
       if (typeof document.startViewTransition === "function") {
         try {
           var transition = document.startViewTransition(doDomUpdate);
@@ -207,17 +210,25 @@
     currentTheme = theme;
   }
 
-  function sync() {
-    return applyTheme(resolveTheme());
+  function sync(options) {
+    return applyTheme(resolveTheme(), options);
+  }
+
+  function setTemporaryTheme(theme, options) {
+    if (theme == null) delete document.documentElement.dataset.themePreview;
+    else document.documentElement.dataset.themePreview = normalizeTheme(theme);
+    return sync(options);
   }
 
   function setMode(mode) {
+    delete document.documentElement.dataset.themePreview;
     writeStorage(STORAGE_MODE, mode === "manual" ? "manual" : "auto");
     return sync();
   }
 
   function setTheme(theme) {
     theme = normalizeTheme(theme);
+    delete document.documentElement.dataset.themePreview;
     writeStorage(STORAGE_THEME, theme);
     writeStorage(STORAGE_MODE, "manual");
     return sync();
@@ -239,6 +250,7 @@
     setMode: setMode,
     setPhase: setTheme,
     setTheme: setTheme,
+    setTemporaryTheme: setTemporaryTheme,
     sync: sync,
     isThemeIndependent: isThemeIndependent,
   };
@@ -253,6 +265,8 @@
   }
 
   function ensureCanvasBackgroundEngine() {
+    if (document.documentElement.hasAttribute("data-classroom-board")) return;
+    if (document.querySelector('script[src*="/canvas-bg.js"]')) return;
     if (window.ClassroomOSCanvasBg || document.querySelector('script[data-classroomos-canvas-bg="true"]')) return;
 
     var src = "assets/js/canvas-bg.js";
@@ -290,37 +304,13 @@
     document.head.appendChild(script);
   }
 
-  function syncTextureScroll() {
-    textureScrollQueued = false;
-    var offset = -(window.scrollY || document.documentElement.scrollTop || 0) + "px";
-    document.documentElement.style.setProperty("--theme-texture-scroll-y", offset);
-    if (document.body) {
-      document.body.style.setProperty("--theme-texture-scroll-y", offset);
-    }
-  }
-
-  function requestTextureScrollSync() {
-    if (textureScrollQueued) return;
-    textureScrollQueued = true;
-    window.requestAnimationFrame(syncTextureScroll);
-  }
-
-  function bindTextureScrollSync() {
-    if (window.__classroomosTextureScrollBound) return;
-    window.__classroomosTextureScrollBound = true;
-    syncTextureScroll();
-    window.addEventListener("scroll", requestTextureScrollSync, { passive: true });
-    window.addEventListener("resize", requestTextureScrollSync, { passive: true });
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { sync(); highlightBrandOS(); ensureCanvasBackgroundEngine(); ensureContrastGuard(); bindTextureScrollSync(); }, { once: true });
+    document.addEventListener("DOMContentLoaded", function () { sync(); highlightBrandOS(); ensureCanvasBackgroundEngine(); ensureContrastGuard(); }, { once: true });
   } else {
     sync();
     highlightBrandOS();
     ensureCanvasBackgroundEngine();
     ensureContrastGuard();
-    bindTextureScrollSync();
   }
 
   // Re-sync when the OS dark/light preference changes (e.g. user switches system appearance).

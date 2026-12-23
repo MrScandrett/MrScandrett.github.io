@@ -4,7 +4,7 @@ export function createDynamicHair(THREE, group, { H, headY }, p, color) {
  const locks=[], count=28, segments=9, sides=5, step=1/120;
  const material=new THREE.MeshStandardMaterial({color,roughness:.62,metalness:.05});
  const cap=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,1.45),material);
- cap.position.set(0,headY+.13*H,-.06*H);cap.scale.set(.46*H,.49*H,.51*H);group.add(cap);
+ cap.position.set(0,headY+.13*H,-.06*H);cap.scale.set(.46*H,.49*H,.51*H);cap.name='Dynamic hair cap';cap.userData.bind={mode:'head'};group.add(cap);
  const style=Math.round(p.hairStyle),length=(.25+p.hair*.8)*(style===0?.4:style===2?1.3:1)*H;
  for(let k=0;k<count;k++){
   const angle=.65+k/(count-1)*(Math.PI*2-1.3), root=new THREE.Vector3(Math.sin(angle)*.43*H,headY+.24*H,Math.cos(angle)*.49*H-.06*H);
@@ -16,7 +16,7 @@ export function createDynamicHair(THREE, group, { H, headY }, p, color) {
   const geometry=new THREE.BufferGeometry(), positions=new Float32Array((segments+1)*sides*3),indices=[];
   for(let j=0;j<segments;j++)for(let r=0;r<sides;r++){const a=j*sides+r,b=j*sides+(r+1)%sides;indices.push(a,b,a+sides,b,b+sides,a+sides);}
   geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);
-  const mesh=new THREE.Mesh(geometry,material);mesh.name='Dynamic hair lock';mesh.frustumCulled=false;group.add(mesh);
+  const mesh=new THREE.Mesh(geometry,material);mesh.name='Dynamic hair lock';mesh.userData.bind={mode:'head'};mesh.frustumCulled=false;group.add(mesh);
   locks.push({nodes,previous,rest,geometry,lengths:rest.slice(1).map((v,j)=>v.distanceTo(rest[j]))});
  }
  let accumulator=0,time=0,gust=0;

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" font-family="Helvetica, Arial, sans-serif">
+  <title>3 by 3 convolution, ReLU activation, and 2 by 2 max pooling math</title>
+  <desc>Worked numerical example of one 3 by 3 convolution over a vertical brightness edge: pixel values [0.05, 0.05, 0.90] in each row multiply vertical-edge weights [-1, 0, +1], summing to +2.55. ReLU keeps +2.55 and clips negative sums like -2.55 to 0. A 2 by 2 max pool block [0.2, 1.9, 0.4, 0.8] outputs 1.9, discarding exact sub-pixel location.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="360" fill="#ffffff"/>
+
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Inside One Patch: Multiply, Sum, ReLU, and Max Pool</text>
+  <text x="480" y="50" text-anchor="middle" font-size="13" fill="#475569">Follow one 3 × 3 window sitting on a dark-to-bright vertical edge</text>
+
+  <!-- Panel 1: 3x3 Input Patch -->
+  <g transform="translate(24,78)">
+    <rect x="0" y="0" width="194" height="252" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="97" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">1. Input Patch (3 × 3)</text>
+    <text x="97" y="42" text-anchor="middle" font-size="11.5" fill="#475569">Brightness = (R+G+B)/765</text>
+
+    <!-- 3x3 cells -->
+    <g transform="translate(22,58)" font-size="13" font-weight="700" text-anchor="middle">
+      <!-- row 0 -->
+      <rect x="0" y="0" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="24" y="29" fill="#e2e8f0">0.05</text>
+      <rect x="51" y="0" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="75" y="29" fill="#e2e8f0">0.05</text>
+      <rect x="102" y="0" width="48" height="48" fill="#99f6e4" stroke="#0f766e"/><text x="126" y="29" fill="#0f172a">0.90</text>
+      <!-- row 1 -->
+      <rect x="0" y="51" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="24" y="80" fill="#e2e8f0">0.05</text>
+      <rect x="51" y="51" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="75" y="80" fill="#e2e8f0">0.05</text>
+      <rect x="102" y="51" width="48" height="48" fill="#99f6e4" stroke="#0f766e"/><text x="126" y="80" fill="#0f172a">0.90</text>
+      <!-- row 2 -->
+      <rect x="0" y="102" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="24" y="131" fill="#e2e8f0">0.05</text>
+      <rect x="51" y="102" width="48" height="48" fill="#0f172a" stroke="#475569"/><text x="75" y="131" fill="#e2e8f0">0.05</text>
+      <rect x="102" y="102" width="48" height="48" fill="#99f6e4" stroke="#0f766e"/><text x="126" y="131" fill="#0f172a">0.90</text>
+    </g>
+    <text x="97" y="232" text-anchor="middle" font-size="11.5" fill="#334155">Dark on left, bright on right</text>
+  </g>
+
+  <text x="229" y="206" text-anchor="middle" font-size="22" font-weight="700" fill="#334155">×</text>
+
+  <!-- Panel 2: 3x3 Kernel -->
+  <g transform="translate(242,78)">
+    <rect x="0" y="0" width="194" height="252" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="97" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">2. Filter Kernel (3 × 3)</text>
+    <text x="97" y="42" text-anchor="middle" font-size="11.5" fill="#475569">Vertical edge detector</text>
+
+    <g transform="translate(22,58)" font-size="14" font-weight="700" text-anchor="middle">
+      <!-- row 0 -->
+      <rect x="0" y="0" width="48" height="48" fill="#fee2e2" stroke="#c2410c"/><text x="24" y="29" fill="#9a3412">−1</text>
+      <rect x="51" y="0" width="48" height="48" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="29" fill="#334155">0</text>
+      <rect x="102" y="0" width="48" height="48" fill="#ccfbf1" stroke="#0f766e"/><text x="126" y="29" fill="#115e59">+1</text>
+      <!-- row 1 -->
+      <rect x="0" y="51" width="48" height="48" fill="#fee2e2" stroke="#c2410c"/><text x="24" y="80" fill="#9a3412">−1</text>
+      <rect x="51" y="51" width="48" height="48" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="80" fill="#334155">0</text>
+      <rect x="102" y="51" width="48" height="48" fill="#ccfbf1" stroke="#0f766e"/><text x="126" y="80" fill="#115e59">+1</text>
+      <!-- row 2 -->
+      <rect x="0" y="102" width="48" height="48" fill="#fee2e2" stroke="#c2410c"/><text x="24" y="131" fill="#9a3412">−1</text>
+      <rect x="51" y="102" width="48" height="48" fill="#e2e8f0" stroke="#64748b"/><text x="75" y="131" fill="#334155">0</text>
+      <rect x="102" y="102" width="48" height="48" fill="#ccfbf1" stroke="#0f766e"/><text x="126" y="131" fill="#115e59">+1</text>
+    </g>
+    <text x="97" y="232" text-anchor="middle" font-size="11.5" fill="#334155">Same 9 weights visit every spot</text>
+  </g>
+
+  <line x1="440" y1="200" x2="462" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Panel 3: Sum & ReLU -->
+  <g transform="translate(466,78)">
+    <rect x="0" y="0" width="240" height="252" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+    <text x="120" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">3. Sum + ReLU(z)</text>
+    <text x="120" y="42" text-anchor="middle" font-size="11.5" fill="#334155">Add 9 products, clip negatives</text>
+
+    <rect x="16" y="58" width="208" height="64" rx="8" fill="#ffffff" stroke="#99f6e4"/>
+    <text x="120" y="79" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">z = (−0.15) + 0 + (+2.70)</text>
+    <text x="120" y="105" text-anchor="middle" font-size="16" font-weight="700" fill="#0f766e">z = +2.55 → ReLU: 2.55</text>
+
+    <rect x="16" y="134" width="208" height="64" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="120" y="154" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9a3412">If edge flips (bright → dark):</text>
+    <text x="120" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#c2410c">z = −2.55 → ReLU: 0.00</text>
+
+    <text x="120" y="220" text-anchor="middle" font-size="11.5" fill="#334155">Flat region (0.90 across all 9):</text>
+    <text x="120" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">z = −2.70 + 0 + 2.70 = 0.00</text>
+  </g>
+
+  <line x1="710" y1="200" x2="732" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Panel 4: Max Pool 2x2 -->
+  <g transform="translate(736,78)">
+    <rect x="0" y="0" width="200" height="252" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+    <text x="100" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">4. Max Pool (2 × 2)</text>
+    <text x="100" y="42" text-anchor="middle" font-size="11.5" fill="#334155">Keep strongest of 4 cells</text>
+
+    <g transform="translate(36,60)" font-size="13.5" font-weight="700" text-anchor="middle">
+      <rect x="0" y="0" width="60" height="46" fill="#ffffff" stroke="#cbd5e1"/><text x="30" y="28" fill="#475569">0.20</text>
+      <rect x="64" y="0" width="60" height="46" fill="#0f766e" stroke="#0f766e" stroke-width="2"/><text x="94" y="28" fill="#ffffff">1.90 ★</text>
+      <rect x="0" y="50" width="60" height="46" fill="#ffffff" stroke="#cbd5e1"/><text x="30" y="78" fill="#475569">0.40</text>
+      <rect x="64" y="50" width="60" height="46" fill="#ffffff" stroke="#cbd5e1"/><text x="94" y="78" fill="#475569">0.80</text>
+    </g>
+
+    <text x="100" y="182" text-anchor="middle" font-size="15" font-weight="700" fill="#b45309">↓</text>
+    <rect x="62" y="188" width="76" height="34" rx="6" fill="#0f766e"/>
+    <text x="100" y="210" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">1.90</text>
+    <text x="100" y="238" text-anchor="middle" font-size="11" fill="#475569">Position inside block is lost</text>
+  </g>
+</svg>

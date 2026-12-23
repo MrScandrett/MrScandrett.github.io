@@ -79,6 +79,9 @@
     return '<harmony>' + rootXML(match[1], match[2], 'root') + '<kind text="' + escape(label) + '">' + kind + '</kind>' +
       (match[4] ? rootXML(match[4], match[5], 'bass') : '') + degrees.join('') + offsetXML + '</harmony>';
   }
+  // alphaTab's DynamicValue order; each name is also the MusicXML <dynamics> element.
+  var DYNAMICS = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'pppp', 'ppppp', 'pppppp', 'ffff', 'fffff', 'ffffff',
+    'sf', 'sfp', 'sfpp', 'fp', 'rf', 'rfz', 'sfz', 'sffz', 'fz', 'n', 'pf', 'sfzp'];
   // Prefer a named voice/lead/solo, then a lead sound, then a sounding non-accompaniment part.
   // Files often list rhythm guitar or bass ahead of the melody (including French track names).
   var MELODY_NAME = /vocal|voice|vox|melod|\blead\b|\bsolo\b|sing|soprano|\balto\b|tenor|sax|trumpet|cornet|flugel|flute|clarinet|oboe|violin|harmonica|whistle/i;
@@ -148,22 +151,35 @@
     });
     xml += '</part-list>';
     parts.forEach(function (p, i) {
-      var staff = p.staff;
+      var staff = p.staff, lastDynamic = {}, written = {};
       xml += '<part id="P' + i + '">';
       score.masterBars.forEach(function (master, mi) {
         var bar = staff.bars[mi], meter = [master.timeSignatureNumerator, master.timeSignatureDenominator];
         if (!bar || !meter[0] || meter[0] > 32 || [1,2,4,8,16,32,64].indexOf(meter[1]) < 0) throw new Error('Invalid Guitar Pro measure or time signature.');
         var length = lengths[mi];
         if (!(length > 0)) throw new Error('Invalid Guitar Pro measure duration.');
-        xml += '<measure number="' + (mi + 1) + '"' + (master.isAnacrusis ? ' implicit="yes"' : '') + '><attributes><divisions>960</divisions><key><fifths>' + (bar.keySignature || 0) + '</fifths><mode>' + (bar.keySignatureType === 1 ? 'minor' : 'major') + '</mode></key><time><beats>' + meter[0] + '</beats><beat-type>' + meter[1] + '</beat-type></time>';
-        xml += '<clef><sign>' + (staff.isStringed ? 'TAB' : bar.clef === 3 ? 'F' : bar.clef === 1 || bar.clef === 2 ? 'C' : 'G') + '</sign><line>' + (staff.isStringed ? 5 : bar.clef === 3 || bar.clef === 2 ? 4 : bar.clef === 1 ? 3 : 2) + '</line></clef>';
-        if (staff.isStringed) {
-          xml += '<staff-details><staff-lines>' + staff.tuning.length + '</staff-lines>';
+        // Attributes are written where they change, so engravers don't reprint the clef and meter every bar.
+        var keyXML = '<key><fifths>' + (bar.keySignature || 0) + '</fifths><mode>' + (bar.keySignatureType === 1 ? 'minor' : 'major') + '</mode></key>';
+        var timeXML = '<time><beats>' + meter[0] + '</beats><beat-type>' + meter[1] + '</beat-type></time>';
+        // A fretted part is written the way guitar books print it: standard notation (treble 8vb, so the
+        // pitches are the sounding ones) over its tab. Both staves carry the same notes; only the tab has frets.
+        var clefXML = staff.isStringed ? '<staves>2</staves><clef number="1"><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef><clef number="2"><sign>TAB</sign><line>5</line></clef>'
+          : '<clef><sign>' + (bar.clef === 3 ? 'F' : bar.clef === 1 || bar.clef === 2 ? 'C' : 'G') + '</sign><line>' + (bar.clef === 3 || bar.clef === 2 ? 4 : bar.clef === 1 ? 3 : 2) + '</line></clef>';
+        xml += '<measure number="' + (mi + 1) + '"' + (master.isAnacrusis ? ' implicit="yes"' : '') + '><attributes>' + (mi ? '' : '<divisions>960</divisions>') +
+          (keyXML !== written.key ? keyXML : '') + (timeXML !== written.time ? timeXML : '') + (clefXML !== written.clef ? clefXML : '');
+        if (staff.isStringed && !mi) {
+          xml += '<staff-details number="2"><staff-lines>' + staff.tuning.length + '</staff-lines>';
           staff.tuning.forEach(function (n, si) { xml += '<staff-tuning line="' + (staff.tuning.length - si) + '">' + pitch(n - staff.transpositionPitch, 'tuning-') + '</staff-tuning>'; });
           xml += '<capo>' + staff.capo + '</capo></staff-details>';
         }
         xml += '</attributes>';
-        if (mi === 0) xml += '<direction><sound tempo="' + (score.tempo > 0 ? score.tempo : 120) + '"/></direction>';
+        written = { key: keyXML, time: timeXML, clef: clefXML };
+        // A direction needs something to print: the tempo is a metronome mark (♩ = 120), and road-map
+        // signs that print nothing are bare <sound> elements (engravers misplace empty directions).
+        if (mi === 0) {
+          var bpm = score.tempo > 0 ? score.tempo : 120;
+          xml += '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + bpm + '</per-minute></metronome></direction-type><sound tempo="' + bpm + '"/></direction>';
+        }
         if (master.section) {
           var section = [master.section.marker, master.section.text].filter(Boolean).join(' · ');
           if (section) xml += '<direction><direction-type><rehearsal>' + escape(section) + '</rehearsal></direction-type></direction>';
@@ -176,7 +192,7 @@
         if (master.directions) master.directions.forEach(function (d) {
           var attrs = { 0: 'fine="yes"', 1: 'segno="segno"', 3: 'coda="coda"', 5: 'dacapo="yes"', 6: 'dacapo="yes"', 8: 'dacapo="yes"', 9: 'dalsegno="segno"', 10: 'dalsegno="segno"', 12: 'dalsegno="segno"', 17: 'tocoda="coda"' }[d];
           if (!attrs) throw new Error('This score uses double-coda or double-segno navigation. Export an expanded MusicXML score first.');
-          xml += '<direction><sound ' + attrs + '/></direction>';
+          xml += '<sound ' + attrs + '/>';
         });
         var chordOnsets = {};
         if (i === melody) {
@@ -194,39 +210,72 @@
         }
         var voices = bar.voices.filter(function (v) { return !v.isEmpty; });
         if (!voices.length) voices = [null];
-        voices.forEach(function (voice, vi) {
-          if (vi) xml += '<backup><duration>' + length + '</duration></backup>';
-          var cursor = 0, voiceID = voice ? voice.index + 1 : 1;
-          function rest(duration) { if (duration > 0) xml += '<note><rest/><duration>' + duration + '</duration><voice>' + voiceID + '</voice></note>'; }
-          (voice ? voice.beats : []).forEach(function (beat) {
-            if (beat.isEmpty || beat.graceType !== 0) return;
-            var start = beat.displayStart, duration = beat.displayDuration;
-            if (!Number.isInteger(start) || !Number.isInteger(duration) || duration <= 0 || start < cursor || start + duration > length) throw new Error('Invalid Guitar Pro beat timing.');
-            rest(start - cursor);
-            var chord = beat.chord;
-            if (chord && chord.name && !chordOnsets[start]) {
-              var harmony = chordXML(chord.name, 0);
-              xml += harmony || '<direction><direction-type><words>' + escape(chord.name) + '</words></direction-type></direction>';
-              chordOnsets[start] = true;
-            }
-            var notes = beat.notes.filter(function (n) { return !n.isDead && !n.isPercussion; });
-            if (!notes.length) rest(duration);
-            notes.forEach(function (n, ni) {
-              if (++noteCount > 100000) throw new Error('That Guitar Pro score contains too many notes.');
-              xml += '<note>' + (ni ? '<chord/>' : '') + '<pitch>' + pitch(n.realValue) + '</pitch><duration>' + duration + '</duration><voice>' + voiceID + '</voice>';
-              if (n.isTieDestination) xml += '<tie type="stop"/>';
-              if (n.isTieOrigin) xml += '<tie type="start"/>';
+        // Staff 1 is the notation (and the only one counted, voiced and given chord symbols and dynamics);
+        // a fretted part writes every voice again on staff 2, the tab, with string and fret.
+        var passes = 0, dynamicsAt = {};
+        (staff.isStringed ? [1, 2] : [0]).forEach(function (staffNo) {
+          voices.forEach(function (voice) {
+            if (passes++) xml += '<backup><duration>' + length + '</duration></backup>';
+            var cursor = 0, voiceID = (voice ? voice.index + 1 : 1) + (staffNo === 2 ? 4 : 0), graces = [];
+            var staffXML = staffNo ? '<staff>' + staffNo + '</staff>' : '', frets = staff.isStringed && staffNo !== 1;
+            function rest(duration) { if (duration > 0) xml += '<note><rest/><duration>' + duration + '</duration><voice>' + voiceID + '</voice>' + staffXML + '</note>'; }
+            function noteXML(beat, n, ni, notes, duration) {
+              var out = '<note>' + (beat.graceType ? '<grace' + (beat.graceType === 2 ? ' slash="yes"' : '') + '/>' : '') + (ni ? '<chord/>' : '') + '<pitch>' + pitch(n.realValue) + '</pitch>';
+              if (!beat.graceType) {
+                out += '<duration>' + duration + '</duration>';
+                if (n.isTieDestination) out += '<tie type="stop"/>';
+                if (n.isTieOrigin) out += '<tie type="start"/>';
+              }
+              out += '<voice>' + voiceID + '</voice>';
               var type = { '-4': 'long', '-2': 'breve', 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th', 32: '32nd', 64: '64th', 128: '128th', 256: '256th' }[beat.duration];
-              if (type) xml += '<type>' + type + '</type>';
-              for (var dot = 0; dot < beat.dots; dot++) xml += '<dot/>';
-              if (beat.tupletNumerator && beat.tupletDenominator && beat.tupletNumerator !== beat.tupletDenominator) xml += '<time-modification><actual-notes>' + beat.tupletNumerator + '</actual-notes><normal-notes>' + beat.tupletDenominator + '</normal-notes></time-modification>';
-              var technical = '';
-              if (staff.isStringed && n.isStringed) technical = '<technical><string>' + (staff.tuning.length + 1 - n.string) + '</string><fret>' + n.fret + '</fret></technical>';
-              xml += '<notations>' + (n.isTieDestination ? '<tied type="stop"/>' : '') + (n.isTieOrigin ? '<tied type="start"/>' : '') + technical + '</notations></note>';
+              if (type) out += '<type>' + type + '</type>';
+              if (!beat.graceType) {
+                for (var dot = 0; dot < beat.dots; dot++) out += '<dot/>';
+                if (beat.tupletNumerator && beat.tupletDenominator && beat.tupletNumerator !== beat.tupletDenominator) out += '<time-modification><actual-notes>' + beat.tupletNumerator + '</actual-notes><normal-notes>' + beat.tupletDenominator + '</normal-notes></time-modification>';
+              }
+              out += staffXML;
+              // Pick strokes print once per beat (⊓ down, V up); a brush or arpeggio rolls every note of the chord.
+              // Guitar Pro's "down" stroke runs from the low string up, which is MusicXML's arpeggiate direction="up".
+              var technical = ni === 0 && beat.pickStroke === 2 ? '<down-bow/>' : ni === 0 && beat.pickStroke === 1 ? '<up-bow/>' : '';
+              if (frets && n.isStringed) technical += '<string>' + (staff.tuning.length + 1 - n.string) + '</string><fret>' + n.fret + '</fret>';
+              var roll = notes.length > 1 && beat.brushType ? '<arpeggiate direction="' + (beat.brushType === 2 || beat.brushType === 4 ? 'up' : 'down') + '"/>' : '';
+              out += '<notations>' + (n.isTieDestination && !beat.graceType ? '<tied type="stop"/>' : '') + (n.isTieOrigin && !beat.graceType ? '<tied type="start"/>' : '') + (technical ? '<technical>' + technical + '</technical>' : '') + roll + '</notations></note>';
+              return out;
+            }
+            function sounding(beat) { return beat.notes.filter(function (n) { return !n.isDead && !n.isPercussion; }); }
+            (voice ? voice.beats : []).forEach(function (beat) {
+              if (beat.isEmpty) return;
+              if (beat.graceType !== 0) { graces.push(beat); return; }       // written just before the note it ornaments
+              var start = beat.displayStart, duration = beat.displayDuration;
+              if (!Number.isInteger(start) || !Number.isInteger(duration) || duration <= 0 || start < cursor || start + duration > length) throw new Error('Invalid Guitar Pro beat timing.');
+              rest(start - cursor);
+              var chord = beat.chord;
+              if (staffNo < 2 && chord && chord.name && !chordOnsets[start]) {
+                var harmony = chordXML(chord.name, 0);
+                xml += harmony || '<direction><direction-type><words>' + escape(chord.name) + '</words></direction-type></direction>';
+                chordOnsets[start] = true;
+              }
+              var notes = sounding(beat), dyn = DYNAMICS[beat.dynamics];
+              // A dynamic marks where it changes (Guitar Pro's default f is left unwritten at the start).
+              if (staffNo < 2 && notes.length && dyn && dyn !== lastDynamic[voiceID] && !(lastDynamic[voiceID] === undefined && dyn === 'f') && !dynamicsAt[start]) {
+                xml += '<direction placement="below"><direction-type><dynamics><' + dyn + '/></dynamics></direction-type><voice>' + voiceID + '</voice>' + staffXML + '</direction>';
+                dynamicsAt[start] = true;
+              }
+              if (notes.length) lastDynamic[voiceID] = dyn;
+              graces.forEach(function (g) {
+                var gn = sounding(g);
+                gn.forEach(function (n, ni) { xml += noteXML(g, n, ni, gn, 0); });
+              });
+              graces = [];
+              if (!notes.length) rest(duration);
+              notes.forEach(function (n, ni) {
+                if (staffNo < 2 && ++noteCount > 100000) throw new Error('That Guitar Pro score contains too many notes.');
+                xml += noteXML(beat, n, ni, notes, duration);
+              });
+              cursor = start + duration;
             });
-            cursor = start + duration;
+            rest(length - cursor);
           });
-          rest(length - cursor);
         });
         if (endings.length) xml += '<barline location="right"><ending number="' + endings.join(',') + '" type="stop"/></barline>';
         if (master.isRepeatEnd) xml += '<barline location="right"><repeat direction="backward" times="' + Math.max(2, master.repeatCount) + '"/></barline>';
@@ -235,7 +284,7 @@
       xml += '</part>';
     });
     if (!noteCount) throw new Error('No pitched notes were found in this Guitar Pro file.');
-    return xml + '</score-partwise>';
+    return (xml + '</score-partwise>').replace(/<attributes><\/attributes>/g, '');
   }
   async function parseFile(bytes, mx) {
     if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
@@ -284,7 +333,7 @@
       if (beat.chord && beat.chord.name) { if (chordXML(beat.chord.name)) sourceChords++; else unsupported++; }
     }); }); }); }); });
     result.guitarPro = { harmony: result.hasChords ? 'source' : 'inferred', sourceChords: sourceChords, unsupportedChords: unsupported };
-    result.warnings = ['Imported Guitar Pro notation; pitched tracks play on synthesized piano. Bends, slides, grace notes, dead notes, dynamics, swing, percussion, backing audio and tempo changes are not performed.',
+    result.warnings = ['Imported Guitar Pro notation; pitched tracks play on synthesized piano with their strums, rolled chords, grace notes and dynamics. Bends, slides, dead notes, swing, percussion, backing audio and tempo changes are not performed.',
       result.hasChords ? 'Supported chord changes are preserved from the source; verify capo-relative chord names against sounding pitches.' : 'Chord changes are inferred from all sounding pitched voices at eighth-note resolution; they are practice suggestions, not an authoritative transcription.',
       'Practice voicings use screened, connected standard-tuning grips; the original frets, tuning and written voices remain in the source score.'
     ].concat(result.warnings.filter(function (w) { return !/^Written pitched voices play on synthesized piano\.|^The file has no chord symbols/.test(w); }));

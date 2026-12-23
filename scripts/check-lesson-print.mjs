@@ -62,8 +62,8 @@ const staticResults = lessons.map((lesson) => {
   if (!usesPrintButton) errors.push("missing lesson print button");
   if (!/<title>[^<]+<\/title>/i.test(html)) errors.push("missing document title");
   if (!/<h1(?:\s|>)/i.test(html)) warnings.push("missing visible h1");
-  if (lesson.lessonType === "interactive lab" && canvasCount + svgCount + iframeCount + modelCount === 0) {
-    warnings.push("interactive lab has no statically detectable simulation surface");
+  if (lesson.lessonType === "lab" && canvasCount + svgCount + iframeCount + modelCount === 0) {
+    warnings.push("lab has no statically detectable simulation surface");
   }
 
   return {

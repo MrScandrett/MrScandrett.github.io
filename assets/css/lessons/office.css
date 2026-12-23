@@ -1,0 +1,148 @@
+/* OfficeOS: Writer, Slides and the home page. Chrome follows the theme; paper
+   and slides stay the colour they will print and project. */
+
+.of-main { width: min(1400px, 100% - 1.5rem); margin: 0 auto; padding: .5rem 0 2rem; }
+.of-app { display: flex; flex-direction: column; min-height: 30rem; height: calc(100dvh - 7rem); border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: 12px; overflow: hidden; background: var(--surface-elevated, var(--bg)); color: var(--text); }
+.of-shell { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .of-app { height: auto; flex: 1; border: 0; border-radius: 0; }
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) { display: flex; flex-direction: column; }
+
+.of-head, .of-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .4rem .6rem; border-bottom: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+/* Room for the shared Full screen pill in the corner. */
+.of-head { padding-right: 8rem; }
+.of-head h1 { font-size: 1.05rem; margin: 0; line-height: 1.2; }
+.of-head h1 a { color: inherit; text-decoration: none; }
+.of-title-input { flex: 1 1 10rem; min-width: 8rem; font-weight: 600; }
+.of-status { font-size: .8rem; opacity: .75; min-width: 9rem; }
+.of-app :is(button, select, input, .of-pick) { font: inherit; font-size: .85rem; line-height: 1.2; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); border-radius: 7px; padding: .35rem .55rem; min-height: 2.1rem; box-sizing: border-box; }
+.of-app :is(button, .of-pick) { cursor: pointer; }
+.of-app :is(button, .of-pick):hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.of-app button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 28%, transparent); border-color: var(--accent); }
+.of-app button:disabled { opacity: .4; cursor: default; }
+.of-app .of-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.of-app :is(button, select, input, textarea, .of-pick):focus-visible, .of-app :is(.of-page, .of-stage):focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.of-app option { background: var(--surface-elevated, var(--bg)); color: var(--text); }
+.of-app input[type="color"] { width: 2.4rem; padding: .15rem; }
+.of-pick { display: inline-flex; align-items: center; position: relative; }
+.of-pick input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.of-pick:focus-within { outline: 3px solid var(--accent); }
+.of-sep { width: 1px; align-self: stretch; background: color-mix(in srgb, var(--text) 18%, transparent); margin: 0 .15rem; }
+.of-bar[hidden] { display: none; }
+
+.of-dialog { width: min(36rem, 94vw); max-height: 84vh; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); background: var(--surface-elevated, var(--bg)); color: var(--text); padding: 1rem 1.25rem; }
+.of-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.of-dialog h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
+.of-dialog ul { list-style: none; padding: 0; margin: 0 0 .75rem; }
+.of-dialog li { display: flex; gap: .5rem; margin-bottom: .35rem; }
+.of-dialog .of-file { flex: 1; text-align: left; display: flex; flex-direction: column; }
+.of-dialog small { opacity: .75; }
+.of-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+.of-app .of-choices button { min-height: 3.5rem; }
+
+/* ── Writer ─────────────────────────────────────────────── */
+.of-work { display: flex; flex: 1; min-height: 0; }
+.of-outline { width: 13rem; flex: none; overflow: auto; border-right: 1px solid color-mix(in srgb, var(--text) 14%, transparent); padding: .5rem; font-size: .85rem; }
+.of-outline h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 .4rem; }
+.of-app .of-outline button { display: block; width: 100%; text-align: left; border: 0; min-height: 1.8rem; }
+.of-outline [data-level="2"] { padding-left: 1.2rem; }
+.of-outline [data-level="3"] { padding-left: 2rem; }
+.of-desk { flex: 1; min-width: 0; overflow: auto; padding: 1rem; background: color-mix(in srgb, var(--text) 9%, var(--bg)); }
+
+.of-page, .of-print-doc { font-size: 11pt; line-height: 1.5; color: #111; overflow-wrap: anywhere; }
+/* The site forces var(--font-sans) on text elements, so a student's page sets
+   that variable: an ordinary document font, unless they pick another. */
+.of-page, .of-print-doc { --font-sans: Calibri, Carlito, "Segoe UI", system-ui, sans-serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Calibri"], [face="Calibri"]) { --font-sans: "Calibri", sans-serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Arial"], [face="Arial"]) { --font-sans: "Arial", sans-serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Georgia"], [face="Georgia"]) { --font-sans: "Georgia", serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Times New Roman"], [face="Times New Roman"]) { --font-sans: "Times New Roman", serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Verdana"], [face="Verdana"]) { --font-sans: "Verdana", sans-serif; font-family: var(--font-sans); }
+:is(.of-page, .of-print-doc) :is([style*="Courier New"], [face="Courier New"]) { --font-sans: "Courier New", monospace; font-family: var(--font-sans); }
+.of-page { box-sizing: border-box; width: 100%; max-width: 8.5in; min-height: 11in; margin: 0 auto; padding: min(1in, 8%); background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .25); caret-color: #111; }
+:is(.of-page, .of-print-doc) :is(p, h1, h2, h3, blockquote, ul, ol, table) { margin: 0 0 .65em; }
+:is(.of-page, .of-print-doc) :is(h1, h2, h3, p, li, blockquote, td, th) { color: inherit; text-shadow: none; letter-spacing: normal; text-transform: none; }
+:is(.of-page, .of-print-doc) :is(h1, h2, h3, .of-title) { line-height: 1.25; }
+:is(.of-page, .of-print-doc) h1 { font-size: 18pt; margin-top: .9em; }
+:is(.of-page, .of-print-doc) h2 { font-size: 14pt; margin-top: .8em; }
+:is(.of-page, .of-print-doc) h3 { font-size: 12pt; margin-top: .7em; }
+:is(.of-page, .of-print-doc) .of-title { font-size: 26pt; font-weight: 700; line-height: 1.2; margin-bottom: .25em; }
+:is(.of-page, .of-print-doc) .of-subtitle { font-size: 14pt; color: #555; }
+:is(.of-page, .of-print-doc) blockquote { margin-inline: .5in; font-style: italic; color: #444; border: 0; padding: 0; }
+:is(.of-page, .of-print-doc) :is(ul, ol) { padding-left: .4in; }
+:is(.of-page, .of-print-doc) ul { list-style: disc; }
+:is(.of-page, .of-print-doc) ol { list-style: decimal; }
+:is(.of-page, .of-print-doc) li { margin: 0; }
+:is(.of-page, .of-print-doc) a { color: #15c; text-decoration: underline; }
+:is(.of-page, .of-print-doc) img { max-width: 100%; height: auto; }
+:is(.of-page, .of-print-doc) table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+:is(.of-page, .of-print-doc) :is(td, th) { border: 1px solid #808080; padding: 4px 6px; vertical-align: top; text-align: left; }
+.of-page img.of-selected { outline: 3px solid #2979ff; }
+.of-page hr[data-page-break] { border: 0; border-top: 2px dashed #8aa; margin: 1.5em 0; height: 0; overflow: visible; text-align: center; }
+.of-page hr[data-page-break]::after { content: "page break"; position: relative; top: -.8em; background: #fff; padding: 0 .5em; font-size: 8pt; color: #678; }
+.of-foot { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; padding: .3rem .75rem; border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+
+/* ── Slides ─────────────────────────────────────────────── */
+.of-film { width: 11rem; flex: none; overflow: auto; padding: .5rem; margin: 0; list-style: none; border-right: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+.of-film li { display: flex; gap: .3rem; align-items: flex-start; margin-bottom: .5rem; font-size: .75rem; }
+.of-app .of-thumb { position: relative; display: block; flex: 1; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border-width: 2px; min-height: 0; border-radius: 5px; }
+.of-app .of-thumb[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.of-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.of-desk.of-fit { display: grid; place-items: center; overflow: hidden; min-height: 12rem; }
+.of-frame { position: relative; box-shadow: 0 2px 14px rgb(0 0 0 / .3); }
+.of-slide { position: relative; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; }
+.of-slide, .of-slide * { box-sizing: border-box; }
+.of-el { position: absolute; }
+.of-el > .of-text { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 8px 14px; line-height: 1.2; white-space: pre-wrap; overflow-wrap: anywhere; }
+.of-el .of-text ul { margin: 0; padding-left: 1.3em; list-style: disc; }
+.of-el .of-text li { margin: 0 0 .25em; color: inherit; }
+.of-el > img, .of-el > svg { width: 100%; height: 100%; display: block; }
+.of-el > img { object-fit: fill; max-width: none; border: 0; border-radius: 0; margin: 0; }
+.of-stage .of-el { cursor: move; touch-action: none; }
+.of-stage .of-el.of-selected { outline: 3px solid #2979ff; }
+.of-stage .of-el:empty, .of-stage .of-text:empty { min-height: 1px; }
+.of-stage .of-text[data-placeholder]:empty::before { content: attr(data-placeholder); opacity: .45; }
+.of-stage .of-text[contenteditable] { cursor: text; outline: 2px dashed #2979ff; user-select: text; }
+.of-handle { position: absolute; width: 22px; height: 22px; right: -11px; bottom: -11px; background: #2979ff; border: 3px solid #fff; border-radius: 50%; cursor: nwse-resize; touch-action: none; }
+.of-notes { border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent); padding: .4rem .6rem; }
+.of-notes label { font-size: .75rem; display: block; }
+.of-app .of-notes textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); border-radius: 7px; padding: .35rem .55rem; resize: vertical; min-height: 3rem; }
+
+.of-show { position: fixed; inset: 0; z-index: 100001; background: #000; display: grid; place-items: center; outline: none; cursor: pointer; border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; }
+.of-show[hidden] { display: none; }
+.of-show .of-frame { box-shadow: none; }
+.of-show.of-black .of-frame { visibility: hidden; }
+.of-show-count { position: fixed; right: 1rem; bottom: .6rem; color: #888; font: .85rem system-ui, sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .of-show .of-fade { animation: of-fade .4s ease both; }
+  @keyframes of-fade { from { opacity: 0; } }
+}
+
+@media (max-width: 760px) {
+  .of-app { height: auto; }
+  .of-outline { display: none; }
+  .of-work.of-deck { flex-direction: column; }
+  .of-film { width: auto; display: flex; gap: .5rem; border-right: 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+  .of-film li { flex: none; width: 8rem; margin: 0; }
+  .of-desk { max-height: 70dvh; }
+  .of-desk.of-fit { height: 62vw; }
+}
+
+/* ── Home ───────────────────────────────────────────────── */
+.of-recent { padding: 0; list-style: none; }
+.of-recent li { padding: .45rem 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+
+.of-guide { max-width: 46rem; margin: 2rem auto 0; }
+
+/* ── Printing ───────────────────────────────────────────── */
+.of-print-root { display: none; }
+@media print {
+  /* The app is not part of the lesson handout; its Print button prints the work. */
+  .of-main .creation-app { display: none !important; }
+  html[data-of-print] body > :not(.of-print-root) { display: none !important; }
+  html[data-of-print], html[data-of-print] body { background: #fff !important; color: #111 !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  html[data-of-print] .of-print-root { display: block !important; }
+  .of-print-doc hr[data-page-break] { border: 0; margin: 0; break-after: page; }
+  .of-print-doc :is(h1, h2, h3) { break-after: avoid; }
+  .of-print-doc :is(tr, img) { break-inside: avoid; }
+  .of-print-root .of-slide, .of-print-root .of-slide * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

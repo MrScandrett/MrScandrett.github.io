@@ -5,93 +5,725 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Catalysts &amp; Activation Energy · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Chemistry Lesson 04 — explore how catalysts lower activation energy to speed up reactions, from enzymes to catalytic converters." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="description" content="Chemistry Lesson 04 — explore how catalysts lower activation energy to speed up reactions, from Maxwell–Boltzmann collisions and Arrhenius plots to enzymes and catalytic converters." />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/components/photo-gallery.css" />
   <style>
-    .cl-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 280px; }
+    :root {
+      --cat-amber: #b45309;
+      --cat-amber-fill: #d97706;
+      --cat-amber-soft: rgba(217, 119, 6, 0.11);
+      --cat-amber-border: rgba(180, 83, 9, 0.28);
+      --cat-emerald: #047857;
+      --cat-emerald-fill: #059669;
+      --cat-emerald-soft: rgba(5, 150, 105, 0.11);
+      --cat-emerald-border: rgba(4, 120, 87, 0.30);
+      --cat-rose: #be123c;
+      --cat-rose-soft: rgba(190, 18, 60, 0.10);
+      --cat-blue: #1d4ed8;
+      --cat-blue-soft: rgba(29, 78, 216, 0.09);
+      --cat-surface-subtle: rgba(15, 23, 42, 0.035);
+      --cat-canvas-bg: #fbfcfe;
+    }
+    [data-lighting="night"],
+    [data-theme="night"],
+    [data-theme="vaporwave"],
+    [data-theme="bark"] {
+      --cat-amber: #fbbf24;
+      --cat-amber-fill: #f59e0b;
+      --cat-amber-soft: rgba(251, 191, 36, 0.13);
+      --cat-amber-border: rgba(251, 191, 36, 0.34);
+      --cat-emerald: #34d399;
+      --cat-emerald-fill: #10b981;
+      --cat-emerald-soft: rgba(52, 211, 153, 0.13);
+      --cat-emerald-border: rgba(52, 211, 153, 0.34);
+      --cat-rose: #fb7185;
+      --cat-rose-soft: rgba(251, 113, 133, 0.14);
+      --cat-blue: #60a5fa;
+      --cat-blue-soft: rgba(96, 165, 250, 0.12);
+      --cat-surface-subtle: rgba(255, 255, 255, 0.055);
+      --cat-canvas-bg: #161b22;
+    }
 
-    .cl-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
-    .cl-hero h1 { max-width: 30ch; margin-left: 0; margin-right: 0; font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
-    .cl-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .cl-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
-    .cl-lede { margin: 0.65rem 0 0; max-width: 68ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
-    [data-lighting="night"] .cl-lede,
-    [data-theme="vaporwave"] .cl-lede,
-    [data-theme="bark"] .cl-lede { color: rgba(245,245,247,0.7); }
+    .cl-page { padding-bottom: 1.5rem; }
+    .ll-viewport { --ll-panel-w: 296px; }
 
-    .cl-card { background: var(--white,#fff); border: 1px solid var(--line,#d2d2d7); border-left: 3.5px solid var(--card-accent,#ff9f0a); border-radius: var(--radius,18px); box-shadow: var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
-    .cl-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .cl-card h3 { margin: 0.85rem 0 0.3rem; font-size: 1rem; }
-    .cl-card p  { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
+    /* Hero — explicitly left-aligned, overriding centered .hero defaults */
+    .hero.cl-hero {
+      padding: 0.45rem 0 0.9rem;
+      text-align: left;
+      max-width: 100%;
+    }
+    .hero.cl-hero .eyebrow { margin-bottom: 0.25rem; text-align: left; }
+    .hero.cl-hero h1 {
+      margin: 0;
+      max-width: 30ch;
+      text-align: left;
+      font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+      line-height: 1.15;
+    }
+    .cl-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.65rem;
+      margin: 0.45rem 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted, #475569);
+    }
+    .cl-hero-meta .dot {
+      width: 3px; height: 3px; border-radius: 50%;
+      background: currentColor; opacity: 0.45; display: inline-block;
+    }
+    .hero.cl-hero .cl-lede {
+      margin: 0.5rem 0 0;
+      max-width: 72ch;
+      text-align: left;
+      color: var(--text-secondary, #334155);
+      font-size: 0.94rem;
+      line-height: 1.58;
+    }
+    [data-lighting="night"] .hero.cl-hero .cl-lede,
+    [data-theme="night"] .hero.cl-hero .cl-lede,
+    [data-theme="vaporwave"] .hero.cl-hero .cl-lede,
+    [data-theme="bark"] .hero.cl-hero .cl-lede {
+      color: rgba(245, 245, 247, 0.78);
+    }
+    .cat-route-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
+    }
+    .cat-route-nav a {
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: var(--white, #fff);
+      color: var(--text, #0f172a);
+      text-decoration: none;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .cat-route-nav a:hover {
+      border-color: var(--cat-amber);
+      background: var(--cat-amber-soft);
+    }
+    [data-lighting="night"] .cat-route-nav a,
+    [data-theme="night"] .cat-route-nav a,
+    [data-theme="vaporwave"] .cat-route-nav a,
+    [data-theme="bark"] .cat-route-nav a {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Section cards */
+    .cl-card {
+      background: var(--white, #fff);
+      border: 1px solid var(--line, #d2d2d7);
+      border-left: 3.5px solid var(--card-accent, var(--cat-amber-fill));
+      border-radius: var(--radius, 18px);
+      box-shadow: var(--shadow, 0 10px 28px rgba(0, 0, 0, 0.07));
+      padding: 1.15rem 1.35rem;
+      margin-bottom: 1rem;
+    }
+    .cl-card h2 { margin: 0 0 0.45rem; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .cl-card h3 { margin: 0.9rem 0 0.35rem; font-size: 1rem; }
+    .cl-card p {
+      margin: 0 0 0.55rem;
+      color: var(--text-secondary, #334155);
+      font-size: 0.89rem;
+      line-height: 1.6;
+    }
     .cl-card p:last-child { margin-bottom: 0; }
     [data-lighting="night"] .cl-card,
+    [data-theme="night"] .cl-card,
     [data-theme="vaporwave"] .cl-card,
-    [data-theme="bark"] .cl-card { background: var(--white,#2c2c2e); }
+    [data-theme="bark"] .cl-card {
+      background: var(--white, #1f242d);
+    }
     [data-lighting="night"] .cl-card p,
+    [data-theme="night"] .cl-card p,
     [data-theme="vaporwave"] .cl-card p,
-    [data-theme="bark"] .cl-card p { color: rgba(245,245,247,0.72); }
+    [data-theme="bark"] .cl-card p {
+      color: rgba(245, 245, 247, 0.78);
+    }
 
-    .cl-formula-box { background: linear-gradient(135deg,rgba(255,159,10,0.09),rgba(255,159,10,0.03)); border: 1px solid rgba(255,159,10,0.3); border-radius: 14px; padding: 1.1rem 1.3rem; margin: 0.8rem 0; text-align: center; }
-    .cl-formula-sym { font-size: clamp(1.4rem,4vw,2rem); font-weight: 800; letter-spacing: -0.02em; color: #ff9f0a; display: block; margin-bottom: 0.5rem; }
-    .cl-formula-vars { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; justify-content: center; font-size: 0.82rem; color: var(--text-secondary, #3f4f65); }
+    /* Interactive lab header / tabs / presets */
+    .cat-lab-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.55rem;
+    }
+    .cat-view-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.22rem;
+      border-radius: 10px;
+      background: var(--cat-surface-subtle);
+      border: 1px solid var(--line, #cbd5e1);
+    }
+    .cat-view-tab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted, #475569);
+      font: 700 0.79rem/1 system-ui, -apple-system, sans-serif;
+      padding: 0.44rem 0.75rem;
+      border-radius: 7px;
+      cursor: pointer;
+      min-height: 34px;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+    .cat-view-tab[aria-selected="true"] {
+      background: var(--white, #fff);
+      color: var(--text, #0f172a);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
+    }
+    [data-lighting="night"] .cat-view-tab[aria-selected="true"],
+    [data-theme="night"] .cat-view-tab[aria-selected="true"],
+    [data-theme="vaporwave"] .cat-view-tab[aria-selected="true"],
+    [data-theme="bark"] .cat-view-tab[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    .cat-preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0.4rem 0 0.35rem;
+    }
+    .cat-preset-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted, #475569);
+      margin-right: 0.15rem;
+    }
+    .cat-preset-btn {
+      font: 600 0.77rem/1.2 system-ui, -apple-system, sans-serif;
+      padding: 0.34rem 0.68rem;
+      border-radius: 999px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: var(--cat-surface-subtle);
+      color: var(--text, #0f172a);
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .cat-preset-btn:hover { border-color: var(--cat-amber); }
+    .cat-preset-btn.is-active {
+      background: var(--cat-amber-soft);
+      border-color: var(--cat-amber);
+      color: var(--cat-amber);
+    }
+    .cat-preset-note {
+      font-size: 0.78rem;
+      color: var(--text-muted, #475569);
+      margin: 0 0 0.55rem;
+      min-height: 1.2em;
+    }
+
+    .cat-predict-strip {
+      background: var(--cat-amber-soft);
+      border-left: 3px solid var(--cat-amber-fill);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      margin: 0 0 0.65rem;
+      font-size: 0.83rem;
+      line-height: 1.48;
+      color: var(--text, #0f172a);
+    }
+
+    /* Canvas */
+    .cl-canvas-wrap {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 14px;
+      overflow: hidden;
+      margin: 0.4rem 0 0.7rem;
+      background: var(--cat-canvas-bg);
+    }
+    #cat-canvas { width: 100%; height: 360px; display: block; touch-action: none; }
+
+    /* Compact action bar + inline sliders */
+    .cat-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+    .cat-btn-primary {
+      background: var(--cat-emerald-fill);
+      color: #ffffff;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 0.5rem 0.95rem;
+      font: 700 0.84rem/1.2 system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+      min-height: 38px;
+      transition: filter 140ms ease, transform 80ms ease;
+    }
+    .cat-btn-primary.is-on {
+      background: var(--cat-amber-fill);
+      color: #1f1300;
+    }
+    .cat-btn-primary:hover { filter: brightness(1.06); }
+    .cat-btn-secondary {
+      background: var(--cat-surface-subtle);
+      color: var(--text, #0f172a);
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 9px;
+      padding: 0.48rem 0.85rem;
+      font: 600 0.81rem/1.2 system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .cat-btn-secondary:hover { border-color: var(--cat-amber); }
+    .cat-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 9px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: var(--cat-surface-subtle);
+      color: var(--text, #0f172a);
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .cat-check-pill input { accent-color: var(--cat-emerald-fill); width: 16px; height: 16px; margin: 0; }
+
+    .cat-inline-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: var(--cat-surface-subtle);
+      border: 1px solid var(--line, #cbd5e1);
+      margin-bottom: 0.75rem;
+    }
+    .cat-slider-group label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text, #0f172a);
+      margin-bottom: 0.2rem;
+    }
+    .cat-slider-group label span {
+      font-weight: 700;
+      color: var(--cat-amber);
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-slider-group input[type="range"] { width: 100%; margin: 0; }
+
+    /* Readout strip */
+    .cl-readouts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin: 0.55rem 0 0.75rem;
+    }
+    .cl-readout {
+      background: var(--cat-surface-subtle);
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 11px;
+      padding: 0.55rem 0.65rem;
+      text-align: center;
+    }
+    .cl-readout-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted, #475569);
+      display: block;
+      margin-bottom: 0.18rem;
+    }
+    .cl-readout-val {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--cat-amber);
+      font-variant-numeric: tabular-nums;
+    }
+    .cl-readout.is-cat .cl-readout-val { color: var(--cat-emerald); }
+    .cl-readout.is-dh .cl-readout-val { color: var(--cat-blue); }
+
+    /* Rate comparison table + log speed bars */
+    .cat-rate-wrap { overflow-x: auto; }
+    .cat-rate-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin: 0.35rem 0 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-rate-table caption {
+      text-align: left;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted, #475569);
+      margin-bottom: 0.3rem;
+    }
+    .cat-rate-table th,
+    .cat-rate-table td {
+      text-align: left;
+      padding: 0.52rem 0.6rem;
+      border-bottom: 1px solid var(--line, #cbd5e1);
+      vertical-align: middle;
+    }
+    .cat-rate-table th[scope="col"] {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted, #475569);
+    }
+    .cat-route-dot {
+      display: inline-block;
+      width: 9px; height: 9px; border-radius: 50%; margin-right: 0.45rem;
+    }
+    .cat-route-dot.uncat { background: var(--cat-rose); }
+    .cat-route-dot.cat { background: var(--cat-emerald-fill); }
+    .cat-speed-track {
+      width: 100%;
+      min-width: 90px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--cat-surface-subtle);
+      overflow: hidden;
+      border: 1px solid var(--line, #cbd5e1);
+    }
+    .cat-speed-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 220ms ease;
+    }
+    .cat-speed-fill.uncat { background: var(--cat-rose); }
+    .cat-speed-fill.cat { background: var(--cat-emerald-fill); }
+
+    .cat-model { font-size: 0.8rem; line-height: 1.55; color: var(--text-muted, #475569); }
+
+    /* Formula box */
+    .cl-formula-box {
+      background: linear-gradient(135deg, var(--cat-amber-soft), rgba(217, 119, 6, 0.03));
+      border: 1px solid var(--cat-amber-border);
+      border-radius: 14px;
+      padding: 1rem 1.2rem;
+      margin: 0.75rem 0;
+      text-align: center;
+    }
+    .cl-formula-sym {
+      font-size: clamp(1.35rem, 3.6vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--cat-amber);
+      display: block;
+      margin-bottom: 0.45rem;
+    }
+    .cl-formula-vars {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 1.15rem;
+      justify-content: center;
+      font-size: 0.81rem;
+      color: var(--text-secondary, #334155);
+    }
     [data-lighting="night"] .cl-formula-vars,
+    [data-theme="night"] .cl-formula-vars,
     [data-theme="vaporwave"] .cl-formula-vars,
-    [data-theme="bark"] .cl-formula-vars { color: rgba(245,245,247,0.7); }
+    [data-theme="bark"] .cl-formula-vars {
+      color: rgba(245, 245, 247, 0.8);
+    }
+    .cat-live-formula {
+      margin-top: 0.65rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed var(--cat-amber-border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text, #0f172a);
+      font-variant-numeric: tabular-nums;
+    }
 
-    .cl-callout { border-radius: 12px; padding: 0.85rem 1rem; margin: 0.8rem 0; font-size: 0.84rem; line-height: 1.6; }
-    .cl-callout.orange { background: rgba(255,159,10,0.1); border-left: 3px solid #ff9f0a; }
-    .cl-callout.green  { background: rgba(52,199,89,0.1);  border-left: 3px solid #34c759; }
+    .cl-callout {
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      margin: 0.75rem 0;
+      font-size: 0.85rem;
+      line-height: 1.58;
+      color: var(--text, #0f172a);
+    }
+    .cl-callout.orange { background: var(--cat-amber-soft); border-left: 3.5px solid var(--cat-amber-fill); }
+    .cl-callout.green { background: var(--cat-emerald-soft); border-left: 3.5px solid var(--cat-emerald-fill); }
 
-    .cl-canvas-wrap { border: 1px solid var(--line,#d2d2d7); border-radius: 14px; overflow: hidden; margin: 0.8rem 0; background: #f7f8fa; }
-    [data-lighting="night"] .cl-canvas-wrap,
-    [data-theme="vaporwave"] .cl-canvas-wrap,
-    [data-theme="bark"] .cl-canvas-wrap { background: #1c1c1e; }
-    #cat-canvas { width: 100%; height: 320px; display: block; }
+    /* Interactive 4-Step Catalytic Cycle */
+    .cat-cycle-box {
+      border: 1px solid var(--cat-emerald-border);
+      border-radius: 14px;
+      padding: 0.95rem 1.05rem;
+      margin: 0.85rem 0;
+      background: var(--cat-emerald-soft);
+    }
+    .cat-cycle-grid {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+    }
+    .cat-cycle-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--white, #fff);
+      border-radius: 10px;
+      border: 1px solid var(--line, #cbd5e1);
+    }
+    [data-lighting="night"] .cat-cycle-svg,
+    [data-theme="night"] .cat-cycle-svg,
+    [data-theme="vaporwave"] .cat-cycle-svg,
+    [data-theme="bark"] .cat-cycle-svg {
+      background: #0f141b;
+    }
+    .cat-cycle-svg .enz-pocket { transition: transform 360ms ease, fill 260ms ease; transform-origin: 110px 92px; }
+    .cat-cycle-svg .sub-group { transition: transform 380ms cubic-bezier(.25,.8,.25,1), opacity 280ms ease; }
+    .cat-cycle-svg .prod-left { transition: transform 380ms ease, opacity 280ms ease; }
+    .cat-cycle-svg .prod-right { transition: transform 380ms ease, opacity 280ms ease; }
+    .cat-cycle-svg .ts-glow { transition: opacity 260ms ease; opacity: 0; }
+    .cat-cycle-svg .bond-line { transition: opacity 260ms ease, stroke-dasharray 260ms ease; }
 
-    .cl-readouts { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; margin: 0.6rem 0; }
-    .cl-readout { background: rgba(0,0,0,0.04); border: 1px solid var(--line,#d2d2d7); border-radius: 10px; padding: 0.55rem 0.7rem; text-align: center; }
-    [data-lighting="night"] .cl-readout,
-    [data-theme="vaporwave"] .cl-readout,
-    [data-theme="bark"] .cl-readout { background: rgba(255,255,255,0.06); }
-    .cl-readout-label { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted, #64748b); display: block; margin-bottom: 0.2rem; }
-    .cl-readout-val   { font-size: 1rem; font-weight: 700; color: #ff9f0a; }
+    /* Step states */
+    #cat-cycle-stage[data-step="0"] .sub-group { transform: translate(0, -34px); opacity: 1; }
+    #cat-cycle-stage[data-step="0"] .prod-left,
+    #cat-cycle-stage[data-step="0"] .prod-right { opacity: 0; transform: translate(0, 0); }
 
-    .cl-apps { display: grid; grid-template-columns: repeat(2,1fr); gap: 0.7rem; margin: 0.8rem 0; }
-    .cl-app  { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.8rem; }
-    .cl-app-icon { font-size: 1.5rem; margin-bottom: 0.3rem; }
-    .cl-app strong { display: block; font-size: 0.84rem; margin-bottom: 0.2rem; }
-    .cl-app small   { font-size: 0.77rem; color: var(--text-muted, #64748b); line-height: 1.5; display: block; }
+    #cat-cycle-stage[data-step="1"] .enz-pocket { transform: scaleX(0.95) scaleY(1.03); }
+    #cat-cycle-stage[data-step="1"] .sub-group { transform: translate(0, 0); opacity: 1; }
+    #cat-cycle-stage[data-step="1"] .prod-left,
+    #cat-cycle-stage[data-step="1"] .prod-right { opacity: 0; }
 
-    .cl-practice .cl-problem { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
-    .cl-practice .cl-problem p { margin-bottom: 0.5rem; font-size: 0.88rem; color: var(--text-secondary, #3f4f65); line-height: 1.6; }
-    [data-lighting="night"] .cl-problem p,
-    [data-theme="vaporwave"] .cl-problem p,
-    [data-theme="bark"] .cl-problem p { color: rgba(245,245,247,0.72); }
+    #cat-cycle-stage[data-step="2"] .enz-pocket { transform: scaleX(0.92) scaleY(1.05); }
+    #cat-cycle-stage[data-step="2"] .sub-group { transform: translate(0, 2px); opacity: 1; }
+    #cat-cycle-stage[data-step="2"] .ts-glow { opacity: 1; }
+    #cat-cycle-stage[data-step="2"] .bond-line { stroke-dasharray: 3 3; opacity: 0.7; }
+    #cat-cycle-stage[data-step="2"] .prod-left,
+    #cat-cycle-stage[data-step="2"] .prod-right { opacity: 0; }
+
+    #cat-cycle-stage[data-step="3"] .sub-group { opacity: 0; transform: translate(0, 0); }
+    #cat-cycle-stage[data-step="3"] .prod-left { opacity: 1; transform: translate(-42px, -36px); }
+    #cat-cycle-stage[data-step="3"] .prod-right { opacity: 1; transform: translate(42px, -36px); }
+
+    .cat-cycle-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      background: var(--cat-emerald-fill);
+      color: #ffffff;
+      margin-bottom: 0.3rem;
+    }
+    .cat-cycle-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin: 0.5rem 0;
+    }
+    .cat-cycle-step-btn {
+      font: 700 0.74rem/1 system-ui, -apple-system, sans-serif;
+      padding: 0.34rem 0.58rem;
+      border-radius: 7px;
+      border: 1px solid var(--cat-emerald-border);
+      background: var(--white, #fff);
+      color: var(--text, #0f172a);
+      cursor: pointer;
+    }
+    .cat-cycle-step-btn.is-active {
+      background: var(--cat-emerald-fill);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    [data-lighting="night"] .cat-cycle-step-btn:not(.is-active),
+    [data-theme="night"] .cat-cycle-step-btn:not(.is-active) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .cat-cycle-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.45rem;
+    }
+    .cat-cycle-counter {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cat-emerald);
+      margin-left: auto;
+    }
+
+    /* Investigation & Myth vs Fact */
+    .cat-investigation { padding-left: 1.3rem; line-height: 1.65; font-size: 0.89rem; }
+    .cat-investigation li { margin-bottom: 0.6rem; }
+    .cat-quick-try {
+      font: 600 0.74rem/1 system-ui, -apple-system, sans-serif;
+      padding: 0.24rem 0.52rem;
+      border-radius: 6px;
+      border: 1px solid var(--cat-amber-border);
+      background: var(--cat-amber-soft);
+      color: var(--cat-amber);
+      cursor: pointer;
+      margin-left: 0.3rem;
+      vertical-align: middle;
+    }
+    .cat-myths {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    .cat-myth-card {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 12px;
+      padding: 0.75rem 0.85rem;
+      background: var(--cat-surface-subtle);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .cat-myth-card .myth-line { color: var(--cat-rose); font-weight: 700; margin-bottom: 0.2rem; display: block; }
+    .cat-myth-card .fact-line { color: var(--cat-emerald); font-weight: 700; }
+
+    /* Applications */
+    .cl-apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0.75rem 0; }
+    .cl-app {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 12px;
+      padding: 0.85rem;
+      background: var(--cat-surface-subtle);
+    }
+    .cl-app-icon { font-size: 1.45rem; margin-bottom: 0.25rem; }
+    .cl-app strong { display: block; font-size: 0.87rem; margin-bottom: 0.2rem; }
+    .cl-app small { font-size: 0.79rem; color: var(--text-secondary, #334155); line-height: 1.5; display: block; }
+    [data-lighting="night"] .cl-app small,
+    [data-theme="night"] .cl-app small,
+    [data-theme="vaporwave"] .cl-app small,
+    [data-theme="bark"] .cl-app small {
+      color: rgba(245, 245, 247, 0.76);
+    }
+
+    /* Practice quiz */
+    .cat-quiz-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .cat-score-pill {
+      font-size: 0.79rem;
+      font-weight: 800;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      background: var(--cat-blue-soft);
+      color: var(--cat-blue);
+      border: 1px solid rgba(29, 78, 216, 0.25);
+    }
+    .cl-practice .cl-problem {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.65rem;
+    }
+    .cl-practice .cl-problem p { margin-bottom: 0.5rem; font-size: 0.88rem; line-height: 1.55; }
     .cl-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .cl-ans-input { border: 1px solid var(--line,#d2d2d7); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.88rem; width: 90px; background: var(--white,#fff); color: var(--text,#1d1d1f); }
-    .cl-check-btn { background: #ff9f0a; color: #251500; border: none; border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .cl-check-btn:hover { background: #e68a00; }
-    .cl-feedback { font-size: 0.82rem; font-weight: 600; }
-    .cl-feedback.ok  { color: var(--text); }
-    .cl-feedback.err { color: var(--text); }
-    .cl-hint { font-size: 0.78rem; color: var(--text-muted, #64748b); margin-top: 0.4rem; display: none; }
-    .diff-easy { background: rgba(52,199,89,0.15);  color: #248a3d; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-mid  { background: rgba(255,149,0,0.15);  color: #c07000; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-hard { background: rgba(255,59,48,0.12);  color: #c0392b; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .cat-investigation { padding-left: 1.3rem; line-height: 1.7; font-size: .9rem; }
-    .cat-investigation li { margin-bottom: .6rem; }
-    .cat-model { font-size: .83rem; line-height: 1.6; }
-    .cat-rate-table { width:100%; border-collapse:collapse; font-size:.84rem; margin:.8rem 0; }
-    .cat-rate-table th,.cat-rate-table td { text-align:left; padding:.5rem; border-bottom:1px solid var(--line); }
-    button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
-    @media(max-width:500px) { .cl-card { padding:1rem; } .cl-readouts { grid-template-columns:1fr; } }
+    .cl-ans-input {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 8px;
+      padding: 0.42rem 0.6rem;
+      font-size: 0.87rem;
+      min-height: 36px;
+      background: var(--white, #fff);
+      color: var(--text, #0f172a);
+    }
+    [data-lighting="night"] .cl-ans-input,
+    [data-theme="night"] .cl-ans-input {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+    .cl-check-btn {
+      background: var(--cat-amber-fill);
+      color: #1f1300;
+      border: none;
+      border-radius: 8px;
+      padding: 0.42rem 0.85rem;
+      font-size: 0.83rem;
+      font-weight: 700;
+      min-height: 36px;
+      cursor: pointer;
+    }
+    .cl-check-btn:hover { filter: brightness(1.06); }
+    .cl-feedback {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.16rem 0.45rem;
+      border-radius: 6px;
+    }
+    .cl-feedback.ok { color: var(--cat-emerald); background: var(--cat-emerald-soft); }
+    .cl-feedback.err { color: var(--cat-rose); background: var(--cat-rose-soft); }
+    .cl-hint {
+      font-size: 0.79rem;
+      color: var(--text-muted, #475569);
+      margin-top: 0.42rem;
+      display: none;
+      padding-left: 0.6rem;
+      border-left: 2px solid var(--cat-amber-fill);
+    }
+    .diff-easy, .diff-mid, .diff-hard {
+      border-radius: 5px;
+      padding: 0.12rem 0.42rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      margin-right: 0.4rem;
+      display: inline-block;
+    }
+    .diff-easy { background: var(--cat-emerald-soft); color: var(--cat-emerald); }
+    .diff-mid  { background: var(--cat-amber-soft); color: var(--cat-amber); }
+    .diff-hard { background: var(--cat-rose-soft); color: var(--cat-rose); }
+
+    button:focus-visible,
+    summary:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible { outline: 3px solid var(--accent, #2563eb); outline-offset: 2px; }
+
+    /* Responsive */
+    @media (max-width: 780px) {
+      .cat-inline-sliders { grid-template-columns: 1fr; }
+      .cl-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cat-cycle-grid { grid-template-columns: 1fr; }
+      .cat-myths, .cl-apps { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .cl-card { padding: 0.95rem 1rem; }
+      #cat-canvas { height: 310px; }
+      .cat-cycle-counter { margin-left: 0; }
+    }
   </style>
-<style>@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}</style>
+  <style>@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}</style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -125,178 +757,392 @@
           <div class="cl-hero-meta">
             <span>Reaction Kinetics</span><span class="dot"></span>
             <span>Activation Energy</span><span class="dot"></span>
+            <span>Maxwell–Boltzmann</span><span class="dot"></span>
             <span>Arrhenius Equation</span><span class="dot"></span>
             <span>Enzymes</span>
           </div>
-          <p class="cl-lede">Why can a reaction release energy and still happen slowly? Reactants must first cross an energy barrier. Explore how a catalyst changes the route, compare rates at the same temperature, and explain why faster does not mean more energy released.</p>
+          <p class="cl-lede">Why can a reaction release energy and still sit there untouched for years? Reactants must first clear an energy barrier. Explore how a catalyst opens a lower-energy route, inspect the molecules energetic enough to cross, and prove why faster never means more energy released.</p>
+          <nav class="cat-route-nav" aria-label="Lesson sections">
+            <a href="#catalyst-lab">1. Interactive Lab</a>
+            <a href="#core-concept">2. Barrier &amp; Cycle</a>
+            <a href="#investigate">3. Predict → Test → Explain</a>
+            <a href="#applications">4. Real-World Catalysts</a>
+            <a href="#check-understanding">5. Check Yourself</a>
+          </nav>
         </section>
 
-        <section class="cl-card">
-          <h2>1. A downhill reaction can still need a push</h2>
-          <p>Breaking and rearranging bonds requires an initial investment of energy. The highest point on an energy diagram represents a <strong>transition state</strong>: an unstable arrangement between reactants and products. The barrier measured from the reactants to that point is the activation energy, E<sub>a</sub>.</p>
-          <div class="cl-callout orange"><strong>Before you test:</strong> If a catalyst lowers the hill, which should change: the speed of reaction, the energy released, or both? Make a prediction, then compare the two paths below.</div>
-          <p><strong>Your route:</strong> Read the diagram → compare one variable at a time → explain a catalytic cycle → solve the rate challenge.</p>
-        </section>
-
-        <!-- Core Concept -->
-        <section class="cl-card" style="--card-accent:#ff9f0a;">
-          <h2>2. Same destination, a different route</h2>
-          <p>Every chemical reaction has an energy barrier called the <strong>activation energy (Ea)</strong> — the minimum energy reactants need to start reacting. Think of it as a hill: reactants must climb the hill before they can roll down to become products.</p>
-
-          <div class="cl-formula-box" role="img" aria-label="k equals A times e to the power of negative Ea divided by RT">
-            <span class="cl-formula-sym">k = A · e<sup>−Ea/RT</sup></span>
-            <div class="cl-formula-vars">
-              <div><strong>k</strong> = reaction rate constant</div>
-              <div><strong>A</strong> = pre-exponential factor (units match k; includes collision and orientation effects)</div>
-              <div><strong>Ea</strong> = activation energy (J/mol)</div>
-              <div><strong>R</strong> = gas constant ≈ 8.314 J/mol·K</div>
-              <div><strong>T</strong> = temperature (Kelvin)</div>
+        <!-- 1. Interactive Kinetics Lab (First inside main for immediate visibility!) -->
+        <section class="cl-card" id="catalyst-lab" style="--card-accent:var(--cat-emerald-fill);">
+          <div class="cat-lab-top">
+            <h2 style="margin:0;">1. Interactive Catalyst &amp; Kinetics Lab</h2>
+            <div class="cat-view-tabs" role="tablist" aria-label="Visualization mode">
+              <button type="button" class="cat-view-tab" role="tab" aria-selected="true" data-cat-view="energy">Energy Profile</button>
+              <button type="button" class="cat-view-tab" role="tab" aria-selected="false" data-cat-view="mb">Thermal Distribution</button>
+              <button type="button" class="cat-view-tab" role="tab" aria-selected="false" data-cat-view="arrhenius">Arrhenius Plot</button>
             </div>
           </div>
 
-          <h3>What a Catalyst Does</h3>
-          <p>A catalyst provides an alternate reaction pathway with a <strong>lower activation energy</strong>. It does not change the energy of the reactants or products — the overall energy change (ΔH) is identical. The start and end are the same; only the route is different.</p>
+          <p class="cat-predict-strip"><strong>Before you toggle:</strong> If a catalyst lowers the activation barrier, what changes — the <em>speed</em> of the reaction, the <em>energy released</em> (ΔH), or both? Make a prediction, then test it below.</p>
 
-          <div class="cl-callout orange">
-            <strong>Key rule:</strong> A catalyst participates in intermediate steps and is <em>regenerated in the net reaction</em>. It does not change ΔH or the equilibrium position at a fixed temperature. It speeds the approach to equilibrium in both directions. Real catalysts can lose activity through poisoning or degradation.
+          <div class="cat-preset-strip" role="group" aria-label="Reaction presets">
+            <span class="cat-preset-label">Presets:</span>
+            <button type="button" class="cat-preset-btn is-active" data-cat-preset="model" aria-pressed="true">Model reaction</button>
+            <button type="button" class="cat-preset-btn" data-cat-preset="catalase" aria-pressed="false">H₂O₂ + catalase</button>
+            <button type="button" class="cat-preset-btn" data-cat-preset="endo" aria-pressed="false">Endothermic step</button>
+            <button type="button" class="cat-preset-btn" data-cat-preset="haber" aria-pressed="false">Haber–Bosch (N₂ + H₂)</button>
           </div>
+          <p class="cat-preset-note" id="cat-preset-note"></p>
 
-          <h3>Watch the catalyst return</h3>
-          <div class="cl-formula-box"><strong>Reactant + catalyst → intermediate → product + catalyst</strong></div>
-          <p>The catalyst temporarily binds or reacts, helps bonds rearrange, then becomes available for another cycle. Enzymes are biological catalysts, usually proteins. Their <strong>active site</strong> binds a substrate and stabilizes the transition state. The lock-and-key picture is a starting analogy; <strong>induced fit</strong> recognizes that the enzyme can change shape as it binds.</p>
-        </section>
-
-        <!-- Simulator -->
-        <section class="cl-card" style="--card-accent:#5856d6;">
-          <h2>3. Compare the barriers and rates</h2>
-          <p>Both routes start at 0 and finish at −20 kJ/mol. The dashed route has no catalyst; the solid route has a barrier 30 kJ/mol lower. Switch the catalyst on to compare at the <em>same</em> temperature.</p>
-          <div class="cat-local-controls"><button class="cl-check-btn" id="cat-local-toggle" onclick="catToggleCatalyst()" aria-pressed="false">Turn catalyst ON</button> <button class="cl-check-btn" onclick="catReset()">Reset experiment</button></div>
           <div class="cl-canvas-wrap">
-            <canvas id="cat-canvas" role="img" aria-describedby="cat-description" aria-label="Reaction energy pathways"></canvas>
+            <canvas id="cat-canvas" role="img" aria-describedby="cat-description" aria-label="Interactive reaction kinetics plot"></canvas>
           </div>
-          <p id="cat-description" class="cat-model" role="status"></p>
-          <table class="cat-rate-table"><caption>Arrhenius model at the selected temperature</caption><thead><tr><th scope="col">Route</th><th scope="col">k (s⁻¹)</th><th scope="col">Half-life</th></tr></thead><tbody><tr><th scope="row">No catalyst</th><td id="cat-k-no"></td><td id="cat-half-no"></td></tr><tr><th scope="row">With catalyst</th><td id="cat-k-yes"></td><td id="cat-half-yes"></td></tr></tbody></table>
-          <p class="cat-model"><strong>Model limits:</strong> Illustrative first-order reaction, A = 10¹² s⁻¹ for both routes, E<sub>a,cat</sub> = E<sub>a</sub> − 30 kJ/mol. Half-life = ln(2)/k. These are calculated rates, not measured particle counts. Real catalysts can change A and involve multiple steps; this diagram compresses those steps into one barrier. Temperature changes k here, not the plotted energy levels.</p>
-          <div class="cl-readouts">
-            <div class="cl-readout"><span class="cl-readout-label">Rate multiplier</span><span class="cl-readout-val" id="cat-r-rate">1×</span></div>
-            <div class="cl-readout"><span class="cl-readout-label">Ea (kJ/mol)</span><span class="cl-readout-val" id="cat-r-ea">80</span></div>
+
+          <div class="cat-action-bar">
+            <button type="button" class="cat-btn-primary" id="cat-local-toggle" onclick="catToggleCatalyst()" aria-pressed="false">Turn catalyst ON</button>
+            <label class="cat-check-pill">
+              <input type="checkbox" id="cat-intermediate-toggle" checked />
+              Show intermediate step
+            </label>
+            <button type="button" class="cat-btn-secondary" id="cat-play-btn" aria-pressed="true">Pause motion</button>
+            <button type="button" class="cat-btn-secondary" onclick="catReset()">Reset experiment</button>
+          </div>
+
+          <div class="cat-inline-sliders">
+            <div class="cat-slider-group">
+              <label for="cat-inline-t-slider">Temperature <span id="cat-inline-t-val" data-no-glossary>300 K (27 °C)</span></label>
+              <input type="range" id="cat-inline-t-slider" data-range-accent="#d97706" min="200" max="800" value="300" step="10" />
+            </div>
+            <div class="cat-slider-group">
+              <label for="cat-inline-ea-slider">Uncatalyzed Eₐ <span id="cat-inline-ea-val" data-no-glossary>80 kJ/mol</span></label>
+              <input type="range" id="cat-inline-ea-slider" data-range-accent="#be123c" min="40" max="240" value="80" step="5" />
+            </div>
+            <div class="cat-slider-group">
+              <label for="cat-inline-delta-slider">Barrier drop (ΔEₐ) <span id="cat-inline-delta-val" data-no-glossary>−30 kJ/mol</span></label>
+              <input type="range" id="cat-inline-delta-slider" data-range-accent="#059669" min="5" max="72" value="30" step="1" />
+            </div>
+          </div>
+
+          <div class="cl-readouts" data-no-glossary>
+            <div class="cl-readout is-cat"><span class="cl-readout-label">Rate multiplier</span><span class="cl-readout-val" id="cat-r-rate">1×</span></div>
+            <div class="cl-readout"><span class="cl-readout-label">Active Eₐ</span><span class="cl-readout-val" id="cat-r-ea">80 kJ/mol</span></div>
+            <div class="cl-readout is-dh"><span class="cl-readout-label">ΔH (unchanged)</span><span class="cl-readout-val" id="cat-r-dh">−20 kJ/mol</span></div>
             <div class="cl-readout"><span class="cl-readout-label">Catalyst</span><span class="cl-readout-val" id="cat-r-cat">OFF</span></div>
           </div>
+
+          <div class="cat-rate-wrap">
+            <table class="cat-rate-table" data-no-glossary>
+              <caption>Exact Arrhenius comparison at the selected temperature</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Route</th>
+                  <th scope="col">Barrier (Eₐ)</th>
+                  <th scope="col">Rate constant k (s⁻¹)</th>
+                  <th scope="col">Half-life (t½)</th>
+                  <th scope="col">Relative log rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><span class="cat-route-dot uncat" aria-hidden="true"></span>No catalyst</th>
+                  <td id="cat-ea-no">80 kJ/mol</td>
+                  <td id="cat-k-no">—</td>
+                  <td id="cat-half-no">—</td>
+                  <td><div class="cat-speed-track" aria-hidden="true"><div class="cat-speed-fill uncat" id="cat-bar-no" style="width:20%"></div></div></td>
+                </tr>
+                <tr>
+                  <th scope="row"><span class="cat-route-dot cat" aria-hidden="true"></span>With catalyst</th>
+                  <td id="cat-ea-yes">50 kJ/mol</td>
+                  <td id="cat-k-yes">—</td>
+                  <td id="cat-half-yes">—</td>
+                  <td><div class="cat-speed-track" aria-hidden="true"><div class="cat-speed-fill cat" id="cat-bar-yes" style="width:60%"></div></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p id="cat-description" class="cat-model" role="status"></p>
+          <p class="cat-model"><strong>Model limits:</strong> First-order Arrhenius model with constant pre-exponential factor A = 10¹² s⁻¹ for both routes and R = 8.314 J/(mol·K). Half-life = ln(2)/k. Real catalysts can alter A and pass through several intermediates. Particle motion in the Energy Profile is log-scaled for visibility so you can see both routes working; the table shows the exact calculated rates.</p>
         </section>
 
-        <section class="cl-card">
-          <h2>4. Predict → test → explain</h2>
+        <!-- 2. Core Concept + Interactive Cycle -->
+        <section class="cl-card" id="core-concept" style="--card-accent:var(--cat-amber-fill);">
+          <h2>2. Same destination, a different route</h2>
+          <p>Breaking and rearranging chemical bonds always requires an initial push of energy — the <strong>activation energy (Eₐ)</strong>. The highest point along a reaction pathway is a <strong>transition state (‡)</strong>, an unstable, short-lived arrangement between reactants and products.</p>
+
+          <div class="cl-formula-box" role="region" aria-label="Arrhenius equation">
+            <span class="cl-formula-sym" data-no-glossary>k = A · e<sup>−Eₐ / RT</sup></span>
+            <div class="cl-formula-vars">
+              <div><strong>k</strong> = rate constant (s⁻¹)</div>
+              <div><strong>A</strong> = pre-exponential factor (collision frequency &amp; orientation)</div>
+              <div><strong>Eₐ</strong> = activation energy (J/mol)</div>
+              <div><strong>R</strong> = 8.314 J/(mol·K)</div>
+              <div><strong>T</strong> = temperature (Kelvin)</div>
+            </div>
+            <div class="cat-live-formula" id="cat-live-formula" data-no-glossary></div>
+          </div>
+
+          <div class="cl-callout orange">
+            <strong>Key rule:</strong> A catalyst participates in intermediate steps and is <em>regenerated in the net reaction</em>. It changes <strong>only the kinetics</strong> (speed), never ΔH or the equilibrium position at a fixed temperature — it speeds both the forward and reverse reactions equally. Real catalysts can still lose activity through poisoning or heat degradation.
+          </div>
+
+          <h3>Step through a catalytic cycle</h3>
+          <p>Enzymes are biological catalysts (usually proteins). Their <strong>active site</strong> binds a substrate and stabilizes the transition state. While the classic <em>lock-and-key</em> picture is a helpful starting analogy, <strong>induced fit</strong> captures how both enzyme and substrate adjust shape as they bind.</p>
+
+          <div class="cat-cycle-box" id="cat-cycle-stage" data-step="0">
+            <div class="cat-cycle-grid">
+              <svg class="cat-cycle-svg" viewBox="0 0 220 155" role="img" aria-label="Animated diagram of an enzyme catalytic cycle showing binding, induced fit, transition state stabilization, and product release">
+                <!-- Enzyme shape with pocket -->
+                <g class="enz-pocket">
+                  <path d="M38,136 C38,68 78,66 86,92 L95,104 L125,104 L134,92 C142,66 182,68 182,136 Z" fill="var(--cat-emerald-soft)" stroke="var(--cat-emerald-fill)" stroke-width="2.5" stroke-linejoin="round"/>
+                  <text x="110" y="127" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--cat-emerald)" font-family="system-ui,sans-serif">ENZYME (active site)</text>
+                </g>
+                <!-- Transition state glow -->
+                <circle class="ts-glow" cx="110" cy="88" r="28" fill="var(--cat-amber-soft)" stroke="var(--cat-amber-fill)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <!-- Substrate (bonded dimer) -->
+                <g class="sub-group">
+                  <line class="bond-line" x1="99" y1="88" x2="121" y2="88" stroke="var(--cat-amber)" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="96" cy="88" r="11" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                  <circle cx="124" cy="88" r="11" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                  <text x="96" y="91" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a" font-family="system-ui,sans-serif">A</text>
+                  <text x="124" y="91" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a" font-family="system-ui,sans-serif">B</text>
+                </g>
+                <!-- Separated products -->
+                <g class="prod-left">
+                  <circle cx="96" cy="88" r="11" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                  <text x="96" y="91" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a" font-family="system-ui,sans-serif">A</text>
+                </g>
+                <g class="prod-right">
+                  <circle cx="124" cy="88" r="11" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                  <text x="124" y="91" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0f172a" font-family="system-ui,sans-serif">B</text>
+                </g>
+              </svg>
+              <div>
+                <span class="cat-cycle-badge" id="cat-cycle-badge">Cycle start</span>
+                <h4 id="cat-cycle-title" style="margin:0 0 0.28rem;font-size:1rem;">1. Free catalyst ready</h4>
+                <p id="cat-cycle-body" style="font-size:0.84rem;margin:0;"></p>
+                <div class="cat-cycle-steps" role="group" aria-label="Catalytic cycle steps">
+                  <button type="button" class="cat-cycle-step-btn is-active" data-cycle-step="0" aria-pressed="true">1</button>
+                  <button type="button" class="cat-cycle-step-btn" data-cycle-step="1" aria-pressed="false">2</button>
+                  <button type="button" class="cat-cycle-step-btn" data-cycle-step="2" aria-pressed="false">3</button>
+                  <button type="button" class="cat-cycle-step-btn" data-cycle-step="3" aria-pressed="false">4</button>
+                </div>
+                <div class="cat-cycle-controls">
+                  <button type="button" class="cat-btn-secondary" id="cat-cycle-prev" style="min-height:32px;padding:0.28rem 0.65rem;font-size:0.78rem;">← Prev</button>
+                  <button type="button" class="cat-btn-primary" id="cat-cycle-next" style="min-height:32px;padding:0.28rem 0.72rem;font-size:0.78rem;">Next step →</button>
+                  <button type="button" class="cat-btn-secondary" id="cat-cycle-auto" aria-pressed="false" style="min-height:32px;padding:0.28rem 0.65rem;font-size:0.78rem;">Auto-run cycle</button>
+                  <span class="cat-cycle-counter" data-no-glossary>Cycles completed: <span id="cat-cycle-count">0</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pg-grid">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="catalyst">
+              <img src="../../assets/images/lessons/catalyst/catalytic-energy-profile.svg" alt="Potential energy diagram showing a lower catalyzed activation barrier compared to the uncatalyzed peak while reactants, products, and Delta H remain constant" loading="lazy" />
+              <figcaption>
+                <strong>Lower Barrier, Identical Start &amp; End Energy</strong>
+                <span>A catalyst reduces activation energy (<em>Eₐ</em>) by creating an intermediate step — accelerating reaction rate exponentially while leaving Δ<em>H</em> untouched.</span>
+                <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+              </figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="catalyst">
+              <img src="../../assets/images/lessons/catalyst/surface-vs-enzyme-catalysis.svg" alt="Comparison between heterogeneous CO/O2 catalysis on platinum surfaces and substrate conversion inside a biological enzyme pocket" loading="lazy" />
+              <figcaption>
+                <strong>Two Binding Mechanisms: Metal Surfaces vs. Enzymes</strong>
+                <span>Solid platinum adsorbs exhaust gases on active crystal sites, whereas biological enzymes fold custom 3D pockets around specific substrates.</span>
+                <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 3. Investigation + Myth vs Fact -->
+        <section class="cl-card" id="investigate" style="--card-accent:var(--cat-blue);">
+          <h2>3. Predict → test → explain</h2>
           <ol class="cat-investigation">
-            <li><strong>Change the route.</strong> Reset, then turn the catalyst on. Record both barriers and the rate multiplier. Did ΔH change?</li>
-            <li><strong>Change the temperature.</strong> Leave the catalyst on and compare 300 K with 600 K using the Controls panel. Both rates increase. Does the catalyst’s relative advantage increase or decrease?</li>
-            <li><strong>Explain the evidence.</strong> Complete: “The reaction becomes faster because …; the energy released stays the same because …”.</li>
+            <li>
+              <strong>Change the route.</strong> Reset, then turn the catalyst on. Record both barriers and the rate multiplier. Did ΔH change?
+              <button type="button" class="cat-quick-try" onclick="catLoadCase(300, true, 'model')">Load 300 K + catalyst</button>
+            </li>
+            <li>
+              <strong>Compare temperatures.</strong> Leave the catalyst on and compare <strong>300 K</strong> with <strong>600 K</strong>. Switch to the <em>Thermal Distribution</em> and <em>Arrhenius Plot</em> tabs too! Both rates climb — does the catalyst’s <em>relative</em> advantage grow or shrink?
+              <button type="button" class="cat-quick-try" onclick="catLoadCase(600, true, 'model')">Load 600 K + catalyst</button>
+            </li>
+            <li>
+              <strong>Test an endothermic reaction.</strong> Load the <em>Endothermic step</em> preset. Even when products sit <em>higher</em> in energy than reactants (+30 kJ/mol), how does the catalyst still lower the barrier?
+              <button type="button" class="cat-quick-try" onclick="catLoadCase(350, true, 'endo')">Load endothermic</button>
+            </li>
+            <li>
+              <strong>Explain the evidence.</strong> Complete: “The reaction becomes faster because …; the energy released stays the same because …”.
+            </li>
           </ol>
-          <details><summary>Compare your explanation</summary><p>The catalyst lowers the barrier from 80 to 50 kJ/mol at the default settings. At 300 K the model predicts about 167,000× faster; at 600 K about 409×. Raising temperature makes both routes faster, so the relative advantage shrinks. ΔH stays −20 kJ/mol because the reactant and product levels stay fixed.</p></details>
-          <p><a href="water-molecule.html">Connect to molecular structure</a> · <a href="https://openstax.org/books/chemistry/pages/12-7-catalysis">Read the OpenStax explanation of catalysis</a></p>
+          <details>
+            <summary><strong>Compare your explanation</strong></summary>
+            <p style="margin-top:0.45rem;">At the default settings (80 → 50 kJ/mol), the model predicts roughly <strong>167,000× faster</strong> at 300 K and about <strong>409× faster</strong> at 600 K. Raising temperature pushes the Maxwell–Boltzmann tail past <em>both</em> barriers, so the uncatalyzed route catches up relatively and the catalyst’s advantage ratio shrinks (you can see the two lines converging on the Arrhenius plot!). ΔH stays <strong>−20 kJ/mol</strong> because reactant and product energy levels never move.</p>
+          </details>
+
+          <h3>Common Myths vs. Facts</h3>
+          <div class="cat-myths">
+            <div class="cat-myth-card">
+              <span class="myth-line">✗ Myth: “A catalyst adds energy to the reactants.”</span>
+              <span class="fact-line">✓ Fact:</span> It lowers the barrier by offering a different mechanism with a more stable transition state.
+            </div>
+            <div class="cat-myth-card">
+              <span class="myth-line">✗ Myth: “Faster means more heat released (bigger ΔH).”</span>
+              <span class="fact-line">✓ Fact:</span> ΔH depends only on start and end energies. Both routes release or absorb the exact same energy.
+            </div>
+            <div class="cat-myth-card">
+              <span class="myth-line">✗ Myth: “A catalyst gives you more product at equilibrium.”</span>
+              <span class="fact-line">✓ Fact:</span> It speeds the forward <em>and</em> reverse steps equally, so equilibrium is reached sooner with the same final yield.
+            </div>
+            <div class="cat-myth-card">
+              <span class="myth-line">✗ Myth: “A catalyst is used up like a reactant.”</span>
+              <span class="fact-line">✓ Fact:</span> It temporarily forms intermediates and is regenerated at the end of every cycle (though real catalysts can wear out or be poisoned).
+            </div>
+          </div>
+          <p style="margin-top:0.75rem;"><a href="water-molecule.html">Connect to molecular structure</a> · <a href="https://openstax.org/books/chemistry/pages/12-7-catalysis" target="_blank" rel="noopener noreferrer">OpenStax Chemistry: Catalysis</a></p>
         </section>
 
-        <!-- Applications -->
-        <section class="cl-card" style="--card-accent:#34c759;">
-          <h2>Real-World Applications</h2>
+        <!-- 4. Real-World Applications -->
+        <section class="cl-card" id="applications" style="--card-accent:var(--cat-emerald-fill);">
+          <h2>4. Real-world catalysts &amp; historical context</h2>
           <div class="cl-apps">
             <div class="cl-app">
-              <div class="cl-app-icon">🚗</div>
+              <div class="cl-app-icon" aria-hidden="true">🚗</div>
               <strong>Catalytic Converters</strong>
-              <small>Platinum and palladium catalysts in car exhausts convert toxic CO and NOₓ gases into less directly toxic CO₂ and N₂ (CO₂ still contributes to climate change) at exhaust temperatures.</small>
+              <small>Platinum, palladium, and rhodium coatings on ceramic honeycombs convert toxic CO, NOₓ, and unburned hydrocarbons into CO₂, N₂, and H₂O at exhaust temperatures — reducing smog-forming pollutants (though CO₂ remains a greenhouse gas).</small>
             </div>
             <div class="cl-app">
-              <div class="cl-app-icon">🌾</div>
-              <strong>Haber Process</strong>
-              <small>An iron catalyst converts nitrogen (N₂) and hydrogen (H₂) into ammonia (NH₃) at ~450°C and 200 atm — a major source of nitrogen for fertilizers.</small>
+              <div class="cl-app-icon" aria-hidden="true">🌾</div>
+              <strong>Haber–Bosch Process</strong>
+              <small>An iron catalyst promoted with trace oxides splits the strong N≡N triple bond to synthesize ammonia (NH₃) at ~450 °C and 200 atm. Its dual legacy: synthetic fertilizer feeds billions of people today, yet the same process also enabled mass production of wartime explosives.</small>
             </div>
             <div class="cl-app">
-              <div class="cl-app-icon">🧬</div>
-              <strong>Enzyme Biology</strong>
-              <small>Digestive enzymes (amylase, lipase), DNA polymerase, and thousands of other enzymes run the chemistry of every living cell.</small>
+              <div class="cl-app-icon" aria-hidden="true">🧬</div>
+              <strong>Enzymes &amp; Green Chemistry</strong>
+              <small>Cells run thousands of reactions near body temperature using catalase, amylase, lipase, and DNA polymerase. Industrial enzymes even allow laundry detergents to clean effectively in cold water, saving electricity.</small>
             </div>
             <div class="cl-app">
-              <div class="cl-app-icon">⚡</div>
-              <strong>Fuel Cells</strong>
-              <small>Platinum catalysts enable hydrogen fuel cells to efficiently split H₂ and react it with O₂ to produce electricity, water, and heat.</small>
+              <div class="cl-app-icon" aria-hidden="true">⚡</div>
+              <strong>Hydrogen Fuel Cells</strong>
+              <small>Platinum catalysts split H₂ into protons and electrons and help reduce O₂ into water — powering electric vehicles and stationary generators quietly at low operating temperatures.</small>
             </div>
+          </div>
+          <div class="pg-grid">
+            <figure class="pg-card" data-zoomable data-lightbox-group="catalyst">
+              <img src="../../assets/images/lessons/catalyst/catalytic-converter-core.jpg" alt="Honeycomb ceramic monolith removed from a vehicle catalytic converter coated with precious metal washcoat" loading="lazy" />
+              <figcaption>
+                <strong>Ceramic Honeycomb Core (Catalytic Converter)</strong>
+                <span>Thousands of microscopic parallel channels maximize surface area for platinum, palladium, and rhodium coatings to oxidize CO and hydrocarbons cleanly.</span>
+                <span class="pg-credit" data-no-glossary>Global-Kat Recycling · CC BY-SA 3.0 · <a href="https://commons.wikimedia.org/wiki/File:Keramik-Katalysator.JPG" target="_blank" rel="noopener noreferrer">source</a></span>
+              </figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="catalyst">
+              <img src="../../assets/images/lessons/catalyst/fritz-haber-etching.jpg" alt="Historical portrait etching of German chemist Fritz Haber signed by the artist" loading="lazy" />
+              <figcaption>
+                <strong>Fritz Haber &amp; Iron Ammonia Catalysis</strong>
+                <span>Haber and Carl Bosch discovered that iron promoted with trace oxides could split stubborn triple-bonded N₂ into ammonia fertilizer at industrial scale.</span>
+                <span class="pg-credit" data-no-glossary>Emil Orlik etching · Digital Public Library of America · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Autographed_etching_of_Fritz_Haber_-_DPLA_-_6e2889b98aad264ed25931f79c5dbad8.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
         <!-- 5. Check your understanding -->
-        <section class="cl-card" style="--card-accent:#007aff;">
-          <h2>5. Check your understanding</h2>
-          <p style="color: var(--text-muted, #64748b);font-size:0.84rem;">Use the Arrhenius equation: k = A·e<sup>−Ea/RT</sup>. R = 8.314 J/mol·K.</p>
-          <div class="cl-practice">
+        <section class="cl-card" id="check-understanding" style="--card-accent:var(--cat-blue);">
+          <div class="cat-quiz-head">
+            <h2 style="margin:0;">5. Check your understanding</h2>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <span class="cat-score-pill" id="cat-quiz-score" data-no-glossary>Score: 0 / 6</span>
+              <button type="button" class="cat-btn-secondary" id="cat-quiz-reset" style="min-height:32px;padding:0.25rem 0.65rem;font-size:0.78rem;">Reset quiz</button>
+            </div>
+          </div>
+          <p style="color:var(--text-muted,#475569);font-size:0.84rem;">Use the Arrhenius equation: k = A · e<sup>−Eₐ/RT</sup>, with R = 8.314 J/(mol·K).</p>
 
+          <div class="cl-practice">
             <div class="cl-problem">
-              <p><span class="diff-easy">Easy</span>1. A catalyst is consumed during the reaction. True or False?</p>
+              <p><span class="diff-easy">Easy</span>1. A catalyst is consumed during the net chemical reaction. True or False?</p>
               <div class="cl-problem-row">
-                <select class="cl-ans-input" id="catans-1" aria-label="Answer to question 1" style="width:120px;">
+                <select class="cl-ans-input" id="catans-1" aria-label="Answer to question 1" style="width:130px;">
                   <option value="">Choose…</option>
                   <option value="true">True</option>
                   <option value="false">False</option>
                 </select>
-                <button class="cl-check-btn" onclick="catCheckText(1,'false')">Check</button>
+                <button type="button" class="cl-check-btn" onclick="catCheckText(1,'false')">Check</button>
                 <span class="cl-feedback" id="catfb-1" role="status"></span>
               </div>
-              <div class="cl-hint" id="cathint-1">Hint: A catalyst provides a lower-energy pathway but is regenerated — it is never consumed.</div>
+              <div class="cl-hint" id="cathint-1">Hint: A catalyst may form a temporary intermediate, but it is regenerated at the end of the cycle.</div>
             </div>
 
             <div class="cl-problem">
               <p><span class="diff-easy">Easy</span>2. What does a catalyst lower to speed up a reaction?</p>
               <div class="cl-problem-row">
-                <select class="cl-ans-input" id="catans-2" aria-label="Answer to question 2" style="width:180px;">
+                <select class="cl-ans-input" id="catans-2" aria-label="Answer to question 2" style="width:185px;">
                   <option value="">Choose…</option>
                   <option value="temperature">Temperature</option>
-                  <option value="activation">Activation energy</option>
-                  <option value="product">Product energy</option>
+                  <option value="activation">Activation energy (Eₐ)</option>
+                  <option value="product">Product energy (ΔH)</option>
                 </select>
-                <button class="cl-check-btn" onclick="catCheckText(2,'activation')">Check</button>
+                <button type="button" class="cl-check-btn" onclick="catCheckText(2,'activation')">Check</button>
                 <span class="cl-feedback" id="catfb-2" role="status"></span>
               </div>
-              <div class="cl-hint" id="cathint-2">Hint: A catalyst creates an alternate pathway with a lower energy barrier for reactants to cross.</div>
+              <div class="cl-hint" id="cathint-2">Hint: Look at the Energy Profile tab — reactant and product heights stay locked while the hill shrinks.</div>
             </div>
 
             <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>3. The Arrhenius equation shows k = A·e<sup>−Ea/RT</sup>. If Ea is halved by a catalyst at T = 300 K, would the reaction rate increase or decrease?</p>
+              <p><span class="diff-mid">Medium</span>3. In k = A · e<sup>−Eₐ/RT</sup>, if a catalyst cuts Eₐ in half at constant T = 300 K, how does the rate constant k change?</p>
               <div class="cl-problem-row">
-                <select class="cl-ans-input" id="catans-3" aria-label="Answer to question 3" style="width:160px;">
+                <select class="cl-ans-input" id="catans-3" aria-label="Answer to question 3" style="width:170px;">
                   <option value="">Choose…</option>
-                  <option value="increase">Increase</option>
-                  <option value="decrease">Decrease</option>
-                  <option value="same">Stay the same</option>
+                  <option value="increase">Increases</option>
+                  <option value="decrease">Decreases</option>
+                  <option value="same">Stays the same</option>
                 </select>
-                <button class="cl-check-btn" onclick="catCheckText(3,'increase')">Check</button>
+                <button type="button" class="cl-check-btn" onclick="catCheckText(3,'increase')">Check</button>
                 <span class="cl-feedback" id="catfb-3" role="status"></span>
               </div>
-              <div class="cl-hint" id="cathint-3">Hint: A smaller exponent (−Ea/RT becomes less negative) means e<sup>−Ea/RT</sup> gets larger, so k increases.</div>
+              <div class="cl-hint" id="cathint-3">Hint: A smaller Eₐ makes −Eₐ/RT less negative, so e<sup>−Eₐ/RT</sup> becomes larger.</div>
             </div>
 
             <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>4. Enzymes are biological catalysts. What is the region on an enzyme where the substrate binds?</p>
+              <p><span class="diff-mid">Medium</span>4. What is the specific pocket on an enzyme where the substrate binds and reacts?</p>
               <div class="cl-problem-row">
-                <select class="cl-ans-input" id="catans-4" aria-label="Answer to question 4" style="width:180px;">
+                <select class="cl-ans-input" id="catans-4" aria-label="Answer to question 4" style="width:185px;">
                   <option value="">Choose…</option>
                   <option value="active">Active site</option>
                   <option value="allosteric">Allosteric site</option>
-                  <option value="groove">Binding groove</option>
+                  <option value="groove">Structural groove</option>
                 </select>
-                <button class="cl-check-btn" onclick="catCheckText(4,'active')">Check</button>
+                <button type="button" class="cl-check-btn" onclick="catCheckText(4,'active')">Check</button>
                 <span class="cl-feedback" id="catfb-4" role="status"></span>
               </div>
-              <div class="cl-hint" id="cathint-4">Hint: The lock-and-key model: the substrate (key) fits into the enzyme's active site (lock).</div>
+              <div class="cl-hint" id="cathint-4">Hint: Under the induced-fit model, the enzyme’s active site adjusts shape as it binds the substrate to stabilize the transition state.</div>
             </div>
 
             <div class="cl-problem">
-              <p><span class="diff-hard">Challenge</span>5. Without a catalyst Ea = 80 kJ/mol; with a catalyst Ea = 50 kJ/mol. At T = 300 K, by approximately what factor does the rate increase? Use k ∝ e<sup>−Ea/RT</sup>.</p>
+              <p><span class="diff-hard">Challenge</span>5. Without a catalyst, Eₐ = 80 kJ/mol; with a catalyst, Eₐ = 50 kJ/mol. At T = 300 K, by approximately what factor does the rate increase? (Commas or scientific notation like <code>1.67e5</code> work.)</p>
               <div class="cl-problem-row">
-                <input type="number" class="cl-ans-input" id="catans-5" aria-label="Answer to question 5" step="1000" placeholder="factor" />
-                <button class="cl-check-btn" onclick="catCheck(5, Math.exp(30000/(8.314*300)), 10000)">Check</button>
+                <input type="text" inputmode="decimal" class="cl-ans-input" id="catans-5" aria-label="Answer to question 5" placeholder="e.g. 167,000" style="width:140px;" />
+                <button type="button" class="cl-check-btn" onclick="catCheck(5, Math.exp(30000/(8.314*300)), 10000)">Check</button>
                 <span class="cl-feedback" id="catfb-5" role="status"></span>
               </div>
-              <div class="cl-hint" id="cathint-5">Hint: ratio = e<sup>(80000−50000)/(8.314×300)</sup> = e<sup>12.0</sup> ≈ 167,000</div>
+              <div class="cl-hint" id="cathint-5">Hint: Convert kJ to J: ratio = e<sup>(80,000 − 50,000) / (8.314 × 300)</sup> = e<sup>12.03</sup> ≈ 167,000.</div>
             </div>
 
+            <div class="cl-problem">
+              <p><span class="diff-mid">Medium</span>6. Raising temperature from 300 K to 600 K speeds up <em>both</em> pathways. What happens to the catalyst’s relative speedup ratio (k<sub>cat</sub> / k<sub>uncat</sub>)?</p>
+              <div class="cl-problem-row">
+                <select class="cl-ans-input" id="catans-6" aria-label="Answer to question 6" style="width:205px;">
+                  <option value="">Choose…</option>
+                  <option value="decreases">Decreases (shrinks)</option>
+                  <option value="increases">Increases (grows)</option>
+                  <option value="same">Stays exactly the same</option>
+                </select>
+                <button type="button" class="cl-check-btn" onclick="catCheckText(6,'decreases')">Check</button>
+                <span class="cl-feedback" id="catfb-6" role="status"></span>
+              </div>
+              <div class="cl-hint" id="cathint-6">Hint: Check the Arrhenius ratio e<sup>ΔEₐ/RT</sup> — when T gets larger in the denominator, the exponent gets smaller!</div>
+            </div>
           </div>
         </section>
 
@@ -309,7 +1155,7 @@
     <aside class="ll-panel" aria-hidden="false">
       <div class="ll-panel-head">
         <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true"  data-pane="cat-pane-sim">Controls</button>
+          <button class="ll-tab" aria-selected="true" data-pane="cat-pane-sim">Controls</button>
           <button class="ll-tab" aria-selected="false" data-pane="cat-pane-guide">Summary</button>
         </div>
         <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
@@ -317,28 +1163,56 @@
       <div class="ll-panel-body">
 
         <div class="ll-pane ll-active" id="cat-pane-sim">
-          <label class="ll-label" for="cat-t-slider">Temperature</label>
-          <div style="margin-bottom:0.9rem;">
-            <label style="font-size:0.8rem;display:flex;justify-content:space-between;">T <span id="cat-t-val">300 K</span></label>
-            <input type="range" class="nl-slider" id="cat-t-slider" min="200" max="600" value="300" step="10" style="width:100%;" />
+          <span class="ll-label">Reaction Preset</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-bottom:0.85rem;">
+            <button type="button" class="ll-preset is-active" data-cat-preset="model">Model</button>
+            <button type="button" class="ll-preset" data-cat-preset="catalase">Catalase</button>
+            <button type="button" class="ll-preset" data-cat-preset="endo">Endothermic</button>
+            <button type="button" class="ll-preset" data-cat-preset="haber">Haber–Bosch</button>
           </div>
+
           <span class="ll-label">Catalyst</span>
-          <div style="margin-bottom:0.9rem;">
-            <button class="ll-preset" id="cat-toggle-btn" aria-pressed="false" onclick="catToggleCatalyst()" style="width:100%;margin-top:0.3rem;">Turn Catalyst ON</button>
+          <div style="margin-bottom:0.8rem;">
+            <button type="button" class="ll-preset" id="cat-toggle-btn" aria-pressed="false" onclick="catToggleCatalyst()" style="width:100%;">Turn catalyst ON</button>
+            <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.8rem;margin-top:0.5rem;cursor:pointer;">
+              <input type="checkbox" id="cat-panel-intermediate-toggle" checked />
+              Show intermediate valley
+            </label>
           </div>
-          <label class="ll-label" for="cat-ea-slider">Ea without catalyst (kJ/mol)</label>
-          <div style="margin-bottom:0.9rem;">
-            <label style="font-size:0.8rem;display:flex;justify-content:space-between;">Ea <span id="cat-ea-val">80 kJ/mol</span></label>
-            <input type="range" class="nl-slider" id="cat-ea-slider" min="40" max="120" value="80" step="5" style="width:100%;" />
+
+          <label class="ll-label" for="cat-t-slider">Temperature (K / °C)</label>
+          <div style="margin-bottom:0.8rem;">
+            <div style="font-size:0.78rem;display:flex;justify-content:space-between;"><span>T</span><span id="cat-t-val" data-no-glossary>300 K (27 °C)</span></div>
+            <input type="range" class="nl-slider" id="cat-t-slider" data-range-accent="#d97706" min="200" max="800" value="300" step="10" style="width:100%;" />
           </div>
-          <button class="ll-preset" onclick="catReset()" style="width:100%;margin-top:0.3rem;">Reset</button>
+
+          <label class="ll-label" for="cat-ea-slider">Uncatalyzed Eₐ</label>
+          <div style="margin-bottom:0.8rem;">
+            <div style="font-size:0.78rem;display:flex;justify-content:space-between;"><span>Eₐ</span><span id="cat-ea-val" data-no-glossary>80 kJ/mol</span></div>
+            <input type="range" class="nl-slider" id="cat-ea-slider" data-range-accent="#be123c" min="40" max="240" value="80" step="5" style="width:100%;" />
+          </div>
+
+          <label class="ll-label" for="cat-delta-slider">Barrier Reduction (ΔEₐ)</label>
+          <div style="margin-bottom:0.8rem;">
+            <div style="font-size:0.78rem;display:flex;justify-content:space-between;"><span>ΔEₐ</span><span id="cat-delta-val" data-no-glossary>−30 kJ/mol</span></div>
+            <input type="range" class="nl-slider" id="cat-delta-slider" data-range-accent="#059669" min="5" max="72" value="30" step="1" style="width:100%;" />
+          </div>
+
+          <label class="ll-label" for="cat-dh-slider">Reaction Enthalpy (ΔH)</label>
+          <div style="margin-bottom:0.9rem;">
+            <div style="font-size:0.78rem;display:flex;justify-content:space-between;"><span>ΔH</span><span id="cat-dh-val" data-no-glossary>−20 kJ/mol</span></div>
+            <input type="range" class="nl-slider" id="cat-dh-slider" data-range-accent="#1d4ed8" min="-110" max="50" value="-20" step="2" style="width:100%;" />
+          </div>
+
+          <button type="button" class="ll-preset" onclick="catReset()" style="width:100%;">Reset to Default</button>
         </div>
 
         <div class="ll-pane" id="cat-pane-guide">
-          <div class="ll-info"><strong>Activation Energy</strong>The minimum energy reactants need to start reacting. The "hill" on the energy diagram.</div>
-          <div class="ll-info"><strong>Catalyst Effect</strong>Provides an alternate pathway. Lower Ea → exponentially faster rate (Arrhenius equation).</div>
-          <div class="ll-info"><strong>Not Consumed</strong>A catalyst is regenerated after every reaction cycle — a tiny amount can catalyze millions of reactions.</div>
-          <div class="ll-info"><strong>Enzymes</strong>Biological catalysts. The substrate binds at the active site; induced fit and transition-state stabilization help the reaction.</div>
+          <div class="ll-info"><strong>Activation Energy (Eₐ)</strong>Minimum energy reactants need to reach the transition state (‡) and form products.</div>
+          <div class="ll-info"><strong>Catalyst Effect</strong>Opens an alternate pathway with lower Eₐ → exponentially faster rate at the same temperature.</div>
+          <div class="ll-info"><strong>ΔH &amp; Equilibrium</strong>Unchanged! Both forward and reverse barriers drop by the same amount.</div>
+          <div class="ll-info"><strong>Arrhenius Ratio</strong>k<sub>cat</sub> / k<sub>uncat</sub> = e<sup>ΔEₐ / RT</sup>. Big impact at low T, smaller relative advantage at high T.</div>
+          <div class="ll-info"><strong>Not Consumed</strong>Regenerated after each cycle. Enzymes bind substrates at the active site via induced fit.</div>
         </div>
 
       </div>
@@ -357,7 +1231,7 @@
 <script src="../../assets/js/catalyst.js"></script>
 <script src="../../assets/js/photo-lightbox.js"></script>
 <script src="../../assets/js/classroom-animations.js"></script>
-  <script src="../../assets/js/lesson-layout.js"></script>
+<script src="../../assets/js/lesson-layout.js"></script>
 <script src="../../assets/js/lesson-print-button.js"></script>
 <script src="../../assets/js/chemistry-nav.js"></script>
 </body>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme-scope="independent">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+<title>My First Computer Garden · Mr. Scandrett's ClassroomOS</title>
+<meta name="description" content="Learn to click, drag, and type in three garden games. Then draw pixels, play drums, and turn a globe.">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/computer-garden-room.css">
+<script defer src="../../../assets/vendor/d3-geo-runtime.min.js"></script>
+<script defer src="../../../assets/js/earth-engine.js"></script>
+<script defer src="../../../assets/js/drum-engine.js"></script>
+<script defer src="../../../assets/js/lessons/computer-classroom.js"></script>
+</head><body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<main id="main-content">
+<div class="playroom" id="room">
+<div class="marquee">
+<a href="../index.html">◀ Exit</a>
+<h1>My First <em>Computer Garden</em></h1>
+<button id="chimes" aria-pressed="true">♫ Jingles</button>
+<a href="#parts">Parts hunt</a>
+</div>
+<section class="game" aria-label="Garden window games">
+<div class="board">
+<nav aria-label="Pick a garden game"><button data-mode="0">🐝 Click<span class="check" aria-hidden="true">✓</span></button><button data-mode="1">🌱 Drag<span class="check" aria-hidden="true">✓</span></button><button data-mode="2">⌨️ Type<span class="check" aria-hidden="true">✓</span></button></nav>
+<div class="coach">
+<div class="buddy" aria-hidden="true"><i></i></div>
+<h2 id="title"></h2>
+<p id="hint"></p>
+</div>
+<div class="row"><button id="show-me">Show me</button><button id="next" hidden>Next game →</button><strong id="score"></strong></div>
+<p id="msg" role="status"></p>
+</div>
+<div class="window"><div class="valance" aria-hidden="true"></div><div class="yard"><canvas id="garden-scene" aria-hidden="true"></canvas><div id="yard" class="targets"></div></div><div class="sill" aria-hidden="true"></div></div>
+</section>
+<section class="signal" aria-label="How the garden works">
+  <div><b>Input</b><span id="garden-input"></span></div>
+  <div><b>Processor</b><span id="garden-rule"></span></div>
+  <div><b>Screen</b><span id="garden-output"></span></div>
+  <div id="flower-bed" aria-hidden="true"></div>
+</section>
+<div class="activity"><p id="trip-note" role="status"></p><div id="trip-panel"></div></div>
+<section class="stations" aria-labelledby="trips-title">
+<h2 id="trips-title">Toy shelf</h2>
+
+<div class="trips" role="group" aria-label="Turn an activity on or off">
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="drum" data-hint="Tap out a beat. Try low, high, low."><span class="object drum" aria-hidden="true"><i></i></span><span class="tag">Play drums</span></button>
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="globe" data-hint="Drag the globe. Find land and sea."><span class="object globe" aria-hidden="true"><i></i></span><span class="tag">Spin Earth</span></button>
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="easel" data-hint="Pick a color. Tap squares to draw."><span class="object easel" aria-hidden="true"><i></i></span><span class="tag">Paint pixels</span></button>
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="piano" data-hint="Play three notes that go up."><span class="object piano" aria-hidden="true"><i></i></span><span class="tag">Play keys</span></button>
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="balance" data-hint="Put blocks on each side. Can you make it level?"><span class="object balance" aria-hidden="true"><i></i></span><span class="tag">Weigh blocks</span></button>
+<button aria-pressed="false" aria-controls="trip-panel" data-trip="lamp" data-hint="Close the switch to make a loop."><span class="object lamp" aria-hidden="true"><i></i></span><span class="tag">Light a bulb</span></button>
+</div>
+</section>
+</div>
+<section id="parts" aria-labelledby="parts-title">
+  <a class="return" href="#room">◀ Back to play</a><h2 id="parts-title">What’s hiding inside?</h2>
+  <p>Tap a photo to look closer. Can you find the fan, the shiny lid and the gold teeth?</p>
+  <div class="specimens">
+    <article>
+      <figure data-zoomable data-lightbox-group="parts">
+        <img src="../../../assets/images/lessons/computer-anatomy/motherboard-photo.webp" alt="Open desktop tower showing its motherboard, cooling fan, power and data cables, and drive bays." loading="lazy" decoding="async" width="1200" height="620" />
+        <figcaption><strong>Motherboard</strong> Can you spot the round fan? It cools the processor underneath. The big board connects the parts.</figcaption>
+      </figure>
+      <small>Kurt Kaiser &middot; <a href="https://commons.wikimedia.org/wiki/File:Computer_motherboard.jpg">Wikimedia Commons source</a> &middot; <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>. Resized.</small>
+    </article>
+    <article>
+      <figure data-zoomable data-lightbox-group="parts">
+        <img src="../../../assets/images/lessons/computer-anatomy/cpu-photo.webp" alt="Close view of an Intel Pentium D processor package with a metal heat spreader." loading="lazy" decoding="async" width="1200" height="620" />
+        <figcaption><strong>Processor</strong> Find the shiny square. Under that lid, the CPU follows instructions like “add one flower.”</figcaption>
+      </figure>
+      <small>Techtonik &middot; <a href="https://commons.wikimedia.org/wiki/File:Intel(R)_Pentium(R)_D_935_CPU.jpg">Wikimedia Commons source</a> &middot; <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>. Resized.</small>
+    </article>
+    <article>
+      <figure data-zoomable data-lightbox-group="parts">
+        <img src="../../../assets/images/lessons/computer-anatomy/ram-photo.webp" alt="Several older desktop DDR RAM modules with black memory chips and rows of gold contacts." loading="lazy" decoding="async" width="1200" height="620" />
+        <figcaption><strong>Memory</strong> Count the black chips on one stick. RAM holds your flower count while you play. It needs power to remember.</figcaption>
+      </figure>
+      <small>M/ &middot; <a href="https://commons.wikimedia.org/wiki/File:Dimm-ddr.jpg">Wikimedia Commons source</a> &middot; <a href="https://commons.wikimedia.org/wiki/Template:PD-self">Public domain</a>. Resized.</small>
+    </article>
+    <article>
+      <figure data-zoomable data-lightbox-group="parts">
+        <img src="../../../assets/images/lessons/computer-anatomy/ssd-photo.webp" alt="An mSATA solid-state drive circuit board with flash memory chips and an edge connector." loading="lazy" decoding="async" width="1200" height="620" />
+        <figcaption><strong>Storage</strong> Look for the gold teeth. They connect this drive to the computer. An SSD keeps saved drawings even when the power is off.</figcaption>
+      </figure>
+      <small>Useranonymoususer &middot; <a href="https://commons.wikimedia.org/wiki/File:MSATA_SSD.jpg">Wikimedia Commons source</a> &middot; <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>. Resized.</small>
+    </article>
+  </div>
+  <div class="hunt">
+    <strong id="clue"></strong>
+    <div class="row" id="guesses"></div>
+    <p role="status" id="answer"></p>
+    <button id="another" hidden>Next clue →</button>
+  </div>
+  <a href="anatomy-of-a-computer.html">Explore more computer parts →</a>
+</section>
+<details class="grownups">
+<summary>For grown-ups: goals and talk prompts</summary>
+<p><strong>Goals.</strong> Point and click once. Press, hold, move, and let go (or tap, then tap). Find letters on a keyboard and fix a mistake with Backspace.</p>
+<p><strong>Words to say together.</strong> mouse · pointer · click · drag · drop · keyboard · key · Backspace</p>
+<p><strong>Pairs work well.</strong> One child drives the mouse. The other says the steps out loud. Swap after each game.</p>
+<ul>
+<li><strong>Paint pixels:</strong> Computer pictures are made of tiny colored squares. Can you make a smiley face with six rows?</li>
+<li><strong>Play drums:</strong> Make a pattern and play it twice. A computer follows patterns too.</li>
+<li><strong>Play keys:</strong> Play Do, Re, Mi. Do the notes go up or down?</li>
+<li><strong>Weigh blocks:</strong> Which side goes down? How many blocks make it level?</li>
+<li><strong>Light a bulb:</strong> The bulb only shines when the loop has no gap. Computers are full of tiny loops like this.</li>
+<li><strong>Spin Earth:</strong> Is there more land or more water?</li>
+</ul>
+</details>
+</main><script type="module" src="../../../assets/js/lessons/classroom-models.mjs"></script><script src="../../../assets/js/sim-kit.js"></script><script type="module" src="../../../assets/js/computer-garden.mjs"></script><script defer src="../../../assets/js/lessons/computer-garden-games.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body></html>

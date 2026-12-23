@@ -6,6 +6,10 @@
    their own colors. */
 
 .home-puzzles {
+  /* Stylesheet revision. daily-puzzles.mjs reads this and re-fetches the CSS if it is older than the
+     script (a cached old sheet next to new JS left the Rubik's cube unstyled). Bump it with any
+     change that new markup in daily-puzzles.mjs depends on. */
+  --dp-css-rev: 5;
   --dp-ink: var(--text-main, #17233a);
   --dp-muted: var(--text-muted, #5b6b85);
   --dp-accent: var(--theme-accent, var(--accent, #0071e3));
@@ -76,6 +80,8 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 
 .dp-tabs {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--dp-line);
@@ -113,6 +119,7 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 }
 .dp-tab--sudoku .dp-tab-icon { --g1: #14b8a6; --g2: #0f766e; }
 .dp-tab--daily-double .dp-tab-icon { --g1: #fbbf24; --g2: #d97706; }
+.dp-tab--geo .dp-tab-icon { --g1: #3190a5; --g2: #215277; }
 .dp-tab--chess .dp-tab-icon { --g1: #4d8b7b; --g2: #1f4d43; }
 .dp-tab:not([aria-selected="true"]) .dp-tab-icon { filter: saturate(0.75); }
 .dp-ico { display: grid; }
@@ -138,7 +145,7 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 }
 .dp-tab.is-done .dp-tick { display: grid; }
 
-.dp-tab-text { display: flex; flex-direction: column; line-height: 1.15; }
+.dp-tab-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .dp-tab-full { font-weight: 800; font-size: 0.92rem; white-space: nowrap; }
 .dp-tab-short { display: none; font-weight: 800; }
 .dp-tab-sub { font-size: 0.7rem; color: var(--dp-muted); white-space: nowrap; }
@@ -644,6 +651,77 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
   margin-bottom: 0.6rem;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+/* Grade-level toggle above the board (segmented radio group). */
+.dp-dbands {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.55rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--dp-tile);
+  border: 1px solid var(--dp-line);
+  width: fit-content;
+  max-width: 100%;
+}
+.dp-dbands-label {
+  padding: 0 0.45rem 0 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dp-muted);
+}
+#home-puzzles .dp-dband {
+  position: relative;
+  min-width: 3.1rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.65rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dp-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+#home-puzzles .dp-dband:hover { background: color-mix(in srgb, var(--dp-ink) 8%, transparent); }
+#home-puzzles .dp-dband.is-on {
+  background: var(--dp-accent);
+  color: var(--dp-on-accent);
+  box-shadow: var(--dp-key-edge);
+}
+#home-puzzles .dp-dband:focus-visible { outline: 2px solid var(--dp-accent); outline-offset: 2px; }
+.dp-dband-dot {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--dp-gold);
+}
+/* $2000 tiles below 9-12 carry a high-school idea, made simple. */
+#home-puzzles .dp-dcell.is-big:not(.is-correct):not(.is-wrong) .dp-dcell-val::after {
+  content: "🎓";
+  font-size: 0.7em;
+  line-height: 1;
+  margin-top: 0.15rem;
+}
+.dp-dbig {
+  margin: 0;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  width: fit-content;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--dp-ink);
+  background: color-mix(in srgb, var(--dp-gold) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dp-gold) 45%, transparent);
 }
 
 .dp-dscore {
@@ -1300,7 +1378,7 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 
 @media (max-width: 520px) {
   .dp-bar { gap: 0.55rem; margin-bottom: 0.75rem; }
-  .dp-tabs { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dp-tabs { width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .dp-tab {
     flex-direction: column;
     justify-content: center;
@@ -1730,7 +1808,7 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
     gap: 0.45rem 0.6rem;
     padding-inline: max(0.6rem, env(safe-area-inset-left, 0px)) max(0.6rem, env(safe-area-inset-right, 0px));
   }
-  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tabs { justify-self: stretch; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tabs { justify-self: stretch; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab { min-width: 0; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-nav { padding: 0; min-width: 0; }
 }
@@ -1859,4 +1937,221 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
 #home-puzzles:not(:fullscreen):not(.creation-app-expanded) .dp-tab-icon { width: 1.8rem; height: 1.8rem; }
 @media print {
   #home-puzzles:not(:fullscreen):not(.creation-app-expanded) { display: none; }
+}
+
+/* Daily Rubik’s: real sticker geometry, with a labeled net for every face. */
+.dp-tab--rubik .dp-tab-icon { --g1: #ef5644; --g2: #a52c34; }
+.dp-rubik-body { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 1.25fr); gap: 1.2rem; color: var(--dp-ink); }
+.dp-rubik-body > * { min-width: 0; }
+.dp-rubik-stats { margin: 0 0 .5rem; }
+.dp-rubik-visual .dp-rubik-controls { margin-block: .6rem; }
+.dp-rubik-side h4 { margin: 0; font-size: 1.3rem; }
+.dp-rubik-side p { margin: .65rem 0; }
+.dp-rubik-note { font-size: .8rem; color: var(--dp-muted); line-height: 1.5; }
+.dp-rubik-stage { position: relative; height: 270px; perspective: 700px; overflow: hidden; cursor: grab; touch-action: none; border-radius: 18px; background: var(--dp-tile); }
+.dp-rubik-stage:active { cursor: grabbing; }
+.dp-rubik-cube { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.dp-rubik-layer { position: absolute; width: 0; height: 0; transform-style: preserve-3d; transition: transform 280ms ease-in-out; }
+.dp-rubik-sticker { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; display: grid; place-items: center; border: 3px solid #161b24; border-radius: 6px; backface-visibility: hidden; font: 700 13px system-ui, sans-serif; box-sizing: border-box; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color] { background: var(--rubik-color); color: var(--rubik-ink, #fff); }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="W"] { --rubik-color: #f7f7f5; --rubik-ink: #151a22; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="Y"] { --rubik-color: #ffdb16; --rubik-ink: #151a22; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="G"] { --rubik-color: #007d3b; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="B"] { --rubik-color: #0051ba; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="O"] { --rubik-color: #ff780a; --rubik-ink: #151a22; }
+.home-puzzles :is(.dp-rubik-sticker, .dp-rubik-face span)[data-color="R"] { --rubik-color: #b91c36; }
+.dp-rubik-controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
+.dp-rubik-controls > div { display: grid; gap: .3rem; text-align: center; }
+.dp-rubik-controls small { font-size: .7rem; }
+.dp-rubik-controls .dp-btn { min-width: 0; min-height: 44px; padding: .35rem; }
+.dp-rubik-algorithm { padding: .7rem; border: 1px solid var(--dp-line); border-radius: 12px; font-size: .85rem; }
+.dp-rubik-sequence { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 140px; overflow: auto; }
+.dp-rubik-sequence span { padding: .25rem .4rem; border: 1px solid var(--dp-line); border-radius: 5px; }
+.dp-rubik-sequence .is-current { background: var(--dp-ink); color: var(--dp-paper); font-weight: 800; }
+.dp-rubik-net { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; padding-top: .6rem; }
+.dp-rubik-net small { font-size: .65rem; }
+.dp-rubik-net-U { grid-column: 2; }
+.dp-rubik-net-L { grid-column: 1; grid-row: 2; }
+.dp-rubik-net-F { grid-column: 2; grid-row: 2; }
+.dp-rubik-net-R { grid-column: 3; grid-row: 2; }
+.dp-rubik-net-B { grid-column: 4; grid-row: 2; }
+.dp-rubik-net-D { grid-column: 2; grid-row: 3; }
+.dp-rubik-face { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; background: #161b24; }
+.dp-rubik-face span { aspect-ratio: 1; display: grid; place-items: center; font: 700 .65rem system-ui, sans-serif; }
+@media (max-width: 700px) {
+  .dp-rubik-body { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .dp-rubik-stage { height: 195px; --rubik-scale: .85; }
+}
+@media (prefers-reduced-motion: reduce) { .dp-rubik-layer { transition: none; } }
+
+/* Daily GeoGuess */
+.dp-geo {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  color: var(--dp-ink);
+}
+
+.dp-geo-step {
+  padding: clamp(0.7rem, 2vw, 1.2rem);
+  border: 1px solid var(--dp-line);
+  border-radius: 18px;
+  background: var(--dp-paper);
+  box-shadow: var(--dp-raise);
+}
+
+#home-puzzles .dp-geo [hidden] { display: none; }
+
+.dp-geo-heading, .dp-geo-caption, .dp-geo-actions, .dp-geo-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dp-geo-heading, .dp-geo-caption, .dp-geo-actions { justify-content: space-between; }
+.dp-geo-heading { margin-bottom: 0.7rem; }
+.dp-geo-heading h4 { margin: 0; font-size: 1.15rem; }
+.dp-geo-heading p, .dp-geo-clue p { margin: 0.2rem 0 0; font-size: 0.89rem; color: var(--dp-muted); }
+.dp-geo-caption { margin-block: 0.55rem; }
+.dp-geo-caption small { color: var(--dp-muted); font-size: 0.75rem; }
+.dp-geo-status { margin: 0; font-weight: 700; font-size: 0.88rem; }
+.dp-geo .dp-btn { min-height: 2.5rem; }
+.dp-geo-clue { margin-top: 0.65rem; }
+.dp-geo-clue summary { cursor: pointer; font-size: 0.88rem; font-weight: 700; }
+
+.dp-geo-panorama, .dp-geo-board {
+  overflow: hidden;
+  border: 1px solid var(--dp-line);
+  border-radius: 12px;
+  background: var(--dp-tile);
+}
+
+.dp-geo-panorama { --dp-geo-crop: 7.5rem; }
+
+/* Google's embed paints a title card ("SHIBUYA 渋谷 TOKYO", "View on Google Maps")
+   over the top-left of the panorama, which names the answer. It lives in a cross-origin
+   iframe, so the only fix is to crop it: shift the iframe up and grow it by the same
+   amount so the visible window keeps its size. The Google logo, Terms and Report links
+   sit at the bottom and stay visible. */
+.dp-geo-panorama iframe {
+  display: block;
+  width: 100%;
+  height: calc(clamp(15rem, 49vw, 24rem) + var(--dp-geo-crop));
+  margin-top: calc(var(--dp-geo-crop) * -1);
+  border: 0;
+}
+
+.dp-geo-board { background: #dceef5; }
+.dp-geo-loading { padding: 1rem; color: #17364a; }
+.dp-geo-board > .dp-btn { margin: 0 1rem 1rem; color: var(--dp-ink); }
+
+.dp-geo-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.dp-geo-map:focus-visible { outline-offset: -3px; }
+.dp-geo-map > * { pointer-events: none; }
+.dp-geo-grid, .dp-geo-land, .dp-geo-route { vector-effect: non-scaling-stroke; }
+.dp-geo-grid { fill: none; stroke: #b2d1df; stroke-width: 0.8; }
+.dp-geo-land { fill: #a9c8a3; stroke: #547b63; stroke-width: 0.65; }
+.dp-geo-route { fill: none; stroke: #374a61; stroke-width: 1.6; stroke-dasharray: 4 4; }
+.dp-geo-pin path, .dp-geo-actual circle { vector-effect: non-scaling-stroke; stroke: #fff; stroke-width: 1.75; }
+.dp-geo-pin path { fill: #a21e3c; }
+.dp-geo-pin circle, .dp-geo-actual .dp-geo-center { fill: #fff; }
+.dp-geo-actual circle { fill: #205587; }
+
+#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-geo-board {
+  width: min(100%, max(21rem, calc((100cqh - 17rem) * 2)));
+  margin-inline: auto;
+}
+
+#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-geo-panorama iframe {
+  height: calc(clamp(14rem, calc(100cqh - 9rem), 31rem) + var(--dp-geo-crop));
+}
+
+@media (max-width: 520px) {
+  .dp-geo .dp-btn { min-height: 2.75rem; }
+}
+
+/* Artifact Guesser (builds on the Daily GeoGuess rules above) */
+.dp-art-views { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+.dp-art-views .dp-btn[aria-pressed="true"] { background: var(--dp-accent); border-color: var(--dp-accent); color: var(--dp-on-accent); }
+
+.dp-art-viewer {
+  overflow: hidden;
+  border: 1px solid var(--dp-line);
+  border-radius: 12px;
+  background: #15181f;
+}
+.dp-art-stage {
+  --dp-art-h: clamp(16rem, 52vw, 26rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--dp-art-h);
+  overflow: hidden;
+  touch-action: pan-y;
+  color: #e8ecf4;
+}
+.dp-art-stage.is-zoomed { cursor: grab; touch-action: none; }
+.dp-art-stage.is-zoomed:active { cursor: grabbing; }
+.dp-art-stage:focus-visible { outline-offset: -3px; }
+.dp-art-img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.dp-art-frame { display: block; width: 100%; height: 100%; border: 0; }
+.dp-art-imgfail { position: absolute; inset: auto 1rem 1rem; margin: 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: rgba(0, 0, 0, 0.7); font-size: 0.85rem; }
+.dp-art-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin-top: 0.55rem; }
+.dp-art-toolbar[hidden] { display: none; }
+.dp-art .dp-geo-clue.is-used summary::after { content: " · clue used"; font-weight: 400; color: var(--dp-muted); }
+
+.dp-art-year { margin-top: 0.8rem; padding: 0.8rem 0.9rem 0.9rem; border: 1px solid var(--dp-line); border-radius: 12px; background: var(--dp-tile); }
+.dp-art-yearhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; }
+.dp-art-yearhead label { font-weight: 700; font-size: 0.95rem; }
+.dp-art-yearout { font: 800 1.35rem/1.1 var(--font-heading, inherit); font-variant-numeric: tabular-nums; color: var(--dp-accent); }
+.dp-art-ruler { display: block; width: 100%; margin: 0.65rem 0 0; accent-color: var(--dp-accent); min-height: 2rem; }
+.dp-art-ruler.is-unset { opacity: 0.55; }
+.dp-art-ruler:disabled { opacity: 0.6; }
+.dp-art-ticks { position: relative; height: 1.1rem; margin: 0 0.45rem; font-size: 0.68rem; color: var(--dp-muted); }
+.dp-art-ticks span { position: absolute; top: 0; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
+.dp-art-ticks span::before { content: ""; position: absolute; left: 50%; top: -0.35rem; height: 0.3rem; border-left: 1px solid var(--dp-line); }
+.dp-art-ticks .is-start { transform: translateX(-30%); }
+.dp-art-ticks .is-end { transform: translateX(-85%); }
+.dp-art-yearfield { display: flex; gap: 0.5rem; margin-top: 0.65rem; }
+.dp-art-yearinput, .dp-art-era {
+  min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--dp-line); border-radius: 10px;
+  background: var(--dp-paper); color: var(--dp-ink); font: inherit; font-variant-numeric: tabular-nums;
+}
+.dp-art-yearinput { flex: 1 1 8rem; min-width: 0; max-width: 14rem; }
+.dp-art-era { flex: 0 0 auto; width: 6rem; }
+.dp-art-yearinput[aria-invalid="true"] { border-color: var(--dp-bad); outline: 1px solid var(--dp-bad); }
+.dp-art-yearhelp { margin: 0.55rem 0 0; font-size: 0.78rem; color: var(--dp-muted); }
+
+.dp-art-result { margin-top: 0.8rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--dp-line); border-radius: 12px; background: color-mix(in srgb, var(--dp-accent) 8%, var(--dp-paper)); }
+.dp-art-result > * { margin: 0; }
+.dp-art-result > * + * { margin-top: 0.6rem; }
+.dp-art-reveal { font-size: 1.25rem; line-height: 1.2; }
+.dp-art-reveal:focus-visible { outline-offset: 3px; }
+.dp-art-where { color: var(--dp-muted); font-size: 0.92rem; }
+.dp-art-scorehead { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.dp-art-bar { height: 0.55rem; margin: 0.25rem 0; border-radius: 99px; background: var(--dp-tile); overflow: hidden; }
+.dp-art-bar i { display: block; width: var(--w, 0); height: 100%; border-radius: inherit; background: var(--dp-accent); }
+.dp-art-score small { color: var(--dp-muted); font-size: 0.8rem; }
+.dp-art-penalty { font-size: 0.85rem; color: var(--dp-bad); }
+.dp-art-total { font-size: 0.95rem; }
+.dp-art-total strong { font: 800 1.9rem/1 var(--font-heading, inherit); font-variant-numeric: tabular-nums; }
+.dp-art-blurb { font-size: 0.92rem; line-height: 1.5; }
+.dp-art-lesson { font-weight: 700; font-size: 0.92rem; }
+.dp-art-credit { display: block; color: var(--dp-muted); font-size: 0.75rem; line-height: 1.4; }
+.dp-art-credit a { color: inherit; }
+
+#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-art-stage { --dp-art-h: clamp(14rem, calc(100cqh - 11rem), 34rem); }
+
+@media (max-width: 520px) {
+  .dp-art-stage { --dp-art-h: clamp(15rem, 78vw, 22rem); }
+  .dp-art-yearinput { max-width: none; }
+  .dp-art-ticks .is-minor { display: none; }
+  .dp-art .dp-btn { min-height: 2.75rem; }
 }

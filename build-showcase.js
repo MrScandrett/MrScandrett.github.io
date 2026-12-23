@@ -20,6 +20,14 @@ const PIV_ENGINE_PATH = path.join(ROOT, "lib", "piv-engine.js");
 const PIV_PLAYER_PATH = path.join(ROOT, "lib", "piv-player.js");
 const TOUCH_CONTROLS_PATH = path.join(ROOT, "lib", "touch-controls.js");
 const TOUCH_CONTROLS_CONFIG_PATH = path.join(ROOT, "data", "touch-controls.json");
+const SHARED_CREATION_ASSETS = new Set([
+  "/assets/css/creation-app.css",
+  "/assets/js/creation-app.js",
+  "/assets/vendor/d3-geo-runtime.min.js",
+  "/assets/geodata/world/world-data.js",
+  "/assets/js/earth-engine.js",
+  "/lessons/earth-science/climate-simulator.html",
+]);
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
 const MODEL_EXTENSIONS = new Set([".stl", ".obj"]);
@@ -155,7 +163,9 @@ function rewriteHtmlPaths(html, options = {}) {
 
   // Rewrite absolute paths to relative paths.
   out = out.replace(/\b(src|href|poster)\s*=\s*(["'])([^"']+)\2/gi, (match, attr, quote, value) => {
-    const next = normalizeRelativeUrl(value.trim());
+    const url = value.trim();
+    // Creation tools share site assets outside their generated apps/<slug>/ folders.
+    const next = SHARED_CREATION_ASSETS.has(url) ? `../..${url}` : normalizeRelativeUrl(url);
     return `${attr}=${quote}${next}${quote}`;
   });
 
@@ -206,6 +216,8 @@ function ensureAccessibilityDefaults(html, title) {
 
   const style = `<style data-a11y-defaults>${A11Y_DEFAULTS_CSS}</style>`;
   if (/<\/head>/i.test(out)) return out.replace(/<\/head>/i, `${style}</head>`);
+  if (/<html\b[^>]*>/i.test(out)) return out.replace(/<html\b[^>]*>/i, (m) => `${m}${style}`);
+  if (/<!doctype\b[^>]*>/i.test(out)) return out.replace(/<!doctype\b[^>]*>/i, (m) => `${m}${style}`);
   return `${style}\n${out}`;
 }
 
@@ -271,7 +283,8 @@ const PROJECT_EXTRA_SKIP_DIRS = {
 const PROJECT_EXTRA_SKIP_FILES = {
   thomas: new Set(["server.py"]),
   asteroids: new Set(["assets.js"]),
-  crawlspace: new Set(["assets.js"]),
+  crawlspace: new Set(["assets.js", "engine.js", "expedition.js", "renderer.js", "scenery.js", "stone.js", "tactics.js", "satchel.js", "pack-panel.js", "hud.js", "input.js", "menu.js", "save.js"]),
+  "gaia-earth": new Set(["sim.mjs", "render.mjs", "script.js", "style.css"]),
 };
 
 function listSubdirs(dirPath) {
@@ -686,8 +699,8 @@ async function processProject(source, slug) {
   const { projectDir, entryHtml, student } = source;
   const outputDir = path.join(APPS_DIR, slug);
   const sourceIndexPath = path.join(projectDir, entryHtml);
-  const sourceStyleName = findFileNameCaseInsensitive(projectDir, "style.css");
-  const sourceScriptName = findFileNameCaseInsensitive(projectDir, "script.js");
+  const sourceStyleName = PROJECT_EXTRA_SKIP_FILES[slug]?.has("style.css") ? null : findFileNameCaseInsensitive(projectDir, "style.css");
+  const sourceScriptName = PROJECT_EXTRA_SKIP_FILES[slug]?.has("script.js") ? null : findFileNameCaseInsensitive(projectDir, "script.js");
   const sourceStylePath = sourceStyleName ? path.join(projectDir, sourceStyleName) : null;
   const sourceScriptPath = sourceScriptName ? path.join(projectDir, sourceScriptName) : null;
   const hasStyle = Boolean(sourceStylePath && fssync.statSync(sourceStylePath).size > 0);
@@ -2278,6 +2291,9 @@ async function main() {
   }
 
   if (!onlySlug) await removeStaleAppDirs(manifest.map((item) => item.slug));
+  // Build the old bookmark redirect, but publish only one Mother Earth card.
+  const legacyEarth = manifest.findIndex(item => item.slug === "gaia-earth");
+  if (legacyEarth >= 0) manifest.splice(legacyEarth, 1);
   applyManifestOverrides(manifest);
   await fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", "utf8");
   logStep(`Wrote manifest with ${manifest.length} project(s): ${MANIFEST_PATH}`);

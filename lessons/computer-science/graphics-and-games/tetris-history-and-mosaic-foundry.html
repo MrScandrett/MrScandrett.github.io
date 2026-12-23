@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme-preview="emerald" class="mf-theme-page">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetris: History &amp; Falling-Block Game Design · Mosaic Foundry · ClassroomOS</title>
+<meta name="description" content="Discover the history of Tetris, study grid algorithms, and build Mosaic Foundry, an independent 3D falling-object puzzle. Learn JavaScript, Scratch and every game engine in the Tool Rosetta.">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/lesson-fonts.css">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-layout.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/mosaic-foundry.css">
+<script src="../../../assets/js/theme-registry.js"></script>
+</head>
+<body class="theme-liquid-woodland">
+<a class="skip-link" href="#main-content">Skip to lesson</a>
+<header class="site-header"><div class="nav-wrap">
+<a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+<nav class="site-nav" aria-label="Primary"><ul>
+<li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li>
+</ul></nav></div></header>
+<main id="main-content" class="mf-page">
+<section class="mf-workshop" data-creation-app data-creation-fit>
+<h1>Mosaic Foundry</h1>
+<div class="mf-primary" id="mf-primary" data-creation-primary data-skin-keep data-night-keep data-state="ready">
+  <div class="mf-stage">
+    <div class="mf-stage-label"><small>World <span id="mf-world-index">01</span></small><strong id="mf-world-name">Emerald</strong></div>
+    <canvas id="mf-canvas" tabindex="0" aria-label="Three-dimensional mosaic board. Fill complete horizontal rows to score. Tap to rotate, drag sideways to move, drag down to lower. Arrows or WASD: move horizontally, rotate up, soft drop down. Space drops, P pauses. Controller: directional pad or stick, A rotates, B drops, Start pauses."></canvas>
+    <div id="mf-fallback" class="mf-fallback" role="img" tabindex="0" aria-label="Mosaic board" hidden></div>
+    <div class="mf-splash" id="mf-splash">
+      <div class="mf-splash-inner">
+        <p class="mf-splash-kicker">A falling-mosaic arcade</p>
+        <h2 id="mf-splash-title">Mosaic<br> Foundry</h2>
+        <p id="mf-splash-copy">Complete rows of gems. Journey through six living worlds.</p>
+        <button type="button" id="mf-start" class="mf-start">[ Press Start ]</button>
+        <p class="mf-keyhint">Enter to start · Arrows / WASD · Space to drop · P to pause<br>Controller: D-pad / stick · A rotate · B drop · Start pause</p>
+        <p class="mf-mobile-start-hint">Tap the board to rotate · drag to move<br>Use the controls to drop and pause.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="mf-hud" aria-label="Puzzle controls and progress">
+    <header class="mf-hud-heading">
+      <div class="mf-state"><span class="mf-state-dot" aria-hidden="true"></span><span id="mf-state-label">Ready to play</span></div>
+      <div class="mf-hud-actions"><span id="mf-gamepad" hidden title="Controller connected" aria-label="Controller connected">🎮</span><button type="button" class="mf-pause" data-mf-action="pause" aria-label="Pause game" title="Pause (P)">Ⅱ</button></div>
+    </header>
+    <div class="mf-scoreline">
+      <div class="mf-score"><small>Score</small><strong id="mf-score">0</strong></div>
+      <div class="mf-molds"><small title="Molds remaining">Molds<span class="mf-molds-suffix"> left</span></small><strong id="mf-turns">18</strong></div>
+    </div>
+    <div class="mf-objective">
+      <div class="mf-goal">
+        <div class="mf-statline"><span>Row goal</span><strong id="mf-lines">0 / 2</strong></div>
+        <progress class="mf-progress" id="mf-progress" aria-label="Rows cleared this world" value="0" max="2"></progress>
+      </div>
+      <div class="mf-journey">
+        <div class="mf-statline"><span>World</span><strong id="mf-level">1 / 6</strong></div>
+        <ol class="mf-worlds" id="mf-worlds" aria-label="Six worlds">
+          <li aria-label="Emerald" title="Emerald" aria-current="step"></li><li aria-label="Oceanic" title="Oceanic"></li><li aria-label="Sakura" title="Sakura"></li><li aria-label="Honey" title="Honey"></li><li aria-label="Cosmos" title="Cosmos"></li><li aria-label="Cathedral" title="Cathedral"></li>
+        </ol>
+      </div>
+    </div>
+    <div class="mf-incoming">
+      <div class="mf-incoming-info"><small>Up next</small><strong id="mf-next-material">Rail</strong><span id="mf-material">Active: Beam</span></div>
+      <div class="mf-preview"><div id="mf-next" class="mf-next" role="img" aria-label="Incoming amber rail mold"></div></div>
+    </div>
+    <div class="mf-controls" aria-label="Game controls">
+      <button type="button" data-mf-action="left" aria-label="Move left (left arrow or A)" title="Left arrow or A"><span aria-hidden="true">←</span><span class="mf-control-label">Left</span><kbd aria-hidden="true">A</kbd></button>
+      <button type="button" data-mf-action="right" aria-label="Move right (right arrow or D)" title="Right arrow or D"><span aria-hidden="true">→</span><span class="mf-control-label">Right</span><kbd aria-hidden="true">D</kbd></button>
+      <button type="button" data-mf-action="rotate" aria-label="Rotate mold (up arrow or W)" title="Up arrow or W"><span aria-hidden="true">↻</span><span class="mf-control-label">Rotate</span><kbd aria-hidden="true">W</kbd></button>
+      <button type="button" data-mf-action="step" aria-label="Soft drop (down arrow or S)" title="Down arrow or S"><span aria-hidden="true">↓</span><span class="mf-control-label">Lower</span><kbd aria-hidden="true">S</kbd></button>
+      <button type="button" data-mf-action="fire" aria-label="Drop mold (Space)" title="Space"><span aria-hidden="true">⇣</span><span class="mf-drop-label">Drop mold</span><kbd aria-hidden="true">Space</kbd></button>
+    </div>
+    <div class="mf-settings"><label for="mf-pace">Pace</label><select id="mf-pace"><option value="manual">Manual</option><option value="1200">Relaxed</option><option value="750" selected>Normal</option><option value="360">Fast</option></select><button type="button" class="mf-restart" data-mf-action="reset" title="Restart journey">↻ <span>Restart</span></button></div>
+    <div class="mf-footer">
+      <p class="mf-touch-hint">Tap to rotate · drag sideways to move · drag down to lower.</p>
+      <p class="mf-event" id="mf-event" role="status">Fill a complete row to score.</p>
+      <div class="mf-legend" aria-label="Gem types"><span><b class="mf-jade">◆</b> Jade</span><span><b class="mf-amber">⬡</b> Amber</span><span><b class="mf-opal">●</b> Opal</span></div>
+    </div>
+  </aside>
+</div>
+</section>
+<nav class="mf-nav" aria-label="Lesson sections">
+<a href="#history">Tetris history</a><a href="#design">Original design</a><a href="#build">Build from scratch</a><a href="#rosetta">Choose an engine</a><a href="#challenges">Challenges</a>
+</nav>
+<section class="mf-section" id="history">
+<h2>1984: how Tetris changed puzzle games</h2>
+<p>Alexey Pajitnov was a computer programmer at the Soviet Academy of Sciences in Moscow. Inspired by the geometric puzzle Pentominos, he turned the idea of fitting shapes together into an electronic puzzle that moved in real time. The first version ran on an Electronika 60 computer: limited hardware encouraged a design built around cells, simple input, and rules rather than elaborate graphics.</p>
+<div class="mf-timeline">
+<article><strong>1984</strong> Pajitnov creates the original game on the Electronika 60.</article>
+<article><strong>1985</strong> An IBM PC adaptation helps the puzzle spread through the Soviet Union.</article>
+<article><strong>1987</strong> PC releases carry it into North America and Europe.</article>
+<article><strong>1989</strong> Henk Rogers helps secure handheld rights; Nintendo's Game Boy brings it to an especially large audience.</article>
+</div>
+<p>The original combines geometric pieces made from four squares, movement, rotation, and the removal of completed horizontal rows. Its challenge comes from space management under time pressure. The important engineering insight is that a small set of rules can produce countless different situations. This is a general algorithmic idea, not a reason to copy a commercial game.</p>
+<p><strong>Historical reading:</strong> <a href="https://tetris.com/about">Official Tetris history and inspiration</a> · <a href="https://tetris.com/news/the-history-of-tetris">Official chronology</a> · <a href="https://tetris.com/corporate-bios">Pajitnov and Rogers biographies</a>.</p>
+</section>
+<section class="mf-section" id="design">
+<h2>Design an original descendant, not a clone</h2>
+<p>Mosaic Foundry uses a nine-column, fourteen-row crystalline workbench. Complete all nine cells of any horizontal row to clear it, regardless of gem material. Remaining rows descend intact; incomplete groups never earn points. Its independent collection includes four-cell beams, slabs, hooks and forks, a five-cell rail and cross, and a three-cell corner. Gems vary independently of mold shape. Each workshop has a limited mold budget and its own row target, and completion transports you to a new environment.</p>
+<div class="mf-grid">
+<article><h3>Rules</h3><p>Grid coordinates, falling polyominoes, rotation, collision, row detection, whole-row compaction, a limited mold budget.</p></article>
+<article><h3>Appearance</h3><p>Jade diamonds, amber hexagonal coins and round opals. A Three.js translucent crystalline board with a conventional 2D HTML HUD.</p></article>
+<article><h3>Worlds</h3><p>Emerald → Oceanic → Sakura → Honey → Cosmos → Cathedral. The press-start arcade mode falls automatically, accelerates as you progress, and gives a short landing window before a mold locks. Clear 2, 3, 4, 4, 5 and 6 rows in successive worlds. Each level changes the real ClassroomOS theme, page background, lighting and environmental palette. It is a temporary theme for this lesson only; your saved theme for other lessons stays unchanged.</p></article>
+</div>
+<div class="mf-note"><strong>Copyright and trademark:</strong> The U.S. Copyright Office distinguishes game ideas and playing methods from protected expressive content. The 2012 <em>Tetris Holding v. Xio Interactive</em> decision illustrates that copying the overall audiovisual expression of a game can still infringe even if the code was written independently. Do not copy logos, artwork, music, official piece styling, screen arrangements or branding. Make your own meaningful mechanics and presentation; use your own assets or properly licensed materials. The Tetris name is used here only to identify the historical subject. Mosaic Foundry is an independent educational example, not an official or affiliated Tetris product. The independent game uses a nonstandard board, its own mixed-size mold collection, gem artwork, scoring, and themed journey. For publication, check intellectual-property rights separately.</div>
+<p><a href="https://www.copyright.gov/register/tx-games.html">U.S. Copyright Office: games</a> · <a href="https://docs.justia.com/cases/federal/district-courts/new-jersey/njdce/3%3A2009cv06115/235418/61">Court opinion: Tetris Holding v. Xio Interactive (2012)</a>.</p>
+</section>
+<section class="mf-section" id="build">
+<h2>Build it from a blank file</h2>
+<p>Start with the plain browser version. Save both files in the same folder and open index.html. Everything is written for this lesson, with no external library needed. Start with the simplest rule, test it, and only then add the next one. The Three.js studio above uses the exact same engine.js.</p>
+<div class="mf-files">
+<a href="../../../assets/examples/mosaic-foundry/index.html" target="_blank" rel="noopener">Open 2D starter</a>
+<a href="../../../assets/examples/mosaic-foundry/index.html" download>Download index.html</a>
+<a href="../../../assets/examples/mosaic-foundry/engine.js" download>Download engine.js</a>
+<a href="../../../assets/js/lessons/mosaic-foundry.mjs" download>Inspect 3D renderer source</a>
+</div>
+<div class="mf-step"><h3>1. Represent the workbench</h3><p>Store rows as arrays of nine numbers. Zero represents an empty well. Store the falling mold separately as an anchor coordinate plus local offsets.</p>
+<pre><code>const WIDTH = 9, HEIGHT = 14;
+const board = Array.from({length: HEIGHT},
+  () =&gt; Array(WIDTH).fill(0));
+const piece = {
+  x: 2, y: 0, cells: [[0,0], [1,0], [2,0], [3,0]], material: 1
+};</code></pre><p class="mf-test">Test: draw the grid, then draw the first piece without writing it into the board.</p></div>
+<div class="mf-step"><h3>2. Move only if the proposed cells fit</h3><p>Check every cell in the candidate piece, including bounds and occupied space. Only commit a movement when the check succeeds. Make this function before adding keyboard input.</p>
+<pre><code>function fits(board, piece, x, y) {
+  return piece.cells.every(([dx,dy]) =&gt; {
+    const col = x + dx, row = y + dy;
+    return col &gt;= 0 &amp;&amp; col &lt; WIDTH
+      &amp;&amp; row &gt;= 0 &amp;&amp; row &lt; HEIGHT
+      &amp;&amp; board[row][col] === 0;
+  });
+}</code></pre><p class="mf-test">Test: press Left repeatedly; the mold must stop at the edge.</p></div>
+<div class="mf-step"><h3>3. Rotate, settle and spawn</h3><p>A quarter-turn maps local (x, y) to (−y, x). Shift the resulting cells back to a nonnegative anchor. Try small lateral adjustments beside a wall; reject any turn for which no candidate fits. In manual mode, if a downward step does not fit, place the mold's material into each occupied cell and spawn another mold.</p>
+<pre><code>// A candidate quarter turn; normalize before checking bounds.
+const turned = piece.cells.map(([x,y]) =&gt; [-y,x]);
+const left = Math.min(...turned.map(c =&gt; c[0]));
+const top = Math.min(...turned.map(c =&gt; c[1]));
+const next = turned.map(([x,y]) =&gt; [x-left,y-top]);</code></pre><p class="mf-test">Test: turn near the wall and on a tile; rotation must not overwrite anything.</p></div>
+<div class="mf-step"><h3>4. Clear full rows</h3><p>Read <code>clearRows()</code> in engine.js. A row qualifies when every cell is nonzero. Keep the unfinished rows in their original order and add the same number of empty rows at the top. Never collapse individual columns: the remaining geometry must stay intact.</p>
+<pre><code>const remaining = board.filter(row =&gt;
+  !row.every(cell =&gt; cell !== 0));
+const cleared = HEIGHT - remaining.length;
+const nextBoard = [
+  ...Array.from({length: cleared}, () =&gt; Array(WIDTH).fill(0)),
+  ...remaining
+];</code></pre><p class="mf-test">Test: a row with eight cells stays on the board, even if all are the same color. A complete mixed-color row clears; two complete rows clear together.</p></div>
+<div class="mf-step"><h3>5. Score and progress</h3><p>Score only when full rows disappear: one row earns 90 points; clearing two together earns 270. The six-world journey advances when its row target is reached. A blocked entrance or depleted mold budget ends the run.</p>
+<pre><code>score += 90 * cleared * (cleared + 1) / 2;
+lines += cleared;
+if (lines &gt;= target) {
+  // Advance to the next workshop, or win after the last.
+} else if (turns &lt;= 0) {
+  // End the run and offer a restart.
+}</code></pre><p class="mf-test">Test: move the opening four-cell Beam all the way left, then drop the five-cell Rail all the way right. Together they fill nine cells. Repeat once to reach Oceanic.</p></div>
+<div class="mf-step"><h3>6. Give the game atmosphere</h3><p>Render each nonempty tile as its own mesh. Position meshes from the grid coordinates, rather than letting a 3D physics engine decide game rules. Add a background scene, directional lighting and decorations indexed by the current workshop. Use HTML buttons and a progress bar for accessible controls and feedback. Swap visual themes when the level changes, not every frame. Use the site's temporary theme API to change the entire lesson without overwriting saved preferences.</p>
+<p class="mf-test">Test: reset from a later world. The board, score, lighting and world name should all return to Emerald.</p></div>
+</section>
+<section class="mf-section" id="rosetta">
+<h2>One design, every Rosetta engine</h2>
+<p>Pick the game environments you use. The same data model, row detection, compaction and progression system work in any of them. Build the rule engine first, then replace the input and renderer for your chosen tool.</p>
+<div data-rosetta="puzzle.grid puzzle.move puzzle.rows puzzle.clock puzzle.render puzzle.world" data-rosetta-title="Port the Mosaic Foundry workshop"></div>
+<div class="mf-grid">
+<article><h3>Scratch / block coding</h3><p>Build a 126-item list filled with zeros (index = row × 9 + column + 1). Use a sprite clone for each grid cell, and lists for the local mold offsets. Make custom blocks for testing a move, placing the mold, checking each of the nine values in a row and shifting the rows above a completed row downward, and updating the backdrop on success. Use broadcasts for spawn and redraw.</p><a href="../../computer-science/graphics-and-games/from-scratch-browser-game.html">Learn the underlying loop</a></article>
+<article><h3>JavaScript from scratch</h3><p>Use the two downloadable files above. Render the board with HTML grid cells; change rule functions in engine.js. To move into 3D, inspect the studio's Three.js module separately.</p><a href="from-scratch-browser-game.html">Browser game pathway</a></article>
+<article><h3>Rosetta 2D</h3><p>Keep engine.js; make a scene that reads the grid into sprites, reads input, and updates on a fixed game step. Switch environments when the level index changes.</p><a href="rosetta-2d.html">Rosetta 2D engine</a></article>
+<article><h3>Godot</h3><p>Make a Node2D with a GDScript grid, a child node for drawing tiles, and a Timer for fall ticks. Use Control nodes for HUD and change the environment when a workshop completes.</p><a href="../../godot/godot-pathway.html">Godot pathway</a></article>
+<article><h3>Unity</h3><p>Create one C# board controller and a grid of child GameObjects or a Tilemap. Keep rules in arrays and redraw the presentation after each accepted action. Add a Canvas HUD.</p></article>
+<article><h3>Unreal</h3><p>Define a board Actor with a flattened integer array. Use a Blueprint function or C++ for validation and row clearing, Instanced Static Mesh components for wells and gems, and UMG for the HUD.</p></article>
+<article><h3>GameMaker</h3><p>Make a controller object. Initialize arrays in Create, handle keys in Step, draw cells in Draw and HUD values in Draw GUI. Use custom functions for candidate moves, full-row detection and compaction.</p></article>
+<article><h3>Phaser</h3><p>Make a Scene with integer arrays as game state, input for candidate moves and Graphics or sprites for the cells. Use a timed event for automatic falling. Add text objects for the HUD.</p><a href="2d-game-engines.html">Browser engine comparison</a></article>
+<article><h3>Python / Pygame</h3><p>Build the grid with lists, process input events, advance on elapsed milliseconds and use draw functions for your tiles. Render goals with a font. Detect complete rows with all(row); rebuild the grid with empty rows above the survivors.</p><a href="pygame-game-loop.html">Pygame game loop</a></article>
+</div>
+<p><a href="tool-rosetta.html">Explore the complete Tool Rosetta reference</a> for the underlying game loop, input, rendering and scene concepts.</p>
+</section>
+<section class="mf-section" id="challenges">
+<h2>Remix and demonstrate</h2>
+<div class="mf-grid"><article><h3>K–2 · Explore</h3><p>Use manual mode. Trace a mold across graph paper, count occupied cells in each row and predict which rows descend after a clear.</p></article><article><h3>3–5 · Change a rule</h3><p>Use the starter and change the row width or point multiplier. Predict how the balance changes. Draw an original material type with a different silhouette.</p></article><article><h3>6–8 · Create</h3><p>Port a rule into Scratch or JavaScript. Add a fourth material or a special wild tile, write an original goal and test it against an edge-case board.</p></article><article><h3>9–12 · Engineer</h3><p>Separate input, simulation and rendering. Implement deterministic seeded molds, replay, row-clear tests and your own themed level. Compare two Rosetta environments.</p></article></div>
+<h3>Before publishing</h3><ul><li>Test walls, blocked rotations, a nearly full row and two complete mixed-color rows.</li><li>Verify all level goals, failed runs and restart behaviour.</li><li>Check phone controls, reduced motion and the 2D fallback.</li><li>Give your project a distinct name and design; credit every external asset and check its license.</li></ul>
+<p><a href="../../../steam-lessons.html#module-gamedev">Return to Game Design &amp; Development</a></p>
+</section>
+</main>
+<script src="../../../assets/js/theme-lighting.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/examples/mosaic-foundry/engine.js"></script>
+<script type="module" src="../../../assets/js/lessons/mosaic-foundry.mjs"></script>
+<script src="../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+</body></html>

@@ -5,6 +5,8 @@ const PLACEHOLDER_THUMB = "/assets/thumbs/showcase/student-showcase-thumb.png";
 // survive regeneration of apps/ from student-projects/.
 const PROJECT_LESSONS = {
   "app-classic-snake": "lessons/computer-science/graphics-and-games/inside-classic-snake.html",
+  "app-mars-rover-lander": "lessons/cosmology/mars-rover-lander.html",
+  "app-bridge-over-troubled-water": "lessons/engineering/mechanical-and-civil-design/bridge-over-troubled-water.html",
 };
 
 function getAvatarForProject(projectSlug) {

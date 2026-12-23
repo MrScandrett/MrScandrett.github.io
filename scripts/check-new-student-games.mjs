@@ -59,6 +59,17 @@ const checks = {
     await page.keyboard.up("KeyD");
     ensure(before !== await page.locator("#clock").textContent(), "match clock did not start");
   },
+  "underfoot": async (page) => {
+    await page.getByRole("button", { name: "Found your colony" }).click();
+    const before = await canvasHash(page);
+    const clock = await page.locator("#clockText").textContent();
+    await page.waitForTimeout(1500);
+    ensure(before !== await canvasHash(page), "colony canvas did not animate");
+    ensure(clock !== await page.locator("#clockText").textContent(), "game clock did not advance");
+    await page.getByRole("tab", { name: "Nest" }).click();
+    await page.getByRole("button", { name: /Nursery/ }).click();
+    ensure(await page.locator("#view").evaluate((node) => node.width > 0 && node.height > 0), "nest view canvas was not sized");
+  },
   "physics-doodle-lab": async (page) => {
     const box = await page.locator("canvas").boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
@@ -162,6 +173,16 @@ const checks = {
   "my-virtual-pet": async (page) => {
     await page.locator("#feed-btn").click();
     ensure(await page.locator("#pet-character").textContent() !== "🥚", "pet did not hatch");
+  },
+  "gaia-earth": async (page) => {
+    await page.locator("#one-year").click();
+    ensure(await page.locator("#sim-date").textContent() === "1851", "Industrial Dawn did not advance");
+    await page.getByRole("button", {name:"2D Earth"}).click();
+    ensure(await page.locator("#atlas-map").isVisible(), "Map unavailable");
+  },
+  "mother-earth": async (page) => {
+    await page.locator("#world-open").click();
+    ensure(await page.locator(".world-list a").count() === 10, "Missing worlds");
   },
 };
 

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="t d">
+<title id="t">4:4:4 vs 4:2:2 vs 4:2:0 colour subsampling on a green screen</title>
+<desc id="d">Left: 4:4:4 stores full colour for every pixel, 4:2:2 shares colour across horizontal pairs, and 4:2:0 shares colour across 2 by 2 blocks. Right: zoomed pixel comparison showing a smooth diagonal edge in 4:4:4 versus blocky stair-stepped green fringe in 4:2:0.</desc>
+<style>
+  text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1d1d1f}
+  .h{font-size:18px;font-weight:700}
+  .lab{font-size:13.5px;font-weight:700}
+  .note{font-size:12px;fill:#3f4f65}
+  .chip{font-size:11px;font-weight:700;fill:#fff}
+</style>
+<rect width="760" height="400" fill="#ffffff"/>
+
+<!-- Left column: sampling patterns -->
+<text x="32" y="42" class="h">1 · How cameras store colour</text>
+<text x="32" y="64" class="note">Every pixel keeps full brightness (Y), while colour (Cb/Cr) is shared:</text>
+
+<!-- 4:4:4 -->
+<text x="32" y="96" class="lab">4:4:4 · Cinema / RAW</text>
+<text x="32" y="114" class="note">1 colour per pixel (100% colour detail)</text>
+<g transform="translate(32 124)">
+  <rect x="0" y="0" width="28" height="24" rx="3" fill="#24305c"/><rect x="30" y="0" width="28" height="24" rx="3" fill="#d6a080"/>
+  <rect x="60" y="0" width="28" height="24" rx="3" fill="#26ac48"/><rect x="90" y="0" width="28" height="24" rx="3" fill="#26ac48"/>
+  <rect x="0" y="26" width="28" height="24" rx="3" fill="#24305c"/><rect x="30" y="26" width="28" height="24" rx="3" fill="#24305c"/>
+  <rect x="60" y="26" width="28" height="24" rx="3" fill="#d6a080"/><rect x="90" y="26" width="28" height="24" rx="3" fill="#26ac48"/>
+  <text x="134" y="22" class="note">Each pixel keeps its</text>
+  <text x="134" y="38" class="note">exact border colour</text>
+</g>
+
+<!-- 4:2:2 -->
+<text x="32" y="202" class="lab">4:2:2 · Broadcast video</text>
+<text x="32" y="220" class="note">1 colour per 2 × 1 pair (50% colour detail)</text>
+<g transform="translate(32 230)">
+  <rect x="0" y="0" width="58" height="24" rx="3" fill="#7d686e"/><rect x="60" y="0" width="58" height="24" rx="3" fill="#26ac48"/>
+  <rect x="0" y="26" width="58" height="24" rx="3" fill="#24305c"/><rect x="60" y="26" width="58" height="24" rx="3" fill="#7ea664"/>
+  <line x1="29" y1="0" x2="29" y2="50" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <line x1="89" y1="0" x2="89" y2="50" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="134" y="22" class="note">Horizontal pairs share</text>
+  <text x="134" y="38" class="note">one averaged colour</text>
+</g>
+
+<!-- 4:2:0 -->
+<text x="32" y="308" class="lab">4:2:0 · Phones &amp; H.264 web</text>
+<text x="32" y="326" class="note">1 colour per 2 × 2 block (25% colour detail)</text>
+<g transform="translate(32 336)">
+  <rect x="0" y="0" width="58" height="50" rx="3" fill="#504d66"/>
+  <rect x="60" y="0" width="58" height="50" rx="3" fill="#52a956"/>
+  <line x1="29" y1="0" x2="29" y2="50" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <line x1="89" y1="0" x2="89" y2="50" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <line x1="0" y1="25" x2="118" y2="25" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="134" y="22" class="note">2 × 2 squares smear</text>
+  <text x="134" y="38" class="note">green into the subject</text>
+</g>
+
+<line x1="365" y1="26" x2="365" y2="384" stroke="#d2d2d7"/>
+
+<!-- Right column: edge consequence -->
+<text x="392" y="42" class="h">2 · Why 4:2:0 makes edges blocky</text>
+<text x="392" y="64" class="note">Zoomed diagonal shoulder edge in front of a green screen:</text>
+
+<!-- 4:4:4 edge -->
+<rect x="392" y="84" width="336" height="128" rx="10" fill="#f5f7fa" stroke="#d2d2d7"/>
+<text x="408" y="106" class="lab">4:4:4 edge → clean 1-px matte</text>
+<g transform="translate(408 118)">
+  <rect x="0" y="0" width="36" height="24" fill="#b0282e"/><rect x="36" y="0" width="36" height="24" fill="#70683c"/><rect x="72" y="0" width="36" height="24" fill="#26ac48"/><rect x="108" y="0" width="36" height="24" fill="#26ac48"/>
+  <rect x="0" y="24" width="36" height="24" fill="#b0282e"/><rect x="36" y="24" width="36" height="24" fill="#b0282e"/><rect x="72" y="24" width="36" height="24" fill="#70683c"/><rect x="108" y="24" width="36" height="24" fill="#26ac48"/>
+  <rect x="0" y="48" width="36" height="24" fill="#b0282e"/><rect x="36" y="48" width="36" height="24" fill="#b0282e"/><rect x="72" y="48" width="36" height="24" fill="#b0282e"/><rect x="108" y="48" width="36" height="24" fill="#70683c"/>
+  <rect x="0" y="0" width="144" height="72" fill="none" stroke="#1d1d1f" stroke-opacity="0.2"/>
+</g>
+<text x="572" y="140" class="note">Matte result:</text>
+<g transform="translate(572 150)">
+  <rect x="0" y="0" width="32" height="18" fill="#ffffff"/><rect x="32" y="0" width="32" height="18" fill="#888888"/><rect x="64" y="0" width="32" height="18" fill="#111111"/><rect x="96" y="0" width="32" height="18" fill="#111111"/>
+  <rect x="0" y="18" width="32" height="18" fill="#ffffff"/><rect x="32" y="18" width="32" height="18" fill="#ffffff"/><rect x="64" y="18" width="32" height="18" fill="#888888"/><rect x="96" y="18" width="32" height="18" fill="#111111"/>
+  <rect x="0" y="36" width="32" height="18" fill="#ffffff"/><rect x="32" y="36" width="32" height="18" fill="#ffffff"/><rect x="64" y="36" width="32" height="18" fill="#ffffff"/><rect x="96" y="36" width="32" height="18" fill="#888888"/>
+  <rect x="0" y="0" width="128" height="54" fill="none" stroke="#1d1d1f" stroke-opacity="0.25"/>
+</g>
+
+<!-- 4:2:0 edge -->
+<rect x="392" y="230" width="336" height="148" rx="10" fill="#f5f7fa" stroke="#d2d2d7"/>
+<text x="408" y="252" class="lab">4:2:0 edge → 2 × 2 stair-step fringe</text>
+<g transform="translate(408 264)">
+  <rect x="0" y="0" width="72" height="48" fill="#944234"/>
+  <rect x="72" y="0" width="72" height="48" fill="#469244"/>
+  <rect x="0" y="48" width="72" height="24" fill="#b0282e"/>
+  <rect x="72" y="48" width="72" height="24" fill="#6b6e3c"/>
+  <line x1="36" y1="0" x2="36" y2="72" stroke="#ffffff" stroke-opacity="0.45"/><line x1="108" y1="0" x2="108" y2="72" stroke="#ffffff" stroke-opacity="0.45"/>
+  <line x1="0" y1="24" x2="144" y2="24" stroke="#ffffff" stroke-opacity="0.45"/>
+  <rect x="0" y="0" width="144" height="72" fill="none" stroke="#1d1d1f" stroke-opacity="0.2"/>
+</g>
+<text x="572" y="284" class="note">Matte result:</text>
+<g transform="translate(572 294)">
+  <rect x="0" y="0" width="64" height="36" fill="#dddddd"/>
+  <rect x="64" y="0" width="64" height="36" fill="#3a3a3a"/>
+  <rect x="0" y="36" width="64" height="18" fill="#ffffff"/>
+  <rect x="64" y="36" width="64" height="18" fill="#727272"/>
+  <rect x="0" y="0" width="128" height="54" fill="none" stroke="#1d1d1f" stroke-opacity="0.25"/>
+</g>
+<text x="408" y="360" class="note">Fix: turn on 2× Edge Zoom in the lab, use highest video quality, and Feather slightly.</text>
+</svg>

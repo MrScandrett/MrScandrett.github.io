@@ -1,0 +1,375 @@
+/* Instrument-only layout: no changes to other creation tools. */
+.instrument-workspace { container-type: inline-size; border: 1px solid var(--line, #8888); border-radius: 12px; margin-bottom: 1rem; }
+.instrument-workspace > .creation-app-toolbar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: space-between; position: relative; }
+.iw-navigation { display: flex; flex-wrap: wrap; gap: .3rem; }
+.iw-navigation button { min-height: 44px; padding: .4rem .7rem; border: 1px solid currentColor; border-radius: 8px; font: inherit; font-size: .9rem; background: var(--bg); color: var(--text); cursor: pointer; }
+.iw-navigation button[aria-pressed="true"] { background: var(--text); color: var(--bg); font-weight: 700; }
+.iw-navigation button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.instrument-workspace .iw-panel[hidden] { display: none !important; }
+.iw-panel { min-width: 0; padding: .6rem; }
+.iw-panel > section { margin: 0 !important; padding: .5rem !important; }
+.iw-panel > section > .section-label { display: none; }
+.iw-panel > .lesson-section { display: block; }
+.iw-panel h2 { font-size: clamp(1.1rem, 2vw, 1.45rem); margin: 0 0 .5rem; }
+.iw-panel .section-content > p { margin: .4rem 0; font-size: .95rem; line-height: 1.4; }
+.iw-panel :is(.pc-builder-wrap,.pc-enc-wrap,.dr-player,.sax-lab) { margin-top: .5rem; padding: .6rem; }
+.instrument-workspace :is(button, select, input) { max-width: 100%; }
+.instrument-workspace :is(.pc-builder-controls,.gc-builder-controls,.studio-controls,.sax-controls) { gap: .4rem; }
+.instrument-workspace :is(.pc-builder-controls,.gc-builder-controls,.studio-controls) > label { min-width: 0; }
+.instrument-workspace :is(.fs,.fs-body) { margin-bottom: 0; }
+/* First sound remains a visible activity in full screen too. */
+.instrument-workspace:is(:fullscreen,.creation-app-expanded) .fs { display: block; }
+.instrument-workspace:is(:fullscreen,.creation-app-expanded) { display: flex; flex-direction: column; overflow: auto; }
+.instrument-workspace:is(:fullscreen,.creation-app-expanded) > .creation-app-toolbar { position: sticky; top: 0; }
+.instrument-workspace .vln-instrument-pair { grid-template-columns: minmax(0,1fr) minmax(0,.85fr); min-height: 0; height: clamp(250px, 48dvh, 500px); gap: .6rem; }
+.instrument-workspace .vln-board-outer { min-height: 0; }
+.instrument-workspace .vln-live-score { min-width: 0; padding: .5rem; }
+.instrument-workspace .vln-score-help { font-size: .75rem; }
+.instrument-workspace .vln-material-note { margin: .3rem 0; }
+.instrument-workspace #sxFingerDiagram img { height: min(30dvh, 300px); }
+@media (min-width: 900px) {
+  .instrument-workspace #sxFingeringStudio > .sx-workbench { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+  .iw-panel { padding: .35rem; }
+  .instrument-workspace .vln-score-help { display: none; }
+  .instrument-workspace .fs-body { gap: .6rem; }
+  .instrument-workspace .fs-route { columns: 2; }
+  .instrument-workspace .dr-cell { min-width: 0; padding: 0; min-height: 32px; }
+  .instrument-workspace .dr-grid-cnt { font-size: .6rem; }
+}
+@media print {
+  .iw-navigation { display: none; }
+  .instrument-workspace .iw-panel[hidden] { display: block !important; }
+  .instrument-workspace .vln-instrument-pair { height: auto; }
+}
+/* Keep navigation compact even when a lesson has several help views. */
+.instrument-workspace > .creation-app-toolbar { gap: .3rem; }
+.iw-navigation { flex: 1; }
+.iw-navigation button { font-size: .8rem; padding: .3rem .5rem; }
+.instrument-workspace .pc-builder-controls { margin-bottom: .4rem; }
+.instrument-workspace .pc-builder-result { padding: .5rem; }
+.instrument-workspace .guitar-workspace-panels:empty { display: none; }
+.instrument-workspace > [hidden] { display: none !important; }
+.instrument-workspace .iw-panel > .lesson-section { display: block; }
+@media (max-width: 600px) {
+  .instrument-workspace :is(.pc-btn,.gc-btn) { padding: .4rem .55rem; font-size: .78rem; min-height: 44px; }
+  .instrument-workspace .pc-keyboard { height: 110px; }
+  .instrument-workspace .gc-builder-wrap { padding: .4rem; }
+}
+.iw-navigation label { display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: .85rem; }
+.iw-navigation select { min-width: 0; min-height: 44px; max-width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid currentColor; border-radius: 8px; padding: .3rem; }
+.iw-navigation button[hidden] { display: none; }
+.instrument-workspace .section-content h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+.instrument-workspace .sx-studio-heading { flex-wrap: wrap; }
+.instrument-workspace .sx-studio-heading h3 { display: none; }
+.instrument-workspace .sx-studio-heading-actions { flex-wrap: wrap; min-width: 0; }
+.instrument-workspace .sx-finger-code { display: none; }
+.instrument-workspace .sx-key-pattern svg { max-height: 26dvh; width: 100%; }
+.instrument-workspace :is(#sxFingerText,#sxFingerTip,#sxDiagramHelp,.sx-staff-instruction) { font-size: .8rem; margin: .3rem 0; }
+.instrument-workspace .dr-chapter-body[hidden] { display: block; }
+.instrument-workspace .dr-chapter-toggle { display: none; }
+@media (max-width: 600px) {
+  .instrument-workspace .sx-workbench { gap: .3rem !important; }
+  .instrument-workspace #sxFingerDiagram img { height: 23dvh; }
+  .instrument-workspace .vln-instrument-pair { height: 35dvh; }
+  .instrument-workspace .gc-builder-controls { margin-bottom: .4rem; }
+  .instrument-workspace .gc-builder-result { padding: .4rem; }
+  .instrument-workspace .gc-cell { min-height: 36px; }
+}
+.instrument-workspace .iw-panel > .lesson-section { padding: .4rem !important; gap: 0; }
+.instrument-workspace .iw-panel .section-content { padding: 0; }
+.instrument-workspace .dr-chapter .section-content { display: block !important; }
+.instrument-workspace .guitar-workspace-panels { display: none; }
+@media (max-width: 600px) {
+  .instrument-workspace #sxFingeringStudio > .sx-workbench { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+  .instrument-workspace .sx-instrument-pair { grid-template-columns: 1fr; }
+  .instrument-workspace #sxFingerDiagram { display: none; }
+  .instrument-workspace .sx-key-legend { font-size: .7rem; }
+}
+.instrument-workspace .iw-panel > #sxFingerDiagram { display: block; }
+.instrument-workspace .iw-panel > #sxFingerDiagram img { height: min(65dvh,600px); max-width: 100%; object-fit: contain; }
+.instrument-workspace .iw-panel .section-content > h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+.instrument-workspace .iw-panel > .lesson-section { border-top: 0; }
+.instrument-workspace .dr-grid-table { padding: 0; }
+.instrument-workspace .dr-grid-row { margin-bottom: 2px; }
+.instrument-workspace .dr-grid { margin-top: .4rem; }
+.instrument-workspace .dr-cell { height: 32px; min-height: 32px; }
+.instrument-workspace .dr-player { box-shadow: none; }
+/* Settings and help stay reachable while an activity grows (for example a saved progression). */
+.instrument-workspace > .creation-app-toolbar { position: sticky; top: 3.5rem; z-index: 60; }
+.instrument-workspace:is(:fullscreen,.creation-app-expanded) > .creation-app-toolbar { top: 0; }
+/* In the lesson-layout app shell (drums, violin) the workspace scrolls inside .ll-sim, where no site
+   header sits above it: a 3.5rem sticky offset pushed the toolbar down over the panel's heading. */
+.ll-sim .instrument-workspace > .creation-app-toolbar { top: 0; }
+/* The fingerboard needs its own height; a short fixed grid lets it spill into the lesson. */
+@media (max-width: 600px) {
+  .instrument-workspace .vln-instrument-pair {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    gap: 1rem;
+  }
+  .instrument-workspace .vln-board-outer { height: 590px; }
+  .instrument-workspace .vln-live-score { width: 100%; }
+}
+
+/* Keep drum steps large enough to tap; only the grid scrolls on narrow screens. */
+.instrument-workspace .dr-grid-table { max-width: 100%; overflow-x: auto; }
+.instrument-workspace .dr-grid-table:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .instrument-workspace .dr-cell { height: 44px; min-height: 44px; }
+  .instrument-workspace .dr-lane-name { position: sticky; left: 0; z-index: 2; background: var(--dr-paper, #fff); }
+}
+
+/* Common, readable navigation for touch, keyboard and enlarged text. */
+.iw-guide { margin: .5rem .75rem; font-size: 1rem; line-height: 1.5; }
+.iw-navigation { align-items: center; min-width: 0; }
+.iw-navigation label { flex: 1 1 12rem; flex-wrap: wrap; font-size: 1rem; }
+.iw-navigation select { flex: 1; width: 12rem; }
+.iw-navigation button, .iw-lesson-link { min-height: 44px; font-size: 1rem; }
+.iw-lesson-link { display: inline-flex; align-items: center; padding: .3rem .5rem; }
+.instrument-workspace :is(button, select, input, a, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--text); outline-offset: 3px;
+}
+.instrument-workspace :is(button, select, input, a, summary, [tabindex]) { scroll-margin-block: 9rem 3rem; }
+@media (max-width: 600px) {
+  .instrument-workspace #sxFingeringStudio > .sx-workbench { grid-template-columns: minmax(0, 1fr); }
+  .instrument-workspace .sx-key-legend { font-size: 1rem; }
+  .instrument-workspace .vln-score-help { display: block; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .instrument-workspace *, .instrument-workspace *::before, .instrument-workspace *::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .instrument-workspace button { border: 1px solid ButtonText; }
+  .instrument-workspace .is-next { outline: 3px solid Highlight; }
+}
+@media print { .iw-guide { display: none; } }
+.iw-navigation .iw-status { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
+@media (max-width: 600px) {
+  .instrument-workspace > .creation-app-toolbar { position: relative; top: 0; }
+  .iw-navigation { flex-basis: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .iw-navigation label { grid-column: 1 / -1; }
+  .iw-navigation select { width: 100%; }
+}
+/* Sound presets also appear in the lesson's reference controls. */
+body:has(.instrument-workspace) main select { max-width: 100%; min-width: 0; }
+
+/* ---- Home: Quick start, practice modules and lesson chapters ---- */
+/* Piano keeps the activity picker visible. Other instruments reveal it on keyboard focus. */
+.pno-shell .iw-navigation .iw-jump { flex: 1 1 12rem; }
+.pno-shell .iw-navigation .iw-jump select { min-height: 44px; width: 100%; font-size: 1rem; }
+:where(body:not(.piano-lesson)) .iw-navigation .iw-jump:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.iw-navigation { align-items: center; gap: .5rem; }
+.iw-title { font-size: 1.05rem; margin-right: auto; }
+.iw-back { font-weight: 700; }
+.instrument-workspace > .creation-app-toolbar { min-height: 0; }
+.iw-home { padding: .6rem .75rem .75rem; display: grid; gap: .5rem; }
+.iw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.iw-home :is(.iw-tile, .iw-chip) {
+  display: flex; align-items: center; gap: .55rem; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--surface-elevated, var(--bg)); border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  transition: border-color .12s ease;
+}
+.iw-home :is(.iw-tile, .iw-chip):hover { border-color: var(--accent); }
+.iw-home :is(.iw-tile, .iw-chip):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.iw-home .iw-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: .45rem; }
+.iw-home .iw-tile { min-height: 52px; padding: .45rem .65rem; border-radius: 10px; }
+.iw-home .iw-start { border: 2px solid var(--accent); }
+.iw-home .iw-icon { font-size: 1.35rem; line-height: 1; flex: none; }
+.iw-home .iw-copy { display: grid; min-width: 0; }
+.iw-home .iw-copy strong { font-size: .98rem; line-height: 1.2; }
+.iw-home .iw-copy span { font-size: .8rem; opacity: .78; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iw-home .iw-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.iw-home .iw-group { display: grid; gap: .3rem; }
+.iw-home .iw-row-label { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .7; min-width: 5.5rem; }
+.iw-home .iw-chip { gap: .35rem; min-height: 44px; padding: .25rem .7rem; border-radius: 999px; font-size: .9rem; }
+.iw-home .iw-chip .iw-icon { font-size: 1.05rem; }
+@media (max-width: 600px) {
+  .iw-home .iw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iw-home .iw-copy span { display: none; }
+  .iw-home .iw-row-label { flex-basis: 100%; }
+}
+/* Practice Room links sit in the toolbar instead of their own row. */
+.instrument-workspace > .creation-app-toolbar > .pr-entry { margin: 0; gap: .35rem; }
+.instrument-workspace > .creation-app-toolbar > .pr-entry a { padding: .3rem .75rem; min-height: 44px; font-size: .9rem; border-width: 1px; }
+.instrument-workspace:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar > .pr-entry { display: none; }
+@media (prefers-reduced-motion: reduce) { .iw-home :is(.iw-tile, .iw-chip) { transition: none; } }
+@media print { .instrument-workspace .iw-panel.iw-home { display: none !important; } }
+.instrument-workspace[data-iw-view="home"] .iw-essential-controls { display: none; }
+
+/* ---- Lesson body under the workspace: one short intro, no repeated menus ----
+   Home already offers today's choices, and the pathway map below lists every step, so the heroes'
+   "choose today's focus" lists, their start buttons, the violin's step strip and the
+   "Go to section" menu were a third and fourth way to do the same thing. Print keeps them hidden too. */
+body:has(.instrument-workspace) :is(.pno-hero-visual, .gtr-hero-visual, .dr-hero-visual, .hero-actions,
+  .sax-hero-actions, .sax-first-session, .vln-hero-actions, .vln-steps, .sax-steps),
+body:has(.instrument-workspace) .music-route { display: none !important; }
+body:has(.instrument-workspace) :is(.pno-hero, .gtr-hero, .dr-hero, .vln-hero) {
+  display: block; min-height: 0; padding-block: 1rem; margin-block: 0 .5rem;
+}
+body:has(.instrument-workspace) .sax-hero { min-height: 0; padding-block: 1rem; gap: 1rem; align-items: start; }
+body:has(.instrument-workspace) :is(.pno-hero, .gtr-hero, .dr-hero, .vln-hero, .sax-hero) h1 {
+  font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.1; margin: .2rem 0 .5rem;
+}
+body:has(.instrument-workspace) :is(.pno-hero, .gtr-hero, .dr-hero, .vln-hero, .sax-hero) :is(.hero-lede, .vln-hero-lede, .sax-deck) {
+  font-size: 1rem; max-width: 70ch; margin: 0;
+}
+body:has(.instrument-workspace) .sax-hero figure img { max-height: 220px; width: auto; }
+
+/* ---- Less is more: shared tightening for every instrument lesson ----
+   Cards were stretching to the tallest neighbour (blank bottoms), body text ran at line-height 1.7
+   with a 72ch measure, and each section carried ~4rem of padding. Keep the copy short and the air even. */
+:is(.section-content, .vln-sec-body, .sx-sec-body) :is(p, li) { line-height: 1.5; }
+.lesson-section { padding-block: .6rem 1.4rem; }
+.section-content > h2, .vln-sec-body > h2 { margin-bottom: .45rem; }
+.section-content > p:not(.section-kicker):not(.micro-task):not(.gt-tip) { max-width: 62ch; margin-block: .45rem; }
+.section-kicker { margin-bottom: .25rem; }
+.anatomy-grid, .interval-grid, .vln-two { align-items: start; gap: .5rem; margin-top: .6rem; }
+.anatomy-grid article, .interval-grid article { padding: .6rem .8rem; }
+.anatomy-grid h3, .interval-grid h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
+.anatomy-grid p, .interval-grid p { font-size: .95rem !important; line-height: 1.45; }
+.gt-tip, .micro-task, .vln-test { margin-block: .6rem; padding: .5rem .8rem; }
+.gt-subhead { margin: 1rem 0 .4rem; }
+.section-content ul, .section-content ol { margin-block: .4rem; }
+.section-content li { margin-block: .15rem; }
+
+/* "In plain words" and "At any age": small, and only as big as their text */
+.fs-plain { margin: .5rem 0 .6rem; padding: .5rem .8rem; }
+.fs-plain p { margin-bottom: .25rem; }
+.fs-plain p:last-child { margin-bottom: 0; }
+.fs-ages { margin: .5rem 0 .6rem; border: 0; padding: 0; }
+.fs-ages > summary { display: list-item; cursor: pointer; min-height: 2.25rem; padding: .3rem 0; font-weight: 800; }
+.fs-ages ul { align-items: start; margin-top: .4rem; gap: .5rem; }
+.fs-ages li { padding: .5rem .7rem; font-size: .92rem; line-height: 1.4; }
+.fs-ages b { margin-bottom: 0; }
+
+/* ---- One toolbar row in an activity ----
+   The panel's own heading names the activity, so the toolbar title is for screen readers only, and
+   piano's Volume / Keyboard size sit in the toolbar instead of a second row (its Stop button stays
+   in the DOM for scripts that click it, but the toolbar's Stop sound already does the job). */
+.instrument-workspace .iw-navigation .iw-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.instrument-workspace .iw-lesson-link { font-size: .9rem; }
+.instrument-workspace > .creation-app-toolbar > .iw-essential-controls { margin: 0; gap: .4rem; flex-wrap: nowrap; font-size: .85rem; }
+.instrument-workspace > .creation-app-toolbar > .iw-essential-controls #pcStop { display: none; }
+.instrument-workspace > .creation-app-toolbar > .iw-essential-controls input[type="range"] { width: 6rem; }
+@media (pointer: fine) {
+  .instrument-workspace > .creation-app-toolbar :is(.iw-navigation button, .iw-lesson-link, .pr-entry a, .iw-essential-controls select) { min-height: 36px; }
+  .instrument-workspace > .creation-app-toolbar .iw-navigation select { min-height: 36px; }
+}
+@media (min-width: 601px) {
+  .instrument-workspace > .creation-app-toolbar { gap: .35rem; }
+  .instrument-workspace > .creation-app-toolbar .iw-navigation { flex: 0 1 auto; flex-wrap: nowrap; gap: .35rem; }
+  .instrument-workspace > .creation-app-toolbar :is(.iw-navigation button, .iw-lesson-link, .pr-entry a) { font-size: .85rem; padding: .25rem .6rem; white-space: nowrap; }
+  .instrument-workspace > .creation-app-toolbar > .iw-essential-controls input[type="range"] { width: 5rem; }
+}
+/* In the toolbar the volume label is a speaker icon; the word stays as its accessible name. */
+.instrument-workspace > .creation-app-toolbar > .iw-essential-controls label[for="pcVolume"] { font-size: 0; }
+.instrument-workspace > .creation-app-toolbar > .iw-essential-controls label[for="pcVolume"]::before { content: '🔊'; font-size: 1rem; }
+/* On the page this toolbar sits in the flow (creation-app.css makes it relative), so it takes no sticky
+   offset: --iw-sticky-top here pushed it 65px down over the open tool. Piano and drums, whose toolbars
+   do stick, set their own offset below. */
+html[data-header-hidden="true"] .instrument-workspace > .creation-app-toolbar,
+.instrument-workspace:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar { top: 0; }
+
+/* ---- Phones: one compact toolbar, in the flow ----
+   The toolbar isn't sticky on phones, but the sticky offset above still applied to it as a relative
+   offset, pushing it ~45px down over the top of Home. Below 600px it also stacked into five rows of
+   full-width buttons; now every control is a small pill and they wrap only when they must. */
+@media (max-width: 600px) {
+  .instrument-workspace > .creation-app-toolbar,
+  .ll-sim .instrument-workspace > .creation-app-toolbar { top: 0; justify-content: flex-start; gap: .35rem; padding: .35rem .4rem; }
+  /* The two button groups share the toolbar's rows instead of each starting its own. */
+  .instrument-workspace > .creation-app-toolbar > :is(.iw-navigation, .pr-entry) { display: contents; }
+  .instrument-workspace .iw-settings .iw-long { display: none; }
+  .instrument-workspace > .creation-app-toolbar :is(.iw-navigation button, .iw-lesson-link, .pr-entry a, .creation-app-fullscreen) {
+    flex: 0 0 auto; padding: .25rem .6rem; font-size: .85rem; white-space: nowrap;
+  }
+}
+
+/* The fitted editor normally floats one fullscreen button over the title.
+   A full instrument workspace needs space in the document flow for the whole navigation bar. */
+@media screen {
+  #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar {
+    position: sticky;
+    inset: var(--iw-sticky-top, 0px) auto auto;
+    box-sizing: border-box;
+    padding: .45rem .6rem;
+    gap: .4rem;
+    justify-content: flex-start;
+    background: var(--bg, #fff);
+    border-bottom: 1px solid var(--line, #8886);
+    border-radius: 11px 11px 0 0;
+    pointer-events: auto;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > :is(.iw-navigation, .pr-entry) {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .pr-entry { margin-inline-start: auto; }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) {
+    display: inline-flex;
+    column-gap: .25em;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: .4rem .65rem;
+    border: 1px solid var(--line, #8888);
+    border-radius: .55rem;
+    background: var(--surface-elevated, var(--white, #fff));
+    color: var(--text, #172638);
+    font: 600 .9rem/1.25 system-ui, sans-serif;
+    letter-spacing: normal;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar .pr-entry a.pr-entry-go {
+    background: var(--accent, #0066bb);
+    border-color: var(--accent, #0066bb);
+    color: var(--accent-contrast, #fff);
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):hover {
+    border-color: currentColor;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+  }
+  @container (max-width: 62rem) {
+    #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar { position: relative; top: 0; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .iw-navigation { flex: 1 0 100%; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .pr-entry { margin-inline-start: 0; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) { flex: 1 1 auto; }
+  }
+  @container (max-width: 38rem) {
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .iw-navigation { display: contents; }
+    #main-content:is(.dr-shell, .pno-shell) .instrument-workspace:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar > .pr-entry { display: contents; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) {
+      flex: 1 1 42%;
+      padding: .35rem;
+    }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar .iw-long { display: none; }
+  }
+}
+
+@media screen {
+  #main-content:is(.dr-shell, .pno-shell) .instrument-workspace:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar,
+  html[data-header-hidden="true"] #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar { top: 0; }
+  .pno-shell .creation-app-toolbar .iw-essential-controls { min-width: 0; min-height: 44px; justify-content: center; }
+  .pno-shell .creation-app-toolbar #pcVolume { min-width: 3rem; min-height: 44px; margin: 0; }
+  .pno-shell #first-sound .fs-stage { min-width: 0; align-self: start; }
+  .pno-shell #first-sound .fs-actions button { min-height: 44px; }
+  @container (max-width: 48rem) {
+    .pno-shell #first-sound .fs-body { grid-template-columns: minmax(0, 1fr); }
+    .pno-shell #first-sound .fs-actions button { flex: 1 1 auto; }
+  }
+  @container (max-width: 38rem) {
+    .pno-shell .creation-app-toolbar .iw-essential-controls { flex: 1 1 42%; }
+    .pno-shell #first-sound .fs-body { padding-inline: .4rem; }
+    .pno-shell #first-sound .fs-letter { width: min(1.7rem, 7cqi); height: min(1.7rem, 7cqi); }
+  }
+}

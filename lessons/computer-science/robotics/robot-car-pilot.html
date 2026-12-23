@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pilot the ELEGOO Robot Car · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Drive the ELEGOO Smart Robot Car V4.0 from a browser over Bluetooth or Wi-Fi: joystick, keyboard or gamepad, live sensors, the camera, mission programs and a block-coding studio with sensors, loops and variables (also exported as an Arduino sketch), plus the JSON protocol that carries every command." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/robot-autonomy.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/robot-car-pilot.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary"><ul>
+          <li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li>
+        </ul></nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="ra-page" data-glossary-root>
+          <div class="creation-app rc-workspace" data-creation-app data-creation-fit aria-labelledby="rc-workspace-title">
+            <section class="ra-sim" id="rc-cockpit-card" data-creation-primary data-night-keep data-skin-keep>
+              <div id="rc-cockpit" data-memory-ignore>
+                <header class="rc-heading">
+                  <span class="rc-brand-badge"><span class="rc-chev" aria-hidden="true">«</span> ELEGOO KIT · V4.0</span>
+                  <div class="rc-trapezoid">
+                    <h2 id="rc-workspace-title">Robot Car Pilot</h2>
+                  </div>
+                  <nav class="rc-jump-links" aria-label="Workspace sections">
+                    <a href="#rc-studio">Blocks ↓</a>
+                    <a href="#rc-assembly">3D Build ↓</a>
+                  </nav>
+                </header>
+                <div class="rc-connection">
+                  <div class="rc-connect" role="group" aria-label="Connect to a car">
+                    <button type="button" class="rc-link" data-rc-link="sim" aria-pressed="false">Simulator</button>
+                    <button type="button" class="rc-link" data-rc-link="bluetooth" aria-pressed="false">Bluetooth</button>
+                    <button type="button" class="rc-link" data-rc-link="wifi" aria-pressed="false">Wi-Fi</button>
+                    <button type="button" class="rc-link" data-rc-link="usb" aria-pressed="false">USB</button>
+                  </div>
+                  <p class="rc-status" id="rc-status" role="status">Connecting to simulator…</p>
+                  <div class="rc-connection-actions">
+                    <button type="button" class="rc-btn" id="rc-disconnect" hidden>Disconnect</button>
+                    <details class="rc-bridge">
+                      <summary>Bridge</summary>
+                      <div class="rc-bridge-settings">
+                        <label for="rc-bridge">Wi-Fi bridge address</label>
+                        <input id="rc-bridge" type="text" value="ws://localhost:8787" spellcheck="false" autocomplete="off">
+                        <p class="rc-note">Start the bridge on the laptop connected to the car’s Wi-Fi. <a href="#rc-setup">Setup instructions</a></p>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+                <div class="rc-grid">
+                  <section class="rc-view" aria-labelledby="rc-view-title">
+                    <div class="rc-view-bar">
+                      <h3 id="rc-view-title">Simulator room</h3>
+                      <div class="rc-row">
+                        <button type="button" class="rc-btn" id="rc-scrimmage-btn" aria-pressed="false">⏱ Scrimmage</button>
+                        <button type="button" class="rc-btn" id="rc-sim-reset">Reset car</button>
+                      </div>
+                    </div>
+                    <div class="rc-stage">
+                      <canvas id="rc-sim" width="600" height="400" role="img" aria-label="Top-down view of the simulated car in a room with a black tape loop on the right and a wall with a gap on the left. The dashed line is the ultrasonic beam."></canvas>
+                      <figure data-zoomable class="rc-camera" id="rc-camera" hidden>
+                        <img id="rc-camera-img" alt="Live video from the robot car's camera" />
+                        <figcaption id="rc-camera-msg">Live camera, through the bridge.</figcaption>
+                      </figure>
+                      <p class="rc-note rc-view-message" id="rc-view-message" hidden></p>
+                    </div>
+                    <div class="rc-telemetry">
+                      <div class="rc-sim-readout" id="rc-sim-note">
+                        <div class="rc-row" role="group" aria-label="Simulator overlays">
+                          <label><input type="checkbox" id="rc-show-beam" checked> Ultrasonic beam</label>
+                          <label><input type="checkbox" id="rc-show-trail" checked> Drive trail</label>
+                        </div>
+                        <p id="rc-pose" class="rc-pose"></p>
+                      </div>
+                      <div class="rc-command"><span>Last command</span><code id="rc-command">{"N":100}</code></div>
+                    </div>
+                  </section>
+
+                  <div class="rc-tools">
+                    <div class="rc-tool-bar">
+                      <div class="rc-tool-heading">
+                        <h3>Controls</h3>
+                        <button type="button" class="rc-stop" id="rc-stop" aria-keyshortcuts="Space Escape">Stop</button>
+                      </div>
+                      <div class="rc-tabs" role="tablist" aria-label="Cockpit tools">
+                        <button type="button" role="tab" id="rc-tab-drive" aria-controls="rc-tool-drive" aria-selected="true">Drive</button>
+                        <button type="button" role="tab" id="rc-tab-remote" aria-controls="rc-tool-remote" aria-selected="false" tabindex="-1">Remote</button>
+                        <button type="button" role="tab" id="rc-tab-auto" aria-controls="rc-tool-auto" aria-selected="false" tabindex="-1">Auto</button>
+                        <button type="button" role="tab" id="rc-tab-mission" aria-controls="rc-tool-mission" aria-selected="false" tabindex="-1">Mission</button>
+                        <button type="button" role="tab" id="rc-tab-sensors" aria-controls="rc-tool-sensors" aria-selected="false" tabindex="-1">Sensors</button>
+                        <button type="button" role="tab" id="rc-tab-messages" aria-controls="rc-tool-messages" aria-selected="false" tabindex="-1">Log</button>
+                      </div>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-drive" aria-labelledby="rc-tab-drive" tabindex="0">
+                      <div class="rc-drive">
+                        <div class="rc-stick" id="rc-stick" role="img" aria-label="Joystick. Drag the knob to drive; let go to stop. Keyboard users: hold the arrow keys or W A S D."><div class="rc-knob"></div></div>
+                        <div class="rc-dpad" role="group" aria-label="Hold to drive">
+                          <button type="button" data-rc-hold="up" aria-label="Hold to drive forward">▲</button>
+                          <button type="button" data-rc-hold="left" aria-label="Hold to spin left">◀</button>
+                          <button type="button" data-rc-hold="down" aria-label="Hold to drive backward">▼</button>
+                          <button type="button" data-rc-hold="right" aria-label="Hold to spin right">▶</button>
+                        </div>
+                      </div>
+                      <div class="rc-speed-presets" role="group" aria-label="Quick speed presets">
+                        <button type="button" class="rc-btn" data-rc-speed="90" aria-pressed="false">Slow 90</button>
+                        <button type="button" class="rc-btn" data-rc-speed="150" aria-pressed="true">Med 150</button>
+                        <button type="button" class="rc-btn" data-rc-speed="220" aria-pressed="false">Fast 220</button>
+                      </div>
+                      <div class="ra-controls">
+                        <label>Top speed <output id="rc-speed-out">150</output> / 255<input id="rc-speed" type="range" min="60" max="255" step="5" value="150"></label>
+                        <label class="ra-check"><input type="checkbox" id="rc-expo"> Fine-control curve (cubic stick response)</label>
+                      </div>
+                      <p class="rc-note">Hold to drive. Release to stop. Use arrow keys, WASD, or a gamepad.</p>
+                      <p class="rc-note" id="rc-pad-note"></p>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-remote" aria-labelledby="rc-tab-remote" tabindex="0" hidden>
+                      <div class="rc-ir-handset" role="group" aria-label="ELEGOO 21-key infrared remote control">
+                        <div class="rc-ir-top"><span>ELEGOO · 21-KEY IR</span><span class="rc-ir-led" aria-hidden="true"></span></div>
+                        <div class="rc-ir-dpad">
+                          <button type="button" class="rc-ir-key rc-ir-up" data-rc-ir="up" aria-label="IR Forward">▲</button>
+                          <button type="button" class="rc-ir-key rc-ir-left" data-rc-ir="left" aria-label="IR Spin Left">◀</button>
+                          <button type="button" class="rc-ir-key rc-ir-ok" data-rc-ir="ok" aria-label="IR OK Stop">OK</button>
+                          <button type="button" class="rc-ir-key rc-ir-right" data-rc-ir="right" aria-label="IR Spin Right">▶</button>
+                          <button type="button" class="rc-ir-key rc-ir-down" data-rc-ir="down" aria-label="IR Backward">▼</button>
+                        </div>
+                        <div class="rc-ir-numpad">
+                          <button type="button" class="rc-ir-key" data-rc-ir="1" title="Slow speed (90)"><b>1</b><small>Slow</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="2" title="Medium speed (150)"><b>2</b><small>Med</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="3" title="Fast speed (220)"><b>3</b><small>Fast</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="4" title="Follow line mode"><b>4</b><small>Line</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="5" title="Avoid obstacles mode"><b>5</b><small>Avoid</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="6" title="Follow me mode"><b>6</b><small>Follow</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="7" title="Pan head left 160°"><b>7</b><small>Look L</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="8" title="Center head 90°"><b>8</b><small>Ahead</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="9" title="Pan head right 20°"><b>9</b><small>Look R</small></button>
+                          <button type="button" class="rc-ir-key rc-ir-accent" data-rc-ir="*" title="Cycle RGB LED color"><b>*</b><small>LED</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="0" title="Reset car / center head"><b>0</b><small>Reset</small></button>
+                          <button type="button" class="rc-ir-key rc-ir-accent" data-rc-ir="#" title="Toggle mission"><b>#</b><small>Run</small></button>
+                        </div>
+                      </div>
+                      <p class="rc-note rc-ir-readout" id="rc-ir-readout" aria-live="polite">Hold arrows to drive, tap OK to stop, or use 1–9 / * / 0 / # shortcuts.</p>
+                    </div>
+                    <div class="rc-tool-panel ra-controls" role="tabpanel" id="rc-tool-auto" aria-labelledby="rc-tab-auto" tabindex="0" hidden>
+                      <fieldset><legend>Drive itself</legend>
+                        <div class="rc-row">
+                          <button type="button" class="rc-btn rc-needs-car" data-rc-mode="line" aria-pressed="false">Follow line</button>
+                          <button type="button" class="rc-btn rc-needs-car" data-rc-mode="avoid" aria-pressed="false">Avoid walls</button>
+                          <button type="button" class="rc-btn rc-needs-car" data-rc-mode="follow" aria-pressed="false">Follow me</button>
+                        </div>
+                      </fieldset>
+                      <fieldset><legend>Head &amp; light</legend>
+                        <label>Look: <output id="rc-pan-out">90°</output><input id="rc-pan" type="range" min="10" max="170" step="10" value="90" aria-describedby="rc-pan-hint"></label>
+                        <p class="rc-note" id="rc-pan-hint">170° = left, 90° = ahead, 10° = right</p>
+                        <div class="rc-light"><label for="rc-light">Light</label><input id="rc-light" type="color" value="#2fd06b"><button type="button" class="rc-btn" id="rc-light-off">Off</button></div>
+                      </fieldset>
+                      <label>Simulator command delay<select id="rc-latency"><option value="0">None (real time)</option><option value="300">0.3 s (busy Wi-Fi)</option><option value="1300">1.3 s (Earth to Moon)</option><option value="3000">3 s (scaled space challenge)</option></select></label>
+                      <p class="rc-note">Delay applies only to simulator movement. STOP cancels queued moves immediately. Real Mars delays take minutes; this model keeps the view live.</p>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-mission" aria-labelledby="rc-tab-mission" tabindex="0" hidden>
+                      <p class="rc-note">Steps run in order. Speed comes from the Top speed slider.</p>
+                      <div class="rc-row">
+                        <button type="button" class="rc-btn rc-needs-car" id="rc-run">▶ Run mission</button>
+                        <button type="button" class="rc-btn" id="rc-add-step">+ Step</button>
+                        <select id="rc-preset" aria-label="Load an example mission"><option value="">Load example…</option><option value="square">Square</option><option value="zigzag">Zigzag</option><option value="dance">Dance</option></select>
+                      </div>
+                      <ol class="rc-steps" id="rc-steps"></ol>
+                      <button type="button" class="rc-btn" id="rc-to-studio">Turn this mission into blocks ↓</button>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-sensors" aria-labelledby="rc-tab-sensors" tabindex="0" hidden>
+                      <label class="ra-check"><input type="checkbox" id="rc-poll"> Read sensors live</label>
+                      <p class="rc-note rc-sensor-label">Distance ahead</p>
+                      <div class="rc-dist" id="rc-dist" aria-live="off">—</div>
+                      <div class="rc-bar" id="rc-dist-bar" data-near="false"></div>
+                      <p class="rc-note rc-sensor-label">Line sensors (dark = on the tape)</p>
+                      <div class="rc-line">
+                        <div id="rc-line-L">Left<b>—</b></div><div id="rc-line-M">Middle<b>—</b></div><div id="rc-line-R">Right<b>—</b></div>
+                      </div>
+                      <p class="rc-note" id="rc-line-note"></p>
+                      <p class="rc-note rc-sensor-label">GY-521 (MPU6050) IMU &amp; Lift Check</p>
+                      <div class="rc-imu-row">
+                        <div><span>Heading</span><b id="rc-imu-heading">0°</b></div>
+                        <div><span>Chassis</span><b id="rc-imu-state">Level (on floor)</b></div>
+                      </div>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-messages" aria-labelledby="rc-tab-messages" tabindex="0" hidden>
+                      <p class="rc-note">→ Sent to car · ← Received from car</p>
+                      <pre class="rc-log" id="rc-log" aria-label="Message log" tabindex="0"></pre>
+                      <div class="rc-row">
+                        <label class="ra-check"><input type="checkbox" id="rc-log-pause"> Pause log</label>
+                        <button type="button" class="rc-btn" id="rc-log-clear">Clear</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="rc-workspace rc-studio" id="rc-studio" aria-labelledby="rc-studio-title" data-memory-ignore data-present="off" data-night-keep data-skin-keep>
+            <header class="rc-studio-head">
+              <div class="rc-studio-brand">
+                <a class="rc-chev-btn" href="#rc-cockpit-card" aria-label="Back to cockpit" title="Back to cockpit">«</a>
+                <div>
+                  <p class="rc-studio-kicker">ELEGOO Kit App · Scratch Blocks</p>
+                  <h2 id="rc-studio-title">Program the car with blocks</h2>
+                </div>
+              </div>
+              <label class="rc-studio-name rc-trapezoid">
+                <span class="ra-sr-only">Project name</span>
+                <input id="rcs-name" type="text" value="My program" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Project name">
+              </label>
+              <div class="rc-row rc-studio-tools">
+                <select id="rcs-starter" aria-label="Load a starter program"><option value="">Starter programs…</option></select>
+                <button type="button" class="rc-btn rc-kit-icon-btn" id="rcs-save" disabled title="Save program JSON">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 3h10l3 3v11H3V3h1zm2 0v5h7V3H6zm1 8v6h6v-6H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                  <span>Save</span>
+                </button>
+                <label class="rc-btn rc-file rc-kit-icon-btn" title="Open saved program JSON">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2.5 5h5l2 2h8v9.5h-15V5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                  <span>Open</span>
+                  <input type="file" id="rcs-open" accept=".json,application/json">
+                </label>
+                <button type="button" class="rc-btn rc-kit-icon-btn" id="rcs-ino" disabled title="Download Arduino C++ sketch">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5V17.5H5V2.5zm6.5 0V6H15M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>.ino</span>
+                </button>
+                <span class="rc-link-pill" id="rcs-link-pill" data-kind="sim" aria-live="polite">
+                  <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M8 12l4-4M6.5 9.5l-2 2a2.8 2.8 0 0 0 4 4l2-2m-1-7l2-2a2.8 2.8 0 0 1 4 4l-2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>Sim Link</span>
+                </span>
+              </div>
+            </header>
+            <p class="rc-note" id="rcs-about">Drag blocks from the ELEGOO categories on the left and snap them under <strong>when ▶ Run is pressed</strong>. Press the green hexagon <strong>▶</strong> (or Run) to execute on the simulator or real car.</p>
+            <div class="rc-studio-grid">
+              <div class="rc-studio-stage-wrap">
+                <div class="rc-studio-blocks" id="rcs-blocks" aria-label="Block editor" data-night-keep data-skin-keep><p class="rc-note">Loading the block editor…</p></div>
+                <div class="rc-hex-dock" aria-label="Quick program controls">
+                  <button type="button" class="rc-hex-btn rc-hex-play" id="rcs-hex-run" aria-label="Run block program" title="Run block program" disabled>▶</button>
+                  <button type="button" class="rc-hex-btn rc-hex-stop" id="rcs-hex-stop" aria-label="Stop block program" title="Stop block program" disabled>■</button>
+                </div>
+              </div>
+              <div class="rc-studio-side">
+                <div class="rc-row rc-studio-run">
+                  <button type="button" class="rc-btn rc-studio-go" id="rcs-run" aria-pressed="false" disabled>▶ Run</button>
+                  <button type="button" class="rc-btn" id="rcs-reset">Reset car</button>
+                </div>
+                <label class="ra-check rc-studio-ready" id="rcs-ready-row" hidden><input type="checkbox" id="rcs-ready"> The car is on the floor with room to move, and a spotter is at its power switch.</label>
+                <p class="rc-status" id="rcs-status" role="status" aria-live="polite">Loading…</p>
+                <canvas id="rc-studio-sim" width="600" height="400" role="img" aria-label="The simulator room, the same one the cockpit shows, so you can watch the program drive the car."></canvas>
+                <p class="rc-note" id="rcs-where"></p>
+                <p class="rc-note">Speeds above the cockpit’s Top speed (<b id="rcs-cap">180</b>) are cut to it. Programs stop themselves after 2 minutes. Stop, <kbd>Space</kbd> and <kbd>Esc</kbd> stop them at once.</p>
+                <h3 class="rc-studio-label">Variables</h3>
+                <dl class="rc-studio-vars" id="rcs-vars"></dl>
+                <h3 class="rc-studio-label">Output <span>(the show block)</span></h3>
+                <pre class="rc-log rc-studio-out" id="rcs-out" tabindex="0" aria-label="Program output"></pre>
+              </div>
+            </div>
+            <div class="rc-pathways" aria-label="Dual programming pathways">
+              <article class="rc-pathway-card">
+                <div class="rc-pathway-head"><h3>ELEGOO Kit App</h3><span>Scratch Block Programming</span></div>
+                <ul>
+                  <li><b>Learning Curve:</b> Easy — visual drag-and-drop categories (Motion, Show, Controls, Sensing, Math, Variables).</li>
+                  <li><b>Core Advantage:</b> Understanding logic and quick start over Bluetooth or Wi-Fi without flashing firmware.</li>
+                </ul>
+              </article>
+              <article class="rc-pathway-card">
+                <div class="rc-pathway-head"><h3>Compatible with Arduino IDE</h3><span>Text-Based C++ Programming</span></div>
+                <ul>
+                  <li><b>Learning Curve:</b> Intermediate — compiles straight to the UNO R3’s ATmega328P processor.</li>
+                  <li><b>Core Advantage:</b> Direct hardware control, low-latency timing, optimization, and custom C++ libraries.</li>
+                </ul>
+                <button type="button" class="rc-btn rc-pathway-btn" id="rcs-cpp-jump">Inspect live Arduino C++ ↓</button>
+              </article>
+            </div>
+            <details class="rc-studio-code">
+              <summary>The same program in Arduino C++</summary>
+              <p class="rc-note">This is your program written as a sketch for the car’s own Arduino UNO, so it runs with no computer at all. Uploading it <strong>replaces ELEGOO’s factory program</strong>: Bluetooth, Wi-Fi, the app and this cockpit stop working until you upload the factory sketch again from ELEGOO’s download for the kit. Upload with the Arduino IDE (board: Arduino Uno). Slide the shield’s switch to “upload” first and back after. Programs with a light block need the FastLED library. The pin numbers come from ELEGOO’s V4.0 code; try each new sketch with the wheels off the ground.</p>
+              <p class="rc-note">One difference to look for: in your own sketch, reading a line sensor does not stop the motors. The factory program does stop them, so the live version sends the drive again after each reading.</p>
+              <pre class="rc-log rc-studio-cpp" id="rcs-code" tabindex="0" aria-label="Arduino C++ version of the program"></pre>
+            </details>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-lime);">
+            <h2>Try the cockpit</h2>
+            <p data-ra-for="explorer">Start with the <strong>Simulator</strong>, the pretend car on the screen. Hold an arrow or drag the yellow knob. Let go to stop. When it's your turn with the real car, your teacher will press Bluetooth or Wi-Fi.</p>
+            <p data-ra-for="builder engineer">Pick a connection. The simulator runs the same commands as the real car, so everyone can practice while one team drives. Drive with the joystick, the arrow buttons, <kbd>W A S D</kbd> or arrow keys, or a USB/Bluetooth gamepad. <kbd>Space</kbd> or the red button stops. Watch Last command under the view to see the exact message just sent.</p>
+            <p>The simulator room is 3 m × 2 m. The black loop is tape, the brown blocks are walls, and the dashed line shows the ultrasonic beam. The beam turns red when an obstacle is within 20 cm.</p>
+            <div class="ra-cols" data-ra-for="explorer">
+              <article><h3>1 · Drive to the loop</h3><p>Drive the pretend car through the gap in the wall to the black loop.</p></article>
+              <article><h3>2 · Let it drive</h3><p>Park it on the black line. Press <strong>Follow line</strong>. Bolt drives around the loop by itself!</p></article>
+              <article><h3>3 · Make it dance</h3><p>Choose the <strong>Dance</strong> example and press <strong>Run mission</strong>. Then change a step and run it again.</p></article>
+            </div>
+            <div class="ra-cols" data-ra-for="builder engineer">
+              <article><h3>1 · Read the log</h3><p>Tap ▲ once. Find the message in the log. Which number changed when you moved the speed slider? Which stayed the same?</p></article>
+              <article><h3>2 · Feel the delay</h3><p>Set Simulator command delay to 3 s and drive through the wall gap. Why is it so hard? How would you drive differently?</p></article>
+              <article><h3>3 · Program a square</h3><p>Load <strong>Square</strong>. Tune the spin times until the car ends up where it started. Will the same times work on the real car?</p></article>
+            </div>
+          </section>
+
+          <section class="ra-hero" aria-labelledby="ra-title">
+            <div>
+              <p class="ra-kicker">Computer Science · Robotics · Teleoperation</p>
+              <h1 id="ra-title">Pilot the Robot Car <span>From a Browser</span></h1>
+              <p class="ra-lede" data-ra-for="explorer">Our robot car can't hear you. It only understands short typed messages. This page sends those messages for you. Push the joystick and the car rolls. Let go and it stops. Practice on the pretend car first, then take turns driving the real one!</p>
+              <p class="ra-lede" data-ra-for="builder engineer">Driving a robot from far away is called <strong><span data-glossary="teleoperation">teleoperation</span></strong>. People use it to steer underwater robots. Mars missions need more autonomy because messages take minutes to arrive. This page is a remote control for the class's ELEGOO Smart Robot Car V4.0. It connects over Bluetooth or Wi-Fi and sends the same short JSON messages the official app sends. It also shows every message, so you can learn the robot's language.</p>
+              <div class="ra-meta"><span>Ages 6–18 · 3 levels</span><span>30–90 minutes</span><span>Real robot + simulator</span><span>Bluetooth · Wi-Fi · USB</span></div>
+              <a class="ra-back" href="../../../steam-lessons.html#module-robotics">← Back to Robotics</a>
+            </div>
+            <svg class="ra-hero-art" viewBox="0 0 320 220" role="img" aria-labelledby="hero-art-title">
+              <title id="hero-art-title">A laptop on the left sends curly-brace messages through radio waves to a yellow four-wheeled robot car on the right</title>
+              <rect width="320" height="220" fill="#0f1d23"/>
+              <rect x="22" y="70" width="88" height="58" rx="5" fill="#243c46" stroke="#70c8e5" stroke-width="2"/>
+              <rect x="12" y="128" width="108" height="8" rx="3" fill="#70c8e5"/>
+              <text x="66" y="104" fill="#b8d84b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">{"N":3,</text>
+              <text x="66" y="117" fill="#b8d84b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">"D1":3}</text>
+              <path d="M130 100c10-12 10-28 0-40M146 108c16-20 16-46 0-66M162 116c22-28 22-64 0-92" stroke="#f2bf3f" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(0 20)"/>
+              <rect x="200" y="96" width="92" height="48" rx="8" fill="#f2bf3f" stroke="#12202a" stroke-width="3"/>
+              <rect x="276" y="104" width="12" height="32" rx="3" fill="#146b8c"/>
+              <circle cx="282" cy="112" r="4" fill="#e8f6fb"/><circle cx="282" cy="128" r="4" fill="#e8f6fb"/>
+              <rect x="208" y="84" width="22" height="12" rx="3" fill="#222"/><rect x="262" y="84" width="22" height="12" rx="3" fill="#222"/>
+              <rect x="208" y="144" width="22" height="12" rx="3" fill="#222"/><rect x="262" y="144" width="22" height="12" rx="3" fill="#222"/>
+              <circle cx="232" cy="120" r="6" fill="#b8d84b"/>
+              <text x="160" y="200" fill="#d4e0df" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">message → radio → robot → motors</text>
+            </svg>
+          </section>
+
+          <section class="ra-card ra-explorer" data-ra-for="explorer" data-ra-say style="--ra-accent:var(--ra-yellow);">
+            <span data-ra-mascot="happy"></span>
+            <div>
+              <p class="ra-label">Explorer · Story time</p><h2>I only understand messages</h2>
+              <div data-ra-say-slot></div>
+              <div class="ra-bubble">
+                <p>I'm Bolt! I have four wheels, two eyes that hear echoes, and a little brain called an Arduino.</p>
+                <p>I can't hear your voice. When you push the joystick, the computer sends me a tiny message, like <strong>“go forward, medium fast.”</strong> I read it and spin my wheels.</p>
+                <p>When you let go, the computer sends <strong>“stop.”</strong> The Wi-Fi bridge can stop me when driving messages stop. Other connections need different safeguards. Keep a grown-up near my power switch!</p>
+              </div>
+              <ul class="ra-words" aria-label="Words to know">
+                <li><b>Pilot</b> · the person who drives</li><li><b>Message</b> · a short note sent to the robot</li><li><b>Signal</b> · how the note travels through the air</li><li><b>Sensor</b> · a part that helps the robot notice things</li>
+              </ul>
+              <div class="ra-try">
+                <h3>Play “Human Robot Car” first</h3>
+                <ol>
+                  <li><strong>Make message cards.</strong> Write FORWARD, BACK, LEFT, RIGHT, and STOP on cards.</li>
+                  <li><strong>One robot, one pilot.</strong> The robot walks only when the pilot holds up a card. No talking! The robot does exactly what the card says.</li>
+                  <li><strong>Steer through a course.</strong> Guide the robot around two chairs to a goal. What happens when the pilot is slow to show STOP?</li>
+                </ol>
+              </div>
+            </div>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-blue);">
+            <p class="ra-label">Meet the car</p><h2>What's on the ELEGOO V4.0 — Complete Kit &amp; 3D Assembly</h2>
+            <p data-ra-for="explorer">Our car is built from two black plates, four yellow wheels, a brain, eyes, and a camera. Scrub the 3D build slider below to watch every piece drop into place!</p>
+            <p data-ra-for="builder engineer">The car is a layered stack of modules, each with one job. Every command you send ends up at the Arduino UNO R3's serial port (via the SmartCar-Shield V1.1). Explore the 12-step interactive 3D assembly tutorial, physical dimensions, full kit parts inventory, and technical reference plates below.</p>
+
+            <!-- Interactive 3D Assembly Tutorial Explorer (modeled after ELEGOO Assembly Tutorial App) -->
+            <div class="rc-assembly" id="rc-assembly" data-night-keep data-skin-keep aria-labelledby="rc-asm-title">
+              <div class="rc-asm-head">
+                <h3 id="rc-asm-title">Smart Robot Car Kit V4.0 · 3D Assembly Tutorial</h3>
+                <div class="rc-asm-head-actions">
+                  <button type="button" class="rc-asm-pill" id="rc-asm-explode" aria-pressed="false">Explode layers</button>
+                  <button type="button" class="rc-asm-pill" id="rc-asm-reset">Reset view</button>
+                </div>
+              </div>
+              <div class="rc-asm-stage">
+                <canvas id="rc-asm-canvas" role="img" aria-label="Interactive 3D assembly model of the ELEGOO Smart Robot Car V4.0. Drag to orbit, scroll to zoom, and use the slider below to step through all 12 parts."></canvas>
+                <div id="rc-asm-fallback" class="rc-asm-fallback" hidden></div>
+                <aside class="rc-asm-card" id="rc-asm-card" aria-label="Active assembly part">
+                  <button type="button" class="rc-asm-card-toggle" id="rc-asm-card-toggle" aria-expanded="true" aria-label="Toggle part preview card">›</button>
+                  <div class="rc-asm-card-body">
+                    <div class="rc-asm-part-art" id="rc-asm-part-art"></div>
+                    <h4 id="rc-asm-part-title">GY-521 Module × 1</h4>
+                    <p id="rc-asm-part-role">6-axis MPU6050 gyroscope + accelerometer plugs into the shield so the car tracks yaw drift and detects pickup.</p>
+                    <p class="rc-asm-pins" id="rc-asm-part-pins">I²C SDA/SCL (A4/A5) · Address 0x68</p>
+                  </div>
+                </aside>
+              </div>
+              <div class="rc-asm-bar">
+                <label class="ra-sr-only" for="rc-asm-slider">Assembly step</label>
+                <input id="rc-asm-slider" class="rc-asm-slider" type="range" min="1" max="12" step="1" value="9">
+                <span class="rc-asm-step" id="rc-asm-step" aria-live="polite">9 / 12</span>
+                <div class="rc-asm-nav">
+                  <button type="button" class="rc-asm-nav-btn" id="rc-asm-prev" aria-label="Previous assembly step">‹</button>
+                  <button type="button" class="rc-asm-nav-btn" id="rc-asm-next" aria-label="Next assembly step">›</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Physical Dimensions Spec Strip (from Product Size blueprint) -->
+            <div class="rc-dims-strip" aria-label="Assembled robot dimensions">
+              <div><b>23 cm</b><span>9.06 in · Length</span></div>
+              <div><b>15 cm</b><span>5.91 in · Width</span></div>
+              <div><b>11 cm</b><span>4.33 in · Rear Height</span></div>
+              <div><b>16 cm</b><span>6.30 in · Camera Height</span></div>
+              <div><b>13 cm</b><span>5.12 in · Wheel Track</span></div>
+              <div><b>20 cm</b><span>7.87 in · Sonar Cutoff</span></div>
+            </div>
+
+            <div class="ra-cols">
+              <article style="--ra-accent:var(--ra-blue);"><h3>Brain: ELEGOO UNO R3 + Shield</h3><span class="rc-board" data-arduino-art="uno-r3" aria-hidden="true"></span><p><strong>ELEGOO UNO R3</strong> reads JSON frames at 9600 <span data-glossary="baud rate">baud</span>. The <strong>SmartCar-Shield V1.1</strong> stacks on top with keyed JST-XH ports, a TB6612FNG driver, one WS2812 RGB LED (pin 4), and the critical <strong>Upload / Cam switch</strong>.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Muscles: 4× TT Motors, Wheels &amp; Servo</h3><p>Four yellow 1:48 geared DC motors with 65 mm yellow-hub tires wired in Left/Right pairs (pin 5/6 <span data-glossary="pulse-width modulation">PWM</span>). An SG90 <span data-glossary="servo motor">servo motor</span> pans the ultrasonic head (pin 10).</p></article>
+              <article style="--ra-accent:var(--ra-lime);"><h3>Senses: Sonar, IR Line &amp; GY-521 IMU</h3><p>An <strong>HC-SR04</strong> <span data-glossary="ultrasonic sensor">ultrasonic sensor</span> measures echoes (TRIG 13 / ECHO 12). Three <strong>ITR20001</strong> IR eyes look down at tape (A2/A1/A0). A <strong>GY-521 (MPU6050)</strong> 6-axis gyro tracks heading and pickup.</p></article>
+              <article style="--ra-accent:var(--ra-yellow);"><h3>Radios &amp; IR: ESP32-Cam + 21-Key Remote</h3><p>The <strong>ESP32-WROVER-Camera V1.4</strong> creates the <code>ELEGOO-xxxx</code> Wi-Fi hotspot and streams MJPEG video. The <strong>21-key IR remote</strong> (also built into the Remote tab above) sends direct motion, speed, and mode shortcuts.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Power &amp; Chassis Hardware</h3><p>Dual-deck black acrylic plates joined by 6× M3×40 brass hex standoffs, M3×14 screws, separation shims, a <strong>7.4V Li-ion battery box</strong>, USB &amp; JST-XH cables, screwdrivers, and black line-tracking tape.</p></article>
+            </div>
+
+            <!-- Lightbox Technical Plates (click to enlarge in class) -->
+            <div class="ra-figs">
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-kit-parts-flatlay.svg" alt="Complete ELEGOO Smart Robot Car V4.0 kit inventory showing the assembled car, UNO R3, SmartCar-Shield, ESP32 camera, ultrasonic sensor, GY-521 IMU, IR remote, four TT motors, wheels, chassis plates, brass standoffs, cables, and tools." loading="lazy">
+                <figcaption><strong>Complete ELEGOO V4.0 Kit Inventory</strong> Every module, motor, tire, chassis plate, standoff, harness, remote, and tool included in the classroom box. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-dimensions-blueprint.svg" alt="Assembled ELEGOO Smart Robot Car V4.0 dimension blueprint showing 23 cm length, 15 cm width, 11 cm battery height, 16 cm camera mast height, and 20 cm ultrasonic cutoff." loading="lazy">
+                <figcaption><strong>Assembled Dimensions Blueprint (23 × 15 × 16 cm)</strong> Measure your cardboard slalom gates and parking garage clearance against the real robot envelope. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-wiring-assembly-card.svg" alt="Assembly and wiring reference sheet showing M3 screws, nuts, separation shims, driver orientation check, underside chassis holes, and V3.0 Plus L298N versus V4.0 SmartCar-Shield comparison." loading="lazy">
+                <figcaption><strong>Motor Wiring Polarity &amp; V3.0 vs. V4.0 Architecture</strong> Check driver orientation and Left/Right motor pair wiring; V4.0 replaces discrete L298N screw terminals with keyed JST-XH shield connectors. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-programming-pathways.svg" alt="Side-by-side comparison of Scratch block programming in the ELEGOO Kit App and text-based C++ programming in the Arduino IDE targeting the same UNO R3 pin map." loading="lazy">
+                <figcaption><strong>Two Programming Pathways, One Hardware Target</strong> Start in visual Scratch blocks for fast logic iteration, then export the live Arduino C++ sketch for standalone onboard execution. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="ra-card rc-flight-plan" style="--ra-accent:var(--ra-yellow);">
+            <p class="ra-label">Start here · 10-minute flight school</p><h2>Predict. Drive. Explain.</h2>
+            <div class="ra-cols">
+              <article><h3>1 · Get your bearings</h3><p>The simulator connects automatically. The car starts at <strong>x = 40 cm, y = 100 cm</strong>, facing right. Hold ▲ briefly, release, then press STOP. “Forward” means toward the car’s blue nose, not up the screen.</p></article>
+              <article><h3>2 · Change one thing</h3><p>Predict: will doubling speed double distance? Reset. Make a mission with just <strong>Forward for 0.5 s</strong>. Run at speed 100, note “from start,” then reset and repeat at 200. Keep duration and delay unchanged.</p></article>
+              <article><h3>3 · Defend your result</h3><p>Record speed, duration, distance, and one explanation. This ideal model is approximately proportional. Real motors have friction, battery changes, and wheel slip. Test the real car on a clear floor with a spotter and a ruler.</p></article>
+            </div>
+            <p><strong>Crew roles:</strong> pilot holds controls; spotter watches the route and power switch; recorder notes evidence. Rotate each run. Before hardware driving, test STOP with wheels raised on a stable stand.</p>
+            <a class="ra-more" href="#rc-cockpit-card">Return to the cockpit ↑</a>
+          </section>
+
+
+
+          <section class="ra-card" style="--ra-accent:var(--ra-copper);">
+            <p class="ra-label">How it connects</p><h2>Four ways to reach the car</h2>
+            <p data-ra-for="explorer">The message can fly through the air by <strong>Bluetooth</strong> or <strong>Wi-Fi</strong>, or go down a <strong>USB cable</strong>. All roads lead to the same brain.</p>
+            <p data-ra-for="builder engineer">Every path delivers the same text to the UNO's serial port. The differences are range, setup, and which browsers can do it.</p>
+            <div class="ra-cols">
+              <article style="--ra-accent:var(--ra-blue);"><h3>Bluetooth</h3><p><strong>Needs:</strong> a kit with the ELEGOO BLE module (BT16/HM-10 style), and Chrome or Edge on a laptop, Chromebook, or Android.</p><p>The page talks to the module directly with Web Bluetooth. No extra software. iPhones and iPads can't do this.</p></article>
+              <article style="--ra-accent:var(--ra-lime);"><h3>Wi-Fi</h3><p><strong>Needs:</strong> a laptop on the car's <code>ELEGOO-xxxx</code> network running the bridge program.</p><p>Gives you the live camera. Web pages can't open the plain network socket the car uses, so the bridge passes messages through.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>USB cable</h3><p><strong>Needs:</strong> Chrome or Edge, the car's USB cable, and the car on a box with its wheels in the air.</p><p>Good for testing commands at your desk. Unplug the camera board's cable if replies look scrambled.</p></article>
+              <article style="--ra-accent:var(--ra-yellow);"><h3>Simulator</h3><p><strong>Needs:</strong> nothing.</p><p>Runs the same commands on a pretend car. Twenty students can practice while one team drives the real car.</p></article>
+            </div>
+          </section>
+
+          <section class="ra-card" data-ra-for="builder engineer" style="--ra-accent:var(--ra-blue);">
+            <p class="ra-label">The robot's language</p><h2>One message, start to finish</h2>
+            <p>The car speaks a small <span data-glossary="communication protocol">communication protocol</span> written in <span data-glossary="JSON">JSON</span>. <code>N</code> picks the command, <code>D1</code>–<code>D4</code> and <code>T</code> are its settings, and <code>H</code> is a tag. The car puts that tag in its answer, so the page knows which question an answer belongs to.</p>
+            <svg class="rc-path" viewBox="0 0 760 150" role="img" aria-labelledby="rc-path-title">
+              <title id="rc-path-title">The path of one command: the browser page, then Bluetooth straight to the BLE module, or Wi-Fi via the bridge and the ESP32 camera board, then serial at 9600 baud to the Arduino UNO, which drives the motor driver and motors</title>
+              <g data-contrast-guard-skip font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+                <rect x="6" y="50" width="110" height="50" rx="8" fill="#e8f6fb" stroke="#146b8c" stroke-width="2"/><text x="61" y="80" fill="#12202a">Browser page</text>
+                <rect x="170" y="8" width="130" height="40" rx="8" fill="#fff8e1" stroke="#c65e2e" stroke-width="2"/><text x="235" y="33" fill="#12202a">Bridge (laptop)</text>
+                <rect x="330" y="8" width="130" height="40" rx="8" fill="#fff8e1" stroke="#c65e2e" stroke-width="2"/><text x="395" y="33" fill="#12202a">ESP32 camera</text>
+                <rect x="250" y="102" width="130" height="40" rx="8" fill="#eef7d6" stroke="#5f7a14" stroke-width="2"/><text x="315" y="127" fill="#12202a">BLE module</text>
+                <rect x="510" y="50" width="110" height="50" rx="8" fill="#e8f6fb" stroke="#146b8c" stroke-width="2"/><text x="565" y="80" fill="#12202a">Arduino UNO</text>
+                <rect x="650" y="50" width="104" height="50" rx="8" fill="#f4f1ea" stroke="#12202a" stroke-width="2"/><text x="702" y="72" fill="#12202a">Motor driver</text><text x="702" y="90" fill="#12202a">+ motors</text>
+              </g>
+              <g stroke="#12202a" stroke-width="2" fill="none" marker-end="url(#rc-arrow)">
+                <path d="M116 64 L168 30"/><path d="M300 28 L328 28"/><path d="M460 30 L508 64"/>
+                <path d="M116 88 L248 120"/><path d="M380 120 L508 88"/><path d="M620 75 L648 75"/>
+              </g>
+              <defs><marker id="rc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12202a"/></marker></defs>
+              <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#4d626b" text-anchor="middle">
+                <text x="128" y="36">WebSocket</text><text x="314" y="62">TCP :100</text><text x="500" y="44">serial</text>
+                <text x="168" y="118">Web Bluetooth</text><text x="452" y="118">serial 9600</text><text x="635" y="66">PWM</text>
+              </g>
+            </svg>
+            <div class="rc-table-wrap">
+              <table class="rc-protocol">
+                <caption class="ra-sr-only">Commands this page uses</caption>
+                <thead><tr><th scope="col">Message</th><th scope="col">What it does</th><th scope="col">Car answers</th></tr></thead>
+                <tbody>
+                  <tr><td><code>{"H":"7","N":3,"D1":3,"D2":150}</code></td><td>Drive. D1: 1 spin left, 2 spin right, 3 forward, 4 back. D2: speed 0–255. Keeps going until the next command.</td><td><code>{7_ok}</code></td></tr>
+                  <tr><td><code>{"N":2,"D1":3,"D2":150,"T":800}</code></td><td>Same, but stops by itself after T milliseconds.</td><td>—</td></tr>
+                  <tr><td><code>{"N":4,"D1":200,"D2":80}</code></td><td>Each side at its own speed, for curves. (D1 is the <em>right</em> side. See the deep dive.)</td><td><code>{H_ok}</code></td></tr>
+                  <tr><td><code>{"N":100}</code></td><td>Stop everything and wait.</td><td><code>{ok}</code></td></tr>
+                  <tr><td><code>{"N":5,"D1":1,"D2":90}</code></td><td>Turn the head servo to 90°.</td><td><code>{H_ok}</code></td></tr>
+                  <tr><td><code>{"N":8,"D1":0,"D2":0,"D3":255,"D4":0}</code></td><td>Light colour (red, green, blue).</td><td><code>{H_ok}</code></td></tr>
+                  <tr><td><code>{"N":21,"D1":2}</code></td><td>How far is the wall? (ultrasonic)</td><td><code>{H_43}</code> = 43 cm</td></tr>
+                  <tr><td><code>{"N":22,"D1":0}</code></td><td>Line sensor reading (0 left, 1 middle, 2 right).</td><td><code>{H_612}</code></td></tr>
+                  <tr><td><code>{"N":101,"D1":1}</code></td><td>Drive itself: 1 follow line, 2 avoid walls, 3 follow.</td><td><code>{ok}</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="ra-card ra-deep" data-ra-for="engineer" style="--ra-accent:var(--ra-blue);">
+            <p class="ra-label">Engineer deep dive</p><h2>Safety, timing, and a bug in the factory code<span class="ra-badge">Ages 13+</span></h2>
+            <div class="ra-cols">
+              <article><h3>Dead man's switch</h3><p>A drive command keeps the car moving until something replaces it. If the laptop crashes mid-drive, the car keeps going. So the page repeats the drive command every 250 ms while you hold a control. The bridge sends <code>{"N":100}</code> if a full second goes by with none. This is a software <span data-glossary="dead man's switch">dead man's switch</span>, like the pedal a train driver must keep pressed.</p></article>
+              <article><h3>Heartbeat</h3><p>The ESP32 sends <code>{Heartbeat}</code> every second and expects one back. After about three missed beats it hangs up and stops the car. It also stops the car when no device is on its Wi-Fi. That's a <span data-glossary="heartbeat signal">heartbeat signal</span>: silence means trouble.</p></article>
+              <article><h3>Why a bridge?</h3><p>The car listens on raw TCP port 100. For security, web pages may only use HTTP, <span data-glossary="WebSocket">WebSockets</span>, WebRTC, and a few others, never raw sockets. The bridge is about 300 lines of Node: a WebSocket server on one side and a TCP client on the other. Read <code>scripts/robot-car-bridge.mjs</code>.</p></article>
+              <article><h3>Bandwidth</h3><p>9600 baud with 10 bits per byte is 960 bytes/s. A drive message is about 32 bytes, so four a second uses about 13% of the link. BLE modules accept 20 bytes per packet, so the page splits each message into two writes. The UNO waits for the closing <code>}</code>.</p></article>
+              <article><h3>Left is right</h3><p>In the firmware, <code>N:4</code> calls its first value “L”. But it sends it to motor group A, which the driver code labels <em>Right</em>. Test it on blocks: send <code>{"N":4,"D1":200,"D2":0}</code> and see which wheels spin. Engineers trust tests over labels.</p></article>
+              <article><h3>Reading pauses driving</h3><p>Asking for a line sensor value (<code>N:22</code>) switches the firmware into “programming mode”. That stops line-following and any drive command. The page reads line sensors only while parked. The ultrasonic read (<code>N:21</code>) doesn't have this problem. Could you fix it in <code>ApplicationFunctionSet_xxx0.cpp</code>?</p></article>
+            </div>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-yellow);">
+            <p class="ra-label">Challenges</p><h2>Pilot's license</h2>
+            <p data-ra-for="explorer">Do these in the simulator first, then on the floor with the real car. Use tape and cardboard to build the course.</p>
+            <p data-ra-for="builder engineer">Build a floor course with masking tape, black electrical tape, and cardboard walls. Each team practices in the simulator, then gets a timed run on the real car.</p>
+            <div class="ra-cols">
+              <article style="--ra-accent:var(--ra-lime);"><h3>Parking garage</h3><p>Turn on <strong>Read sensors</strong>. Park nose-in to a wall as close as you can <em>without touching</em>. Aim for a teacher-marked 20 cm clearance. Score the difference from 20 cm; touching the wall ends the run. The sensor is an estimate, not a collision guarantee.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Slalom</h3><p>Weave through five cups placed 40 cm apart and back. Every cup knocked over adds 5 seconds.</p></article>
+              <article style="--ra-accent:var(--ra-blue);"><h3>Human vs. robot</h3><p>Drive one lap of a black-tape loop by hand, then press <strong>Follow line</strong>. Who's faster? Who stays on the line better?</p></article>
+              <article style="--ra-accent:var(--ra-red);" data-ra-for="builder engineer"><h3>Mars mode</h3><p>In the simulator, set the 3 s command delay. Plan a short move, wait for it to arrive, then observe before sending another. STOP bypasses this teaching delay. Mars rovers use planned commands and onboard autonomy; this is a scaled analogy.</p></article>
+              <article style="--ra-accent:var(--ra-yellow);" data-ra-for="builder engineer"><h3>Blind mission</h3><p>Write a mission program that leaves the start box, goes around a cone, and returns. You get one run with no touching the controls.</p></article>
+            </div>
+          </section>
+
+          <section class="ra-card" data-ra-for="builder engineer" style="--ra-accent:var(--ra-copper);">
+            <p class="ra-label">Competition match strategy</p><h2>Autonomous + Teleop + Endgame</h2>
+            <p>In FIRST Tech Challenge (FTC), FIRST Robotics Competition (FRC), and VEX matches, every round splits into three phases: an untethered <strong>Autonomous period</strong> (15–30 seconds), a high-speed <strong>Teleop period</strong> (90–120 seconds), and a precision <strong>Endgame</strong> park or climb. Turn on <strong>⏱ Scrimmage</strong> in the cockpit above to practice full timed runs.</p>
+            <div class="ra-cols">
+              <article style="--ra-accent:var(--ra-blue);"><h3>1 · Cubic stick response &amp; deadbands</h3><p>Linear joysticks make fine alignment twitchy at low speed. Competition drivers shape stick input with a cubic curve <code>y = 0.35·x + 0.65·x³</code> plus a small center deadband so tiny thumb motions steer gently while full throw still delivers 100% sprint speed.</p></article>
+              <article style="--ra-accent:var(--ra-lime);"><h3>2 · Nose-in steering reversal</h3><p>When the robot turns back toward the driver station, left and right flip on screen—that is why teams practice Gate 3 → Gate 4 return runs in Scrimmage mode or use field-oriented drive (requiring an IMU yaw heading).</p></article>
+              <article style="--ra-accent:var(--ra-yellow);"><h3>3 · Drive team roles &amp; communication</h3><p>Championship drive teams assign distinct voices: the <strong>Driver</strong> steers the chassis, the <strong>Operator</strong> triggers mechanisms, and the <strong>Coach / Spotter</strong> watches the match clock, announces Endgame with 20 seconds left, and calls out field hazards.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>4 · Autonomous to Endgame reliability</h3><p>Use the Code Studio below to build a consistent sensor-checked autonomous routine, export the <code>.ino</code> sketch for zero-latency onboard execution, and reserve the final 10 seconds of every scrimmage for a clean stop inside the return dock.</p></article>
+            </div>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-blue);">
+            <p class="ra-label">Robot autonomy series</p><h2>Sense · Think · Act</h2>
+            <nav class="ra-series" aria-label="Robot autonomy lessons">
+              <a href="robotics-engineering-intro.html"><b>Robotics Intro</b>Sensor, controller, actuator, feedback</a>
+              <a href="bug-bots.html"><b>Bug-Bots &amp; Bristle-Bots</b>Hexapod gaits, subsumption &amp; bristles</a>
+              <a href="robot-build-studio.html"><b>Robot Build Studio</b>Chassis, 3D printing, gears, servos &amp; integration</a>
+              <a href="robot-car-pilot.html" aria-current="page"><b>Pilot the Robot Car</b>Drive the ELEGOO car by Bluetooth or Wi-Fi</a>
+              <a href="nxt-robot-lab.html"><b>NXT Robot Lab</b>Sequence &amp; block programming, sensors, NXC</a>
+              <a href="robot-mapping-localization.html"><b>Mapping &amp; Localization</b>Occupancy grids, particle filters, SLAM</a>
+              <a href="sensor-fusion.html"><b>Sensor Fusion</b>Complementary &amp; Kalman filters</a>
+              <a href="../algorithms-and-ai/pathfinding.html"><b>A* Pathfinding</b>Global route on a grid</a>
+              <a href="motion-planning.html"><b>Motion Planning</b>RRT, potential fields, DWA, kinematics</a>
+              <a href="../../engineering/arduino-and-electronics/pid-control.html"><b>PID Control</b>Hold a target with feedback</a>
+              <a href="../algorithms-and-ai/state-machines.html"><b>State Machines</b>Organize robot behaviors</a>
+              <a href="robot-arms.html"><b>Robot Arms</b>Joints, reach, forward &amp; inverse kinematics</a>
+              <a href="robot-reinforcement-learning.html"><b>Reinforcement Learning</b>Learn a policy from rewards</a>
+            </nav>
+          </section>
+
+          <section class="ra-card rc-setup" id="rc-setup" style="--ra-accent:var(--ra-copper);">
+            <p class="ra-label">For the teacher</p><h2>Setting up the real car</h2>
+            <div class="ra-cols">
+              <article style="--ra-accent:var(--ra-blue);"><h3>Bluetooth</h3>
+                <ol>
+                  <li>Plug the ELEGOO Bluetooth module into the shield. Turn the car on. The module's light blinks.</li>
+                  <li>Open this page in Chrome or Edge. Don't pair it in the computer's settings.</li>
+                  <li>Press <strong>Bluetooth</strong>, pick the car (often named <code>ELEGOO BT16</code>), and press Pair.</li>
+                  <li>Label each car and module with a number so teams pick the right one.</li>
+                </ol>
+                <p>An HC-05 module (“classic” Bluetooth) won't appear. Web Bluetooth only sees BLE.</p>
+              </article>
+              <article style="--ra-accent:var(--ra-lime);"><h3>Wi-Fi</h3>
+                <ol>
+                  <li>Turn the car on. Its camera board makes a Wi-Fi network named <code>ELEGOO-</code> plus a code.</li>
+                  <li>On a laptop with this repo and Node.js, run:<pre>node scripts/robot-car-bridge.mjs</pre></li>
+                  <li>Join the laptop to the car's Wi-Fi. (The laptop loses internet. That's expected.)</li>
+                  <li>Open <code>http://localhost:8787</code>. The bridge serves this page and connects by itself.</li>
+                </ol>
+                <p>Practice first with <code>--mock</code>: a simulated car answers, no robot needed.</p>
+              </article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Tablets &amp; many cars</h3>
+                <p>Each car has its own Wi-Fi, so pair one laptop with one car. To drive from a tablet, run the bridge with <code>--lan</code> on a laptop on the car's Wi-Fi. Then open <code>http://&lt;laptop-ip&gt;:8787</code> on the tablet. Only one pilot drives each car at a time. A second device is turned away.</p>
+                <p>If you reflash the camera board onto the school Wi-Fi, use <code>--car &lt;its address&gt;</code>.</p>
+              </article>
+              <article style="--ra-accent:var(--ra-red);"><h3>Safety &amp; troubleshooting</h3>
+                <ul>
+                  <li>Drive on the floor, away from stairs and table edges. Start with Top speed at 150 or less.</li>
+                  <li>The page attempts STOP when it loses focus or becomes hidden. The bridge also has a watchdog. A frozen browser or broken BLE/USB link may prevent STOP from arriving: keep a spotter at the power switch.</li>
+                  <li>Car ignores commands? Check the shield's upload switch isn't on “upload”, and charge the batteries. Low batteries cause odd resets.</li>
+                  <li>The page on the class site (https) can reach <code>ws://localhost</code>. Chrome may ask to allow local network access. Choose Allow.</li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-blue);">
+            <p class="ra-label">Model &amp; evidence</p><h2>What practice can tell you</h2>
+            <p>The simulator accepts the same command format, but its motion, line following, obstacle avoidance, and distance readings are simplified teaching models. It has ideal wheels, a flat room, and a single echo ray; it does not model battery sag, noisy echoes, or real firmware timing. A successful simulated mission does not certify a real car.</p>
+            <p>Speed 150 is a PWM setting, not 150 cm/s. A timed square is an <strong>open-loop</strong> program: it never checks whether a corner really reached 90°. Use the position readout to measure the final error, then explain how sensor feedback could improve it.</p>
+            <p>Space connection: <a href="https://www.jpl.nasa.gov/missions/ingenuity/">NASA describes Ingenuity as an autonomous aircraft</a>; <a href="https://ntrs.nasa.gov/citations/20220013418">NASA’s communication-delay analysis</a> explains why Mars operations need autonomy. Hardware compatibility and stopping behavior must be checked on the classroom’s exact kit and firmware.</p>
+          </section>
+
+          <section class="ra-card" style="--ra-accent:var(--ra-red);">
+            <p class="ra-label">Quick check</p><h2>Lock it in</h2>
+            <div class="ra-quiz">
+              <div class="ra-question" data-ra-for="explorer" data-answer="b" data-explanation="The robot can't hear voices. It reads short messages sent by the computer."><p>1. How does the robot car know what to do?</p><div class="ra-options"><button class="ra-option" data-choice="a">It hears you shout</button><button class="ra-option" data-choice="b">It reads short messages from the computer</button><button class="ra-option" data-choice="c">It guesses</button><button class="ra-option" data-choice="d">It watches your hands</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="explorer" data-answer="c" data-explanation="When you let go, the computer sends STOP. The page sends STOP on release. Automatic stopping after a lost connection depends on the connection and firmware; a spotter still matters."><p>2. What happens when you let go of the joystick?</p><div class="ra-options"><button class="ra-option" data-choice="a">The car goes faster</button><button class="ra-option" data-choice="b">The car keeps going forever</button><button class="ra-option" data-choice="c">The car stops</button><button class="ra-option" data-choice="d">The car turns around</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="explorer" data-answer="a" data-explanation="The ultrasonic sensor sends out a sound too high to hear and listens for the echo to tell how far away the wall is."><p>3. Which part tells the car how far away a wall is?</p><div class="ra-options"><button class="ra-option" data-choice="a">The ultrasonic “eyes” that listen for echoes</button><button class="ra-option" data-choice="b">The battery</button><button class="ra-option" data-choice="c">The wheels</button><button class="ra-option" data-choice="d">The light</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="builder engineer" data-answer="c" data-explanation="N picks the command (3 = drive), D1 = 3 means forward, and D2 is the speed out of 255."><p>1. What does <code>{"N":3,"D1":3,"D2":150}</code> tell the car?</p><div class="ra-options"><button class="ra-option" data-choice="a">Turn the head to 150°</button><button class="ra-option" data-choice="b">Spin left for 3 seconds</button><button class="ra-option" data-choice="c">Drive forward at speed 150 out of 255</button><button class="ra-option" data-choice="d">Measure distance 3 times</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="builder engineer" data-answer="a" data-explanation="Several questions can be waiting at once. The car copies the H tag into its answer, so the page can match {12_43} to question 12."><p>2. Why does each message carry an <code>H</code> tag?</p><div class="ra-options"><button class="ra-option" data-choice="a">So each answer can be matched to the question that asked it</button><button class="ra-option" data-choice="b">It sets the headlight</button><button class="ra-option" data-choice="c">It sets the speed</button><button class="ra-option" data-choice="d">The car ignores it</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="builder engineer" data-answer="d" data-explanation="A drive command lasts until replaced. Repeating it lets the bridge notice silence and send stop if the page freezes or the Wi-Fi drops."><p>3. Why does the page keep re-sending the drive command while you hold a control?</p><div class="ra-options"><button class="ra-option" data-choice="a">The car forgets after each wheel turn</button><button class="ra-option" data-choice="b">To make the car faster</button><button class="ra-option" data-choice="c">Bluetooth needs it to stay paired</button><button class="ra-option" data-choice="d">So the car can be stopped automatically if the messages stop</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="builder engineer" data-answer="b" data-explanation="Web pages can't open raw TCP sockets for security reasons. The bridge turns WebSocket messages into TCP and back."><p>4. Why does Wi-Fi driving need the bridge program?</p><div class="ra-options"><button class="ra-option" data-choice="a">The car's Wi-Fi is too slow</button><button class="ra-option" data-choice="b">Web pages aren't allowed to open the raw TCP connection the car listens on</button><button class="ra-option" data-choice="c">The bridge makes the motors stronger</button><button class="ra-option" data-choice="d">The camera needs a password</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="engineer" data-answer="c" data-explanation="9600 baud ÷ 10 bits per byte = 960 bytes/s. 4 × 32 = 128 bytes/s, which is about 13% of the link."><p>5. At 9600 baud (10 bits per byte), what share of the link do four 32-byte drive messages per second use?</p><div class="ra-options"><button class="ra-option" data-choice="a">About 1%</button><button class="ra-option" data-choice="b">About 50%</button><button class="ra-option" data-choice="c">About 13%</button><button class="ra-option" data-choice="d">More than 100%</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+              <div class="ra-question" data-ra-for="builder engineer" data-answer="b" data-explanation="A cubic curve compresses small stick pushes near the center for smooth alignment while still reaching 100% power at full deflection."><p>6. Why do competition drivers enable a cubic (exponential) joystick curve during Teleop?</p><div class="ra-options"><button class="ra-option" data-choice="a">To double the battery voltage</button><button class="ra-option" data-choice="b">For fine low-speed precision near center while keeping full top speed at full stick throw</button><button class="ra-option" data-choice="c">To disable the ultrasonic sensor</button><button class="ra-option" data-choice="d">To force the robot to drive backward only</button></div><p class="ra-feedback" aria-live="polite"></p></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head"><div class="ll-tabs"><button class="ll-tab" aria-selected="true" data-pane="rc-plan">Lesson</button><button class="ll-tab" aria-selected="false" data-pane="rc-teacher">Teacher</button></div><button class="ll-panel-close" type="button" aria-label="Close panel">✕</button></div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="rc-plan">
+            <span class="ll-label">Learning goals</span>
+            <div class="ll-info"><strong>Teleoperate safely</strong>Drive a real robot through a course, using stop and speed limits on purpose.</div>
+            <div class="ll-info"><strong>Read a protocol</strong>Decode JSON commands and replies, and explain what N, D1, D2, and H do.</div>
+            <div class="ll-info"><strong>Trace the path</strong>Follow one command from the browser through radio, serial, and motor driver to the wheels.</div>
+            <div class="ll-info"><strong>Program with feedback</strong>Build a block program that reads the distance or line sensors and decides, then compare it with a timed (open-loop) mission.</div>
+            <div class="ll-info"><strong>Feel latency</strong>Explain why delay makes remote driving hard, and how planners and autonomy help.</div>
+          </div>
+          <div class="ll-pane" id="rc-teacher">
+            <span class="ll-label">Teaching notes</span>
+            <div class="ll-info"><strong>One car, whole class</strong>Everyone practices in the simulator while one team drives the real car. Rotate every 5 minutes. The simulator obeys the same commands, so skills transfer.</div>
+            <div class="ll-info"><strong>Launch</strong>Play Human Robot Car with message cards. Then ask: what if the STOP card arrives late? That's latency.</div>
+            <div class="ll-info"><strong>Setup</strong>See “Setting up the real car” on the page. For Wi-Fi: <code>node scripts/robot-car-bridge.mjs</code> on a laptop on the car's network. Try <code>--mock</code> first.</div>
+            <div class="ll-info"><strong>Levels</strong>Explorer: drive, follow line, run the dance. Builder: read the log, program a square. Engineer: deep dive, bandwidth math, and the left/right label bug.</div>
+            <div class="ll-info"><strong>Assessment</strong>Students write the JSON for “spin right at speed 120” and “how far is the wall?”, then predict the car's reply.</div>
+            <div class="ll-info"><strong>Code studio</strong>Below the cockpit. Programs run on whatever the cockpit is connected to, capped at the Top speed slider and 2 minutes. Real-car runs need the spotter checkbox. “Arduino sketch” exports the same program for the UNO, but uploading it replaces the factory firmware until you reflash ELEGOO’s sketch.</div>
+            <div class="ll-info"><strong>Extension</strong>Students edit the factory firmware so <code>N:22</code> no longer stops line-following, and test it on blocks.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/robotics-visuals.js"></script>
+  <script src="../../../assets/js/lessons/robot-autonomy-common.js"></script>
+  <script src="../../../assets/js/elegoo-car.js"></script>
+  <script src="../../../assets/js/elegoo-program.js"></script>
+  <script src="../../../assets/js/lessons/robot-car-pilot.js"></script>
+  <script src="../../../assets/js/lessons/robot-car-studio.js"></script>
+  <script type="module" src="../../../assets/js/lessons/elegoo-assembly-3d.mjs"></script>
+  <script src="../../../assets/js/arduino-art.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/site-glossary.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
+</body>
+</html>

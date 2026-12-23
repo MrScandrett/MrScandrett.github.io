@@ -341,6 +341,18 @@
 .memory-picker__actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
 .memory-picker__actions .memory-more { margin: 0; }
 
+.memory-picker__name {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memory-avatar--xs { width: 1.25rem; height: 1.25rem; }
+
 .memory-picker__credit { margin: 0; font-size: 0.7rem; line-height: 1.45; opacity: 0.85; }
 .memory-picker__credit a { color: var(--memory-accent); }
 
@@ -474,6 +486,31 @@
 
 .memory-item__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--memory-accent); }
 
+.memory-item__action {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 1.85rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--memory-accent) 40%, currentColor);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.memory-item__action:hover {
+  border-color: var(--memory-accent);
+  background: color-mix(in srgb, var(--memory-accent) 12%, transparent);
+}
+
+.memory-item__action:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--memory-accent));
+  outline-offset: 2px;
+}
+
 .memory-item__remove {
   appearance: none;
   flex: 0 0 auto;
@@ -537,6 +574,10 @@
 
 .memory-clear.is-armed { border-color: #dc2626; background: #dc2626; color: #fff; }
 
+.memory-backup { display: grid; gap: 0.35rem; }
+.memory-backup__title { margin: 0; font-size: 0.82rem; font-weight: 700; }
+.memory-backup__actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
 .memory-fineprint { margin: 0; font-size: 0.68rem; line-height: 1.4; opacity: 0.7; }
 
 @media (max-width: 420px) {
@@ -573,7 +614,10 @@
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
   flex-shrink: 0;
   display: inline-block;
-  animation: memoryPulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .memory-continue__pulse { animation: memoryPulse 2.4s ease-in-out infinite; }
 }
 
 @keyframes memoryPulse {
@@ -879,4 +923,170 @@ html[data-lighting="night"] .memory-continue__kind {
 ) .nav-settings-panel [data-pane="mine"] .memory-clear {
   background: rgba(255, 255, 255, 0.9);
   border-color: color-mix(in srgb, var(--nav-ink-strong, #2a1220) 40%, transparent);
+}
+
+/* ── Turn-in summary modal ───────────────────────────────────────── */
+
+.memory-turnin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.58);
+}
+
+.memory-turnin-dialog {
+  width: min(560px, 100%);
+  max-height: min(86dvh, 680px);
+  overflow: auto;
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.2rem;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.45));
+  border-radius: 20px;
+  background: var(--glass-solid, var(--surface-elevated, #ffffff));
+  color: var(--glass-ink, var(--text-strong, #172033));
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.memory-turnin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.memory-turnin-title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.memory-turnin-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  opacity: 0.82;
+}
+
+.memory-turnin-close {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.memory-turnin-close:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.memory-turnin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.6rem;
+}
+
+.memory-turnin-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.memory-turnin-field input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.memory-turnin-preview {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow: auto;
+  padding-right: 0.15rem;
+}
+
+.memory-turnin-card {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.memory-turnin-card strong {
+  display: block;
+  font-size: 0.8rem;
+  margin-bottom: 0.2rem;
+}
+
+.memory-turnin-card p {
+  margin: 0;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  opacity: 0.92;
+}
+
+.memory-turnin-more {
+  margin: 0;
+  font-size: 0.76rem;
+  opacity: 0.78;
+}
+
+.memory-turnin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.memory-turnin-btn {
+  appearance: none;
+  min-height: 2.45rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.memory-turnin-btn--primary {
+  border-color: var(--accent, var(--memory-accent, #0071e3));
+  background: var(--accent, var(--memory-accent, #0071e3));
+  color: var(--accent-contrast, #ffffff);
+}
+
+.memory-turnin-btn:focus-visible,
+.memory-turnin-close:focus-visible,
+.memory-turnin-field input:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--memory-accent));
+  outline-offset: 2px;
+}
+
+.memory-turnin-frame {
+  position: fixed;
+  width: 0;
+  height: 0;
+  border: 0;
+  visibility: hidden;
 }

@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>20Q Mind Reader &amp; Information Theory · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore Claude Shannon's Information Theory, Shannon entropy, optimal binary splits, Bayesian machine reasoning, Reverse 20Q, and LLM cross-entropy &amp; temperature in an interactive 20Q Mind Reader studio." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/twenty-questions.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="tq-lesson-main">
+    <!-- ═══════════════════════════════════════════════════════════════════
+         1. FIRST-VIEW FITTED 20Q & INFORMATION THEORY STUDIO
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section id="tq-studio" class="tq-studio creation-app" data-creation-app data-creation-fit aria-labelledby="tq-studio-title">
+      <div class="tq-studio__header">
+        <div class="tq-studio__title-wrap">
+          <h1 id="tq-studio-title">20Q Mind Reader &amp; Information Theory Studio</h1>
+          <span class="tq-studio__sub">Shannon Entropy &middot; Bayesian Splits &middot; LLM Cross-Entropy</span>
+        </div>
+        <a class="tq-studio__read-link" href="#lesson-reading">Read the lesson &darr;</a>
+      </div>
+
+      <div id="tq-studio-primary" class="tq-studio__primary" data-creation-primary>
+        <!-- Studio Mode Tabs -->
+        <div class="tq-mode-tabs" role="tablist" aria-label="20Q Information Theory Studio modes">
+          <button type="button" class="tq-mode-tab is-active" role="tab" aria-selected="true" aria-controls="panel-play" id="tab-play" data-tq-tab="play">
+            1. Play 20Q &amp; Inspector
+          </button>
+          <button type="button" class="tq-mode-tab" role="tab" aria-selected="false" aria-controls="panel-reverse" id="tab-reverse" data-tq-tab="reverse">
+            2. Reverse 20Q: Be the AI
+          </button>
+          <button type="button" class="tq-mode-tab" role="tab" aria-selected="false" aria-controls="panel-lab" id="tab-lab" data-tq-tab="lab">
+            3. Entropy, Bits &amp; LLM Lab
+          </button>
+          <button type="button" id="tq-challenge-pill" class="tq-challenge-pill" aria-expanded="false" aria-controls="tq-challenges-drawer">
+            Challenges: 0 / 5
+          </button>
+        </div>
+
+        <!-- Challenges Popover Drawer -->
+        <div id="tq-challenges-drawer" class="tq-challenges-drawer" role="region" aria-label="Studio mastery challenges" hidden>
+          <div class="tq-challenges-head">
+            <h2>Studio Mastery Challenges</h2>
+            <button type="button" id="tq-challenges-close" class="tq-mini-btn">Close</button>
+          </div>
+          <div id="tq-challenges-list" class="tq-challenges-list"></div>
+        </div>
+
+        <!-- ── PANEL 1: PLAY 20Q HANDHELD ORB + AI INSPECTOR ── -->
+        <section id="panel-play" class="tq-mode-panel" role="tabpanel" aria-labelledby="tab-play" data-tq-panel="play">
+          <div class="tq-toolbar" role="group" aria-label="20Q game and display controls">
+            <button type="button" id="tq-btn-new-game" class="tq-btn">New game</button>
+            <button type="button" id="tq-btn-stumped" class="tq-btn">Teach my item</button>
+            <button type="button" id="tq-toggle-mode" class="tq-btn is-active" aria-pressed="true">🔬 Inspector: On</button>
+            <button type="button" id="tq-toggle-backlight" class="tq-btn" aria-label="Cycle LCD backlight color">💡 Emerald</button>
+            <button type="button" id="tq-toggle-sound" class="tq-btn" aria-pressed="true" aria-label="Toggle retro synthesizer audio">🔊 Sound: On</button>
+          </div>
+
+          <div class="tq-stage-grid" id="tq-stage-grid">
+            <!-- Left: Handheld 20Q Orb -->
+            <div class="tq-orb-wrapper">
+              <div class="tq-orb">
+                <div class="tq-orb-header">
+                  <span class="tq-orb-badge">20Q &middot; BAYESIAN ORB</span>
+                  <div class="tq-speaker-grille" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+
+                <div class="tq-lcd-bezel">
+                  <div class="tq-lcd-screen" id="tq-lcd-screen" data-backlight="green" role="region" aria-label="20Q LCD Display">
+                    <div class="tq-lcd-topline">
+                      <span id="tq-lcd-qnum" class="tq-lcd-q-badge">Q: 01/20</span>
+                      <span id="tq-lcd-entropy-val">H: 6.88 BITS</span>
+                    </div>
+
+                    <div class="tq-lcd-mascot-row">
+                      <span id="tq-lcd-face" class="tq-lcd-face" aria-hidden="true">( ? _ ? )</span>
+                      <span id="tq-lcd-status-msg" class="tq-lcd-status-msg">PROBING CLUES</span>
+                    </div>
+
+                    <div class="tq-lcd-message-box">
+                      <p id="tq-lcd-text" class="tq-lcd-text">Is it a real living biological organism?</p>
+                    </div>
+                    <p id="tq-lcd-subtext" class="tq-lcd-subtext">Expected Gain: +0.82 bits</p>
+
+                    <div class="tq-lcd-entropy-bar-wrap">
+                      <div class="tq-lcd-entropy-label">
+                        <span>UNCERTAINTY</span>
+                        <span>0 BITS = CERTAIN</span>
+                      </div>
+                      <div class="tq-lcd-meter-track">
+                        <div id="tq-lcd-meter-fill" class="tq-lcd-meter-fill"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="tq-status-live" class="sr-only" aria-live="polite"></div>
+
+                <!-- Primary Answer Controls -->
+                <div class="tq-controls-cluster" id="tq-controls-cluster">
+                  <div class="tq-primary-btn-row">
+                    <button type="button" id="tq-btn-yes" class="tq-orb-btn tq-btn-yes">
+                      <span>YES</span>
+                      <kbd>1 or Y</kbd>
+                    </button>
+                    <button type="button" id="tq-btn-no" class="tq-orb-btn tq-btn-no">
+                      <span>NO</span>
+                      <kbd>2 or N</kbd>
+                    </button>
+                  </div>
+
+                  <div class="tq-secondary-btn-row">
+                    <button type="button" id="tq-btn-prob" class="tq-orb-btn tq-orb-btn-sm tq-btn-prob">
+                      <span>PROBABLY</span>
+                      <kbd>3 / P</kbd>
+                    </button>
+                    <button type="button" id="tq-btn-rarely" class="tq-orb-btn tq-orb-btn-sm tq-btn-rarely">
+                      <span>PROB. NOT</span>
+                      <kbd>4 / R</kbd>
+                    </button>
+                    <button type="button" id="tq-btn-unsure" class="tq-orb-btn tq-orb-btn-sm tq-btn-unsure">
+                      <span>NOT SURE</span>
+                      <kbd>5 / U</kbd>
+                    </button>
+                  </div>
+
+                  <div class="tq-utility-row">
+                    <button type="button" id="tq-btn-undo" class="tq-btn-util" title="Undo last step (Z)">
+                      <span aria-hidden="true">&#8617;</span> Undo (Z)
+                    </button>
+                    <button type="button" id="tq-btn-guess-now" class="tq-btn-util" title="Reveal best candidate immediately">
+                      <span aria-hidden="true">&#128161;</span> Guess
+                    </button>
+                    <button type="button" id="tq-btn-reset" class="tq-btn-util" title="Reset round (Esc)">
+                      <span aria-hidden="true">&#8635;</span> Reset
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Guess Reveal Banner -->
+                <div id="tq-reveal-banner" class="tq-reveal-banner" hidden>
+                  <p class="tq-reveal-title">Oracle Guess</p>
+                  <h2 id="tq-reveal-target" class="tq-reveal-target">Albert Einstein</h2>
+                  <p id="tq-reveal-desc" class="tq-reveal-desc">Theoretical physicist.</p>
+                  <div class="tq-reveal-actions">
+                    <button type="button" id="tq-btn-guess-correct" class="tq-btn-correct">&#10003; Yes, that's it!</button>
+                    <button type="button" id="tq-btn-guess-wrong" class="tq-btn-wrong">&#10007; No, wrong</button>
+                  </div>
+                </div>
+
+                <!-- Teach New Entity Drawer -->
+                <div id="tq-teach-box" class="tq-teach-box" hidden>
+                  <h2>Teach the 20Q Engine</h2>
+                  <p class="tq-teach-intro">Add your secret item and a yes/no question that separates it from the AI's guess.</p>
+                  <form id="tq-teach-form" class="tq-teach-form">
+                    <div class="tq-form-field">
+                      <label for="tq-teach-name">Item name</label>
+                      <input type="text" id="tq-teach-name" maxlength="64" placeholder="e.g. Narwhal, Seismograph, Frida Kahlo" required />
+                    </div>
+                    <div class="tq-form-field">
+                      <label for="tq-teach-category">Category</label>
+                      <select id="tq-teach-category"></select>
+                    </div>
+                    <div class="tq-form-field">
+                      <label for="tq-teach-question">Distinguishing question</label>
+                      <input type="text" id="tq-teach-question" maxlength="140" placeholder="e.g. Does it have a spiral tusk?" required />
+                    </div>
+                    <div class="tq-form-field">
+                      <label for="tq-teach-answer">Answer for your item</label>
+                      <select id="tq-teach-answer">
+                        <option value="yes">YES</option>
+                        <option value="no">NO</option>
+                      </select>
+                    </div>
+                    <div class="tq-teach-actions">
+                      <button type="submit" class="tq-btn-correct">Save item</button>
+                      <button type="button" id="tq-teach-cancel" class="tq-mini-btn">Cancel</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Real-Time Information Theory Inspector -->
+            <div class="tq-dashboard-wrapper" id="tq-dashboard-side">
+              <div class="tq-stat-grid" aria-label="Live Shannon entropy telemetry">
+                <div class="tq-stat-box">
+                  <div id="tq-stat-entropy" class="tq-stat-val">6.88</div>
+                  <div class="tq-stat-lbl">Entropy H (bits)</div>
+                </div>
+                <div class="tq-stat-box">
+                  <div id="tq-stat-candidates" class="tq-stat-val">118</div>
+                  <div class="tq-stat-lbl">Live Candidates</div>
+                </div>
+                <div class="tq-stat-box">
+                  <div id="tq-stat-bits-removed" class="tq-stat-val">0.00</div>
+                  <div class="tq-stat-lbl">Bits Removed</div>
+                </div>
+                <div class="tq-stat-box">
+                  <div id="tq-stat-efficiency" class="tq-stat-val">&mdash;</div>
+                  <div class="tq-stat-lbl">Avg Gain / Q</div>
+                </div>
+              </div>
+
+              <div class="tq-spark-wrap">
+                <canvas id="tq-decay-canvas" role="img" aria-label="Live Shannon entropy decay chart comparing remaining uncertainty in bits against the ideal minus one bit per question benchmark."></canvas>
+              </div>
+
+              <div class="tq-subtabs" role="tablist" aria-label="Inspector details">
+                <button type="button" class="tq-subtab is-active" role="tab" aria-selected="true" data-tq-insp-tab="splits">Splits &amp; Beliefs</button>
+                <button type="button" class="tq-subtab" role="tab" aria-selected="false" data-tq-insp-tab="history">Clue Path</button>
+                <button type="button" class="tq-subtab" role="tab" aria-selected="false" data-tq-insp-tab="library">Knowledge Base (<span id="tq-lib-count">118</span>)</button>
+              </div>
+
+              <div class="tq-inspector-body">
+                <!-- Subpanel 1: Splits & Beliefs -->
+                <div class="tq-subpanel" data-tq-insp-panel="splits">
+                  <div class="tq-splits-beliefs-grid">
+                    <div>
+                      <h2 class="tq-subhead"><span>Top Information Gain Splits</span><span>Click &ldquo;Ask this&rdquo; to override</span></h2>
+                      <div id="tq-ig-list" class="tq-ig-list"></div>
+                    </div>
+                    <div>
+                      <h2 class="tq-subhead"><span>Bayesian Belief Leaders</span><span>Posterior P(e)</span></h2>
+                      <div id="tq-candidate-bars" class="tq-candidate-bars"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Subpanel 2: Clue History -->
+                <div class="tq-subpanel" data-tq-insp-panel="history" hidden>
+                  <div id="tq-history-list" class="tq-history-list"></div>
+                </div>
+
+                <!-- Subpanel 3: Knowledge Base Browser -->
+                <div class="tq-subpanel" data-tq-insp-panel="library" hidden>
+                  <div class="tq-lib-controls">
+                    <label class="sr-only" for="tq-lib-search">Filter knowledge base items</label>
+                    <input type="search" id="tq-lib-search" placeholder="Search items (e.g. Turing, Octopus, Saturn)..." />
+                    <label class="sr-only" for="tq-lib-category">Filter by category</label>
+                    <select id="tq-lib-category"></select>
+                    <button type="button" id="tq-lib-pick-secret" class="tq-mini-btn">Pick Random Secret</button>
+                    <button type="button" id="tq-lib-clear-custom" class="tq-mini-btn tq-mini-btn--danger" hidden>Clear Taught</button>
+                  </div>
+                  <div id="tq-lib-secret-banner" class="tq-lib-secret-banner" hidden></div>
+                  <div id="tq-lib-list" class="tq-lib-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── PANEL 2: REVERSE 20Q ("BE THE AI") ── -->
+        <section id="panel-reverse" class="tq-mode-panel" role="tabpanel" aria-labelledby="tab-reverse" data-tq-panel="reverse" hidden>
+          <div class="tq-toolbar" role="group" aria-label="Reverse 20Q tier and coach controls">
+            <button type="button" class="tq-btn is-active" data-tq-rev-tier="starter" aria-pressed="true">8 items &middot; 3 bits</button>
+            <button type="button" class="tq-btn" data-tq-rev-tier="classroom" aria-pressed="false">16 items &middot; 4 bits</button>
+            <button type="button" class="tq-btn" data-tq-rev-tier="expert" aria-pressed="false">32 items &middot; 5 bits</button>
+            <button type="button" id="tq-rev-new" class="tq-btn">New Secret</button>
+            <button type="button" id="tq-rev-coach" class="tq-btn" aria-pressed="false">Coach Hint: Off</button>
+            <div class="tq-rev-stats" aria-live="polite">
+              <span>Left: <strong id="tq-rev-stat-rem">8 / 8</strong></span>
+              <span>Turns: <strong id="tq-rev-stat-turns">0</strong></span>
+              <span>Bound: <strong id="tq-rev-stat-opt">3 bits</strong></span>
+              <span>H: <strong id="tq-rev-stat-h">3.00 b</strong></span>
+            </div>
+          </div>
+
+          <div class="tq-reverse-grid">
+            <div class="tq-rev-col">
+              <h2 class="tq-subhead"><span>Candidate Pool</span><span>Click an active card to guess</span></h2>
+              <div id="tq-rev-candidates" class="tq-rev-candidates"></div>
+            </div>
+            <div class="tq-rev-col">
+              <div id="tq-rev-feedback" class="tq-rev-feedback" aria-live="polite"></div>
+              <h2 class="tq-subhead"><span>Choose Your Next Question</span><span>Aim for a 50/50 split</span></h2>
+              <div id="tq-rev-questions" class="tq-rev-questions"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── PANEL 3: ENTROPY, BITS & LLM CROSS-ENTROPY LAB ── -->
+        <section id="panel-lab" class="tq-mode-panel" role="tabpanel" aria-labelledby="tab-lab" data-tq-panel="lab" hidden>
+          <div class="tq-lab-grid">
+            <!-- Left: Shannon Binary Entropy H(p) + 2^N Scaling -->
+            <div class="tq-lab-card">
+              <h2>Binary Entropy Curve H(p) &amp; 2<sup>N</sup> Scaling</h2>
+              <div class="tq-lab-canvas-wrap">
+                <canvas id="tq-entropy-canvas" role="img" aria-label="Interactive Shannon binary entropy curve plotting H(p) against probability p from 0 to 1, peaking at 1.000 bit at p equals 0.50."></canvas>
+              </div>
+              <div class="tq-lab-slider-row">
+                <label class="tq-lab-slider-head" for="tq-shannon-slider">
+                  <span>Probability of &ldquo;YES&rdquo; (<em>p</em>)</span>
+                  <strong id="tq-shannon-pval">0.50</strong>
+                </label>
+                <input id="tq-shannon-slider" type="range" min="0" max="1" step="0.01" value="0.50" />
+              </div>
+              <div class="tq-lab-metrics">
+                <div class="tq-lab-metric"><span>Entropy H(p)</span><strong id="tq-shannon-hval">1.000</strong></div>
+                <div class="tq-lab-metric"><span>Perplexity 2<sup>H</sup></span><strong id="tq-shannon-effval">2.00</strong></div>
+                <div class="tq-lab-metric"><span>Formula</span><strong>&minus;&Sigma; p log<sub>2</sub> p</strong></div>
+              </div>
+              <div class="tq-bits-box">
+                <label class="tq-lab-slider-head" for="tq-bits-slider">
+                  <span>Balanced Questions (N bits): <strong id="tq-bits-val">20</strong></span>
+                  <span>2<sup>N</sup> = <strong id="tq-total-states">1,048,576</strong></span>
+                </label>
+                <input id="tq-bits-slider" type="range" min="1" max="20" value="20" />
+                <p id="tq-metaphor-text" class="tq-bits-metaphor">1,048,576 possibilities &mdash; over a million distinct items!</p>
+              </div>
+            </div>
+
+            <!-- Right: LLM Cross-Entropy, Perplexity & Temperature -->
+            <div class="tq-lab-card">
+              <h2>Modern AI Lab: LLM Cross-Entropy, Perplexity &amp; Temperature</h2>
+              <div class="tq-llm-controls">
+                <label>
+                  <span>Prompt Context</span>
+                  <select id="tq-llm-prompt"></select>
+                </label>
+                <label>
+                  <span>Model Calibration</span>
+                  <select id="tq-llm-model">
+                    <option value="trained">Well-trained LLM</option>
+                    <option value="uncertain">Early untrained model</option>
+                    <option value="overconfident_wrong">Overconfident wrong guess</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="tq-lab-slider-row">
+                <label class="tq-lab-slider-head" for="tq-llm-temp">
+                  <span>Sampling Temperature (<em>T</em>)</span>
+                  <strong id="tq-llm-temp-val">1.00</strong>
+                </label>
+                <input id="tq-llm-temp" type="range" min="0.05" max="2.00" step="0.05" value="1.00" />
+              </div>
+
+              <div id="tq-llm-prompt-display" class="tq-llm-prompt-box"></div>
+
+              <div class="tq-lab-metrics">
+                <div class="tq-lab-metric"><span>Model Entropy H</span><strong id="tq-llm-h">0.46 b</strong></div>
+                <div class="tq-lab-metric"><span>Perplexity 2<sup>H</sup></span><strong id="tq-llm-perp">1.38</strong></div>
+                <div class="tq-lab-metric"><span>Cross-Entropy Loss L</span><strong id="tq-llm-loss">0.12 b</strong></div>
+              </div>
+
+              <div id="tq-llm-bars" class="tq-llm-bars" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         2. EDITORIAL LESSON & REFERENCE (BELOW THE STUDIO)
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div id="lesson-reading" class="tq-reading">
+      <section class="tq-card" style="--tq-card-accent:#2563eb;" aria-labelledby="tq-history-title">
+        <p class="tq-eyebrow">The Mathematical Secret Behind the Game</p>
+        <h2 id="tq-history-title">1. From Bell Labs (1948) to Robin Burgener&rsquo;s 20Q</h2>
+        <p>
+          In 1988, inventor <strong>Robin Burgener</strong> wrote a small neural-network program that played the classic parlor game Twenty Questions. It moved online in the 1990s where player answers continually trained its weights, and in the early 2000s Radica Games turned it into the iconic handheld spherical toy <strong>20Q</strong>. Soon after, web systems like <strong>Akinator</strong> scaled the idea to millions of fictional and historical figures.
+        </p>
+        <p>
+          Neither 20Q nor Akinator reads minds. Both exploit a profound mathematical framework published at Bell Laboratories in 1948 by <strong>Claude Shannon</strong> in <em>A Mathematical Theory of Communication</em>: measuring uncertainty in <strong>bits</strong> (a name suggested by statistician John Tukey) and picking the question that cuts remaining uncertainty the fastest.
+        </p>
+
+        <div class="tq-split-example" aria-label="Three balanced yes-or-no questions divide eight possibilities into one answer">
+          <div><span class="tq-token-set" aria-hidden="true">&#9679; &#9679; &#9679; &#9679; &#9679; &#9679; &#9679; &#9679;</span><strong>8 possibilities</strong><small>H = 3.0 bits before clue 1</small></div>
+          <span aria-hidden="true">&rarr;</span>
+          <div><span class="tq-token-set" aria-hidden="true">&#9679; &#9679; &#9679; &#9679;</span><strong>4 possibilities</strong><small>H = 2.0 bits after 1 balanced split</small></div>
+          <span aria-hidden="true">&rarr;</span>
+          <div><span class="tq-token-set" aria-hidden="true">&#9679; &#9679;</span><strong>2 possibilities</strong><small>H = 1.0 bit after 2 splits</small></div>
+          <span aria-hidden="true">&rarr;</span>
+          <div><span class="tq-token-set" aria-hidden="true">&#9679;</span><strong>1 answer</strong><small>H = 0.0 bits &mdash; certainty</small></div>
+        </div>
+
+        <div class="tq-gallery">
+          <figure class="tq-plate" data-zoomable data-lightbox-group="information-theory" data-full="../../../assets/images/lessons/twenty-questions/claude-shannon-tekniska-museet.webp">
+            <img src="../../../assets/images/lessons/twenty-questions/claude-shannon-tekniska-museet.webp" alt="Portrait photograph of Claude Shannon, the founder of information theory" loading="lazy" width="800" height="999" />
+            <figcaption>
+              <strong>Claude Shannon (1916&ndash;2001):</strong> Shannon&rsquo;s 1948 Bell Labs paper proved that information is measurable uncertainty reduction, defining the bit as our shared currency of computation and communication.
+              <span class="credit" data-no-glossary>Unknown photographer &middot; Tekniska museet (Sweden), item 43069 &middot; <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> &middot; cropped, via <a href="https://commons.wikimedia.org/wiki/File:C.E._Shannon._Tekniska_museet_43069_(cropped).jpg">Wikimedia Commons</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="tq-plate" data-zoomable data-lightbox-group="information-theory">
+            <img src="../../../assets/images/lessons/twenty-questions/bayesian-shannon-pipeline.svg" alt="Flow diagram of the 5-stage 20Q Bayesian Shannon loop: Prior Beliefs, Score Information Gain, Ask Optimal Split, Soft Bayes Update, and Confidence Gate." loading="lazy" />
+            <figcaption>
+              <strong>How This Lab&rsquo;s 20Q Engine Thinks:</strong> Each turn scores all unasked clues by expected bit reduction, updates candidate beliefs softly with Bayes&rsquo; Theorem so one noisy answer never causes a fatal dead-end, and reveals a guess once confidence passes 78% or entropy falls to 0.40 bits.
+              <span class="credit">ClassroomOS Original Diagram (CC0 1.0).</span>
+            </figcaption>
+          </figure>
+
+          <figure class="tq-plate" data-zoomable data-lightbox-group="information-theory">
+            <img src="../../../assets/images/lessons/twenty-questions/binary-decision-tree.svg" alt="A balanced 3-bit binary decision tree splitting 8 items—Bald Eagle, African Elephant, Red Apple, Giant Sequoia, Smartphone, Paper Book, Planet Saturn, and Active Volcano—with 3 balanced yes-or-no questions." loading="lazy" />
+            <figcaption>
+              <strong>A Balanced 3-Bit Tree (2<sup>3</sup> = 8 Outcomes):</strong> Three well-chosen 50/50 questions drop Shannon entropy cleanly from 3.0 bits to 0.0 bits across eight distinct items. You can play this exact 8-item starter pool in <strong>Tab 2 (Reverse 20Q)</strong>.
+              <span class="credit">ClassroomOS Original Diagram (CC0 1.0).</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="tq-card" style="--tq-card-accent:#0f766e;" aria-labelledby="tq-math-title">
+        <p class="tq-eyebrow">Information Theory &amp; Decision Trees</p>
+        <h2 id="tq-math-title">2. Entropy, Information Gain &amp; Fault-Tolerant Bayes</h2>
+        <p>
+          Before 1948, &ldquo;information&rdquo; had no unit. Shannon realized information measures <strong>surprise</strong> and <strong>uncertainty reduction</strong>: learning that the Sun rose in the east carries virtually zero bits of surprise, whereas uncovering a fair coin toss removes exactly <strong>1 bit</strong> because two equally likely possibilities collapse to one.
+        </p>
+
+        <div class="tq-math-display">
+          <em>H</em>(<em>X</em>) = &minus; &Sigma; <em>p</em><sub><em>i</em></sub> log<sub>2</sub>(<em>p</em><sub><em>i</em></sub>)
+          &nbsp;&nbsp;&middot;&nbsp;&nbsp;
+          <em>IG</em>(<em>Q</em>) = <em>H</em><sub>before</sub> &minus; [ <em>P</em>(Yes)&middot;<em>H</em>(<em>X</em>|Yes) + <em>P</em>(No)&middot;<em>H</em>(<em>X</em>|No) ]
+        </div>
+
+        <div class="tq-concept-grid">
+          <div class="tq-concept-card">
+            <h3>1. Why 2<sup>20</sup> = 1,048,576</h3>
+            <p>Each ideal 50/50 question halves the candidate pool. Ten balanced questions distinguish 2<sup>10</sup> = 1,024 items; twenty distinguish over one million.</p>
+          </div>
+          <div class="tq-concept-card">
+            <h3>2. Why 50/50 Beats 99/1</h3>
+            <p>Decision tree learners like <strong>ID3</strong> and <strong>C4.5</strong> (and <strong>CART</strong> / Random Forests using Gini impurity) maximize Information Gain. An unbalanced 1-vs-7 question wastes turns compared to a 4-vs-4 split.</p>
+          </div>
+          <div class="tq-concept-card">
+            <h3>3. Soft Bayesian Updates</h3>
+            <p>Instead of deleting items permanently on a single click, our engine multiplies each prior <em>P</em>(<em>e</em>) by soft likelihoods (0.95 / 0.78 / 0.50 / 0.22 / 0.05) + smoothing &epsilon; = 0.005, then re-normalizes. One mistaken clue lowers a candidate&rsquo;s rank rather than erasing it forever.</p>
+          </div>
+        </div>
+
+        <div class="tq-trace-grid">
+          <article class="tq-trace-box">
+            <h3>Worked Trace A: Balanced 4 / 4 Split</h3>
+            <p>Starting from 8 equal items (<em>H</em> = log<sub>2</sub>(8) = <strong>3.000 bits</strong>), ask <em>&ldquo;Living organism?&rdquo;</em> (4 Yes, 4 No):</p>
+            <ol>
+              <li><em>P</em>(Yes) = 0.5, <em>H</em>(Yes) = log<sub>2</sub>(4) = 2.000 bits.</li>
+              <li><em>P</em>(No) = 0.5, <em>H</em>(No) = log<sub>2</sub>(4) = 2.000 bits.</li>
+              <li>Expected entropy after: 0.5(2) + 0.5(2) = <strong>2.000 bits</strong>.</li>
+              <li><strong>Information Gain:</strong> 3.000 &minus; 2.000 = <strong>1.000 bit</strong> (maximum possible).</li>
+            </ol>
+          </article>
+          <article class="tq-trace-box">
+            <h3>Worked Trace B: Unbalanced 1 / 7 Split</h3>
+            <p>From the same 8 items (<em>H</em> = 3.000 bits), ask a narrow clue like <em>&ldquo;Has a ring around a planet?&rdquo;</em> (1 Yes, 7 No):</p>
+            <ol>
+              <li><em>P</em>(Yes) = 1/8, <em>H</em>(Yes) = log<sub>2</sub>(1) = 0.000 bits.</li>
+              <li><em>P</em>(No) = 7/8, <em>H</em>(No) = log<sub>2</sub>(7) &approx; 2.807 bits.</li>
+              <li>Expected entropy after: (1/8)(0) + (7/8)(2.807) &approx; <strong>2.456 bits</strong>.</li>
+              <li><strong>Information Gain:</strong> 3.000 &minus; 2.456 = <strong>0.544 bits</strong> &mdash; nearly half a bit slower!</li>
+            </ol>
+          </article>
+        </div>
+
+        <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0;">
+          <strong>Scope note:</strong> This lab compares curated candidates (including familiar fictional characters) locally in your browser and is independent of the commercial Akinator service. Inspector percentages measure relative belief among stored entities &mdash; if your secret item is not yet in the Knowledge Base, use <strong>Teach my item</strong> to save it in browser local storage.
+        </p>
+      </section>
+
+      <section class="tq-card" style="--tq-card-accent:#7c3aed;" aria-labelledby="tq-era-title">
+        <p class="tq-eyebrow">From 1948 to Large Language Models</p>
+        <h2 id="tq-era-title">3. Three Eras of Information Theory in Computing &amp; AI</h2>
+        <div class="tq-table-wrap">
+          <table class="tq-table">
+            <thead>
+              <tr>
+                <th>Era &amp; Breakthrough</th>
+                <th>Key Idea</th>
+                <th>Information Theory Link</th>
+                <th>Behavior Under Uncertainty</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1948 &middot; Shannon Channel Coding</strong></td>
+                <td>Encode messages into binary bits up to channel capacity</td>
+                <td>Entropy <em>H</em>(<em>X</em>) sets minimum bits per symbol</td>
+                <td>Error-correcting redundancy defeats channel noise</td>
+              </tr>
+              <tr>
+                <td><strong>1986&ndash;2004 &middot; ID3, C4.5 &amp; 20Q</strong></td>
+                <td>Select features or clues that split classes cleanly</td>
+                <td>Information Gain <em>IG</em> = <em>H</em><sub>before</sub> &minus; <em>H</em><sub>after</sub></td>
+                <td>Soft Bayesian likelihoods absorb mistaken answers</td>
+              </tr>
+              <tr>
+                <td><strong>Present &middot; Transformer LLMs</strong></td>
+                <td>Predict probability distribution over next vocabulary token</td>
+                <td><strong>Cross-Entropy Loss</strong> <em>L</em> &amp; <strong>Perplexity</strong> 2<sup><em>H</em></sup></td>
+                <td>Temperature <em>T</em> scales entropy (low <em>T</em> sharpens; high <em>T</em> flattens)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Try this directly in <strong>Tab 3 (Entropy, Bits &amp; LLM Lab)</strong>: switch calibration to <em>Overconfident wrong guess</em> and pull Temperature down toward <code>0.10</code>. Notice that Entropy <em>H</em> falls near <code>0</code> (the model feels certain!) while Cross-Entropy Loss <em>L</em> shoots upward because its certainty was placed on the wrong word!
+        </p>
+      </section>
+
+      <section class="tq-card" style="--tq-card-accent:#6d28d9;" aria-labelledby="tq-practice-title">
+        <div class="tq-practice-head">
+          <h2 id="tq-practice-title" style="margin:0;">Practice &amp; Self-Check</h2>
+          <span id="tq-practice-score" class="tq-practice-score" aria-live="polite">Score: 0 / 6</span>
+        </div>
+
+        <div class="tq-practice-grid">
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-easy">Easy</span>1. How many bits of information do you learn from the flip of a fair two-sided coin?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-1">Bits:</label>
+              <input type="number" class="tq-ans-input" id="tqans-1" placeholder="?" style="width:88px;" />
+              <button type="button" class="tq-check-btn" data-tq-check="1" data-tq-type="number" data-tq-answer="1">Check</button>
+              <span class="tq-feedback" id="tqfb-1" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-1" hidden>Hint: A fair 50/50 split gives H(0.5) = &minus;0.5 log<sub>2</sub>(0.5) &minus; 0.5 log<sub>2</sub>(0.5) = 1 bit.</div>
+          </div>
+
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-easy">Easy</span>2. How many equally likely items can 10 balanced yes/no questions isolate (2<sup>10</sup>)?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-2">Items:</label>
+              <input type="number" class="tq-ans-input" id="tqans-2" placeholder="?" style="width:100px;" />
+              <button type="button" class="tq-check-btn" data-tq-check="2" data-tq-type="number" data-tq-answer="1024">Check</button>
+              <span class="tq-feedback" id="tqfb-2" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-2" hidden>Hint: Use the 2<sup>N</sup> slider in Tab 3 at N = 10.</div>
+          </div>
+
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-mid">Medium</span>3. You are playing Reverse 20Q on 16 equally likely items. Which question split maximizes Shannon Information Gain?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-3">Split:</label>
+              <select class="tq-ans-input" id="tqans-3">
+                <option value="">Choose&hellip;</option>
+                <option value="1-15">1 Yes / 15 No</option>
+                <option value="4-12">4 Yes / 12 No</option>
+                <option value="8-8">8 Yes / 8 No</option>
+              </select>
+              <button type="button" class="tq-check-btn" data-tq-check="3" data-tq-type="text" data-tq-answer="8-8">Check</button>
+              <span class="tq-feedback" id="tqfb-3" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-3" hidden>Hint: Shannon entropy peaks when p = 0.50 (a balanced half-and-half split).</div>
+          </div>
+
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-mid">Medium</span>4. What is the Shannon entropy H (in bits) when 4 candidates remain, each with probability 0.25?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-4">Bits:</label>
+              <input type="number" class="tq-ans-input" id="tqans-4" placeholder="?" style="width:88px;" />
+              <button type="button" class="tq-check-btn" data-tq-check="4" data-tq-type="number" data-tq-answer="2">Check</button>
+              <span class="tq-feedback" id="tqfb-4" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-4" hidden>Hint: For 4 equally likely outcomes, H = log<sub>2</sub>(4).</div>
+          </div>
+
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-hard">Challenge</span>5. Why does the 20Q engine recover even if a player gives one mistaken &ldquo;Probably Not&rdquo; answer?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-5">Reason:</label>
+              <select class="tq-ans-input" id="tqans-5" style="max-width:100%;">
+                <option value="">Choose&hellip;</option>
+                <option value="soft">Soft likelihood weights + smoothing never force probabilities to exact zero</option>
+                <option value="reset">The engine secretly restarts from scratch on every turn</option>
+                <option value="ignore">The engine ignores all clues until Question 15</option>
+              </select>
+              <button type="button" class="tq-check-btn" data-tq-check="5" data-tq-type="text" data-tq-answer="soft">Check</button>
+              <span class="tq-feedback" id="tqfb-5" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-5" hidden>Hint: Look at Stage 4 of the Bayesian pipeline diagram above.</div>
+          </div>
+
+          <div class="tq-problem">
+            <p class="tq-problem-q"><span class="diff-badge diff-hard">Challenge</span>6. In Tab 3&rsquo;s LLM Lab, what happens when an <em>Overconfident wrong</em> model runs at very low Temperature (<em>T</em> = 0.10)?</p>
+            <div class="tq-problem-row">
+              <label for="tqans-6">Effect:</label>
+              <select class="tq-ans-input" id="tqans-6" style="max-width:100%;">
+                <option value="">Choose&hellip;</option>
+                <option value="both-zero">Both Entropy and Cross-Entropy Loss drop to zero</option>
+                <option value="low-h-high-loss">Entropy drops near 0 while Cross-Entropy Loss spikes high</option>
+                <option value="perp-up">Perplexity increases past 100</option>
+              </select>
+              <button type="button" class="tq-check-btn" data-tq-check="6" data-tq-type="text" data-tq-answer="low-h-high-loss">Check</button>
+              <span class="tq-feedback" id="tqfb-6" aria-live="polite"></span>
+            </div>
+            <div class="tq-hint" id="tqhint-6" hidden>Hint: Test &ldquo;Overconfident wrong guess&rdquo; in Tab 3 and slide Temperature to 0.10.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tq-card" style="--tq-card-accent:#0284c7;" aria-labelledby="tq-missions-title">
+        <h2 id="tq-missions-title">Classroom Lab Missions, Reflection &amp; Teacher Notes</h2>
+        <div class="tq-columns">
+          <div>
+            <h3>Lab Missions</h3>
+            <ol>
+              <li><strong>Sub-10 Speedrun:</strong> Pick <em>Lion</em> or <em>Marie Curie</em> in Tab 1 and watch the Entropy Sparkline race the dashed &minus;1 bit/Q ideal diagonal.</li>
+              <li><strong>Fault Tolerance Test:</strong> Answer one question with <strong>Prob. Not</strong> when the trait is actually true, then watch Bayes recover over the next 3 turns.</li>
+              <li><strong>Override Experiment:</strong> In Tab 1&rsquo;s <em>Splits &amp; Beliefs</em> panel, click <strong>Ask this</strong> on the 4th-ranked clue instead of Best Split and compare bits removed.</li>
+              <li><strong>Beat Shannon in Reverse 20Q:</strong> Solve the 32-item Expert pool in Tab 2 within 5 or 6 turns without Coach Hints.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Reflection &amp; Teacher Moves</h3>
+            <ul>
+              <li><strong>Discussion Prompt 1:</strong> Why does an answer you already expected with 99% certainty carry almost zero bits of information?</li>
+              <li><strong>Discussion Prompt 2:</strong> When a player uses <em>Teach my item</em>, what exactly changes inside the Knowledge Base?</li>
+              <li><strong>Vocabulary:</strong> Bit, Shannon Entropy (<em>H</em>), Information Gain (<em>IG</em>), Prior &amp; Posterior Belief, Decision Tree, Cross-Entropy Loss, Perplexity, Temperature.</li>
+            </ul>
+            <div class="tq-print-row">
+              <button id="tq-print" type="button" class="tq-print-btn">Print-Friendly Worksheet</button>
+              <span data-print-ink-toggle></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tq-card" style="--tq-card-accent:#0f766e;" aria-labelledby="tq-links-title">
+        <h2 id="tq-links-title">Explore Related ClassroomOS Labs &amp; Sources</h2>
+        <div class="tq-crosslinks">
+          <a class="tq-crosslink" href="../foundations/binary-bits-and-logic.html">Binary, Bits &amp; Logic Gates</a>
+          <a class="tq-crosslink" href="expert-system.html">Expert Systems</a>
+          <a class="tq-crosslink" href="ngram-predictor.html">N-Gram Predictor</a>
+          <a class="tq-crosslink" href="ai-eliza.html">ELIZA (1966) &amp; LLMs</a>
+          <a class="tq-crosslink" href="../algorithms-and-ai/state-machines.html">State Machines</a>
+          <a class="tq-crosslink" href="perceptron-lab.html">Perceptron Lab</a>
+          <a class="tq-crosslink" href="../pioneers/ada-lovelace.html">Ada Lovelace</a>
+        </div>
+        <h3>Primary Sources</h3>
+        <ul>
+          <li><strong>Shannon, Claude E. (1948).</strong> &ldquo;A Mathematical Theory of Communication.&rdquo; <em>Bell System Technical Journal</em>, 27(3&ndash;4), 379&ndash;423 &amp; 623&ndash;656.</li>
+          <li><strong>Quinlan, J. Ross (1986).</strong> &ldquo;Induction of Decision Trees.&rdquo; <em>Machine Learning</em>, 1(1), 81&ndash;106 (introducing ID3 Information Gain splitting).</li>
+          <li><strong>Burgener, Robin (1988 / 2004).</strong> 20Q neural-network knowledge game and Radica handheld implementation.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> &middot; <a href="../../../steam-lessons.html">Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script type="module" src="../../../assets/js/lessons/twenty-questions-app.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

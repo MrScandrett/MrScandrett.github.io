@@ -28,7 +28,7 @@ test('every host step names a known module and a known timing', () => {
   for (const [host, steps] of Object.entries(PM.HOSTS)) {
     for (const [id, when] of steps) {
       assert.ok(PM.MODULES[id], `${host}: unknown module ${id}`);
-      assert.ok(['now', 'parsed', 'idle'].includes(when), `${host}/${id}: bad timing ${when}`);
+      assert.ok(['now', 'parsed', 'idle', 'visible'].includes(when), `${host}/${id}: bad timing ${when}`);
     }
     for (const mod of Object.values(PM.MODULES)) {
       for (const extra of mod.with || []) assert.ok(PM.MODULES[extra], `unknown "with" module ${extra}`);
@@ -38,7 +38,7 @@ test('every host step names a known module and a known timing', () => {
 
 test('a plain lesson loads the always-on helpers, nothing conditional', () => {
   assert.deepEqual(ids(PM.plan('lesson', none)), [
-    'contrast-guard', 'visitor-memory', 'service-worker', 'lesson-related', 'lesson-exhibits', 'site-glossary'
+    'contrast-guard', 'visitor-memory', 'layout-guard', 'service-worker', 'lesson-related', 'subject-spine', 'lesson-exhibits', 'site-glossary'
   ]);
   // contrast guard and My Stuff are on the page straight away, as before the refactor
   const when = Object.fromEntries(PM.plan('lesson', none).map((s) => [s.id, s.when]));
@@ -51,14 +51,49 @@ test('engines load only when the page has their markup', () => {
   const page = (sel) => ({ has: (q) => q.split(',').map((s) => s.trim()).includes(sel), vrWanted: false });
   assert.ok(ids(PM.plan('lesson', page('[data-timeline]'))).includes('timeline'));
   assert.ok(ids(PM.plan('lesson', page('canvas'))).includes('sim-present'));
+  assert.ok(ids(PM.plan('lesson', page('[data-formula]'))).includes('formula-explainer'));
+  assert.ok(ids(PM.plan('lesson', page('.cl-formula-box'))).includes('formula-explainer'));
+  assert.ok(ids(PM.plan('lesson', page('[class$="-eq"]'))).includes('formula-explainer'), 'pattern-named formulas load it too');
+  // the loader's selector list must cover everything the explainer itself looks for
+  const explainerSrc = fs.readFileSync(new URL('../src/formula-explainer/index.mjs', import.meta.url), 'utf8');
+  const wanted = ['CONTAINER_SELECTORS', 'PATTERN_SELECTORS'].flatMap((name) =>
+    [...explainerSrc.match(new RegExp(`var ${name} = \\[([\\s\\S]*?)\\];`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+  const needs = fs.readFileSync(new URL('../assets/js/page-modules.js', import.meta.url), 'utf8');
+  for (const sel of wanted) assert.ok(needs.includes(sel), `page-modules.js is missing ${sel}`);
   const tree = ids(PM.plan('lesson', page('[data-family-tree]')));
   assert.ok(tree.includes('family-tree') && tree.includes('photo-lightbox'), 'family tree brings the lightbox');
   assert.ok(!ids(PM.plan('lesson', none)).includes('timeline'));
+  assert.ok(!ids(PM.plan('lesson', none)).includes('formula-explainer'));
 });
 
 test('VR mode is planned only for headsets', () => {
   assert.ok(!ids(PM.plan('site', none)).includes('vr-mode'));
   assert.ok(ids(PM.plan('site', { ...none, vrWanted: true })).includes('vr-mode'));
+});
+
+test('presenter-mode and class-queue are planned only when active', () => {
+  assert.ok(!ids(PM.plan('site', none)).includes('presenter-mode'));
+  assert.ok(!ids(PM.plan('site', none)).includes('class-queue'));
+  assert.ok(!ids(PM.plan('lesson', none)).includes('presenter-mode'));
+  assert.ok(!ids(PM.plan('lesson', none)).includes('class-queue'));
+
+  assert.ok(ids(PM.plan('lesson', { ...none, presenterWanted: true })).includes('presenter-mode'));
+  assert.ok(ids(PM.plan('site', { ...none, queueWanted: true })).includes('class-queue'));
+});
+
+test('presenterWanted: saved pref and ?present= overrides', () => {
+  assert.equal(PM.presenterWanted({ search: '', pref: null }), false);
+  assert.equal(PM.presenterWanted({ search: '', pref: 'on' }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=1', pref: null }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=on', pref: 'off' }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=0', pref: 'on' }), false);
+});
+
+test('queueWanted: ?queue= param or active sessionStorage queue', () => {
+  assert.equal(PM.queueWanted({ search: '', storedQueue: null }), false);
+  assert.equal(PM.queueWanted({ search: '?queue=a,b', storedQueue: null }), true);
+  assert.equal(PM.queueWanted({ search: '?queue=build', storedQueue: null }), true);
+  assert.equal(PM.queueWanted({ search: '', storedQueue: '{"items":[]}' }), true);
 });
 
 test('vrModeWanted: saved pref, ?vr=, headset browsers, Vision Pro', () => {

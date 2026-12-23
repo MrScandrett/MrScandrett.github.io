@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maurice Ravel · Mr. Scandrett’s ClassroomOS</title>
-<meta name="description" content="Explore Maurice Ravel through repetition and orchestral color, guided listening, and an interactive sound experiment.">
+<meta name="description" content="Explore Maurice Ravel through repetition and orchestral color, guided listening, playable sheet music arrangements, and an interactive sound experiment.">
 <link rel="icon" href="../../../assets/images/favicon.svg">
 <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
 <link rel="stylesheet" href="../../../assets/css/lesson-layout.css">
@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../../../assets/css/lessons/composer-lesson.css">
 <link rel="stylesheet" href="../../../assets/css/lessons/music-route.css">
 <link rel="stylesheet" href="../../../assets/css/lessons/composer-route.css">
+<link rel="stylesheet" href="../../../assets/css/music-notation.css">
+<link rel="stylesheet" href="../../../assets/css/score-engine.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/composer-studio.css">
 <link rel="stylesheet" href="../../../assets/css/creation-app.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -50,9 +53,28 @@
 <div class="ll-stage">
 <div class="ll-sim">
 <main class="fl-page" id="main-content" data-composer-idea="ravel">
-<section class="fl-card" data-creation-app aria-labelledby="lab-title">
+<section id="composer-studio" data-composer-studio data-initial-score="ravel-oiseaux-opening" class="fl-card bv-studio" data-creation-app data-creation-fit aria-labelledby="bv-title">
+          <p class="eyebrow">Music pioneer · Modern · Composer arrangement studio</p>
+          <h1 id="bv-title">Maurice Ravel</h1>
+          <p class="bv-featured"><a href="https://livefromorchestrahall.vhx.tv/videos/maurice-ravel-bolero" target="_blank" rel="noopener">Listen to “Boléro” ↗</a> <span>Detroit Symphony Orchestra</span></p>
+          <div class="bv-fields">
+            <label>Sheet music selection<select id="bv-work"></select></label>
+            <label>Arrangement<select id="bv-mode"><option value="original">Original scoring</option><option value="piano">Solo piano · two-part study</option><option value="melody">Melody / selected voice</option><option value="violin">Violin · selected voice</option><option value="alto">E♭ alto saxophone</option><option value="tenor">B♭ tenor saxophone</option><option value="guitar">Guitar · melody tablature</option><option value="bass">Bass · selected voice</option></select></label>
+            <label>Source staff<select id="bv-staff"></select></label>
+            <label>Voice<select id="bv-voice"></select></label>
+            <label>Concert octave<select id="bv-octave"><option value="-12">Down one octave</option><option value="0" selected>Source octave</option><option value="12">Up one octave</option></select></label>
+          </div>
+          <p id="bv-note" role="status"></p>
+          <div class="bv-actions"><button type="button" id="bv-print">Print arrangement</button><button type="button" id="bv-save">Save arrangement</button><label class="bv-open">Open saved arrangement <input type="file" id="bv-open" accept="application/json,.json"></label></div>
+          <figure id="bv-score" data-score-print="opening" aria-label="Current arrangement"></figure>
+          <div id="bv-tab" class="bv-tab"></div>
+          <p>Play Ravel’s complete 1913 Prélude, then explore two opening studies from Miroirs: “Noctuelles” (the five metered opening bars) and “Oiseaux tristes” (bars 1–7, including the accompaniment’s entrance). The Miroirs studies were prepared from the public-domain 1906 E. Demets edition. The Noctuelles study stops before the free runs; Oiseaux tristes retains the upper calls and lower-staff accompaniment while omitting the middle right-hand voice. Open the original pages below to compare notation and follow the complete score. Compare flickering rhythmic figures, sparse bird calls, and changing chord colors using piano, selected-voice and instrument arrangements. These piano works complement the orchestral-color experiment below. Read along, slow down, loop a passage, or isolate a hand. Playback uses sampled or synthesized instruments.</p>
+          <details><summary>Arranging with care</summary><p>A source staff is not always the melody: in an orchestral score, find the staff carrying the theme. A two-part piano study pairs your selected voice with a source bass; it is not a concert reduction and wide leaps may need redistribution. Saxophone notation is transposed while playback stays at concert pitch. Violin parts stay at concert pitch and are moved by octaves to sit above the open G string. Guitar tab preserves pitch and rhythm but may need a different octave or fingering. Original ensembles are available only where the source contains those parts. Piano reductions and original classroom studies retain their source identities.</p></details>
+          <p><small>Recordings: Nicholaus P. Brosowsky’s Tonejs-Instruments sample collection, CC BY 3.0; VSCO 2 Community Edition, CC0. <a href="../../../assets/audio/instruments/README.md">Sample credits and processing</a>.</small></p>
+        </section>
+<section class="fl-card" id="ravel-original-pages" data-route-label="Original scores"><h2>Read the 1906 source pages</h2><p>Open either page to enlarge it for class discussion. The printed pages preserve Ravel’s complete texture and expressive markings; the classroom player identifies its excerpt and reductions separately. The first edition was published by E. Demets in Paris.</p><div class="fl-gallery-grid"><figure class="fl-gallery-figure is-page" data-zoomable data-lightbox-group="ravel-source"><img src="../../../assets/images/lessons/jazz-scores/ravel-noctuelles-1906.webp" alt="Noctuelles · first printed page" loading="lazy" width="800"><figcaption><strong>Noctuelles · first printed page</strong> E. Demets, Paris, 1906, plate E.1158 D, printed page 2. Compare the two subdivisions in bars 1–5, then inspect the freer runs that follow. Public domain in the United States. <a href="https://imslp.org/wiki/Miroirs_(Ravel,_Maurice)" target="_blank" rel="noopener">Historical source and complete score ↗</a></figcaption></figure><figure class="fl-gallery-figure is-page" data-zoomable data-lightbox-group="ravel-source"><img src="../../../assets/images/lessons/jazz-scores/ravel-oiseaux-1906.webp" alt="Oiseaux tristes · first printed page" loading="lazy" width="800"><figcaption><strong>Oiseaux tristes · first printed page</strong> E. Demets, Paris, 1906, plate E.1159 D, printed page 11. Follow the entrance of the rocking accompaniment after the sparse opening calls. Public domain in the United States. <a href="https://imslp.org/wiki/Miroirs_(Ravel,_Maurice)" target="_blank" rel="noopener">Historical source and complete score ↗</a></figcaption></figure></div></section>
+<section class="fl-card" aria-labelledby="lab-title">
 <p class="eyebrow">Music pioneer · Modern</p>
-<h1>Maurice Ravel</h1>
 <h2 id="lab-title">Sound experiment: repetition and orchestral color</h2>
 <p>Keep the pitches and rhythm fixed while switching between two synthetic tone colors. Describe what changed without saying “higher” or “faster.”</p>
 <p>This is an original classroom demonstration of a musical idea, not an excerpt or recording of the composer’s work.</p>
@@ -68,7 +90,7 @@
 <div data-composer-route>
 </div>
 <nav class="music-route" aria-label="Lesson sections">
-<a href="../../../steam-lessons.html#module-music">← Music lessons</a> · <a href="#fl-sec-bio">Life</a> · <a href="#fl-sec-idea">Musical idea</a> · <a href="#fl-sec-listen">Listening</a> · <a href="#fl-sec-practice">Practice</a>
+<a href="../../../steam-lessons.html#module-music">← Music lessons</a> · <a href="#composer-studio">Play scores</a> · <a href="#fl-sec-bio">Life</a> · <a href="#fl-sec-idea">Musical idea</a> · <a href="#fl-sec-listen">Listening</a> · <a href="#fl-sec-practice">Practice</a>
 </nav>
 <section class="fl-card" id="fl-sec-bio">
 <h2>Life and context</h2>
@@ -81,8 +103,10 @@
 </section>
 <section class="fl-card" id="fl-sec-listen">
 <h2>Guided listening</h2>
-<p>Choose a performance of one of these works. Listen once for its overall character, then again for the detail in the prompt.</p>
+<p><a href="https://www.youtube.com/watch?v=3Gh5OF3ADJk">Listen to Noctuelles · Seong-Jin Cho</a>. Follow the first listening prompt as you play the recording.</p>
 <ul>
+<li>Noctuelles, from Miroirs: play the five-bar metered opening study above. Listen for the quick figures and compare the two hands.</li>
+<li>Oiseaux tristes, from Miroirs: play the seven-bar study above. Hear the accompaniment enter at bar 4 and the high call return at bar 7; then compare a complete performance.</li>
 <li>Boléro: track each new instrumental entrance and the growing volume.</li>
 <li>Ma mère l’Oye: compare the piano-duet and orchestral versions.</li>
 <li>Piano Concerto in G: listen for jazz-influenced gestures alongside lyrical writing.</li>
@@ -119,6 +143,7 @@
 </div>
 </div>
 </div>
+<script src="../../../assets/js/music-notation.js"></script>
 <script src="../../../assets/js/theme-registry.js">
 </script>
 <script src="../../../assets/js/nav-mobile.js">
@@ -137,7 +162,14 @@
 </script>
 <script src="../../../assets/js/lessons/composer-idea-lab.js">
 </script>
+<script src="../../../assets/js/score-navigation.js"></script>
+<script src="../../../assets/js/score-engine.js"></script>
+<script src="../../../assets/js/composer-arrangement.js"></script>
+<script src="../../../assets/js/guitar-tablature.js"></script>
+<script src="../../../assets/js/lessons/fake-book-melody.js"></script>
+<script src="../../../assets/js/lessons/composer-studio.js"></script>
 <script src="../../../assets/js/creation-app.js">
 </script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

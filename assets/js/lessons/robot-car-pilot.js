@@ -1,4 +1,4 @@
-/* Robot Car Pilot: the cockpit for lessons/engineering/robotics/robot-car-pilot.html.
+/* Robot Car Pilot: the cockpit for lessons/computer-science/robotics/robot-car-pilot.html.
    Connects to an ELEGOO Smart Robot Car V4.0 (or the simulator) through
    assets/js/elegoo-car.js, then drives it from a joystick, the keyboard, a
    gamepad, or a list of mission steps, and reads its sensors. */
@@ -35,50 +35,164 @@
     walls: [{ x: 70, y: 0, w: 10, h: 70 }, { x: 70, y: 130, w: 10, h: 70 }],
     line: loopLine
   });
-  var canvas = $('rc-sim'), ctx = canvas.getContext('2d');
+  var canvas = $('rc-sim'), trail = [];
+  var showBeam = $('rc-show-beam'), showTrail = $('rc-show-trail');
+  function resetSimPose() {
+    sim.reset();
+    trail = [{ x: sim.x, y: sim.y }];
+  }
+  resetSimPose();
+  var scrimmage = {
+    active: false, started: false, finished: false,
+    startTime: 0, elapsed: 0, bumps: 0, wasBumped: false, bestSec: null,
+    gates: [
+      { id: 1, label: 'Gap', x: 75, y: 100, r: 22, done: false },
+      { id: 2, label: 'Top', x: 205, y: 45, r: 22, done: false },
+      { id: 3, label: 'Bot', x: 205, y: 155, r: 22, done: false },
+      { id: 4, label: 'Dock', x: 40, y: 100, r: 18, done: false, stopReq: true }
+    ]
+  };
+  function resetScrimmage() {
+    scrimmage.started = false;
+    scrimmage.finished = false;
+    scrimmage.startTime = 0;
+    scrimmage.elapsed = 0;
+    scrimmage.bumps = 0;
+    scrimmage.wasBumped = false;
+    scrimmage.gates.forEach(function (g) { g.done = false; });
+  }
+  function updateScrimmage() {
+    if (!scrimmage.active || scrimmage.finished) return;
+    var movingNow = Math.abs(sim.left) > 0 || Math.abs(sim.right) > 0 || sim.mode !== 'standby';
+    if (!scrimmage.started && (movingNow || Math.hypot(sim.x - 40, sim.y - 100) > 6)) {
+      scrimmage.started = true;
+      scrimmage.startTime = performance.now();
+    }
+    if (!scrimmage.started) return;
+    scrimmage.elapsed = (performance.now() - scrimmage.startTime) / 1000;
+    if (sim.bumped && !scrimmage.wasBumped) scrimmage.bumps++;
+    scrimmage.wasBumped = !!sim.bumped;
+    for (var gIdx = 0; gIdx < 3; gIdx++) {
+      var g = scrimmage.gates[gIdx];
+      if (!g.done && Math.hypot(sim.x - g.x, sim.y - g.y) <= g.r) g.done = true;
+    }
+    var g4 = scrimmage.gates[3];
+    if (!g4.done && scrimmage.gates[0].done && scrimmage.gates[1].done && scrimmage.gates[2].done) {
+      if (Math.hypot(sim.x - g4.x, sim.y - g4.y) <= g4.r && Math.abs(sim.left) < 1 && Math.abs(sim.right) < 1 && sim.mode === 'standby') {
+        g4.done = true;
+        scrimmage.finished = true;
+        var finalSec = scrimmage.elapsed + scrimmage.bumps * 5;
+        if (scrimmage.bestSec == null || finalSec < scrimmage.bestSec) scrimmage.bestSec = finalSec;
+        announce('Scrimmage complete in ' + finalSec.toFixed(1) + ' seconds with ' + scrimmage.bumps + ' bump penalties.');
+      }
+    }
+  }
 
-  function drawSim() {
-    var W = canvas.width, H = canvas.height, s = W / sim.room.w;
-    var css = getComputedStyle(document.documentElement);
+  // Draws the room into the cockpit canvas, or into another one (the Code studio preview).
+  function drawSim(target) {
+    updateScrimmage();
+    var cv = target || canvas, W = 600, H = 400, s = W / sim.room.w;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var ctx = cv.width !== Math.round(W * dpr) || !cv.dataset.logicalW
+      ? RobotAutonomy.setupHiDpiCanvas(cv, W, H).ctx : cv.getContext('2d');
     ctx.save();
-    ctx.fillStyle = '#e9e4d8'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(18,32,42,.08)'; ctx.lineWidth = 1;
-    for (var gx = 0; gx <= sim.room.w; gx += 20) { ctx.beginPath(); ctx.moveTo(gx * s, 0); ctx.lineTo(gx * s, H); ctx.stroke(); }
-    for (var gy = 0; gy <= sim.room.h; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy * s); ctx.lineTo(W, gy * s); ctx.stroke(); }
-    // Tape line
-    ctx.strokeStyle = '#1b1f22'; ctx.lineWidth = 2.5 * s; ctx.lineJoin = 'round';
-    ctx.beginPath(); loopLine.forEach(function (p, k) { ctx[k ? 'lineTo' : 'moveTo'](p.x * s, p.y * s); }); ctx.stroke();
-    // Walls
-    ctx.fillStyle = '#7a5a3a';
-    sim.walls.forEach(function (w) { ctx.fillRect(w.x * s, w.y * s, w.w * s, w.h * s); });
-    ctx.strokeStyle = '#12202a'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
-    // Ultrasonic beam
+    RoboticsVisuals.floor(ctx, W, H, { step: 20 * s, light: true, frame: true });
+    // Tape and driven path
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    loopLine.forEach(function (p, k) { ctx[k ? 'lineTo' : 'moveTo'](p.x * s, p.y * s); });
+    ctx.strokeStyle = '#596266'; ctx.lineWidth = 3.5 * s; ctx.stroke();
+    ctx.strokeStyle = '#202b31'; ctx.lineWidth = 2.5 * s; ctx.stroke();
+    if (showTrail.checked && trail.length > 1) {
+      ctx.beginPath();
+      trail.forEach(function (p, k) { ctx[k ? 'lineTo' : 'moveTo'](p.x * s, p.y * s); });
+      ctx.strokeStyle = '#f5f7ee'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = '#16758d'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    // Scrimmage gates
+    if (scrimmage.active) {
+      scrimmage.gates.forEach(function (g) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(g.x * s, g.y * s, g.r * s, 0, Math.PI * 2);
+        ctx.fillStyle = g.done ? 'rgba(57, 116, 90, 0.25)' : 'rgba(217, 146, 28, 0.16)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.setLineDash(g.done ? [] : [5, 4]);
+        ctx.strokeStyle = g.done ? '#2d6a49' : '#c65e2e';
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = g.done ? '#1d4d34' : '#8d3a15';
+        ctx.font = '700 ' + Math.round(9 * s) + 'px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(g.done ? '✓' + g.id : String(g.id), g.x * s, g.y * s - (g.id === 4 ? 12 * s : 0));
+        ctx.restore();
+      });
+    }
+    sim.walls.forEach(function (w) {
+      RoboticsVisuals.barrier(ctx, w.x * s, w.y * s, w.w * s, w.h * s, 'wood');
+    });
     var d = sim.distance();
-    var ba = sim.heading + (90 - sim.pan) * Math.PI / 180;
+    var pan = (90 - sim.pan) * Math.PI / 180;
+    var ba = sim.heading + pan;
     var ox = sim.x + Math.cos(sim.heading) * 9, oy = sim.y + Math.sin(sim.heading) * 9;
-    ctx.strokeStyle = d <= E.LIMITS.obstacleCm ? 'rgba(217,75,65,.85)' : 'rgba(20,107,140,.55)';
-    ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(ox * s, oy * s); ctx.lineTo((ox + Math.cos(ba) * d) * s, (oy + Math.sin(ba) * d) * s); ctx.stroke();
-    ctx.setLineDash([]);
-    // Car body
-    ctx.translate(sim.x * s, sim.y * s); ctx.rotate(sim.heading);
-    ctx.fillStyle = '#222'; [[-9, -10], [5, -10], [-9, 7], [5, 7]].forEach(function (w) { ctx.fillRect(w[0] * s, w[1] * s, 6 * s, 3 * s); });
-    ctx.fillStyle = sim.bumped ? '#d94b41' : '#f2bf3f'; ctx.strokeStyle = '#12202a'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.rect(-11 * s, -7 * s, 22 * s, 14 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#146b8c'; ctx.fillRect(7 * s, -4 * s, 4 * s, 8 * s);
-    var c = sim.color, lit = c[0] + c[1] + c[2] > 0;
-    ctx.fillStyle = lit ? 'rgb(' + c.join(',') + ')' : '#555';
-    ctx.beginPath(); ctx.arc(-3 * s, 0, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+    if (showBeam.checked) {
+      var ex = (ox + Math.cos(ba) * d) * s, ey = (oy + Math.sin(ba) * d) * s;
+      ctx.strokeStyle = d <= E.LIMITS.obstacleCm ? '#bb392c' : '#2c6578';
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ox * s, oy * s); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.setLineDash([]);
+      RoboticsVisuals.disc(ctx, ex, ey, 4, '#f4f9f2');
+      RoboticsVisuals.disc(ctx, ex, ey, 2.5, ctx.strokeStyle);
+    }
+    var led = sim.color.some(Boolean) ? 'rgb(' + sim.color.join(',') + ')' : '#517161';
+    RoboticsVisuals.rover(ctx, sim.x * s, sim.y * s, sim.heading, 11 * s, {
+      body: sim.bumped ? '#de624f' : '#efb44f', outline: '#4b3729',
+      sensor: 'sonar', car: true, pan: pan, led: led
+    });
     ctx.restore();
     ctx.fillStyle = '#12202a'; ctx.font = '600 12px "IBM Plex Mono", monospace';
     ctx.fillText('mode: ' + sim.mode + (sim.bumped ? ' · BUMP!' : ''), 10, H - 10);
+    if (scrimmage.active) {
+      var cleared = scrimmage.gates.filter(function (g) { return g.done; }).length;
+      var totalSec = scrimmage.elapsed + scrimmage.bumps * 5;
+      var hudText = (scrimmage.finished ? 'DONE ' : 'TIME ') + totalSec.toFixed(1) + 's' +
+        (scrimmage.bumps ? ' (+' + (scrimmage.bumps * 5) + 's)' : '') +
+        ' · GATES ' + cleared + '/4' +
+        (scrimmage.bestSec != null ? ' · BEST ' + scrimmage.bestSec.toFixed(1) + 's' : '');
+      ctx.font = '700 11px "IBM Plex Mono", monospace';
+      var tw = ctx.measureText(hudText).width + 16;
+      ctx.fillStyle = scrimmage.finished ? 'rgba(29, 77, 52, 0.92)' : 'rgba(18, 32, 42, 0.88)';
+      ctx.fillRect(W - tw - 8, 8, tw, 24);
+      ctx.fillStyle = scrimmage.finished ? '#b7f5d4' : '#ffe396';
+      ctx.textAlign = 'right';
+      ctx.fillText(hudText, W - 16, 24);
+      ctx.textAlign = 'left';
+    }
     var pose = $('rc-pose');
-    if (pose && state.kind === 'sim') pose.textContent = 'x ' + sim.x.toFixed(0) + ' cm · y ' + sim.y.toFixed(0) + ' cm · heading ' + ((sim.heading * 180 / Math.PI % 360 + 360) % 360).toFixed(0) + '° · from start ' + Math.hypot(sim.x - 40, sim.y - 100).toFixed(0) + ' cm';
+    var deg = ((sim.heading * 180 / Math.PI % 360 + 360) % 360).toFixed(0);
+    if (pose && !target && state.kind === 'sim') pose.textContent = 'x ' + sim.x.toFixed(0) + ' cm · y ' + sim.y.toFixed(0) + ' cm · heading ' + deg + '° · from start ' + Math.hypot(sim.x - 40, sim.y - 100).toFixed(0) + ' cm';
+    var imuHeading = $('rc-imu-heading');
+    if (imuHeading && !target && state.kind === 'sim') imuHeading.textContent = deg + '°';
   }
 
-  var simRunning = false;
-  function simLoop(dt) { sim.step(Math.min(0.05, dt)); drawSim(); }
-  if (window.SimKit && SimKit.loop) SimKit.loop(function (dt) { if (simRunning || state.kind === 'sim') simLoop(dt); }, { el: SimKit.stage('#rc-sim') });
+  // Keep mission timing and physics in sync when the canvas is off-screen.
+  var lastPhysics = performance.now();
+  setInterval(function () {
+    var now = performance.now(), dt = Math.min(0.25, (now - lastPhysics) / 1000);
+    lastPhysics = now;
+    if (state.kind !== 'sim') return;
+    if (!sim.left && !sim.right && sim.mode !== 'line' && sim.mode !== 'avoid' && sim.mode !== 'follow') return;
+    while (dt > 1e-6) { var h = Math.min(0.05, dt); sim.step(h); dt -= h; }
+    var last = trail[trail.length - 1];
+    if (Math.hypot(sim.x - last.x, sim.y - last.y) >= 1.5) {
+      trail.push({ x: sim.x, y: sim.y });
+      if (trail.length > 700) trail.shift();
+    }
+  }, 30);
+  if (window.SimKit && SimKit.loop) SimKit.loop(function () { if (state.kind === 'sim') drawSim(); }, { el: SimKit.stage('#rc-sim') });
   drawSim();
 
   // ---- Log -----------------------------------------------------------------
@@ -104,7 +218,7 @@
   };
   document.querySelectorAll('[data-rc-link]').forEach(function (btn) {
     var kind = btn.dataset.rcLink;
-    if (!E.links[kind].supported()) { btn.disabled = true; btn.title = why[kind]; btn.insertAdjacentHTML('beforeend', '<small>not in this browser</small>'); }
+    if (!E.links[kind].supported()) { btn.disabled = true; btn.title = why[kind]; }
     btn.addEventListener('click', function () { connect(kind); });
   });
   $('rc-disconnect').addEventListener('click', function () { disconnect(true); });
@@ -178,21 +292,28 @@
 
   function updatePanels() {
     var kind = state.kind;
+    var showSim = kind === 'sim';
+    var showCam = kind === 'wifi';
     $('rc-latency').disabled = kind !== 'sim';
-    $('rc-pose').hidden = kind !== 'sim';
     document.querySelectorAll('[data-rc-link]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.rcLink === kind)); });
     $('rc-disconnect').hidden = !kind;
     var cam = $('rc-camera'), img = $('rc-camera-img');
-    var showCam = kind === 'wifi';
+    var viewMessage = $('rc-view-message');
     cam.hidden = !showCam;
-    canvas.hidden = kind && kind !== 'sim';
-    $('rc-sim-note').hidden = !!kind && kind !== 'sim';
+    canvas.hidden = !showSim;
+    $('rc-sim-reset').hidden = !showSim;
+    if ($('rc-scrimmage-btn')) $('rc-scrimmage-btn').hidden = !showSim;
+    $('rc-sim-note').hidden = !showSim;
+    $('rc-view-title').textContent = showSim ? 'Simulator room' : showCam ? 'Live camera' : 'Car view';
+    viewMessage.hidden = showSim || showCam;
+    viewMessage.textContent = kind ? 'Camera available over Wi-Fi. Use Sensors for live readings.' : 'Choose a connection to get started.';
     if (showCam) {
       img.onerror = function () { $('rc-camera-msg').textContent = 'No camera picture. (The simulated bridge has no camera; on a real car, check that the camera board’s light is on.)'; };
       img.onload = function () { $('rc-camera-msg').textContent = ''; };
       img.src = state.link.cameraUrl() + '?t=' + Date.now();
     } else if (img.src) { img.removeAttribute('src'); }
     document.querySelectorAll('.rc-needs-car').forEach(function (el) { el.disabled = !kind; });
+    changeListeners.forEach(function (fn) { fn(kind); });
   }
 
   // ---- Sending, with a safety stop -----------------------------------------
@@ -255,7 +376,14 @@
     pollGamepad();
     if (!state.car || state.mission) return;
     var w = wanted();
-    if (w) sendDrive(E.mixJoystick(w.x, w.y, speed()));
+    if (w) {
+      var sx = w.x, sy = w.y;
+      if ($('rc-expo') && $('rc-expo').checked) {
+        sx = 0.35 * sx + 0.65 * sx * sx * sx;
+        sy = 0.35 * sy + 0.65 * sy * sy * sy;
+      }
+      sendDrive(E.mixJoystick(sx, sy, speed()));
+    }
     else if (state.moving) sendDrive(E.cmd.stop());
   }, 60);
 
@@ -289,22 +417,53 @@
 
   // ---- Keyboard ------------------------------------------------------------
   var KEYMAP = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
-  function typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !/range|checkbox|radio|button/.test(t.type || '')); }
   var cockpit = $('rc-cockpit');
+  var tablist = cockpit.querySelector('.rc-tabs');
+  var tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  function selectTool(tab) {
+    tabs.forEach(function (item) {
+      var selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      $(item.getAttribute('aria-controls')).hidden = !selected;
+    });
+    if (tab.id === 'rc-tab-messages' && !$('rc-log-pause').checked) logEl.scrollTop = logEl.scrollHeight;
+  }
+  tablist.addEventListener('click', function (e) {
+    var tab = e.target.closest('[role="tab"]');
+    if (tab) selectTool(tab);
+  });
+  tablist.addEventListener('keydown', function (e) {
+    var index = tabs.indexOf(e.target);
+    if (index === -1) return;
+    if (e.key === 'Home') index = 0;
+    else if (e.key === 'End') index = tabs.length - 1;
+    else if (e.key === 'ArrowLeft') index = (index + tabs.length - 1) % tabs.length;
+    else if (e.key === 'ArrowRight') index = (index + 1) % tabs.length;
+    else return;
+    e.preventDefault();
+    selectTool(tabs[index]);
+    tabs[index].focus();
+  });
   function cockpitInView() {
     var r = cockpit.getBoundingClientRect();
     return r.bottom > 80 && r.top < window.innerHeight - 80;
   }
   document.addEventListener('keydown', function (e) {
-    if (typing(e.target)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var editing = e.target.isContentEditable || e.target.closest('input, select, textarea');
     if (e.key === ' ' || e.key === 'Escape') {
-      if (!state.car || !cockpitInView()) return;
-      if (e.target.closest && e.target.closest('button,a') && e.key === ' ') return;
-      e.preventDefault(); stopNow(); return;
+      // A running program (Mission tab or Code studio) stops from anywhere on the page.
+      if (!state.car || !(cockpitInView() || state.mission)) return;
+      if (e.key === ' ' && (editing || e.target.closest('button, a, summary, .rc-log'))) return;
+      stopNow();
+      if (e.key === ' ') e.preventDefault();
+      return;
     }
     var dir = KEYMAP[e.key];
     if (!dir || !state.car || !cockpitInView()) return;
-    if (e.target.type === 'range') return;
+    if (editing || e.target.closest('.rc-tabs, .rc-log')) return;
+    if (e.key.startsWith('Arrow') && e.target.closest('.rc-tool-panel:not(#rc-tool-drive)')) return;
     e.preventDefault();
     inputLocked = false;
     state.keys[dir] = true;
@@ -329,13 +488,29 @@
     if (gp.buttons[1] && gp.buttons[1].pressed) { stopNow(); return; } // B / circle
     if (Math.hypot(x, y) <= 0.2 && !document.hidden) inputLocked = false;
     state.pad = Math.hypot(x, y) > 0.2 ? { x: x, y: y } : null;
-    $('rc-pad-note').textContent = 'Gamepad: ' + (gp.id.split('(')[0].trim() || 'connected') + ' · left stick drives, B stops';
+    var padNote = $('rc-pad-note');
+    if (padNote) padNote.textContent = 'Gamepad: ' + (gp.id.split('(')[0].trim() || 'connected') + ' · left stick drives, B stops';
   }
 
   // ---- Stop, speed, modes, head, light -------------------------------------
   $('rc-stop').addEventListener('click', stopNow);
-  var speedOut = $('rc-speed-out');
-  $('rc-speed').addEventListener('input', function () { speedOut.textContent = this.value; });
+  var speedEl = $('rc-speed'), speedOut = $('rc-speed-out');
+  var speedPresets = document.querySelectorAll('[data-rc-speed]');
+  function syncSpeedPresets() {
+    var cur = speedEl.value;
+    speedPresets.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.rcSpeed === cur)); });
+  }
+  speedEl.addEventListener('input', function () {
+    speedOut.textContent = this.value;
+    syncSpeedPresets();
+  });
+  speedPresets.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      speedEl.value = btn.dataset.rcSpeed;
+      speedEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  syncSpeedPresets();
 
   function setModeButtons(name) {
     document.querySelectorAll('[data-rc-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.rcMode === name)); });
@@ -384,9 +559,13 @@
     car.ask(E.cmd.distance(), 900).then(function (cm) {
       showDistance(cm);
       if (!parked || state.moving || state.mission || state.mode !== 'standby' || state.car !== car) return null;
-      return car.ask(E.cmd.line(0)).then(function (l) {
-        return car.ask(E.cmd.line(1)).then(function (m) {
-          return car.ask(E.cmd.line(2)).then(function (r) { showLine([l, m, r]); });
+      return car.ask(E.cmd.lifted(), 900).then(function (lifted) {
+        var imuState = $('rc-imu-state');
+        if (imuState) imuState.textContent = String(lifted).trim() === 'true' ? 'Lifted (wheels off floor)' : 'Level (on floor)';
+        return car.ask(E.cmd.line(0)).then(function (l) {
+          return car.ask(E.cmd.line(1)).then(function (m) {
+            return car.ask(E.cmd.line(2)).then(function (r) { showLine([l, m, r]); });
+          });
         });
       });
     }).then(function () {
@@ -434,10 +613,10 @@
   function addStep(action, secs) {
     var li = document.createElement('li');
     var opts = Object.keys(ACTIONS).map(function (k) { return '<option value="' + k + '"' + (k === action ? ' selected' : '') + '>' + ACTIONS[k].label + '</option>'; }).join('');
-    li.innerHTML = '<select aria-label="Action">' + opts + '</select>' +
-      '<label class="rc-secs">for <input type="number" min="0" max="10" step="0.1" value="' + (secs == null ? 1 : secs) + '" aria-label="Seconds"> s</label>' +
+    li.innerHTML = '<div class="rc-step-controls"><select aria-label="Action">' + opts + '</select>' +
+      '<label class="rc-secs"><input type="number" min="0" max="10" step="0.1" value="' + (secs == null ? 1 : secs) + '" aria-label="Seconds"> s</label>' +
       '<button type="button" class="rc-mini" data-up aria-label="Move step up">↑</button>' +
-      '<button type="button" class="rc-mini" data-del aria-label="Delete step">✕</button>';
+      '<button type="button" class="rc-mini" data-del aria-label="Delete step">✕</button></div>';
     li.querySelector('[data-del]').addEventListener('click', function () { li.remove(); });
     li.querySelector('[data-up]').addEventListener('click', function () { if (li.previousElementSibling) steps.insertBefore(li, li.previousElementSibling); });
     steps.appendChild(li);
@@ -447,10 +626,12 @@
   $('rc-preset').addEventListener('change', function () { if (this.value) loadPreset(this.value); this.value = ''; });
   loadPreset('square');
 
-  var missionTimer = 0;
+  var missionTimer = 0, programStop = null;
   function stopMission() {
     if (!state.mission) return;
     state.mission = false;
+    // A Code studio program is running: STOP, Space, Escape, blur and hiding the tab all end it.
+    if (programStop) { var end = programStop; programStop = null; end(); }
     clearTimeout(missionTimer);
     steps.querySelectorAll('li').forEach(function (li) { li.classList.remove('is-running'); });
     $('rc-run').textContent = '▶ Run mission';
@@ -488,8 +669,105 @@
   });
 
   // ---- Misc ----------------------------------------------------------------
-  $('rc-sim-reset').addEventListener('click', function () { stopNow(); sim.reset(); drawSim(); announce('Simulator reset to x 40, y 100, facing right.'); });
+  var scrimBtn = $('rc-scrimmage-btn');
+  if (scrimBtn) {
+    scrimBtn.addEventListener('click', function () {
+      scrimmage.active = !scrimmage.active;
+      scrimBtn.setAttribute('aria-pressed', String(scrimmage.active));
+      if (scrimmage.active) {
+        stopNow();
+        resetSimPose();
+        resetScrimmage();
+        drawSim();
+        announce('Scrimmage course active. Pass gates 1, 2, 3, then stop cleanly inside gate 4.');
+      } else {
+        resetScrimmage();
+        drawSim();
+      }
+    });
+  }
+  $('rc-sim-reset').addEventListener('click', function () { stopNow(); resetSimPose(); resetScrimmage(); drawSim(); announce('Simulator reset to x 40, y 100, facing right.'); });
   $('rc-log-clear').addEventListener('click', function () { logLines = []; logEl.textContent = ''; });
+
+  // ---- Interactive ELEGOO IR Remote Control --------------------------------
+  var irReadout = $('rc-ir-readout');
+  var irColors = [
+    ['Cyan', 0, 220, 255],
+    ['Green', 0, 220, 60],
+    ['Yellow', 242, 191, 63],
+    ['Purple', 160, 0, 255],
+    ['Red', 255, 50, 50],
+    ['Off', 0, 0, 0]
+  ];
+  var irColorIdx = 0;
+  function setIrNote(msg) { if (irReadout) irReadout.textContent = msg; }
+  function triggerMode(modeName) {
+    if (!state.car) return;
+    stopNow();
+    state.moving = false; state.mode = modeName;
+    state.car.send(E.cmd.mode(modeName));
+    state.lastSent = '';
+    setModeButtons(modeName);
+    showCommand(E.cmd.mode(modeName));
+  }
+  function setPan(deg) {
+    var panEl = $('rc-pan'), panOut = $('rc-pan-out');
+    if (panEl) panEl.value = String(deg);
+    if (panOut) panOut.textContent = deg + '°';
+    if (state.car) {
+      var c = E.cmd.servo(1, deg);
+      state.car.send(c);
+      showCommand(c);
+    }
+  }
+  document.querySelectorAll('[data-rc-ir]').forEach(function (btn) {
+    var key = btn.dataset.rcIr;
+    if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
+      var labels = { up: 'Forward', down: 'Backward', left: 'Spin Left', right: 'Spin Right' };
+      function irOn(e) {
+        inputLocked = false; e.preventDefault(); state.keys[key] = true; btn.classList.add('is-held');
+        if (btn.setPointerCapture && e.pointerId != null) btn.setPointerCapture(e.pointerId);
+        setIrNote('IR ' + btn.textContent.trim() + ' · ' + labels[key]);
+      }
+      function irOff() { state.keys[key] = false; btn.classList.remove('is-held'); }
+      btn.addEventListener('pointerdown', irOn);
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { btn.addEventListener(ev, irOff); });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); inputLocked = false; state.keys[key] = true; setIrNote('IR ' + btn.textContent.trim() + ' · ' + labels[key]); }
+      });
+      btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); irOff(); } });
+      btn.addEventListener('blur', irOff);
+      return;
+    }
+    btn.addEventListener('click', function () {
+      if (key === 'ok') { stopNow(); setIrNote('IR OK · Emergency Stop {"N":100}'); }
+      else if (key === '1' || key === '2' || key === '3') {
+        var sp = { '1': '90', '2': '150', '3': '220' }[key];
+        speedEl.value = sp;
+        speedEl.dispatchEvent(new Event('input', { bubbles: true }));
+        setIrNote('IR ' + key + ' · Speed ' + sp + ' / 255');
+      } else if (key === '4' || key === '5' || key === '6') {
+        var m = { '4': 'line', '5': 'avoid', '6': 'follow' }[key];
+        triggerMode(m);
+        setIrNote('IR ' + key + ' · Auto mode: ' + m);
+      } else if (key === '7' || key === '8' || key === '9') {
+        var deg = { '7': 160, '8': 90, '9': 20 }[key];
+        setPan(deg);
+        setIrNote('IR ' + key + ' · Look head ' + deg + '°');
+      } else if (key === '*') {
+        var c = irColors[irColorIdx++ % irColors.length];
+        if (state.car) { var lc = E.cmd.light(c[1], c[2], c[3]); state.car.send(lc); showCommand(lc); }
+        setIrNote('IR * · RGB LED: ' + c[0]);
+      } else if (key === '0') {
+        if (state.kind === 'sim') { $('rc-sim-reset').click(); setIrNote('IR 0 · Simulator reset'); }
+        else { setPan(90); setIrNote('IR 0 · Center head 90°'); }
+      } else if (key === '#') {
+        var runBtn = $('rc-run');
+        if (runBtn && !runBtn.disabled) runBtn.click();
+        setIrNote('IR # · Toggle mission');
+      }
+    });
+  });
 
   function announce(msg) {
     if (window.RobotAutonomy && RobotAutonomy.announce) RobotAutonomy.announce(msg);
@@ -499,6 +777,27 @@
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) {
     if (location.port) $('rc-bridge').value = 'ws://' + location.host;
   }
+  // ---- Hooks for the Code studio (robot-car-studio.js) ---------------------
+  var changeListeners = [];
+  window.RobotCarPilot = {
+    car: function () { return state.car; },
+    kind: function () { return state.kind; },
+    speed: speed,
+    drawInto: function (cv) { drawSim(cv); },
+    resetSim: function () { stopNow(); resetSimPose(); resetScrimmage(); drawSim(); },
+    // A program takes the wheel: the joystick loop stays quiet and line sensors aren't polled.
+    begin: function (onStop) { stopNow(); state.mission = true; programStop = onStop; },
+    end: function () { programStop = null; state.mission = false; state.moving = false; },
+    stop: stopNow,
+    sent: function (c) { if (c.N === 3 || c.N === 4 || c.N === 100) showCommand(c); },
+    log: function (text) { log('note', text); },
+    announce: announce,
+    onChange: function (fn) { changeListeners.push(fn); },
+    missionSteps: function () {
+      return Array.prototype.map.call(steps.querySelectorAll('li'), function (li) { return [li.querySelector('select').value, Number(li.querySelector('input').value) || 0]; });
+    }
+  };
+
   var params = new URLSearchParams(location.search);
   updatePanels();
   if (params.get('link') === 'wifi') connect('wifi');

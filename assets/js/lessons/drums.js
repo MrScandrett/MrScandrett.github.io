@@ -6,15 +6,28 @@
   'use strict';
 
   /* ------------------------------------------------------------------ audio */
-  var ctx = null, kit = null, volume = 0.7;
-  var builderStudio = null;
+  var ctx = null, kit = null, volume = 0.7, master = null;
+  // The drum sounds chosen in the workspace settings: sounds.options(lane) once drum-workspace.js has set them up.
+  var sounds = null;
+  // The beat builder always plays the chosen kit. The exercises do too, once it is something other than the plain studio kit.
+  function soundOf(inst, always) { return sounds && (always || sounds.changed()) ? sounds.options(inst) : undefined; }
 
   function ensureAudio() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
+    var AK = window.AudioKit;
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      if (AK && AK.notifyPlay) AK.notifyPlay({ source: 'drums' });
+      return true;
+    }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !window.DrumEngine) return false;
-    try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); } // bigger buffers: older iPads crackle at the default
-    var master = ctx.createGain(); master.gain.value = 0.7;
+    // Share the page's AudioKit context so the workspace's Stop sound, volume and activity
+    // switches reach the drums; only make a private context where AudioKit is missing.
+    var shared = AK && AK.context && AK.context();
+    if (shared) ctx = shared;
+    else { try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); } } // bigger buffers: older iPads crackle at the default
+    if (ctx.state === 'suspended') ctx.resume();
+    master = ctx.createGain(); master.gain.value = 0.7;
     var comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 24; comp.ratio.value = 6;
     comp.attack.value = 0.002; comp.release.value = 0.2;
@@ -31,8 +44,10 @@
     var bus = ctx.createGain();
     bus.connect(dry); bus.connect(verb); verb.connect(wet);
     dry.connect(master); wet.connect(master);
-    master.connect(comp); comp.connect(ctx.destination);
+    master.connect(comp); comp.connect(shared && AK.output ? AK.output() : ctx.destination);
     kit = window.DrumEngine.create(ctx, bus);
+    if (AK && AK.onStop) AK.onStop(stopAll);
+    if (AK && AK.notifyPlay) AK.notifyPlay({ source: 'drums' });
     return true;
   }
 
@@ -54,8 +69,10 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(lv.peak * volume, t + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    o.connect(g); g.connect(ctx.destination);
+    // Through the master bus and compressor, never straight to the speakers.
+    o.connect(g); g.connect(master || ctx.destination);
     o.start(t); o.stop(t + 0.06);
+    o.onended = function () { o.disconnect(); g.disconnect(); };
   }
 
   /* Stop every playing groove and, on Escape/visibility-loss, silence the page. */
@@ -75,7 +92,7 @@
     kick:   { label: 'Bass drum (kick)', short: 'Kick',  step: 1,  head: 'o', voice: 2 }
   };
   var ORDER = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
-  var VEL = { X: 1, x: 0.74, g: 0.3 };
+  var R = window.RhythmEngine, VEL = R.VEL;
 
   /* -------------------------------------------------------------- SVG utils */
   var NS = 'http://www.w3.org/2000/svg';
@@ -107,165 +124,163 @@
     }
   }
 
+  var RESTS = ['restQuarter', 'rest8', 'rest16', 'rest32'];         // by how many beams a note that long would have
   function restGlyph(g, kind, x, yMid) {
-    g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph(kind === 'q' ? 'restQuarter' : kind === 's' ? 'rest16' : 'rest8', x - 4, yMid, 12));
+    g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph(kind, x - 4, yMid, 12));
   }
-
-  /* --------------------------------------------------------- pattern model */
-  function norm(p) {
-    var beats = p.beats || 4, barSteps = beats * 4, len = 0, tracks = {};
-    ORDER.forEach(function (k) { if (p.tracks[k]) len = Math.max(len, p.tracks[k].length); });
-    var bars = Math.max(1, Math.ceil(len / barSteps)), total = bars * barSteps;
-    ORDER.forEach(function (k) {
-      var s = p.tracks[k] || '';
-      while (s.length < total) s += '-';
-      tracks[k] = s;
-    });
-    return { beats: beats, barSteps: barSteps, bars: bars, total: total, tracks: tracks };
-  }
-
-  var SWING_OFF = [0, 1 / 3, 2 / 3, 5 / 6, 1];
-  var STRAIGHT_OFF = [0, 0.25, 0.5, 0.75, 1];
 
   /* ----------------------------------------------------------- staff render */
-  var SP = 12, STEP = 30, ROWH = 224;
+  var SP = 12, STEP = 30, ROW = 224;
 
+  /* Where every note goes comes from RhythmEngine.layout(): a beat is drawn as wide as its busiest split needs, and a note
+     sits at its true place in the beat, so a triplet over straight eighths lines up on the page the way it does in time. */
   function renderStaff(p, opts) {
     opts = opts || {};
-    var N = norm(p);
-    var barsPerRow = 1;                       // one bar per line keeps the notation large and readable
-    var rows = Math.ceil(N.bars / barsPerRow);
-    var left = 78, barW = N.barSteps * STEP + 30;
-    var width = left - 4 + barsPerRow * barW + 10;
+    var L = R.layout(p), swing = R.swingOf(p), rows = L.bars;            // one bar per line keeps the notation large and readable
+    var left = 78, beatX = [], barW = 30;
+    for (var i = 0; i < L.perBar; i++) {
+      beatX.push(barW - 10);
+      barW += L.beats.reduce(function (w, b) { return b.inBar === i ? Math.max(w, b.size * STEP, Math.max(b.hands, b.feet) * 30) : w; }, 0);
+    }
+    beatX.push(barW - 10);
+    var width = left - 4 + barW + 10;
+    var written = { hands: [], feet: [] };
+    L.beats.forEach(function (b) {
+      R.GROUPS.forEach(function (g) {
+        var hits = [];
+        for (var k = 0; k < b[g]; k++) {
+          var heads = [];
+          ORDER.forEach(function (inst) { var ch = (L.tracks[inst] || '')[b.first[g] + k]; if (R.groupOf(inst) === g && VEL[ch]) heads.push({ inst: inst, ch: ch }); });
+          if (heads.length) hits.push({ k: k, cell: b.first[g] + k, heads: heads });
+        }
+        written[g].push(Object.assign(R.spell(b.size, b[g], hits.map(function (h) { return h.k; })), { hits: hits }));
+      });
+    });
+    // A bracket under the kick needs its own line above the sticking and the count.
+    var low = written.feet.some(function (w) { return w.tuplet; }) ? 18 : 0, ROWH = ROW + low, highest = 38;
     var svg = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + (rows * ROWH), 'class': 'dr-staff', role: 'img',
-      'aria-label': 'Drum notation: ' + (p.name || 'pattern') + ', ' + N.bars + (N.bars === 1 ? ' bar' : ' bars') + ' of ' + N.beats + '/4' });
+      'aria-label': 'Drum notation: ' + (p.name || 'pattern') + ', ' + L.bars + (L.bars === 1 ? ' bar' : ' bars') + ' of ' + L.meter });
+    if (width > 834) svg.style.setProperty('--dr-wide', width + 'px');    // wider than a bar of 12/8: scroll it rather than shrink it
     var g = svgEl('g', { fill: INK, stroke: 'none' }, svg);
-    var rowSteps = barsPerRow * N.barSteps;
 
-    function pos(k) {
-      var r = Math.min(rows - 1, Math.floor(k / rowSteps));
-      var loc = Math.min(rowSteps, k - r * rowSteps);
-      var b = Math.min(barsPerRow - 1, Math.floor(loc / N.barSteps));
-      return { x: left - 4 + b * barW + 20 + (loc - b * N.barSteps) * STEP, row: r };
+    function pos(t) {
+      var b = L.beats[R.indexAt(L.beats, Math.min(t, L.ticks - 1))], x0 = beatX[b.inBar];
+      return { x: left - 4 + x0 + (t - b.t) / b.ticks * (beatX[b.inBar + 1] - x0), row: b.bar };
     }
     function yb(r) { return r * ROWH + 128; }
     function yOf(inst, r) { return yb(r) - INST[inst].step * (SP / 2); }
 
     // staves, clef, barlines
     for (var r = 0; r < rows; r++) {
-      var nb = Math.min(barsPerRow, N.bars - r * barsPerRow), x1 = left - 4 + nb * barW, top = yb(r) - 48;
+      var x1 = left - 4 + barW, top = yb(r) - 48;
       for (var l = 0; l < 5; l++) svgEl('line', { x1: 8, x2: x1, y1: top + l * SP, y2: top + l * SP, stroke: INK, 'stroke-width': 1.1 }, g);
       g.insertAdjacentHTML('beforeend', window.MusicNotation.clef('percussion', 18, yb(r), SP / 2));
       svgEl('line', { x1: left - 4, x2: left - 4, y1: top, y2: top + 48, stroke: INK, 'stroke-width': 1.4 }, g);
-      for (var b = 1; b <= nb; b++) {
-        var bx = left - 4 + b * barW;
-        if (b === nb && r === rows - 1) {                // final bar: repeat sign, the groove loops
-          svgEl('line', { x1: bx - 9, x2: bx - 9, y1: top, y2: top + 48, stroke: INK, 'stroke-width': 1.4 }, g);
-          svgEl('rect', { x: bx - 5, y: top, width: 4, height: 48, fill: INK }, g);
-          svgEl('circle', { cx: bx - 15, cy: top + 18, r: 2.2, fill: INK }, g);
-          svgEl('circle', { cx: bx - 15, cy: top + 30, r: 2.2, fill: INK }, g);
-        } else {
-          svgEl('line', { x1: bx, x2: bx, y1: top, y2: top + 48, stroke: INK, 'stroke-width': 1.4 }, g);
-        }
+      if (r === rows - 1) {                              // final bar: repeat sign, the groove loops
+        svgEl('line', { x1: x1 - 9, x2: x1 - 9, y1: top, y2: top + 48, stroke: INK, 'stroke-width': 1.4 }, g);
+        svgEl('rect', { x: x1 - 5, y: top, width: 4, height: 48, fill: INK }, g);
+        svgEl('circle', { cx: x1 - 15, cy: top + 18, r: 2.2, fill: INK }, g);
+        svgEl('circle', { cx: x1 - 15, cy: top + 30, r: 2.2, fill: INK }, g);
+      } else {
+        svgEl('line', { x1: x1, x2: x1, y1: top, y2: top + 48, stroke: INK, 'stroke-width': 1.4 }, g);
       }
     }
     // time signature
-    [['' + N.beats, 22], ['4', 46]].forEach(function (t) {
+    [[L.meter.split('/')[0], 22], [L.meter.split('/')[1], 46]].forEach(function (t) {
       svgEl('text', { x: 52, y: yb(0) - 48 + t[1], 'font-size': 26, 'font-weight': 700, 'font-family': 'Georgia, serif', 'text-anchor': 'middle', fill: INK }, g).textContent = t[0];
     });
-    if (p.swing) {
-      svgEl('text', { x: left + 6, y: 26, 'font-size': 13, 'font-style': 'italic', fill: INK }, g)
-        .textContent = 'Swing feel: the “&” is played late (long–short, long–short)';
-    }
-
-    // per-step head lists
-    var steps = [];
-    for (var k = 0; k < N.total; k++) {
-      var v1 = [], v2 = [];
-      ORDER.forEach(function (inst) {
-        var ch = N.tracks[inst][k];
-        if (ch !== '-' && ch !== ' ' && ch !== undefined) (INST[inst].voice === 2 ? v2 : v1).push({ inst: inst, ch: ch });
-      });
-      steps.push({ 1: v1, 2: v2 });
+    if (swing) {
+      svgEl('text', { x: left + 6, y: written.hands.some(function (w) { return w.tuplet; }) ? 12 : 26, 'font-size': 13, 'font-style': 'italic', fill: INK }, g)
+        .textContent = swing.unit === 1 ? 'Swing feel: the “&” is played late (long–short, long–short)' : 'Swung sixteenths: the “e” and the “a” are played late';
     }
 
     function drawEvents(voice) {
-      var up = voice === 1;
-      for (var b = 0; b < N.total / 4; b++) {
-        var start = b * 4, evs = [], q;
-        for (q = start; q < start + 4; q++) if (steps[q][voice].length) evs.push({ k: q, heads: steps[q][voice] });
-        var p0 = pos(start), row = p0.row;
-        if (!evs.length) { if (up) restGlyph(g, 'q', p0.x + 8, yb(row) - 24); continue; }
-        if (up && evs[0].k > start) {
-          var gap = evs[0].k - start;
-          if (gap === 1) restGlyph(g, 's', pos(start).x, yb(row) - 24);
-          else if (gap === 2) restGlyph(g, 'e', pos(start).x, yb(row) - 24);
-          else { restGlyph(g, 'e', pos(start).x, yb(row) - 24); restGlyph(g, 's', pos(start + 2).x, yb(row) - 24); }
+      var up = voice === 1, group = up ? 'hands' : 'feet';
+      L.beats.forEach(function (b, bi) {
+        var w = written[group][bi], row = b.bar, wide = beatX[b.inBar + 1] - beatX[b.inBar], x0 = pos(b.t).x;
+        var px = function (at) { return x0 + at / w.split * wide; };
+        if (!w.hits.length) {
+          if (!up) return;
+          restGlyph(g, RESTS[0], x0 + 8, yb(row) - 24);
+          if (b.size === 6) svgEl('circle', { cx: x0 + 21, cy: yb(row) - 27, r: 1.9, fill: INK }, g);
+          return;
         }
-        evs.forEach(function (e, i) { e.dur = (i + 1 < evs.length ? evs[i + 1].k : start + 4) - e.k; });
+        // The kick's silences are left out, as drum music usually does, except inside a bracket, where they are needed to count it.
+        w.pieces.forEach(function (n) { if (n.rest && (up || w.tuplet)) restGlyph(g, RESTS[n.beams], px(n.at), yb(row) - (up ? 24 : 6)); });
 
-        var grouped = evs.length >= 2;
-        var ext = up ? Infinity : -Infinity;
-        evs.forEach(function (e) {
-          var pp = pos(e.k), ys = e.heads.map(function (h) { return yOf(h.inst, pp.row); });
-          e.x = pp.x; e.row = pp.row; e.ys = ys;
-          e.sx = up ? pp.x + 5.9 : pp.x - 5.9;
-          e.tip = up ? Math.min.apply(null, ys) - 32 : Math.max.apply(null, ys) + 32;
-          if (grouped) ext = up ? Math.min(ext, e.tip) : Math.max(ext, e.tip);
+        var evs = w.pieces.filter(function (n) { return !n.rest; }).map(function (n) {
+          var hit = w.hits[n.hit], ys = hit.heads.map(function (h) { return yOf(h.inst, row); }), x = px(n.at);
+          return { x: x, ys: ys, heads: hit.heads, cell: hit.cell, beams: n.beams, dot: n.dot, sx: up ? x + 5.9 : x - 5.9,
+            tip: up ? Math.min.apply(null, ys) - 32 : Math.max.apply(null, ys) + 32 };
         });
+        // Notes with beams join their neighbours; a quarter note breaks the group.
+        var runs = [];
+        evs.forEach(function (e, i) {
+          if (i && e.beams && evs[i - 1].beams) { e.run = evs[i - 1].run; e.run.push(e); } else runs.push(e.run = [e]);
+        });
+        runs.forEach(function (run) { run.ext = (up ? Math.min : Math.max).apply(null, run.map(function (e) { return e.tip; })); });
         evs.forEach(function (e) {
-          var pp = { x: e.x, row: e.row };
+          var grouped = e.run.length > 1;
           e.heads.forEach(function (h, hi) {
             var y = e.ys[hi], ld = INST[h.inst].step;
-            if (ld >= 10) svgEl('line', { x1: pp.x - 10, x2: pp.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
-            if (ld <= -2) svgEl('line', { x1: pp.x - 10, x2: pp.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
-            drawHead(g, pp.x, y, h.inst, 1);
+            if (ld >= 10) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
+            if (ld <= -2) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
+            drawHead(g, e.x, y, h.inst, 1);
             if (h.ch === 'g') {
-              svgEl('text', { x: pp.x - 14, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = '(';
-              svgEl('text', { x: pp.x + 8.5, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = ')';
+              svgEl('text', { x: e.x - 14, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = '(';
+              svgEl('text', { x: e.x + 8.5, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = ')';
             }
           });
-          var accent = e.heads.some(function (h) { return h.ch === 'X'; });
-          {
-            var yStart = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys);
-            var tip = grouped ? ext : e.tip;
-            svgEl('line', { x1: e.sx, x2: e.sx, y1: yStart, y2: tip, stroke: INK, 'stroke-width': 1.6 }, g);
-            e.tipY = tip;
-          }
-          if (accent) {
+          var yStart = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys);
+          e.tipY = grouped ? e.run.ext : e.tip;
+          svgEl('line', { x1: e.sx, x2: e.sx, y1: yStart, y2: e.tipY, stroke: INK, 'stroke-width': 1.6 }, g);
+          e.accent = e.heads.some(function (h) { return h.ch === 'X'; });
+          if (e.accent) {
             var ay = up ? e.tipY - 10 : e.tipY + 10;
-            svgEl('path', { d: 'M' + (pp.x - 6) + ' ' + (ay - 4.5) + 'L' + (pp.x + 6) + ' ' + ay + 'L' + (pp.x - 6) + ' ' + (ay + 4.5), stroke: INK, 'stroke-width': 1.6, fill: 'none', 'stroke-linejoin': 'round' }, g);
+            svgEl('path', { d: 'M' + (e.x - 6) + ' ' + (ay - 4.5) + 'L' + (e.x + 6) + ' ' + ay + 'L' + (e.x - 6) + ' ' + (ay + 4.5), stroke: INK, 'stroke-width': 1.6, fill: 'none', 'stroke-linejoin': 'round' }, g);
           }
-          if (e.dur === 3) svgEl('circle', { cx: pp.x + 12, cy: e.ys[0] + (INST[e.heads[0].inst].step % 2 === 0 ? -3 : 0), r: 1.9, fill: INK }, g);
-          if (e.dur < 4 && !grouped) {                                // lone eighth / sixteenth: flags
-            g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph('flag' + (e.dur === 1 ? '16' : '8') + (up ? 'Up' : 'Down'), e.sx, e.tipY, SP));
+          if (e.dot) svgEl('circle', { cx: e.x + 12, cy: e.ys[0] + (INST[e.heads[0].inst].step % 2 === 0 ? -3 : 0), r: 1.9, fill: INK }, g);
+          if (e.beams && !grouped) {                                // a lone eighth or shorter: flags
+            g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph('flag' + [0, 8, 16, 32][e.beams] + (up ? 'Up' : 'Down'), e.sx, e.tipY, SP));
           }
-          var gr = p.grace && p.grace[e.k];
+          var gr = p.grace && p.grace[e.cell];
           if (gr && up) {
             for (var j = 0; j < gr; j++) {
-              var gx = pp.x - (gr - j) * 11 - 6, gyy = e.ys[0];
+              var gx = e.x - (gr - j) * 11 - 6, gyy = e.ys[0];
               svgEl('ellipse', { cx: gx, cy: gyy, rx: 4.2, ry: 3, fill: INK, transform: 'rotate(-18 ' + gx + ' ' + gyy + ')' }, g);
               svgEl('line', { x1: gx + 3.8, x2: gx + 3.8, y1: gyy, y2: gyy - 20, stroke: INK, 'stroke-width': 1.2 }, g);
               if (j === 0) svgEl('line', { x1: gx, x2: gx + 8, y1: gyy - 17, y2: gyy - 8, stroke: INK, 'stroke-width': 1.2 }, g);
             }
           }
         });
-        if (grouped) {
-          var bh = 3.8, first = evs[0], last = evs[evs.length - 1];
-          var by = function (lvl) { return up ? ext + lvl * 6.5 : ext - lvl * 6.5 - bh; };
-          svgEl('rect', { x: first.sx - 0.8, y: by(0), width: last.sx - first.sx + 1.6, height: bh, fill: INK }, g);
-          evs.forEach(function (e, i) {
-            if (e.dur !== 1) return;
-            var pairNext = i + 1 < evs.length && evs[i + 1].dur === 1;
-            var pairPrev = i > 0 && evs[i - 1].dur === 1;
-            if (pairNext) svgEl('rect', { x: e.sx - 0.8, y: by(1), width: evs[i + 1].sx - e.sx + 1.6, height: bh, fill: INK }, g);
-            else if (!pairPrev) {
-              var toLeft = i > 0;
-              svgEl('rect', { x: toLeft ? e.sx - 10 : e.sx - 0.8, y: by(1), width: 10.8, height: bh, fill: INK }, g);
-            }
+        runs.forEach(function (run) {
+          if (run.length < 2) return;
+          var bh = 3.8, last = run[run.length - 1];
+          var by = function (lvl) { return up ? run.ext + lvl * 6.5 : run.ext - lvl * 6.5 - bh; };
+          svgEl('rect', { x: run[0].sx - 0.8, y: by(0), width: last.sx - run[0].sx + 1.6, height: bh, fill: INK }, g);
+          [1, 2].forEach(function (lvl) {
+            run.forEach(function (e, i) {
+              if (e.beams <= lvl) return;
+              if (run[i + 1] && run[i + 1].beams > lvl) svgEl('rect', { x: e.sx - 0.8, y: by(lvl), width: run[i + 1].sx - e.sx + 1.6, height: bh, fill: INK }, g);
+              else if (!(i && run[i - 1].beams > lvl)) svgEl('rect', { x: i ? e.sx - 10 : e.sx - 0.8, y: by(lvl), width: 10.8, height: bh, fill: INK }, g);
+            });
           });
-        }
+        });
+        if (w.tuplet) drawTuplet(evs, w, up, px, row);
+      });
+    }
+    /* The number of a triplet or other tuplet. One beam already shows the group; with a rest or a flag in it, a bracket does. */
+    function drawTuplet(evs, w, up, px, row) {
+      var accent = evs.some(function (e) { return e.accent; }) ? 11 : 0;
+      var tip = (up ? Math.min : Math.max).apply(null, evs.map(function (e) { return e.tipY; }));
+      var y = up ? tip - 8 - accent : tip + 19 + accent;
+      var first = px(0) - 3, last = Math.max(evs[evs.length - 1].x, px(w.pieces[w.pieces.length - 1].at)) + 7, mid = (first + last) / 2;
+      if (evs[0].run.length !== w.pieces.length) {
+        var ly = y - 5, hook = up ? 6 : -6;
+        svgEl('path', { d: 'M' + first + ' ' + (ly + hook) + 'V' + ly + 'H' + (mid - 9) + 'M' + (mid + 9) + ' ' + ly + 'H' + last + 'V' + (ly + hook), stroke: INK, 'stroke-width': 1.3, fill: 'none' }, g);
       }
+      svgEl('text', { x: mid, y: y, 'font-size': 16, 'font-weight': 700, 'font-style': 'italic', 'font-family': 'Georgia, serif', 'text-anchor': 'middle', 'class': 'dr-tuplet', fill: INK }, g).textContent = w.tuplet;
+      highest = Math.min(highest, y - 16 - row * ROWH);
     }
     drawEvents(1);
     drawEvents(2);
@@ -275,28 +290,29 @@
       for (var sk = 0; sk < p.sticking.length; sk++) {
         var ch = p.sticking[sk];
         if (ch === '-' || ch === ' ') continue;
-        var sp = pos(sk);
-        svgEl('text', { x: sp.x, y: yb(sp.row) + 50, 'font-size': 16, 'font-weight': 700, 'text-anchor': 'middle',
+        if (!L.cells.hands[sk]) break;
+        var sp = pos(L.cells.hands[sk].t);
+        svgEl('text', { x: sp.x, y: yb(sp.row) + 50 + low, 'font-size': 16, 'font-weight': 700, 'text-anchor': 'middle',
           fill: ch === 'R' ? '#b4410a' : '#1f5f99' }, g).textContent = ch;
       }
       Object.keys(p.graceStick || {}).forEach(function (key) {
-        var gp = pos(+key), gs = p.graceStick[key];
+        var gp = pos(L.cells.hands[+key].t), gs = p.graceStick[key];
         for (var j = 0; j < gs.length; j++) {
-          svgEl('text', { x: gp.x - (gs.length - j) * 11 - 6, y: yb(gp.row) + 50, 'font-size': 13, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace', 'text-anchor': 'middle',
+          svgEl('text', { x: gp.x - (gs.length - j) * 11 - 6, y: yb(gp.row) + 50 + low, 'font-size': 13, 'font-weight': 700, 'font-family': 'JetBrains Mono, monospace', 'text-anchor': 'middle',
             fill: gs[j] === 'r' ? '#b4410a' : '#1f5f99' }, g).textContent = gs[j];
         }
       });
     }
 
-    // counting row ("1 e & a"): one shared decision (GrooveSheetCore.countLabels), drawn from the same
+    // counting row ("1 e & a"): one shared decision (GrooveSheetCore.countLine), drawn from the same
     // step data as the notes above, so the count line cannot drift from the staff.
-    var counts = window.GrooveSheetCore.countLabels(p.count, N.tracks, { steps: N.total, beats: N.beats }), countEls = [];
-    for (var cs = 0; cs < N.total; cs++) {
+    var counts = window.GrooveSheetCore.countLine(L, p.count), countEls = [];
+    for (var cs = 0; cs < L.cols.length; cs++) {
       countEls.push(null);
       var lab = counts.labels[cs];
       if (lab === null) continue;
-      var strong = counts.isBeat[cs], cp = pos(cs);
-      countEls[cs] = svgEl('text', { x: cp.x, y: yb(cp.row) + (p.sticking ? 82 : 66), 'font-size': strong ? 17 : 14, 'font-weight': strong ? 700 : 500,
+      var strong = counts.isBeat[cs], cp = pos(L.cols[cs].t), tight = L.beats[L.cols[cs].beat].hands > 5 && L.beats[L.cols[cs].beat].size === 4;
+      countEls[cs] = svgEl('text', { x: cp.x, y: yb(cp.row) + (p.sticking ? 82 : 66) + low, 'font-size': strong ? 17 : tight ? 11 : 14, 'font-weight': strong ? 700 : 500,
         'text-anchor': 'middle', 'class': 'dr-count-lab', fill: '#5b4b3d' }, g);
       countEls[cs].textContent = lab;
     }
@@ -304,23 +320,20 @@
     // playhead
     var head = svgEl('rect', { 'class': 'dr-playhead', x: 0, y: 0, width: 4, height: 190, rx: 2, opacity: 0 }, svg);
 
-    var off = p.swing ? SWING_OFF : STRAIGHT_OFF;
-    function setPlayhead(stepFloat) {
-      if (stepFloat === null) { head.setAttribute('opacity', 0); return; }
-      var k = Math.min(N.total - 0.0001, Math.max(0, stepFloat));
-      var pp = pos(Math.floor(k)), nx = pos(Math.floor(k) + 1);
-      var frac = k - Math.floor(k);
-      var x = pp.x + (nx.row === pp.row ? (nx.x - pp.x) * frac : STEP * frac);
-      head.setAttribute('x', (x - 2).toFixed(1));
+    /** Points at a written tick, or hides with null. */
+    function setPlayhead(tick) {
+      if (tick === null) { head.setAttribute('opacity', 0); return; }
+      var pp = pos(tick);
+      head.setAttribute('x', (pp.x - 2).toFixed(1));
       head.setAttribute('y', pp.row * ROWH + 26);
       head.setAttribute('opacity', 0.85);
     }
     if (opts.crop) {                                   // print cards: trim the empty margins above and below the staff
-      var top0 = 38, bot0 = (rows - 1) * ROWH + (p.sticking ? 222 : 204);   // count labels sit at yb + 66 (+16 under sticking)
+      var top0 = swing ? 0 : Math.max(0, highest), bot0 = (rows - 1) * ROWH + (p.sticking ? 222 : 204) + low;   // count labels sit at yb + 66 (+16 under sticking)
       svg.setAttribute('viewBox', '0 ' + top0 + ' ' + width + ' ' + (bot0 - top0));
       head.remove();
     }
-    return { svg: svg, N: N, countEls: countEls, setPlayhead: setPlayhead, off: off, countMode: counts.mode };
+    return { svg: svg, L: L, swing: swing, countEls: countEls, setPlayhead: setPlayhead, countMode: counts.mode };
   }
 
   /* ------------------------------------------------------------ pattern sets */
@@ -340,7 +353,13 @@
     { name: 'Eighth rests: hit the “ands”', desc: 'An eighth rest lands on the beat and the note lands on the “&”, which is off the beat.', tempo: 80, tracks: { snare: '--x---x---x---x-' },
       tip: 'The little flag-and-dot sign is an eighth rest. Say “1 & 2 &” out loud and only play on the “&”.' },
     { name: 'Dotted eighth + sixteenth', desc: 'A dot adds half again: the long note lasts three sixteenths, the short one lasts one. “1 – – a”.', tempo: 72, tracks: { snare: 'x--xx--xx--xx--x' },
-      tip: 'The dot after the note head lengthens it by half. The pair is a long-short lilt you hear in marches and funk.' }
+      tip: 'The dot after the note head lengthens it by half. The pair is a long-short lilt you hear in marches and funk.' },
+    { name: 'Eighth-note triplets', desc: 'Three equal notes in one beat, marked with a 3. Count “1 trip let 2 trip let”.', tempo: 72, tracks: { snare: 'xxxxxxxxxxxx' }, splits: { hands: [3, 3, 3, 3] },
+      tip: 'All three notes are the same length. The beat has not changed speed; it is only cut into three instead of two.' },
+    { name: 'Sixteenth-note triplets', desc: 'Six equal notes in one beat, marked with a 6. Count “1 trip let & trip let”.', tempo: 52, tracks: { snare: 'XxxxxxXxxxxxXxxxxxXxxxxx' }, splits: { hands: [6, 6, 6, 6] },
+      tip: 'Two fast triplets fit in every beat, one starting on the number and one on the “&”.' },
+    { name: 'Shuffle, written out', desc: 'The first and last notes of each triplet, with the middle one left silent: long–short, long–short.', tempo: 88, tracks: { ride: 'x-xx-xx-xx-x' }, splits: { hands: [3, 3, 3, 3] },
+      tip: 'This is exactly what a shuffle sounds like. Most drum music writes plain eighth notes and adds the word “swing” because it is easier to read.' }
   ];
 
   SETS.beats = [
@@ -352,7 +371,7 @@
       tip: 'Compare with the basic beat: only one extra kick note, but the whole groove changes character.' },
     { name: 'Four on the floor (disco / dance)', desc: 'Kick on every beat, open hi-hat on every “&”, snare on 2 and 4. It is the pulse of dance music.', tempo: 120,
       tracks: { ohat: '--x---x---x---x-', snare: '----x-------x---', kick: 'x---x---x---x---' },
-      tip: 'The open hi-hat rings out, then the next kick hit “chokes” it, like a real hi-hat pedal closing.' },
+      tip: 'The open hi-hat rings out, then playback shortens it on the next beat. On a real kit, close it with your hi-hat foot; the kick pedal does not close the hats.' },
     { name: 'Half-time feel', desc: 'The snare waits until beat 3, so a busy hi-hat sounds slow and heavy. The tempo is the same, but it feels half as fast.', tempo: 96,
       tracks: { hat: 'x-x-x-x-x-x-x-x-', snare: '--------x-------', kick: 'x-----x---------' },
       tip: 'Hi-hat pattern unchanged, yet the missing snare on beat 2 changes the whole feel.' },
@@ -367,7 +386,22 @@
       tip: 'Beat 1 shows a rest. Leaving space on the downbeat creates the laid-back reggae feel.' },
     { name: 'Waltz in 3/4', desc: 'Three beats per bar instead of four: kick on 1, snare on 2 and 3. Count “1 2 3, 1 2 3”.', tempo: 108, beats: 3,
       tracks: { hat: 'x-x-x-x-x-x-', snare: '----x---x---', kick: 'x-----------' },
-      tip: 'The time signature is 3/4: three quarter-note beats per bar, so each bar is shorter.' }
+      tip: 'The time signature is 3/4: three quarter-note beats per bar, so each bar is shorter.' },
+    { name: '6/8 ballad', desc: 'Two big beats, each made of three eighth notes. Kick on 1, snare on 2. Count “1 & a 2 & a”.', tempo: 54, meter: '6/8',
+      tracks: { hat: 'x-x-x-x-x-x-', snare: '------x-----', kick: 'x---------x-' },
+      tip: 'The speed counts the big beats, two in every bar. Rock your body side to side with them.' },
+    { name: '12/8 slow blues', desc: 'Four big beats of three eighth notes each, with the snare on 2 and 4.', tempo: 60, meter: '12/8',
+      tracks: { hat: 'x-x-x-x-x-x-x-x-x-x-x-x-', snare: '------x-----------x-----', kick: 'x-----------x---x-------' },
+      tip: 'Say “1 & a 2 & a 3 & a 4 & a”. It is the same feel as triplets in 4/4, written without all the 3s.' },
+    { name: 'Rock in 7/8', desc: 'Seven eighth notes, grouped 2 + 2 + 3. Count “1 2 3 4 5 6 7” and lean on 1, 3 and 5.', tempo: 112, meter: '7/8',
+      tracks: { hat: 'x-x-x-x-x-x-x-', snare: '----x-------x-', kick: 'x-------x-----' },
+      tip: 'The last group is one eighth longer than the others. That extra step is what makes 7/8 feel like it trips forward.' },
+    { name: 'Half-time shuffle', desc: 'A triplet hi-hat with the middle note played as a quiet ghost on the snare, and the loud snare waiting until beat 3.', tempo: 84,
+      splits: { hands: [3, 3, 3, 3], feet: [3, 3, 3, 3] }, tracks: { hat: 'x-xx-xx-xx-x', snare: '-g--g-X---g-', kick: 'x----x------' },
+      tip: 'Learn the hi-hat first, then slip each ghost note into the gap between two hi-hat notes.' },
+    { name: 'Hip-hop with swung sixteenths', desc: 'Straight eighths on the hi-hat, while the sixteenths between them come a little late.', tempo: 86, swing: true, swingStrength: 60, swingUnit: 'sixteenth',
+      tracks: { hat: 'x-x-x-x-x-x-x-xx', snare: '----X--g----X---', kick: 'x------x--x-----' },
+      tip: 'Only the “e” and the “a” move. Turn Swing off in the settings to hear how stiff it sounds without it.' }
   ];
 
   SETS.rudiments = [
@@ -427,7 +461,7 @@
     var patterns = cfg.patterns, idx = 0, P = patterns[0], view = null;
     var tempo = P.tempo || 100;
     var playing = false, timer = 0, raf = 0;
-    var anchorTime = 0, anchorBeat = 0, beatDur = 0.6, nextK = 0, nextClick = 0, queue = [];
+    var anchorTime = 0, anchorBeat = 0, beatDur = 0.6, cursor = 0, anchorBeat0 = 0, queue = [];
     var editable = !!cfg.editable;
     var self = { stop: stop };
     allPlayers.push(self);
@@ -450,13 +484,16 @@
     var tempoIn = document.createElement('input');
     tempoIn.type = 'range'; tempoIn.min = 50; tempoIn.max = 180; tempoIn.value = tempo;
     tempoWrap.appendChild(tempoIn);
+    root.getWeeklyPattern = function () { return { title: P.name || 'My groove', instruction: P.desc || P.tip || 'Count aloud, tap one part, then combine the parts.', tracks: JSON.parse(JSON.stringify(P.tracks)), tempo: Number(tempoIn.value), count: P.count || 'auto', sticking: P.sticking || '', grace: P.grace || {}, graceStick: P.graceStick || {}, splits: P.splits || {}, swing: P.swing, swingStrength: P.swingStrength, swingUnit: P.swingUnit, meter: P.meter, source: root.closest('section')?.id || 'build' }; };
     var tempoOut = htmlEl('output', 'dr-tempo-out', '', tempoWrap);
     var clickLab = htmlEl('label', 'dr-check', null, bar);
     var clickIn = document.createElement('input'); clickIn.type = 'checkbox';
     clickLab.appendChild(clickIn); htmlEl('span', null, 'Click track', clickLab);
+    if (editable) clickLab.remove();                 // the builder's click and count-in are in the workspace settings
     var countLab = htmlEl('label', 'dr-check', null, bar);
-    var countIn = document.createElement('input'); countIn.type = 'checkbox'; countIn.checked = true;
+    var countIn = document.createElement('input'); countIn.type = 'checkbox'; countIn.checked = !editable;
     countLab.appendChild(countIn); htmlEl('span', null, 'Count-in', countLab);
+    if (editable) countLab.remove();
     if (cfg.setKey) {
       var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to practice list', bar);
       addBtn.type = 'button';
@@ -472,7 +509,7 @@
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', 'Drum notation, scrolls sideways on small screens');
     var tip = htmlEl('p', 'dr-tip', '', root);
-    var grid = null, gridState = null;
+    var grid = null, highlightStep = null;
 
     if (picker) {
       patterns.forEach(function (pt, i) {
@@ -482,22 +519,35 @@
       });
     }
 
-    function tempoText() { tempoOut.textContent = tempo + ' BPM'; }
+    function tempoText() { tempoOut.textContent = tempo + (P.meter && R.pulseOf(P.meter) > R.PPQ ? ' BPM (dotted quarter)' : R.isOdd(P.meter) ? ' BPM (quarter note)' : ' BPM'); }
 
     function buildChips() {
       chips.innerHTML = '';
       view.chipMap = {};
       ORDER.forEach(function (inst) {
-        var used = view.N.tracks[inst].replace(/-/g, '').length > 0;
+        var used = /[^-]/.test(view.L.tracks[inst] || '');
         if (!used && !(inst === 'snare' && P.grace)) return;
         var c = htmlEl('span', 'dr-chip', INST[inst].short, chips);
         view.chipMap[inst] = c;
       });
     }
 
+    /* The staff, and beside it what to play: every hit in the order it sounds, timed in beats of the tempo. */
+    function draw() {
+      view = renderStaff(P);
+      view.length = view.L.ticks / view.L.pulse;
+      view.clicks = R.clicks(view.L);
+      view.hits = R.events(P, view.L).sort(function (a, b) { return a.at - b.at || ORDER.indexOf(a.lane) - ORDER.indexOf(b.lane); });
+      var graced = {};
+      view.hits.forEach(function (e) {
+        if (!P.grace || !P.grace[e.cell] || e.lane === 'kick' || graced[e.cell]) return;
+        graced[e.cell] = true; e.grace = P.grace[e.cell];
+      });
+    }
+
     function render() {
       wrap.innerHTML = '';
-      view = renderStaff(P);
+      draw();
       wrap.appendChild(view.svg);
       buildChips();
       title.textContent = P.name;
@@ -514,33 +564,25 @@
       render();
     }
 
-    function beatPos(k) {
-      var N = view.N, loop = Math.floor(k / N.total), kk = k - loop * N.total;
-      return loop * (N.total / 4) + Math.floor(kk / 4) + view.off[kk % 4];
-    }
     function timeOf(beat) { return anchorTime + (beat - anchorBeat) * beatDur; }
 
-    function schedule(k, t) {
-      var N = view.N, kk = k % N.total, hits = [];
-      ORDER.forEach(function (inst) {
-        var v = VEL[N.tracks[inst][kk]];
-        if (v) { kit.hit(inst, t, v * volume, editable && builderStudio ? builderStudio.options(inst) : undefined); hits.push(inst); }
-      });
-      var gr = P.grace && P.grace[kk];
-      if (gr) {
-        for (var j = 0; j < gr; j++) kit.hit('snare', t - (gr - j) * 0.036, 0.32 * volume);
-        hits.push('snare');
-      }
-      if (hits.length) queue.push({ t: t, hits: hits });
+    function strike(ev, t, loop) {
+      var lean = R.nudge(P.feel, ev, loop);
+      for (var j = 0; j < (ev.grace || 0); j++) kit.hit('snare', t - (ev.grace - j) * 0.036, 0.32 * volume);
+      kit.hit(ev.lane, t + lean.ms / 1000, ev.vel * lean.gain * volume, editable || cfg.sounds ? soundOf(ev.lane, editable) : undefined);
+      queue.push({ t: t, hits: ev.grace && ev.lane !== 'snare' ? [ev.lane, 'snare'] : [ev.lane] });
     }
 
+    /* Everything that falls between the last look and a moment ahead. Working in stretches of time, not step numbers, means the
+       beat can be re-cut into triplets while it plays and nothing is skipped or hit twice. */
     function tick() {
-      var horizon = ctx.currentTime + 0.14, N = view.N, beats = N.beats;
-      while (timeOf(beatPos(nextK)) < horizon) { var t = timeOf(beatPos(nextK)); if (nextK >= 0) schedule(nextK, t); nextK++; }
-      while (timeOf(nextClick) < horizon) {
-        if (nextClick < 0 || clickIn.checked) click(timeOf(nextClick), (((nextClick % beats) + beats) % beats) === 0);
-        nextClick++;
-      }
+      var upTo = anchorBeat + (ctx.currentTime + 0.16 - anchorTime) / beatDur;
+      if (upTo <= cursor) return;                      // just after slowing down
+      if (upTo > 0) R.between(view.hits, view.length, Math.max(0, cursor), upTo).forEach(function (n) { strike(n.item, timeOf(n.at), n.loop); });
+      R.between(view.clicks, view.L.barTicks / view.L.pulse, cursor, upTo).forEach(function (n) {
+        if (n.at < 0 || clickIn.checked) click(timeOf(n.at), n.item.beat === 0);
+      });
+      cursor = upTo;
     }
 
     function frame() {
@@ -548,19 +590,17 @@
       var lat = (ctx.outputLatency || ctx.baseLatency || 0);
       var now = ctx.currentTime - lat;
       var A = anchorBeat + (now - anchorTime) / beatDur;
-      var N = view.N;
       if (A < 0) {
         view.setPlayhead(null);
-        status.textContent = 'Count-in: ' + (Math.floor(A) + 1 + N.beats);
+        var into = A - anchorBeat0, message = countIn.checked ? 'Count-in: ' + Math.max(1, view.clicks.filter(function (c) { return c.at <= into; }).length) : 'Starting';
+        if (status.textContent !== message) status.textContent = message;
       } else {
-        status.textContent = 'Playing';
-        var totalBeats = N.total / 4, lb = A - Math.floor(A / totalBeats) * totalBeats;
-        var b = Math.floor(lb), fr = lb - b, r = 0;
-        while (r < 3 && fr >= view.off[r + 1]) r++;
-        var sf = b * 4 + r + (fr - view.off[r]) / (view.off[r + 1] - view.off[r]);
-        view.setPlayhead(sf);
-        var cur = Math.floor(sf);
+        if (status.textContent !== 'Playing') status.textContent = 'Playing';
+        var here = R.writtenTick(view.L, view.swing, (A - Math.floor(A / view.length) * view.length) * view.L.pulse);
+        view.setPlayhead(here);
+        var cur = R.indexAt(view.L.cols, here + 0.001);
         if (cur !== view.lastStep) {
+          if (highlightStep) highlightStep(view.L.cols[cur].t);
           if (view.lastStep !== undefined && view.countEls[view.lastStep]) view.countEls[view.lastStep].classList.remove('is-now');
           if (view.countEls[cur]) view.countEls[cur].classList.add('is-now');
           view.lastStep = cur;
@@ -583,8 +623,8 @@
       playing = true;
       beatDur = 60 / tempo;
       anchorTime = ctx.currentTime + 0.1;
-      anchorBeat = countIn.checked ? -view.N.beats : 0;
-      nextK = 0; nextClick = anchorBeat; queue = [];
+      anchorBeat = anchorBeat0 = countIn.checked ? -view.L.barTicks / view.L.pulse : 0;
+      cursor = anchorBeat; queue = [];
       view.lastStep = undefined;
       playBtn.setAttribute('aria-pressed', 'true');
       playBtn.innerHTML = '<span aria-hidden="true">■</span> Stop';
@@ -606,12 +646,13 @@
       playBtn.setAttribute('aria-pressed', 'false');
       playBtn.innerHTML = '<span aria-hidden="true">▶</span> Play';
       wrap.classList.remove('is-playing');
+      if (highlightStep) highlightStep(null);
       if (activePlayer === self) activePlayer = null;
     }
 
     playBtn.addEventListener('click', function () { if (playing) stop(); else start(); });
-    tempoIn.addEventListener('input', function () {
-      var newTempo = +tempoIn.value;
+    tempoIn.addEventListener('input', function () { setTempo(+tempoIn.value); if (self.onChange) self.onChange(); });
+    function setTempo(newTempo) {
       if (playing) {
         var now = ctx.currentTime;
         anchorBeat = anchorBeat + (now - anchorTime) / beatDur;
@@ -619,138 +660,310 @@
         beatDur = 60 / newTempo;
       }
       tempo = newTempo; tempoText();
-    });
+    }
 
-    /* ---- builder grid (editable mode) ---- */
+    /* ---- builder grid (editable mode) ----
+       The page plays and draws one beat; drum-workspace.js owns the settings, undo, presets and saving.
+       They meet at self.get() / self.put(changes) and self.onChange(label). */
     if (editable) {
       var LANES = ['crash', 'ride', 'hat', 'ohat', 'snare', 'tomHi', 'tomMid', 'tomLo', 'kick'];
-      var studioHost = htmlEl('div', '', null, root);
-      builderStudio = window.DrumStudio.mount(studioHost, LANES, function (inst, opts) { hitNow(inst, .85, opts); });
-      gridState = {};
-      LANES.forEach(function (inst) { gridState[inst] = P.tracks[inst] ? P.tracks[inst].split('') : '----------------'.split(''); });
+      var GC = window.GrooveSheetCore, BASIC = ['hat', 'snare', 'kick'];
+      var HOW = desc.textContent || P.desc, EMPTY_TIP = 'The bar is empty, so every beat shows a rest. Add some hits!';
+      var GRID_TIP = 'Watch the notation change as you add hits. Kick sits in the bottom space, snare in the middle space, hi-hat above the staff.';
+      var meter = P.meter || '4/4', swingOn = !!P.swing, swingAmount = 65, allDrums = false, hit = 'x', byBeat = false, kickApart = false;
+      P.meter = meter; P.count = P.count || 'auto';
+      P.splits = P.splits || {}; P.feel = P.feel || 'exact';
+      // The beat's shape: its meter, how each beat is cut, and the hits. Every edit goes through RhythmEngine and replaces it whole.
+      var shape = function () { return { meter: meter, splits: P.splits, tracks: P.tracks }; };
+      var reshape = function (next) { meter = P.meter = next.meter; P.splits = next.splits; P.tracks = next.tracks; };
+      /* Trying triplets, then sixteenths again, should give the first rhythm back. So as long as no hit has been changed since,
+         the next try starts from the rhythm the student wrote, not from the last one the computer squeezed to fit. */
+      var origin = null;
+      var refit = function (kind, target) {
+        var now = shape(), same = origin && origin.kind === kind && JSON.stringify(origin.gave) === JSON.stringify(now), from = same ? origin.from : now;
+        var next = kind === 'meter' ? R.setMeter(from, target) : R.regrid(from, meter, target);
+        var gave = { meter: next.meter, splits: next.splits, tracks: next.tracks };
+        origin = { kind: kind, from: from, gave: gave };
+        reshape(gave);
+      };
+      var changed = function (label) { if (self.onChange) self.onChange(label); };
+
+      var primary = document.createElement('div');
+      primary.setAttribute('data-creation-primary', '');
+      primary.className = 'dr-desk';
+      root.insertBefore(primary, head);
       grid = htmlEl('div', 'dr-grid', null, root);
-      var tools = htmlEl('div', 'dr-grid-tools', null, grid);
-      var presetSel = document.createElement('select');
-      presetSel.setAttribute('aria-label', 'Load a starter groove');
-      var opt0 = document.createElement('option'); opt0.textContent = 'Load a starter groove…'; opt0.value = ''; presetSel.appendChild(opt0);
-      SETS.beats.filter(function (b) { return !b.beats && !b.swing; }).forEach(function (b, i) {
-        var o = document.createElement('option'); o.value = i; o.textContent = b.name; presetSel.appendChild(o);
+      var tools = htmlEl('div', 'dr-grid-tools', null, primary);
+      var score = htmlEl('div', 'dr-score', null, primary);
+      var actions = htmlEl('div', 'dr-grid-tools dr-after-grid', null, primary);
+      primary.append(head, bar, tools, score, actions);
+      bar.append(status);
+      chipRow.remove();                              // the lit column in the grid already shows what is sounding
+      score.append(grid, wrap);
+      tempoWrap.firstChild.textContent = 'Speed';
+
+      var STARTERS = SETS.beats;
+      var starterSel = htmlEl('select', 'dr-starter', null, tools);
+      starterSel.setAttribute('aria-label', 'Load a starter beat');
+      htmlEl('option', '', 'Try a starter beat…', starterSel).value = '';
+      STARTERS.forEach(function (b, i) { htmlEl('option', '', b.name, starterSel).value = i; });
+      starterSel.addEventListener('change', function () {
+        var g = STARTERS[+starterSel.value];
+        if (starterSel.value === '' || !g) return;
+        starterSel.value = '';
+        self.put(window.DrumWorkspaceCore.fromGroove(g));
+        changed('Load “' + g.name + '”');
       });
-      var presets = SETS.beats.filter(function (b) { return !b.beats && !b.swing; });
-      tools.appendChild(presetSel);
-      var clearBtn = htmlEl('button', 'dr-mini', 'Clear all', tools); clearBtn.type = 'button';
-      var GC = window.GrooveSheetCore;
-      var countSel = document.createElement('select');
-      countSel.setAttribute('aria-label', 'Count line under the notation');
-      GC.COUNT_MODES.forEach(function (m) {
-        var o = document.createElement('option'); o.value = m; o.textContent = m === 'auto' ? 'Count: Auto' : 'Count: ' + GC.MODE_NAMES[m] + ' (' + GC.MODE_SAMPLE[m] + ')'; countSel.appendChild(o);
+      var strength = htmlEl('div', 'dr-strength', null, tools);
+      strength.setAttribute('role', 'group');
+      strength.setAttribute('aria-label', 'How hard to hit');
+      [['x', '●', 'Normal'], ['X', '>', 'Loud'], ['g', '·', 'Quiet']].forEach(function (item) {
+        var b = htmlEl('button', 'dr-strength-btn', null, strength);
+        b.type = 'button'; b.setAttribute('data-hit', item[0]);
+        b.setAttribute('aria-pressed', String(item[0] === hit));
+        htmlEl('span', 'dr-strength-mark on-' + item[0], item[1], b).setAttribute('aria-hidden', 'true');
+        htmlEl('span', '', item[2], b);
+        b.addEventListener('click', function () {
+          hit = item[0];
+          Array.prototype.forEach.call(strength.children, function (n) { n.setAttribute('aria-pressed', String(n === b)); });
+        });
       });
-      countSel.value = P.count || 'auto';
-      tools.appendChild(countSel);
-      var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', tools); sheetBtn.type = 'button';
-      var sheetLink = htmlEl('a', 'dr-sheet-link', 'Go to the sheet ↓', tools); sheetLink.href = '#drSheet'; sheetLink.hidden = true;
-      htmlEl('span', 'dr-grid-hint', 'Click a square to cycle: off → normal → accent (>) → ghost (quiet) → off.', tools);
+      var parts = htmlEl('select', 'dr-parts', null, tools);
+      parts.setAttribute('aria-label', 'How each beat is cut up');
+      var more = htmlEl('button', 'dr-mini', 'More drums', tools);
+      more.type = 'button';
+      more.addEventListener('click', function () { self.put({ allDrums: !allDrums }); changed(); });
+
+      var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', actions); sheetBtn.type = 'button';
+      var sheetLink = htmlEl('a', 'dr-sheet-link', 'Open the homework sheet', actions); sheetLink.href = '#drSheet';
+      // The same code a homework link carries, so triplets, meter and swing all go with it.
+      var labLink = htmlEl('a', 'dr-sheet-link', 'Open in Music Lab ↗', actions);
+      var aimLab = function () { labLink.href = '../../../music-lab.html' + GC.hashFor({ meter: meter, splits: P.splits, tracks: P.tracks, tempo: tempo, swing: P.swing ? swingAmount : 0, swingUnit: P.swingUnit }); };
+      labLink.addEventListener('pointerdown', aimLab); labLink.addEventListener('focus', aimLab);
+
+      htmlEl('span', 'dr-grid-hint', 'Swipe sideways for more beats.', grid);
       var table = htmlEl('div', 'dr-grid-table', null, grid);
-      table.setAttribute('role', 'group'); table.setAttribute('aria-label', 'Sixteen-step drum grid');
-      var cellEls = {};
-      var loadedName = '';
-      var sheetTitle = function (store) { return loadedName ? loadedName : 'Groove ' + (store.sheet().patterns.length + 1); };
-      var hdr = htmlEl('div', 'dr-grid-row dr-grid-head', null, table);
-      htmlEl('span', 'dr-lane-name', '', hdr);
-      var cntEls = [];
-      for (var s = 0; s < 16; s++) cntEls.push(htmlEl('span', 'dr-grid-cnt' + (s % 4 === 0 ? ' is-beat' : ''), '', hdr));
-      // The header over the grid uses the same labels as the staff, so what you click is what you count.
-      var paintCounts = function () {
-        var c = GC.countLabels(P.count, P.tracks);
-        cntEls.forEach(function (el, k) { el.textContent = c.labels[k] === null ? '·' : c.labels[k]; el.classList.toggle('is-skipped', c.labels[k] === null); });
-        countSel.options[0].textContent = 'Count: Auto (' + GC.MODE_NAMES[c.mode].toLowerCase() + ')';
+      table.setAttribute('role', 'group');
+      table.setAttribute('aria-description', 'Use arrow keys to move and Space to change a hit.');
+      var heard = null, cellEls = {}, cntEls = [], splitSels = { hands: [], feet: [] }, built = '';
+      highlightStep = function (tick) {
+        LANES.forEach(function (id) {
+          var list = view.L.cells[R.groupOf(id)], was = heard === null ? -1 : R.indexAt(list, heard), now = tick === null ? -1 : R.indexAt(list, tick);
+          if (was === now) return;
+          if (cellEls[id][was]) cellEls[id][was].classList.remove('dr-current');
+          if (cellEls[id][now]) cellEls[id][now].classList.add('dr-current');
+        });
+        heard = tick;
       };
-      LANES.forEach(function (inst) {
-        var row = htmlEl('div', 'dr-grid-row', null, table);
-        htmlEl('span', 'dr-lane-name', INST[inst].short, row);
-        cellEls[inst] = [];
-        for (var s2 = 0; s2 < 16; s2++) {
-          (function (step) {
-            var cell = htmlEl('button', 'dr-cell' + (step % 4 === 0 ? ' is-beat' : ''), '', row);
-            cell.type = 'button';
-            cellEls[inst][step] = cell;
-            cell.addEventListener('click', function () {
-              var cyc = { '-': 'x', x: 'X', X: 'g', g: '-' };
-              gridState[inst][step] = cyc[gridState[inst][step]] || 'x';
-              paintCell(inst, step);
-              var v = VEL[gridState[inst][step]];
-              if (v && !playing) hitNow(inst, v, builderStudio.options(inst));
-              commit();
-            });
-          })(s2);
-        }
+      var splitName = function (size, n) { return R.SPLIT_NAMES[size][n]; };
+      var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+      var cut = function (groups, beat, n) {
+        refit('split', R.setSplit(shape(), groups, beat, n).splits);
+        commit();
+        var name = splitName(R.sizesOf(meter)[beat || 0], n);
+        changed(beat === null ? 'Every beat in ' + name : cap(name) + ' on beat ' + (beat + 1) + (groups.length > 1 ? '' : groups[0] === 'feet' ? ' (kick)' : ' (hands)'));
+      };
+      /* One row of the grid: a name, then a box per beat. The boxes are the same width in every row, so three parts and four parts of
+         one beat line up exactly as they sound. */
+      var addRow = function (cls, name) {
+        var row = htmlEl('div', 'dr-grid-row' + (cls ? ' ' + cls : ''), null, table);
+        htmlEl('span', 'dr-lane-name', name, row);
+        return row;
+      };
+      var addBeat = function (row, n) { var box = htmlEl('div', 'dr-beat', null, row); box.style.setProperty('--dr-n', n); return box; };
+      var addSplitRow = function (L, g, name) {
+        var row = addRow('dr-split-row', name);
+        splitSels[g] = L.beats.map(function (b) {
+          var sel = htmlEl('select', 'dr-split', null, addBeat(row, 1));
+          sel.setAttribute('aria-label', 'Beat ' + (b.i + 1) + (g === 'feet' ? ', kick' : '') + ': cut into');
+          sel.dataset.at = 'split:' + g + ':' + b.i;
+          R.SPLITS[b.size].forEach(function (n) { htmlEl('option', null, n + ' · ' + splitName(b.size, n), sel).value = n; });
+          sel.addEventListener('change', function () { cut(kickApart ? [g] : R.GROUPS, b.i, +sel.value); });
+          return sel;
+        });
+        splitSels[g].row = row;
+      };
+      var addLane = function (L, inst) {
+        var g = R.groupOf(inst), row = addRow('', INST[inst].short), box = null;
+        cellEls[inst] = L.cells[g].map(function (c, i) {
+          var b = L.beats[c.beat];
+          if (!c.sub) box = addBeat(row, b[g]);
+          var cell = htmlEl('button', 'dr-cell', '', box);
+          cell.type = 'button';
+          cell.dataset.at = inst + ':' + c.t;
+          cell.tabIndex = -1;
+          cell.addEventListener('focus', function () {
+            var last = table.querySelector('.dr-cell[tabindex="0"]');
+            if (last) last.tabIndex = -1;
+            cell.tabIndex = 0;
+          });
+          cell.addEventListener('keydown', function (e) {
+            if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+            e.preventDefault();
+            var list = cellEls[inst], next;
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              var rows = LANES.filter(function (id) { return !cellEls[id][0].closest('.dr-grid-row').hidden; });
+              var to = rows[rows.indexOf(inst) + (e.key === 'ArrowUp' ? -1 : 1)];
+              if (to) next = cellEls[to][R.indexAt(view.L.cells[R.groupOf(to)], c.t)];
+            } else next = list[e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)];
+            if (next) next.focus();
+          });
+          cell.addEventListener('click', function () {
+            var old = (view.L.tracks[inst] || '')[i] || '-', ch = old !== '-' && (hit === 'x' || old === hit) ? '-' : hit;
+            reshape(R.setHit(shape(), inst, i, ch));
+            if (VEL[ch] && !playing) hitNow(inst, VEL[ch], soundOf(inst, true));
+            commit();
+            changed();
+          });
+          return cell;
+        });
+      };
+      // The grid is rebuilt only when its shape changes; a new hit just repaints it.
+      var build = function (L) {
+        var key = JSON.stringify([meter, P.splits]);
+        if (key === built) return;
+        built = key; heard = null;
+        var at = table.contains(document.activeElement) ? document.activeElement.dataset.at : null, entry = table.querySelector('.dr-cell[tabindex="0"]');
+        var home = (entry && entry.dataset.at || 'hat:0').split(':');
+        table.replaceChildren();
+        table.style.setProperty('--dr-beats', L.beats.map(function (b) {
+          var n = Math.max(b.size, b.hands, b.feet);
+          return 'minmax(calc(' + n + ' * var(--dr-cell) + ' + (n - 1) + ' * var(--dr-gap)), ' + n + 'fr)';
+        }).join(' '));
+        table.setAttribute('aria-label', meter + ' drum grid, ' + L.beats.length + ' beats');
+        addSplitRow(L, 'hands', 'Beat in');
+        var hdr = addRow('dr-grid-head', ''), box = null;
+        // The header uses the hands' parts and the staff's own labels, so what you click is what you count.
+        cntEls = L.cells.hands.map(function (c) {
+          if (!c.sub) box = addBeat(hdr, L.beats[c.beat].hands);
+          return htmlEl('span', 'dr-grid-cnt' + (c.sub ? '' : ' is-beat'), '', box);
+        });
+        LANES.forEach(function (inst) { if (inst === 'kick') addSplitRow(L, 'feet', 'Kick in'); addLane(L, inst); });
+        cellEls[home[0]][R.indexAt(L.cells[R.groupOf(home[0])], +home[1])].tabIndex = 0;
+        if (!at) return;
+        var again = table.querySelector('[data-at="' + at + '"]') || table.querySelector('.dr-cell[tabindex="0"]');
+        if (again) again.focus({ preventScroll: true });
+      };
+      var paintGrid = function (L) {
+        var labels = L.cols.reduce(function (out, c, i) { if (c.hands >= 0) out[c.hands] = view.countEls[i] ? view.countEls[i].textContent : null; return out; }, []);
+        cntEls.forEach(function (el, i) { el.textContent = labels[i] == null ? '·' : labels[i]; el.classList.toggle('is-skipped', labels[i] == null); });
+        LANES.forEach(function (inst) {
+          var g = R.groupOf(inst), on = L.tracks[inst] || '';
+          cellEls[inst].forEach(function (c, i) {
+            var ch = on[i] || '-', at = L.cells[g][i], b = L.beats[at.beat];
+            c.className = 'dr-cell' + (at.sub ? '' : ' is-beat') + (ch === '-' ? '' : ' on-' + ch) + (heard !== null && R.indexAt(L.cells[g], heard) === i ? ' dr-current' : '');
+            c.setAttribute('aria-pressed', String(ch !== '-'));
+            c.textContent = ch === 'X' ? '>' : ch === 'g' ? '·' : ch === 'x' ? '●' : '';
+            c.setAttribute('aria-label', INST[inst].short + ', beat ' + (at.beat + 1) + ', part ' + (at.sub + 1) + ' of ' + b[g] + ', ' + (ch === '-' ? 'off' : ch === 'x' ? 'on' : ch === 'X' ? 'accent' : 'ghost'));
+          });
+        });
+      };
+      /* "How each beat is cut up": one choice for the whole bar, or a menu over every beat. */
+      parts.addEventListener('change', function () {
+        byBeat = parts.value === 'each' || parts.value === 'apart';
+        kickApart = parts.value === 'apart';
+        if (!byBeat) cut(R.GROUPS, null, +parts.value); else commit();
       });
-      var paintCell = function (inst, step) {
-        var ch = gridState[inst][step], c = cellEls[inst][step];
-        c.className = 'dr-cell' + (step % 4 === 0 ? ' is-beat' : '') + (ch === '-' ? '' : ' on-' + ch);
-        c.textContent = ch === 'X' ? '>' : ch === 'g' ? '·' : '';
-        c.setAttribute('aria-label', INST[inst].short + ', step ' + (step + 1) + ', ' + (ch === '-' ? 'off' : ch === 'x' ? 'on' : ch === 'X' ? 'accent' : 'ghost'));
+      var paintParts = function (L) {
+        var uneven = L.beats.some(function (b) { return b.hands !== b.feet; }), size = L.beats[0].size, n = L.beats[0].hands;
+        var whole = L.beats.every(function (b) { return b.size === size && b.hands === n && b.feet === n; }), odd = L.beats.some(function (b) { return b.size !== size; });
+        if (uneven) kickApart = true;
+        if (!whole && !(odd && !Object.keys(P.splits).length)) byBeat = true;
+        var options = (odd ? [[4, 'Beats in sixteenths']] : R.SPLITS[size].map(function (k) { return [k, 'Beats in ' + splitName(size, k) + ' (' + k + ')']; }))
+          .concat([['each', 'Choose beat by beat'], ['apart', 'Hands and kick apart']]);
+        if (parts.dataset.for !== String(odd || size)) {
+          parts.dataset.for = String(odd || size);
+          parts.replaceChildren();
+          options.forEach(function (o) { htmlEl('option', null, o[1], parts).value = o[0]; });
+        }
+        parts.value = byBeat ? (kickApart ? 'apart' : 'each') : String(odd ? 4 : n);
+        splitSels.hands.row.hidden = !byBeat;
+        splitSels.feet.row.hidden = !byBeat || !kickApart;
+        splitSels.hands.row.firstChild.textContent = kickApart ? 'Hands in' : 'Beat in';
+        R.GROUPS.forEach(function (g) { splitSels[g].forEach(function (sel, i) { sel.value = L.beats[i][g]; }); });
       };
-      var paintAll = function () { LANES.forEach(function (inst) { for (var s3 = 0; s3 < 16; s3++) paintCell(inst, s3); }); paintCounts(); };
+      var showRows = function () {
+        LANES.forEach(function (id) { cellEls[id][0].closest('.dr-grid-row').hidden = !allDrums && BASIC.indexOf(id) < 0 && !P.tracks[id]; });
+        var entry = table.querySelector('.dr-cell[tabindex="0"]');
+        if (entry && entry.closest('.dr-grid-row').hidden) { entry.tabIndex = -1; cellEls.hat[0].tabIndex = 0; }
+        more.textContent = allDrums ? 'Fewer drums' : 'More drums';
+        more.setAttribute('aria-pressed', String(allDrums));
+      };
+      // Draw P: notation, grid and rows. Playback reads the new bar from its next note.
       var commit = function () {
-        var tr = {};
-        LANES.forEach(function (inst) { var str = gridState[inst].join(''); if (/[^-]/.test(str)) tr[inst] = str; });
-        P.tracks = tr;
-        P.count = countSel.value;
-        paintCounts();
-        wrap.innerHTML = '';
-        view = renderStaff(P);
+        P.swingStrength = swingAmount;
+        P.swing = swingOn && swingAmount > 0 && !/\/8$/.test(meter);
+        draw();
         view.lastStep = undefined;
-        wrap.appendChild(view.svg);
+        build(view.L);
+        paintGrid(view.L);
+        paintParts(view.L);
+        showRows();
+        wrap.replaceChildren(view.svg);
         buildChips();
-        if (!Object.keys(tr).length) { view.svg.setAttribute('aria-label', 'Empty bar of drum notation'); }
-        tip.textContent = Object.keys(tr).length ? 'Watch the notation change as you add hits. Kick sits in the bottom space, snare in the middle space, hi-hat above the staff.' : 'The bar is empty, so every beat shows a rest. Add some hits!';
+        aimLab();
+        var empty = !Object.keys(P.tracks).length, known = STARTERS.filter(function (b) { return b.name === P.name; })[0];
+        if (empty) view.svg.setAttribute('aria-label', 'Empty bar of drum notation');
+        title.textContent = P.name || 'Your groove';
+        tip.textContent = empty ? EMPTY_TIP : known ? known.desc : GRID_TIP;
+        tip.style.display = '';
       };
-      countSel.addEventListener('change', commit);
+
+      self.bar = bar; self.root = root;
+      self.get = function () {
+        return { name: P.name || '', meter: meter, tempo: tempo, swing: swingOn, swingAmount: swingAmount, swingUnit: P.swingUnit || 'eighth',
+          feel: P.feel, splits: JSON.parse(JSON.stringify(P.splits)), tracks: JSON.parse(JSON.stringify(P.tracks)),
+          click: clickIn.checked, countIn: countIn.checked, count: P.count, allDrums: allDrums };
+      };
+      /** Puts these values in place and leaves the rest. The groove keeps playing unless its bar changes length. */
+      self.put = function (next) {
+        var to = next.meter === undefined ? meter : next.meter;
+        if (to !== meter) stop();
+        if (next.tracks) {
+          var splits = R.cleanSplits(next.splits || (to === meter ? P.splits : {}), to);
+          reshape({ meter: to, splits: splits, tracks: GC.cleanTracks(next.tracks, to, splits) });
+          if (!Object.keys(splits).length) byBeat = kickApart = false;
+        } else if (to !== meter) refit('meter', to);
+        if (next.name !== undefined) P.name = next.name;
+        if (next.count !== undefined) P.count = next.count;
+        if (next.swing !== undefined) swingOn = next.swing;
+        if (next.swingAmount !== undefined) swingAmount = next.swingAmount;
+        if (next.swingUnit !== undefined) P.swingUnit = next.swingUnit;
+        if (next.feel !== undefined) P.feel = next.feel;
+        if (next.click !== undefined) clickIn.checked = next.click;
+        if (next.countIn !== undefined) countIn.checked = next.countIn;
+        if (next.allDrums !== undefined) allDrums = next.allDrums;
+        commit();
+        if (next.tempo !== undefined) { tempoIn.value = next.tempo; setTempo(+tempoIn.value); } else tempoText();
+      };
+
       sheetBtn.addEventListener('click', function () {
         var store = GC.createStore(window.localStorage);
         if (!Object.keys(P.tracks).length) { flashButton(sheetBtn, 'Add some hits first'); return; }
-        store.addPattern({ tracks: P.tracks, tempo: +tempoIn.value, count: countSel.value, title: sheetTitle(store) });
+        store.addPattern({ meter: meter, splits: P.splits, swing: P.swing ? swingAmount : 0, swingUnit: P.swingUnit, feel: P.feel, tracks: P.tracks, tempo: tempo, count: P.count, title: P.name || 'Groove ' + (store.sheet().patterns.length + 1) });
         var sh = store.sheet();
         flashButton(sheetBtn, store.persistent ? '✓ Added (' + sh.patterns.length + ' on ' + (sh.student ? sh.student + '’s' : 'the') + ' sheet)' : 'Could not save: this browser blocks storage');
-        sheetLink.hidden = false;
         window.dispatchEvent(new Event('groove-sheet-changed'));
+        if (store.persistent) window.dispatchEvent(new Event('groove-sheet-added'));
       });
       // "Load in builder" on a sheet card sends the groove back up here to edit.
       window.addEventListener('groove-sheet-load', function (e) {
         var d = e.detail || {};
-        LANES.forEach(function (inst) { var str = (d.tracks && d.tracks[inst]) || ''; for (var s6 = 0; s6 < 16; s6++) gridState[inst][s6] = str[s6] || '-'; });
-        tempo = Math.min(+tempoIn.max, Math.max(+tempoIn.min, d.tempo || tempo)); tempoIn.value = tempo; tempoText();
-        countSel.value = d.count || 'auto'; loadedName = d.title || '';
-        paintAll(); commit();
+        stop();
+        self.put(Object.assign(window.DrumWorkspaceCore.fromGroove(Object.assign({ tempo: tempo }, d, { name: d.title || '' })), { count: d.count || 'auto' }));
+        changed('Open “' + (d.title || 'Groove') + '”');
         root.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
-      clearBtn.addEventListener('click', function () {
-        LANES.forEach(function (inst) { for (var s4 = 0; s4 < 16; s4++) gridState[inst][s4] = '-'; });
-        paintAll(); commit();
-      });
-      presetSel.addEventListener('change', function () {
-        if (presetSel.value === '') return;
-        var pr = presets[+presetSel.value];
-        LANES.forEach(function (inst) {
-          var str = pr.tracks[inst] || '';
-          for (var s5 = 0; s5 < 16; s5++) gridState[inst][s5] = str[s5] || '-';
-        });
-        tempo = pr.tempo; tempoIn.value = tempo; tempoText();
-        loadedName = pr.name;
-        paintAll(); commit();
-        presetSel.value = '';
-      });
-      paintAll();
     }
 
     tempoText();
     playBtn.innerHTML = '<span aria-hidden="true">▶</span> Play';
     playBtn.setAttribute('aria-pressed', 'false');
-    render();
-    if (editable) {
-      tip.textContent = 'Watch the notation change as you add hits. Kick sits in the bottom space, snare in the middle space, hi-hat above the staff.';
-    }
+    if (editable) self.put({}); else render();
+    // drum-exercises.js keeps one player and swaps its pattern and tempo.
+    self.load = function (pattern) { patterns = [pattern]; choose(0); };
+    self.setTempo = function (t) { tempoIn.value = t; tempoIn.dispatchEvent(new Event('input')); };
+    self.tempo = function () { return tempo; };
     return self;
   }
 
@@ -768,8 +981,12 @@
       desc: 'Five quarter-note beats, usually felt as a group of three plus a group of two — count “1 2 3 4 5”, leaning on beats 1 and 4. (Think “Take Five”.)' },
     { key: '6-8', label: '6/8', top: 6, bottom: 8, type: 'compound', groups: [3, 3],
       desc: 'Two dotted-quarter beats, each split into three eighth notes — count “1 & a 2 & a”.' },
+    { key: '9-8', label: '9/8', top: 9, bottom: 8, type: 'compound', groups: [3, 3, 3],
+      desc: 'Three dotted-quarter beats, each split into three eighth notes — count “1 & a 2 & a 3 & a”. A waltz where every beat has a lilt.' },
     { key: '12-8', label: '12/8', top: 12, bottom: 8, type: 'compound', groups: [3, 3, 3, 3],
       desc: 'Four dotted-quarter beats, each split into three eighth notes — count “1 & a 2 & a 3 & a 4 & a”. The classic 12/8 blues-shuffle meter.' },
+    { key: '5-8', label: '5/8', top: 5, bottom: 8, type: 'compound', groups: [3, 2],
+      desc: 'An uneven meter: one group of three eighth notes and one of two — count “1 2 3 4 5”, leaning on 1 and 4.' },
     { key: '7-8', label: '7/8', top: 7, bottom: 8, type: 'compound', groups: [2, 2, 3],
       desc: 'An irregular meter built from two two-note groups and one three-note group — count “1 2 3 4 5 6 7”, leaning on beats 1, 3 and 5 (“ONE two ONE two ONE two three”).' }
   ];
@@ -892,7 +1109,14 @@
     playBtn.addEventListener('click', function () { if (playing) stop(); else start(); });
     tempoIn.addEventListener('input', function () {
       tempo = +tempoIn.value; tempoOut.textContent = tempo + ' BPM';
-      if (playing) { var mainBeatDur = 60 / tempo; pulseDur = meter.type === 'compound' ? mainBeatDur / 3 : mainBeatDur; }
+      if (playing) {
+        var mainBeatDur = 60 / tempo, nextDur = meter.type === 'compound' ? mainBeatDur / 3 : mainBeatDur;
+        // Keep the next unscheduled pulse where it was: re-anchor so anchorTime + nextPulse * pulseDur
+        // is unchanged. Changing pulseDur alone fired a burst of past-due clicks (faster) or went
+        // silent for a minute and a half (slower).
+        anchorTime += nextPulse * (pulseDur - nextDur);
+        pulseDur = nextDur;
+      }
     });
     tempoOut.textContent = tempo + ' BPM';
     buildPicker();
@@ -903,14 +1127,10 @@
   window.addEventListener('pagehide', stopAll);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.target.closest('dialog, [role=dialog]')) stopAll(); });
 
-  /* ---------------------------------------------------------- studio bar: stop all, volume, size */
-  function initStudioBar() {
-    var stopBtn = document.getElementById('drStopAll');
+  /* ---------------------------------------------------------- volume (its slider is in the workspace settings) */
+  function initVolume() {
     var volIn = document.getElementById('drVolume');
-    var sizeSel = document.getElementById('drNotationSize');
-    if (stopBtn) stopBtn.addEventListener('click', stopAll);
     if (volIn) volIn.addEventListener('input', function () { volume = Number(volIn.value) / 100; });
-    if (sizeSel) sizeSel.addEventListener('change', function () { document.body.classList.toggle('dr-large', sizeSel.value === 'large'); });
   }
 
   /* ------------------------------------------------- shared instrument pathway */
@@ -919,7 +1139,7 @@
 
   /* ---------------------------------------------------- collapsible chapters */
   function initChapters() {
-    var chapterIcons = { anatomy: '🥁', setup: '🪑', notation: '🎼', beats: '🎧', perform: '🎯', rudiments: '🥢', fills: '⚡', build: '🧩', check: '✅' };
+    var chapterIcons = { anatomy: '🥁', setup: '🪑', notation: '🎼', beats: '🎧', perform: '🎯', rudiments: '🥢', fills: '⚡', mics: '🎙️', build: '🧩', check: '✅' };
     var sections = Array.prototype.slice.call(document.querySelectorAll('.lesson-section'));
     function setExpanded(section, expanded, moveFocus) {
       var button = section.querySelector('.dr-chapter-toggle');
@@ -1593,7 +1813,7 @@
 
     Array.prototype.forEach.call(pads, function (pad) { pad.addEventListener('click', function () { play(pad.getAttribute('data-drum'), true); }); });
     document.addEventListener('keydown', function (e) {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable || !root.contains(e.target) || !e.target.getClientRects().length) return;
       var inst = keyMap[e.key.toLowerCase()];
       if (inst) { e.preventDefault(); play(inst, true); }
     });
@@ -1730,20 +1950,28 @@
       var name = root.getAttribute('data-set');
       if (name === 'builder') {
         var start = SETS.beats[0], linked = window.GrooveSheetCore.parseHash(window.location.hash);
-        createPlayer(root, { editable: true, patterns: [{
-          name: linked ? 'Groove from your homework sheet' : 'Your groove',
-          desc: linked ? 'Press Play, slow the tempo down, and practice along. Change a square if you want to experiment.' : 'Build a one-bar groove in 16 steps. Hear it, and watch the notation write itself.',
+        window.DrumLab.builder = createPlayer(root, { editable: true, patterns: [{
+          splits: linked && linked.splits, feel: linked && linked.feel,
+          name: linked ? 'Groove from your homework sheet' : '',
+          desc: linked ? 'Press Play, slow the tempo down, and practice along. Change a square if you want to experiment.' : 'Press Play, then tap squares to add or remove hits.',
+          meter: linked && linked.meter || '4/4',
           tempo: linked ? linked.tempo : 100,
           tracks: linked ? linked.tracks : { hat: start.tracks.hat, snare: start.tracks.snare, kick: start.tracks.kick }
         }] });
-        if (linked) root.setAttribute('data-from-link', '1');
+        if (linked) {
+          if (linked.swing) window.DrumLab.builder.put({ swing: true, swingAmount: linked.swing, swingUnit: linked.swingUnit || 'eighth' });
+          root.setAttribute('data-from-link', '1');
+        }
       } else if (SETS[name]) {
         createPlayer(root, { patterns: SETS[name], setKey: name !== 'values' ? name : null });
       }
     });
-    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initStudioBar(); initPractice(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
+    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initVolume(); initPractice(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
   }
 
-  window.DrumLab = { renderStaff: renderStaff, SETS: SETS };
+  window.DrumLab = {
+    renderStaff: renderStaff, SETS: SETS, createPlayer: createPlayer, builder: null, audition: hitNow,
+    setSounds: function (next) { sounds = next; }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -18,15 +18,22 @@ function register(B) {
     if (B.Blocks[type]) continue;
     B.Blocks[type] = { init() {
       this.setColour(def.color);
-      this.appendDummyInput().appendField(def.label);
+      const line = this.appendDummyInput();
+      const compact = ['wb_element','wb_text','wb_rule','wb_property','wb_event','wb_count'].includes(type);
+      if (!compact) line.appendField(def.label);
+      if (type === 'wb_event') line.appendField('when');
+      if (type === 'wb_count') line.appendField('change');
       for (const f of def.fields) {
-        const input = this.appendDummyInput();
+        const input = compact ? line : this.appendDummyInput();
         let field;
         if (f.kind === 'choice') field = new B.FieldDropdown(f.values.map(value => [value, value]));
         else if (f.kind === 'number') field = new B.FieldNumber(f.value, f.min, f.max);
         else field = new B.FieldTextInput(f.value);
         field.maxDisplayLength = f.name === 'ATTR' || f.name === 'CODE' ? 22 : 30;
-        input.appendField(f.label).appendField(field, f.name);
+        if (!compact) input.appendField(f.label);
+        else if (f.name === 'VALUE') input.appendField(':');
+        else if (f.name === 'AMOUNT') input.appendField('by');
+        input.appendField(field, f.name);
       }
       for (const [name, [, check]] of Object.entries(def.inputs || {})) this.appendStatementInput(name).setCheck(check).appendField({ HTML: 'Content', Property: 'Styles', CSS: 'Rules', Action: 'Do' }[check]);
       this.setPreviousStatement(true, def.group); this.setNextStatement(true, def.group);
@@ -54,28 +61,44 @@ export async function mount(section, options = {}) {
   const defaultStarter = profiles[slug] || 'first';
   section.insertAdjacentHTML('beforeend', `
 <div data-wb-app class="wb-app">
+  <div class="wb-command">
+    <strong data-wb-name></strong>
+    <button type="button" data-wb-project aria-expanded="false">Project &amp; files</button>
+    <button type="button" data-wb-undo>Undo</button>
+    <button type="button" data-wb-redo>Redo</button>
+  </div>
+  <div data-wb-settings hidden>
   <div class="wb-toolbar">
     <label>Website title <input data-wb-title maxlength="200" value="My website"></label>
     <label>Starting project <select data-wb-starter></select></label>
     <button type="button" data-wb-load>Load starting project</button>
     <button type="button" data-wb-continue>Continue last website</button>
   </div>
-  <p data-wb-task class="wb-task"></p>
-  <div class="wb-confirm" data-wb-confirm hidden><p data-wb-confirm-text></p><button type="button" data-wb-confirm-yes>Replace this workspace</button> <button type="button" data-wb-confirm-no>Keep my work</button></div>
+
+
   <div class="wb-toolbar wb-file-tools">
     <button type="button" data-wb-save>Save blocks file</button>
     <label class="wb-file-label">Open blocks file <input data-wb-file type="file" accept=".json,application/json"></label>
     <button type="button" data-wb-download>Download index.html</button>
-    <button type="button" data-wb-undo>Undo block edit</button>
-    <button type="button" data-wb-redo>Redo</button>
     <button type="button" data-wb-restore disabled>Restore previous project</button>
   </div>
   <p class="wb-status" data-wb-storage role="status"></p>
+  </div>
+  <div class="wb-confirm" data-wb-confirm hidden><p data-wb-confirm-text></p><button type="button" data-wb-confirm-yes>Replace this workspace</button> <button type="button" data-wb-confirm-no>Keep my work</button></div>
   <div class="wb-workgrid">
     <div class="wb-build-pane">
-      <div class="wb-pane-bar"><h3>Build with blocks</h3><button type="button" data-wb-fit>Fit blocks</button></div>
-      <div class="wb-toolbar wb-jump"><button type="button" data-wb-jump="HTML">Show HTML</button><button type="button" data-wb-jump="CSS">Show CSS</button><button type="button" data-wb-jump="JS">Show behavior</button></div>
-      <div class="wb-canvas" data-wb-canvas aria-label="Website Blockly workspace"></div>
+      <div class="wb-toolbar wb-jump">
+        <button type="button" data-wb-fit aria-pressed="true">Overview</button>
+        <button type="button" data-wb-jump="HTML">HTML</button>
+        <button type="button" data-wb-jump="CSS">CSS</button>
+        <button type="button" data-wb-jump="JS">Behavior</button>
+        <button type="button" data-wb-edit>Drag blocks</button>
+      </div>
+      <div class="wb-stage" data-overview>
+        <div class="wb-canvas" data-wb-canvas aria-label="Website Blockly workspace"></div>
+        <div data-wb-map></div>
+      </div>
+      <p data-wb-task class="wb-task"></p>
       <details class="wb-inspector" open>
         <summary>Block fields and keyboard builder</summary>
         <p>Choose a block to edit its full text. You can build here with a keyboard or touch, without dragging.</p>
@@ -91,9 +114,9 @@ export async function mount(section, options = {}) {
       </details>
     </div>
     <div class="wb-preview-pane">
-      <div class="wb-pane-bar"><h3>Live website</h3><label>Preview width <select data-wb-width><option value="wide">Available width</option><option value="phone">Phone · 375 px</option></select></label></div>
-      <div class="wb-toolbar"><label><input data-wb-live type="checkbox" checked> Live updates</label><button type="button" data-wb-run>Restart preview</button><button type="button" data-wb-stop>Stop preview</button></div>
+      <div class="wb-toolbar wb-livebar"><h3>Preview</h3><label><input data-wb-live type="checkbox" checked> Live</label><button type="button" data-wb-run>Restart</button><button type="button" data-wb-stop>Stop</button></div>
       <div class="wb-preview-shell"><iframe data-wb-preview title="Live website built from your blocks" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>
+      <label>Preview width <select data-wb-width><option value="wide">Available width</option><option value="phone">Phone · 375 px</option></select></label>
       <p data-wb-render-status role="status"></p>
       <button type="button" class="wb-mobile-jump" data-wb-builder-jump>Back to block fields</button>
       <details class="wb-console"><summary>Preview messages</summary><pre data-wb-console aria-label="Preview messages"></pre></details>
@@ -117,7 +140,7 @@ export async function mount(section, options = {}) {
   const groups = { HTML: 'HTML structure', CSS: 'CSS styles', Property: 'CSS properties', JS: 'Events and behavior', Action: 'Event actions' };
   const toolboxNames = { HTML: 'HTML', CSS: 'CSS', Property: 'Properties', JS: 'Events', Action: 'Actions' };
   const toolbox = { kind: 'categoryToolbox', contents: Object.entries(groups).map(([group]) => ({ kind: 'category', name: toolboxNames[group], colour: Object.values(definitions).find(d => d.group === group).color, contents: Object.entries(definitions).filter(([, d]) => d.group === group).map(([type]) => ({ kind: 'block', type })) })) };
-  const ws = B.inject($('canvas'), { toolbox, horizontalLayout: true, renderer: 'zelos', sounds: false, trashcan: true, maxBlocks: 600, zoom: { controls: true, wheel: false, startScale: 0.7, minScale: 0.25, maxScale: 1.5 }, move: { scrollbars: true, drag: true, wheel: false }, media: new URL('../../vendor/blockly-media/', import.meta.url).href });
+  const ws = B.inject($('canvas'), { toolbox, horizontalLayout: true, renderer: 'thrasos', sounds: false, trashcan: true, maxBlocks: 600, zoom: { controls: true, wheel: false, startScale: 0.9 }, move: { scrollbars: true, drag: true, wheel: false }, media: new URL('../../vendor/blockly-media/', import.meta.url).href });
   // Blockly 13.2.1 repeats each category ID on its visual inner div. Keep the
   // ID on the ARIA treeitem (the keyboard target), not its decorative child.
   $('canvas').querySelectorAll('.blocklyToolboxCategory[id]').forEach(row => {
@@ -212,7 +235,79 @@ export async function mount(section, options = {}) {
       if (kind === 'error') { $('render-status').textContent = `JavaScript needs a repair: ${text}`; $('console').closest('details').open = true; }
     }
   });
+  const stage = section.querySelector('.wb-stage');
+  $('project').onclick = () => {
+    $('settings').hidden = !$('settings').hidden;
+    $('project').setAttribute('aria-expanded', String(!$('settings').hidden));
+  };
+  function showMap(active) {
+    stage.toggleAttribute('data-overview', active);
+    $('canvas').inert = active;
+    $('map').hidden = !active;
+    $('fit').setAttribute('aria-pressed', String(active));
+    $('edit').setAttribute('aria-pressed', String(!active));
+  }
+  function focusBlock(b) {
+    showMap(false);
+    B.svgResize(ws);
+    ws.setScale(1);
+    if (!b) return;
+    const xy = b.getRelativeToSurfaceXY();
+    ws.scroll(18 - xy.x, 18 - xy.y);
+    selectedId = b.id;
+    b.select(); refreshOutline(); inspect();
+  }
+  // Render directly from the workspace. A rule and its declarations share a row,
+  // so the longest chain no longer determines the scale of every other language.
+  function renderMap() {
+    $('name').textContent = $('title').value || 'Untitled website';
+    const map = $('map');
+    map.replaceChildren();
+    const groups = {};
+    for (const [key, label] of Object.entries({ HTML:'HTML', CSS:'CSS', JS:'Behavior' })) {
+      const column = el('div');
+      column.className = 'wb-lane wb-' + key;
+      column.append(el('h3', { textContent: label }));
+      groups[key] = column;
+    }
+    const left = el('div');
+    left.append(groups.HTML, groups.JS);
+    map.append(left, groups.CSS);
+    for (const { b, depth } of outline()) {
+      const def = definitions[b.type];
+      if (def.group === 'Property' && b.getSurroundParent()?.type === 'wb_rule') continue;
+      const lane = groups[def.group] || groups[def.group === 'Action' ? 'JS' : 'CSS'];
+      const values = def.fields.map(f => b.getFieldValue(f.name));
+      const row = el('button', { type:'button' });
+      row.style.setProperty('--indent', Math.min(4, depth) * 12 + 'px');
+      let label = def.label, detail = values.join(' ');
+      if (b.type === 'wb_element' || b.type === 'wb_void') { label = '<' + values[0] + '>'; detail = values[1]; }
+      if (b.type === 'wb_text') { label = ''; row.className = 'wb-literal'; }
+      if (b.type === 'wb_rule') {
+        label = values[0];
+        const declarations = [];
+        for (let child = b.getInputTargetBlock('PROPERTIES'); child; child = child.getNextBlock()) {
+          declarations.push(child.getFieldValue('NAME') + ': ' + child.getFieldValue('VALUE'));
+        }
+        detail = declarations.join('; ');
+      }
+      if (b.type === 'wb_motion') { label = 'Bounce'; detail = values[0] + ' · ' + values[1] + ' px/s · radius ' + values[2] + ' · ' + values[3]; }
+      if (b.type === 'wb_event') { label = 'On ' + values[1]; detail = values[0]; }
+      if (b.type === 'wb_count') { label = 'Change'; detail = values[0] + ' by ' + values[1]; }
+      row.append(el('strong', { textContent: label }), el('span', { textContent: detail }));
+      row.title = [label, detail].join(' ') + ' — Edit block';
+      row.onclick = () => focusBlock(b);
+      lane.append(row);
+    }
+    for (const lane of Object.values(groups)) {
+      if (lane.childElementCount === 1) lane.hidden = true;
+    }
+    map.classList.toggle('wb-single', groups.CSS.hidden || (groups.HTML.hidden && groups.JS.hidden));
+    if (!map.querySelector('button')) map.append(el('p', { textContent:'Choose Drag blocks to begin.' }));
+  }
+  showMap(true);
   function update() {
+    renderMap();
     parts = generate(current().workspace, $('title').value); codeView(); save();
     if (!loading) options.onChange?.(current());
     if ($('live').checked) preview();
@@ -226,18 +321,21 @@ export async function mount(section, options = {}) {
     try {
       B.serialization.workspaces.load(checked.workspace, ws);
       if (project.arrange) {
-        let x = 24;
-        for (const b of ws.getTopBlocks(true)) {
-          const xy = b.getRelativeToSurfaceXY(); b.moveBy(x - xy.x, 24 - xy.y);
-          x += b.getHeightWidth().width + 64;
-        }
+        const stacks = ws.getTopBlocks(true);
+        const { viewWidth, viewHeight } = ws.getMetrics();
+        const positions = B.stackLayout(stacks.map(b => b.getHeightWidth()),
+          Math.max(1, viewWidth - 64), Math.max(1, viewHeight - 24));
+        stacks.forEach((b, i) => {
+          const xy = b.getRelativeToSurfaceXY();
+          b.moveBy(16 + positions[i].x - xy.x, 16 + positions[i].y - xy.y);
+        });
       }
     }
     finally { B.Events.enable(); loading = false; }
     $('title').value = checked.title;
     $('task').textContent = task || 'Your saved website is ready. Change one thing, predict the result, and test it.';
     selectedId = ''; ws.clearUndo(); $('restore').disabled = !previous; refreshOutline(); inspect(); update();
-    requestAnimationFrame(() => { B.svgResize(ws); ws.scroll(0, 0); });
+    requestAnimationFrame(() => { B.svgResize(ws); ws.zoomToFit(); });
   }
   function offer(projectFactory, explanation) {
     pending = projectFactory;
@@ -272,13 +370,12 @@ export async function mount(section, options = {}) {
   });
   $('title').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 220); });
   $('undo').addEventListener('click', () => ws.undo(false)); $('redo').addEventListener('click', () => ws.undo(true));
-  $('fit').addEventListener('click', () => ws.zoomToFit());
+  $('fit').onclick = () => { renderMap(); showMap(true); };
+  $('edit').onclick = () => focusBlock(selected() || ws.getTopBlocks(true)[0]);
   section.querySelectorAll('[data-wb-jump]').forEach(button => button.addEventListener('click', () => {
     const b = ws.getTopBlocks(true).find(item => definitions[item.type].group === button.dataset.wbJump);
-    if (!b) { status('Add a block from this language to start a new stack.'); return; }
-    ws.setScale(0.7);
-    const xy = b.getRelativeToSurfaceXY(); ws.scroll(16 - xy.x * ws.scale, 16 - xy.y * ws.scale);
-    selectedId = b.id; refreshOutline(); inspect();
+    focusBlock(b);
+    if (!b) status('Add a block from this language to start a new stack.');
   }));
   $('run').addEventListener('click', () => { parts = generate(current().workspace, $('title').value); codeView(); preview(); });
   $('stop').addEventListener('click', () => { $('live').checked = false; previewToken = ''; $('preview').srcdoc = '<!doctype html><p>Preview stopped. Choose Restart preview to run it again.</p>'; $('render-status').textContent = 'Preview stopped. Your blocks are unchanged.'; });
@@ -357,7 +454,7 @@ export async function mount(section, options = {}) {
     // Keep Continue last website useful until the student makes their first edit.
     try { localStorage.setItem(lastKey, lastBeforeOpening); } catch { /* save() already reports storage failure */ }
   }
-  if (note) $('storage').textContent = note;
+  if (note) { $('storage').textContent = note; $('project').click(); }
   function offerExample(example) {
     offer(() => {
       const scaffold = makeStarter(defaultStarter);

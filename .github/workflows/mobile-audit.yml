@@ -1,0 +1,36 @@
+name: Mobile lesson audit
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
+      - run: npx --no-install playwright install --with-deps ${{ matrix.engine }}
+      - name: Check phone and tablet layouts
+        env:
+          MOBILE_ENGINE: ${{ matrix.engine }}
+          MOBILE_REPORT_DIR: ${{ runner.temp }}/mobile
+        run: |
+          node serve-local.js &
+          curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:8080/ >/dev/null
+          npm run check:mobile-lessons -- --browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-${{ matrix.engine }}
+          path: ${{ runner.temp }}/mobile

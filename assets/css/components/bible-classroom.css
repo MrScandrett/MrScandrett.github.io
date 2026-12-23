@@ -1,49 +1,119 @@
+/* Classroom guide for Bible lessons (assets/js/bible-classroom.js):
+   one sticky bar of section chips that tracks the reader's place. */
+/* Anchor jumps land below the sticky bar, in the page or an app-shell panel. */
+.bcp-on main [id], .bcp-on .cl-page [id], .bcp-on .bcp-target { scroll-margin-top: var(--bcp-offset, 5rem); }
+.bcp-presenting main [id], .bcp-presenting .cl-page [id], .bcp-presenting .bcp-target { scroll-margin-top: 1.5rem; }
+
 .bcp-guide {
+  --bcp-ink: var(--text, #172033);
+  --bcp-line: color-mix(in srgb, var(--bcp-ink) 22%, transparent);
+  --bcp-accent: var(--accent, #7d2843);
+  position: sticky;
+  top: .5rem;
+  z-index: 60;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: .7rem 1rem;
+  gap: .4rem;
   width: min(100%, 74rem);
   margin: 1rem auto;
-  padding: .85rem 1rem;
-  color: var(--text, #172033);
-  background: var(--surface, #fff);
-  border: 1px solid color-mix(in srgb, var(--text, #172033) 25%, transparent);
-  border-radius: 1rem;
-  box-shadow: 0 8px 22px rgba(12, 24, 35, .09);
+  padding: .35rem;
+  color: var(--bcp-ink);
+  background: color-mix(in srgb, var(--surface-elevated, var(--surface, #fff)) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--bcp-line);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(12, 24, 35, .14);
   font-family: Inter, system-ui, sans-serif;
 }
 .bcp-guide, .bcp-guide * { box-sizing: border-box; }
-.bcp-intro, .bcp-controls { display: flex; min-width: 0; align-items: center; gap: .55rem; }
-.bcp-intro strong, .bcp-intro small { display: block; }
-.bcp-intro strong { font-size: .88rem; }
-.bcp-intro small { color: var(--muted, #596579); font-size: .72rem; }
-.bcp-icon { display: grid; width: 2rem; height: 2rem; place-items: center; color: var(--accent, #7d2843); background: color-mix(in srgb, var(--accent, #7d2843) 13%, var(--surface, #fff)); border-radius: .55rem; font-size: 1.2rem; }
-.bcp-controls { flex-wrap: wrap; }
-.bcp-picker { display: flex; min-width: 0; align-items: center; gap: .35rem; color: var(--muted, #596579); font-size: .75rem; font-weight: 700; }
-.bcp-picker select, .bcp-controls button { min-height: 2.5rem; padding: .4rem .65rem; border: 1px solid color-mix(in srgb, var(--text, #172033) 28%, transparent); border-radius: .55rem; background: var(--surface, #fff); color: var(--text, #172033); font: inherit; font-size: .78rem; }
-.bcp-picker select { max-width: min(34vw, 15rem); }
-.bcp-controls button { cursor: pointer; font-weight: 700; }
-.bcp-controls button:hover, .bcp-controls button:focus-visible, .bcp-picker select:focus-visible { border-color: var(--accent, #7d2843); outline: 2px solid var(--accent, #7d2843); outline-offset: 2px; }
-.bcp-controls button:disabled { opacity: .45; cursor: not-allowed; }
-.bcp-present[aria-pressed="true"] { color: #fff; background: #273e55; }
-.bcp-progress { min-width: 3.5rem; color: var(--muted, #596579); font-size: .74rem; font-weight: 700; text-align: right; }
-.bcp-current { scroll-margin-top: 7rem; outline: 3px solid var(--accent, #7d2843); outline-offset: .35rem; border-radius: .25rem; }
-.bcp-presenting .bcp-guide { position: fixed; z-index: 120; right: 1rem; bottom: 1rem; left: 1rem; width: auto; max-width: 74rem; margin: auto; }
-.bcp-presenting main, .bcp-presenting .cl-page { padding-bottom: 7rem; }
+.bcp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.bcp-track {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: .25rem;
+  margin: 0;
+  padding: 0 .15rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 .9rem, #000 calc(100% - .9rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 .9rem, #000 calc(100% - .9rem), transparent);
+}
+.bcp-track::-webkit-scrollbar { display: none; }
+.bcp-track li { flex: none; }
+.bcp-guide .bcp-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 16rem;
+  min-height: 2.25rem;
+  padding: .35rem .8rem;
+  overflow: hidden;
+  color: inherit;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: .78;
+  transition: opacity .15s;
+}
+.bcp-guide .bcp-chip:hover { opacity: 1; background: color-mix(in srgb, var(--bcp-ink) 9%, transparent); }
+.bcp-guide .bcp-chip[aria-current] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--bcp-accent) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--bcp-accent);
+}
+
+.bcp-guide button {
+  flex: none;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: .3rem .75rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--bcp-line);
+  border-radius: 999px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bcp-guide .bcp-step { width: 2.25rem; padding: 0; font-size: 1.25rem; line-height: 1; }
+.bcp-guide button:hover { background: color-mix(in srgb, var(--bcp-ink) 9%, transparent); }
+.bcp-guide button:disabled { opacity: .35; cursor: default; background: transparent; }
+.bcp-guide button:focus-visible, .bcp-chip:focus-visible { outline: 2px solid var(--bcp-accent); outline-offset: 2px; }
+.bcp-guide .bcp-size[aria-pressed="true"], .bcp-guide .bcp-present[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--bcp-accent) 26%, transparent);
+  border-color: var(--bcp-accent);
+}
+.bcp-size span[aria-hidden] { font-family: Georgia, serif; font-size: 1rem; }
+.bcp-tools { display: flex; flex: none; gap: .3rem; padding-left: .35rem; border-left: 1px solid var(--bcp-line); }
+.bcp-progress { flex: none; min-width: 2.6rem; color: var(--muted, #596579); font-size: .74rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
+.bcp-current { outline: 3px solid var(--accent, #7d2843); outline-offset: .35rem; border-radius: .25rem; }
+.bcp-presenting .bcp-guide { position: fixed; top: auto; right: 1rem; bottom: 1rem; left: 1rem; z-index: 120; width: auto; max-width: 74rem; margin: auto; }
+.bcp-presenting main, .bcp-presenting .cl-page { padding-bottom: 6rem; }
+.bcp-presenting .site-music-launcher { display: none; } /* it would sit on the Present button */
+
 .bcp-large main p, .bcp-large main li, .bcp-large main blockquote, .bcp-large main figcaption,
 .bcp-large .cl-page p, .bcp-large .cl-page li, .bcp-large .cl-page blockquote, .bcp-large .cl-page figcaption { font-size: max(1.1rem, 1em); line-height: 1.65; }
+.bcp-large .bcp-guide li { font-size: inherit; line-height: inherit; }
+
 @media (max-width: 700px) {
-  .bcp-guide { align-items: flex-start; }
-  .bcp-intro { width: 100%; }
-  .bcp-controls { width: 100%; }
-  .bcp-picker { flex: 1 1 100%; }
-  .bcp-picker select { flex: 1 1 0; width: 0; min-width: 0; max-width: none; }
-  .bcp-controls button { flex: 1 1 auto; }
-  .bcp-controls .bcp-prev span, .bcp-controls .bcp-next span { display: none; }
-  .bcp-progress { margin-left: auto; }
-  .bcp-presenting .bcp-guide { bottom: .35rem; right: .35rem; left: .35rem; padding: .6rem; }
-  .bcp-presenting .bcp-intro { display: none; }
+  /* Chips get the whole first row; arrows and tools share the second. */
+  .bcp-guide { top: .35rem; flex-wrap: wrap; gap: .3rem; padding: .3rem; border-radius: 1.1rem; }
+  .bcp-track { order: -1; flex-basis: 100%; }
+  .bcp-progress { flex: 1 1 auto; text-align: left; padding-left: .2rem; }
+  .bcp-guide .bcp-chip { max-width: 13rem; padding: .35rem .65rem; }
+  .bcp-guide .bcp-present { padding: .3rem .6rem; }
+  .bcp-presenting .bcp-guide { right: .35rem; bottom: .35rem; left: .35rem; }
 }
+@media (prefers-reduced-motion: reduce) { .bcp-chip { transition: none; } }
 @media print { .bcp-guide { display: none !important; } .bcp-current { outline: none; } }

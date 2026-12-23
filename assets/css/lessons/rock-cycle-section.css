@@ -1,33 +1,433 @@
-.rc-section { margin: 0 0 2.5rem; color: #243743; }
-.rc-heading h2 { margin: 0 0 .5rem; font: 700 clamp(1.6rem,3vw,2.3rem) "Source Serif 4",Georgia,serif; }
-.rc-heading p { margin: 0 0 1rem; line-height: 1.6; }
-.rc-controls,.rc-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0; }
-.rc-section button,.rc-section select { font: inherit; font-size: .85rem; color: #243743; background: #fff; border: 1px solid #84949d; border-radius: 4px; padding: .6rem .8rem; cursor: pointer; }
-.rc-section button[aria-pressed="true"] { background: #243743; color: white; }
-.rc-section button:focus-visible,.rc-section select:focus-visible { outline: 3px solid #287994; outline-offset: 3px; }
-.rc-controls label { display: flex; align-items: center; gap: .5rem; }
-.rc-drawing { overflow-x: auto; border: 1px solid #a4b5bc; background: #f6fafb; }
-#rc-svg { display: block; width: 100%; min-width: 680px; --rc-duration: 2s; }
-.rc-flow { fill: none; stroke-width: 5; stroke-dasharray: 12 12; marker-end: url(#rc-tip); animation: rc-travel var(--rc-duration) linear infinite; }
-.rc-process { opacity: .15; transition: opacity .2s; }
-.rc-process.is-selected { opacity: 1; }
-.rc-labels text { fill: #243743; font: 600 18px Inter,sans-serif; }
-.rc-labels .rc-small { font-size: 15px; font-weight: 400; }
-.rc-labels path { fill: none; stroke: #53636b; stroke-width: 1.5; }
-.rc-section.is-paused .rc-flow { animation-play-state: paused; }
-#rc-explanation { padding: 1rem; background: #e6eef0; border-left: 4px solid #287994; line-height: 1.65; min-height: 5rem; }
-.rc-footnote { font-size: .8rem; line-height: 1.6; }
-.rc-section.is-expanded { position: fixed; inset: 0; z-index: 10000; overflow: auto; padding: clamp(1rem,3vw,2rem); background: #f6fafb; margin: 0; }
-.rc-section.is-expanded .rc-drawing { max-width: 1200px; margin: auto; }
-@keyframes rc-travel { to { stroke-dashoffset: -48; } }
-@media (prefers-reduced-motion: reduce) { .rc-flow { animation: none; } .rc-section.motion-enabled .rc-flow { animation: rc-travel var(--rc-duration) linear infinite; } .rc-process { transition: none; } }
-@media print { .rc-controls,.rc-tabs { display: none; } #rc-svg { min-width: 0; } .rc-process { opacity: 1; } }
-.rc-mobile-hint { display: none; font-size: .8rem; }
-@media (max-width: 700px) { .rc-mobile-hint { display: block; } }
+.rc-section {
+  --rc-duration: 2.2s;
+  --rc-accent: #a64b31;
+  margin: 0 0 2.5rem;
+  color: #263338;
+}
 
-/* Mineral-scale textures repeat independently of the specimen silhouette. */
-.rock-specimen--igneous { background: url('../../images/lessons/rock-cycle/textures/igneous.svg') center / 80px 80px; }
-.rock-specimen--sedimentary { background: url('../../images/lessons/rock-cycle/textures/sedimentary.svg') center / 70px 70px; }
-.rock-specimen--metamorphic { background: url('../../images/lessons/rock-cycle/textures/metamorphic.svg') center / 85px 85px; }
-.rock-specimen--magma { background: url('../../images/lessons/rock-cycle/textures/magma.svg') center / 65px 65px; }
-.rc-labels text { paint-order: stroke fill; stroke: #f6fafb; stroke-width: 4px; stroke-linejoin: round; }
+.rc-section[data-active-process="cooling"] { --rc-accent: #b5492b; }
+.rc-section[data-active-process="weathering"] { --rc-accent: #2d748c; }
+.rc-section[data-active-process="burial"] { --rc-accent: #855a1c; }
+.rc-section[data-active-process="metamorphism"] { --rc-accent: #624b7d; }
+.rc-section[data-active-process="melting"] { --rc-accent: #247875; }
+.rc-section[data-active-process="all"] { --rc-accent: #28483b; }
+
+.rc-heading h2 {
+  margin: 0 0 .45rem;
+  font: 700 clamp(1.6rem, 3vw, 2.3rem) "Source Serif 4", Georgia, serif;
+  color: #1f2b27;
+}
+
+.rc-heading p {
+  margin: 0 0 1rem;
+  line-height: 1.6;
+  color: #4c5755;
+}
+
+.rc-controls,
+.rc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin: .8rem 0;
+}
+
+.rc-section button,
+.rc-section select {
+  font: inherit;
+  font-size: .83rem;
+  font-weight: 600;
+  color: #263338;
+  background: #fbfaf6;
+  border: 1px solid #b8b2a5;
+  border-radius: 3px;
+  padding: .52rem .8rem;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.rc-section button:hover,
+.rc-section select:hover {
+  background: #f0ece2;
+  border-color: #7c786d;
+}
+
+.rc-section button[aria-pressed="true"] {
+  background: #28483b;
+  border-color: #213a30;
+  color: #fbfaf6;
+}
+
+.rc-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: .44rem;
+}
+
+.rc-tabs button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6c7f88;
+  flex-shrink: 0;
+}
+
+.rc-tabs button[data-rc="cooling"]::before { background: #b5492b; }
+.rc-tabs button[data-rc="weathering"]::before { background: #2d748c; }
+.rc-tabs button[data-rc="burial"]::before { background: #855a1c; }
+.rc-tabs button[data-rc="metamorphism"]::before { background: #624b7d; }
+.rc-tabs button[data-rc="melting"]::before { background: #247875; }
+.rc-tabs button[data-rc="all"]::before {
+  background: conic-gradient(#b5492b 0 72deg, #2d748c 72deg 144deg, #855a1c 144deg 216deg, #624b7d 216deg 288deg, #247875 288deg 360deg);
+}
+
+.rc-tabs button[aria-pressed="true"] {
+  background: var(--rc-accent);
+  border-color: color-mix(in srgb, var(--rc-accent) 82%, #000);
+}
+
+.rc-tabs button[aria-pressed="true"]::before {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.rc-section button:focus-visible,
+.rc-section select:focus-visible {
+  outline: 2.5px solid #2d748c;
+  outline-offset: 2px;
+}
+
+.rc-controls label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .83rem;
+  font-weight: 600;
+}
+
+.rc-drawing {
+  overflow-x: auto;
+  border: 1px solid #c6bfb0;
+  border-radius: 3px;
+  background: #f7f5f0;
+  box-shadow: 0 8px 22px rgba(24, 32, 30, 0.08);
+}
+
+#rc-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+}
+
+/* Understated printed-atlas process arrows */
+.rc-flow {
+  fill: none;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-dasharray: 9 11;
+  marker-end: url(#rc-tip);
+  animation: rc-travel var(--rc-duration) linear infinite;
+}
+
+.rc-process {
+  opacity: .2;
+  transition: opacity .28s ease;
+}
+
+.rc-process.is-selected {
+  opacity: .96;
+}
+
+/* Gentle, physically grounded ambient motion */
+.rc-convect-line {
+  stroke-dasharray: 16 34;
+  animation: rc-convect calc(var(--rc-duration) * 3.8) linear infinite;
+}
+
+.rc-pulse-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-pulse calc(var(--rc-duration) * 2.8) ease-in-out infinite;
+}
+
+.rc-plume {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: rc-plume calc(var(--rc-duration) * 4.4) ease-in-out infinite;
+}
+
+.rc-plume-2 { animation-delay: -2s; }
+.rc-plume-3 { animation-delay: -4s; }
+
+.rc-vent {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: rc-vent calc(var(--rc-duration) * 3.4) ease-in-out infinite;
+}
+
+.rc-ocean-wave {
+  animation: rc-wave calc(var(--rc-duration) * 3.2) ease-in-out infinite;
+}
+
+.rc-rain {
+  opacity: 0.24;
+  animation: rc-rain calc(var(--rc-duration) * 1.4) linear infinite;
+}
+
+.rc-rain-2 { animation-delay: -0.45s; }
+.rc-rain-3 { animation-delay: -0.9s; }
+
+.rc-wisp {
+  opacity: 0.42;
+  animation: rc-wisp calc(var(--rc-duration) * 2.6) linear infinite;
+}
+
+.rc-wisp-2 { animation-delay: -1.3s; }
+
+.rc-zone-halo--meta {
+  opacity: 0.36;
+  transition: opacity 0.35s ease;
+}
+
+.rc-section[data-active-process="metamorphism"] .rc-zone-halo--meta,
+.rc-section[data-active-process="all"] .rc-zone-halo--meta {
+  opacity: 0.85;
+}
+
+.rc-section[data-active-process="weathering"] .rc-rain {
+  opacity: 0.65;
+}
+
+.rc-section[data-active-process="melting"] .rc-wisp,
+.rc-section[data-active-process="all"] .rc-wisp {
+  opacity: 0.9;
+}
+
+/* Interactive clickable zones */
+.rc-hotspot {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.5;
+  cursor: pointer;
+  transition: fill 0.18s ease, stroke 0.18s ease;
+}
+
+.rc-hotspot:hover {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-dasharray: 4 5;
+}
+
+.rc-hotspot:focus-visible {
+  outline: none;
+  fill: rgba(255, 255, 255, 0.08);
+  stroke: #2d748c;
+  stroke-width: 2.5;
+}
+
+/* Refined editorial atlas labels */
+#rc-svg .rc-labels text {
+  fill: #1f2e34;
+  font: 700 15px Inter, sans-serif;
+  paint-order: stroke fill;
+  stroke: rgba(247, 245, 240, 0.86);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#rc-svg .rc-labels .rc-label-ocean {
+  fill: #1a3746;
+  stroke: rgba(232, 240, 244, 0.8);
+}
+
+#rc-svg .rc-labels .rc-label-earth {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #f6f2e9;
+  stroke: none;
+}
+
+#rc-svg .rc-labels .rc-small {
+  font-size: 12.5px;
+  font-weight: 500;
+  stroke-width: 2px;
+}
+
+#rc-svg .rc-labels .rc-small-tight {
+  font-size: 11.8px;
+}
+
+#rc-svg .rc-labels .rc-label-light {
+  fill: #f6f2e9;
+  stroke: rgba(34, 42, 46, 0.72);
+  stroke-width: 2px;
+}
+
+#rc-svg .rc-depth-scale text {
+  fill: #2c3a40;
+}
+
+#rc-svg .rc-labels path {
+  fill: none;
+  stroke: #3a4c54;
+  stroke-width: 1.05;
+  pointer-events: none;
+}
+
+/* Pause support */
+.rc-section.is-paused .rc-flow,
+.rc-section.is-paused .rc-convect-line,
+.rc-section.is-paused .rc-pulse-halo,
+.rc-section.is-paused .rc-plume,
+.rc-section.is-paused .rc-vent,
+.rc-section.is-paused .rc-ocean-wave,
+.rc-section.is-paused .rc-rain,
+.rc-section.is-paused .rc-wisp {
+  animation-play-state: paused;
+}
+
+#rc-explanation {
+  padding: .95rem 1.15rem;
+  background: #f2efe7;
+  border: 1px solid #d4cdc0;
+  border-left: 4px solid var(--rc-accent);
+  border-radius: 2px;
+  font-family: "Source Serif 4", Georgia, serif;
+  line-height: 1.65;
+  min-height: 5rem;
+  color: #293632;
+  transition: border-left-color 0.22s ease;
+}
+
+.rc-footnote {
+  font-size: .78rem;
+  line-height: 1.6;
+  color: #5a635f;
+}
+
+.rc-section.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #f7f5f0;
+  margin: 0;
+}
+
+.rc-section.is-expanded .rc-drawing {
+  max-width: 1200px;
+  margin: auto;
+}
+
+@keyframes rc-travel {
+  to { stroke-dashoffset: -40; }
+}
+
+@keyframes rc-convect {
+  to { stroke-dashoffset: -100; }
+}
+
+@keyframes rc-pulse {
+  0%, 100% { opacity: 0.16; transform: scale(0.96); }
+  50% { opacity: 0.34; transform: scale(1.04); }
+}
+
+@keyframes rc-plume {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.72; }
+  50% { transform: translate(6px, -3px) scale(1.03); opacity: 0.88; }
+}
+
+@keyframes rc-vent {
+  0%, 100% { transform: translateY(0) scaleY(1); opacity: 0.42; }
+  50% { transform: translateY(-3px) scaleY(1.08); opacity: 0.62; }
+}
+
+@keyframes rc-wave {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+@keyframes rc-rain {
+  0% { transform: translate(0, -6px); opacity: 0; }
+  40% { opacity: 0.52; }
+  100% { transform: translate(-6px, 20px); opacity: 0; }
+}
+
+@keyframes rc-wisp {
+  to { stroke-dashoffset: -18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-flow,
+  .rc-convect-line,
+  .rc-pulse-halo,
+  .rc-plume,
+  .rc-vent,
+  .rc-ocean-wave,
+  .rc-rain,
+  .rc-wisp {
+    animation: none;
+  }
+  .rc-section.motion-enabled .rc-flow {
+    animation: rc-travel var(--rc-duration) linear infinite;
+  }
+  .rc-process {
+    transition: none;
+  }
+}
+
+@media print {
+  .rc-controls,
+  .rc-tabs {
+    display: none;
+  }
+  #rc-svg {
+    min-width: 0;
+  }
+  .rc-process {
+    opacity: 1;
+  }
+}
+
+.rc-mobile-hint {
+  display: none;
+  font-size: .8rem;
+}
+
+@media (max-width: 700px) {
+  .rc-mobile-hint {
+    display: block;
+  }
+}
+
+/* Genuine USGS public-domain rock photograph crops for Figure 8.1 specimens */
+.rock-specimen--magma {
+  background-image: url('../../images/lessons/rock-cycle/kilauea-lava.webp');
+  background-size: 290% auto;
+  background-position: 34% 72%;
+  filter: contrast(1.08) saturate(0.95);
+}
+
+.rock-specimen--igneous {
+  background-image: url('../../images/lessons/rock-cycle/columnar-basalt.webp');
+  background-size: 230% auto;
+  background-position: 54% 55%;
+  filter: contrast(1.08) saturate(0.88);
+}
+
+.rock-specimen--sedimentary {
+  background-image: url('../../images/lessons/rock-cycle/sedimentary-rock.webp');
+  background-size: 210% auto;
+  background-position: 32% 38%;
+  filter: contrast(1.06) saturate(0.92);
+}
+
+.rock-specimen--metamorphic {
+  background-image: url('../../images/lessons/rock-cycle/gneiss.webp');
+  background-size: 215% auto;
+  background-position: 58% 60%;
+  filter: contrast(1.08) saturate(0.86);
+}

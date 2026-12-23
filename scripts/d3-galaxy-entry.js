@@ -9,10 +9,13 @@
 export { select } from "d3-selection";
 export { zoom, zoomIdentity } from "d3-zoom";
 export { line, curveCatmullRom } from "d3-shape";
+export { color } from "d3-color";
+export { drag } from "d3-drag";
 export {
   forceSimulation,
   forceLink,
   forceManyBody,
+  forceCenter,
   forceCollide,
   forceX,
   forceY

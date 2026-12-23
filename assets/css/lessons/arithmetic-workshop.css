@@ -1,0 +1,68 @@
+#arithmetic-workshop {
+  --aw-line: #bdccc9;
+  box-sizing: border-box;
+  background: #f9fbfa;
+  color: #17354a;
+  margin: 1rem auto;
+  width: min(100%, 960px);
+  padding: clamp(12px,2vw,24px);
+  border: 1px solid var(--aw-line);
+  border-radius: 16px;
+  text-align: left;
+  line-height: 1.5;
+  container-type: inline-size;
+  scroll-margin-top: 5rem;
+}
+#arithmetic-workshop *, #arithmetic-workshop *::before { box-sizing: border-box; }
+#arithmetic-workshop[hidden], #arithmetic-workshop [hidden] { display:none !important; }
+#arithmetic-workshop :is(h2,p,label,strong) { color:inherit; margin:0; }
+#arithmetic-workshop :is(.aw-head,.aw-tools,form,.aw-tray>div) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#arithmetic-workshop h2 { margin-right:auto; font-size:1.2rem; }
+#arithmetic-workshop :is(button,input,select) {
+  font:inherit; font-size:1rem; min-height:44px; max-width:100%; width:auto;
+  padding:7px 12px; color:#17354a; background:white;
+  border:1px solid #77909e; border-radius:9px; cursor:pointer;
+}
+#arithmetic-workshop :is(button[type=submit],.aw-new) { background:#18565a; border-color:#18565a; color:white; }
+#arithmetic-workshop :focus-visible { outline:3px solid #8a49c6; outline-offset:2px; }
+#arithmetic-workshop input { width:7em; cursor:text; font-variant-numeric:tabular-nums; }
+#arithmetic-workshop .aw-body { margin-top:16px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px; }
+#arithmetic-workshop .aw-coach { display:grid; align-content:center; gap:10px; }
+#arithmetic-workshop .aw-title { font:700 1.6rem/1.2 ui-monospace,monospace; }
+#arithmetic-workshop .aw-msg { color:#175b54; font-weight:600; }
+#arithmetic-workshop .aw-model { display:flex; align-items:stretch; gap:8px; }
+#arithmetic-workshop .aw-tray { flex:1; padding:10px; background:#e5f2ef; border:1px solid #a0c7c1; border-radius:12px; }
+#arithmetic-workshop .aw-tray + .aw-tray { background:#fff1d9; border-color:#ebc895; }
+#arithmetic-workshop .aw-tray>div { margin-top:8px; gap:4px; }
+#arithmetic-workshop .aw-tray button { width:44px; height:44px; padding:0; border:0; border-radius:50%; background:radial-gradient(circle at 36% 28%,#62cfc1,#127771 70%); box-shadow:inset 0 -4px #125850; opacity:1; }
+#arithmetic-workshop .aw-tray + .aw-tray button { background:radial-gradient(circle at 36% 28%,#ffd98d,#ed912e 70%); box-shadow:inset 0 -4px #a95911; }
+#arithmetic-workshop .aw-tens { background:repeating-linear-gradient(#238579 0 12px,#d2f5ef 12px 14px); width:14px; height:140px; }
+#arithmetic-workshop .aw-ones { background:#ed912e; width:14px; height:14px; border:1px solid #aa5d1d; }
+#arithmetic-workshop .aw-paper {
+  width:100%; margin:0; padding:12px; text-align:center; white-space:pre;
+  background:repeating-linear-gradient(#fff 0 27px,#d5e4ef 27px 28px);
+  color:#17354a; font:600 20px/28px ui-monospace,monospace; letter-spacing:.15em;
+  border:1px solid #c4d5de; border-radius:10px;
+}
+@container (max-width: 610px) {
+  #arithmetic-workshop .aw-body { grid-template-columns: minmax(0,1fr); }
+  #arithmetic-workshop .aw-paper { font-size:17px; }
+}
+@media print { #arithmetic-workshop { display:none; } }
+#arithmetic-workshop .aw-bridge { width:100%; min-width:0; align-self:center; font-variant-numeric:tabular-nums; }
+#arithmetic-workshop .aw-strip { display:grid; grid-template-columns:repeat(var(--parts),1fr); gap:2px; margin:4px 0 12px; }
+#arithmetic-workshop .aw-strip > * { height:32px; border:1px solid #769898; background:white; }
+#arithmetic-workshop .aw-strip b { background:#21796e; }
+#arithmetic-workshop .aw-bridge > div:nth-child(2) .aw-strip b { background:#ea9639; }
+#arithmetic-workshop table { width:100%; border-collapse:collapse; font-size:clamp(.75rem,3.2cqi,1rem); }
+#arithmetic-workshop :is(th,td) { border:1px solid #98b9be; padding:.45em .2em; text-align:center; color:inherit; background:#fff; }
+#arithmetic-workshop th { background:#e1f2ef; }
+#arithmetic-workshop .aw-bridge ol { padding-left:1.4rem; font-size:.88rem; color:#18565a; }
+#arithmetic-workshop .aw-axis { display:flex; overflow-x:auto; padding-bottom:.6rem; }
+#arithmetic-workshop .aw-axis span { flex:1 0 32px; text-align:center; border-top:2px solid; font-size:.85rem; }
+#arithmetic-workshop .aw-axis span::before { display:block; content:""; height:7px; width:2px; margin:auto; background:currentColor; }
+#arithmetic-workshop .aw-axis .aw-origin { background:#18565a; color:white; }
+#arithmetic-workshop .aw-plot { width:100%; max-height:310px; display:block; background:#fff; border-radius:10px; overflow:hidden; }
+#arithmetic-workshop .aw-plot text { font:12px system-ui; text-anchor:middle; fill:#204258; }
+#arithmetic-workshop .aw-bridge li { padding-block:.18rem; color:inherit; }
+#arithmetic-workshop .aw-title { overflow-wrap:anywhere; }

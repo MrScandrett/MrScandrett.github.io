@@ -455,6 +455,47 @@ button.pgd-print:disabled, button.pgd-print-all:disabled { opacity: .5; cursor: 
   box-shadow: 0 2px 3px rgb(0 0 0 / .5);
 }
 .fs-black.is-hit { background: linear-gradient(#5a5048, #2c2520); }
+/* Slide a finger along the keys; an up-or-down swipe still scrolls the page. */
+.fs-keys .fs-board { touch-action: pan-y; }
+.fs-keys .fs-white { flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem; }
+.fs-white.is-down { background: linear-gradient(#d9ecff, #a9d1f7); transform: translateY(2px); }
+.fs-black.is-down { background: linear-gradient(#2f5f8f, #16395c); }
+.fs-cap {
+  min-width: 1.35rem;
+  padding: .1rem .25rem;
+  border: 1px solid #8a7d70;
+  border-radius: 4px;
+  background: #fff;
+  color: #2a211c;
+  font: 700 .75rem/1.2 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: none;
+}
+.fs-white .fs-cap { order: -1; }
+.fs-black { display: flex; align-items: flex-end; justify-content: center; padding-bottom: .45rem; }
+.fs-black .fs-cap { min-width: 0; border-color: #6d625a; background: transparent; color: #f6f1e6; }
+@media (hover: none) and (pointer: coarse) { .fs-cap, .fs-keys-help { display: none; } }
+.fs-sounds { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
+.fs-sound {
+  min-height: 44px;
+  padding: .3rem .75rem;
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fs-sound:hover { border-color: var(--fs-accent); }
+.fs-sound[aria-pressed="true"], .fs-tools .fs-action[aria-pressed="true"] { border-color: var(--fs-accent); background: var(--fs-accent); color: #fff; }
+.fs-sound-about { min-height: 4.2em; margin: .5rem 0 0; font-size: .95rem; line-height: 1.4; }
+.fs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
+.fs-tools .fs-action { min-height: 44px; }
+.fs-tools .fs-action:disabled { opacity: .5; cursor: not-allowed; }
+.fs-octave { min-width: 5.5rem; font-weight: 700; text-align: center; }
+.fs-keys-help { margin: .6rem 0 0; font-size: .88rem; line-height: 1.4; }
 
 .fs-strings .fs-board {
   display: grid;
@@ -517,15 +558,16 @@ button.pgd-print:disabled, button.pgd-print-all:disabled { opacity: .5; cursor: 
 
 .fs-fingers .fs-board {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   padding: .75rem;
   border-radius: 12px;
   background: linear-gradient(135deg, #3a1f24, #1e1215);
 }
-.fs-sax-art { flex: 0 1 8rem; min-width: 4.5rem; }
+.fs-sax-art { flex: 0 1 8rem; min-width: 4.5rem; margin-inline: auto; }
 .fs-sax-art svg { display: block; width: 100%; height: auto; }
-.fs-finger-list { display: grid; flex: 1; gap: .45rem; min-width: 0; }
+.fs-finger-list { display: grid; flex: 1 0 min(100%, 12rem); gap: .45rem; min-width: 0; }
 .fs-finger {
   display: flex;
   align-items: center;
@@ -662,4 +704,42 @@ html[data-instrument-level="advanced"] .fs-plain { display: none; }
   .fs, .fs-read { display: none !important; }
   .fs-plain { border-left-color: #777; background: #fff; }
   .fs-ages li { background: #fff; }
+}
+
+/* Practice Room entry: the simple front door to practising (practice-room.html). */
+.pr-entry { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem; }
+.pr-entry a { display: inline-flex; align-items: center; padding: .6rem 1.1rem; border: 2px solid currentColor; border-radius: 2rem; font-weight: 700; text-decoration: none; }
+.pr-entry a.pr-entry-go { background: var(--accent, #0066cc); border-color: var(--accent, #0066cc); color: var(--accent-contrast, #fff); }
+.pr-entry a:focus-visible { outline: 3px solid var(--focus-ring, #006edb); outline-offset: 3px; }
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) > .pr-entry { display: none; }
+@media print { .pr-entry { display: none !important; } }
+
+@media screen and (max-width:860px), screen and (pointer:coarse) {
+  .fs-stage { min-width:0; }
+  .fs-stage .fs-actions { gap:.35rem; }
+  .fs-stage .fs-actions button { flex:1 1 auto; min-height:44px; touch-action:manipulation; }
+  .fs-stage .fs-board .fs-note:active { filter:brightness(.82); }
+  .fs-stage .fs-string:not(.fs-upright) { min-height:44px; }
+  .fs-stage .fs-keys .fs-board { min-width:0; }
+}
+@media screen and (orientation:landscape) and (max-height:500px) {
+  .fs .fs-body { padding-block:.35rem; }
+  .fs .fs-stage .fs-actions { margin-top:.35rem; }
+  .fs-keys .fs-board { height:clamp(7rem,37dvh,10rem); }
+}
+
+/* Scroll just the keybed. Use the same pitch spacing for both rows. */
+@media screen and (max-width: 860px), screen and (any-pointer: coarse) {
+  .fs-keys .fs-stage .fs-board {
+    --fs-key-span: max(40px, 1.75rem);
+    grid-template-columns: repeat(var(--fs-whites, 8), minmax(var(--fs-key-span), 1fr));
+    overflow-x: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+    overscroll-behavior-inline: contain;
+  }
+  .fs-keys .fs-board .fs-black {
+    --fs-pitch: max(var(--fs-key-span), (100% - 1.1rem) / var(--fs-whites, 8));
+    width: calc(var(--fs-pitch) * .62);
+    left: calc(.55rem + var(--fs-pitch) * var(--fs-at));
+  }
 }

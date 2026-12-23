@@ -310,7 +310,13 @@
     });
   }
 
-  global.ToolRosetta = { load: load, init: init };
+  global.ToolRosetta = {
+    load: load,
+    init: init,
+    getSelected: selected,
+    setSelected: setSelected,
+    STORE_KEY: STORE_KEY
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robert Schumann · Mr. Scandrett’s ClassroomOS</title>
-<meta name="description" content="Explore Robert Schumann through character pieces and musical storytelling, guided listening, and an interactive sound experiment.">
+<meta name="description" content="Explore Robert Schumann through character pieces and musical storytelling, guided listening, playable sheet music arrangements, and an interactive sound experiment.">
 <link rel="icon" href="../../../assets/images/favicon.svg">
 <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
 <link rel="stylesheet" href="../../../assets/css/lesson-layout.css">
@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="../../../assets/css/lessons/composer-lesson.css">
 <link rel="stylesheet" href="../../../assets/css/lessons/music-route.css">
 <link rel="stylesheet" href="../../../assets/css/lessons/composer-route.css">
+<link rel="stylesheet" href="../../../assets/css/music-notation.css">
+<link rel="stylesheet" href="../../../assets/css/score-engine.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/composer-studio.css">
 <link rel="stylesheet" href="../../../assets/css/creation-app.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -50,9 +53,36 @@
 <div class="ll-stage">
 <div class="ll-sim">
 <main class="fl-page" id="main-content" data-composer-idea="schumann">
-<section class="fl-card" data-creation-app aria-labelledby="lab-title">
+<section id="composer-studio" data-composer-studio data-initial-score="schumann-wild-rider-68-8" class="fl-card bv-studio" data-creation-app data-creation-fit aria-labelledby="bv-title">
+          <p class="eyebrow">Music pioneer · Romantic · Composer arrangement studio</p>
+          <h1 id="bv-title">Robert Schumann</h1>
+          <p class="bv-featured"><a href="https://www.youtube.com/watch?v=v4FKlHCLKmI" target="_blank" rel="noopener">Listen to “Träumerei” ↗</a> <span>Vladimir Horowitz · Horowitz in Hamburg</span></p>
+          <div class="bv-fields">
+            <label>Sheet music selection<select id="bv-work"></select></label>
+            <label>Arrangement<select id="bv-mode"><option value="original">Original scoring</option><option value="piano">Solo piano · two-part study</option><option value="melody">Melody / selected voice</option><option value="violin">Violin · selected voice</option><option value="alto">E♭ alto saxophone</option><option value="tenor">B♭ tenor saxophone</option><option value="guitar">Guitar · melody tablature</option><option value="bass">Bass · selected voice</option></select></label>
+            <label>Source staff<select id="bv-staff"></select></label>
+            <label>Voice<select id="bv-voice"></select></label>
+            <label>Concert octave<select id="bv-octave"><option value="-12">Down one octave</option><option value="0" selected>Source octave</option><option value="12">Up one octave</option></select></label>
+          </div>
+          <p id="bv-note" role="status"></p>
+          <div class="bv-actions"><button type="button" id="bv-print">Print arrangement</button><button type="button" id="bv-save">Save arrangement</button><label class="bv-open">Open saved arrangement <input type="file" id="bv-open" accept="application/json,.json"></label></div>
+          <figure id="bv-score" data-score-print="opening" aria-label="Current arrangement"></figure>
+          <div id="bv-tab" class="bv-tab"></div>
+          <p>Choose from five complete pieces from Album for the Young: Melodie, Soldier’s March, The Wild Rider, The Happy Farmer, and First Loss. Compare their different characters, follow a melody as it moves between the hands, or choose an instrument arrangement. The Happy Farmer begins with the melody in the left hand; use Source staff to select that line. Read along, slow down, loop a passage, or isolate a hand. Playback uses sampled or synthesized instruments.</p>
+          <details><summary>Arranging with care</summary><p>A source staff is not always the melody: in an orchestral score, find the staff carrying the theme. A two-part piano study pairs your selected voice with a source bass; it is not a concert reduction and wide leaps may need redistribution. Saxophone notation is transposed while playback stays at concert pitch. Violin parts stay at concert pitch and are moved by octaves to sit above the open G string. Guitar tab preserves pitch and rhythm but may need a different octave or fingering. Original ensembles are available only where the source contains those parts. Piano reductions and original classroom studies retain their source identities.</p></details>
+          <p><small>Recordings: Nicholaus P. Brosowsky’s Tonejs-Instruments sample collection, CC BY 3.0; VSCO 2 Community Edition, CC0. <a href="../../../assets/audio/instruments/README.md">Sample credits and processing</a>.</small></p>
+        </section>
+<section class="hero fl-hero composer-intro" data-composer-intro>
+<p class="eyebrow">Music pioneer · Romantic · 1810–1856</p>
+<h2>About Robert Schumann</h2>
+<figure class="composer-portrait" data-zoomable data-lightbox-group="schumann" data-full="../../../assets/images/lessons/composers/schumann-vollner-1850.webp">
+<img src="../../../assets/images/lessons/composers/schumann-vollner-1850.webp" alt="1850 daguerreotype portrait of Robert Schumann looking toward the side" loading="eager">
+<figcaption><strong>Robert Schumann, 1850</strong>A daguerreotype taken the year Schumann became music director in Düsseldorf. Johann Anton Völlner. Public domain. <a href="https://commons.wikimedia.org/wiki/File:Robert_Schumann_Daguerrotype.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</figcaption>
+</figure>
+<p class="fl-lede">Robert Schumann (1810–1856) was a German Romantic composer and music critic who turned the piano miniature into vivid literary portraiture. Writing through his contrasting imaginary personas—dreamy Eusebius and fiery Florestan—he captured shifting moods in just a page or two.</p>
+</section>
+<section class="fl-card" aria-labelledby="lab-title">
 <p class="eyebrow">Music pioneer · Romantic</p>
-<h1>Robert Schumann</h1>
 <h2 id="lab-title">Sound experiment: character pieces and musical storytelling</h2>
 <p>Compare the same notes with smooth, long durations and short, separated durations. Give each version a character name.</p>
 <p>This is an original classroom demonstration of a musical idea, not an excerpt or recording of the composer’s work.</p>
@@ -68,20 +98,38 @@
 <div data-composer-route>
 </div>
 <nav class="music-route" aria-label="Lesson sections">
-<a href="../../../steam-lessons.html#module-music">← Music lessons</a> · <a href="#fl-sec-bio">Life</a> · <a href="#fl-sec-idea">Musical idea</a> · <a href="#fl-sec-listen">Listening</a> · <a href="#fl-sec-practice">Practice</a>
+<a href="../../../steam-lessons.html#module-music">← Music lessons</a> · <a href="#composer-studio">Play scores</a> · <a href="#fl-sec-bio">Life</a> · <a href="#fl-sec-timeline">Timeline</a> · <a href="#fl-sec-idea">Musical idea</a> · <a href="#fl-sec-listen">Listening</a> · <a href="#fl-sec-practice">Practice</a>
 </nav>
 <section class="fl-card" id="fl-sec-bio">
 <h2>Life and context</h2>
 <p>Robert Schumann (1810–1856).</p>
 <p>Robert Schumann was a German composer and music critic. Literature shaped his imagination, and his piano collections often suggest characters and scenes. His wife Clara Schumann was a major pianist and composer with an artistic career of her own.</p>
 </section>
+<section class="fl-card" id="fl-sec-timeline">
+<h2>Robert Schumann: a timeline</h2>
+<ol data-timeline data-timeline-title="Robert Schumann, 1810–1856">
+<li data-when="1810">Born on 8 June in Zwickau, Saxony, son of a bookseller and publisher.</li>
+<li data-when="1834">Founds the music journal <em>Neue Zeitschrift für Musik</em>, introducing Florestan and Eusebius as critical voices.</li>
+<li data-when="1835">Completes <em>Carnaval</em>, Op. 9, linking musical miniatures through a shared four-note cipher.</li>
+<li data-when="1838">Writes <em>Kinderszenen</em> (Scenes from Childhood), Op. 15, including “Träumerei.”</li>
+<li data-when="1840">Marries pianist and composer Clara Wieck and composes over 130 art songs in one “Year of Song.”</li>
+<li data-when="1841">Premieres his Symphony No. 1 (“Spring”) and begins his Piano Concerto in A minor.</li>
+<li data-when="1848">Writes <em>Album for the Young</em>, Op. 68, teaching character and counterpoint to developing pianists.</li>
+<li data-when="1850">Becomes municipal music director in Düsseldorf and composes Symphony No. 3 (“Rhenish”).</li>
+<li data-when="1856">Dies near Bonn on 29 July.</li>
+</ol>
+</section>
 <section class="fl-card" id="fl-sec-idea">
 <h2>Character pieces and musical storytelling</h2>
 <p>A character piece can suggest an attitude or scene in a small space. Schumann used contrasting rhythms, textures, and dynamics to make short pieces feel like distinct personalities.</p>
+<figure class="composer-diagram" data-zoomable data-lightbox-group="schumann">
+<img src="../../../assets/images/lessons/composers/idea-schumann.svg" alt="Comparison of Eusebius (smooth, legato, gentle dynamics) and Florestan (crisp staccato, accents, brisk rhythm) in Schumann's character pieces" loading="lazy">
+<figcaption><strong>Two voices inside one album</strong>Contrasting articulation, rhythm, and dynamics lets a one-page piano piece paint a personality as clearly as a short story.</figcaption>
+</figure>
 </section>
 <section class="fl-card" id="fl-sec-listen">
 <h2>Guided listening</h2>
-<p>Choose a performance of one of these works. Listen once for its overall character, then again for the detail in the prompt.</p>
+<p><a href="https://www.youtube.com/watch?v=nh4ySM458Ko">Listen to Träumerei · Marnie Laird</a>. Follow the first listening prompt as you play the recording.</p>
 <ul>
 <li>Kinderszenen, Op. 15: compare the gentle Träumerei with the lively Hasche-Mann.</li>
 <li>Carnaval, Op. 9: listen for contrasting musical portraits.</li>
@@ -119,6 +167,7 @@
 </div>
 </div>
 </div>
+<script src="../../../assets/js/music-notation.js"></script>
 <script src="../../../assets/js/theme-registry.js">
 </script>
 <script src="../../../assets/js/nav-mobile.js">
@@ -137,6 +186,13 @@
 </script>
 <script src="../../../assets/js/lessons/composer-idea-lab.js">
 </script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/score-navigation.js"></script>
+<script src="../../../assets/js/score-engine.js"></script>
+<script src="../../../assets/js/composer-arrangement.js"></script>
+<script src="../../../assets/js/guitar-tablature.js"></script>
+<script src="../../../assets/js/lessons/fake-book-melody.js"></script>
+<script src="../../../assets/js/lessons/composer-studio.js"></script>
 <script src="../../../assets/js/creation-app.js">
 </script>
 </body>

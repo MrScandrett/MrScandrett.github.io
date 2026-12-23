@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-const warnings = [];
-const ctx = vm.createContext({ MN: { namedHeadColors: {} }, console: { warn: x => warnings.push(x) } });
-vm.runInContext(source.slice(source.indexOf('  var LETTERS ='), source.indexOf('  /* ================================================================ state */')) +
-  source.slice(source.indexOf('  var NOTE_D ='), source.indexOf('  var sheetEl')) +
-  source.slice(source.indexOf('  var DRUMS ='), source.indexOf('  /* ================================================================ transport */')), ctx);
+import * as pitches from "../src/fake-book/pitches.mjs";
+import * as chords from "../src/fake-book/chords.mjs";
+import * as voicing from "../src/fake-book/voicing.mjs";
+import * as measures from "../src/fake-book/measures.mjs";
+import * as melody from "../src/fake-book/melody.mjs";
+import * as band from "../src/fake-book/band.mjs";
+const ctx = { ...pitches, ...chords, ...voicing, ...measures, ...melody, ...band };
 const plain = x => JSON.parse(JSON.stringify(x));
 const chord = (quality, pc = 0) => ({ root: { l: 0, a: pc }, q: ctx.mapQuality(quality) });
 const formula = q => Array.from(ctx.Q[ctx.mapQuality(q)].iv);
@@ -69,7 +70,7 @@ test('drop 2 always reconstructs a close-position chord by lifting the dropped v
     restored.push(dropped); restored.sort((a,b)=>a-b);
     assert.equal(restored.at(-2), dropped, `${q}/${pc}: second voice from top`);
     assert.ok(restored.at(-1) - restored[0] < 12, `${q}/${pc}: begins in close position`);
-    assert.deepEqual(Array.from(notes,n=>ctx.mod(n-pc,12)).sort((a,b)=>a-b), formula(q).map(n=>n%12).sort((a,b)=>a-b));
+    assert.deepEqual(Array.from(notes,n=>ctx.mod(n-pc,12)).sort((a,b)=>a-b), formula(q).filter(n => n !== 7 || formula(q).length < 6).map(n=>n%12).sort((a,b)=>a-b), 'whole, less the plain 5th of a chord too big for a hand');
   }
 });
 
@@ -109,7 +110,8 @@ test('chord parsing preserves double accidentals and rejects malformed harmonic 
   for (const chords of ['C:5','C:3','C:4 F','C:3 F:2','C:0','C:..']) assert.throws(()=>ctx.parseTune({...template,chords}),/chord durations/);
 });
 
-test('the full built-in library parses and original melody pitches survive voicing choices', () => {
+test('the full built-in library parses and original melody pitches survive voicing choices', (t) => {
+  const warnings = t.mock.method(console, 'warn', () => {});
   const {tunes} = JSON.parse(readFileSync(new URL('../data/fake-book.json',import.meta.url),'utf8'));
   for (const raw of tunes) {
     const t = ctx.parseTune(raw), before = plain(t.events);
@@ -117,5 +119,59 @@ test('the full built-in library parses and original melody pitches survive voici
     assert.equal(notes.length,t.chords.length,raw.id);
     assert.deepEqual(plain(t.events),before,raw.id);
   }
-  assert.deepEqual(warnings,[]);
+  assert.equal(warnings.mock.callCount(), 0);
+});
+
+test('minor cadences keep V dominant and use b9 before i, with correctly spelled ii and substitute roots', () => {
+  const t = ctx.parseTune({...template,key:'C',mode:'minor',melody:'C5w | C5w',chords:'G | Cm'});
+  const settings = {theorySevenths:true,theoryNinths:true};
+  const out = ctx.permuteChords(t.chords,t.key,settings);
+  assert.equal(ctx.chordName(out[0]),'G7♭9');
+  const approach = ctx.permuteChords(t.chords,t.key,{...settings,theoryApproach:true});
+  assert.equal(approach.map(ctx.chordName).join(','),'Dø7,G7♭9,Cm7');
+  const sub = ctx.permuteChords(t.chords,t.key,{...settings,theoryApproach:true,theoryTritone:true});
+  assert.equal(sub.map(ctx.chordName).join(','),'Dø7,D♭9,Cm7');
+  const sharp = ctx.parseTune({...template,key:'E',melody:'E5w | E5w',chords:'B7 | E'});
+  const names = ctx.permuteChords(sharp.chords,sharp.key,{theoryApproach:true}).map(ctx.chordName);
+  assert.equal(names.join(','),'F♯m7,B7,E');
+});
+
+test('all harmony option combinations retain timeline, source melody and legal voicings across the library', () => {
+  const {tunes} = JSON.parse(readFileSync(new URL('../data/fake-book.json',import.meta.url),'utf8'));
+  const flags = ['theorySevenths','theoryNinths','theoryApproach','theoryTritone'];
+  for (const raw of tunes) {
+    const t = ctx.parseTune(raw), before = JSON.stringify(t);
+    for (let mask=0; mask<16; mask++) {
+      const settings = Object.fromEntries(flags.map((flag,i)=>[flag,!!(mask & (1<<i))]));
+      const out = ctx.permuteChords(t.chords,t.key,settings);
+      assert.equal(out.reduce((n,c)=>n+c.dur,0),t.chords.reduce((n,c)=>n+c.dur,0),raw.id);
+      out.forEach((c,i)=>{
+        assert.ok(c.dur>0 && ctx.Q[c.q],`${raw.id}/${mask}`);
+        if (i) assert.ok(Math.abs(out[i-1].start+out[i-1].dur-c.start)<1e-6,raw.id);
+        assert.ok(ctx.chordTones(c).every(tone=>Math.abs(tone.a)<=2),raw.id);
+      });
+      const voiced = ctx.voiceChords(out,'smooth');
+      voiced.forEach((notes,i)=>assert.ok(ctx.clearPianoSpacing(notes,out[i]),raw.id));
+      assert.equal(JSON.stringify(t),before,raw.id);
+    }
+  }
+});
+
+test('mini piano labels and accessible names preserve flats and theoretical white-key accidentals', () => {
+  const source = readFileSync(new URL('../src/fake-book/index.mjs', import.meta.url), 'utf8');
+  const diagram = vm.createContext({ ...ctx, MN: { escape: String }, pianoPitchPalette: () => ({ defs: '', style: () => '' }) });
+  vm.runInContext(source.slice(source.indexOf('  function roleOf'), source.indexOf('  function diagramPianoNotes')), diagram);
+  const c = {root:{l:1,a:-1},q:ctx.mapQuality('9')};
+  const svg = diagram.miniPiano([59,61,63,65,68],1,c);
+  for (const name of ['C♭','D♭','E♭','F','A♭']) assert.ok(svg.includes(name),name);
+  assert.ok(!svg.includes('C♯') && !svg.includes('G♯'));
+  assert.equal(ctx.noteName(ctx.chordPitch(c,59)),'C♭');
+  assert.equal(ctx.chordPitch(c,59).o,4,'Cb4 sounds B3');
+});
+
+ test('adding sevenths recognizes secondary dominants and spells tritone substitutions relative to the resolution', () => {
+  const t = ctx.parseTune({...template,melody:'C5w | C5w',chords:'E | Am'});
+  assert.equal(ctx.chordName(ctx.permuteChords(t.chords,t.key,{theorySevenths:true})[0]),'E7');
+  const sharp = ctx.parseTune({...template,key:'D',melody:'D5w | D5w',chords:'A7 | D'});
+  assert.equal(ctx.chordName(ctx.permuteChords(sharp.chords,sharp.key,{theoryTritone:true})[0]),'E♭7');
 });

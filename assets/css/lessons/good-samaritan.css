@@ -1,0 +1,115 @@
+/* Desert-road palette, scoped to the Good Samaritan lesson. */
+body.samaritan-road { background: #efe6d5 !important; }
+
+.samaritan-road .gs-page {
+  --text: #322a20;
+  --bg: #fcf8ef;
+  --surface-1: #fcf8ef;
+  --surface-2: #f3e9d6;
+  --border: #d6c29c;
+  --accent: #8c3f22;
+  max-width: 1100px;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  color: var(--text);
+  font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  font-size: 1.08rem;
+}
+.gs-page section {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin: 1.5rem 0;
+  scroll-margin-top: 5rem;
+}
+.gs-page p, .gs-page li { line-height: 1.7; }
+.gs-page h2, .gs-page h3, .gs-page h4 { font-family: inherit; line-height: 1.25; }
+
+.gs-page .gs-hero {
+  text-align: center;
+  padding: 2.25rem clamp(1rem, 5vw, 4rem);
+  border-radius: 16px;
+  background: linear-gradient(165deg, #2c3a4a, #5a3a2a 70%, #7a4b2b);
+  color: #fff8ea;
+}
+.gs-page .gs-hero h1 { font-weight: 400; font-size: min(2.75rem, 1.25rem + 4.5vw); margin: .5rem 0; color: #fff8ea; }
+.gs-hero h1 em { color: #ffd98f; font-weight: 400; }
+.gs-page .gs-hero p { max-width: 62ch; margin: .6rem auto; color: #fff3df; }
+.gs-page .gs-hero :is(.eyebrow, .gs-ask, a) { color: #ffd98f; }
+.gs-ask { font-size: 1.2rem; font-style: italic; }
+.gs-page .eyebrow { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+
+.gs-jump, .gs-choices { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.25rem 0; }
+.gs-jump a, .gs-page button {
+  display: inline-block;
+  padding: .6rem .95rem;
+  border-radius: 9px;
+  border: 1px solid #8c6a43;
+  font: inherit;
+}
+.gs-jump a { background: var(--surface-1); color: var(--accent); }
+.gs-page button { background: var(--bg); color: var(--text); cursor: pointer; }
+.gs-page button[aria-pressed="true"], .gs-page button[type="submit"] { background: #6e3520; color: #fff; }
+.gs-page :focus-visible { outline: 3px solid #b06a13; outline-offset: 3px; }
+.gs-page a { color: var(--accent); overflow-wrap: anywhere; }
+
+.gs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.gs-page .gs-text {
+  margin: 0;
+  padding: 1rem 1.4rem;
+  border-left: 4px solid #b06a13;
+  background: var(--surface-2);
+}
+.gs-text p { margin: .5rem 0; }
+.gs-text footer { font: .85rem/1.6 system-ui, sans-serif; }
+.gs-card, .gs-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  background: var(--surface-2);
+}
+.gs-panel { margin: 1rem 0; border-left: 5px solid #b06a13; }
+.gs-steps li { margin-bottom: .4rem; }
+.gs-safety { border: 2px dashed #8c6a43; border-radius: 10px; padding: .8rem 1rem; }
+
+.gs-page .gs-art { margin: 1rem 0; padding: .75rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.gs-art img { display: block; width: 100%; height: clamp(220px, 32vw, 380px); object-fit: contain; }
+.gs-page .gs-profile img { height: auto; }
+.gs-art figcaption { margin-top: .75rem; font-size: .98rem; line-height: 1.65; color: var(--text); }
+.gs-credit { display: block; margin-top: .5rem; font: .75rem/1.6 system-ui, sans-serif; }
+
+.gs-write { display: block; font-weight: 700; }
+.gs-page textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: .4rem;
+  padding: .75rem;
+  border: 1px solid #8c6a43;
+  border-radius: 9px;
+  background: #fffdf8;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+.gs-page fieldset { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 9px; }
+.gs-page legend { font-weight: 700; }
+.gs-page fieldset label { display: block; padding: .5rem; }
+.gs-page fieldset input { margin-right: .5rem; }
+.gs-page summary { cursor: pointer; padding: .75rem 0; }
+
+@media (max-width: 800px) {
+  .gs-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  body.samaritan-road { background: #fff !important; }
+  .samaritan-road .gs-page { max-width: none; padding: 0; color: #000; }
+  .gs-jump, .gs-choices, .gs-page button, .gs-page .skip-link { display: none !important; }
+  .gs-page section { break-inside: auto; }
+  .gs-page .gs-hero { background: #fff; color: #000; padding: 0 0 1rem; }
+  .gs-page .gs-hero :is(h1, h1 em, p, .eyebrow, .gs-ask, a) { color: #000; }
+  .gs-hero a { display: none; }
+  .gs-art img { height: 220px; }
+}

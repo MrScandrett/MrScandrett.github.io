@@ -235,6 +235,7 @@
       --ll-toggle-bg:     rgba(11, 14, 22, 0.97);
     }
   </style>
+<link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -270,6 +271,7 @@
     <div class="ll-sim">
       <header class="pg-hero">
         <h1>🐍 Python &amp; Pygame: The Game Loop</h1>
+<button type="button" data-code-hints>Code hints</button> <small class="syntax-guide">Hover or tap underlined code. Use ← → to explore and Enter to open a hint.</small>
         <p>Every game ever built — Pong, Minecraft, whatever you make next — runs on the same three-beat loop: <strong style="color:#4dd0a0">INPUT</strong> → <strong style="color:#ffd43b">UPDATE</strong> → <strong style="color:#6ab0f0">RENDER</strong>. This is that loop in real Pygame code, running live. Use ← → (or the buttons) to catch the ball.</p>
         <p style="margin-top:0.6rem; font-size:0.76rem; color:rgba(230,233,242,0.5);">New to Python? Start with <a href="../foundations/python-foundations.html" style="color:#ffd43b;">Python Foundations</a> — variables, conditionals, loops, lists, and functions — before diving into this lesson's code.</p>
         <div class="lesson-download-card">
@@ -316,7 +318,7 @@
               <span class="code-dot" style="background:#28c840"></span>
               <span class="code-title">catch.py — running live on the left</span>
             </div>
-            <div class="code-body" id="code-body"></div>
+            <div data-explain data-language="python" data-code-rows data-code-live class="code-body" id="code-body"></div>
           </div>
 
         </div><!-- .loop-grid -->
@@ -358,6 +360,12 @@
           </div>
 
         </div><!-- .lab-row -->
+        <section class="pg-card" id="rosetta-bridge" style="margin-top:1.1rem" aria-label="Same idea in other engines">
+          <h2 style="margin:0 0 0.35rem;font-size:1.12rem;">🧭 Same Game Loop, Any Engine</h2>
+          <p style="margin:0 0 0.6rem;font-size:0.86rem;opacity:0.86;">Pygame teaches the universal three-beat loop explicitly. Compare each part with Godot, Unity, Phaser, Rosetta 2D, and browser JavaScript.</p>
+          <div data-rosetta="loop.frame loop.fixed loop.order core.input col.overlap" data-rosetta-title="Same idea, any engine"></div>
+        </section>
+
 
       </div><!-- .pg-wrap -->
     </div><!-- .ll-sim -->
@@ -447,7 +455,7 @@
                 <span class="code-dot" style="background:#28c840"></span>
                 <span class="code-title">catch.py — complete &amp; runnable</span>
               </div>
-              <div class="code-body" id="starter-body"></div>
+              <div data-explain data-language="python" data-code-rows data-code-live class="code-body" id="starter-body"></div>
             </div>
           </div>
         </div><!-- #pg-pane-starter -->
@@ -572,7 +580,7 @@
   SimKit.frame('#pg-canvas', resize);
 
   /* keyboard input (the real INPUT phase) */
-  window.addEventListener('keydown', function (e) {
+  window.addEventListener('keydown', function (e) { if (e.target.closest?.('[data-explain], [data-code-hints], #syntax-tip')) return;
     if (e.key === 'ArrowLeft')  { game.left = true;  e.preventDefault(); }
     if (e.key === 'ArrowRight') { game.right = true; e.preventDefault(); }
   });
@@ -837,5 +845,8 @@
 <script src="../../../assets/js/game-dev-route.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/script-explainer.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/tool-rosetta.js"></script>
 </body>
 </html>

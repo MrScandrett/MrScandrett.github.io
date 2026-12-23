@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css">
   <link rel="stylesheet" href="../../../assets/css/lessons/wifi-sensing.css">
+<script src="../../../assets/js/sim-kit.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,20 +35,31 @@
         <main id="main-content" class="ws-page">
 
           <section class="hero ws-hero">
-            <p class="eyebrow">Physics · Waves &amp; Signals</p>
-            <h1>Seeing Breath in Wi-Fi</h1>
-            <ul class="ws-meta" aria-label="Lesson facts">
-              <li>Grades 8–12</li><li>45 min (simulator)</li><li>Interference</li><li>Phase</li><li>Signal processing</li><li>ESP32 recipe</li>
-            </ul>
-            <p class="ws-lede">A Wi-Fi receiver estimates how radio waves arrived so it can decode packets. Chest motion can change that estimate in a small, repeating way. In this lesson you will model why, estimate a breathing rate from simulated data, and explore an experimental ESP32 setup.</p>
-            <nav class="ws-jump" aria-label="Lesson parts">
-              <a href="#claims"><b>1</b> Sort the claims</a>
-              <a href="#physics"><b>2</b> The physics</a>
-              <a href="#room-lab"><b>3</b> Room lab</a>
-              <a href="#decode-lab"><b>4</b> Decode lab</a>
-              <a href="#recipe"><b>5</b> Build it</a>
-              <a href="#practice"><b>6</b> Practice</a>
-            </nav>
+            <div class="ws-hero-grid">
+              <div class="ws-hero-copy">
+                <p class="eyebrow">Physics · Waves &amp; Signals</p>
+                <h1>Seeing Breath in Wi-Fi</h1>
+                <ul class="ws-meta" aria-label="Lesson facts">
+                  <li>Grades 8–12</li><li>45 min (simulator)</li><li>Interference</li><li>Phase</li><li>Signal processing</li><li>ESP32 recipe</li>
+                </ul>
+                <p class="ws-lede">A Wi-Fi receiver estimates how radio waves arrived so it can decode packets. Chest motion can change that estimate in a small, repeating way. In this lesson you will model why, estimate a breathing rate from simulated data, and explore an experimental ESP32 setup.</p>
+                <nav class="ws-jump" aria-label="Lesson parts">
+                  <a href="#claims"><b>1</b> Sort the claims</a>
+                  <a href="#physics"><b>2</b> The physics</a>
+                  <a href="#room-lab"><b>3</b> Room lab</a>
+                  <a href="#decode-lab"><b>4</b> Decode lab</a>
+                  <a href="#recipe"><b>5</b> Build it</a>
+                  <a href="#practice"><b>6</b> Practice</a>
+                </nav>
+              </div>
+              <div class="ws-hero-viz">
+                <div class="ws-hero-bar">
+                  <span class="ws-live-pill"><i class="ws-dot" aria-hidden="true"></i> LIVE WAVE MODEL</span>
+                  <a class="ws-hero-cta" href="#room-lab">Open Room lab ↓</a>
+                </div>
+                <canvas id="ws-hero-canvas" role="img" aria-label="Live preview of Wi-Fi wavefronts reflecting off a breathing chest and modulating the received signal"></canvas>
+              </div>
+            </div>
           </section>
 
           <section class="ws-card" id="claims" style="--card-accent:#f59e0b;">
@@ -83,13 +95,42 @@
               <img src="../../../assets/images/lessons/wifi-sensing/breath-path.svg" alt="Router and receiver have a direct path and a path via the chest. The change in the reflected path depends on both angles at the chest." loading="lazy">
               <figcaption><strong>Geometry sets the path change.</strong> In this two-device link the reflected distance is router → chest → receiver. A 5 mm chest displacement can change it by as much as about 10 mm if motion points toward both devices, but much less in other positions. The direct path is fixed in this simplified diagram.</figcaption>
             </figure>
-            <h3>Worked example: how big is the signal?</h3>
-            <div class="ws-callout">
-              <p><strong>Step 1. Wavelength.</strong> At 2.437 GHz (channel 6): λ = c / f = 299,792,458 / 2,437,000,000 ≈ 0.123 m = <strong>12.3 cm</strong>.</p>
-              <p><strong>Step 2. Path change.</strong> The chest moves 5 mm. For router → chest → receiver, the change is approximately the displacement dotted with the sum of the two unit directions from the devices toward the chest. Its magnitude is <strong>0–10 mm</strong> depending on geometry. The 10 mm case is an upper bound, approached when both devices are in nearly the same direction from the chest.</p>
-              <p><strong>Step 3. Reflected-path phase.</strong> At that upper bound, Δφ = 2π × Δpath / λ = 2π × (0.010 / 0.123) ≈ <strong>0.51 rad</strong>, about 29°. This is the change in one reflected component; the measured CSI is the sum of all paths, so its amplitude or phase need not change by that amount.</p>
-              <p><strong>Step 4. Try 5 GHz.</strong> At 5.18 GHz, λ ≈ 5.79 cm. For the same 10 mm path change, the reflected component rotates by about <strong>1.09 rad</strong>. Phase change per millimetre is larger, but signal strength and sensing quality do not automatically improve. The ESP32 recipe is 2.4 GHz only.</p>
-              <p><strong>Step 5. Smaller motion.</strong> If motion were 0.3 mm in the same favorable geometry, the upper-bound reflected-path change would be 0.6 mm: about <strong>0.031 rad</strong> at 2.437 GHz. This is a comparison of motions, not a promised heartbeat measurement.</p>
+            <h3>Interactive Signal Calculator: how big is the phase shift?</h3>
+            <div class="ws-calc">
+              <div class="ws-calc-grid">
+                <div class="ws-calc-controls">
+                  <div class="ws-calc-group">
+                    <span class="ws-calc-label">Wi-Fi Band</span>
+                    <div class="ws-row" role="group" aria-label="Calculator frequency band">
+                      <button class="ws-chip" type="button" data-calc-band="2.4" aria-pressed="true">2.437 GHz (ESP32)</button>
+                      <button class="ws-chip" type="button" data-calc-band="5" aria-pressed="false">5.18 GHz</button>
+                      <button class="ws-chip" type="button" data-calc-band="6" aria-pressed="false">6.0 GHz</button>
+                    </div>
+                  </div>
+                  <div class="ws-calc-group">
+                    <label class="ws-calc-label" for="ws-calc-mm">Chest / body motion <strong id="ws-calc-mm-v">5.0 mm</strong></label>
+                    <input type="range" id="ws-calc-mm" min="0.3" max="12" step="0.1" value="5">
+                    <div class="ws-row" role="group" aria-label="Motion presets">
+                      <button class="ws-chip" type="button" data-calc-mm="0.3">0.3 mm (heartbeat scale)</button>
+                      <button class="ws-chip" type="button" data-calc-mm="5">5 mm (normal breath)</button>
+                      <button class="ws-chip" type="button" data-calc-mm="10">10 mm (deep breath)</button>
+                    </div>
+                  </div>
+                  <div class="ws-calc-group">
+                    <label class="ws-calc-label" for="ws-calc-geom">Angle alignment <strong id="ws-calc-geom-v">100% (best geometry)</strong></label>
+                    <input type="range" id="ws-calc-geom" min="0" max="100" step="5" value="100">
+                  </div>
+                </div>
+                <div class="ws-calc-visual">
+                  <canvas id="ws-calc-dial" role="img" aria-label="Phase rotation dial showing how much of one wavelength the reflected wave shifts"></canvas>
+                </div>
+              </div>
+              <div class="ws-calc-stats">
+                <div class="ws-stat"><span>1. Wavelength (λ = c / f)</span><strong id="ws-calc-lam">12.3 cm</strong></div>
+                <div class="ws-stat"><span>2. Reflected path change</span><strong id="ws-calc-dpath">10.0 mm</strong></div>
+                <div class="ws-stat"><span>3. Reflected phase swing (Δφ)</span><strong id="ws-calc-dphi">0.51 rad (29°)</strong></div>
+              </div>
+              <p class="ws-note" id="ws-calc-note">At 2.437 GHz with 5 mm motion aimed toward both devices, the reflected component rotates 0.51 rad (29°). Measured CSI is the sum of all paths, so total amplitude may change strongly or barely at all depending on interference.</p>
             </div>
             <div class="ws-q" data-answer="b" data-explain="For the same reflected-path change, phase rotation is proportional to frequency. The measured CSI amplitude can still rise or fall depending on interference.">
               <p><strong>Check yourself.</strong> For the same reflected-path change, switching from about 2.4 GHz to about 5 GHz makes the reflected component's phase rotation…</p>
@@ -106,8 +147,24 @@
               <div class="ws-row"><button class="ws-btn ghost" data-pv="a" type="button">It stays about the same</button><button class="ws-btn ghost" data-pv="b" type="button">It grows steadily</button><button class="ws-btn ghost" data-pv="c" type="button">It can swing from strong to flat and back</button></div>
               <span class="ws-fb" id="ws-predict-fb" role="status"></span>
             </div>
+            <div class="ws-presets" role="group" aria-label="Guided room discoveries">
+              <button class="ws-btn" id="ws-preset-sweet" type="button">★ Sweet Spot</button>
+              <button class="ws-btn ghost" id="ws-preset-blind" type="button">◎ Blind Spot (few cm away)</button>
+              <button class="ws-btn ghost" id="ws-fresnel-btn" type="button" aria-pressed="true">Fresnel Zones</button>
+              <button class="ws-btn ghost" id="ws-preset-5g" type="button">Compare 5 GHz</button>
+              <button class="ws-btn ghost" id="ws-preset-esp" type="button" aria-pressed="false">Real ESP32 Noise</button>
+            </div>
+            <p class="ws-status ws-discovery" id="ws-discovery" role="status">Drag the person or click a preset above to test how centimetre shifts alter the Wi-Fi wave.</p>
             <div class="ws-stage"><canvas id="ws-room" class="ws-room" tabindex="0" role="application" aria-label="Simulated room with a router, a receiver and a seated person. Drag the person or use the arrow keys to move them."></canvas></div>
+            <div class="ws-hud" aria-label="Live room telemetry">
+              <div class="ws-hud-item"><span>Spot quality</span><strong class="ws-hud-badge" id="ws-hud-spot" data-spot="sweet">Sweet spot</strong></div>
+              <div class="ws-hud-item"><span>Path swing</span><strong id="ws-hud-dpath">–</strong></div>
+              <div class="ws-hud-item"><span>Phase swing</span><strong id="ws-hud-dphi">–</strong></div>
+              <div class="ws-hud-item"><span>CSI swing</span><strong id="ws-hud-swing">–</strong></div>
+              <div class="ws-hud-item"><span>Position</span><strong id="ws-hud-pos">–</strong></div>
+            </div>
             <div class="ws-stage"><canvas id="ws-trace" role="img" aria-label="Live graph of the received signal amplitude following the breathing chest"></canvas></div>
+            <div class="ws-stage"><canvas id="ws-sub-bars" class="ws-sub-bars" role="img" aria-label="Live bar chart of all 52 Wi-Fi subcarriers rising and falling out of step as the person breathes. Click a bar to inspect that subcarrier."></canvas></div>
             <div class="ws-controls" role="group" aria-label="Room lab controls">
             <h3 class="ws-group">Radio</h3>
             <div class="ws-ctl"><label for="ws-band">Band</label>
@@ -152,6 +209,13 @@
               <img src="../../../assets/images/lessons/wifi-sensing/pipeline.svg" alt="Six stages from left to right: packets, even clock, band-pass, best six subcarriers, spectrum, peak." loading="lazy">
               <figcaption><strong>The signal chain.</strong> Resample uneven packet times, limit the analysis to the selected rhythm band, combine channels with high in-band energy, then find a spectral peak. Other periodic motion can produce the same peak.</figcaption>
             </figure>
+            <div class="ws-pipe-ribbon" aria-label="Live signal processing chain">
+              <div class="ws-pipe-step" id="ws-pipe-1"><b>1. Packets</b><span>52 amps</span></div>
+              <div class="ws-pipe-step" id="ws-pipe-2"><b>2. Resample</b><span>Even 10 Hz</span></div>
+              <div class="ws-pipe-step" id="ws-pipe-3"><b>3. Band-pass</b><span>0.1–0.6 Hz</span></div>
+              <div class="ws-pipe-step" id="ws-pipe-4"><b>4. Subcarriers</b><span>Best 6 aligned</span></div>
+              <div class="ws-pipe-step" id="ws-pipe-5"><b>5. Peak × 60</b><span>–</span></div>
+            </div>
             <div class="ws-row" role="group" aria-label="Data source">
               <button class="ws-btn ghost" data-ws-source="room" aria-pressed="true">Room lab (live)</button>
               <button class="ws-btn ghost" data-ws-source="practice" aria-pressed="false">Practice recording</button>
@@ -159,6 +223,12 @@
               <button class="ws-btn ghost" id="ws-serial-btn">Connect ESP32</button>
               <button class="ws-btn ghost" id="ws-save">Save recording</button>
               <input type="file" id="ws-file" accept=".csv,.txt" hidden aria-label="Choose a CSI recording file">
+            </div>
+            <div class="ws-row ws-demos" role="group" aria-label="Quick recording demos">
+              <span class="ws-note">Quick demos:</span>
+              <button class="ws-chip" id="ws-demo-clean" type="button">Clean breath (14 BPM)</button>
+              <button class="ws-chip" id="ws-demo-walker" type="button">Walker at 40 s</button>
+              <button class="ws-chip" id="ws-demo-drift" type="button">Thermal drift trap (filter OFF)</button>
             </div>
             <p class="ws-status" id="ws-src-status" role="status"></p>
             <p class="ws-callout warn" id="ws-serial-note" hidden>This browser can't talk to USB devices from a page (Web Serial). Use Chrome or Edge on a laptop for the live ESP32 link. Everything else on this page works anywhere.</p>
@@ -177,8 +247,12 @@
             <div class="ws-stage"><canvas id="ws-band-sig" role="img" aria-label="Filtered breathing signal with detected breaths marked"></canvas></div>
             <div class="ws-stage"><canvas id="ws-spec" role="img" aria-label="Spectrum with the strongest rhythm marked"></canvas></div>
             <div class="ws-readout" aria-live="polite">
-              <strong id="ws-readout">–</strong>
-              <span id="ws-conf"></span>
+              <div class="ws-breath-orb" id="ws-breath-orb" aria-hidden="true"><span></span></div>
+              <div class="ws-readout-main">
+                <strong id="ws-readout">–</strong>
+                <span id="ws-conf"></span>
+                <div class="ws-snr-meter" aria-hidden="true"><div class="ws-snr-fill" id="ws-snr-fill"></div></div>
+              </div>
             </div>
             <p class="ws-status" id="ws-count"></p>
             <h3>Experiments</h3>
@@ -202,6 +276,19 @@
             <h2>Recipe: do it for real with an ESP32</h2>
             <p>An ESP32 can export CSI magnitudes to the Decode lab over USB. This is an <strong>experimental classroom recipe</strong>, not a validated breathing monitor. Board support, packet rate, and usable sensitivity vary by board, firmware, access point, and room. Test your exact setup before class. No camera or wearable is required.</p>
             <div class="ws-callout warn"><strong>Consent and network rules.</strong> Only sense people who know and agree. Use your own network or a phone hotspot, or ask your teacher which classroom network is allowed. The sketch requests one ping reply per loop; actual packet rate can be lower or variable.</div>
+            <h3>Setup blueprint</h3>
+            <figure class="ws-fig" data-zoomable data-lightbox-group="wifi">
+              <img src="../../../assets/images/lessons/wifi-sensing/esp32-setup.svg" alt="Top-down classroom blueprint: 2.4 GHz router 1 to 3 metres from an ESP32 on a still desk wired via USB data cable to a laptop running Chrome or Edge, with a seated person 0.5 metres off the direct line." loading="lazy">
+              <figcaption><strong>Physical setup blueprint.</strong> Place the router and ESP32 1–3 m apart on steady surfaces. Sit ~0.5 m off the direct line facing it, keep your feet still, and use a real USB data cable (not a charge-only cable).</figcaption>
+            </figure>
+            <div class="ws-checklist" aria-label="Hardware pre-flight checklist">
+              <div class="ws-check-head"><strong>Pre-flight hardware checklist</strong><span class="ws-check-prog" id="ws-check-prog">0 / 5 ready</span></div>
+              <label class="ws-check-item"><input type="checkbox" data-ws-check><span>2.4 GHz Wi-Fi network or hotspot ready (not 5 GHz-only)</span></label>
+              <label class="ws-check-item"><input type="checkbox" data-ws-check><span>USB data cable verified (board port appears in Chrome/Edge)</span></label>
+              <label class="ws-check-item"><input type="checkbox" data-ws-check><span>ESP32 + ESP32Ping library installed; USB CDC On Boot enabled (S3/C3)</span></label>
+              <label class="ws-check-item"><input type="checkbox" data-ws-check><span>Arduino Serial Monitor closed after verifying <code>C,</code> lines at 921600 baud</span></label>
+              <label class="ws-check-item"><input type="checkbox" data-ws-check><span>No fans or walkers in the beam; 30 seconds of stillness planned</span></label>
+            </div>
             <h3>You need</h3>
             <div class="ws-parts">
               <div class="ws-part"><strong>ESP32 board</strong><span>Classic ESP32, ESP32-S3 or ESP32-C3. 2.4 GHz. Boards with USB-C are easiest.</span></div>
@@ -218,7 +305,21 @@
               <li><strong>Set the stage.</strong> Put the ESP32 on a table. The router stays where it is, 1–3 m away. Sit the person between them, about half a metre off the straight line, facing it. Sit still, breathe normally, don't touch the table. Wait 30 seconds for the window to fill.</li>
               <li><strong>Check against reality.</strong> Count visible breaths for a full minute or use a reliable reference, repeat in several positions, and compare with the page. Record misses and false peaks as well as matches. Do not treat a rate from this page as a health measurement.</li>
             </ol>
+            <h3>Live serial packet anatomy</h3>
+            <div class="ws-packet-box">
+              <p class="ws-note">Click any piece of a live CSV line to see what the ESP32 sends over USB:</p>
+              <div class="ws-packet-line" role="group" aria-label="Sample CSI packet fields">
+                <button class="ws-tok is-active" type="button" data-tok="tag">C</button>,<button class="ws-tok" type="button" data-tok="seq" id="ws-tok-seq">1042</button>,<button class="ws-tok" type="button" data-tok="ms" id="ws-tok-ms">52100</button>,<button class="ws-tok" type="button" data-tok="rssi" id="ws-tok-rssi">-48</button>,<button class="ws-tok" type="button" data-tok="amps" id="ws-tok-amps">42,44,41,… (52 values)</button>
+              </div>
+              <p class="ws-tok-desc" id="ws-tok-desc"><strong>C</strong> — Line prefix telling the Decode lab (and Python script) this line is a valid CSI packet; lines starting with <code>#</code> are ignored notes.</p>
+            </div>
             <h3>The sketch</h3>
+            <div class="ws-code-map" aria-label="Firmware structure overview">
+              <span class="ws-code-pill"><b>1. Wi-Fi setup</b> Joins 2.4 GHz AP &amp; disables sleep</span>
+              <span class="ws-code-pill"><b>2. CSI config</b> Enables 64-bin legacy LTF, no smoothing</span>
+              <span class="ws-code-pill"><b>3. onCsi()</b> Computes 52 magnitudes in ISR queue</span>
+              <span class="ws-code-pill"><b>4. loop()</b> Pings router &amp; prints CSV at 921600</span>
+            </div>
             <div class="ws-row"><button class="ws-btn ghost" id="ws-copy-fw">Copy code</button><a class="ws-btn" href="../../../assets/downloads/wifi-sensing/esp32_csi_stream.ino" download>Download .ino</a><a class="ws-btn ghost" href="../../../assets/downloads/wifi-sensing/analyze_breathing.py" download>Download analyze_breathing.py</a></div>
             <pre class="ws-code" id="ws-firmware" tabindex="0" aria-label="ESP32 sketch that streams Wi-Fi CSI over USB"><code>// esp32_csi_stream.ino: stream Wi-Fi Channel State Information (CSI) over USB.
 // Board: ESP32, ESP32-S3 or ESP32-C3 (2.4 GHz). Arduino IDE: Boards Manager "esp32 by Espressif" 3.x,
@@ -312,15 +413,33 @@ void loop() {
               <div><strong>Keep the data</strong><p>Press <em>Save recording</em>, then run <code>python analyze_breathing.py wifi-sensing-serial.csv</code> (needs numpy, scipy, matplotlib). Does the Python answer match the page?</p></div>
               <div><strong>No board? Same lab.</strong><p>Save the <em>Practice recording</em> and run the Python script on it. You get the whole analysis path without hardware.</p></div>
             </div>
-            <h3>If it doesn't work</h3>
-            <ul>
-              <li><strong>No <code>C,</code> lines:</strong> wrong Wi-Fi name or password, a 5 GHz-only network, or the board isn't running (press its reset button). Lines starting with <code>#</code> are only notes.</li>
-              <li><strong>Garbled characters:</strong> the Serial Monitor must be set to 921600 baud.</li>
-              <li><strong>"Could not open the port":</strong> something else has it. Close the Arduino Serial Monitor and other serial apps.</li>
-              <li><strong>Low or irregular packet rate:</strong> check whether the router replies to pings and whether serial output is keeping up. A smaller <code>PING_GAP_MS</code> cannot fix router, radio, or serial bottlenecks.</li>
-              <li><strong>Peak jumps around:</strong> something is moving. Check for a fan, a person walking, or you shifting in the chair. Compare with the walker experiment in the Decode lab.</li>
-              <li><strong>Code won't compile:</strong> the CSI settings have changed between ESP32 chip families. This sketch is written for the classic ESP32, S3, and C3. Newer chips (C5, C6) use a different settings structure.</li>
-            </ul>
+            <h3>If it doesn't work (click a symptom)</h3>
+            <div class="ws-trouble-grid">
+              <details class="ws-trouble-item" open>
+                <summary>No <code>C,</code> lines appear</summary>
+                <p>Check for a typo in <code>WIFI_SSID</code> or <code>WIFI_PASS</code>, a 5 GHz-only network (ESP32 is 2.4 GHz only), or press the board's Reset button. Lines starting with <code>#</code> are just startup notes.</p>
+              </details>
+              <details class="ws-trouble-item">
+                <summary>Garbled or weird characters</summary>
+                <p>The Serial Monitor baud rate must match <code>Serial.begin(921600)</code>. Set the dropdown in Arduino IDE to <strong>921600 baud</strong>.</p>
+              </details>
+              <details class="ws-trouble-item">
+                <summary>"Could not open the port" in Chrome/Edge</summary>
+                <p>Another app is holding the serial port. Close the Arduino Serial Monitor (or any Python serial script), then click <em>Connect ESP32</em> again.</p>
+              </details>
+              <details class="ws-trouble-item">
+                <summary>Low or irregular packet rate</summary>
+                <p>Some routers throttle ICMP ping replies or put Wi-Fi into power-save bursts. Try a phone hotspot on 2.4 GHz; lowering <code>PING_GAP_MS</code> cannot fix router throttling.</p>
+              </details>
+              <details class="ws-trouble-item">
+                <summary>Estimated BPM jumps around wildly</summary>
+                <p>Something else is moving in the room! Check for an oscillating fan, another person walking nearby, or you shifting your legs or touching the table.</p>
+              </details>
+              <details class="ws-trouble-item">
+                <summary>Sketch won't compile</summary>
+                <p>CSI structs differ across chip families. This code targets classic ESP32, ESP32-S3, and ESP32-C3 with <em>esp32 by Espressif</em> 3.x. Newer C5/C6 chips use a different CSI struct.</p>
+              </details>
+            </div>
             <div class="ws-callout"><strong>Be honest in your lab report.</strong> Report the distance, the chair position, how many seconds of data, how many repeats, and how far off you were from your stopwatch. One good run proves little. Five runs in five places says something.</div>
           </section>
 
@@ -340,7 +459,7 @@ void loop() {
               <li>Who should be told, and who should agree, before a building's Wi-Fi is used this way?</li>
               <li>Back to the table near the top: write what measurement you would want for each row.</li>
             </ol>
-            <p class="ws-note">Related: <a href="digital-signal-processing.html">Digital Signal Processing</a> (filters and the Fourier idea), <a href="../../mathematics/advanced-and-calculus/fourier-series.html">Fourier Series</a>, <a href="huygens-principle.html">Huygens' Principle</a> (interference), <a href="../../technical-elements/audio-engineering/room-acoustics.html">Room Acoustics</a> (the same multipath idea with sound).</p>
+            <p class="ws-note">Related: <a href="../../web-design/wifi-and-bluetooth.html">How Wi-Fi and Bluetooth Work</a> (bands, channels, signal through walls), <a href="digital-signal-processing.html">Digital Signal Processing</a> (filters and the Fourier idea), <a href="../../mathematics/advanced-and-calculus/fourier-series.html">Fourier Series</a>, <a href="huygens-principle.html">Huygens' Principle</a> (interference), <a href="../../technical-elements/audio-engineering/room-acoustics.html">Room Acoustics</a> (the same multipath idea with sound).</p>
           </section>
 
           <section class="ws-card" style="--card-accent:#64748b;">

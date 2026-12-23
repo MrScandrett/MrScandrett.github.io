@@ -6,9 +6,7 @@
   <title>Tragedy of the Commons · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta name="description" content="Humanities Lesson — a multi-agent simulation exploring shared resource depletion, game theory, and the tension between individual and collective interest." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/humanities-inquiry.css" />
@@ -53,7 +51,7 @@
 
     .commons-hero h1 {
       margin: 0;
-      font-size: clamp(1.9rem, 3.8vw, 3rem);
+      font-size: min(clamp(1.9rem, 3.8vw, 3rem), 2.75rem, 1.25rem + 4.5vw);
       line-height: 1.06;
       letter-spacing: -0.04em;
       color: var(--text);
@@ -124,132 +122,102 @@
      ════════════════════════════════════════════════════════════ -->
 <div class="commons-shell">
 
-  <div class="commons-hero">
-    <div class="commons-card">
-      <p class="commons-eyebrow">Humanities · Game Theory</p>
-      <h1>Tragedy of the Commons</h1>
-      <p class="commons-lede">
-        A shared pasture. Five farmers. Each wants to add more livestock — but
-        the grass is finite. If total grazing repeatedly exceeds regrowth, the common
-        resource can collapse. Can you find the strategy that sustains the commons?
-      </p>
+  <section class="commons-card commons-game" aria-labelledby="commons-title">
+    <div class="commons-game-heading">
+      <div>
+        <p class="commons-eyebrow">Humanities · Strategy simulation</p>
+        <h1 id="commons-title">Tragedy of the Commons</h1>
+        <p>Five farmers, one pasture, ten seasons. Build a livelihood without destroying the land.</p>
+      </div>
+      <button id="motionBtn" class="commons-motion" type="button" aria-pressed="false">Pause scene</button>
     </div>
-
-    <div class="commons-card">
-      <p class="commons-eyebrow">The Dilemma</p>
-      <figure data-zoomable data-lightbox-group="commons" class="commons-hero-figure" style="margin: 0 0 0.85rem; border-radius: 12px; overflow: hidden; border: 1px solid rgba(132, 204, 22, 0.25); background: var(--surface-panel, var(--bg));">
-        <img src="../../assets/images/lessons/commons/shared-cost.svg" alt="Diagram showing one farmer receiving extra income while all five farmers share the loss of grass" width="1000" height="560" loading="lazy" style="width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block;" />
-        <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.8rem; line-height: 1.45; color: var(--text);">
-          <strong>Follow the benefit and the cost:</strong> One farmer receives the extra income, while the loss of grass affects every user. What rule could change that incentive? Original ClassroomOS diagram.
-        </figcaption>
-      </figure>
-      <ul style="padding-left:1.1rem; color:var(--text); line-height:1.7; font-size:0.95rem; margin:0;">
-        <li><strong>Individual payoff</strong> — each extra animal earns money for the farmer</li>
-        <li><strong>Shared cost</strong> — overgrazing degrades the pasture for everyone</li>
-        <li><strong>Incentives</strong> — rules can change which choices pay off</li>
-        <li>Solutions: quotas, taxes, privatisation, or voluntary cooperation</li>
-      </ul>
+    <div class="commons-toolbar">
+      <label for="commons-rule">Game mode
+        <select id="commons-rule">
+          <option value="open">Open access</option>
+          <option value="quota">Fixed quota · 3 per farmer</option>
+          <option value="council">Village council · adjustable quota</option>
+        </select>
+      </label>
+      <div class="commons-season-track">
+        <span id="commons-season">Season 0 / 10</span>
+        <div id="commons-season-pips" class="commons-season-pips" aria-hidden="true"></div>
+      </div>
+      <div class="commons-trial-actions"><button id="resetBtn" type="button">Restart</button><button id="newTrialBtn" type="button">New trial</button><span id="commons-seed" class="commons-seed"></span></div>
     </div>
-  </div>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 2 — PASTURE VISUALIZATION
-     ════════════════════════════════════════════════════════════ -->
-
-
-  <section class="commons-card lesson-inquiry" aria-labelledby="commons-goals">
-    <h2 id="commons-goals">Who gets to use a shared resource?</h2>
-    <p><strong>Learning goals:</strong> Explain how one person's benefit can create shared costs; use a model to compare rules; and propose a fair, enforceable agreement using evidence.</p>
-    <p><strong>Classroom route · 40–50 minutes:</strong> read the dilemma (5), predict and test two rules (15), compare historical institutions (10), then design an agreement and complete the exit ticket (10–20). Younger learners can count animals together; older learners can calculate regrowth and challenge the model's assumptions.</p>
-    <h3>Why the incentive matters</h3>
-    <p>A farmer receives the income from an extra animal, while every farmer shares the loss of grass. Because the farmer receives a concentrated benefit but pays only part of the cost, adding livestock can look attractive even when it damages the group's future income. This is an <strong>externality</strong>: a consequence of a decision that falls on others.</p>
-    <p>A pasture is a <strong>common-pool resource</strong> when excluding users is difficult and one person's use leaves less for others. That describes the resource, not its ownership. A community can own it together and still set strict rules. <strong>Open access</strong> means access without effective restrictions; it is different from a commons governed by its users.</p>
-    <dl><dt>Regeneration</dt><dd>Replacement of a resource over time, such as grass regrowing.</dd><dt>Quota</dt><dd>A limit on how much a person or group may take.</dd><dt>Institution</dt><dd>A shared rule and the arrangements used to make it work.</dd><dt>Monitoring</dt><dd>Checking both resource condition and whether users follow agreements.</dd></dl>
-    <details><summary>Prediction check: can one careful farmer save the pasture?</summary><p>Predict what happens if you choose zero animals while the other farmers keep increasing their herds. One person's restraint helps, but total grazing can still exceed regrowth. Test your prediction below; distinguish an individual's choice from a rule that applies to everyone.</p></details>
+    <div class="commons-board">
+      <div class="commons-world">
+        <div class="commons-scene-bar">
+          <span id="commons-condition">Full grass cover</span>
+          <span id="commons-weather" class="commons-weather" data-weather="clear" title="Illustrated weather; does not affect the model">Early spring · Clear morning</span>
+          <span><strong id="commons-total">15</strong> sheep grazing</span>
+        </div>
+        <div class="commons-pasture-wrap">
+          <canvas id="pastureCanvas" role="img" aria-label="Five numbered village farmsteads outside a single shared pasture with numbered sheep. Current herds and health are listed below."></canvas>
+        </div>
+        <div class="commons-resource-row">
+          <div class="commons-health">
+            <div class="commons-health-heading"><strong>Pasture health</strong><span><strong id="healthPct">100</strong> / 100</span></div>
+            <div class="commons-meter" id="healthMeter" role="progressbar" aria-label="Pasture health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="commons-meter-fill" id="healthFill" style="width:100%"></div></div>
+            <p id="commons-ecology-note" class="commons-ecology-note">Dense grass protects the soil.</p>
+          </div>
+          <div class="commons-budget"><strong>Last season</strong><p id="commons-balance">Awaiting first harvest.</p></div>
+        </div>
+        <div class="commons-farmer-grid" aria-label="Farmer standings">
+          <div class="commons-farmer-card commons-your-farmer" style="--farmer-color:#b63e50"><h3><span class="commons-farmer-number">1</span> You</h3><div class="commons-farmer-stats"><span><b id="f1Herd">3</b> sheep</span><strong id="f1Wealth">0</strong><span class="commons-farm-stage" id="f1Farm">Cottage</span></div></div>
+          <div class="commons-farmer-card" style="--farmer-color:#a25b16"><h3><span class="commons-farmer-number">2</span> Expander</h3><div class="commons-farmer-stats"><span><b id="f2Herd">3</b> sheep</span><strong id="f2Wealth">0</strong><span class="commons-farm-stage" id="f2Farm">Cottage</span></div></div>
+          <div class="commons-farmer-card" style="--farmer-color:#157b91"><h3><span class="commons-farmer-number">3</span> Cooperator</h3><div class="commons-farmer-stats"><span><b id="f3Herd">3</b> sheep</span><strong id="f3Wealth">0</strong><span class="commons-farm-stage" id="f3Farm">Cottage</span></div></div>
+          <div class="commons-farmer-card" style="--farmer-color:#7950a3"><h3><span class="commons-farmer-number">4</span> Imitator</h3><div class="commons-farmer-stats"><span><b id="f4Herd">3</b> sheep</span><strong id="f4Wealth">0</strong><span class="commons-farm-stage" id="f4Farm">Cottage</span></div></div>
+          <div class="commons-farmer-card" style="--farmer-color:#7e6b11"><h3><span class="commons-farmer-number">5</span> Random</h3><div class="commons-farmer-stats"><span><b id="f5Herd">3</b> sheep</span><strong id="f5Wealth">0</strong><span class="commons-farm-stage" id="f5Farm">Cottage</span></div></div>
+        </div>
+      </div>
+      <aside class="commons-decision" aria-label="Your turn">
+        <div class="commons-objectives">
+          <h2>Season 10 win targets</h2>
+          <div><span>Pasture health</span><strong id="commons-goal-health">100 / 50</strong></div>
+          <div><span>Your income</span><strong id="commons-goal-income">0 / 150</strong></div>
+          <div><span>Village income</span><strong id="commons-goal-group">0 / 700</strong></div>
+        </div>
+        <div class="commons-turn">
+          <h2 id="commons-turn-heading">Plan season 1</h2>
+          <div id="commons-council" class="commons-council" hidden>
+            <label for="commons-quota">Council limit <output id="commons-quota-label" for="commons-quota">3</output> per farmer</label>
+            <input type="range" id="commons-quota" min="0" max="5" value="3" />
+          </div>
+          <label class="commons-herd-label" for="f1Slider">Your next herd <output id="f1Label" for="f1Slider">3</output></label>
+          <div class="commons-stepper">
+            <button id="herdMinus" type="button" aria-label="Remove one sheep">−</button>
+            <input type="range" id="f1Slider" min="0" max="10" value="3" aria-describedby="commons-forecast" />
+            <button id="herdPlus" type="button" aria-label="Add one sheep">+</button>
+          </div>
+          <div class="commons-forecast" id="commons-forecast">
+            <div><span>Your projected income</span><strong id="commons-forecast-income">30</strong></div>
+            <div><span>Total grazing</span><strong id="commons-forecast-grazing">14–19</strong></div>
+            <div><span>Grass regrowth</span><strong id="commons-forecast-growth">0</strong></div>
+            <div><span>Next pasture health</span><strong id="commons-forecast-health">81–86</strong></div>
+            <p id="commons-forecast-note">Forecast varies with Farmer 5's choice.</p>
+          </div>
+          <div class="commons-actions"><button id="advanceBtn" type="button">Play season 1 →</button></div>
+        </div>
+        <p id="commons-feedback" class="commons-feedback" role="status" aria-live="polite">Balance your earnings against the shared grass supply.</p>
+      </aside>
+    </div>
+    <noscript><p>Enable JavaScript to play the simulation.</p></noscript>
+    <p class="commons-farm-note">Numbered homes illustrate cumulative income. Upgrades cost nothing in this model and do not divide the commons. Calendar and weather are visual only.</p>
+    <p id="commons-rule-note" class="commons-rule-note">No collective limits. Other farmers follow their own strategies.</p>
+    <div id="commons-ending" class="commons-ending" hidden>
+      <div><h2 id="commons-ending-title">Season results</h2><p id="commons-ending-detail"></p></div>
+      <button id="commons-replay" type="button">Play again</button>
+    </div>
   </section>
 
-  <div class="commons-card lesson-inquiry">
-    <h2>The shared pasture model</h2>
-    <p>Each season the model pays income using the starting pasture health, adds regrowth, then subtracts one grass unit per animal. Health has a maximum of 100. Regrowth is 0.6 × health × (1 − health / 100): it peaks at 15 units when health is 50. These are teaching assumptions, not measured livestock recommendations.</p>
-    <p><strong>Worked example:</strong> At health 50 with 20 animals, regrowth is 15, so next health is 50 + 15 − 20 = 45. At zero, the model cannot regrow; reset to begin again. Real ecosystems can recover differently.</p>
-    <div class="commons-scene-heading">
-      <div><h3>One pasture, five herds</h3><p>Each sheep wears its farmer's number. Everyone grazes the same land.</p></div>
-      <button id="motionBtn" class="commons-motion" type="button" aria-pressed="false">Pause sheep</button>
+  <section class="commons-card commons-compare" aria-labelledby="commons-compare-heading">
+    <h2 id="commons-compare-heading">Compare your strategy</h2>
+    <p>Finish each mode with the same trial number to compare the rules under the same random choices. Restart repeats the trial; new trial changes the random sequence. The table keeps your latest completed run in each mode until you reload.</p>
+    <div class="commons-table-wrap" tabindex="0" role="region" aria-label="Completed game comparisons">
+      <table class="commons-history"><caption>Latest completed run for each rule · income in model units</caption><thead><tr><th scope="col">Rule</th><th scope="col">Trial</th><th scope="col">Seasons</th><th scope="col">Health</th><th scope="col">Your income</th><th scope="col">Village income</th><th scope="col">Result</th></tr></thead><tbody id="commons-compare-results"></tbody></table>
     </div>
-    <div class="commons-scene-bar">
-      <span id="commons-season">Season 0</span>
-      <span id="commons-condition">Full grass cover</span>
-      <span><strong id="commons-total">15</strong> sheep in pasture</span>
-    </div>
-    <div class="commons-pasture-wrap">
-      <canvas id="pastureCanvas" role="img" aria-label="Shared fenced pasture with numbered sheep; current herds and health are listed below."></canvas>
-    </div>
-    <ul class="commons-herd-key" aria-label="Sheep and income line key">
-      <li style="--farmer-color:#b63e50"><span class="commons-farmer-number">1</span> You</li>
-      <li style="--farmer-color:#a25b16"><span class="commons-farmer-number">2</span> Greedy</li>
-      <li style="--farmer-color:#157b91"><span class="commons-farmer-number">3</span> Cooperative</li>
-      <li style="--farmer-color:#7950a3"><span class="commons-farmer-number">4</span> Tit-for-tat</li>
-      <li style="--farmer-color:#7e6b11"><span class="commons-farmer-number">5</span> Random</li>
-    </ul>
-    <div class="commons-resource-row">
-      <div class="commons-health">
-        <div class="commons-health-heading"><strong>Pasture health</strong><span><strong id="healthPct">100</strong> / 100</span></div>
-        <div class="commons-meter" id="healthMeter" role="progressbar" aria-label="Pasture health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="commons-meter-fill" id="healthFill" style="width:100%"></div></div>
-        <p>Grass cover thins as health falls.</p>
-      </div>
-      <div class="commons-budget"><strong>Grass balance · last season</strong><p id="commons-balance">Advance a season to compare regrowth with grazing.</p></div>
-    </div>
-  </div>
-
-<!-- ════════════════════════════════════════════════════════════
-     SECTION 3 — FARMER CONTROLS
-     ════════════════════════════════════════════════════════════ -->
-
-  <div class="commons-card commons-controls">
-    <h2>Your herd, your decision</h2>
-    <p><label for="commons-rule"><strong>Rule for this run:</strong></label>
-      <select id="commons-rule" style="font:inherit; max-width:100%; padding:0.5rem; color:var(--text); background:var(--surface-panel, var(--bg)); border:1px solid var(--text); border-radius:6px;"><option value="open">Unrestricted grazing</option><option value="quota">Enforced quota: at most 3 animals per farmer</option></select></p>
-    <p id="commons-rule-note">Other farmers use the strategies shown below. Your slider changes only your own herd.</p>
-    <p>Predict, then run ten seasons in each mode. Record the pasture health and your income. Changing the rule starts a fresh run. Repeat unrestricted trials because one farmer chooses randomly. The quota mode automatically limits every farmer, including you.</p>
-    <div class="commons-farmer-grid">
-      <div class="commons-farmer-card commons-your-farmer" style="--farmer-color:#b63e50">
-        <h3><span class="commons-farmer-number">1</span> You</h3>
-        <div class="farmer-herd" id="f1Herd">3</div>
-        <label for="f1Slider">Choose your herd</label>
-        <input type="range" id="f1Slider" aria-describedby="f1Hint" min="0" max="10" value="3" style="width:100%;" />
-        <div id="f1Hint" style="font-size:0.78rem; color:var(--text); margin-top:0.3rem;">Next season: <span id="f1Label">3</span> sheep</div>
-      </div>
-      <div class="commons-farmer-card" style="--farmer-color:#a25b16">
-        <h3><span class="commons-farmer-number">2</span> Farmer 2</h3>
-        <div class="farmer-herd" id="f2Herd">3</div>
-        <div style="font-size:0.78rem; color:var(--text);">Strategy: Greedy</div>
-      </div>
-      <div class="commons-farmer-card" style="--farmer-color:#157b91">
-        <h3><span class="commons-farmer-number">3</span> Farmer 3</h3>
-        <div class="farmer-herd" id="f3Herd">3</div>
-        <div style="font-size:0.78rem; color:var(--text);">Strategy: Cooperative</div>
-      </div>
-      <div class="commons-farmer-card" style="--farmer-color:#7950a3">
-        <h3><span class="commons-farmer-number">4</span> Farmer 4</h3>
-        <div class="farmer-herd" id="f4Herd">3</div>
-        <div style="font-size:0.78rem; color:var(--text);">Strategy: Tit-for-Tat</div>
-      </div>
-      <div class="commons-farmer-card" style="--farmer-color:#7e6b11">
-        <h3><span class="commons-farmer-number">5</span> Farmer 5</h3>
-        <div class="farmer-herd" id="f5Herd">3</div>
-        <div style="font-size:0.78rem; color:var(--text);">Strategy: Random</div>
-      </div>
-    </div>
-
-    <div class="commons-actions">
-      <button id="advanceBtn" type="button">
-        Advance One Season
-      </button>
-      <button id="resetBtn" type="button">
-        Reset
-      </button>
-    </div>
-  </div>
+  </section>
 
 <!-- ════════════════════════════════════════════════════════════
      SECTION 4 — HISTORY GRAPH
@@ -262,13 +230,51 @@
       <canvas id="commonsGraph" role="img" aria-label="Two charts showing pasture health and cumulative income by season; exact recent values are in the table below."></canvas>
     </div>
     <p style="margin:0.5rem 0 0; font-size:0.85rem; color:var(--text);">
-      Health and income have separate vertical scales. Equal incomes produce overlapping lines. Read exact values in the table below; income is shown in model units.
+      Health and income have separate vertical scales. Equal incomes produce overlapping lines. Read exact values in the table below; income is shown in model units. Farmer numbers match the standings above.
     </p>
-    <p id="commons-status" role="status"></p>
+    <p id="commons-status"></p>
     <div class="commons-table-wrap" tabindex="0" role="region" aria-label="Recent season results">
       <table class="commons-history"><caption>Latest ten seasons · Income in model units</caption><thead><tr><th scope="col">Season</th><th scope="col">Health</th><th scope="col">Your income</th><th scope="col">Group income</th></tr></thead><tbody id="commons-results"></tbody></table>
     </div>
   </div>
+
+  <section class="commons-card lesson-inquiry" aria-labelledby="commons-model">
+    <h2 id="commons-model">How the game works</h2>
+    <div class="commons-model-grid">
+      <div>
+        <h3>Five farmers, different incentives</h3>
+        <ul>
+          <li><strong>You:</strong> choose your herd each season.</li>
+          <li><strong>Expander:</strong> tries to add one sheep each season, up to ten.</li>
+          <li><strong>Cooperator:</strong> aims for three sheep.</li>
+          <li><strong>Imitator:</strong> increases its herd after seeing another farmer exceed four sheep; otherwise it moves toward three.</li>
+          <li><strong>Random:</strong> chooses one to six sheep each season.</li>
+        </ul>
+        <p><strong>Modes:</strong> Open access leaves decisions independent. Fixed quota limits everyone to three sheep. Village council lets you set a limit of zero to five each turn; imagine all farmers have agreed to it. Both quotas assume automatic enforcement.</p>
+        <p><strong>Model:</strong> Each sheep earns 10 × starting health / 100 income units and removes one grass unit. Regrowth = 0.6 × health × (1 − health / 100), peaking at 15 units when health is 50. At health 50 with 20 sheep, next health = 50 + 15 − 20 = 45. At zero, the model cannot regrow. These are teaching assumptions, not livestock recommendations.</p>
+        <p>The game ends at zero health or after ten seasons. The three win targets reward both individual and shared success; they are game goals, not scientific sustainability thresholds. The income shown beside each farmer is cumulative, not cash after costs. The village art illustrates income milestones at 60 (garden and shed), 150 (storehouse) and 250 (supply cart); it does not deduct building costs or add resources to the simulation. Grass patches, dry stubble, exposed soil, erosion rills and fresh shoots illustrate the single grass-health variable and its recent history; erosion is not separately simulated. The spring-to-winter calendar, weather and lighting are illustrative; they follow the same sequence for every trial and do not affect regrowth, income or the length of a decision period.</p>
+      </div>
+      <div>
+      <figure data-zoomable data-lightbox-group="commons" class="commons-hero-figure" style="margin: 0 0 0.85rem; border-radius: 12px; overflow: hidden; border: 1px solid rgba(132, 204, 22, 0.25); background: var(--surface-panel, var(--bg));">
+        <img src="../../assets/images/lessons/commons/shared-cost.svg" alt="Diagram showing one farmer receiving extra income while all five farmers share the loss of grass" width="1000" height="560" loading="lazy" style="width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block;" />
+        <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.8rem; line-height: 1.45; color: var(--text);">
+          <strong>Follow the benefit and the cost:</strong> One farmer receives the extra income, while the loss of grass affects every user. What rule could change that incentive? Original ClassroomOS diagram.
+        </figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="commons-card lesson-inquiry" aria-labelledby="commons-goals">
+    <h2 id="commons-goals">Who gets to use a shared resource?</h2>
+    <p><strong>Learning goals:</strong> Explain how one person's benefit can create shared costs; use a model to compare rules; and propose a fair, enforceable agreement using evidence.</p>
+    <p><strong>Classroom route · 40–50 minutes:</strong> read the dilemma (5), predict and test two rules (15), compare historical institutions (10), then design an agreement and complete the exit ticket (10–20). Younger learners can count animals together; older learners can calculate regrowth and challenge the model's assumptions.</p>
+    <h3>Why the incentive matters</h3>
+    <p>A farmer receives the income from an extra animal, while every farmer shares the loss of grass. Because the farmer receives a concentrated benefit but pays only part of the cost, adding livestock can look attractive even when it damages the group's future income. This is an <strong>externality</strong>: a consequence of a decision that falls on others.</p>
+    <p>A pasture is a <strong>common-pool resource</strong> when excluding users is difficult and one person's use leaves less for others. That describes the resource, not its ownership. A community can own it together and still set strict rules. <strong>Open access</strong> means access without effective restrictions; it is different from a commons governed by its users.</p>
+    <dl><dt>Regeneration</dt><dd>Replacement of a resource over time, such as grass regrowing.</dd><dt>Quota</dt><dd>A limit on how much a person or group may take.</dd><dt>Institution</dt><dd>A shared rule and the arrangements used to make it work.</dd><dt>Monitoring</dt><dd>Checking both resource condition and whether users follow agreements.</dd></dl>
+    <details><summary>Prediction check: can one careful farmer save the pasture?</summary><p>Predict what happens if you choose zero animals while the other farmers keep increasing their herds. One person's restraint helps, but total grazing can still exceed regrowth. Test your prediction in the game; distinguish an individual's choice from a rule that applies to everyone.</p></details>
+  </section>
 
 <!-- ════════════════════════════════════════════════════════════
      SECTION 5 — THEORY CARDS
@@ -377,7 +383,7 @@
 <button type="submit">Check answers</button> <button type="reset">Start again</button><p data-check-summary role="status"></p><noscript><p>Discuss your choices with a partner and use the explanations in the lesson to justify them. Automatic feedback requires JavaScript.</p></noscript></form>
 
     <h3>Exit ticket</h3>
-    <ol><li>Use one result from each simulation mode to explain how rules change outcomes.</li><li>Explain why a shared resource does not imply unrestricted access.</li><li>Propose one rule for a real shared resource. Explain its mechanism, one fairness concern, and the evidence you would collect to revise it.</li></ol>
+    <ol><li>Use one result from two different simulation modes to explain how rules change outcomes.</li><li>Explain why a shared resource does not imply unrestricted access.</li><li>Propose one rule for a real shared resource. Explain its mechanism, one fairness concern, and the evidence you would collect to revise it.</li></ol>
   </section>
 
 </div><!-- /.commons-shell -->

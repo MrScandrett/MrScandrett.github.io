@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chords &amp; Extended Harmony · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Build, spell and hear chords from triads through altered dominants. Compare voicings, write progressions in major and minor, arrange Fake Book songs and explore modulation.">
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/chord-progressions.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/music-notation.css">
+  <link rel="stylesheet" href="../../../assets/css/harmony-deck.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/harmony.css">
+<link rel="stylesheet" href="../../../assets/css/components/worksheet-builder.css">
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<main id="main-content">
+  <div data-creation-app data-creation-fit aria-label="Harmony and progressions">
+  <section id="chord-library" aria-label="Chord library">
+    <div data-creation-primary>
+      <nav aria-label="Music theory"><a href="../../../steam-lessons.html#module-music">← Music</a><a id="scales">Scales &amp; Modes</a><a id="circle">Circle of Fifths</a><a href="#playground">Progression studio</a></nav>
+      <div class="cl-head">
+        <h1>Chords &amp; Extended Harmony</h1>
+        <div class="ch-levels" id="ch-levels" role="group" aria-label="Lesson level"></div>
+      </div>
+      <p id="ch-level-note" class="ch-level-note" aria-live="polite"></p>
+      <div class="controls">
+        <label>Home note<select id="key"></select></label>
+        <label>Scale / Mode<select id="mode"></select></label>
+        <label>Chord type<select id="quality"></select></label>
+        <label data-ch-min="2">Bass / Inversion<select id="bass"></select></label>
+        <form id="type" class="ch-type"><label for="type-in">Or type a chord</label><span><input id="type-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Cmaj9, F#m7b5, G/B"><button type="submit">Show</button></span></form>
+      </div>
+      <div class="cl-row"><p id="prompt"></p>
+        <div id="size" class="ch-sizes" role="group" aria-label="Notes in each scale chord" data-ch-min="2"></div>
+        <p class="cl-role-legend" aria-label="Chord role colors"><span data-role="Home">Home</span><span data-role="Away">Away</span><span data-role="Pull">Pull</span><span data-role="Color">Color</span></p>
+      </div>
+      <div id="degrees" role="group" aria-label="Choose a chord from the scale"></div>
+      <article aria-live="polite">
+        <div><h2 id="symbol"></h2><p id="description"></p></div>
+        <div id="tones"></div>
+        <p id="meaning"></p>
+      </article>
+      <div data-harmony-deck="inline" data-instrument="piano"></div>
+      <div class="actions">
+        <button id="block" type="button">▶ Hear chord</button><button id="roll" type="button">Arpeggiate</button>
+        <button id="compare" type="button" data-ch-min="2">Scale → chord</button><button id="cadence" type="button" data-ch-min="2">Hear ii–V–I</button><button id="stop" type="button">■ Stop</button><button id="add-loop" type="button">＋ Add to progression</button><button id="to-loop" type="button">Use this key below ↓</button><p id="status" role="status"></p>
+      </div>
+    </div>
+  </section>
+  <div class="cp-shell">
+<nav class="cp-nav" aria-label="Explore"><a href="#chord-library">Chord builder</a><a href="#playground">♪ Progression studio</a><a href="#voicing" data-ch-min="3">▥ Voicings</a><a href="#extensions" data-ch-min="2">How chords stack</a><a href="#patterns" data-ch-min="2">♫ Listening library</a><a href="#secondary" data-ch-min="3">↗ Secondary dominants</a><a href="#modulation" data-ch-min="3">⇢ Change keys</a><a href="#transcribe">Explore a song</a><a href="#decode">Name tags</a><a href="#arrange" data-ch-min="2">✦ Band plan</a></nav>
+<section id="playground"><div class="cp-section-heading"><div><p class="eyebrow">MAKE SOMETHING FIRST</p><h2>Progression studio</h2></div>
+<div class="cp-keyrow"><label>Key<select id="cp-loop-key"></select></label><label>Major or minor<select id="cp-loop-mode"><option value="major">Major</option><option value="minor">Minor</option></select></label></div></div>
+<p class="cp-lead">Tap a chord to hear it and add it. Then change its length, type or bass, drag it somewhere else, and listen again.</p>
+<div class="cp-toolrow"><div class="ch-sizes" role="group" aria-label="Notes in each chord below" data-ch-min="2"><button type="button" data-cp-size="3">3 notes</button><button type="button" data-cp-size="4">4 notes</button><button type="button" data-cp-size="5">5 notes</button></div>
+<div id="cp-starters" class="cp-presets" role="group" aria-label="Try a progression"></div></div>
+<div id="cp-palette" class="cp-palettes" data-night-keep></div>
+<form id="cp-type" class="ch-type" data-ch-min="2"><label for="cp-type-in">Add any chord by name</label><span><input id="cp-type-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Bb13, E7b9, Am/G"><button type="submit">＋ Add</button></span></form>
+<div class="cp-loop-panel"><div class="cp-section-heading"><h3>Your progression</h3><span class="cp-beat-pill" id="cp-loop-count"></span></div>
+<ol id="cp-loop" class="cp-loop" data-night-keep aria-label="Your progression"></ol>
+<div id="cp-edit" class="cp-edit" role="group" aria-label="Change the chosen chord" hidden>
+<p class="cp-edit-title"><strong id="cp-edit-name"></strong> <span id="cp-edit-job"></span></p>
+<label>Type<select id="cp-edit-type"></select></label><label data-ch-min="2">Bass<select id="cp-edit-bass"></select></label><label>Length<select id="cp-edit-beats"></select></label>
+<div class="cp-edit-buttons"><button id="cp-edit-left" type="button" aria-label="Move earlier">←</button><button id="cp-edit-right" type="button" aria-label="Move later">→</button><button id="cp-edit-copy" type="button">Copy</button><button id="cp-edit-remove" type="button">Remove</button><button id="cp-edit-open" type="button">Open in builder ↑</button></div></div>
+<div class="cp-actions" id="cp-loop-actions"><button id="cp-loop-play" type="button" class="cp-primary" aria-pressed="false">▶ Play</button><button id="cp-loop-stop" type="button">■ Stop</button><button id="cp-loop-undo" type="button">↶ Undo</button><button id="cp-loop-redo" type="button">↷ Redo</button><button id="cp-loop-clear" type="button">Clear</button><label class="cp-check"><input id="cp-loop-repeat" type="checkbox" checked> Repeat</label><label>Sound <select id="cp-instrument"></select></label><label>Speed <input id="cp-loop-tempo" type="range" min="50" max="160" value="100"> <output id="cp-loop-bpm">100 BPM</output></label><label data-ch-min="2">Voicing <select id="cp-loop-style" aria-describedby="cp-style-tip"></select></label></div>
+<p id="cp-loop-status" role="status">Play it, then swap the last chord. What changes?</p><p class="cp-small" id="cp-style-tip" data-ch-min="2"></p>
+<p class="cp-small">Colors follow scale degrees, not emotions. A chord's job depends on what comes before and after it. Keyboard: <kbd>←</kbd> <kbd>→</kbd> choose, <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> move, <kbd>Delete</kbd> remove, <kbd>Esc</kbd> stop.</p></div>
+<div id="cp-loop-deck" class="cp-loop-deck"></div>
+<div class="cp-live-viz"><div class="cp-viz-grid"><article class="cp-viz-card"><h4>Where the harmony goes</h4><p class="cp-viz-sub">Home, Away and Pull. Dashed circles are chords from outside the key.</p><div id="cp-viz-map"></div></article>
+<article class="cp-viz-card"><h4>How each voice moves</h4><p class="cp-viz-sub">The notes you hear, without the bass. Green lines stay on the same note. Change the voicing and watch them.</p><div id="cp-viz-voices" class="cp-viz-scroll" tabindex="0" role="group" aria-label="How each voice moves"></div></article></div></div></section>
+<section id="voicing" data-ch-min="3"><p class="eyebrow">ONE NAME, MANY SOUNDS</p><h2 id="cv-title">Voicings</h2>
+<p class="cp-lead">A chord symbol names the notes. A <strong>voicing</strong> decides which of them you play, in what order, how far apart and with which hand. Same chord, different sound.</p>
+<div class="cp-presets" role="group" aria-label="Choose a chord to voice"><span>Compare:</span><button type="button" data-cv-chord="Cmaj9">Cmaj9</button><button type="button" data-cv-chord="Dm7">Dm7</button><button type="button" data-cv-chord="G13">G13</button><button type="button" data-cv-chord="C/E">C/E</button><button type="button" data-cv-chord="F">F</button><span class="cv-hint">or any chord from the builder above</span></div>
+<p id="cv-formula" class="cv-formula"></p>
+<div class="cp-actions"><button id="cv-all" type="button" class="cp-primary">▶ Hear them all</button><button id="cv-stop" type="button">■ Stop</button></div><p id="cv-status" role="status" class="cv-status"></p>
+<div id="cv-cards" class="cv-cards"></div></section>
+  <section id="extensions" data-ch-min="2" class="guide">
+    <p class="eyebrow">HOW CHORDS GROW</p>
+    <h2>From one scale to a whole progression</h2>
+    <p class="cp-lead">Try each mini-experiment in C major first—each button loads the chord straight into the Chord Builder above so you can see and hear it.</p>
+    <div class="studies">
+      <article class="study-card"><span class="study-num">01</span><h3>Skip a note</h3><p>Play C D E F G A B. Take every other note starting on C. C E G makes a major triad. Add B for Cmaj7. Lower B to B♭ for C7 and hear how strongly it wants to move to F.</p><button type="button" data-example="7">▶ Hear C7 above</button></article>
+      <article class="study-card"><span class="study-num">02</span><h3>Cross the octave</h3><p>Keep counting past 8. D is the 9th, F the 11th and A the 13th. Cadd9 adds D to a triad. C9 includes B♭ too. Compare the two, then try Cmaj9 with B natural.</p><button type="button" data-example="add9">▶ Hear Cadd9 above</button></article>
+      <article class="study-card"><span class="study-num">03</span><h3>Leave some space</h3><p>A complete C13 stack puts E and F a minor ninth apart. Players often omit the 11th and fifth. A shell of E and B♭ keeps the dominant sound. Add A to bring out the 13th.</p><button type="button" data-example="13">▶ Hear full C13 above</button></article>
+      <article class="study-card"><span class="study-num">04</span><h3>Follow two voices</h3><p>In Dm7 → G7 → Cmaj7, keep F steady, then move it to E. Move C down to B and hold it there. Play those two lines while a partner plays the roots D, G, C.</p><button type="button" data-example="maj7">Set up C major</button></article>
+    </div>
+  </section>
+<section id="patterns" data-ch-min="2"><p class="eyebrow">BUILD YOUR HARMONIC VOCABULARY</p><h2>One progression. Several ways to see it.</h2>
+<p>A chord map shows <strong>order</strong>, chord tones show <strong>ingredients</strong>, and an analysis explains <strong>function</strong>. Compare familiar loops with minor-key patterns, a circle sequence, and the 12-bar blues. These are original teaching examples of common harmonic patterns, not transcriptions of particular recordings.</p>
+<fieldset id="cp-library-controls" disabled><legend>Progression listening library</legend><div class="cp-controls"><label>Choose a progression<select id="cp-library-select"></select></label><label>Chord voicing<select id="cp-library-voicing"><option value="smooth">Smooth voice leading + root bass</option><option value="root">Root-position chords + root bass</option></select></label></div>
+<h3 id="cp-library-title"></h3><p id="cp-library-description"></p><p class="cp-small">Read left to right. Each card lasts four beats in 4/4; tap a card to inspect and hear it. The library examples stay in C major or A minor; use the progression studio above to change key.</p>
+<div id="cp-library-trail" class="cp-study-trail" aria-label="Progression cards"></div>
+<div class="cp-actions"><button id="cp-library-play" type="button" class="cp-primary" aria-pressed="false">▶ Play example</button><button id="cp-library-step" type="button">Next chord →</button><button id="cp-library-stop" type="button">■ Stop</button><label>Speed <input id="cp-library-tempo" type="range" min="50" max="160" value="100"> <output id="cp-library-bpm">100 BPM</output></label></div>
+<p id="cp-library-status" role="status">Choose a progression, then predict where it will land.</p><div id="cp-library-inspect" class="cp-inspect"></div></fieldset>
+<div class="cp-cards cp-cadences"><article class="cp-cadence cp-cad-home"><span class="cp-cad-tag">Arriving home</span><h3>Authentic · V–I</h3><p>G–C in C major. A dominant-to-tonic arrival. Its strength also depends on melody, bass, rhythm, and phrasing.</p></article><article class="cp-cadence cp-cad-pull"><span class="cp-cad-tag">Paused open</span><h3>Half · ending on V</h3><p>C–Dm–G can leave a phrase open. A cadence is a phrase ending; a chord pair inside a loop is not automatically a cadence.</p></article><article class="cp-cadence cp-cad-color"><span class="cp-cad-tag">Surprise detour</span><h3>Deceptive · V–vi</h3><p>G–Am delays an expected C arrival. Compare the library’s authentic and deceptive endings.</p></article></div>
+<div class="pg-grid">
+  <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="chord-progressions">
+    <img src="../../../assets/images/lessons/chord-progressions/functional-harmony-map.svg" alt="Functional harmony gravity chart mapping Home (I, vi, iii), Away (IV, ii), and Pull (V, vii diminished) plus Authentic, Half, and Deceptive cadences" loading="lazy">
+    <figcaption><strong>Harmonic gravity &amp; three ways to end a phrase</strong><span>Chords typically flow from stable Home through Predominant motion to Dominant tension—then resolve home, pause open, or detour to vi.</span></figcaption>
+  </figure>
+</div>
+<p><strong>Listen → predict → explain:</strong> pause before the final chord. Sing the root you expect, then play the ending. Change from root-position chords to smooth voicing: the harmony stays the same while the spacing changes.</p></section>
+<section id="secondary" data-ch-min="3"><p class="eyebrow">GIVE ANOTHER CHORD ITS OWN DOMINANT</p><h2>Secondary dominants: a temporary spotlight</h2>
+<p>In C major, G7 is the primary dominant, V7. A <strong>secondary dominant</strong> is a major triad or dominant seventh that points toward a different major or minor chord. To lead to G, use G’s dominant, D7. Write <strong>V7/V</strong> and say “five-seven of five.” The slash names the target; it does not name a bass note.</p>
+<ol class="cp-steps"><li><strong>Choose a target:</strong> G, the V chord in C.</li><li><strong>Find its dominant:</strong> a perfect fifth above G is D. Build a major triad or dominant seventh: D–F♯–A–C.</li><li><strong>Follow the tendency tones:</strong> F♯ rises to G; in a conventional resolution to G major, the seventh C falls to B.</li><li><strong>Listen to what follows:</strong> D7–G can briefly emphasize G. Returning through G7–C brings the original tonic back.</li></ol>
+<div class="cp-scroll"><table><caption>Useful secondary dominants in C major · try each in the lab below</caption><thead><tr><th scope="col">Target</th><th scope="col">Approach</th><th scope="col">Functional label</th><th scope="col">New leading tone → target root</th></tr></thead><tbody>
+<tr><td>Dm · ii</td><td>A7 → Dm</td><td><span class="cp-pill">V7/ii → ii</span></td><td>C♯ → D</td></tr><tr><td>Em · iii</td><td>B7 → Em</td><td><span class="cp-pill">V7/iii → iii</span></td><td>D♯ → E</td></tr><tr><td>F · IV</td><td>C7 → F</td><td><span class="cp-pill">V7/IV → IV</span></td><td>E → F (B♭ adds the seventh)</td></tr><tr><td>G · V</td><td>D7 → G</td><td><span class="cp-pill">V7/V → V</span></td><td>F♯ → G</td></tr><tr><td>Am · vi</td><td>E7 → Am</td><td><span class="cp-pill">V7/vi → vi</span></td><td>G♯ → A</td></tr></tbody></table></div>
+<div class="cp-callout-grid">
+  <div class="cp-callout"><h3>Why change Dm to D7?</h3><p>Dm contains F natural. D7 replaces it with F♯ and adds C: the raised third creates a leading tone to G. A dominant seventh contains a major third and a minor seventh; Dmaj7 has C♯ and is a different chord.</p></div>
+  <div class="cp-callout"><h3>Three slashes, three meanings</h3><p><strong>V7/V</strong> is an applied function; <strong>D7/F♯</strong> puts F♯ in the bass; <strong>I⁶</strong> is the traditional figured-bass label for a first-inversion tonic triad. The song explorer labels D7 as II7 by root and quality; the lab adds V7/V when context supports it.</p></div>
+</div>
+<p>A brief emphasis is <strong>tonicization</strong>. A <strong>modulation</strong> establishes a new tonic across a passage. There is no fixed number of chords that makes the change official: listen for a cadence, phrase structure, melody, and continued harmony in the destination key.</p></section>
+<section id="modulation" data-ch-min="3"><p class="eyebrow">HEAR THE JOURNEY, THEN NAME THE TECHNIQUE</p><h2>How does a new key become home?</h2>
+<p><strong>Transposition</strong> moves an entire passage to another pitch level. <strong>Modulation</strong> changes the tonal center during the music. Compare a visit to G with a passage that stays there, then explore other routes.</p>
+<div class="pg-grid">
+  <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="chord-progressions">
+    <img src="../../../assets/images/lessons/chord-progressions/secondary-dominant-modulation.svg" alt="Visual comparison of temporary tonicization (C to D7 to G back to C) versus pivot-chord modulation (C through Am acting as vi in C and ii in G, into G major)" loading="lazy">
+    <figcaption><strong>Tonicization vs. pivot-chord modulation</strong><span>A temporary spotlight (D7 → G) snaps back to C, while a shared pivot chord (Am) lets the music cross smoothly and settle in a new home.</span></figcaption>
+  </figure>
+</div>
+<fieldset id="cp-lab-controls" disabled><legend>Tonicization &amp; modulation lab</legend><div class="cp-controls"><label>Choose a technique<select id="cp-lab-select"></select></label><label>Chord voicing<select id="cp-lab-voicing"><option value="smooth">Smooth voice leading + root bass</option><option value="root">Root-position chords + root bass</option></select></label></div>
+<h3 id="cp-lab-title"></h3><p id="cp-lab-description"></p><p id="cp-lab-question" class="cp-prompt"></p><p class="cp-small">Each card = four beats. Labels name the local key; a pivot carries both readings. Color follows the root degree in that local key. Read the words as well as the colors.</p>
+<div class="cp-presets" role="group" aria-label="Compare visits and key changes"><span>Compare:</span><button type="button" data-cp-study="3">Visit G · return to C</button><button type="button" data-cp-study="5">Stay in G · pivot modulation</button><button type="button" data-cp-study="10">Borrow iv · keep C as home</button></div>
+<div id="cp-lab-trail" class="cp-study-trail" aria-label="Annotated harmonic journey"></div>
+<div class="cp-actions"><button id="cp-lab-play" type="button" class="cp-primary" aria-pressed="false">▶ Play example</button><button id="cp-lab-step" type="button">Next chord →</button><button id="cp-lab-stop" type="button">■ Stop</button><label>Speed <input id="cp-lab-tempo" type="range" min="50" max="160" value="100"> <output id="cp-lab-bpm">100 BPM</output></label></div>
+<p id="cp-lab-status" role="status">Listen for the altered note, the target, and the ending.</p><div id="cp-lab-inspect" class="cp-inspect"></div>
+<details id="cp-lab-answer"><summary>Reveal the listening explanation</summary><p id="cp-lab-explanation"></p></details></fieldset>
+<details><summary>Keep exploring: what each technique contributes</summary><dl class="cp-toolkit">
+<dt>Pivot chord / common chord</dt><dd>Use a chord shared by both keys, then reinterpret it. Am is vi in C and ii in G; D7–G confirms the new destination.</dd>
+<dt>Relative major and minor</dt><dd>C major and A minor share a key signature. E7 introduces G♯ and a dominant-to-tonic arrival in A minor. A shared key signature does not guarantee a shared tonic.</dd>
+<dt>Direct modulation</dt><dd>Begin a new phrase in another key without a shared pivot. Rhythm, a clear phrase boundary, and repeated harmony can make the new tonic convincing.</dd>
+<dt>Common-tone modulation</dt><dd>Hold or repeat one pitch while the harmony changes around it. C major and A♭ major both contain C. Follow with E♭7–A♭ to support A♭ as tonic.</dd>
+<dt>Sequential motion / dominant chains</dt><dd>Repeat a harmonic pattern at new pitch levels. E7–A7–D7–G7–C is a chain of descending-fifth roots. Each link points onward; the chain can still finish in the original key.</dd>
+<dt>Borrowed chords / modal mixture</dt><dd>Borrow Fm (iv) from C minor within C major. F–Fm–C makes A–A♭–G easy to follow. Borrowing color alone does not establish a new tonic.</dd>
+<dt>Secondary leading-tone chord</dt><dd>F♯–A–C (F♯dim, vii°/V) leads to G. It shares D7’s upper three notes and supplies another way to tonicize V.</dd>
+<dt>Advanced: enharmonic reinterpretation</dt><dd>A fully diminished seventh divides the octave into equal minor thirds. The same sounding pitches can be respelled to imply different destinations. Spelling and resolution explain the new function; merely renaming a chord does not establish a key.</dd>
+</dl><p>Use the <a href="circle-of-fifths.html">circle of fifths</a> to compare key signatures and dominant relationships. Nearby signatures often offer several common chords.</p></details>
+<h3>Compose a route, then defend it</h3><ol><li>Write a four-bar phrase in C and make its tonic clear.</li><li>Choose G or A minor as a destination. Plan a pivot or an applied dominant and mark the altered pitch.</li><li>Write a new phrase that cadences in the destination. Label the pivot twice and the confirming dominant once.</li><li>Perform it, then ask a partner to name the new home. If they hear only a visit, strengthen the cadence or continue in the new key.</li></ol>
+<fieldset class="cp-knowledge"><legend>Check your listening logic</legend><p>In C major you hear C–D7–G–G7–C. What is the best supported explanation?</p><div class="cp-actions"><button type="button" data-cp-answer="visit">D7 tonicizes V; the passage returns to C.</button><button type="button" data-cp-answer="stay">Every D7 permanently changes the key to G.</button><button type="button" data-cp-answer="bass">V7/V means G must be in the bass.</button></div><p id="cp-knowledge-feedback" role="status">Choose an explanation and compare it with the ending.</p></fieldset>
+<p class="cp-small">Further reading: <a href="https://viva.pressbooks.pub/openmusictheory/chapter/tonicization/">Open Music Theory: Tonicization</a> and <a href="https://viva.pressbooks.pub/openmusictheory/chapter/extended-tonicization-and-modulation-to-closely-related-keys/">Extended Tonicization and Modulation</a>. Explanations and harmonic studies on this page are original classroom examples.</p></section>
+<section id="transcribe"><h2>Pick a song. See its color trail.</h2><p>Choose a song you know. Its chords become colored bars below. Tap any chord to hear it, switch names, or change key and watch the pattern stay put.</p>
+<p id="cp-status" role="status">Loading the shared Fake Book engine…</p>
+<fieldset id="cp-controls" disabled><legend>Song explorer</legend><div class="cp-controls"><label>Registered song<select id="cp-song"></select></label><label>Chart key<select id="cp-key"></select></label><label>Show chord names as<select id="cp-system"><option value="roman">Roman numerals</option><option value="nashville">Nashville numbers</option><option value="letters">Chord letters</option></select></label></div>
+<p id="cp-meta"></p><div id="cp-song-trail" class="cp-song-trail" aria-label="Song chord map"></div><p class="cp-small">Card widths show chord duration within each bar. Beat counts use quarter notes; a 6/8 bar has three quarter-note beats. Pickups appear before bar 1 in the player. A raised 7 means “add a seventh,” not scale degree 7.</p>
+<div id="cp-song-diagrams" class="cp-diagram-panel" aria-label="Song chord diagrams"></div>
+<button id="cp-export" type="button">↓ Save chart &amp; notes</button>
+<details class="cp-scratchpad"><summary>Try it by ear · optional scratchpad</summary><p>Listen first, then jot down the changes. Separate bars with | and chords with spaces. Compare whenever you're curious.</p>
+<label for="cp-draft">Your listening notes</label><textarea id="cp-draft" rows="4" placeholder="I | IV I | IV I | V7 I…"></textarea><div class="cp-actions"><button id="cp-compare" type="button">Compare with reference</button><button id="cp-reveal" type="button" aria-expanded="false" aria-controls="cp-reference">Show all three names</button></div><p id="cp-feedback" role="status"></p>
+<div id="cp-reference" hidden class="cp-scroll"><table><caption>Registered harmony translated by the Fake Book engine</caption><thead><tr><th scope="col">Bar</th><th scope="col">Chord · quarter-note beats</th><th scope="col">Roman</th><th scope="col">Nashville</th></tr></thead><tbody id="cp-rows"></tbody></table></div></details></fieldset>
+<p><a id="cp-open" href="fake-book.html" target="_blank" rel="noopener">Open the full Fake Book in a new tab ↗</a>. Use its key, chord-label, loop, voicing and band controls to hear your choices. The workspace key affects the chart; set the player's key separately to match.</p>
+<iframe id="cp-player" title="Fake Book song player and arranging engine" src="fake-book.html#tune=twinkle"></iframe>
+<p>The workspace includes built-in songs and imports saved in this browser's Fake Book. It translates registered chord data; it does not automatically transcribe a recording. If loading fails, use the full Fake Book link and write your chart on paper.</p></section>
+<section id="decode"><p class="eyebrow">READING CHORD SHORTHAND</p><h2>One chord. Three name tags.</h2><div class="cp-name-tags"><div class="cp-tag-letters"><small>LETTERS · the actual notes</small><strong>C → Am → F → G</strong></div><div class="cp-tag-roman"><small>ROMAN · root + chord quality</small><strong>I → vi → IV → V</strong></div><div class="cp-tag-nash"><small>NASHVILLE · quick band shorthand</small><strong>1 → 6m → 4 → 5</strong></div></div><p class="cp-lead">A <strong>progression</strong> is an ordered sequence of chords. A chord's root becomes a scale-degree number relative to the tonic, or home note. In C major, C–F–G–Am becomes I–IV–V–vi, or 1–4–5–6m. In G major, the same pattern is G–C–D–Em.</p>
+<div class="cp-scroll"><table class="cp-degree-table"><caption>The seven diatonic triads in C major · color-matched to the studio</caption><thead><tr><th scope="col">Scale degree</th><th scope="col" class="cp-degree-1">1</th><th scope="col" class="cp-degree-2">2</th><th scope="col" class="cp-degree-3">3</th><th scope="col" class="cp-degree-4">4</th><th scope="col" class="cp-degree-5">5</th><th scope="col" class="cp-degree-6">6</th><th scope="col" class="cp-degree-7">7</th></tr></thead><tbody><tr><th scope="row">Chord</th><td class="cp-deg-tint-1">C</td><td class="cp-deg-tint-2">Dm</td><td class="cp-deg-tint-3">Em</td><td class="cp-deg-tint-4">F</td><td class="cp-deg-tint-5">G</td><td class="cp-deg-tint-6">Am</td><td class="cp-deg-tint-7">Bdim</td></tr><tr><th scope="row">Roman</th><td class="cp-deg-tint-1"><strong>I</strong></td><td class="cp-deg-tint-2"><strong>ii</strong></td><td class="cp-deg-tint-3"><strong>iii</strong></td><td class="cp-deg-tint-4"><strong>IV</strong></td><td class="cp-deg-tint-5"><strong>V</strong></td><td class="cp-deg-tint-6"><strong>vi</strong></td><td class="cp-deg-tint-7"><strong>vii°</strong></td></tr><tr><th scope="row">Nashville</th><td class="cp-deg-tint-1">1</td><td class="cp-deg-tint-2">2m</td><td class="cp-deg-tint-3">3m</td><td class="cp-deg-tint-4">4</td><td class="cp-deg-tint-5">5</td><td class="cp-deg-tint-6">6m</td><td class="cp-deg-tint-7">7°</td></tr><tr><th scope="row">Job</th><td class="cp-deg-tint-1">Home</td><td class="cp-deg-tint-2">Away</td><td class="cp-deg-tint-3">Color</td><td class="cp-deg-tint-4">Away</td><td class="cp-deg-tint-5">Pull</td><td class="cp-deg-tint-6">Color</td><td class="cp-deg-tint-7">Pull</td></tr></tbody></table></div>
+<p><strong>Roman numerals:</strong> uppercase = major, lowercase = minor, ° = diminished. Added symbols keep the chord quality: G7 = V7, Cmaj7 = Imaj7, Dm7 = ii7. The 7 is a chord member, not seven beats.</p>
+<p><strong>Nashville numbers:</strong> Arabic numbers name roots; m (also written − by some players) marks minor. A number alone means major in this lesson. Nashville charts also communicate form, stops, pushes and rhythm; this lab supplies a numbered harmony chart with explicit beat counts, not every handwritten session symbol.</p>
+<details><summary>Minor keys, slash chords and chromatic changes</summary><p>This engine uses a tonic-based <em>natural-minor</em> reference for Roman numerals: in A minor, Am–F–G–E7 is i–VI–VII–V7. Some books instead write i–♭VI–♭VII–V7 using major-scale references. State your convention.</p><p>Nashville here always measures from the major scale on the selected tonic: in A minor those same chords are 1m–♭6–♭7–5⁷ (shown as 57 in plain text). Another band may call A minor “6m in C”; agree before counting in.</p><p>C/E is a C chord with E in the bass. The engine writes I/3 and 1/3, a slash-bass shorthand; traditional Roman analysis calls the first-inversion triad I⁶. Do not confuse the engine's C6 → I6 (an added-sixth chord) with that figured-bass convention. In C major, D7 is labeled II7 here; its resolution to G may justify the functional analysis V7/V. Numbers describe the root; musical context explains its job.</p></details></section>
+<section id="arrange" data-ch-min="2"><p class="eyebrow">PUT IT TOGETHER</p><h2>Give your band a shape</h2><div class="cp-band"><article class="cp-band-melody"><span>♫</span><h3>Melody</h3><p>The voice you follow. Give it room.</p></article><article class="cp-band-bass"><span>●</span><h3>Bass</h3><p>The foundation. Start with the roots.</p></article><article class="cp-band-chords"><span>▥</span><h3>Chords</h3><p>The color. Try blocks or broken notes.</p></article><article class="cp-band-drums"><span>✳</span><h3>Drums</h3><p>The pulse. Build energy or leave space.</p></article></div><p class="cp-lead">Transcription records musical choices you hear. <strong>Arranging</strong> decides how a group will perform them. Keep the melody recognizable while you change texture, register, rhythm and form.</p><ol class="cp-steps"><li><strong>Map the form:</strong> label intro, A, B, repeats and ending with bar numbers. Mark any pickup before bar 1; do not give it an extra full chord bar.</li><li><strong>Choose a playable key:</strong> check the singer's highest and lowest notes. Use concert-pitch chords for the band; use the Fake Book's instrument setting for a transposing player's written part.</li><li><strong>Assign jobs:</strong> melody states the tune, bass establishes roots or indicated slash basses, chords provide harmony, drums clarify the pulse. Leave space around the melody.</li><li><strong>Try two textures:</strong> compare root-position block chords with smooth voice leading or shells in the Fake Book. An inversion changes the bass or voicing; reharmonization changes the harmony.</li><li><strong>Mark any key change:</strong> name the old and new tonic, the transition bar, any pivot or applied dominant, and the cadence that confirms the destination. Check altered melody notes against the new harmony.</li><li><strong>Shape an arc:</strong> start sparsely, add a part at B, reduce texture before the final cadence. Agree on a count-in, repeat count and ending cue.</li></ol>
+<label for="cp-plan">Save an idea for your band</label><textarea id="cp-plan" rows="5" placeholder="Form and bar numbers; key and tempo; instrument roles; voicing; key-change bar, pivot and cadence; dynamics; ending cue…"></textarea><p>Rehearse once with melody and bass only, then add harmony and rhythm. Record which change helped listeners follow the phrase. Your workspace stays in this browser when storage is available; download a copy to keep or share it.</p></section>
+<details id="worksheets" class="ws-panel" data-worksheet data-memory-ignore>
+<summary><span class="eyebrow">FOR THE CLASSROOM</span><h2 id="worksheets-title">Print a chord worksheet</h2></summary>
+<section class="ws-builder" aria-labelledby="worksheets-title">
+<p class="ws-lede">Pick the activities, then print a student copy. Tick <strong>Teacher key</strong> for the answers to the same sheet; Version B and C give the class different chords.</p>
+<div class="ws-actions"><button type="button" class="ws-primary" data-ws-print>Print / Save PDF</button><button type="button" data-ws-new>New questions</button><label><input type="checkbox" data-ws-key> Teacher key</label><span class="ws-status" role="status" data-ws-status></span></div>
+<div class="ws-layout">
+<div class="ws-settings" data-ws-settings role="group" aria-label="Worksheet settings">
+<fieldset data-ws-activities><legend>Activities (one page each)</legend></fieldset>
+<label>Chords <select name="level"></select></label>
+<label>Clef <select name="clef"><option value="treble">Treble</option><option value="bass">Bass</option><option value="both">Treble and bass</option></select></label>
+<label>Questions <select name="count"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label>
+<label>Version <select name="version"><option>A</option><option>B</option><option>C</option></select></label>
+<label class="ws-check"><input type="checkbox" name="inversions"> Include inversions</label>
+<label class="ws-check"><input type="checkbox" name="tips"> Tips and worked examples</label>
+<label class="ws-check"><input type="checkbox" name="names"> Name and date lines</label>
+<label class="ws-check"><input type="checkbox" name="qr"> QR code to this lesson</label>
+<label class="ws-check"><input type="checkbox" name="ink"> Black ink only</label>
+</div>
+<iframe class="ws-preview" data-ws-preview title="Worksheet print preview"></iframe>
+</div>
+</section>
+</details>
+<section id="check" data-ch-min="2"><details><summary>Want a challenge? Try these next.</summary><p>Make a loop that ends on V instead of I. Does it feel finished? Move your loop from C to G. Which names change? Try melody and bass alone, then add chords. Which texture helps the tune shine?</p><p>For a deeper dive: compare a tonicization with a pivot-chord modulation in the lab. Name the changed pitch, the target chord, and the evidence for the final tonic. Include those details in your band plan.</p></details></section>
+</div>
+</div>
+</main>
+<script src="../../../assets/js/music-notation.js"></script>
+<script src="../../../assets/js/lessons/saxophone-fingerings.js"></script>
+<script src="../../../assets/js/lessons/fake-book-sax.js"></script>
+<script src="../../../assets/js/lessons/fake-book-violin.js"></script>
+<script src="../../../assets/js/audio-kit.js"></script><script src="../../../assets/js/music-synth.js"></script><script src="../../../assets/js/music-song-bridge.js"></script>
+<script src="../../../assets/js/lessons/harmony-map.js"></script>
+<script src="../../../assets/js/harmony-deck.js"></script>
+<script src="../../../assets/js/lessons/harmony.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
+
+<script src="../../../assets/js/lessons/chord-progressions.js"></script>
+<script src="../../../assets/js/lessons/qr.js" defer></script>
+<script src="../../../assets/js/lessons/worksheet-kit.js" defer></script>
+<script src="../../../assets/js/lessons/chord-worksheet-core.js" defer></script>
+<script src="../../../assets/js/lessons/chord-worksheets.js" defer></script><script src="../../../assets/js/theme-registry.js"></script><script src="../../../assets/js/nav-mobile.js"></script><script src="../../../assets/js/lesson-print-button.js"></script><script src="../../../assets/js/photo-lightbox.js"></script><script src="../../../assets/js/music-family.js"></script>
+
+</body></html>

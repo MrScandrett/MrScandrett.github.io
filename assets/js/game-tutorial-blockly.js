@@ -1050,13 +1050,13 @@
     style.textContent = `
       .game-blockly-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+        grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
         gap: 0.9rem;
         align-items: start;
         margin-top: 0.75rem;
       }
       .game-blockly-mini {
-        height: 300px;
+        height: clamp(320px, 52dvh, 520px);
         border: 1.5px solid rgba(255,171,25,0.35);
         border-radius: 10px;
         background: #fff;
@@ -1126,14 +1126,14 @@
         color: #e2e8f0;
         white-space: pre-wrap;
       }
-      @media (max-width: 760px) {
+      @media (max-width: 1000px) {
         .game-blockly-grid { grid-template-columns: 1fr; }
-        .game-blockly-mini { height: 280px; }
+        .game-blockly-mini { height: clamp(300px, 55dvh, 420px); }
       }
 
-      .game-scratch-script .game-blockly-mini { height: 460px; }
+      .game-scratch-script .game-blockly-mini { height: clamp(320px, 52dvh, 520px); }
       @media (max-width: 760px) {
-        .game-scratch-script .game-blockly-mini { height: 380px; }
+        .game-scratch-script .game-blockly-mini { height: clamp(300px, 55dvh, 420px); }
       }
 
       /* Scratch category legend */
@@ -1784,6 +1784,10 @@
         workspaces[key] = makeWorkspace(Blockly, section, key, lesson);
       }
     });
+
+    const sizeScripts = () => Blockly.sizeExamples(Object.values(workspaces).flat(), window.innerHeight);
+    requestAnimationFrame(sizeScripts);
+    window.addEventListener('resize', sizeScripts);
 
     document.querySelectorAll('.game-blockly-showjs').forEach((button) => {
       button.addEventListener('click', () => {

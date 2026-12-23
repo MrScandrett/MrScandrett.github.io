@@ -1,22 +1,20 @@
-.cue-page { --te-accent:#f4c86d; background:#121d29; }
 .cue-page .te-shell { width:min(1360px,calc(100% - 2rem)); }
 .cue-page p,.cue-page li { line-height:1.65; }
 .cue-page a { color:var(--te-accent); }
-.cue-page .te-button.primary { color:#17120a; }
-.cue-hero { display:grid; grid-template-columns:1.65fr 1fr; gap:3rem; align-items:center; padding:2rem 0 3rem; }
-.cue-hero h1 { font-size:clamp(2.5rem,6vw,5rem); line-height:1.05; margin:.5rem 0 1rem; font-family:Georgia,serif; }
+.cue-hero { display:grid; grid-template-columns:1.65fr 1fr; gap:2rem; align-items:center; padding:.5rem 0 1rem; }
+.cue-hero h1 { font-size:min(clamp(2rem,4.5vw,3.2rem), 2.75rem, 1.25rem + 4.5vw); line-height:1.05; margin:.3rem 0 .5rem; font-family:Georgia,serif; }
 .cue-hero p { max-width:65ch; }
-.course-line,.editor-help,.source-note { color:#c2ccd6; font-size:.9rem; }
-.call-example { border-left:6px solid #f4c86d; padding:1.5rem; background:#243449; transform:rotate(-1deg); }
-.call-example span { color:#ccd5e0; font-size:.9rem; }
+.course-line,.editor-help,.source-note { color:var(--te-muted); font-size:.9rem; }
+.call-example { border-left:6px solid #f4c86d; padding:1.5rem; background:var(--te-panel); transform:rotate(-1deg); }
+.call-example span { color:var(--te-muted); font-size:.9rem; }
 .call-example p { font-size:clamp(1.2rem,2vw,1.8rem); margin:.4rem 0 1.4rem; }
-.call-example strong { color:#f4c86d; }
+.call-example strong { color:var(--te-accent); }
 .call-example small { line-height:1.6; display:block; }
 .lesson-block { padding:1.5rem 0; border-top:1px solid #425368; }
 .lesson-block>p { max-width:90ch; }
 .teach-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2rem; }
-.teach-grid h3 { color:#f4c86d; }
-.cue-page details { padding:.75rem 1rem; background:#243449; margin:.7rem 0; }
+.teach-grid h3 { color:var(--te-accent); }
+.cue-page details { padding:.75rem 1rem; background:var(--te-panel); margin:.7rem 0; }
 .cue-page summary { cursor:pointer; font-weight:700; }
 #builder { background:#e9eff5; color:#182638; padding:clamp(1rem,3vw,2rem); border-top:8px solid #f4c86d; margin-top:2rem; scroll-margin-top:70px; }
 .builder-heading { display:flex; justify-content:space-between; gap:1rem; align-items:center; }
@@ -103,3 +101,40 @@ html[data-lighting="night"] .pb-text p { color:#efe6cf; }
 html[data-lighting="night"] .pb-text .pb-note, html[data-lighting="night"] .prompt-page figcaption { color:#d4c4a0; }
 html[data-lighting="night"] .pb-text mark { background:#7a5a12; color:#fff6dc; }
 html[data-lighting="night"] .pb-flag .sb { border-color:#e0b24f; color:#f2cf7a; }
+
+/* Full screen worksheet keeps its paper colours whatever the site theme. */
+#builder > .creation-app-toolbar { background: #e9eff5; color: #182638; }
+#builder:is(:fullscreen, .creation-app-expanded) { background: #e9eff5; color: #182638; border-top: 0; margin: 0; padding: 0 clamp(.5rem, 2vw, 1.5rem) 1.5rem; }
+#builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type { order: -9; position: sticky; top: 3.2rem; z-index: 5; margin: 0; padding: .4rem 0; background: #e9eff5; }
+@media (max-width: 640px) { #builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type { position: static; } }
+@media (max-width: 760px) {
+  .cue-hero > div > p:not(.course-line):not(.editor-help), .cue-hero .call-example { display: none; }
+  #builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type { flex-wrap: nowrap; overflow-x: auto; }
+  #builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type .te-button { flex: 0 0 auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type { position: static; flex-wrap: nowrap; overflow-x: auto; }
+  #builder:is(:fullscreen, .creation-app-expanded) > .toolbar:first-of-type .te-button { flex: 0 0 auto; }
+}
+
+#builder { margin-top:.5rem; padding:1rem; border-top-width:4px; border-radius:8px; }
+.builder-heading h1 { margin:0; font:700 clamp(1.45rem,3vw,2rem)/1.2 system-ui,sans-serif; }
+#builder a { color:#214f77; }
+.cue-commands { align-items:start; position:relative; }
+#builder .cue-commands details { position:static; margin:0; padding:0; background:transparent; }
+.cue-commands summary { border:1px solid #526578; border-radius:4px; padding:.63rem .85rem; min-height:44px; box-sizing:border-box; background:#fff; }
+.cue-panel { position:absolute; z-index:5; top:100%; left:0; right:0; max-height:50vh; overflow:auto; padding:1rem; background:#f5f8fb; border:1px solid #718197; box-shadow:0 6px 18px #18263830; }
+.cue-panel button { margin:.25rem; }
+.cue-console { display:grid; grid-template-columns:minmax(11rem,24%) minmax(0,1fr); gap:1rem; }
+.cue-order { background:#203448; color:white; padding:.8rem; border-radius:5px; }
+#cue-picker { background:#203448; color:white; border:0; padding:0; height:15rem; }
+#cue-picker option { padding:.45rem .25rem; }
+.cue-row { margin:0; border-radius:5px; padding:.8rem; }
+#builder .row-fields textarea { min-height:3.25rem; }
+#builder [hidden] { display:none; }
+#review:empty { display:none; }
+@media(max-width:700px) {
+ .cue-console { grid-template-columns:minmax(0,1fr); }
+ #cue-picker { height:5.8rem; }
+ .cue-page .te-shell { width:calc(100% - 1rem); }
+}

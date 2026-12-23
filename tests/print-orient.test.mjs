@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bounds, edgeReport, signedVolume } from '../assets/js/fab-io.mjs';
 import {
-  IDENTITY, analyze, axisRotation, candidateDirections, extrude, layFlat, multiply, orient,
+  IDENTITY, analyze, axisRotation, candidateDirections, extrude, layerSliceSegments, layFlat, multiply, orient,
   rankOrientations, rotationTo, samplePart, supportVolume, tidy, transform, triangleNormal,
 } from '../assets/js/print-orient.mjs';
 
@@ -136,4 +136,20 @@ test('transform with scale only grows the part', () => {
   const t = transform(box(1, 2, 3), IDENTITY, 25.4);
   assert.ok(close(bounds(t).size[2], 76.2, 1e-4));
   assert.deepEqual(downOf(IDENTITY), [-0, -0, -1]);
+});
+
+test('layerSliceSegments extracts horizontal perimeter contours at requested heights', () => {
+  const b = orient(box(20, 10, 20));
+  const segs = layerSliceSegments(b, 5);
+  assert.equal(segs.length % 6, 0);
+  const byZ = new Map();
+  for (let i = 0; i < segs.length; i += 6) {
+    const z = Math.round(segs[i + 2] * 100) / 100;
+    const len = Math.hypot(segs[i + 3] - segs[i], segs[i + 4] - segs[i + 1]);
+    byZ.set(z, (byZ.get(z) || 0) + len);
+  }
+  assert.ok(byZ.size >= 3, `expected at least 3 slice heights, got ${byZ.size}`);
+  for (const totalLen of byZ.values()) {
+    assert.ok(close(totalLen, 60, 0.05), `expected perimeter 60 mm, got ${totalLen}`);
+  }
 });

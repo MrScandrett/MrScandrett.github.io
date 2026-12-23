@@ -414,12 +414,12 @@
       .gd-blocks-script-label { margin: 0 0 0.2rem; font: 700 0.68rem "JetBrains Mono", monospace; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gd-blue,#478cbf); }
       .gd-blocks-script h4 { margin: 0 0 0.35rem; font-size: 1rem; }
       .gd-blocks-caption { font-size: 0.84rem; line-height: 1.6; color: var(--text-secondary,#465768); margin: 0 0 0.6rem; }
-      .gd-blocks-mini { height: 300px; border: 1.5px solid rgba(71,140,191,0.35); border-radius: 10px; background: var(--white,#fff); overflow: hidden; }
+      .gd-blocks-mini { height: clamp(320px, 52dvh, 520px); border: 1.5px solid rgba(71,140,191,0.35); border-radius: 10px; background: var(--white,#fff); overflow: hidden; }
       [data-lighting="night"] .gd-blocks-mini, [data-theme="vaporwave"] .gd-blocks-mini, [data-theme="bark"] .gd-blocks-mini { background: rgba(255,255,255,.055); }
       .gd-blocks-toggle { margin-top: 0.65rem; }
       .gd-blocks-code { display: none; }
       .gd-blocks-code.open { display: block; }
-      @media (max-width: 760px) { .gd-blocks-mini { height: 340px; } }
+      @media (max-width: 760px) { .gd-blocks-mini { height: clamp(300px, 55dvh, 420px); } }
     `;
     document.head.appendChild(style);
   }
@@ -443,6 +443,10 @@
     scripts.forEach((script) => {
       workspaces[script.key] = makeWorkspace(Blockly, section.querySelector(`#gd-blocks-${script.key}`), script);
     });
+
+    const sizeScripts = () => Blockly.sizeExamples(Object.values(workspaces).flat(), window.innerHeight);
+    requestAnimationFrame(sizeScripts);
+    window.addEventListener('resize', sizeScripts);
 
     section.querySelectorAll('.gd-blocks-toggle').forEach((button) => {
       button.addEventListener('click', () => {

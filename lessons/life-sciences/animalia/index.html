@@ -6,19 +6,13 @@
   <title>Classifying Life: Taxonomy of Every Kingdom · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="An interactive STEAM lesson on biological classification: the three domains, six kingdoms, the Linnaean hierarchy, binomial nomenclature, dichotomous keys, and cladistics — with a mystery-organism identification lab spanning bacteria to animals." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Source+Serif+4:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
-    :root {
-      color-scheme: dark;
-      --bg:#0a0f14; --panel:rgba(15,24,32,.9); --panel2:#0d1620;
-      --line:rgba(45,212,191,.16); --line2:rgba(45,212,191,.34);
-      --text:#eef6f4; --muted:rgba(228,244,240,.7); --dim:rgba(228,244,240,.45);
+    :root { --panel:var(--surface-elevated); --panel2:var(--surface-elevated); --line2:rgba(45,212,191,.34); --dim:color-mix(in srgb, var(--text-primary) 78%, transparent);
       --teal:#2dd4bf; --amber:#fbbf24; --cyan:#22d3ee; --pink:#fb7185; --violet:#a78bfa; --radius:10px;
-      --paper:#efe6d0; --paper2:#e2d3ac; --ink:#2c2014; --ink-soft:#5a4a30;
+      --paper:#efe6d0; --paper2:#e2d3ac; --ink-soft:color-mix(in srgb, #8d6b35 13%, var(--surface-elevated));
     }
     * { box-sizing:border-box; }
     figure { margin:0; }
@@ -28,24 +22,19 @@
     button,select,summary { min-height:44px; }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
     html { scroll-behavior:smooth; }
-    body { margin:0; color:var(--text); font-family:var(--font-sans); background:
-      radial-gradient(circle at 8% 6%,rgba(45,212,191,.12),transparent 30%),
-      radial-gradient(circle at 90% 38%,rgba(167,139,250,.07),transparent 28%),
-      linear-gradient(rgba(45,212,191,.018) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(45,212,191,.014) 1px,transparent 1px),#0a0f14;
-      background-size:auto,auto,40px 40px,40px 40px; min-height:100vh; }
+    body { margin:0; color:var(--text); font-family:var(--font-sans); min-height:100vh; }
     button,select { font:inherit; }
-    .topbar { position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); background:rgba(10,15,20,.9); backdrop-filter:blur(16px); }
+    .topbar { position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); background:var(--surface-elevated); backdrop-filter:blur(16px); }
     .topbar-inner { width:min(1180px,calc(100% - 2rem)); min-height:56px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-    .topbar a { color:#99f6ea; text-decoration:none; font-size:.82rem; font-weight:700; }
+    .topbar a { color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); text-decoration:none; font-size:.82rem; font-weight:700; }
     .nav { display:flex; gap:.2rem; overflow:auto; }
     .nav a { padding:.4rem .55rem; color:var(--dim); white-space:nowrap; }
     .nav a:hover,.nav a:focus-visible { color:var(--text); }
-    .badge { padding:.34rem .62rem; border:1px solid var(--line2); border-radius:999px; color:#99f6ea; background:rgba(45,212,191,.08); font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+    .badge { padding:.34rem .62rem; border:1px solid var(--line2); border-radius:999px; color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); background:rgba(45,212,191,.08); font-size:.68rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
     .shell { width:min(1180px,calc(100% - 2rem)); margin:auto; padding:1rem 0 4rem; display:grid; gap:1rem; }
     .hero { min-height:min(420px,calc(100vh - 90px)); display:grid; grid-template-columns:1.15fr .85fr; gap:1rem; }
-    .hero-copy,.hero-art,.card,.lab { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); box-shadow:0 22px 60px rgba(0,0,0,.3); }
-    .hero-copy { padding:clamp(1.4rem,4vw,3rem); display:flex; flex-direction:column; justify-content:center; }
+    .hero-copy,.hero-art,.card,.lab { border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); box-shadow:0 22px 60px rgba(0, 0, 0, 0.14); }
+    .hero-copy { padding:min(clamp(1.4rem,4vw,3rem), 2.5rem) clamp(1.4rem,4vw,3rem); display:flex; flex-direction:column; justify-content:center; }
 
     /* Textbook plate styling — used by the hero specimen plate, kingdom icons, and lab icons */
     .plate { background:radial-gradient(ellipse at 30% 20%,#f5eeda,var(--paper) 55%,var(--paper2) 100%); border:1px solid rgba(44,32,20,.35); box-shadow:inset 0 0 0 1px rgba(255,252,240,.5),inset 0 0 34px rgba(44,32,20,.16); position:relative; }
@@ -56,43 +45,43 @@
     .plate-cell { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:.4rem; }
     .plate-photo { width:100%; aspect-ratio:1; border-radius:3px; overflow:hidden; border:1px solid rgba(44,32,20,.4); box-shadow:0 2px 6px rgba(44,32,20,.28),inset 0 0 0 3px #fffaf0; background:#0a0f14; }
     .plate-photo img { width:100%; height:100%; object-fit:cover; display:block; filter:sepia(.14) contrast(1.03); }
-    .plate-cell span { font:600 .62rem/1.3 "Source Serif 4",Georgia,serif; font-style:italic; letter-spacing:.01em; color:var(--ink-soft); text-align:center; }
+    .plate-cell span { font:600 .62rem/1.3 "Source Serif 4",Georgia,serif; font-style:italic; letter-spacing:.01em; color: #5a4a30; text-align:center; }
     .plate-cell span b { display:block; font:700 .56rem "JetBrains Mono",monospace; font-style:normal; letter-spacing:.07em; text-transform:uppercase; color:var(--ink); margin-bottom:.1rem; }
     .plate-caption { position:relative; z-index:2; margin-top:.4rem; padding-top:.5rem; border-top:1px dashed rgba(44,32,20,.3); text-align:center; color:var(--ink-soft); font:700 .64rem "JetBrains Mono",monospace; letter-spacing:.08em; text-transform:uppercase; }
-    .eyebrow,.kicker { margin:0 0 .5rem; color:var(--teal); font-size:.7rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-    h1 { margin:0 0 .8rem; font-size:clamp(2.4rem,6vw,4.6rem); line-height:.96; letter-spacing:-.05em; }
-    h1 em { color:var(--teal); font-style:normal; }
+    .eyebrow,.kicker { margin:0 0 .5rem; color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font-size:.7rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:0 0 .8rem; font-size:min(clamp(2.4rem,6vw,4.6rem), 2.75rem, 1.25rem + 4.5vw); line-height:.96; letter-spacing:-.05em; }
+    h1 em { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font-style:normal; }
     .lede { color:var(--muted); max-width:74ch; margin:0 0 1.15rem; line-height:1.72; }
     .meta { display:flex; flex-wrap:wrap; gap:.4rem; }
     .card { padding:clamp(1.15rem,2.7vw,1.8rem); scroll-margin-top:70px; }
     .card h2,.lab h2 { margin:0 0 .75rem; font-size:clamp(1.25rem,3vw,1.8rem); letter-spacing:-.035em; }
-    .card h3 { margin:.3rem 0 .35rem; color:#99f6ea; font-size:1rem; }
+    .card h3 { margin:.3rem 0 .35rem; color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); font-size:1rem; }
     .card p,.card li,.lab p { color:var(--muted); font-size:.9rem; line-height:1.7; }
     .two,.three { display:grid; gap:1rem; }
     .two { grid-template-columns:repeat(2,1fr); } .three { grid-template-columns:repeat(3,1fr); }
     .fact { padding:1rem; border:1px solid var(--line); border-radius:var(--radius); background:rgba(45,212,191,.035); }
-    .fact-number { display:block; margin-bottom:.25rem; color:var(--teal); font:700 1.7rem "JetBrains Mono",monospace; }
+    .fact-number { display:block; margin-bottom:.25rem; color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font:700 1.7rem "JetBrains Mono",monospace; }
     .fact p { margin:0; }
     .callout { margin-top:1rem; padding:.9rem 1rem; border-left:4px solid var(--amber); border-radius:0 var(--radius) var(--radius) 0; background:rgba(251,191,36,.07); }
-    .callout strong { color:#fde68a; }
+    .callout strong { color:color-mix(in srgb, #ecc113 38%, var(--text-primary)); }
 
     /* History timeline */
     .timeline { display:grid; gap:.8rem; margin-top:1rem; }
-    .timeline-item { display:grid; grid-template-columns:100px 1fr; gap:1rem; align-items:start; padding:.9rem; border:1px solid var(--line); border-radius:var(--radius); background:#0d1620; }
+    .timeline-item { display:grid; grid-template-columns:100px 1fr; gap:1rem; align-items:start; padding:.9rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-elevated); }
     .timeline-item.dual { grid-template-columns:auto 1fr; }
     .timeline-photos { display:flex; gap:.5rem; }
-    .timeline-portrait { width:100px; height:100px; flex:none; border-radius:50%; padding:5px; background:radial-gradient(ellipse at 30% 20%,#f5eeda,var(--paper) 55%,var(--paper2) 100%); border:1px solid rgba(44,32,20,.35); box-shadow:0 3px 10px rgba(0,0,0,.28); }
+    .timeline-portrait { width:100px; height:100px; flex:none; border-radius:50%; padding:5px; background:radial-gradient(ellipse at 30% 20%,#f5eeda,var(--paper) 55%,var(--paper2) 100%); border:1px solid rgba(44,32,20,.35); box-shadow:0 3px 10px rgba(0, 0, 0, 0.13); }
     .timeline-portrait-frame { width:100%; height:100%; border-radius:50%; overflow:hidden; box-shadow:inset 0 0 0 3px #fffaf0; }
     .timeline-portrait.square { border-radius:8px; }
     .timeline-portrait.square .timeline-portrait-frame { border-radius:5px; }
     .timeline-portrait img { width:100%; height:100%; object-fit:cover; display:block; filter:sepia(.12) contrast(1.03); }
-    .timeline-year { color:var(--teal); font:700 .68rem "JetBrains Mono",monospace; letter-spacing:.08em; text-transform:uppercase; }
+    .timeline-year { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font:700 .68rem "JetBrains Mono",monospace; letter-spacing:.08em; text-transform:uppercase; }
     .timeline-body h3 { margin:.25rem 0 .4rem; color:var(--text); font-size:1.05rem; }
     .timeline-body p { margin:0; }
 
     /* Domains */
     .domain-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
-    .domain { padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:#0d1620; }
+    .domain { padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-elevated); }
     .domain b { display:block; margin-bottom:.3rem; font-size:1.05rem; color:var(--text); }
     .domain span { color:var(--dim); font-size:.65rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
     .domain p { margin:.5rem 0 0; }
@@ -115,51 +104,51 @@
     /* Kingdom explorer */
     .kingdom-explorer { display:grid; grid-template-columns:230px minmax(0,1fr); gap:1rem; margin-top:1rem; }
     .kingdom-tabs { display:grid; align-content:start; gap:.45rem; }
-    .kingdom-tab { display:grid; grid-template-columns:34px 1fr; align-items:center; gap:.55rem; width:100%; min-height:52px; padding:.55rem .65rem; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:#0d1620; text-align:left; cursor:pointer; }
+    .kingdom-tab { display:grid; grid-template-columns:34px 1fr; align-items:center; gap:.55rem; width:100%; min-height:52px; padding:.55rem .65rem; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:var(--surface-elevated); text-align:left; cursor:pointer; }
     .kingdom-tab:hover { border-color:var(--line2); }
     .kingdom-tab.active { color:var(--text); border-color:var(--teal); background:rgba(45,212,191,.08); box-shadow:inset 3px 0 var(--teal); }
     .kingdom-tab-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:6px; overflow:hidden; }
     .kingdom-tab-icon img { width:100%; height:100%; object-fit:cover; filter:sepia(.1) contrast(1.03); }
     .kingdom-tab b { display:block; font-size:.78rem; }
     .kingdom-tab small { display:block; margin-top:.1rem; color:var(--dim); font-size:.65rem; }
-    .kingdom-panel { min-height:260px; padding:clamp(1rem,2.5vw,1.4rem); border:1px solid var(--line); border-radius:var(--radius); background:radial-gradient(circle at 90% 10%,rgba(45,212,191,.07),transparent 35%),#0d1620; display:grid; grid-template-columns:130px 1fr; gap:1.1rem; }
+    .kingdom-panel { min-height:260px; padding:clamp(1rem,2.5vw,1.4rem); border:1px solid var(--line); border-radius:var(--radius); background:radial-gradient(circle at 90% 10%,rgba(45,212,191,.07),transparent 35%),var(--surface-elevated); display:grid; grid-template-columns:130px 1fr; gap:1.1rem; }
     .kingdom-portrait { width:130px; height:130px; border-radius:8px; align-self:start; padding:6px; }
-    .kingdom-portrait-frame { width:100%; height:100%; border-radius:4px; overflow:hidden; box-shadow:0 3px 10px rgba(44,32,20,.3),inset 0 0 0 3px #fffaf0; }
+    .kingdom-portrait-frame { width:100%; height:100%; border-radius:4px; overflow:hidden; box-shadow:0 3px 10px rgba(44, 32, 20, 0.14),inset 0 0 0 3px #fffaf0; }
     .kingdom-portrait img { width:100%; height:100%; object-fit:cover; display:block; filter:sepia(.1) contrast(1.03); }
-    .kingdom-label { color:var(--teal); font:700 .65rem "JetBrains Mono",monospace; letter-spacing:.1em; text-transform:uppercase; }
+    .kingdom-label { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font:700 .65rem "JetBrains Mono",monospace; letter-spacing:.1em; text-transform:uppercase; }
     .kingdom-panel h3 { margin:.4rem 0 .5rem; color:var(--text); font-size:1.3rem; }
     .kingdom-panel p { margin:.25rem 0 .7rem; }
     .kingdom-facts { display:grid; grid-template-columns:repeat(2,1fr); gap:.5rem; margin:.8rem 0; }
-    .kingdom-fact { padding:.6rem .7rem; border:1px solid rgba(255,255,255,.06); border-radius:8px; font-size:.78rem; }
-    .kingdom-fact b { display:block; color:var(--teal); font-size:.68rem; letter-spacing:.05em; text-transform:uppercase; margin-bottom:.2rem; }
+    .kingdom-fact { padding:.6rem .7rem; border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); border-radius:8px; font-size:.78rem; }
+    .kingdom-fact b { display:block; color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font-size:.68rem; letter-spacing:.05em; text-transform:uppercase; margin-bottom:.2rem; }
     .kingdom-examples { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
-    .ktrait { padding:.28rem .5rem; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:#a5f3fc; background:rgba(34,211,238,.06); font-size:.7rem; }
+    .ktrait { padding:.28rem .5rem; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:color-mix(in srgb, #13d5ec 38%, var(--text-primary)); background:rgba(34,211,238,.06); font-size:.7rem; }
 
     /* Hierarchy ladder */
     .ladder { display:grid; gap:.5rem; margin-top:1rem; }
-    .rung { display:grid; grid-template-columns:150px 1fr auto; align-items:center; gap:.8rem; padding:.65rem .8rem; border:1px solid var(--line); border-radius:8px; background:#0d1620; }
-    .rung b { color:var(--teal); font-size:.85rem; }
+    .rung { display:grid; grid-template-columns:150px 1fr auto; align-items:center; gap:.8rem; padding:.65rem .8rem; border:1px solid var(--line); border-radius:8px; background:var(--surface-elevated); }
+    .rung b { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font-size:.85rem; }
     .rung p { margin:0; font-size:.78rem; }
     .rung .count { color:var(--dim); font:700 .68rem "JetBrains Mono",monospace; white-space:nowrap; }
     .mnemonic { margin-top:1rem; padding:.9rem 1rem; border:1px dashed var(--line2); border-radius:var(--radius); background:rgba(45,212,191,.04); font-size:.85rem; color:var(--muted); }
-    .mnemonic b { color:#99f6ea; }
+    .mnemonic b { color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); }
 
     /* Binomial */
-    .binomial-demo { display:flex; flex-wrap:wrap; align-items:baseline; gap:.6rem; margin:1rem 0; padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:#0d1620; font-family:"JetBrains Mono",monospace; font-size:clamp(1.3rem,4vw,2rem); }
-    .binomial-demo .genus { color:var(--teal); font-style:italic; }
-    .binomial-demo .species { color:var(--cyan); font-style:italic; }
+    .binomial-demo { display:flex; flex-wrap:wrap; align-items:baseline; gap:.6rem; margin:1rem 0; padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-elevated); font-family:"JetBrains Mono",monospace; font-size:clamp(1.3rem,4vw,2rem); }
+    .binomial-demo .genus { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); font-style:italic; }
+    .binomial-demo .species { color: color-mix(in srgb, var(--cyan) 40%, var(--text-primary)); font-style:italic; }
     .binomial-rules { display:grid; gap:.5rem; margin-top:.8rem; }
-    .brule { display:grid; grid-template-columns:24px 1fr; gap:.5rem; align-items:start; padding:.45rem .55rem; border:1px solid rgba(255,255,255,.055); border-radius:7px; font-size:.8rem; }
-    .brule b { color:var(--teal); }
+    .brule { display:grid; grid-template-columns:24px 1fr; gap:.5rem; align-items:start; padding:.45rem .55rem; border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); border-radius:7px; font-size:.8rem; }
+    .brule b { color: color-mix(in srgb, var(--teal) 40%, var(--text-primary)); }
 
     /* Lab */
     .lab { overflow:hidden; scroll-margin-top:70px; }
     .lab-head { padding:1.2rem 1.4rem .85rem; border-bottom:1px solid var(--line); background:linear-gradient(180deg,rgba(45,212,191,.07),transparent); }
     .lab-head p { margin:0; }
     .lab-body { display:grid; grid-template-columns:250px minmax(0,1fr); }
-    .specimen-list { padding:.8rem; border-right:1px solid var(--line); display:grid; align-content:start; gap:.5rem; background:rgba(0,0,0,.15); }
+    .specimen-list { padding:.8rem; border-right:1px solid var(--line); display:grid; align-content:start; gap:.5rem; background:color-mix(in srgb, var(--text-primary) 3%, transparent); }
     .specimen-btn { width:100%; display:grid; grid-template-columns:44px 1fr; align-items:center; gap:.65rem; padding:.6rem; border:1px solid transparent; border-radius:8px; color:var(--muted); background:transparent; text-align:left; cursor:pointer; }
-    .specimen-btn:hover { background:rgba(255,255,255,.04); }
+    .specimen-btn:hover { background:color-mix(in srgb, var(--text-primary) 4%, transparent); }
     .specimen-btn.active { color:var(--text); border-color:var(--line2); background:rgba(45,212,191,.08); }
     .icon-plate { background:radial-gradient(ellipse at 30% 20%,#f5eeda,var(--paper) 55%,var(--paper2) 100%); border:1px solid rgba(44,32,20,.35); box-shadow:inset 0 0 10px rgba(44,32,20,.18); }
     .specimen-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; overflow:hidden; }
@@ -168,23 +157,23 @@
     .key-panel { padding:clamp(1rem,3vw,1.5rem); }
     .mystery { display:grid; grid-template-columns:140px 1fr; gap:1rem; align-items:center; }
     .mystery-icon { padding:8px; height:140px; border-radius:var(--radius); }
-    .mystery-icon-frame { width:100%; height:100%; border-radius:6px; overflow:hidden; box-shadow:0 3px 10px rgba(44,32,20,.3),inset 0 0 0 3px #fffaf0; }
+    .mystery-icon-frame { width:100%; height:100%; border-radius:6px; overflow:hidden; box-shadow:0 3px 10px rgba(44, 32, 20, 0.14),inset 0 0 0 3px #fffaf0; }
     .mystery-icon img { width:100%; height:100%; object-fit:cover; display:block; filter:sepia(.1) contrast(1.03); }
     .trait-list { display:flex; flex-wrap:wrap; gap:.4rem; margin:.7rem 0; }
-    .trait { padding:.28rem .5rem; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:#a5f3fc; background:rgba(34,211,238,.06); font-size:.7rem; }
+    .trait { padding:.28rem .5rem; border:1px solid rgba(34,211,238,.25); border-radius:999px; color:color-mix(in srgb, #13d5ec 38%, var(--text-primary)); background:rgba(34,211,238,.06); font-size:.7rem; }
     .answer-row { display:flex; gap:.55rem; flex-wrap:wrap; margin-top:1rem; }
     select,.check-btn,.next-btn { min-height:42px; border-radius:8px; border:1px solid var(--line2); }
-    select { flex:1; min-width:200px; padding:0 .75rem; color:var(--text); background:#132420; }
+    select { flex:1; min-width:200px; padding:0 .75rem; color:var(--text); background:var(--surface-elevated); }
     .check-btn,.next-btn { padding:0 .9rem; color:#052018; background:var(--teal); font-weight:800; cursor:pointer; }
-    .next-btn { color:#99f6ea; background:transparent; }
-    .feedback { min-height:3.2rem; margin:.8rem 0 0; padding:.7rem .8rem; border-radius:8px; background:rgba(255,255,255,.03); }
-    .feedback.correct { border:1px solid rgba(45,212,191,.35); color:#99f6ea; }
-    .feedback.try { border:1px solid rgba(251,191,36,.35); color:#fde68a; }
+    .next-btn { color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); background:transparent; }
+    .feedback { min-height:3.2rem; margin:.8rem 0 0; padding:.7rem .8rem; border-radius:8px; background:color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .feedback.correct { border:1px solid rgba(45,212,191,.35); color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); }
+    .feedback.try { border:1px solid rgba(251,191,36,.35); color:color-mix(in srgb, #ecc113 38%, var(--text-primary)); }
     .score { color:var(--dim); font:600 .7rem "JetBrains Mono",monospace; text-transform:uppercase; letter-spacing:.07em; }
 
     /* Deep dive */
     .deepdive { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; margin-top:1rem; }
-    .dd-card { display:flex; flex-direction:column; gap:.5rem; padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:#0d1620; text-decoration:none; color:var(--text); transition:transform .16s,border-color .16s; }
+    .dd-card { display:flex; flex-direction:column; gap:.5rem; padding:1.1rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-elevated); text-decoration:none; color:var(--text); transition:transform .16s,border-color .16s; }
     .dd-card:hover { transform:translateY(-2px); border-color:var(--line2); }
     .dd-card .kingdom-label { display:block; }
     .dd-card b { font-size:1.05rem; }
@@ -192,36 +181,34 @@
 
     .tree-note { display:grid; grid-template-columns:1fr; gap:.5rem; }
     .steam-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:.55rem; }
-    .steam-item { padding:.8rem; border-top:3px solid var(--teal); border-radius:6px; background:rgba(255,255,255,.035); }
+    .steam-item { padding:.8rem; border-top:3px solid var(--teal); border-radius:6px; background:color-mix(in srgb, var(--text-primary) 4%, transparent); }
     .steam-item:nth-child(2) { border-color:var(--amber); }.steam-item:nth-child(3) { border-color:var(--cyan); }.steam-item:nth-child(4) { border-color:var(--pink); }.steam-item:nth-child(5) { border-color:var(--violet); }
     .steam-item b { display:block; margin-bottom:.3rem; font-size:.78rem; }.steam-item p { margin:0; font-size:.75rem; }
     /* Specimen sheet (labeled diagram figure) */
     .specimen-sheet { display:grid; grid-template-columns:1fr 1.3fr; gap:1.2rem; align-items:center; margin-top:1rem; }
     .specimen-sheet img { width:100%; height:auto; display:block; border-radius:4px; }
     .specimen-sheet .plate { padding:.7rem; }
-    .fig-caption { margin-top:.5rem; text-align:center; font:600 .7rem "Source Serif 4",Georgia,serif; font-style:italic; color:var(--ink-soft); }
+    .fig-caption { margin-top:.5rem; text-align:center; font:600 .7rem "Source Serif 4",Georgia,serif; font-style:italic; color: #5a4a30; }
 
     /* Credits */
     .credits { margin-top:1rem; padding-top:.9rem; border-top:1px solid var(--line); font-size:.72rem; color:var(--dim); line-height:1.9; }
-    .credits a { color:#99f6ea; text-decoration:none; }
+    .credits a { color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); text-decoration:none; }
     .credits a:hover { text-decoration:underline; }
 
     /* Zoomable specimen photos */
     .zoomable { cursor:zoom-in; }
-    .lightbox { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding:clamp(1rem,5vw,4rem); background:rgba(4,7,10,.88); backdrop-filter:blur(6px); }
-    .lightbox.open { display:flex; }
-    .lightbox-frame { position:relative; max-width:min(900px,92vw); max-height:88vh; background:radial-gradient(ellipse at 30% 20%,#f5eeda,var(--paper) 55%,var(--paper2) 100%); border:1px solid rgba(44,32,20,.4); border-radius:6px; padding:.9rem; box-shadow:0 30px 80px rgba(0,0,0,.5); }
-    .lightbox-frame img { display:block; max-width:100%; max-height:calc(88vh - 4.5rem); width:auto; height:auto; margin:auto; border-radius:3px; }
-    .lightbox-cap { margin-top:.6rem; text-align:center; font:600 .78rem "Source Serif 4",Georgia,serif; font-style:italic; color:var(--ink-soft); }
-    .lightbox-close { position:absolute; top:-14px; right:-14px; width:34px; height:34px; border-radius:50%; border:1px solid rgba(44,32,20,.4); background:#efe6d0; color:var(--ink); font-size:1.1rem; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.35); }
-    .lightbox-close:hover { background:#fff8e8; }
 
     .footer { padding:2rem 1rem; text-align:center; color:var(--dim); font-size:.78rem; }
-    .footer a { color:#99f6ea; text-decoration:none; }
+    .footer a { color:color-mix(in srgb, #15eacf 38%, var(--text-primary)); text-decoration:none; }
     @media (max-width:800px) { .nav{display:none}.hero{grid-template-columns:1fr}.domain-grid,.two,.three,.cell-diagram,.clado-grid,.specimen-sheet{grid-template-columns:1fr}.timeline-item{grid-template-columns:1fr;text-align:center}.timeline-portrait{margin:auto}.timeline-item.dual{grid-template-columns:1fr}.timeline-photos{justify-content:center}.kingdom-explorer{grid-template-columns:1fr}.kingdom-tabs{grid-template-columns:repeat(3,1fr);display:grid}.kingdom-tab{grid-template-columns:1fr;text-align:center}.kingdom-tab-icon{margin:auto}.kingdom-panel{grid-template-columns:1fr}.kingdom-portrait{margin:auto}.lab-body{grid-template-columns:1fr}.specimen-list{grid-template-columns:repeat(3,1fr);border-right:0;border-bottom:1px solid var(--line)}.specimen-btn{grid-template-columns:1fr;text-align:center}.specimen-icon{margin:auto}.deepdive,.steam-grid{grid-template-columns:1fr 1fr}.rung{grid-template-columns:110px 1fr}.rung .count{display:none} }
     @media (max-width:540px) { .two,.three,.deepdive,.steam-grid,.kingdom-facts,.plate-grid{grid-template-columns:repeat(3,1fr)}.mystery{grid-template-columns:1fr}.mystery-icon{height:110px}.specimen-list{grid-template-columns:repeat(2,1fr)}.topbar .badge{display:none} }
     @media (prefers-reduced-motion:reduce) { html{scroll-behavior:auto} }
-  </style>
+    @media (max-width:540px) { .deepdive, .kingdom-tabs { grid-template-columns:minmax(0,1fr); } .kingdom-tab { grid-template-columns:34px minmax(0,1fr); } }
+  /* Keep the paper grain on the plate, off the page around it. */
+.plate::after { clip-path: inset(0); }
+/* Museum plates are printed on cream paper, so their ink stays dark. */
+.plate, .cell-card.plate { --ink: #2c2014; --muted: #5a4a30; --text: #2c2014; --text-primary: #2c2014; --surface-elevated: #efe6d0; color: #2c2014; }
+</style>
   <script defer src="../../../assets/js/photo-lightbox.js"></script>
 </head>
 <body>
@@ -307,42 +294,44 @@
         <div class="fact"><span class="fact-number">1</span><h3>Shared language</h3><p>A scientific name means the same organism to every researcher, in every country, in every language.</p></div>
         <div class="fact"><span class="fact-number">∞</span><h3>Predictive power</h3><p>Knowing an organism's classification lets scientists predict traits they haven't even observed yet.</p></div>
       </div>
-      <div class="callout"><strong>Classification is not filing — it's a hypothesis.</strong> Grouping organisms together is a claim about how closely related they are. New DNA evidence regularly reshuffles the tree, which is why taxonomy keeps changing even today.</div>
+      <div class="callout"><strong>Every classification is a hypothesis.</strong> Grouping organisms together is a claim about how closely related they are. New DNA evidence regularly reshuffles the tree, which is why taxonomy keeps changing even today.</div>
     </section>
 
     <section class="card" id="history">
       <p class="kicker">Before a traditional six-kingdom model, there were guesses</p><h2>A Brief History of Classifying Life</h2>
       <p>Today's system took over two thousand years to build. Each generation inherited the last one's mistakes — and fixed them with better tools.</p>
-      <div class="timeline">
-        <div class="timeline-item">
+      <ol class="timeline" data-timeline data-timeline-title="How Naturalists Classified Animals" data-timeline-gaps data-timeline-tour>
+        <li data-when="c. 350 BC–1600" data-era>Early Trait Systems</li>
+        <li data-when="1670s–1859" data-era>Microscopes, Ranks &amp; Ancestry</li>
+        <li class="timeline-item" data-when="c. 350 BC" data-label="Aristotle’s Scala Naturae">
           <div class="timeline-portrait"><div class="timeline-portrait-frame"><figure data-zoomable data-lightbox-group="animalia-history">
   <img src="../../../assets/images/classification-of-life/aristotle.webp" alt="Marble bust of Aristotle" width="640" height="640" loading="lazy" decoding="async" class="zoomable" />
   <figcaption><strong>Aristotle (~350 BCE)</strong> Built the earliest recorded biological classification (Scala Naturae), grouping ~500 animal species by traits and anatomy. <span class="plate-credit">Credit: MumblerJamie, CC BY-SA 2.0</span></figcaption>
 </figure></div></div>
-          <div class="timeline-body"><span class="timeline-year">~350 BCE</span><h3>Aristotle's Ladder of Nature</h3><p>Aristotle sorted roughly 500 animals by traits like blood, legs, and habitat, and split all living things into two groups — plants and animals. His "Scala Naturae" ranked life from simple to complex, with humans at the top. It was flawed, but it was the first attempt to classify life by evidence rather than myth, and it stood for nearly 2,000 years.</p></div>
-        </div>
-        <div class="timeline-item">
+          <div class="timeline-body"><h3>Aristotle's Ladder of Nature</h3><p>Aristotle sorted roughly 500 animals by traits like blood, legs, and habitat, and split all living things into two groups — plants and animals. His "Scala Naturae" ranked life from simple to complex, with humans at the top. It was flawed, but it was the first attempt to classify life by evidence rather than myth, and it stood for nearly 2,000 years.</p></div>
+        </li>
+        <li class="timeline-item" data-when="1670s" data-label="Leeuwenhoek’s animalcules">
           <div class="timeline-portrait"><div class="timeline-portrait-frame"><figure data-zoomable data-lightbox-group="animalia-history">
   <img src="../../../assets/images/classification-of-life/leeuwenhoek.webp" alt="Portrait of Antonie van Leeuwenhoek" width="640" height="640" loading="lazy" decoding="async" class="zoomable" />
   <figcaption><strong>Antonie van Leeuwenhoek (1670s)</strong> Ground high-magnification lenses to discover microscopic life ("animalcules"), revealing bacteria and protists. <span class="plate-credit">Credit: Jan Verkolje, public domain</span></figcaption>
 </figure></div></div>
-          <div class="timeline-body"><span class="timeline-year">1670s</span><h3>Leeuwenhoek finds a hidden kingdom</h3><p>A Dutch cloth merchant with no scientific training ground his own glass lenses into microscopes sharp enough to see what no one had ever seen: single-celled "animalcules" swimming in pond water and his own dental plaque. He had just discovered bacteria and protists — two entire kingdoms Aristotle never knew existed.</p></div>
-        </div>
-        <div class="timeline-item">
+          <div class="timeline-body"><h3>Leeuwenhoek finds a hidden kingdom</h3><p>A Dutch cloth merchant with no scientific training ground his own glass lenses into microscopes sharp enough to see what no one had ever seen: single-celled "animalcules" swimming in pond water and his own dental plaque. He had just discovered bacteria and protists — two entire kingdoms Aristotle never knew existed.</p></div>
+        </li>
+        <li class="timeline-item" data-when="1735" data-label="Linnaeus’s Systema Naturae">
           <div class="timeline-portrait"><div class="timeline-portrait-frame"><figure data-zoomable data-lightbox-group="animalia-history">
   <img src="../../../assets/images/classification-of-life/linnaeus.webp" alt="Portrait of Carl Linnaeus" width="640" height="640" loading="lazy" decoding="async" class="zoomable" />
   <figcaption><strong>Carl Linnaeus (1735)</strong> Established the nested hierarchical taxonomy (Kingdom down to Species) in Systema Naturae. <span class="plate-credit">Credit: Alexander Roslin, public domain</span></figcaption>
 </figure></div></div>
-          <div class="timeline-body"><span class="timeline-year">1735</span><h3>Linnaeus builds the hierarchy</h3><p>Carl Linnaeus published <em>Systema Naturae</em>, a nested system of ranks — kingdom down to species — that could organize any organism on Earth. It is the direct ancestor of the Domain-through-Species ladder taught later in this lesson.</p></div>
-        </div>
-        <div class="timeline-item">
+          <div class="timeline-body"><h3>Linnaeus builds the hierarchy</h3><p>Carl Linnaeus published <em>Systema Naturae</em>, a nested system of ranks — kingdom down to species — that could organize any organism on Earth. It is the direct ancestor of the Domain-through-Species ladder taught later in this lesson.</p></div>
+        </li>
+        <li class="timeline-item" data-when="1758" data-label="Binomial nomenclature">
           <div class="timeline-portrait square"><div class="timeline-portrait-frame"><figure data-zoomable data-lightbox-group="animalia-history">
   <img src="../../../assets/images/classification-of-life/systema.webp" alt="Title page of the 10th edition of Systema Naturae, 1758" width="640" height="1054" loading="lazy" decoding="async" class="zoomable" />
   <figcaption><strong>Systema Naturae 10th Edition (1758)</strong> Standardized binomial nomenclature (Genus species) across all known organisms, still the starting benchmark today. <span class="plate-credit">Credit: Carl Linnaeus, public domain</span></figcaption>
 </figure></div></div>
-          <div class="timeline-body"><span class="timeline-year">1758</span><h3>The edition that stuck: binomial names</h3><p>By the 10th edition, Linnaeus had switched every species to a short, two-part Latin name — <em>Genus species</em> — replacing clunky multi-word descriptions. Taxonomists still use 1758 as the official starting point for every validly named animal species alive today.</p></div>
-        </div>
-        <div class="timeline-item dual">
+          <div class="timeline-body"><h3>The edition that stuck: binomial names</h3><p>By the 10th edition, Linnaeus had switched every species to a short, two-part Latin name — <em>Genus species</em> — replacing clunky multi-word descriptions. Taxonomists still use 1758 as the official starting point for every validly named animal species alive today.</p></div>
+        </li>
+        <li class="timeline-item dual" data-when="1837–1859" data-label="Darwin’s branching tree">
           <div class="timeline-photos">
             <div class="timeline-portrait"><div class="timeline-portrait-frame"><figure data-zoomable data-lightbox-group="animalia-history">
   <img src="../../../assets/images/classification-of-life/darwin.webp" alt="Portrait of Charles Darwin" width="640" height="640" loading="lazy" decoding="async" class="zoomable" />
@@ -353,9 +342,9 @@
   <figcaption><strong>Darwin's First Evolutionary Tree (1837)</strong> Famous "I think" notebook sketch showing branching speciation from a common ancestor. <span class="plate-credit">Credit: Charles Darwin, public domain</span></figcaption>
 </figure></div></div>
           </div>
-          <div class="timeline-body"><span class="timeline-year">1837 – 1859</span><h3>Darwin turns the ladder into a tree</h3><p>In a private notebook in 1837, Darwin sketched a rough branching diagram over the words "I think" — the first hint of an idea he wouldn't publish for 22 more years. <em>On the Origin of Species</em> (1859) argued that classification should track ancestry, not just appearance — turning Linnaeus's tidy ranks into a genealogy. That idea still drives the cladograms further down this page.</p></div>
-        </div>
-      </div>
+          <div class="timeline-body"><h3>Darwin turns the ladder into a tree</h3><p>In a private notebook in 1837, Darwin sketched a rough branching diagram over the words "I think" — the first hint of an idea he wouldn't publish for 22 more years. <em>On the Origin of Species</em> (1859) argued that classification should track ancestry, not just appearance — turning Linnaeus's tidy ranks into a genealogy. That idea still drives the cladograms further down this page.</p></div>
+        </li>
+      </ol>
       <div class="callout"><strong>Two more milestones built today's system:</strong> in 1969, Robert Whittaker split life into five kingdoms by adding Fungi and Protista as their own groups. Then in 1977, Carl Woese compared genetic sequences and discovered that one kingdom of "bacteria" was actually two entirely separate domains of life — helping establish the distinction between Bacteria and Archaea. The three-domain framework and six-kingdom classroom model describe different levels of grouping.</div>
     </section>
 
@@ -383,7 +372,7 @@
             <div><span style="background:#bfe8d8"></span>Cell wall + plasma membrane — rigid outer boundary</div>
             <div><span style="background:#8a5a12"></span>Nucleoid — DNA floats free, no nucleus</div>
             <div><span style="background:#7a2e6b"></span>Plasmid — small extra loop of DNA</div>
-            <div><span style="background:#2c2014"></span>Ribosomes — build proteins</div>
+            <div><span style="background:var(--surface-elevated)"></span>Ribosomes — build proteins</div>
           </div>
         </div>
         <div class="cell-card plate">

@@ -13,6 +13,7 @@ import { learningTools, applyStudentAccess } from "./app-learning-resources.js?v
  */
 
 export const categoryMeta = {
+        officeos: {label:"OfficeOS", color:"#4f7fd0", description:"Write documents, build presentations and work with data, right in the browser."},
         storytelling: {label:"Stories & Animation", color:"#b76b94", description:"Write branching stories, animate a scene, and keep a project you can return to."},
         math: {label:"Math & Patterns", color:"#36a69c", description:"Build visual models, test patterns, and explain your thinking."},
         coding: {

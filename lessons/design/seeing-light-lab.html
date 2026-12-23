@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/seeing-light-lab.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
 </head>
@@ -33,6 +34,44 @@
   </header>
 
   <main id="main-content" class="sl">
+    <div class="creation-app sl-optics-app" data-creation-app data-creation-fit data-night-keep data-memory-ignore aria-label="3D Optics Lab workspace">
+      <div id="sl-optics-primary" class="sl-optics-primary" data-creation-primary>
+        <div class="sl-optics-bar">
+          <span class="sl-optics-brand">3D Optics Lab <b>Three.js</b></span>
+          <div class="sl-optics-tabs" role="tablist" aria-label="3D optics experiments">
+            <button type="button" class="sl-optics-tab" role="tab" aria-selected="true" data-optics-mode="path">1 Light Path</button>
+            <button type="button" class="sl-optics-tab" role="tab" aria-selected="false" data-optics-mode="eye">2 Eye Optics</button>
+            <button type="button" class="sl-optics-tab" role="tab" aria-selected="false" data-optics-mode="prism">3 Prism &amp; Mirrors</button>
+            <button type="button" class="sl-optics-tab" role="tab" aria-selected="false" data-optics-mode="color">4 Color &amp; Rods/Cones</button>
+          </div>
+        </div>
+        <div class="sl-optics-grid">
+          <div class="sl-optics-viewport">
+            <canvas id="sl-optics-canvas" role="img" aria-label="Interactive 3D optics simulation. Drag to orbit, scroll to zoom."></canvas>
+            <div class="sl-optics-labels" id="sl-optics-labels" aria-hidden="true"></div>
+            <div class="sl-optics-cam-bar" role="group" aria-label="Camera views">
+              <button type="button" class="sl-optics-mini" data-optics-cam="default">3/4 View</button>
+              <button type="button" class="sl-optics-mini" data-optics-cam="top">Top</button>
+              <button type="button" class="sl-optics-mini" data-optics-cam="side">Side</button>
+              <button type="button" class="sl-optics-mini" id="sl-optics-toggle-labels" aria-pressed="true">Labels</button>
+            </div>
+            <span class="sl-optics-hint" aria-hidden="true">Drag to orbit · Scroll to zoom</span>
+            <p class="sl-optics-caption" id="sl-optics-caption" aria-live="polite">Lamp ON: light travels from the bulb, bounces off the ball in every direction, and a ray enters your pupil. You see the ball!</p>
+            <div class="sl-optics-fallback" id="sl-optics-fallback" hidden>
+              <div>
+                <strong>3D view unavailable</strong>
+                <p>Your browser could not start WebGL. Scroll down to use the interactive 2D diagrams, pupil slider, and edge-view canvas.</p>
+              </div>
+            </div>
+          </div>
+          <aside class="sl-optics-side" aria-label="Simulation controls and measurements">
+            <div class="sl-optics-controls" id="sl-optics-controls"></div>
+            <dl class="sl-optics-readouts" id="sl-optics-readouts" aria-live="polite"></dl>
+          </aside>
+        </div>
+      </div>
+    </div>
+
     <nav class="ll-breadcrumb" aria-label="Breadcrumb">
       <a href="../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
       <a href="../../steam-lessons.html">Lessons</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
@@ -520,6 +559,9 @@
   <script src="../../assets/js/nav-mobile.js"></script>
   <script src="../../assets/js/lesson-print-button.js"></script>
   <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/sim-kit.js"></script>
+  <script src="../../assets/js/creation-app.js"></script>
   <script src="../../assets/js/lessons/seeing-light-lab.js"></script>
+  <script type="module" src="../../assets/js/lessons/seeing-light-optics-3d.mjs"></script>
 </body>
 </html>

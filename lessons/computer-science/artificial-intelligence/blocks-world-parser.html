@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blocks World Parser · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Play Robo-Arm Rush to command a robot crane with word tiles and grammar rules, then explore live tokenization, parse trees, and preconditions." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="labs/blocks-world/blocks-world.css" />
+  <link rel="stylesheet" href="labs/blocks-world/blocks-world-game.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content">
+          <section class="hero bw-hero">
+            <p class="eyebrow">AI Origins · Lesson 10</p>
+            <h1>Blocks World Parser</h1>
+            <p>Command a robot crane with exact word order to stack blocks across 5 missions — then pop open the live parser to see how every sentence works.</p>
+          </section>
+
+          <!-- Mode tabs: Game first, Parser Workbench second -->
+          <div class="bw-mode-tabs" role="tablist" aria-label="Choose activity">
+            <button type="button" role="tab" id="bw-tab-game" class="bw-mode-tab is-active" aria-selected="true" aria-controls="bw-game-panel">
+              <span aria-hidden="true">🎮</span> Robo-Arm Game
+            </button>
+            <button type="button" role="tab" id="bw-tab-lab" class="bw-mode-tab" aria-selected="false" aria-controls="blocks-live">
+              <span aria-hidden="true">🔍</span> Parser Workbench
+            </button>
+          </div>
+
+          <!-- ═══ GAME PANEL ════════════════════════════════════════════════ -->
+          <section id="bw-game-panel" class="section bwg-section" role="tabpanel" aria-labelledby="bw-tab-game">
+            <article class="card bwg-card">
+              <!-- Arcade HUD -->
+              <div class="bwg-hud" role="region" aria-label="Game status">
+                <div class="bwg-hud-left">
+                  <span id="bwg-level-pill" class="bwg-pill is-level">Mission 1 / 5</span>
+                  <div id="bwg-level-dots" class="bwg-level-dots" aria-label="Mission selector"></div>
+                </div>
+                <div class="bwg-hud-stats">
+                  <span class="bwg-stat"><small>Score</small><strong id="bwg-score">0</strong></span>
+                  <span class="bwg-stat"><small>Streak</small><strong id="bwg-streak">0</strong></span>
+                  <span class="bwg-stat"><small>Moves</small><strong id="bwg-moves">0 / 1</strong></span>
+                </div>
+                <div class="bwg-hud-actions">
+                  <button type="button" id="bwg-sound" class="bwg-icon-btn" aria-pressed="true" title="Toggle sound effects">🔊</button>
+                  <button type="button" id="bwg-undo" class="bwg-hud-btn" disabled>Undo</button>
+                  <button type="button" id="bwg-reset" class="bwg-hud-btn">Restart</button>
+                </div>
+              </div>
+
+              <!-- Main Stage: Animated Crane Table + Mission Card -->
+              <div class="bwg-stage">
+                <div class="bwg-arena-wrap">
+                  <div class="bwg-bubble-row">
+                    <div id="bwg-speech" class="bwg-speech" aria-live="polite">Build a command below and hit <strong>Send</strong>!</div>
+                    <span id="bwg-pop" class="bwg-pop" aria-hidden="true"></span>
+                  </div>
+                  <div class="bwg-svg-box">
+                    <svg id="bwg-scene" viewBox="0 0 560 255" role="img" aria-label="Robot crane and four-block game arena"></svg>
+                    <div id="bwg-confetti" class="bwg-confetti" aria-hidden="true"></div>
+                  </div>
+                </div>
+
+                <aside class="bwg-side" aria-label="Mission brief and goal">
+                  <div class="bwg-mission-head">
+                    <span id="bwg-kind-badge" class="bwg-kind-badge">Build</span>
+                    <div id="bwg-stars-live" class="bwg-stars" aria-label="Stars earned this mission"></div>
+                  </div>
+                  <h2 id="bwg-title">First Lift</h2>
+                  <p id="bwg-prompt">Put block <strong>A</strong> on the table so the robot can reach <strong>B</strong>.</p>
+
+                  <div class="bwg-goal-card">
+                    <span class="bwg-goal-label">Target layout</span>
+                    <div id="bwg-goal" class="bwg-goal" aria-label="Target block arrangement"></div>
+                  </div>
+
+                  <div class="bwg-hint-row">
+                    <button type="button" id="bwg-hint-btn" class="bwg-hint-btn">💡 Hint</button>
+                    <button type="button" id="bwg-inspect-btn" class="bwg-inspect-btn" title="Open current command in the Parser Workbench">Inspect parse →</button>
+                  </div>
+                  <p id="bwg-hint-text" class="bwg-hint-text" hidden></p>
+
+                  <!-- Mission Complete Overlay Banner -->
+                  <div id="bwg-win-banner" class="bwg-win-banner" hidden>
+                    <div id="bwg-win-stars" class="bwg-win-stars" aria-hidden="true"></div>
+                    <strong id="bwg-win-title">Mission Clear!</strong>
+                    <span id="bwg-win-sub">+150 pts · On par!</span>
+                    <button type="button" id="bwg-next-btn" class="bwg-next-btn">Next Mission →</button>
+                  </div>
+                </aside>
+              </div>
+
+              <!-- Command Controller: Word Tiles OR Type Mode -->
+              <div class="bwg-controller">
+                <div class="bwg-ctrl-head">
+                  <span class="bwg-ctrl-label">Command Track <small id="bwg-ctrl-tip">Tap tiles in order to program the crane</small></span>
+                  <div class="bwg-input-toggle" role="group" aria-label="Input mode">
+                    <button type="button" id="bwg-mode-tiles" class="is-active" aria-pressed="true">Word tiles</button>
+                    <button type="button" id="bwg-mode-type" aria-pressed="false">Type it</button>
+                  </div>
+                </div>
+
+                <!-- Tile Mode -->
+                <div id="bwg-tile-controls">
+                  <div class="bwg-track-row">
+                    <div id="bwg-track" class="bwg-track" role="list" aria-label="Selected command words"></div>
+                    <div class="bwg-track-actions">
+                      <button type="button" id="bwg-clear-track" class="bwg-sec-btn">Clear</button>
+                      <button type="button" id="bwg-send-tiles" class="bwg-send-btn">▶ Send</button>
+                    </div>
+                  </div>
+                  <div id="bwg-bank" class="bwg-bank" role="group" aria-label="Word tile bank"></div>
+                </div>
+
+                <!-- Type Mode -->
+                <form id="bwg-type-form" class="bwg-type-form" autocomplete="off" hidden>
+                  <label class="sr-only" for="bwg-type-input">Type a robot command</label>
+                  <input id="bwg-type-input" type="text" placeholder="Example: move A to table" aria-label="Type a robot crane command" />
+                  <button type="submit" class="bwg-send-btn">▶ Send</button>
+                </form>
+
+                <!-- Mini Live Stage Strip (connects game directly to parsing stages!) -->
+                <div id="bwg-stages" class="bwg-stages" aria-label="Parser stages status">
+                  <span id="bwg-st-tokens" class="bwg-st"><b>1</b> Tokens</span>
+                  <span class="bwg-st-arr" aria-hidden="true">›</span>
+                  <span id="bwg-st-syntax" class="bwg-st"><b>2</b> Syntax</span>
+                  <span class="bwg-st-arr" aria-hidden="true">›</span>
+                  <span id="bwg-st-ref" class="bwg-st"><b>3</b> Block exists</span>
+                  <span class="bwg-st-arr" aria-hidden="true">›</span>
+                  <span id="bwg-st-state" class="bwg-st"><b>4</b> Physical rule</span>
+                </div>
+              </div>
+
+              <!-- Final Trophy Screen (all 5 missions complete) -->
+              <div id="bwg-trophy" class="bwg-trophy" hidden>
+                <div class="bwg-trophy-icon" aria-hidden="true">🏆</div>
+                <h2>All 5 Missions Complete!</h2>
+                <p id="bwg-trophy-stats">You commanded the robot crane like a true parser engineer.</p>
+                <div class="bwg-trophy-actions">
+                  <button type="button" id="bwg-play-again" class="bwg-send-btn">↺ Play Again</button>
+                  <button type="button" id="bwg-open-lab" class="bwg-sec-btn">Open Parser Workbench →</button>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- ═══ PARSER WORKBENCH PANEL ════════════════════════════════════ -->
+          <section class="section" id="blocks-live" role="tabpanel" aria-labelledby="bw-tab-lab" hidden aria-label="Interactive Blocks World Parser Workbench">
+            <article class="card bw-lab">
+              <div class="bw-grid">
+                <!-- LEFT: Command Console & Live 4-Stage Pipeline -->
+                <section class="card bw-panel bw-console" aria-labelledby="bw-console-title">
+                  <div class="bw-panel-head">
+                    <div>
+                      <p class="bw-kicker">Command Workbench</p>
+                      <h2 id="bw-console-title">Inspect a sentence, then run it</h2>
+                    </div>
+                    <details class="bw-help">
+                      <summary>Grammar rules</summary>
+                      <ul id="bw-grammar-list" class="bw-grammar-list" aria-label="Supported grammar rules"></ul>
+                    </details>
+                  </div>
+
+                  <form id="bw-form" class="bw-input-row" autocomplete="off">
+                    <label class="sr-only" for="bw-command">Blocks World command</label>
+                    <input id="bw-command" type="text" value="move A to table" placeholder="Try: move A to table" aria-label="Type a blocks world command" required />
+                    <button id="bw-run" type="submit">Run command</button>
+                  </form>
+
+                  <div class="bw-examples" aria-label="Command examples">
+                    <button type="button" data-example="move B onto A" title="Load example to inspect (does not run yet)">Reverse order</button>
+                    <button type="button" data-example="move onto A B" title="Load a syntax error example">Syntax error</button>
+                    <button type="button" data-example="move Z to table" title="Load a reference error example">Unknown block</button>
+                    <button type="button" data-example="move B to table" title="Load a blocked precondition example">Blocked move</button>
+                    <button type="button" data-example="unstack A from B" title="Load unstack example">unstack A from B</button>
+                    <button type="button" data-example="clear B" title="Load clear example">clear B</button>
+                    <button type="button" data-example="show state" title="Inspect world memory">show state</button>
+                  </div>
+
+                  <section class="bw-inspector" aria-labelledby="bw-inspector-title">
+                    <div class="bw-inspector-head">
+                      <h3 id="bw-inspector-title">Live parse <span class="bw-live-badge">No blocks move until Run</span></h3>
+                      <span id="bw-parse-pill" class="bw-stage-pill is-ok">Syntax OK</span>
+                    </div>
+
+                    <div id="bw-norm-note" class="bw-norm-note" hidden></div>
+
+                    <div class="bw-stage-block">
+                      <div class="bw-stage-head">
+                        <span class="bw-stage-num">1</span>
+                        <span class="bw-stage-label">Tokens in order</span>
+                        <span class="bw-stage-hint">Lowercase · single spaces</span>
+                      </div>
+                      <ol id="bw-tokens" class="bw-tokens" aria-label="Command tokens"></ol>
+                    </div>
+
+                    <div class="bw-stage-block">
+                      <div class="bw-stage-head">
+                        <span class="bw-stage-num">2</span>
+                        <span class="bw-stage-label">Match the grammar</span>
+                        <span class="bw-stage-hint"><code>+</code> then · <code>|</code> or · <code>[ ]</code> optional</span>
+                      </div>
+                      <p id="bw-grammar" class="bw-grammar"></p>
+                      <div id="bw-suggestion" class="bw-suggestion" hidden>
+                        <span id="bw-suggestion-text"></span>
+                        <button id="bw-suggestion-btn" type="button">Try fix</button>
+                      </div>
+                      <div class="bw-tree-wrap">
+                        <svg id="bw-parse-tree" viewBox="0 0 540 162" role="img" aria-label="Live parse tree for the current command"></svg>
+                      </div>
+                    </div>
+
+                    <div class="bw-stage-block">
+                      <div class="bw-stage-head">
+                        <span class="bw-stage-num">3</span>
+                        <span class="bw-stage-label">Build the instruction</span>
+                        <span id="bw-gloss" class="bw-stage-hint"></span>
+                      </div>
+                      <pre id="bw-parse-record" aria-label="Structured instruction"></pre>
+                    </div>
+
+                    <div class="bw-stage-block">
+                      <div class="bw-stage-head">
+                        <span class="bw-stage-num">4</span>
+                        <span class="bw-stage-label">Precondition preview</span>
+                        <span class="bw-stage-hint">Checked against current table</span>
+                      </div>
+                      <ul id="bw-preconditions" class="bw-preconditions" aria-label="Live precondition checks"></ul>
+                      <p id="bw-parse-feedback" class="bw-parse-feedback" aria-live="polite"></p>
+                    </div>
+                  </section>
+
+                  <p id="bw-output" class="bw-output" aria-live="polite">Ready! Inspect a command above or press Run.</p>
+
+                  <div class="bw-run-meta">
+                    <details class="bw-trace" aria-labelledby="bw-trace-title">
+                      <summary>Last run trace <span id="bw-trace-status" class="bw-trace-status is-idle">Waiting</span></summary>
+                      <div class="bw-trace-grid">
+                        <p><span>You typed</span><strong id="bw-trace-input">—</strong></p>
+                        <p><span>Parsed action</span><strong id="bw-trace-intent">—</strong></p>
+                        <p><span>Blocks used</span><strong id="bw-trace-objects">—</strong></p>
+                        <p><span>Result</span><strong id="bw-trace-decision">Run a command</strong></p>
+                      </div>
+                    </details>
+
+                    <details class="bw-log-details">
+                      <summary>Action log (<span id="bw-log-count">0</span>)</summary>
+                      <ol id="bw-log" class="bw-log" aria-label="Action log"></ol>
+                    </details>
+                  </div>
+                </section>
+
+                <!-- RIGHT: Live Block Table + Docked Challenges + Facts -->
+                <div class="bw-right-col">
+                  <section class="card bw-panel bw-world-panel" aria-labelledby="bw-world-title">
+                    <div class="bw-panel-head">
+                      <div>
+                        <p class="bw-kicker">Micro-World State</p>
+                        <h2 id="bw-world-title">The block table</h2>
+                      </div>
+                      <div class="bw-world-actions">
+                        <button id="bw-undo" type="button" disabled title="Undo the last move">Undo</button>
+                        <button id="bw-reset" type="button" title="Reset blocks to starting layout">Reset</button>
+                      </div>
+                    </div>
+
+                    <div class="bw-world-wrap">
+                      <div id="bw-world" class="bw-world" role="img" aria-label="Blocks world table and stacks"></div>
+                    </div>
+
+                    <div class="bw-block-legend" aria-label="Block colors and quick info">
+                      <span class="bw-legend-chip" data-block="A"><b>A</b> Red</span>
+                      <span class="bw-legend-chip" data-block="B"><b>B</b> Blue</span>
+                      <span class="bw-legend-chip" data-block="C"><b>C</b> Amber</span>
+                      <span class="bw-legend-chip" data-block="D"><b>D</b> Green</span>
+                      <span class="bw-legend-note">Click any block to inspect its facts</span>
+                    </div>
+                    <p id="bw-block-detail" class="bw-block-detail" aria-live="polite">Starting layout: A sits on B, and D sits on C.</p>
+
+                    <details class="bw-state">
+                      <summary>Inspect the world facts (predicates)</summary>
+                      <pre id="bw-state-text"></pre>
+                    </details>
+                  </section>
+
+                  <section class="card bw-panel bw-mission-card" aria-labelledby="bw-mission-title">
+                    <div class="bw-mission-top">
+                      <div>
+                        <p class="bw-kicker">Guided Practice</p>
+                        <h2 id="bw-mission-title">Make these two towers</h2>
+                      </div>
+                      <div class="bw-challenge-tabs" role="tablist" aria-label="Choose a practice puzzle">
+                        <button type="button" role="tab" class="is-active" data-challenge="towers" aria-selected="true">1</button>
+                        <button type="button" role="tab" data-challenge="swap" aria-selected="false">2</button>
+                        <button type="button" role="tab" data-challenge="spire" aria-selected="false">3</button>
+                      </div>
+                    </div>
+
+                    <div class="bw-mission-body">
+                      <div class="bw-target-box">
+                        <span class="bw-target-label">Goal layout</span>
+                        <div id="bw-target" class="bw-target" aria-label="Target block arrangement"></div>
+                      </div>
+
+                      <div class="bw-coach">
+                        <div id="bw-progress" class="bw-progress" aria-label="Challenge progress"></div>
+                        <p id="bw-coach-step" class="bw-coach-step">Step 1 of 3</p>
+                        <h3 id="bw-coach-title">First, move A out of the way</h3>
+                        <p id="bw-coach-why">A must move so B has an open top.</p>
+                        <div id="bw-command-preview" class="bw-command-preview" aria-label="Suggested command"></div>
+                        <div class="bw-coach-actions">
+                          <button id="bw-guided-load" type="button" class="bw-btn-secondary">Load to inspect</button>
+                          <button id="bw-guided-run" type="button" class="bw-guided-run" data-command="move A to table">
+                            <span aria-hidden="true">▶</span> Run move
+                          </button>
+                        </div>
+                        <p id="bw-mission-feedback" class="bw-mission-feedback" aria-live="polite">Press Run move or type your own command.</p>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- ═══ LESSON READINGS & DIAGRAMS ════════════════════════════════ -->
+          <section class="section bw-hook" aria-labelledby="bw-hook-title">
+            <p class="eyebrow">How it works</p>
+            <h2 id="bw-hook-title">Words have jobs. Order gives them structure.</h2>
+            <p><strong>Tokenizing</strong> splits text into pieces called tokens. In this lab, each word is a token. <strong>Parsing</strong> checks their order against a grammar and builds a structured instruction. Understanding that structure does not mean the move is possible.</p>
+            <div class="bw-rule-strip" aria-label="Example grammar rule">
+              <code>move</code><span>source block</span><code>onto</code><span>destination block</span>
+            </div>
+            <p>Compare <code>move A onto B</code> with <code>move B onto A</code>. Same words, different jobs for A and B.</p>
+            <div class="pg-grid" style="margin-top:16px;">
+              <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="blocks-world">
+                <img src="../../../assets/images/lessons/blocks-world-parser/shrdlu-diagram.svg" alt="SHRDLU 1970 Blocks World table scene showing Block B stacked on Block A, Pyramid C, and Block D alongside Terry Winograd's natural language goal." loading="lazy" />
+                <figcaption><strong>SHRDLU’s Micro-World (1970)</strong> Terry Winograd limited the AI’s universe to simple shapes (here a red block A, green block B, blue pyramid C, and yellow block D) so syntax, reference checking, and physical preconditions could work together. Our lab above uses four stackable blocks A–D.</figcaption>
+              </figure>
+              <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="blocks-world">
+                <img src="../../../assets/images/lessons/blocks-world-parser/parse-pipeline-diagram.svg" alt="Four-stage parser pipeline showing tokenization, grammar matching, structured instruction record construction, and world-state precondition checks." loading="lazy" />
+                <figcaption><strong>Four-Stage Command Pipeline</strong> Syntax checks word order before execution ever touches world state — separate stages mean separate failure modes.</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="bw-practice-title">
+            <h2 id="bw-practice-title">Three experiments: where does it fail?</h2>
+            <div class="bw-about-grid">
+              <article class="card bw-about">
+                <span class="bw-exp-badge is-syntax">Stage 2 · Syntax</span>
+                <h3>Structure</h3>
+                <p>Try <code>move onto A B</code>. All the words look familiar, but their order does not match a rule. Repair the sentence. This is a <strong>syntax error</strong>.</p>
+                <button type="button" class="bw-exp-try" data-try="move onto A B">Load in workbench</button>
+              </article>
+              <article class="card bw-about">
+                <span class="bw-exp-badge is-ref">Stage 4a · Reference</span>
+                <h3>Reference</h3>
+                <p>Try <code>move Z to table</code>. The sentence matches the grammar, but there is no block Z. Parsing succeeded; checking the referenced object failed.</p>
+                <button type="button" class="bw-exp-try" data-try="move Z to table">Load in workbench</button>
+              </article>
+              <article class="card bw-about">
+                <span class="bw-exp-badge is-state">Stage 4b · World State</span>
+                <h3>World rules</h3>
+                <p>Reset, then try <code>move B to table</code>. It parses and B exists, but A is on top. Move A first and try again. The same sentence gives a different result in a different state.</p>
+                <button type="button" class="bw-exp-try" data-try="move B to table">Load in workbench</button>
+              </article>
+            </div>
+            <details class="bw-paper"><summary>Try it with real objects</summary><p>Label four classroom objects A–D. Write “move”, “A”, “onto”, and “B” on four slips. One partner arranges the slips; another labels the action, source, relation, and destination, then checks whether the move is possible. Swap A and B. Explain what changed before touching the objects.</p></details>
+            <p class="bw-closing-note">This lab uses a small, fixed grammar. Parsers also give structure to code, calculator expressions, and data files. A general language system needs much more than these command patterns.</p>
+          </section>
+
+          <section class="section" aria-labelledby="bw-check-title">
+            <div class="section-head bw-check-head">
+              <div>
+                <p class="eyebrow">Quick check</p>
+                <h2 id="bw-check-title">Can you separate parsing from execution?</h2>
+                <p>Choose an answer and get feedback right away.</p>
+              </div>
+              <span id="bw-check-score" class="bw-check-score">0 / 3 checked</span>
+            </div>
+            <div class="bw-check-grid">
+              <article class="card bw-check" data-answer="b">
+                <p class="bw-check-label">Question 1</p>
+                <h3>In “move A onto B”, which block is the destination?</h3>
+                <label><input type="radio" name="bw-q1" value="a" /> A, because it comes first.</label>
+                <label><input type="radio" name="bw-q1" value="b" /> B, because it follows “onto”.</label>
+                <label><input type="radio" name="bw-q1" value="c" /> Both blocks have the same job.</label>
+                <button type="button" class="bw-check-answer">Check answer</button>
+                <p class="bw-check-feedback" aria-live="polite"></p>
+              </article>
+              <article class="card bw-check" data-answer="a">
+                <p class="bw-check-label">Question 2</p>
+                <h3>“move onto A B” fails at which stage?</h3>
+                <label><input type="radio" name="bw-q2" value="a" /> Parsing: the word order does not match.</label>
+                <label><input type="radio" name="bw-q2" value="b" /> Execution: A is too heavy.</label>
+                <label><input type="radio" name="bw-q2" value="c" /> Execution: B is missing.</label>
+                <button type="button" class="bw-check-answer">Check answer</button>
+                <p class="bw-check-feedback" aria-live="polite"></p>
+              </article>
+              <article class="card bw-check" data-answer="a">
+                <p class="bw-check-label">Question 3</p>
+                <h3>Can a command parse correctly and still fail?</h3>
+                <label><input type="radio" name="bw-q3" value="a" /> Yes. A block might be unknown or blocked.</label>
+                <label><input type="radio" name="bw-q3" value="b" /> No. Correct structure guarantees a move.</label>
+                <label><input type="radio" name="bw-q3" value="c" /> No. Parsing moves the blocks immediately.</label>
+                <button type="button" class="bw-check-answer">Check answer</button>
+                <p class="bw-check-feedback" aria-live="polite"></p>
+              </article>
+            </div>
+          </section>
+        </main>
+
+        <footer class="site-footer">
+          <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+        </footer>
+      </div>
+    </div>
+  </div>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="labs/blocks-world/blocks-world.js"></script>
+  <script src="labs/blocks-world/blocks-world-game.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+</body>
+</html>

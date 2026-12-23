@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Robotics Engineering Intro · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="What makes a robot a robot? Sort real machines into robot or not, then drive a robot in a live sim where you pick its sensor, its brain rule, and its motors, and watch the sense-think-act loop run as code. Meet real robots, review lab safety, explore a breadboard hole by hole, and identify the parts on your bench." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/robotics-engineering-intro.css" />
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary"><ul>
+          <li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li>
+        </ul></nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="rei-page" data-glossary-root>
+          <nav class="ll-breadcrumb" aria-label="Breadcrumb">
+            <a href="../../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+            <a href="../../../steam-lessons.html#module-robotics">Robotics</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+            <span class="ll-crumb-current" aria-current="page">Robotics Engineering Intro</span>
+          </nav>
+
+          <section class="rei-hero rei-hero--slim" aria-labelledby="rei-title">
+            <div>
+              <p class="rei-kicker">Computer Science · Robotics Intro · Lab Safety</p>
+              <h1 id="rei-title">What Makes a <span>Robot a Robot?</span></h1>
+              <p class="rei-lede">A robot <strong>senses</strong>, <strong>decides</strong> and <strong>acts</strong>, then checks again, with no person in the middle. Drag a box toward the rover below and watch all three happen at once.</p>
+              <div class="rei-meta"><span>Grades 6–12</span><span>50–60 minutes</span><span>Live robot sim</span><span>Parts ID</span><span>No soldering</span></div>
+            </div>
+          </section>
+
+          <nav class="ll-lesson-steps" aria-label="Lesson sections">
+            <a href="#rei-sec-lab">1 · Robot Lab</a>
+            <a href="#rei-sec-words">2 · Four Words</a>
+            <a href="#rei-sec-sort">3 · Robot or Not?</a>
+            <a href="#rei-sec-real">4 · Real Robots</a>
+            <a href="#rei-sec-safety">5 · Lab Safety</a>
+            <a href="#rei-sec-board">6 · Breadboard</a>
+            <a href="#rei-sec-parts">7 · Your Bench</a>
+            <a href="#rei-sec-web">8 · Webpage Robot?</a>
+            <a href="#rei-sec-check">9 · Quick Check</a>
+          </nav>
+
+          <section class="rei-card" id="rei-sec-lab" style="--rei-accent:var(--rei-yellow);">
+            <p class="rei-label">Interactive lab · start here</p><h2>Robot Lab: build the brain</h2>
+            <p><strong>Grab the glowing box and drag it toward the rover.</strong> The distance reading drops, the stop rule trips at the dashed line, and both wheel arrows go to zero in the same instant. Then change its sensor, rule and motors; the Arduino sketch under the arena follows your choices, with the running line lit.</p>
+            <div class="rei-lab">
+              <div>
+                <div class="rei-arena-wrap">
+                  <div class="rei-arena-box" id="arena-box"><canvas id="arena" role="img" aria-label="Top-down view of a two-wheeled robot driving in a room with boxes. The robot's sensor beam and its path are drawn."></canvas></div>
+                  <div class="rei-arena-hud" aria-live="off">
+                    <span>Loop passes <b id="hud-ticks">0</b></span>
+                    <span>Distance <b id="hud-dist">0.0 m</b></span>
+                    <span>Best 0-crash <b id="hud-best">0.0 m</b></span>
+                    <span>Sprint timer <b id="hud-timer">60.0 s</b></span>
+                    <span>Crashes <b id="hud-crash">0</b></span>
+                    <span id="hud-state">Ready</span>
+                  </div>
+                </div>
+                <div class="rei-transport">
+                  <button class="rei-btn" id="lab-run" type="button">▶ Run</button>
+                  <button class="rei-btn rei-btn-ghost" id="lab-sprint" type="button">⏱ 60s Sprint</button>
+                  <button class="rei-btn rei-btn-ghost" id="lab-step" type="button">Step one loop</button>
+                  <button class="rei-btn rei-btn-ghost" id="lab-reset" type="button">↺ Reset robot</button>
+                  <button class="rei-btn rei-btn-ghost" id="lab-clear" type="button">Clear boxes</button>
+                  <label class="rei-scenario-wrap">
+                    <span>Challenge</span>
+                    <select id="lab-scenario" aria-label="Challenge arena preset">
+                      <option value="free">Free Exploration</option>
+                      <option value="corridor">Corridor Sprint</option>
+                      <option value="maze">Obstacle Maze</option>
+                      <option value="chicanes">Slalom Chicanes</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="rei-arena-tip"><strong>Drag any box</strong> to move it, even while paused: the robot re-checks its sensor as you drag. Tap empty floor to drop a box; tap a box without dragging to remove it. The arrows on the wheels are the motor commands. Use <strong>Step one loop</strong> to walk the class through a single sense → think → act pass, or test your brain in <strong>60s Sprint</strong>.</p>
+
+                <div class="rei-readout" aria-live="polite">
+                  <div class="rei-step" id="step-sense" style="--step-color:var(--rei-sense)"><b>1 · SENSE</b><span id="read-sense">—</span></div>
+                  <div class="rei-step" id="step-think" style="--step-color:var(--rei-think)"><b>2 · THINK</b><span id="read-think">—</span></div>
+                  <div class="rei-step" id="step-act" style="--step-color:var(--rei-act)"><b>3 · ACT</b><span id="read-act">—</span></div>
+                </div>
+                <div class="rei-code-head">
+                  <span>The sketch your choices make · <b>Arduino C++</b></span>
+                  <div class="rei-code-actions">
+                    <span id="lab-copy-status" class="rei-copy-status" role="status" aria-live="polite"></span>
+                    <button class="rei-btn rei-btn-ghost rei-btn-sm" id="lab-copy-code" type="button">Copy Sketch</button>
+                  </div>
+                </div>
+                <pre class="rei-code" id="lab-code" aria-label="Arduino code for the current robot"></pre>
+              </div>
+
+              <div class="rei-controls">
+                <fieldset class="rei-ctl" style="--ctl-color:var(--rei-sense)">
+                  <legend>Sense · which sensor?</legend>
+                  <div class="rei-seg">
+                    <label><input type="radio" name="lab-sensor" value="none" /><span>None</span></label>
+                    <label><input type="radio" name="lab-sensor" value="bump" /><span>Bump switch</span></label>
+                    <label><input type="radio" name="lab-sensor" value="sonar" checked /><span>Distance</span></label>
+                  </div>
+                  <p class="rei-ctl-note" id="note-sensor"></p>
+                  <label class="rei-check"><input type="checkbox" id="lab-unplug" /> Unplug the sensor wire</label>
+                </fieldset>
+
+                <fieldset class="rei-ctl" style="--ctl-color:var(--rei-think)">
+                  <legend>Think · which rule?</legend>
+                  <div class="rei-seg">
+                    <label><input type="radio" name="lab-rule" value="straight" /><span>Just drive</span></label>
+                    <label><input type="radio" name="lab-rule" value="stop" checked /><span>If close, stop</span></label>
+                    <label><input type="radio" name="lab-rule" value="turn" /><span>If close, turn</span></label>
+                    <label><input type="radio" name="lab-rule" value="smooth" /><span>Slow, then turn</span></label>
+                  </div>
+                  <p class="rei-ctl-note" id="note-rule"></p>
+                  <div class="rei-range"><label for="lab-threshold" id="lab-threshold-label">Stop when closer than</label><output id="out-threshold" for="lab-threshold">30 cm</output><input type="range" id="lab-threshold" min="10" max="80" step="5" value="30" /></div>
+                  <div class="rei-range"><label for="lab-rate">Loop speed (checks per second)</label><output id="out-rate" for="lab-rate">20 Hz</output><input type="range" id="lab-rate" min="1" max="30" step="1" value="20" /></div>
+                </fieldset>
+
+                <fieldset class="rei-ctl" style="--ctl-color:var(--rei-act)">
+                  <legend>Act · motors</legend>
+                  <div class="rei-range"><label for="lab-speed">Motor power</label><output id="out-speed" for="lab-speed">60%</output><input type="range" id="lab-speed" min="10" max="100" step="5" value="60" /></div>
+                  <label class="rei-check"><input type="checkbox" id="lab-cut" /> Cut the motor wires</label>
+                </fieldset>
+              </div>
+            </div>
+
+            <ol class="rei-missions">
+              <li>With <strong>If close, stop</strong>, drag a box slowly toward the rover. Read the SENSE, THINK and ACT boxes at the moment it stops. Then pull the box away: what makes it start again?</li>
+              <li>Set the sensor to <strong>None</strong> and run. What happens at the first wall? Why can't the controller help?</li>
+              <li>Switch to <strong>Bump switch</strong>. It works, but count the crashes. What's the cost of only noticing a wall by touching it?</li>
+              <li>Use <strong>Distance</strong> and drop the loop speed to 2 Hz with full motor power. Why does the robot start hitting walls it can "see"?</li>
+              <li>Pick <strong>Just drive</strong> with a working distance sensor. The robot senses perfectly. Why does it still crash?</li>
+              <li>Build a pen of boxes that traps the robot. Which rule escapes best, and why?</li>
+              <li>Find the settings for the most distance with zero crashes in one minute. Compare with a neighbor.</li>
+            </ol>
+            <div class="rei-callout"><p><strong>The big idea:</strong> break any one link (no sensor, a rule that ignores the sensor, a loop that checks too slowly, or cut motors) and the robot stops being a robot. It becomes a machine that just runs until something stops it. The loop is the robot.</p></div>
+          </section>
+
+          <section class="rei-card" id="rei-sec-words" style="--rei-accent:var(--rei-blue);">
+            <p class="rei-label">Core vocabulary</p><h2>Four words, one repeating loop</h2>
+            <p>Every robot, from a robot vacuum to a factory arm to a Mars rover, is built from the same four ingredients. Engineers often shorten them to <strong>sense → think → act</strong>. Click each card to flip it.</p>
+            <div class="rei-vocab" role="group" aria-label="Robot vocabulary flip cards">
+              <button class="rei-flip" type="button" aria-pressed="false" data-flip>
+                <span class="rei-flip-inner">
+                  <span class="rei-flip-face rei-flip-front" style="--type-color:var(--rei-sense)"><b>Sensor</b><i>Sense</i><span>Tap to reveal</span></span>
+                  <span class="rei-flip-face rei-flip-back" style="--type-color:var(--rei-sense)"><span>A part that notices something about the world (light, distance, touch, sound, temperature) and turns it into an electrical signal.</span></span>
+                </span>
+              </button>
+              <button class="rei-flip" type="button" aria-pressed="false" data-flip>
+                <span class="rei-flip-inner">
+                  <span class="rei-flip-face rei-flip-front" style="--type-color:var(--rei-think)"><b>Controller</b><i>Think</i><span>Tap to reveal</span></span>
+                  <span class="rei-flip-face rei-flip-back" style="--type-color:var(--rei-think)"><span>The "brain." Usually a microcontroller like an Arduino Uno that reads sensor signals, runs a program, and decides what happens next.</span></span>
+                </span>
+              </button>
+              <button class="rei-flip" type="button" aria-pressed="false" data-flip>
+                <span class="rei-flip-inner">
+                  <span class="rei-flip-face rei-flip-front" style="--type-color:var(--rei-act)"><b>Actuator</b><i>Act</i><span>Tap to reveal</span></span>
+                  <span class="rei-flip-face rei-flip-back" style="--type-color:var(--rei-act)"><span>A part that turns the controller's decision into motion or energy in the real world: a motor, servo, LED, or speaker.</span></span>
+                </span>
+              </button>
+              <button class="rei-flip" type="button" aria-pressed="false" data-flip>
+                <span class="rei-flip-inner">
+                  <span class="rei-flip-face rei-flip-front" style="--type-color:#8a6d12"><b>Feedback Loop</b><i>…and again</i><span>Tap to reveal</span></span>
+                  <span class="rei-flip-face rei-flip-back" style="--type-color:#8a6d12"><span>The cycle repeating: the action changes the world, the sensor notices the change, and the controller decides again. Often many times per second.</span></span>
+                </span>
+              </button>
+            </div>
+            <div class="rei-loopcard rei-loopcard--inline" aria-label="Interactive sense-think-act loop demonstration">
+              <div class="rei-loop-label"><span>THE ROBOT LOOP</span><span>LIVE DEMO</span></div>
+              <svg class="rei-loop-svg" viewBox="0 0 300 190" role="img" aria-labelledby="loop-svg-title">
+                <title id="loop-svg-title">A four-stage loop: sensor, controller, actuator, and feedback, connected in a cycle</title>
+                <defs><marker id="rei-arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4 0 8z" fill="#4c6a72"/></marker></defs>
+                <path class="rei-loop-arrow" id="arrow-0" d="M105 30H185"/>
+                <path class="rei-loop-arrow" id="arrow-1" d="M245 55V125"/>
+                <path class="rei-loop-arrow" id="arrow-2" d="M185 160H115"/>
+                <path class="rei-loop-arrow" id="arrow-3" d="M55 125V55"/>
+                <g class="rei-loop-node" id="node-sensor"><rect x="15" y="10" width="90" height="40" rx="6"/><text x="60" y="34">SENSE</text></g>
+                <g class="rei-loop-node" id="node-controller"><rect x="195" y="10" width="90" height="40" rx="6"/><text x="240" y="34">THINK</text></g>
+                <g class="rei-loop-node" id="node-actuator"><rect x="195" y="140" width="90" height="40" rx="6"/><text x="240" y="164">ACT</text></g>
+                <g class="rei-loop-node" id="node-feedback"><rect x="15" y="140" width="90" height="40" rx="6"/><text x="60" y="158">FEEDBACK</text><text x="60" y="172" style="font-size:.55rem">check again</text></g>
+              </svg>
+              <p class="rei-loop-status" id="loop-status" aria-live="polite">Press run: a robot vacuum notices a chair leg and steers around it.</p>
+              <button class="rei-loop-btn" id="loop-start" type="button">▶ Run the loop</button>
+            </div>
+            <p style="margin-top:1rem;">Here are the formal terms (tap a blue word for its pronunciation): a <span data-glossary="robot sensor">sensor</span> feeds a <span data-glossary="microcontroller">microcontroller</span>, which drives an <span data-glossary="actuator">actuator</span>, and the <span data-glossary="feedback loop">feedback loop</span> closes the circle. When that loop runs with no human making the decisions, the robot is <span data-glossary="autonomous robot">autonomous</span>.</p>
+          </section>
+
+          <section class="rei-card" id="rei-sec-sort" style="--rei-accent:var(--rei-copper);">
+            <p class="rei-label">Test the definition</p><h2>Robot or not?</h2>
+            <p>Use the loop as a test. For each machine, ask: <em>What does it sense? Who decides? What does it move?</em> If a person has to make the decision every time, the loop isn't closed by the machine. Vote, then read the reasoning. Some of these are honestly debatable, and that's worth arguing about.</p>
+            <div class="rei-judge" id="robot-sort" aria-label="Robot or not sorting cards"></div>
+            <p class="rei-score" id="robot-sort-score" aria-live="polite"></p>
+          </section>
+
+          <section class="rei-card" id="rei-sec-real" style="--rei-accent:var(--rei-blue);">
+            <p class="rei-label">Real robots, same loop</p><h2>Find the loop in the wild</h2>
+            <p>These robots look nothing alike, but every one runs sense → think → act. Click a photo to enlarge it and use the arrow keys to step through. For each one, cover the caption and have the class name the sensor, the controller's job, and the actuator first.</p>
+            <div class="rei-gallery">
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/sri-shakey-robot-1969-computer-history-museum.jpg" alt="Shakey the robot, a tall wheeled cabinet with a camera and range finder on top, in a museum case" loading="lazy" />
+                <figcaption><strong>Shakey, 1969</strong>The first mobile robot that reasoned about its own actions, built at SRI.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> TV camera, laser range finder, bump whiskers</span><span><span class="rei-role rei-role-think">Think</span> a room-sized computer, linked by radio, planning routes</span><span><span class="rei-role rei-role-act">Act</span> two drive wheels</span></span>It sometimes took minutes to decide on one move. Today's robots run the same loop hundreds of times a second.<small class="photo-credit">Photo: The wub · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:SRI_Shakey_robot,_1969,_Computer_History_Museum.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/neato-xv-11.jpg" alt="A grey Neato XV-11 robot vacuum with a round LiDAR turret on top" loading="lazy" />
+                <figcaption><strong>Robot vacuum</strong>Probably the most common robot in homes, and a close cousin of the one in our Robot Lab.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> spinning laser, bumper switch, cliff sensors underneath</span><span><span class="rei-role rei-role-think">Think</span> a chip that maps the room and picks the next row</span><span><span class="rei-role rei-role-act">Act</span> two wheel motors, brush and fan motors</span></span><small class="photo-credit">Photo: Autopilot · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Neato_XV-11.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/mastcam-z-gives-ingenuity-a-close-up.jpg" alt="NASA's Ingenuity helicopter standing on the red surface of Mars" loading="lazy" />
+                <figcaption><strong>Ingenuity on Mars</strong>A radio message takes several minutes to cross from Earth to Mars, so no pilot could fly it live. It had to close its own loop.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> motion sensors, a laser altimeter, a downward camera</span><span><span class="rei-role rei-role-think">Think</span> flight computer keeping it level about 500 times a second</span><span><span class="rei-role rei-role-act">Act</span> two spinning rotors</span></span><small class="photo-credit">Photo: NASA/JPL-Caltech/ASU/MSSS · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Mastcam-Z_Gives_Ingenuity_a_Close-up.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/kuka-industrial-robotic-arm-performing-the-beach-b.jpg" alt="An orange KUKA industrial robot arm raking patterns in sand" loading="lazy" />
+                <figcaption><strong>Industrial arm</strong>Factory arms don't drive anywhere, but they still sense and correct, thousands of times a second.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> an angle sensor in every joint</span><span><span class="rei-role rei-role-think">Think</span> compares each joint's angle to where it should be</span><span><span class="rei-role rei-role-act">Act</span> six joint motors</span></span><small class="photo-credit">Photo: Oleg Yunakov · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:KUKA_industrial_robotic_arm_performing_%22The_Beach%22_by_Roy_Nachum_-_03.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/spot-robot-royal-air-force.jpg" alt="A yellow Boston Dynamics Spot four-legged robot walking beside airmen on a runway" loading="lazy" />
+                <figcaption><strong>Spot, a legged robot</strong>Walking is a feedback loop: every step, the robot feels itself tipping and catches itself.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> stereo cameras, tilt and motion sensors, joint sensors</span><span><span class="rei-role rei-role-think">Think</span> balance and footstep planning</span><span><span class="rei-role rei-role-act">Act</span> twelve leg motors</span></span><small class="photo-credit">Photo: Senior Airman John Ennis · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Spot_robot_Royal_Air_Force.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+              <figure class="rei-photo" data-zoomable data-lightbox-group="rei-robots">
+                <img src="../../../assets/images/lessons/robotics/stanley2.jpg" alt="Stanford's Stanley, a blue Volkswagen SUV with sensors on its roof rack, at the 2005 DARPA Grand Challenge" loading="lazy" />
+                <figcaption><strong>Stanley, 2005</strong>A robot car that won a 132-mile desert race with nobody driving. It's the ancestor of today's self-driving cars.<span class="rei-cap-loop"><span><span class="rei-role rei-role-sense">Sense</span> five roof laser scanners, a camera, GPS</span><span><span class="rei-role rei-role-think">Think</span> computers in the trunk mapping the safe road ahead</span><span><span class="rei-role rei-role-act">Act</span> motors on the steering, gas, and brakes</span></span><small class="photo-credit">Photo: DARPA · Public domain · <a href="https://commons.wikimedia.org/wiki/File:Stanley2.JPG" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              </figure>
+            </div>
+            <div class="rei-callout" style="margin-top:1.5rem;">
+              <p><strong>Historical spotlight: the dawn of automation.</strong> Watch how 1940 engineers explained the transition from mythical metal servants to real feedback loops, photocells, and automated safety switches in <em>Leave It to Roll-Oh</em>.</p>
+              <figure data-video="leave-it-to-roll-oh-1940"></figure>
+            </div>
+          </section>
+
+          <section class="rei-card" id="rei-sec-safety" style="--rei-accent:var(--rei-red);">
+            <p class="rei-label">Before we touch anything</p><h2>Lab rules &amp; circuit safety</h2>
+            <p>Robots run on electricity, and electricity deserves respect. These rules apply every session, on every bench.</p>
+            <div class="rei-rules">
+              <article><b>Power off to build</b><p>Unplug USB or battery power before you change any wiring. Build first, power second.</p></article>
+              <article><b>Low voltage only</b><p>Everything on your bench runs on 5 volts or less from USB or batteries. Never wall outlets or mains wiring.</p></article>
+              <article><b>Check before power-up</b><p>Trace your circuit with your finger before connecting power. Look for a <span data-glossary="short circuit">short circuit</span>: bare wires touching that shouldn't.</p></article>
+              <article><b>Hot or smelly? Unplug.</b><p>If anything gets warm fast, smells like burning plastic, or smokes, pull the power first and ask questions second.</p></article>
+              <article><b>Parts have a "wrong way"</b><p>LEDs, some capacitors, and chips are <span data-glossary="polarized component">polarized</span>. Backwards, they won't work, and some can get hot or even pop.</p></article>
+              <article><b>Ask when unsure</b><p>A confused circuit is a normal Tuesday. A smoking one is not. When in doubt, hands off and ask.</p></article>
+            </div>
+            <h3 class="rei-subhead">Safe or not?</h3>
+            <p>Each scenario happened on a real student bench. Decide, then check.</p>
+            <div class="rei-judge rei-judge-safety" id="safety-sort" aria-label="Safe or not scenario cards"></div>
+          </section>
+
+          <section class="rei-card" id="rei-sec-board" style="--rei-accent:var(--rei-yellow);">
+            <p class="rei-label">Bench orientation</p><h2>Find your way around a breadboard</h2>
+            <p>You'll build circuits on a <span data-glossary="solderless breadboard">solderless breadboard</span> all year. Hidden metal clips under the plastic connect some holes to each other. <strong>Tap any hole</strong> and every hole wired to it lights up. Two wires in the same lit group are connected, and two wires in different groups are not.</p>
+            <div class="rei-board">
+              <div>
+                <svg id="board-svg" viewBox="0 0 400 268" role="img" aria-labelledby="board-svg-title" aria-describedby="board-svg-desc">
+                  <title id="board-svg-title">Breadboard with clickable holes</title>
+                  <desc id="board-svg-desc">Power rails run along the top and bottom edges. Terminal strips of five-hole columns sit above and below a center gap.</desc>
+                  <rect x="2" y="2" width="396" height="264" rx="8" fill="#ebe5d6" stroke="#173944" stroke-width="2"/>
+                  <g id="board-bars"></g>
+                  <line x1="22" y1="9" x2="378" y2="9" stroke="#c23b32" stroke-width="1.5"/>
+                  <line x1="22" y1="46" x2="378" y2="46" stroke="#146b8c" stroke-width="1.5"/>
+                  <line x1="22" y1="217" x2="378" y2="217" stroke="#c23b32" stroke-width="1.5"/>
+                  <line x1="22" y1="259" x2="378" y2="259" stroke="#146b8c" stroke-width="1.5"/>
+                  <text x="12" y="23" font-family="IBM Plex Mono" font-size="11" font-weight="700" fill="#c23b32" text-anchor="middle">+</text>
+                  <text x="12" y="41" font-family="IBM Plex Mono" font-size="11" font-weight="700" fill="#146b8c" text-anchor="middle">−</text>
+                  <text x="12" y="231" font-family="IBM Plex Mono" font-size="11" font-weight="700" fill="#c23b32" text-anchor="middle">+</text>
+                  <text x="12" y="249" font-family="IBM Plex Mono" font-size="11" font-weight="700" fill="#146b8c" text-anchor="middle">−</text>
+                  <rect class="rei-gap-zone" id="board-gap" x="22" y="128" width="356" height="12" rx="2"/>
+                  <g id="board-letters" font-family="IBM Plex Mono" font-size="7" fill="#5b6d73" text-anchor="middle"></g>
+                  <g id="board-holes"></g>
+                </svg>
+                <div class="rei-board-keys" aria-label="Breadboard zone shortcuts">
+                  <button type="button" data-board-show="rail">Show a power rail</button>
+                  <button type="button" data-board-show="column">Show a column</button>
+                  <button type="button" data-board-show="gap">Show the center gap</button>
+                  <button type="button" data-board-show="clear">Clear</button>
+                </div>
+              </div>
+              <div class="rei-board-readout" id="board-readout" aria-live="polite">
+                <h3>Tap a hole</h3>
+                <p>Power rails, terminal-strip columns, and the center gap each connect differently. Try a hole near the top edge, then one in the middle.</p>
+              </div>
+            </div>
+            <p style="margin-top:.9rem;"><a class="rei-more" href="../../engineering/arduino-and-electronics/breadboard-basics.html">Go deeper → Breadboard Basics, with a full LED build</a></p>
+          </section>
+
+          <section class="rei-card" id="rei-sec-parts" style="--rei-accent:var(--rei-blue);">
+            <p class="rei-label">Meet the parts</p><h2>What's on your bench?</h2>
+            <p>Eight parts you'll use constantly this year. Before you click, guess each part's job in the loop: <span class="rei-role rei-role-sense">Sense</span> <span class="rei-role rei-role-think">Think</span> <span class="rei-role rei-role-act">Act</span> or <span class="rei-role rei-role-link">Connect</span>.</p>
+            <div class="rei-parts" role="group" aria-label="Component identification cards">
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true" data-arduino-art="uno-r3" data-arduino-labels="off"></span>
+                <span class="rei-part-name">Arduino Uno</span>
+                <span class="rei-role rei-role-think">Think</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">The controller board. A small computer that runs your code, reads sensors on its pins, and switches outputs on and off. It plugs into your laptop over USB, which also powers it.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="8" y="22" width="84" height="56" rx="4" fill="#efe9da"/><g fill="#3a4a50"><circle cx="20" cy="32" r="2"/><circle cx="30" cy="32" r="2"/><circle cx="40" cy="32" r="2"/><circle cx="50" cy="32" r="2"/><circle cx="60" cy="32" r="2"/><circle cx="70" cy="32" r="2"/><circle cx="80" cy="32" r="2"/><circle cx="20" cy="42" r="2"/><circle cx="30" cy="42" r="2"/><circle cx="40" cy="42" r="2"/><circle cx="50" cy="42" r="2"/><circle cx="60" cy="42" r="2"/><circle cx="70" cy="42" r="2"/><circle cx="80" cy="42" r="2"/><circle cx="20" cy="58" r="2"/><circle cx="30" cy="58" r="2"/><circle cx="40" cy="58" r="2"/><circle cx="50" cy="58" r="2"/><circle cx="60" cy="58" r="2"/><circle cx="70" cy="58" r="2"/><circle cx="80" cy="58" r="2"/><circle cx="20" cy="68" r="2"/><circle cx="30" cy="68" r="2"/><circle cx="40" cy="68" r="2"/><circle cx="50" cy="68" r="2"/><circle cx="60" cy="68" r="2"/><circle cx="70" cy="68" r="2"/><circle cx="80" cy="68" r="2"/></g><rect x="10" y="48" width="80" height="4" fill="#d6cfbd"/></svg></span>
+                <span class="rei-part-name">Breadboard</span>
+                <span class="rei-role rei-role-link">Connect</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">A plastic board full of holes with metal clips inside. Push wires and parts in to connect them, and pull them out to change your mind. No glue, no solder.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M15 30 Q40 15 55 40 T85 65" fill="none" stroke="#b8d84b" stroke-width="6" stroke-linecap="round"/><circle cx="15" cy="30" r="6" fill="#2a2a2a"/><circle cx="85" cy="65" r="6" fill="#2a2a2a"/></svg></span>
+                <span class="rei-part-name">Jumper Wire</span>
+                <span class="rei-role rei-role-link">Connect</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">A flexible wire with pins on each end. It carries signals and power between breadboard holes, modules, and the Arduino's pins. Use colors on purpose: red for +, black for ground.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><line x1="5" y1="50" x2="30" y2="50" stroke="#c8a35a" stroke-width="4"/><line x1="70" y1="50" x2="95" y2="50" stroke="#c8a35a" stroke-width="4"/><rect x="30" y="35" width="40" height="30" rx="4" fill="#e8dcc0"/><rect x="36" y="35" width="5" height="30" fill="#8a5a2e"/><rect x="45" y="35" width="5" height="30" fill="#2a2a2a"/><rect x="54" y="35" width="5" height="30" fill="#d94b41"/><rect x="63" y="35" width="5" height="30" fill="#d8b64a"/></svg></span>
+                <span class="rei-part-name">Resistor</span>
+                <span class="rei-role rei-role-link">Connect · protect</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">A tan cylinder with colored bands that limits how much current flows, so LEDs and pins don't burn out. It isn't sense, think, or act. It's a bodyguard. The bands are a number code you'll learn to read.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 15 C30 15 20 30 20 45 C20 58 28 65 34 70 L34 82 L66 82 L66 70 C72 65 80 58 80 45 C80 30 70 15 50 15Z" fill="#e5453b"/><line x1="42" y1="82" x2="42" y2="97" stroke="#c8a35a" stroke-width="3"/><line x1="58" y1="82" x2="58" y2="92" stroke="#c8a35a" stroke-width="3"/></svg></span>
+                <span class="rei-part-name">LED</span>
+                <span class="rei-role rei-role-act">Act</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">A light-emitting diode: a small dome that glows when current flows the right way through it. The longer leg is +. It's the simplest actuator there is, so it'll be your first output.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="25" y="30" width="50" height="40" rx="4" fill="#2a2a2a"/><circle cx="50" cy="50" r="13" fill="#5a5a5a"/><circle cx="50" cy="50" r="9" fill="#d94b41"/><g stroke="#c8a35a" stroke-width="3"><line x1="32" y1="70" x2="32" y2="88"/><line x1="68" y1="70" x2="68" y2="88"/><line x1="32" y1="30" x2="32" y2="14"/><line x1="68" y1="30" x2="68" y2="14"/></g></svg></span>
+                <span class="rei-part-name">Push Button</span>
+                <span class="rei-role rei-role-sense">Sense</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">The simplest sensor: pressed or not pressed. A robot's bump switch is just a push button on the bumper. The controller reads it as HIGH or LOW.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="8" y="30" width="84" height="36" rx="3" fill="#146b8c"/><circle cx="29" cy="48" r="15" fill="#c9cfd1"/><circle cx="29" cy="48" r="10" fill="#5e6669"/><circle cx="71" cy="48" r="15" fill="#c9cfd1"/><circle cx="71" cy="48" r="10" fill="#5e6669"/><g stroke="#c8a35a" stroke-width="3"><line x1="38" y1="66" x2="38" y2="84"/><line x1="46" y1="66" x2="46" y2="84"/><line x1="54" y1="66" x2="54" y2="84"/><line x1="62" y1="66" x2="62" y2="84"/></g></svg></span>
+                <span class="rei-part-name">Ultrasonic Sensor</span>
+                <span class="rei-role rei-role-sense">Sense</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">The "eyes" on many student robots. One round can chirps sound too high for you to hear, and the other listens for the echo. Time the echo and you know the distance, the way a bat does. This is the Distance sensor in the Robot Lab.</span>
+              </button>
+              <button class="rei-part" type="button" data-part>
+                <span class="rei-part-art" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="22" y="38" width="56" height="34" rx="3" fill="#1f4fa3"/><rect x="14" y="48" width="72" height="8" rx="2" fill="#1f4fa3"/><circle cx="38" cy="38" r="9" fill="#e9eef0"/><path d="M38 30 L78 26 L80 32 L38 46 Z" fill="#f4f6f7"/><circle cx="38" cy="38" r="3" fill="#5e6669"/><path d="M78 72 L78 86" stroke="#d94b41" stroke-width="3"/><path d="M72 72 L72 86" stroke="#a8572a" stroke-width="3"/><path d="M66 72 L66 86" stroke="#e3a52b" stroke-width="3"/></svg></span>
+                <span class="rei-part-name">Servo Motor</span>
+                <span class="rei-role rei-role-act">Act</span>
+                <span class="rei-part-hint">Click to identify →</span>
+                <span class="rei-part-info">A motor that turns to an exact angle you choose, from 0° to 180°, and holds it. Inside is its own tiny feedback loop: a sensor checks the angle and the motor corrects until it's right. A robot inside your robot!</span>
+              </button>
+            </div>
+            <figure class="rei-photo rei-photo-wide" data-zoomable>
+              <img src="../../../assets/images/lessons/arduino-board-anatomy/uno-r3.webp" alt="Top view of an Arduino Uno R3 board: a blue circuit board with a metal USB socket, a black power jack, rows of black pin headers along both long edges, and a long black chip" loading="lazy" />
+              <figcaption><strong>The real Arduino Uno</strong>Find the USB socket (power and code come in here), the rows of numbered pins along the edges (sensors and actuators plug in here), and the long black chip, which is the microcontroller that runs your program.<small class="photo-credit">Photo: MakeMagazinDE · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Arduino_uno_r3.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+            </figure>
+            <p style="margin-top:.9rem;"><a class="rei-more" href="../../engineering/arduino-and-electronics/electronic-components.html">Go deeper → Electronic Components, with resistor color codes</a> · <a class="rei-more" href="../../engineering/arduino-and-electronics/arduino-choosing-your-board.html">Choosing Your Arduino Board</a></p>
+          </section>
+
+          <section class="rei-card" id="rei-sec-web" style="--rei-accent:var(--rei-lime-bright);">
+            <p class="rei-label">A thought experiment</p><h2>Is a webpage a robot?</h2>
+            <p>Your student website doesn't have motors or LEDs, so is it fair to call it a robot? Compare the parts before you decide.</p>
+            <div class="rei-table-wrap">
+              <table class="rei-webrobot">
+                <thead><tr><th>Robot part</th><th>Physical robot example</th><th>Webpage equivalent</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Sensor</strong></td><td>Touch sensor, camera, microphone</td><td>A click, a keystroke, a form field, a scroll</td></tr>
+                  <tr><td><strong>Controller</strong></td><td>Arduino Uno running a sketch</td><td>JavaScript running in the browser</td></tr>
+                  <tr><td><strong>Actuator</strong></td><td>Motor, LED, speaker</td><td>Updating text on screen, changing a color, playing a sound</td></tr>
+                  <tr><td><strong>Feedback loop</strong></td><td>Sense → decide → act → sense again</td><td>An event listener waits, fires, then waits again for the next input</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <button class="rei-reveal-btn" id="reveal-answer" type="button" aria-expanded="false" aria-controls="answer-box">Reveal the answer</button>
+            <div class="rei-answer" id="answer-box">
+              <p><strong>Sort of, and that "sort of" is the point.</strong> A webpage runs the same sense → think → act loop every robot uses. What it's missing is a physical actuator: it can't push a real object or move through real space on its own.</p>
+              <p>Engineers call this difference <span data-glossary="embodiment">embodiment</span>: whether a system acts on the physical world or only on information. A program that runs the loop without a body is often called a <em>bot</em>. Your student website is where you'll practice the controller half of robotics all year (reading input, making decisions, producing a response) even before you plug in an Arduino.</p>
+            </div>
+            <p style="margin-top:.9rem;"><a class="rei-more" href="../foundations/build-your-student-page.html">Start building → Your Student Page</a></p>
+          </section>
+
+          <section class="rei-card" style="--rei-accent:var(--rei-copper);">
+            <p class="rei-label">Where this goes next</p><h2>The robot autonomy stack</h2>
+            <p>Sense, think, act is the loop. Real autonomous robots fill each step with a specialized technique. Each one has its own hands-on lab:</p>
+            <ul>
+              <li><span class="rei-role rei-role-sense">Sense</span> <a class="rei-more" href="sensor-fusion.html">Sensor Fusion</a> (combine gyro + accelerometer) and <a class="rei-more" href="robot-mapping-localization.html">Mapping &amp; Localization</a> (occupancy grids, particle filters, SLAM)</li>
+              <li><span class="rei-role rei-role-think">Think</span> <a class="rei-more" href="../algorithms-and-ai/pathfinding.html">A* Pathfinding</a>, <a class="rei-more" href="motion-planning.html">Motion Planning</a> (RRT, potential fields, DWA), <a class="rei-more" href="../algorithms-and-ai/state-machines.html">State Machines</a>, and <a class="rei-more" href="robot-reinforcement-learning.html">Reinforcement Learning</a></li>
+              <li><span class="rei-role rei-role-act">Act</span> <a class="rei-more" href="../../engineering/arduino-and-electronics/pid-control.html">PID Control</a> (the "Slow, then turn" rule grown up) and the kinematics section of Motion Planning</li>
+              <li><span class="rei-role rei-role-act">Drive</span> <a class="rei-more" href="robot-car-pilot.html">Pilot the Robot Car</a>: drive the class ELEGOO car by Bluetooth or Wi-Fi and read its sensors</li>
+            </ul>
+            <p><strong>Class route:</strong> Use <a class="rei-more" href="../algorithms-and-ai/state-machines.html">State Machines</a> to predict a robot vacuum's next action. Compare Roomba and Boston Dynamics designs in <a class="rei-more" href="bug-bots.html">Bug Bots</a>. Then <a class="rei-more" href="../../engineering/arduino-and-electronics/arduino-programming-foundations.html#apf-robot-build">build a bumper robot</a> (the real version of the Robot Lab's bump switch), repeat its obstacle test, and <a class="rei-more" href="../foundations/build-your-student-page.html#robot-lab-entry">document the diagram, code, and media on your page</a>.</p>
+          </section>
+
+          <section class="rei-card" id="rei-sec-pathway" style="--rei-accent:var(--rei-blue);">
+            <p class="rei-label">Continue the pathway</p>
+            <h2>Robotics &amp; Autonomy Pathway</h2>
+            <nav class="rei-series" aria-label="Robotics lesson series">
+              <a href="robotics-engineering-intro.html" aria-current="page">
+                <b>Intro · Robotics Engineering</b>
+                Sense–Think–Act loop, autonomous robot brains, and bench hardware parts lab.
+              </a>
+              <a href="bug-bots.html">
+                <b>Lab · Bug-Bots &amp; Bristle-Bots</b>
+                Tripod, wave, and ripple hexapod gaits, subsumption layers, and vibration bristles.
+              </a>
+              <a href="robot-build-studio.html">
+                <b>01 · Robot Build Studio</b>
+                Chassis CAD, slicing, 3D-pen mounts, gears, servos, bring-up gates, and end-effectors.
+              </a>
+              <a href="robot-car-pilot.html">
+                <b>02 · Pilot the Robot Car</b>
+                Teleoperate the ELEGOO V4.0 over Bluetooth or Wi-Fi and inspect its JSON commands.
+              </a>
+              <a href="nxt-robot-lab.html">
+                <b>NXT Robot Lab</b>
+                Sequence &amp; block programming, sensors, calibration, and standalone NXC compilation.
+              </a>
+              <a href="sensor-fusion.html">
+                <b>03 · Sensor Fusion</b>
+                Blend a drifting gyroscope with a noisy accelerometer using complementary and Kalman filters.
+              </a>
+              <a href="robot-mapping-localization.html">
+                <b>04 · Mapping &amp; Localization</b>
+                Build occupancy grids from rangefinder scans and localize with particle filters and SLAM.
+              </a>
+              <a href="motion-planning.html">
+                <b>05 · Motion Planning</b>
+                Compare RRT, RRT*, potential fields, and DWA around obstacles with differential-drive limits.
+              </a>
+              <a href="robot-arms.html">
+                <b>06 · Robot Arms</b>
+                Forward &amp; inverse kinematics, Jacobians, workspace reach, and pick-and-place choreography.
+              </a>
+              <a href="robot-reinforcement-learning.html">
+                <b>07 · Reinforcement Learning</b>
+                Train a Q-learning policy from sparse rewards and inspect exploration vs exploitation.
+              </a>
+            </nav>
+          </section>
+
+          <section class="rei-card" id="rei-sec-check" style="--rei-accent:var(--rei-blue);">
+            <p class="rei-label">Quick check</p><h2>Lock in the vocabulary</h2>
+            <div class="rei-quiz">
+              <div class="rei-question" data-answer="c" data-explanation="A sensor's job is to notice something about the world and turn it into a signal the controller can read."><p>1. A photoresistor detects light level and reports it to the Arduino. What role is it playing?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">Actuator</button><button class="rei-option" type="button" data-choice="b">Controller</button><button class="rei-option" type="button" data-choice="c">Sensor</button><button class="rei-option" type="button" data-choice="d">Feedback loop</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="b" data-explanation="The Arduino Uno is the controller. It runs the program that reads sensors and decides what outputs should do."><p>2. Which part of a robot is the Arduino Uno?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">Sensor</button><button class="rei-option" type="button" data-choice="b">Controller</button><button class="rei-option" type="button" data-choice="c">Actuator</button><button class="rei-option" type="button" data-choice="d">Power rail</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="a" data-explanation="A person is making every decision, so the car isn't closing its own loop. It's a remote-controlled machine, not an autonomous robot."><p>3. A remote-control car has motors and a radio receiver, but you steer it with a controller in your hands. Why isn't it an autonomous robot?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">A human is doing the "think" step</button><button class="rei-option" type="button" data-choice="b">It has no actuators</button><button class="rei-option" type="button" data-choice="c">It runs on batteries</button><button class="rei-option" type="button" data-choice="d">It moves too fast</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="d" data-explanation="If the loop checks too rarely, the robot travels a long way between looks. By the time it senses the wall, it's already too close to stop."><p>4. In the Robot Lab, a robot with a perfect distance sensor still crashes when the loop runs only 2 times per second. Why?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">The sensor breaks at low speed</button><button class="rei-option" type="button" data-choice="b">The motors get weaker</button><button class="rei-option" type="button" data-choice="c">The walls move</button><button class="rei-option" type="button" data-choice="d">It moves too far between checks</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="d" data-explanation="Everything on the bench runs on low voltage from USB or batteries. Wall outlets are always off-limits."><p>5. What power source is safe for classroom robotics circuits?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">Wall outlet</button><button class="rei-option" type="button" data-choice="b">Extension cord</button><button class="rei-option" type="button" data-choice="c">Car battery</button><button class="rei-option" type="button" data-choice="d">USB or AA batteries</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="b" data-explanation="Holes in the same five-hole column share one metal clip, so those two leads are connected to each other."><p>6. You push two LED legs into the same five-hole column on a breadboard. What happens?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">Nothing: columns aren't connected</button><button class="rei-option" type="button" data-choice="b">The two legs are connected to each other</button><button class="rei-option" type="button" data-choice="c">They connect to the power rail</button><button class="rei-option" type="button" data-choice="d">They connect across the center gap</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+              <div class="rei-question" data-answer="a" data-explanation="A webpage senses input and reacts, but it never pushes or moves a physical object. It lacks a real-world actuator, or embodiment."><p>7. What does a webpage lack compared to a physical robot?</p><div class="rei-options"><button class="rei-option" type="button" data-choice="a">A physical actuator that acts on the real world</button><button class="rei-option" type="button" data-choice="b">Any way to receive input</button><button class="rei-option" type="button" data-choice="c">A controller of any kind</button><button class="rei-option" type="button" data-choice="d">A feedback loop</button></div><div class="rei-feedback" aria-live="polite"></div></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head"><div class="ll-tabs"><button class="ll-tab" aria-selected="true" data-pane="rei-plan">Lesson</button><button class="ll-tab" aria-selected="false" data-pane="rei-teacher">Teacher</button></div><button class="ll-panel-close" type="button" aria-label="Close panel">×</button></div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="rei-plan">
+            <span class="ll-label">Learning goals</span>
+            <div class="ll-info"><strong>Define the loop</strong>Explain sensor, controller, actuator, and feedback loop with an example of each.</div>
+            <div class="ll-info"><strong>Apply the test</strong>Use sense/think/act to argue whether a machine is an autonomous robot.</div>
+            <div class="ll-info"><strong>Break the loop</strong>Predict what a robot does when its sensor, rule, loop speed, or motors fail.</div>
+            <div class="ll-info"><strong>Work safely</strong>State the lab rules and judge whether a bench scenario is safe.</div>
+            <div class="ll-info"><strong>Read the board</strong>Show which breadboard holes are connected: rails, columns, and the gap.</div>
+            <div class="ll-info"><strong>Identify parts</strong>Name the eight bench parts and each one's job in the loop.</div>
+          </div>
+          <div class="ll-pane" id="rei-teacher">
+            <span class="ll-label">Pacing (55 min)</span>
+            <div class="ll-info"><strong>0–5 · Launch</strong>"Name a robot you've seen in real life. What does it sense? What does it do about it?" Run the hero loop.</div>
+            <div class="ll-info"><strong>5–15 · Robot or not?</strong>Vote as a class on each card before revealing. The RC car and thermostat start the best arguments.</div>
+            <div class="ll-info"><strong>15–30 · Robot Lab</strong>Project it. Use <em>Step one loop</em> to narrate a single pass, then let pairs work missions 1–4. Mission 3 (slow loop) is the key insight.</div>
+            <div class="ll-info"><strong>30–35 · Real robots</strong>Open one photo in the lightbox, cover the caption, and have the class name its loop.</div>
+            <div class="ll-info"><strong>35–45 · Safety + breadboard</strong>Safe-or-not cards, then tap holes on the projected board.</div>
+            <div class="ll-info"><strong>45–55 · Parts + check</strong>Hand out real parts while students guess roles, then the quick check.</div>
+            <span class="ll-label">Materials</span>
+            <div class="ll-info"><strong>Core kit</strong>One Arduino Uno, one breadboard, jumper wires, resistors, LEDs, a push button, an HC-SR04 ultrasonic sensor, and an SG90 servo per pair. Nothing is powered this session.</div>
+            <div class="ll-info"><strong>Assessment</strong>Students label all four loop terms on an unfamiliar device (an automatic door, a self-checkout scale) and identify the eight bench parts with their loop roles.</div>
+            <div class="ll-info"><strong>Safety</strong>No live circuits this session. Save first power-up for Breadboard Basics next class, under supervision.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/robotics-visuals.js"></script>
+  <script src="../../../assets/js/arduino-art.js"></script>
+  <script src="../../../assets/js/lessons/robotics-engineering-intro.js"></script>
+  <script src="../../../assets/js/site-glossary.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-content.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/video-embed.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

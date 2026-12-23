@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { SvgError, parsePath, parseSvg, parseTransform } from '../assets/js/svg-outline.mjs';
 
 const near = (a, b, eps = 1e-3) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b));
@@ -87,4 +88,14 @@ test('hostile input does nothing: scripts, handlers and entities are just text',
   assert.equal(globalThis.pwned, undefined);
   assert.equal(out.shapes.length, 1);
   assert.ok(near(out.size[0], 10));
+});
+
+test('SVG <text> outlines into evenodd contours when built-in font is provided', () => {
+  const font = JSON.parse(fs.readFileSync('assets/vendor/fonts/droid-sans-bold.typeface.json', 'utf8'));
+  const out = parseSvg(doc('<g transform="translate(10 5)"><text x="40" y="25" font-size="18" text-anchor="middle">HI O</text></g>'), { font });
+  assert.equal(out.shapes.length, 1);
+  assert.equal(out.shapes[0].rule, 'evenodd');
+  assert.ok(out.shapes[0].contours.length >= 4, 'H + I + outer O + inner O hole');
+  assert.ok(out.warnings.some((w) => /built-in bold font/.test(w)));
+  assert.ok(!out.warnings.some((w) => /left out/.test(w)));
 });

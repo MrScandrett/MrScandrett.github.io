@@ -1,0 +1,156 @@
+/* The sandbox at the top of each instrument lesson (assets/js/lessons/instrument-jam.js).
+   .jam-board is a picture of a real instrument, so it keeps its own colours in every theme. */
+[data-jam] { min-height: 30rem; }   /* holds the space until the script draws it */
+.jam {
+  --jam-line: color-mix(in srgb, var(--text, #222) 45%, transparent);
+  container-type: inline-size;
+  max-width: 74rem;
+  margin: .75rem auto 1rem;
+  padding: .8rem 1rem .9rem;
+  border: 1px solid color-mix(in srgb, var(--text, #222) 16%, transparent);
+  border-radius: 14px;
+  background: var(--surface-elevated, var(--bg, #fff));
+  color: var(--text, #222);
+}
+.jam :is(p, label, small, strong, output) { color: inherit; }
+.jam p { max-width: none; margin: 0; }
+.jam-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.jam .jam-title { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.jam .jam-how { font-size: .95rem; line-height: 1.4; }
+.jam-bar, .jam-sounds { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-top: .55rem; }
+.jam-bar:empty { display: none; }
+.jam-sounds { gap: .35rem; }
+.jam-seg { display: inline-flex; gap: .3rem; }
+.jam-seg[hidden], .jam-field[hidden], .jam-btn[hidden] { display: none; }
+.jam-field { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.jam-field select {
+  min-height: 44px; padding: .25rem .5rem; border: 1.5px solid var(--jam-line); border-radius: 10px;
+  background: var(--bg, #fff); color: var(--text, #222); font: inherit;
+}
+.jam-field input[type="range"] { width: 8rem; min-height: 44px; margin: 0; accent-color: var(--accent, #0066cc); }
+.jam-field output { min-width: 4.6rem; font-variant-numeric: tabular-nums; }
+.jam-btn {
+  flex: none; min-height: 44px; padding: .3rem .8rem; border: 1.5px solid var(--jam-line); border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.jam-btn:hover { border-color: currentColor; }
+.jam-btn[aria-pressed="true"] { border-color: var(--text, #222); background: var(--text, #222); color: var(--bg, #fff); }
+.jam-btn:disabled { opacity: .5; cursor: not-allowed; }
+.jam-record[aria-pressed="true"] { border-color: #b3261e; background: #b3261e; color: #fff; }
+.jam :is(button, select, input):focus-visible { outline: 3px solid var(--focus-ring, #006edb); outline-offset: 2px; }
+.jam .jam-about { min-height: 2.8em; margin-top: .5rem; font-size: .95rem; line-height: 1.4; }
+.jam .jam-status { min-height: 1.4em; margin-top: .3rem; font-size: .95rem; font-weight: 700; }
+.jam .jam-keys { font-size: .88rem; line-height: 1.4; }
+.jam-progress { height: 5px; margin-top: .5rem; border-radius: 3px; background: color-mix(in srgb, var(--text, #222) 14%, transparent); overflow: hidden; }
+.jam-progress::after { content: ''; display: block; height: 100%; background: #b3261e; transform: scaleX(var(--jam-at, 0)); transform-origin: left; }
+
+/* ---- playing surfaces: jam-scenes.js paints the instrument on .jam-scene, and the buttons sit over its parts ---- */
+.jam-board {
+  position: relative; display: grid; grid-template-columns: repeat(var(--jam-cols, 8), minmax(0, 1fr));
+  height: clamp(15rem, 42vh, 25rem); margin-top: .6rem; border-radius: 12px; overflow: hidden;
+  background: #1c1411; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5), 0 6px 18px rgb(0 0 0 / .18);
+}
+.jam-scene { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.jam .jam-cell, .jam .jam-hole { min-width: 0 !important; margin: 0; }   /* the site's 44px phone minimum would overlap a 17-tine kalimba */
+.jam-cell, .jam-hole { position: relative; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: inherit; }
+.jam .jam-cell strong { font-size: 1.05rem; font-weight: 800; line-height: 1.1; }
+.jam-cap {
+  min-width: 1.35rem; padding: .05rem .25rem; border: 1px solid currentColor; border-radius: 4px; background: transparent; box-shadow: none;
+  color: inherit; font: 700 .75rem/1.25 system-ui, sans-serif; text-align: center;
+}
+@media (hover: none) and (pointer: coarse) { .jam-cap, .jam .jam-keys { display: none; } }
+
+/* guitar and ukulele: a chord for the fretting hand, strings for the other */
+.jam-strum .jam-board { grid-template-rows: auto minmax(0, 1fr); height: clamp(17rem, 46vh, 27rem); }
+.jam-chord { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem .4rem; min-height: 3.4rem; border-right: 1px solid #000; background: linear-gradient(#3a2419, #21130c); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12); }
+.jam-chord strong { flex: 0 0 100%; }
+.jam-chord small { font-size: .8rem; }
+.jam-chord[aria-pressed="true"] { background: #f2c14e; color: #22140b; }
+.jam-chord.is-down { background: #ffe08a; color: #22140b; }
+.jam-strings { grid-column: 1 / -1; cursor: pointer; touch-action: none; }
+
+/* violin, and single notes on the guitar and ukulele: notes where they really are on the string */
+.jam-neck .jam-board { display: block; height: clamp(16rem, 42vh, 25rem); touch-action: none; }
+.jam .jam-finger { position: absolute; }
+.jam-finger strong, .jam-finger .jam-cap { position: absolute; left: var(--jam-at-x, 50%); transform: translate(-50%, -50%); }
+.jam .jam-finger strong { top: 50%; display: grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: .2rem; border-radius: 999px; background: #f4e3c3; color: #26170a; box-shadow: 0 2px 4px rgb(0 0 0 / .6); font-size: .95rem; }
+.jam .jam-finger.is-tonic strong { background: #f2b632; }
+.jam .jam-finger.is-down strong { background: #fff; box-shadow: 0 0 0 4px #5aa9f0; transform: translate(-50%, -50%) scale(1.1); }
+.jam-finger .jam-cap { top: calc(50% + 1.55rem); border-color: transparent; background: rgb(0 0 0 / .72); color: #fff; line-height: 1; }
+
+/* saxophone and friends: the horn above, its note keys below */
+.jam-horn .jam-board { grid-template-rows: minmax(0, 1fr) 6.6rem; column-gap: .3rem; padding: 0 .5rem .5rem; height: clamp(19rem, 48vh, 29rem); }
+.jam-board > .jam-horn { grid-column: 1 / -1; }
+.jam .jam-readout { position: absolute; z-index: 1; top: .6rem; right: .8rem; padding: .2rem .7rem; border-radius: 999px; background: #1a1310; color: #ffe9b8; font-size: .95rem; font-weight: 700; }
+.jam .jam-readout:empty { display: none; }
+.jam-strip-note { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .4rem; padding-bottom: .6rem; border-radius: 14px; background: radial-gradient(120% 90% at 35% 12%, #fff 0, #f4eeea 38%, #dfe7ec 62%, #cfc5c6); color: #26170a; box-shadow: inset 0 0 0 3px #c48d28, inset 0 0 0 5px #7d530f, 0 4px 6px rgb(0 0 0 / .5); touch-action: none; }
+.jam .jam-strip-note { background-color: #efe9e6; }
+.jam-strip-note.is-tonic { box-shadow: inset 0 0 0 5px #f2b632, inset 0 0 0 7px #7d530f, 0 4px 6px rgb(0 0 0 / .5); }
+.jam-strip-note.is-down { background: #bfe4fb; transform: translateY(3px); box-shadow: inset 0 0 0 3px #c48d28, inset 0 0 0 5px #7d530f; }
+
+/* kalimba: 17 tines, longest in the middle */
+.jam-tines .jam-board { align-items: start; gap: .3rem; padding-inline: .6rem; }
+.jam-tine { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem; height: var(--jam-len); padding-bottom: .7rem; color: #1b232c; }
+.jam-tine strong, .jam-tine .jam-cap { position: relative; padding: .05rem .25rem; border-radius: 4px; background: #eef2f5; color: #1b232c; }
+.jam .jam-hole { position: absolute; left: 50%; bottom: .45rem; width: 3.9rem; height: 3.9rem; transform: translateX(-50%); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; background: transparent; color: #fff; touch-action: none; }
+.jam .jam-hole strong { font-size: .78rem; line-height: 1.05; font-weight: 800; padding: 0 .2rem; border-radius: 4px; background: #180a04; color: #fff; }
+.jam-hole .jam-cap { background: #180a04; color: #fff; }
+
+/* drums */
+.jam-pads .jam-board { display: flex; flex-direction: column; align-items: center; gap: .3rem; height: auto; padding: .4rem .5rem .5rem; touch-action: manipulation; }
+.jam-kit { position: relative; width: min(100%, 52rem, 88vh); aspect-ratio: 2.1; }
+.jam .jam-drum { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; border-radius: 50%; transform: translate(-50%, -50%); color: #1c1c1c; }
+.jam-drum strong, .jam-drum .jam-cap { padding: .05rem .35rem; border-radius: 5px; background: #fffaf0; color: #1c1c1c; white-space: nowrap; }
+.jam .jam-drum strong { font-size: clamp(.68rem, 1.7cqi, .92rem); }
+.jam-drum.is-kick { padding-top: 22%; justify-content: flex-start; }
+.jam-drum.is-button { border-radius: 12px; }
+.jam-drum:is(.is-cymbal, .is-hat) { justify-content: flex-end; }
+.jam-drum.is-cajon { border-radius: 6px; }
+.jam-extras { position: relative; display: flex; gap: .5rem; }
+.jam-extra { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: .2rem .9rem; border-radius: 10px; background: #e9e2d3; color: #1c1c1c; box-shadow: 0 3px 5px rgb(0 0 0 / .5); }
+.jam-extra.is-down { background: #f2c14e; }
+/* a key of focus on a picture needs its own light edge */
+.jam-board :is(.jam-cell, .jam-hole):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; box-shadow: 0 0 0 2px #006edb; z-index: 2; }
+
+@container (max-width: 34rem) {
+  .jam-tine.is-outer { display: none; }
+  .jam-tines .jam-board { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .jam .jam-cell strong { font-size: .9rem; }
+  .jam .jam-drum strong { font-size: .62rem; }
+  .jam-kit { aspect-ratio: 1.75; }
+  .jam-horn .jam-board { column-gap: .15rem; padding-inline: .3rem; }
+  .jam .jam-readout { right: .4rem; left: .4rem; font-size: .82rem; text-align: center; }
+  .jam-strip-note { border-radius: 9px; }
+  .jam .jam-finger strong { min-width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+  .jam-tines .jam-board { gap: .2rem; padding-inline: .35rem; }
+}
+
+/* ---- full screen: the instrument takes the space ---- */
+.jam.is-full { position: fixed; inset: 0; z-index: 2147483000; }
+html.jam-open { overflow: hidden; }
+.jam:is(:fullscreen, .is-full) { display: flex; flex-direction: column; max-width: none; margin: 0; border: 0; border-radius: 0; overflow: auto; }
+.jam:is(:fullscreen, .is-full) > * { flex: none; }
+.jam:is(:fullscreen, .is-full) .jam-board { flex: 1 1 auto; min-height: 12rem; }
+.jam-pads:is(:fullscreen, .is-full) .jam-board { container-type: size; }
+.jam:is(:fullscreen, .is-full) .jam-kit { width: min(100%, (100cqh - 4.5rem) * 2.1); margin-block: auto; }
+.jam:is(:fullscreen, .is-full) .jam-about { min-height: 0; }
+/* a phone held sideways: one row of controls above the instrument, one below */
+@media (max-height: 500px) {
+  .jam:is(:fullscreen, .is-full) { flex-flow: row wrap; align-content: flex-start; align-items: center; gap: .4rem .6rem; padding: .4rem .8rem; }
+  .jam:is(:fullscreen, .is-full) :is(.jam-about, .jam-keys, .jam-progress), .jam:is(:fullscreen, .is-full) .jam-head > div { display: none; }
+  .jam:is(:fullscreen, .is-full) > * { margin-top: 0; }
+  .jam:is(:fullscreen, .is-full) .jam-bar { flex-wrap: nowrap; }
+  .jam:is(:fullscreen, .is-full) .jam-bar:not(.jam-band) { max-width: 58%; overflow-x: auto; padding: 4px; }
+  .jam:is(:fullscreen, .is-full) .jam-band { max-width: 100%; overflow-x: auto; }
+  .jam:is(:fullscreen, .is-full) .jam-sounds { order: 1; flex: 1 1 0; min-width: 7rem; flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+  .jam:is(:fullscreen, .is-full) .jam-board { order: 2; flex: 0 0 100%; height: calc(100dvh - 8.2rem); min-height: 0; margin: 0; }
+  .jam:is(:fullscreen, .is-full) :is(.jam-band, .jam-status) { order: 3; }
+  .jam-pads:is(:fullscreen, .is-full) .jam-board { flex-direction: row; justify-content: center; }
+  .jam-pads:is(:fullscreen, .is-full) .jam-kit { width: min(82%, (100cqh - 1rem) * 2.1); margin: 0; }
+  .jam-pads:is(:fullscreen, .is-full) .jam-extras { flex-direction: column; }
+}
+
+/* The guitar page shows one thing at a time (guitar-path.js): the sandbox belongs to its home. */
+main:is([data-guitar-view="tool"], [data-guitar-view="lesson"]) > .jam { display: none; }
+@media print { .jam, [data-jam] { display: none !important; } }

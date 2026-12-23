@@ -1,0 +1,903 @@
+/* Tactile hardware synthesizer faceplates, vertical faders, CV patchbay,
+ * preset bar, and integrated Play-tab keybed for Music Lab.
+ * Scoped under .hw-synth so site themes never degrade faceplate contrast. */
+
+.hw-synth {
+  --synth-bg: #1c1f24;
+  --synth-panel: #252930;
+  --synth-line: #434954;
+  --synth-ink: #f1f5f9;
+  --synth-muted: #c2cad6;
+  --synth-accent: #f59e0b;
+  --synth-accent-ink: #1a1102;
+  --synth-well: #0f1115;
+  --synth-lcd-bg: #102016;
+  --synth-lcd-ink: #86efac;
+  --synth-cheek: linear-gradient(90deg, #3c1f0d 0%, #6b3b1b 45%, #4a2710 75%, #2a1407 100%);
+  --mk-arc: var(--synth-accent);
+  --mc-label: var(--synth-muted);
+  --mc-text: var(--synth-ink);
+  --mc-muted: var(--synth-muted);
+  --mc-amber: var(--synth-accent);
+  --mc-focus: #7dd3fc;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #101216;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--synth-ink);
+  color-scheme: dark;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hw-synth *,
+.hw-synth *::before,
+.hw-synth *::after {
+  box-sizing: border-box;
+}
+
+.hw-synth-cheek {
+  background: var(--synth-cheek);
+  border-right: 1px solid rgba(0, 0, 0, 0.65);
+  box-shadow: inset 1px 0 rgba(255, 255, 255, 0.14);
+}
+.hw-synth-cheek.is-right {
+  border-right: 0;
+  border-left: 1px solid rgba(0, 0, 0, 0.65);
+  box-shadow: inset -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.hw-synth-chassis {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.3rem 0.5rem 0.34rem;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--synth-panel), var(--synth-bg));
+}
+
+/* ── Faceplate Skins (Copyright-Safe Homages) ─────────────────────────────── */
+.hw-synth[data-synth-face="amber"] {
+  --synth-bg: #17191c;
+  --synth-panel: #22252a;
+  --synth-line: #494e58;
+  --synth-accent: #f59e0b;
+  --synth-lcd-bg: #1d1508;
+  --synth-lcd-ink: #fcd34d;
+}
+
+.hw-synth[data-synth-face="cobalt"] {
+  --synth-bg: #181d24;
+  --synth-panel: #232a35;
+  --synth-line: #434f63;
+  --synth-accent: #38bdf8;
+  --synth-accent-ink: #071926;
+  --synth-lcd-bg: #1f0a0c;
+  --synth-lcd-ink: #ff6b6b;
+}
+.hw-synth[data-synth-face="cobalt"] .hw-synth-chassis {
+  border-top: 4px solid #dc2626;
+  box-shadow: inset 0 4px 0 #38bdf8;
+}
+
+.hw-synth[data-synth-face="teal"] {
+  --synth-bg: #171c1d;
+  --synth-panel: #202729;
+  --synth-line: #3a4a4d;
+  --synth-accent: #14b8a6;
+  --synth-accent-ink: #041c19;
+  --synth-lcd-bg: #0f2c1c;
+  --synth-lcd-ink: #86efac;
+  --synth-cheek: linear-gradient(90deg, #1b2224 0%, #2d383c 50%, #171d1f 100%);
+}
+
+.hw-synth[data-synth-face="eurorack"] {
+  --synth-bg: #111317;
+  --synth-panel: #181b21;
+  --synth-line: #3b424f;
+  --synth-accent: #fb923c;
+  --synth-accent-ink: #1e0c02;
+  --synth-lcd-bg: #11161f;
+  --synth-lcd-ink: #fed7aa;
+  --synth-cheek: linear-gradient(90deg, #2b303a 0%, #4b5362 50%, #242830 100%);
+}
+.hw-synth[data-synth-face="eurorack"] .hw-synth-chassis {
+  background:
+    radial-gradient(circle at 10px 10px, #9ca3af 0 3px, #374151 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #9ca3af 0 3px, #374151 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at 10px calc(100% - 10px), #9ca3af 0 3px, #374151 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #9ca3af 0 3px, #374151 3.5px 4.5px, transparent 5px),
+    linear-gradient(180deg, var(--synth-panel), var(--synth-bg));
+}
+
+.hw-synth[data-synth-face="pixel"] {
+  --synth-bg: #cfd4dc;
+  --synth-panel: #dfe3e9;
+  --synth-line: #8f97a6;
+  --synth-ink: #111827;
+  --synth-muted: #2c3442;
+  --synth-accent: #be123c;
+  --synth-accent-ink: #ffffff;
+  --synth-well: #252932;
+  --synth-lcd-bg: #112716;
+  --synth-lcd-ink: #4ade80;
+  --synth-cheek: linear-gradient(90deg, #69707d 0%, #98a0ad 50%, #5c636f 100%);
+  --mc-focus: #1d4ed8;
+  color-scheme: light;
+}
+.hw-synth[data-synth-face="pixel"] .hw-synth-chassis {
+  border-top: 4px solid #be123c;
+}
+.hw-synth[data-synth-face="pixel"] .mk-out {
+  background: #181c23;
+  color: #f8fafc;
+}
+.hw-synth[data-synth-face="pixel"] .mk-tick { stroke: #64748b; }
+.hw-synth[data-synth-face="pixel"] .mk-tick-major { stroke: #1e293b; }
+.hw-synth[data-synth-face="pixel"] .mk-ring { stroke: #94a3b8; }
+
+.hw-synth[data-synth-face="classic"] {
+  --synth-bg: #181d26;
+  --synth-panel: #212834;
+  --synth-line: #3b475c;
+  --synth-accent: #38bdf8;
+  --synth-accent-ink: #071926;
+  --synth-cheek: linear-gradient(90deg, #273040 0%, #3a465c 50%, #222a38 100%);
+}
+
+/* ── Top Nameplate + Engine Switcher ──────────────────────────────────────── */
+.hw-synth-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.55rem;
+  padding-bottom: 0.24rem;
+  border-bottom: 1px solid var(--synth-line);
+}
+
+.hw-synth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.hw-synth-badge {
+  padding: 0.1rem 0.36rem;
+  border-radius: 3px;
+  border: 1px solid var(--synth-line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--synth-accent);
+  font: 700 0.62rem/1.15 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.09em;
+}
+.hw-synth[data-synth-face="pixel"] .hw-synth-badge {
+  background: #252932;
+  color: #fca5a5;
+}
+
+.hw-synth-title {
+  margin: 0;
+  font: 800 0.86rem/1.15 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--synth-ink);
+}
+
+.hw-engine-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.hw-engine-btn {
+  min-height: 26px;
+  padding: 0.14rem 0.44rem;
+  border-radius: 4px;
+  border: 1px solid var(--synth-line);
+  background: rgba(0, 0, 0, 0.26);
+  color: var(--synth-muted);
+  font: 700 0.68rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hw-synth[data-synth-face="pixel"] .hw-engine-btn {
+  background: #eef1f5;
+  color: #1f2937;
+}
+.hw-engine-btn:hover:not(:disabled) {
+  border-color: var(--synth-accent);
+  color: var(--synth-ink);
+}
+.hw-engine-btn[aria-pressed="true"] {
+  background: var(--synth-accent);
+  border-color: var(--synth-accent);
+  color: var(--synth-accent-ink);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--synth-accent) 45%, transparent);
+}
+.hw-engine-btn:focus-visible,
+.hw-bar-btn:focus-visible,
+.hw-preset-select:focus-visible,
+.hw-jack:focus-visible,
+.hw-push-btn:focus-visible,
+.hw-vslider-input:focus-visible {
+  outline: 3px solid var(--mc-focus);
+  outline-offset: 2px;
+}
+
+/* ── LCD + Preset Management Bar ──────────────────────────────────────────── */
+.hw-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.24rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--synth-line);
+  background: rgba(0, 0, 0, 0.24);
+}
+.hw-synth[data-synth-face="pixel"] .hw-preset-bar {
+  background: rgba(17, 24, 39, 0.08);
+}
+
+.hw-lcd-readout {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 9rem;
+  flex: 1 1 10rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid #000;
+  background: var(--synth-lcd-bg);
+  color: var(--synth-lcd-ink);
+  font: 600 0.7rem/1.2 'IBM Plex Mono', ui-monospace, monospace;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+.hw-lcd-readout strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hw-lcd-dirty {
+  font-size: 0.6rem;
+  padding: 0.04rem 0.25rem;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.85;
+}
+
+.hw-preset-select {
+  min-height: 26px;
+  min-width: 9.5rem;
+  max-width: 100%;
+  flex: 1 1 10rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--synth-line);
+  background: var(--synth-well);
+  color: #f8fafc;
+  font: 600 0.72rem/1.2 inherit;
+}
+
+.hw-preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.hw-bar-btn {
+  min-height: 26px;
+  padding: 0.14rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--synth-line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.25));
+  color: var(--synth-ink);
+  font: 700 0.66rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hw-synth[data-synth-face="pixel"] .hw-bar-btn {
+  background: linear-gradient(180deg, #f8fafc, #d4d9e2);
+  color: #111827;
+}
+.hw-bar-btn:hover:not(:disabled) {
+  border-color: var(--synth-accent);
+}
+.hw-synth .hw-bar-btn:disabled {
+  background: rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(226, 232, 240, 0.42);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.hw-synth[data-synth-face="pixel"] .hw-bar-btn:disabled {
+  background: rgba(17, 24, 39, 0.08);
+  border-color: rgba(17, 24, 39, 0.16);
+  color: rgba(17, 24, 39, 0.42);
+}
+.hw-bar-btn.is-active,
+.hw-bar-btn[aria-pressed="true"] {
+  background: var(--synth-accent);
+  border-color: var(--synth-accent);
+  color: var(--synth-accent-ink);
+}
+.hw-bar-btn.is-danger:hover:not(:disabled) {
+  border-color: #f87171;
+  color: #fecaca;
+}
+.hw-synth[data-synth-face="pixel"] .hw-bar-btn.is-danger:hover:not(:disabled) {
+  color: #991b1b;
+}
+
+.hw-inline-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid var(--synth-accent);
+  background: rgba(0, 0, 0, 0.35);
+}
+.hw-synth[data-synth-face="pixel"] .hw-inline-save {
+  background: rgba(17, 24, 39, 0.1);
+}
+.hw-inline-save[hidden] {
+  display: none;
+}
+.hw-inline-save input,
+.hw-inline-save select {
+  min-height: 36px;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid var(--synth-line);
+  background: var(--synth-well);
+  color: #f8fafc;
+  font: 600 0.8rem inherit;
+}
+
+/* ── Control Module Decks (1-row horizontal on desktop) ───────────────────── */
+.hw-synth-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 0.38rem;
+  min-width: 0;
+}
+@media (min-width: 1020px) {
+  .hw-synth-deck[data-deck="mono"] {
+    grid-template-columns: 1.45fr 1.05fr 1fr;
+  }
+  .hw-synth-deck[data-deck="poly"] {
+    grid-template-columns: 1.15fr 1.15fr 1.02fr 1.15fr;
+  }
+  .hw-synth-deck[data-deck="fm"] {
+    grid-template-columns: 1.32fr 1fr 1fr;
+  }
+  .hw-synth-deck[data-deck="chip"] {
+    grid-template-columns: 1.08fr 1.22fr 1.2fr;
+  }
+  .hw-synth-deck[data-deck="modular"] {
+    grid-template-columns: 1.25fr 1.25fr 0.72fr 1.35fr;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-module {
+    padding: 0.2rem 0.32rem 0.24rem;
+    gap: 0.14rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-knob-bank .mk-knob.mk-sm {
+    width: 3rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-knob-bank .mk-sm .mk-dial {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-knob-bank .mk-out {
+    min-width: 2.45rem;
+    font-size: 0.56rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-select-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-push-btn {
+    min-height: 18px;
+    padding: 0.04rem 0.22rem;
+    font-size: 0.55rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-patchbay {
+    gap: 0.12rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-patch-board {
+    gap: 0.8rem;
+    padding: 0.14rem 0.28rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-patch-col {
+    gap: 0.08rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-jack {
+    min-height: 16px;
+    padding: 0.02rem 0.18rem;
+    font-size: 0.54rem;
+    gap: 0.18rem;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-jack-socket {
+    width: 10px;
+    height: 10px;
+    border-width: 2px;
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-patch-cables {
+    max-height: 24px;
+  }
+}
+@media (min-width: 721px) and (max-width: 1019px) {
+  .hw-synth-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hw-synth-deck[data-deck="modular"] .hw-patchbay {
+    grid-column: span 2;
+  }
+}
+
+.hw-module {
+  display: grid;
+  align-content: start;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 0.25rem 0.38rem 0.3rem;
+  border-radius: 5px;
+  border: 1px solid var(--synth-line);
+  background: rgba(0, 0, 0, 0.2);
+}
+.hw-synth[data-synth-face="pixel"] .hw-module {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.hw-module-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.35rem;
+  padding-bottom: 0.16rem;
+  border-bottom: 1px solid var(--synth-line);
+  font: 800 0.6rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--synth-accent);
+}
+.hw-header-group .hw-push-btn {
+  min-height: 20px;
+  padding: 0.08rem 0.32rem;
+  font-size: 0.58rem;
+}
+
+.hw-select-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.hw-select-stack {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.hw-knob-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.16rem 0.22rem;
+}
+.hw-knob-bank .mk-knob.mk-sm {
+  width: 3.55rem;
+  gap: 0;
+}
+.hw-knob-bank .mk-sm .mk-dial {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.hw-knob-bank .mk-label {
+  font-size: 0.54rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.hw-knob-bank .mk-out {
+  font-size: 0.62rem;
+  padding: 0 3px;
+  min-width: 3rem;
+}
+
+/* Pushbutton selector groups (oscillator waves, algorithm, arp, chorus) */
+.hw-select-row {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+.hw-select-label {
+  font: 700 0.58rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--synth-muted);
+}
+.hw-push-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.18rem;
+}
+.hw-push-btn {
+  min-height: 22px;
+  padding: 0.1rem 0.32rem;
+  border-radius: 3px;
+  border: 1px solid var(--synth-line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.3));
+  color: var(--synth-muted);
+  font: 700 0.62rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hw-synth[data-synth-face="pixel"] .hw-push-btn {
+  background: linear-gradient(180deg, #f3f4f6, #d1d5db);
+  color: #1f2937;
+}
+.hw-push-btn[aria-pressed="true"] {
+  background: var(--synth-accent);
+  border-color: var(--synth-accent);
+  color: var(--synth-accent-ink);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--synth-accent) 45%, transparent);
+}
+
+/* ── Cobalt-60 Vertical Faders ────────────────────────────────────────────── */
+.hw-vslider-bank {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0.18rem;
+}
+.hw-vslider {
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  flex: 1 1 0;
+  min-width: 2.5rem;
+}
+.hw-vslider-track {
+  position: relative;
+  width: 24px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid #101318;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 8px, rgba(255, 255, 255, 0.16) 8px 9px),
+    #0c0f14;
+}
+.hw-vslider-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 64px;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  transform: rotate(-90deg);
+  cursor: pointer;
+}
+.hw-vslider-input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 99px;
+  background: #334155;
+}
+.hw-vslider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 2px;
+  border: 1px solid #0f172a;
+  background: linear-gradient(90deg, #f8fafc 0 42%, #1e293b 42% 58%, #e2e8f0 58% 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.hw-vslider-input::-moz-range-track {
+  height: 4px;
+  border-radius: 99px;
+  background: #334155;
+}
+.hw-vslider-input::-moz-range-thumb {
+  width: 14px;
+  height: 20px;
+  border-radius: 2px;
+  border: 1px solid #0f172a;
+  background: linear-gradient(90deg, #f8fafc 0 42%, #1e293b 42% 58%, #e2e8f0 58% 100%);
+}
+.hw-vslider-label {
+  font: 700 0.52rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--synth-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hw-vslider-val {
+  padding: 0 3px;
+  border-radius: 3px;
+  border: 1px solid #2e3645;
+  background: #0a0c10;
+  color: #e2e8f0;
+  font: 600 0.58rem/1.2 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* ── Patch-20 Interactive 3.5mm CV Patchbay ───────────────────────────────── */
+.hw-patchbay {
+  display: grid;
+  gap: 0.26rem;
+}
+.hw-patch-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.35rem;
+  padding: 0.26rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--synth-line);
+  background: #0e1014;
+}
+.hw-patch-col {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.16rem;
+}
+.hw-patch-col-title {
+  font: 800 0.56rem/1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.hw-jack {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 22px;
+  padding: 0.08rem 0.25rem;
+  border-radius: 3px;
+  border: 1px solid #2a303c;
+  background: #171b22;
+  color: #e2e8f0;
+  font: 700 0.6rem/1 'IBM Plex Mono', ui-monospace, monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.hw-jack[data-jack-kind="in"] {
+  justify-content: flex-end;
+}
+.hw-jack-socket {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  background: radial-gradient(circle, #020617 0 42%, #334155 44% 100%);
+  box-shadow: inset 0 1px 2px #000, 0 0 0 1px #0f172a;
+}
+.hw-jack.is-patched .hw-jack-socket {
+  border-color: var(--synth-accent);
+}
+.hw-jack[aria-pressed="true"] {
+  border-color: #7dd3fc;
+  background: #0c2c44;
+}
+.hw-jack[aria-pressed="true"] .hw-jack-socket {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.hw-patch-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.hw-patch-cables {
+  display: grid;
+  gap: 0.14rem;
+  max-height: 36px;
+  overflow-y: auto;
+}
+.hw-cable-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.3rem;
+  border-radius: 4px;
+  border: 1px solid var(--synth-line);
+  background: rgba(0, 0, 0, 0.28);
+  font: 600 0.62rem/1.1 'IBM Plex Mono', ui-monospace, monospace;
+}
+.hw-cable-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.hw-cable-row input[type="range"] {
+  flex: 1 1 4rem;
+  min-width: 54px;
+}
+.hw-cable-row .hw-bar-btn {
+  min-height: 20px;
+  padding: 0.08rem 0.32rem;
+  font-size: 0.6rem;
+}
+
+/* ── Integrated Play-Tab Keybed & Performance Wheels ──────────────────────── */
+.daw-play.is-hw-synth {
+  padding: 0.3rem;
+  gap: 0.3rem;
+}
+.daw-play.is-hw-synth .daw-play-bar {
+  padding: 0.22rem 0.45rem;
+  gap: 0.35rem;
+}
+.daw-play.is-hw-synth .daw-play-bar .daw-btn,
+.daw-play.is-hw-synth .daw-play-bar select {
+  min-height: 30px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.76rem;
+}
+
+.hw-synth-keybed {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem;
+  padding: 0.32rem 0.45rem 0.38rem;
+  border-radius: 6px;
+  border: 1px solid #090b0e;
+  border-top: 3px solid #7f1d1d; /* classic crimson felt rail */
+  background: #101318;
+  color: #e2e8f0;
+  min-width: 0;
+}
+
+.hw-wheels {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 5px;
+  border: 1px solid #2b323e;
+  background: #171b22;
+}
+
+.hw-wheel-col {
+  display: grid;
+  justify-items: center;
+  gap: 0.16rem;
+}
+.hw-wheel-well {
+  position: relative;
+  width: 22px;
+  height: 64px;
+  border-radius: 5px;
+  border: 1px solid #090b0e;
+  background: #080a0d;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+  cursor: ns-resize;
+  touch-action: none;
+  overflow: hidden;
+}
+.hw-wheel-drum {
+  position: absolute;
+  inset: 4px 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    180deg,
+    #2d333f 0 5px,
+    #1b1f27 5px 10px
+  );
+}
+.hw-wheel-notch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - var(--wheel, 0) * 38%);
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--synth-accent);
+  box-shadow: 0 0 6px var(--synth-accent);
+}
+.hw-wheel-label {
+  font: 700 0.56rem/1 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+}
+
+.hw-keybed-main {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.hw-keybed-keys {
+  min-width: 0;
+}
+.hw-keybed-keys .daw-keys {
+  height: clamp(72px, 11vh, 84px);
+}
+
+.hw-channel-preview {
+  display: grid;
+  gap: 0.45rem;
+}
+.hw-channel-preview .daw-synth-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+@media (max-width: 720px) {
+  .hw-synth {
+    grid-template-columns: 8px minmax(0, 1fr) 8px;
+  }
+  .hw-synth-chassis {
+    padding: 0.55rem 0.55rem 0.65rem;
+    gap: 0.45rem;
+  }
+  .hw-synth-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-select-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-vslider-bank {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hw-vslider {
+    flex: 0 1 3.6rem;
+  }
+  .hw-engine-btn,
+  .hw-bar-btn,
+  .hw-push-btn,
+  .hw-jack {
+    min-height: 36px;
+  }
+  .hw-preset-select {
+    min-height: 36px;
+  }
+  .hw-patch-cables {
+    max-height: none;
+  }
+  .hw-synth-keybed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-wheels {
+    justify-content: space-around;
+  }
+  .hw-keybed-keys .daw-keys {
+    height: 120px;
+  }
+  .hw-patch-board {
+    gap: 0.8rem;
+    padding: 0.45rem;
+  }
+}

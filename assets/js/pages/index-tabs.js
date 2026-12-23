@@ -63,8 +63,14 @@
         var hash = (window.location.hash || "").replace("#", "").toLowerCase();
         if (hash) {
           var targetTab = document.getElementById("hometab-" + hash);
+          var target = document.getElementById(hash);
+          var panel = target && target.closest(".home-tab-panel");
+          if (!targetTab && panel) {
+            targetTab = tabs.find(function (tab) { return tab.getAttribute("aria-controls") === panel.id; });
+          }
           if (targetTab && !targetTab.classList.contains("is-active")) {
             activateTab(targetTab, false);
+            if (target) target.scrollIntoView();
           }
         }
       }
@@ -83,6 +89,40 @@
 
     // Start Class is a native link: navigate immediately, including modified clicks.
 
+    const osButton = document.querySelector('.home-os');
+    const osDefinition = document.getElementById('home-os-definition');
+    if (osButton && osDefinition) {
+      let dismissTimer;
+      function showDefinition() {
+        clearTimeout(dismissTimer);
+        osDefinition.hidden = false;
+      }
+      function hideDefinition() {
+        clearTimeout(dismissTimer);
+        osDefinition.hidden = true;
+      }
+      function onPointerLeave(event) {
+        if (event.pointerType === 'touch' || osButton.matches(':focus-visible')) return;
+        dismissTimer = setTimeout(hideDefinition, 180);
+      }
+      for (const target of [osButton, osDefinition]) {
+        target.addEventListener('pointerenter', (event) => {
+          if (event.pointerType !== 'touch') showDefinition();
+        });
+        target.addEventListener('pointerleave', onPointerLeave);
+      }
+      osButton.addEventListener('focus', showDefinition);
+      osButton.addEventListener('click', showDefinition);
+      osButton.addEventListener('blur', hideDefinition);
+      document.addEventListener('pointerdown', (event) => {
+        if (!osButton.contains(event.target) && !osDefinition.contains(event.target)) hideDefinition();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || osDefinition.hidden) return;
+        hideDefinition();
+      });
+    }
+
     const commandTrigger = document.getElementById('home-command-trigger');
     if (commandTrigger) {
       commandTrigger.addEventListener('click', function () {
@@ -92,4 +132,17 @@
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
         }
       });
+    }
+
+
+    const dashboardDate = document.getElementById('home-today-date');
+    if (dashboardDate) {
+      const today = new Date();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      dashboardDate.dateTime = `${today.getFullYear()}-${month}-${day}`;
+      dashboardDate.textContent = today.toLocaleDateString(undefined, {
+        weekday: 'long', month: 'long', day: 'numeric'
+      });
+      dashboardDate.hidden = false;
     }

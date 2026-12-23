@@ -282,3 +282,45 @@ export function samplePart() {
   const L = extrude([[0, 0], [40, 0], [40, 6], [6, 6], [6, 30], [0, 30]], 24);
   return orient(L, multiply(axisRotation('y', 35), axisRotation('x', 90)));
 }
+
+/* Horizontal contour segments where z-planes slice the mesh, showing layer orientation. */
+export function layerSliceSegments(positions, stepMm) {
+  if (!positions || positions.length < 9) return new Float32Array(0);
+  const b = bounds(positions);
+  const height = b.max[2] - b.min[2];
+  if (!(height > 1e-4)) return new Float32Array(0);
+  const step = stepMm > 0 ? stepMm : Math.max(1.2, Math.min(4, height / 18));
+  const zs = [];
+  for (let z = b.min[2] + step * 0.5; z < b.max[2] - 1e-4; z += step) {
+    if (z > b.min[2] + 1e-4) zs.push(z);
+  }
+  if (!zs.length) return new Float32Array(0);
+
+  const segs = [];
+  for (let zi = 0; zi < zs.length; zi++) {
+    const z = zs[zi];
+    for (let i = 0; i < positions.length; i += 9) {
+      const z0 = positions[i + 2], z1 = positions[i + 5], z2 = positions[i + 8];
+      const d0 = z0 - z, d1 = z1 - z, d2 = z2 - z;
+      if ((d0 > 0 && d1 > 0 && d2 > 0) || (d0 < 0 && d1 < 0 && d2 < 0) || (d0 === 0 && d1 === 0 && d2 === 0)) continue;
+      const pts = [];
+      const edges = [[0, 1, d0, d1], [1, 2, d1, d2], [2, 0, d2, d0]];
+      for (let e = 0; e < 3; e++) {
+        const [a, c, da, dc] = edges[e];
+        if ((da > 0 && dc < 0) || (da < 0 && dc > 0)) {
+          const t = da / (da - dc);
+          const ai = i + a * 3, ci = i + c * 3;
+          pts.push(positions[ai] + (positions[ci] - positions[ai]) * t, positions[ai + 1] + (positions[ci + 1] - positions[ai + 1]) * t);
+        } else if (da === 0 && dc !== 0) {
+          const ai = i + a * 3;
+          pts.push(positions[ai], positions[ai + 1]);
+        }
+      }
+      if (pts.length >= 4) {
+        const dx = pts[2] - pts[0], dy = pts[3] - pts[1];
+        if (dx * dx + dy * dy > 1e-10) segs.push(pts[0], pts[1], z, pts[2], pts[3], z);
+      }
+    }
+  }
+  return Float32Array.from(segs);
+}

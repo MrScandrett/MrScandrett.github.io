@@ -1,64 +1,44 @@
-/* Rocks and Soil lesson (lessons/earth-science/rocks-and-soil.html).
- * Moved out of the page's inline <script>, unchanged. */
   (()=>{
-    const { classifySoil } = RocksSoilCore;
     /* =========================================================================
        1. HORIZONS INTERACTIVE DATA & LOGIC
        ========================================================================= */
+    const { normalizeTexture, textureClass, weatheringStep } = RocksSoilCore;
     const horizonsData = {
       O: {
-        title: "O Horizon: Organic Humus Layer",
-        desc: "The uppermost skin of the forest or meadow. Consists of decomposing plant debris, decomposing leaf litter, mycelial networks, insects, and dark decomposed organic matter (humus). Humus acts like a sponge, holding up to 90% of its weight in water.",
-        organic: "> 20–90%",
-        bio: "Maximal (Earthworms, Fungi)",
-        water: "Extremely High (Spongy)",
-        agri: "Critical Top Soil Conditioner",
-        note: "In cultivated farmland, the O and A horizons are often churned together by plowing into an Ap horizon."
+        title: "O Horizon: Organic Surface Layer",
+        desc: "In soils with an O horizon, leaves and other organic remains decompose at the surface. Fungi, microbes and soil animals help recycle nutrients. Organic matter can help soil retain water.",
+        organic: "Mostly organic", bio: "Often high", water: "Variable; often high", agri: "Organic inputs",
+        note: "Cultivation can mix surface organic material into the A horizon, producing a plow layer called Ap."
       },
       A: {
-        title: "A Horizon: Topsoil (Mineral & Humus)",
-        desc: "The vital agricultural layer where mineral particles (sand, silt, clay) are intimately bonded with humified organic matter. It possesses a granular crumb structure that roots easily penetrate, rich in bio-available nitrogen, phosphorus, and potassium.",
-        organic: "5–20%",
-        bio: "Very High (Bacterial colonies, root rhizosphere)",
-        water: "High (Balanced retention and drainage)",
-        agri: "Prime Crop Production Zone",
-        note: "Topsoil loss through erosion (wind and sheet wash) is one of the most critical threats to global food security."
+        title: "A Horizon: Topsoil",
+        desc: "Mineral grains mix with organic matter near the surface. Roots, microbes and soil animals often help form aggregates, creating spaces for air and water.",
+        organic: "Mixed with minerals", bio: "Often high", water: "Depends on structure and texture", agri: "Root growth and nutrients",
+        note: "Erosion can remove topsoil faster than it develops. Not every A horizon is loam or equally fertile."
       },
       E: {
-        title: "E Horizon: Eluviation / Leaching Layer",
-        desc: "A distinctly bleached, pale grayish layer common in acidic forest soils. Percolating rainwater dissolves and flushes out ('eluviates') fine clay silicate platelets, organic acids, and iron/aluminum oxides downward into the B horizon.",
-        organic: "< 2%",
-        bio: "Low (Few active feeder roots)",
-        water: "Moderate Drainage",
-        agri: "Nutrient-Poor Zone",
-        note: "The 'E' stands for eluviation (French: washing out). Resistant quartz sand and silt grains dominate this layer."
+        title: "E Horizon: Leached Layer",
+        desc: "This often pale mineral layer has lost some clay, iron, aluminum or organic compounds as water moves through the soil.",
+        organic: "Often relatively low", bio: "Variable", water: "Depends on texture", agri: "Leaching zone",
+        note: "E stands for eluviation, the removal of material from a horizon. Many soil profiles have no E horizon."
       },
       B: {
-        title: "B Horizon: Subsoil (Illuviation / Accumulation)",
-        desc: "The zone of illuviation where clays, iron/aluminum oxides, and soluble compounds leached from higher horizons accumulate. Often exhibits a rich reddish-brown or yellowish color from iron oxidation (rusting) and develops blocky or prismatic structure.",
-        organic: "1–3%",
-        bio: "Moderate (Deep taproots, burrowing fauna)",
-        water: "High (Clay stores moisture during droughts)",
-        agri: "Nutrient Reservoir for Perennial Roots",
-        note: "In arid regions, evaporating groundwater can deposit hard cement-like calcium carbonate crusts here called 'caliche'."
+        title: "B Horizon: Subsoil",
+        desc: "This altered mineral horizon may accumulate materials transferred from above, or develop a distinct color and structure through weathering.",
+        organic: "Usually less than A", bio: "Variable; deep roots possible", water: "Depends on pores and minerals", agri: "Rooting and water storage",
+        note: "A reddish color can indicate iron oxides. Some B horizons accumulate clay, but others do not."
       },
       C: {
-        title: "C Horizon: Weathered Bedrock (Regolith / Saprolite)",
-        desc: "Partially decomposed, crumbling parent material unaffected by biological soil-forming processes. It consists of fractured boulders, weathered gravel, and disintegrated minerals that have not yet undergone pedogenesis.",
-        organic: "Near 0%",
-        bio: "Minimal (Deep subterranean microbes)",
-        water: "Low storage, fracture flow",
-        agri: "Negligible (Mineral reservoir only)",
-        note: "The C horizon directly reflects the parent mineralogy of the local bedrock or alluvial sediment deposit."
+        title: "C Horizon: Parent Material",
+        desc: "Material with relatively little soil development, such as fractured rock, transported sediment or soft weathered rock. It may contain roots and microbes.",
+        organic: "Often low", bio: "Usually less than surface", water: "Variable", agri: "Parent mineral material",
+        note: "Parent material may come from local bedrock or from elsewhere, carried by water, wind, ice or gravity."
       },
       R: {
-        title: "R Horizon: Solid Unweathered Bedrock",
-        desc: "Continuous, dense solid parent stone (such as granite, limestone, basalt, or shale) that cannot be dug with a spade. This is the impenetrable geologic foundation of the landscape upon which all upper horizons are slowly manufactured over millions of years.",
-        organic: "0%",
-        bio: "Zero (Except deep endolithic extremophiles)",
-        water: "Impenetrable except along major fault fissures",
-        agri: "None (Foundation stratum)",
-        note: "The depth to R bedrock ranges from zero (outcrops on steep mountain peaks) to tens of meters in tropical rainforest valleys."
+        title: "R Layer: Hard Bedrock",
+        desc: "Continuous, hard rock beneath the soil. It may be fractured or chemically altered in places. It is not itself a soil horizon.",
+        organic: "Generally very low", bio: "Possible in fractures", water: "Depends on fractures and rock", agri: "Underlying rock",
+        note: "Bedrock may be exposed at the surface or buried far below it. Water may move through pores, cracks and solution openings."
       }
     };
 
@@ -73,8 +53,8 @@
 
     horizonBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        horizonBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
-        btn.setAttribute('aria-selected', 'true');
+        horizonBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
         const code = btn.dataset.h;
         const d = horizonsData[code];
         if (!d) return;
@@ -96,9 +76,9 @@
     let animId = null;
 
     let rockIntegrity = 100;
-    let gravelMass = 0;
-    let soilMass = 0;
-    let simYears = 0;
+    let looseMaterial = 0;
+    let dissolvedMaterial = 0;
+    let cycles = 0;
     let particles = [];
     let cracks = [];
     let iceCrystals = [];
@@ -143,9 +123,9 @@
 
     function initRock() {
       rockIntegrity = 100;
-      gravelMass = 0;
-      soilMass = 0;
-      simYears = 0;
+      looseMaterial = 0;
+      dissolvedMaterial = 0;
+      cycles = 0;
       particles = [];
       cracks = [];
       iceCrystals = [];
@@ -159,9 +139,10 @@
 
     function updateHud() {
       document.getElementById('hudIntegrity').textContent = Math.max(0, Math.round(rockIntegrity)) + '%';
-      document.getElementById('hudGravel').textContent = Math.round(gravelMass) + ' kg';
-      document.getElementById('hudSoil').textContent = Math.round(soilMass) + ' kg';
-      document.getElementById('hudYears').textContent = simYears + ' Yrs';
+      document.getElementById('hudGravel').textContent = looseMaterial + '%';
+      document.getElementById('hudSoil').textContent = dissolvedMaterial + '%';
+      document.getElementById('hudYears').textContent = cycles;
+      document.getElementById('startWeatheringBtn').disabled = rockIntegrity <= 0;
     }
 
     function drawWeatheringScene() {
@@ -180,31 +161,31 @@
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
       if (agent === 'freeze-thaw') {
         // Frosty alpine sky
-        skyGrad.addColorStop(0, '#0c1a2e');
-        skyGrad.addColorStop(0.5, '#1e293b');
-        skyGrad.addColorStop(1, '#64748b');
+        skyGrad.addColorStop(0, '#697f8a');
+        skyGrad.addColorStop(0.5, '#a4b2b4');
+        skyGrad.addColorStop(1, '#d4d5c9');
       } else if (agent === 'acid-rain') {
         // Stormy overcast sky with acidic rain
-        skyGrad.addColorStop(0, '#0f172a');
-        skyGrad.addColorStop(0.5, '#334155');
-        skyGrad.addColorStop(1, '#475569');
+        skyGrad.addColorStop(0, '#536971');
+        skyGrad.addColorStop(0.5, '#7e9091');
+        skyGrad.addColorStop(1, '#a6aeaa');
       } else if (agent === 'oxidation') {
         // Arid desert sunrise / oxygenating sun
-        skyGrad.addColorStop(0, '#1c1917');
-        skyGrad.addColorStop(0.5, '#451a03');
-        skyGrad.addColorStop(1, '#78350f');
+        skyGrad.addColorStop(0, '#889eaa');
+        skyGrad.addColorStop(0.5, '#cfb48f');
+        skyGrad.addColorStop(1, '#e6cd9c');
       } else {
         // Hydrolysis temperate humid sky
-        skyGrad.addColorStop(0, '#062016');
-        skyGrad.addColorStop(0.5, '#134e4a');
-        skyGrad.addColorStop(1, '#334155');
+        skyGrad.addColorStop(0, '#849ea7');
+        skyGrad.addColorStop(0.5, '#bdc4ac');
+        skyGrad.addColorStop(1, '#e0d7b6');
       }
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h * 0.72);
 
       // Distant mountain ridgelines with atmospheric aerial perspective
       ctx.save();
-      ctx.fillStyle = agent === 'freeze-thaw' ? '#334155' : '#1e293b';
+      ctx.fillStyle = agent === 'freeze-thaw' ? '#74868a' : agent === 'oxidation' ? '#918266' : '#788576';
       ctx.beginPath();
       ctx.moveTo(0, h * 0.52);
       for (let x = 0; x <= w; x += 30) {
@@ -250,21 +231,37 @@
       soilGrad.addColorStop(1, '#292524'); // C-horizon: weathered bedrock saprolite
       ctx.fillStyle = soilGrad;
       ctx.fillRect(0, groundY, w, h - groundY);
+      const soilDepth = h - groundY;
+      const drawMaterial = globalThis.RocksSoilVisuals?.drawMaterial;
+      if (drawMaterial) {
+        drawMaterial(ctx, 'topsoil', 0, groundY, w, soilDepth * .34);
+        drawMaterial(ctx, 'subsoil', 0, groundY + soilDepth * .34, w, soilDepth * .35);
+        drawMaterial(ctx, 'parent', 0, groundY + soilDepth * .69, w, soilDepth * .31);
+        const shade = ctx.createLinearGradient(0, groundY, 0, h);
+        shade.addColorStop(0,'rgba(40,30,21,.05)');
+        shade.addColorStop(1,'rgba(29,23,20,.38)');
+        ctx.fillStyle=shade;ctx.fillRect(0,groundY,w,soilDepth);
+      }
 
       // Soil horizon boundary lines
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, groundY + 15); ctx.lineTo(w, groundY + 15);
-      ctx.moveTo(0, groundY + 45); ctx.lineTo(w, groundY + 45);
+      ctx.moveTo(0, groundY + soilDepth * .34); ctx.lineTo(w, groundY + soilDepth * .34);
+      ctx.moveTo(0, groundY + soilDepth * .69); ctx.lineTo(w, groundY + soilDepth * .69);
       ctx.stroke();
 
       // Horizon labels on the side
-      ctx.font = '600 9px Inter, sans-serif';
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.4)';
-      ctx.fillText('O/A Topsoil (Humus)', 12, groundY + 12);
-      ctx.fillText('B Subsoil (Clay/Iron)', 12, groundY + 38);
-      ctx.fillText('C Saprolite Bedrock', 12, groundY + 68);
+      ctx.save();
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#150e08';
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = '#fff9e1';
+      ctx.fillText('Topsoil', 12, groundY + soilDepth * .17);
+      ctx.fillText('Subsoil', 12, groundY + soilDepth * .515);
+      ctx.fillText('Parent material', 12, groundY + soilDepth * .845);
+      ctx.restore();
 
       // 3. Accumulated Talus Apron / Scree Cone at Boulder Base
       if (talusMound.length > 0) {
@@ -282,11 +279,13 @@
         ctx.restore();
       }
 
-      // 4. Center Photorealistic Faceted Boulder
-      const scale = Math.max(0.25, rockIntegrity / 100);
+      // 4. Center illustrated faceted boulder
+      const scale = Math.sqrt(rockIntegrity / 100) * Math.min(1, w / 350, h / 320);
       const cx = w * 0.5;
-      const cy = groundY - 45 * scale;
+      // Keep the changing silhouette grounded on the soil surface.
+      const cy = groundY - (Math.max(...boulderPoints.map(p => p.y)) - 25) * scale + 2;
 
+      if (rockIntegrity > 0) {
       // Contact ambient occlusion shadow under boulder
       const shadowGrad = ctx.createRadialGradient(cx, groundY - 5, 20, cx, groundY - 5, 160 * scale);
       shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
@@ -340,8 +339,29 @@
       ctx.save();
       ctx.clip();
 
-      // MINERAL TEXTURES BY ROCK TYPE
-      if (rockType === 'granite') {
+      // Cached procedural mineral texture, shaded to reveal the volume.
+      const textured = drawMaterial?.(ctx, rockType, -176*scale, -148*scale, 352*scale, 260*scale);
+      if (textured) {
+        const light = ctx.createLinearGradient(-120*scale,-100*scale,110*scale,95*scale);
+        light.addColorStop(0,'rgba(255,241,214,.30)');
+        light.addColorStop(.32,'rgba(255,244,232,.06)');
+        light.addColorStop(.63,'rgba(39,34,29,.23)');
+        light.addColorStop(1,'rgba(21,24,21,.76)');
+        ctx.fillStyle=light;
+        ctx.fillRect(-176*scale,-148*scale,352*scale,260*scale);
+        for (let i=0;i<boulderPoints.length;i+=4) {
+          const a=boulderPoints[i], b=boulderPoints[(i+4)%boulderPoints.length];
+          ctx.beginPath();
+          ctx.moveTo(a.x*scale,(a.y-25)*scale);
+          ctx.lineTo(b.x*scale,(b.y-25)*scale);
+          ctx.lineTo((a.x+b.x)*.18*scale,((a.y+b.y)*.18-25)*scale);
+          ctx.closePath();
+          ctx.fillStyle=i<12?'rgba(9,14,13,.10)':'rgba(255,243,218,.08)';
+          ctx.fill();
+        }
+      }
+      // Fallback vector material if local textures fail to load.
+      else if (rockType === 'granite') {
         // Phaneritic coarse crystalline texture (Quartz, Pink Feldspar, White Plagioclase, Biotite Mica)
         // 1. Salmon-pink potassium feldspar phenocrysts
         ctx.fillStyle = 'rgba(244, 162, 97, 0.45)';
@@ -368,7 +388,7 @@
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(mx, my, (5 + (i % 3)) * scale, (2 + (i % 2)) * scale);
           // Specular glint
-          if ((i + Math.floor(simTime * 4)) % 12 === 0) {
+          if (i % 12 === 0) {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(mx + 1, my, 1.5, 1.5);
           }
@@ -521,6 +541,7 @@
       });
 
       ctx.restore(); // end translate boulder
+      }
 
       // 6. Falling and Dynamic Debris Particles
       particles.forEach(p => {
@@ -578,23 +599,18 @@
     startWeatheringLoop();
 
     function applyWeatheringStep() {
-      if (rockIntegrity <= 8) return;
+      if (rockIntegrity <= 0) return;
 
       const rockType = document.getElementById('rockSelect').value;
       const agent = document.getElementById('agentSelect').value;
-      let rate = 14;
-
-      // Realistic differential weathering rates
-      if (rockType === 'limestone' && agent === 'acid-rain') rate = 32; // Highly soluble calcite
-      if (rockType === 'granite' && agent === 'freeze-thaw') rate = 22; // Frost wedging along quartz/feldspar boundaries
-      if (rockType === 'basalt' && agent === 'oxidation') rate = 26; // High mafic iron/olivine content oxidizes rapidly
-      if (rockType === 'sandstone' && agent === 'freeze-thaw') rate = 24; // High porosity allows water absorption
-
-      rockIntegrity = Math.max(5, rockIntegrity - rate);
-      const brokenKg = rate * 28;
-      gravelMass += brokenKg * 0.42;
-      soilMass += brokenKg * 0.58;
-      simYears += Math.round(60 + Math.random() * 90);
+      const prevLoose = looseMaterial;
+      const next = weatheringStep({
+        remaining: rockIntegrity, loose: looseMaterial, dissolved: dissolvedMaterial, cycles
+      }, rockType, agent);
+      rockIntegrity = next.remaining;
+      looseMaterial = next.loose;
+      dissolvedMaterial = next.dissolved;
+      cycles = next.cycles;
 
       // Deform boulder contour by chipping away points
       const chipIdx = Math.floor(Math.random() * boulderPoints.length);
@@ -623,7 +639,7 @@
         }
       }
 
-      if (agent === 'acid-rain') {
+      if (agent === 'acid-rain' && rockType === 'limestone') {
         for (let i = 0; i < 28; i++) {
           effervescenceBubbles.push({
             x: (Math.random() - 0.5) * 180,
@@ -644,7 +660,7 @@
       else if (rockType === 'basalt') colorPalette = ['#334155', '#1e293b', '#64748b', '#78350f'];
       else if (rockType === 'limestone') colorPalette = ['#cbd5e1', '#94a3b8', '#e2e8f0', '#64748b'];
 
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < (looseMaterial > prevLoose ? 24 : 0); i++) {
         const isAngular = Math.random() > 0.35;
         particles.push({
           x: w * 0.5 + (Math.random() - 0.5) * 160,
@@ -663,6 +679,7 @@
     document.getElementById('startWeatheringBtn').addEventListener('click', applyWeatheringStep);
     document.getElementById('resetWeatheringBtn').addEventListener('click', initRock);
     document.getElementById('rockSelect').addEventListener('change', initRock);
+    document.getElementById('agentSelect').addEventListener('change', () => { effervescenceBubbles = []; });
 
     /* =========================================================================
        3. USDA SOIL TEXTURE TRIANGLE INTERACTIVE WITH MICROSCOPIC MORPHOLOGY SWATCH
@@ -680,8 +697,32 @@
     let currentSilt = 40;
     let currentClay = 20;
 
+    const textureProperties = {
+      "Sand": [95, 12, 95, 90, "Mostly coarse grains. Often drains quickly when loose, with relatively low water and cation retention."],
+      "Loamy Sand": [85, 25, 85, 90, "Sand dominates, with smaller amounts of silt and clay."],
+      "Sandy Loam": [72, 40, 78, 85, "A sandy mixture containing enough finer grains to affect water retention."],
+      "Loam": [60, 65, 70, 80, "A mixture of sand, silt and clay. Structure and organic matter also influence how it supports plants."],
+      "Silt Loam": [55, 60, 65, 75, "Silt is abundant; the sample often feels smooth and can be susceptible to surface erosion."],
+      "Silt": [50, 55, 60, 70, "Very high silt content; often feels floury when dry and smooth when moist."],
+      "Sandy Clay Loam": [45, 70, 55, 50, "A sand-rich texture with substantial clay."],
+      "Clay Loam": [40, 75, 50, 50, "A mixture with substantial clay and intermediate sand and silt content."],
+      "Silty Clay Loam": [35, 80, 45, 45, "A silt-rich texture with substantial clay."],
+      "Sandy Clay": [25, 85, 35, 30, "High clay and sand content; often sticky when wet and gritty when rubbed."],
+      "Silty Clay": [25, 85, 30, 25, "High clay and silt content; often smooth and cohesive when wet."],
+      "Clay": [15, 90, 25, 20, "High clay content. Behavior varies with mineralogy: not all clays swell or hold nutrients equally."]
+    };
+
+    function classifySoil(sand, silt, clay) {
+      const name = textureClass(sand, silt, clay);
+      const [drain, cec, air, work, desc] = textureProperties[name];
+      return { name, drain, cec, air, work, desc };
+    }
 
     function updateClassification() {
+      [currentSand, currentSilt, currentClay] = normalizeTexture([currentSand, currentSilt, currentClay]);
+      sandSlider.value = currentSand;
+      siltSlider.value = currentSilt;
+      claySlider.value = currentClay;
       sandVal.textContent = Math.round(currentSand) + '%';
       siltVal.textContent = Math.round(currentSilt) + '%';
       clayVal.textContent = Math.round(currentClay) + '%';
@@ -690,16 +731,16 @@
       document.getElementById('soilClassTitle').textContent = info.name;
       document.getElementById('soilClassDesc').textContent = info.desc;
 
-      document.getElementById('meterDrainVal').textContent = info.drain > 70 ? "Fast (" + (info.drain/10).toFixed(1) + " cm/hr)" : info.drain > 40 ? "Moderate (" + (info.drain/15).toFixed(1) + " cm/hr)" : "Slow (< 0.5 cm/hr)";
+      document.getElementById('meterDrainVal').textContent = info.drain > 70 ? "Faster" : info.drain > 40 ? "Moderate" : "Slower";
       document.getElementById('meterDrainBar').style.width = info.drain + '%';
 
-      document.getElementById('meterNutrientVal').textContent = info.cec > 75 ? "High (Rich)" : info.cec > 40 ? "Moderate" : "Low (Leached)";
+      document.getElementById('meterNutrientVal').textContent = info.cec > 75 ? "Higher" : info.cec > 40 ? "Moderate" : "Lower";
       document.getElementById('meterNutrientBar').style.width = info.cec + '%';
 
-      document.getElementById('meterAirVal').textContent = info.air > 70 ? "Excellent" : info.air > 40 ? "Good" : "Poor (Compacted)";
+      document.getElementById('meterAirVal').textContent = info.air > 70 ? "Higher" : info.air > 40 ? "Moderate" : "Lower";
       document.getElementById('meterAirBar').style.width = info.air + '%';
 
-      document.getElementById('meterWorkVal').textContent = info.work > 70 ? "Easy (Friable)" : info.work > 40 ? "Medium" : "Hard (Heavy)";
+      document.getElementById('meterWorkVal').textContent = info.work > 70 ? "Often easy" : info.work > 40 ? "Moderate" : "Often harder";
       document.getElementById('meterWorkBar').style.width = info.work + '%';
 
       drawTriangle();
@@ -783,7 +824,7 @@
       tCtx.lineWidth = 2;
       tCtx.stroke();
 
-      // 4. Realistic 50× Microscopic Soil Morphology Swatch (Upper Right Corner)
+      // 4. Schematic particle morphology swatch (not to scale)
       const lensR = 38;
       const lensX = w - lensR - 18;
       const lensY = lensR + 16;
@@ -868,7 +909,7 @@
       tCtx.font = 'bold 9px Inter, sans-serif';
       tCtx.fillStyle = '#0f172a';
       tCtx.textAlign = 'center';
-      tCtx.fillText('50× Micro-View', lensX, lensY + lensR + 13);
+      tCtx.fillText('Grain sketch', lensX, lensY + lensR + 13);
     }
 
     sandSlider.addEventListener('input', e => {
@@ -904,6 +945,16 @@
       updateClassification();
     });
 
+    document.querySelectorAll('[data-texture]').forEach(button => {
+      button.addEventListener('click', () => {
+        [currentSand, currentSilt, currentClay] = button.dataset.texture.split(',').map(Number);
+        sandSlider.value = currentSand;
+        siltSlider.value = currentSilt;
+        claySlider.value = currentClay;
+        updateClassification();
+      });
+    });
+
     // Click on triangle to set coordinate
     triCanvas.addEventListener('click', e => {
       const rect = triCanvas.getBoundingClientRect();
@@ -933,128 +984,36 @@
     });
 
     /* =========================================================================
-       4. STOKES' JAR SIMULATION LOGIC
-       ========================================================================= */
-    const shakeBtn = document.getElementById('shakeJarBtn');
-    const resetJarBtn = document.getElementById('resetJarBtn');
-    const layerSand = document.getElementById('layerSand');
-    const layerSilt = document.getElementById('layerSilt');
-    const layerClay = document.getElementById('layerClay');
-    const jarLiquid = document.getElementById('jarLiquid');
-    const jarStatus = document.getElementById('jarStatus');
-
-    shakeBtn.addEventListener('click', () => {
-      jarStatus.textContent = "Shaking jar vigorously... Turbid suspension created!";
-      jarLiquid.style.background = "rgba(120, 80, 40, 0.85)";
-      layerSand.style.height = "0px";
-      layerSilt.style.height = "0px";
-      layerClay.style.height = "0px";
-
-      setTimeout(() => {
-        jarStatus.textContent = "10s: Heavy coarse sand particles rapidly settle to bottom (Stokes' Law v ~ d²)...";
-        layerSand.style.height = "60px";
-      }, 1000);
-
-      setTimeout(() => {
-        jarStatus.textContent = "2 Hours (Simulated): Silky silt settles on top of sand...";
-        layerSilt.style.bottom = "60px";
-        layerSilt.style.height = "80px";
-        jarLiquid.style.background = "rgba(180, 140, 100, 0.45)";
-      }, 2500);
-
-      setTimeout(() => {
-        jarStatus.textContent = "48 Hours (Simulated): Fine clay colloidal particles settle. Water clears completely!";
-        layerClay.style.bottom = "140px";
-        layerClay.style.height = "50px";
-        jarLiquid.style.background = "rgba(56, 189, 248, 0.2)";
-      }, 4200);
-    });
-
-    resetJarBtn.addEventListener('click', () => {
-      layerSand.style.height = "0px";
-      layerSilt.style.height = "0px";
-      layerClay.style.height = "0px";
-      jarLiquid.style.background = "rgba(56, 189, 248, 0.3)";
-      jarStatus.textContent = "Status: Jar emptied and rinsed with clean water.";
-    });
-
-    /* =========================================================================
-       5. PERCOLATION & INFILTRATION SANDBOX
-       ========================================================================= */
-    const pourWaterBtn = document.getElementById('pourWaterBtn');
-    const waterSand = document.getElementById('waterSand');
-    const waterLoam = document.getElementById('waterLoam');
-    const waterClay = document.getElementById('waterClay');
-    const beakerSand = document.getElementById('beakerSand');
-    const beakerLoam = document.getElementById('beakerLoam');
-    const beakerClay = document.getElementById('beakerClay');
-
-    pourWaterBtn.addEventListener('click', () => {
-      // Reset
-      waterSand.style.height = '0%';
-      waterLoam.style.height = '0%';
-      waterClay.style.height = '0%';
-      beakerSand.style.height = '0%';
-      beakerLoam.style.height = '0%';
-      beakerClay.style.height = '0%';
-
-      // Pour water into tubes
-      setTimeout(() => {
-        waterSand.style.height = '100%';
-        waterLoam.style.height = '100%';
-        waterClay.style.height = '100%';
-      }, 100);
-
-      // Sand drains fast (90 mL out, 10 mL held)
-      setTimeout(() => {
-        beakerSand.style.height = '90%';
-        document.getElementById('drainSandVal').textContent = '90 mL';
-      }, 1200);
-
-      // Loam drains steady (50 mL out, 50 mL held in capillary pores)
-      setTimeout(() => {
-        beakerLoam.style.height = '50%';
-        document.getElementById('drainLoamVal').textContent = '50 mL';
-      }, 3500);
-
-      // Clay drains very slow (15 mL out, ponding on top)
-      setTimeout(() => {
-        beakerClay.style.height = '15%';
-        document.getElementById('drainClayVal').textContent = '15 mL';
-      }, 6500);
-    });
-
-    /* =========================================================================
        6. FIELD FEEL TEST CHALLENGE / DIAGNOSTIC QUIZ
        ========================================================================= */
     const samples = [
       {
         name: "Sample #1: Georgia Piedmont Subsoil",
-        scenario: "You take a moist walnut-sized soil ball and squeeze it between your thumb and forefinger. It pushes out into a long, shiny, cohesive ribbon over 6 cm long before snapping. When rubbed in your wet palm, it feels greasy and sticky with virtually zero grit.",
-        clues: ["Ball test: Very tight cohesive ball", "Ribbon length: > 5 cm", "Palm feel: Pure sticky clay"],
+        scenario: "You take a moist walnut-sized soil ball and squeeze it between your thumb and forefinger. It forms a cohesive ribbon longer than 6 cm. When rubbed in your wet palm, it feels sticky, but neither grittiness nor smoothness predominates.",
+        clues: ["Ball test: Very tight cohesive ball", "Ribbon length: > 5 cm", "Palm feel: Sticky; neither very gritty nor very smooth"],
         ans: "clay",
-        expl: "Correct! Heavy clay forms ribbons exceeding 5 cm and feels shiny and sticky without graininess."
+        expl: "A long ribbon and neither a very gritty nor very smooth feel suggest clay rather than sandy clay or silty clay."
       },
       {
         name: "Sample #2: Atlantic Barrier Island Dune",
         scenario: "You scoop up damp soil and attempt to squeeze it in your palm. As soon as you open your hand, the ball shatters and falls apart into individual mineral particles. When rubbed between fingers, it feels extremely abrasive and scratchy.",
         clues: ["Ball test: Crumbles immediately", "Ribbon length: 0 cm (Cannot form ribbon)", "Palm feel: Very gritty"],
         ans: "sand",
-        expl: "Spot on! Pure sand cannot hold a ball shape because it lacks fine cohesive clay platelets and humus."
+        expl: "A properly moistened sample that will not hold a ball and feels very gritty is likely sand."
       },
       {
         name: "Sample #3: Iowa Corn Belt Mollisol",
         scenario: "You squeeze a moist sample into a firm ball. It ribbons out smoothly to about 3.5 cm before breaking under gravity. When moistened in your palm, it feels both slightly gritty and smooth, offering an even balance of textures.",
         clues: ["Ball test: Holds ball well", "Ribbon length: 2.5 to 5 cm", "Palm feel: Balanced grit and smoothness"],
-        ans: "sandy-loam", // Acceptable or clay loam
-        expl: "Well done! Medium ribbons (2.5–5 cm) indicate a loam or clay loam with mixed mineral sizes."
+        ans: "clay-loam",
+        expl: "A medium ribbon (2.5–5 cm) and an even balance of gritty and smooth feel point to clay loam."
       },
       {
         name: "Sample #4: Mississippi River Loess Bluff",
         scenario: "You take a damp sample that forms a moderate ribbon about 2 cm long. When rubbed with water in your palm, it feels exceptionally silky and soft, like wet flour or velvet makeup, with zero scratchy grit.",
         clues: ["Ball test: Forms weak ball", "Ribbon length: < 2.5 cm", "Palm feel: Silky, floury, velvety smooth"],
         ans: "silt-loam",
-        expl: "Accurate! A floury, silky feel with a short ribbon under 2.5 cm is the trademark of Silt Loam."
+        expl: "A smooth feel with a short ribbon suggests silt loam."
       }
     ];
 
@@ -1065,8 +1024,14 @@
       const s = samples[idx];
       document.getElementById('sampleName').textContent = s.name;
       document.getElementById('sampleScenario').textContent = s.scenario;
+      document.getElementById('sampleClues').replaceChildren(...s.clues.map(clue => {
+        const item = document.createElement('li');
+        item.textContent = clue;
+        return item;
+      }));
       document.getElementById('quizFeedback').textContent = '';
       document.getElementById('nextSampleBtn').style.display = 'none';
+      document.getElementById('nextSampleBtn').textContent = 'Next sample →';
 
       const btns = document.querySelectorAll('.quiz-opt');
       btns.forEach(b => {
@@ -1095,15 +1060,21 @@
 
         document.getElementById('quizScore').textContent = `Score: ${quizScore} / ${samples.length}`;
 
-        if (currentSampleIdx < samples.length - 1) {
-          document.getElementById('nextSampleBtn').style.display = 'inline-block';
-        }
+        const nextButton = document.getElementById('nextSampleBtn');
+        nextButton.textContent = currentSampleIdx < samples.length - 1 ? 'Next sample →' : 'Try again';
+        nextButton.style.display = 'inline-block';
       });
     });
 
     document.getElementById('nextSampleBtn').addEventListener('click', () => {
       currentSampleIdx++;
+      if (currentSampleIdx >= samples.length) {
+        currentSampleIdx = 0;
+        quizScore = 0;
+        document.getElementById('quizScore').textContent = 'Score: 0 / ' + samples.length;
+      }
       renderSample(currentSampleIdx);
+      document.querySelector('.quiz-opt').focus();
     });
 
     // Initializations

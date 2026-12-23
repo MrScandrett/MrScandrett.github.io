@@ -1,12 +1,12 @@
 :root {
-  --rb-ink: #172126;
+  --rb-ink: var(--text-primary);
   --rb-steel: #26343b;
-  --rb-paper: #f4f3ec;
+  --rb-paper: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
   --rb-blue: #147a9b;
   --rb-yellow: #f2bd3f;
   --rb-copper: #b95832;
-  --rb-green: #39745a;
-  --rb-line: #b9c2c1;
+  --rb-green: color-mix(in srgb, #358d66 40%, var(--text-primary));
+  --rb-line: color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 
 .ll-viewport {
@@ -32,21 +32,22 @@
 }
 
 .rb-page a {
-  color: #075f7a;
+  color: color-mix(in srgb, #0f8db3 40%, var(--text-primary));
 }
 
 .rb-hero {
-  background: var(--rb-ink);
+  background: #172126;
   color: #fff;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
   gap: clamp(2rem, 5vw, 4.5rem);
-  padding: clamp(2.2rem, 5vw, 4.8rem) max(4vw, calc((100% - 1180px) / 2));
+  padding: min(clamp(2.2rem, 5vw, 4.8rem), 2.5rem) max(4vw, calc((100% - 1180px) / 2));
   align-items: center;
 }
 
-.rb-hero h1 {
-  font-size: clamp(3.3rem, 7vw, 6.4rem);
+.rb-hero h1,
+.rb-hero .rb-hero-title {
+  font-size: min(clamp(3.3rem, 7vw, 6.4rem), 2.75rem, 1.25rem + 4.5vw);
   letter-spacing: -0.03em;
   margin: 0.25rem 0 1rem;
   color: #fff;
@@ -137,7 +138,7 @@
   width: 30%;
   height: 28%;
   background: var(--rb-blue);
-  border: 3px solid #9de2ef;
+  border: 3px solid color-mix(in srgb, #24bedb 45%, var(--surface-elevated));
 }
 
 .rb-sensor {
@@ -154,7 +155,7 @@
   left: 9%;
   right: 9%;
   bottom: 7%;
-  border-top: 2px solid #fff;
+  border-top: 2px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
   color: #fff;
   text-align: center;
   padding-top: 0.35rem;
@@ -191,13 +192,13 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1px;
-  background: var(--rb-ink);
+  background: #172126;
   border: 1px solid var(--rb-ink);
   margin: 1.5rem 0 2.5rem;
 }
 
 .rb-route a {
-  background: #fff;
+  background: var(--surface-elevated);
   color: var(--rb-ink);
   padding: 0.95rem 1rem;
   text-decoration: none;
@@ -220,15 +221,15 @@
 .rb-route small {
   display: block;
   margin-top: 0.25rem;
-  color: #36474f;
+  color: color-mix(in srgb, var(--text-primary) 80%, transparent);
 }
 
 .rb-mission {
   scroll-margin-top: 5rem;
   border-top: 10px solid var(--rb-accent, var(--rb-blue));
   margin: 3.5rem 0;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
   box-shadow: 0 10px 30px #17212618;
 }
 
@@ -248,7 +249,7 @@
 .rb-mission h2 {
   font-size: clamp(2.1rem, 4.5vw, 3.6rem);
   margin: 0.1rem 0;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-purpose {
@@ -263,7 +264,7 @@
   grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--rb-line);
   border-bottom: 1px solid var(--rb-line);
-  background: #faf9f5;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
 }
 
 .rb-flow article {
@@ -278,7 +279,7 @@
 .rb-flow h3 {
   font-size: 1.45rem;
   margin: 0.1rem 0 0.45rem;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-flow p,
@@ -368,16 +369,17 @@
 }
 
 .rb-panel {
-  background: #edf0ec;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
   border-left: 5px solid var(--rb-accent, var(--rb-blue));
   padding: 1.2rem;
-  color: #172126;
+  color: var(--text-primary);
 }
 
+.rb-panel h2,
 .rb-panel h3 {
   font-size: 1.75rem;
   margin: 0 0 0.65rem;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-controls {
@@ -394,7 +396,7 @@
   gap: 0.35rem;
   font-weight: 600;
   font-size: 0.92rem;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-label-row {
@@ -407,7 +409,7 @@
 
 .rb-label-row .rb-label-text {
   font-weight: 600;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-label-row .rb-val,
@@ -415,7 +417,7 @@
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--rb-accent, #147a9b);
+  color: var(--rb-accent, color-mix(in srgb, #1687ac 40%, var(--text-primary)));
   background: rgba(20, 122, 155, 0.09);
   border: 1px solid rgba(20, 122, 155, 0.22);
   padding: 0.12rem 0.45rem;
@@ -435,7 +437,7 @@
   gap: 0.5rem;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-controls input,
@@ -451,21 +453,21 @@
 .rb-controls input:not([type]) {
   padding: 0.45rem 0.6rem;
   border: 1px solid #75878d;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
 }
 
 .rb-controls textarea {
   min-height: 88px;
   padding: 0.6rem;
   border: 1px solid #75878d;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
 }
 
 .rb-controls button,
 .rb-action {
-  background: var(--rb-ink);
+  background: #172126;
   color: #fff;
   border: 0;
   padding: 0.65rem 1rem;
@@ -482,7 +484,7 @@
 }
 
 .rb-readout {
-  background: var(--rb-ink);
+  background: #172126;
   color: #fff;
   padding: 0.95rem 1rem;
   font-family: "IBM Plex Mono", monospace;
@@ -514,7 +516,7 @@
 
 .rb-boardviz [data-part] {
   position: absolute;
-  border: 2px solid white;
+  border: 2px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
   display: grid;
   place-items: center;
   color: #fff;
@@ -552,7 +554,7 @@
 
 .rb-bar {
   height: 24px;
-  background: #d8ddda;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
   position: relative;
   overflow: hidden;
   border-radius: 3px;
@@ -594,13 +596,13 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
-  background: #faf9f5;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
 }
 
 .rb-evidence h3 {
   font-size: 1.55rem;
   margin: 0 0 0.5rem;
-  color: #172126;
+  color: var(--text-primary);
 }
 
 .rb-evidence ul {
@@ -613,12 +615,12 @@
   display: inline-block;
   margin-top: 0.6rem;
   font-weight: 700;
-  color: #075f7a;
+  color: color-mix(in srgb, #0f8db3 40%, var(--text-primary));
 }
 
 .rb-callout {
-  background: #fff3c8;
-  color: #172126;
+  background: color-mix(in srgb, #ecbd13 13%, var(--surface-elevated));
+  color: var(--text-primary);
   border-left: 6px solid var(--rb-yellow);
   padding: 0.85rem 1rem;
   line-height: 1.5;
@@ -628,8 +630,8 @@
 
 .rb-summary-output {
   white-space: pre-wrap;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
   border: 2px dashed var(--rb-ink);
   padding: 1rem;
   min-height: 140px;
@@ -642,8 +644,8 @@
   border-collapse: collapse;
   margin-top: 0.85rem;
   font-size: 0.85rem;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
 }
 
 .rb-spec-table th,
@@ -654,7 +656,7 @@
 }
 
 .rb-spec-table th {
-  background: #edf0ec;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -665,8 +667,8 @@
   border-top: 8px solid var(--rb-accent, var(--rb-blue));
   margin: 3.5rem 0;
   padding: 1.5rem;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
   box-shadow: 0 10px 30px #17212618;
 }
 
@@ -685,7 +687,7 @@
 .rb-question {
   padding: 1rem;
   border: 1px solid var(--rb-line);
-  background: #faf9f5;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
 }
 
 .rb-question > p {
@@ -703,8 +705,8 @@
   min-height: 40px;
   padding: 0.5rem 0.7rem;
   border: 1px solid #8c9a9e;
-  background: #fff;
-  color: #172126;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
   text-align: left;
   font: inherit;
   font-size: 0.9rem;
@@ -713,18 +715,18 @@
 
 .rb-option:not(:disabled):hover {
   border-color: var(--rb-blue);
-  background: #eef6f8;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
 }
 
 .rb-option.is-correct {
   border-color: #2d6a49;
-  background: #e3f5ea;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
   font-weight: 700;
 }
 
 .rb-option.is-wrong {
   border-color: #b5352e;
-  background: #fde5e1;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
 }
 
 .rb-feedback {
@@ -736,7 +738,7 @@
 
 .rb-series {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 0.75rem;
   margin-top: 1rem;
 }
@@ -746,8 +748,8 @@
   padding: 0.85rem 1rem;
   border: 1px solid var(--rb-line);
   border-left: 5px solid var(--rb-blue);
-  background: #faf9f5;
-  color: #172126;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  color: var(--text-primary);
   text-decoration: none;
   font-size: 0.88rem;
   line-height: 1.45;
@@ -757,18 +759,18 @@
   display: block;
   font-family: "Barlow Condensed", Impact, sans-serif;
   font-size: 1.25rem;
-  color: #075f7a;
+  color: color-mix(in srgb, #0f8db3 40%, var(--text-primary));
   margin-bottom: 0.2rem;
 }
 
 .rb-series a:hover {
-  background: #eef6f8;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
   border-color: var(--rb-blue);
 }
 
 .rb-series a[aria-current="page"] {
   border-left-color: var(--rb-copper);
-  background: #fff4ec;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
 }
 
 .rb-page :focus-visible {
@@ -841,20 +843,20 @@
     display: none !important;
   }
   .rb-hero {
-    background: #fff;
-    color: #000;
+    background: var(--surface-elevated);
+    color: var(--text-primary);
     padding: 1rem;
   }
   .rb-hero h1,
   .rb-hero p {
-    color: #000;
+    color: var(--text-primary);
   }
   .rb-mission {
     break-before: page;
     box-shadow: none;
   }
   .rb-page {
-    background: #fff;
+    background: var(--surface-elevated);
   }
   .rb-flow {
     grid-template-columns: repeat(2, 1fr);
@@ -866,8 +868,8 @@
   padding: .9rem 1rem;
   border: 1px solid var(--rb-line, #859399);
   border-radius: 8px;
-  background: var(--surface, #f3f5f5);
-  color: var(--text, #172126);
+  background: var(--surface, color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)));
+  color: var(--text, var(--text-primary));
 }
 .rb-project .rb-project-label { margin: 0 0 .55rem; font-size: .92rem; font-weight: 700; }
 .rb-project-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -876,8 +878,8 @@
   padding: .4rem .7rem;
   border: 1px solid #647481;
   border-radius: 6px;
-  background: #f5f7f8;
-  color: #162c38;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  color: var(--text-primary);
   font-size: .86rem;
   cursor: pointer;
 }
@@ -894,4 +896,352 @@
   .rb-project-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rb-project-actions button { padding-inline: .35rem; }
 }
-@media print { .rb-project { display: none !important; } }
+@media print { .rb-project, .rb-workbench-bar, .rb-open-bench { display: none !important; } }
+
+/* Tabbed mission workbench header & competition readiness */
+.rb-workbench-bar {
+  margin: 0 1.5rem .85rem;
+  padding: .95rem 1.05rem;
+  border: 2px solid #26343b;
+  border-radius: 10px;
+  background: #172126;
+  color: #eef5f7;
+}
+.rb-workbench-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem 1rem;
+  margin-bottom: .75rem;
+}
+.rb-workbench-kicker {
+  margin: 0;
+  font: 700 .72rem/1.2 "IBM Plex Mono", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #9de2ef;
+}
+.rb-workbench-heading {
+  margin: .15rem 0 0;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  color: #fff;
+}
+.rb-workbench-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.rb-readiness-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .35rem .65rem;
+  border-radius: 6px;
+  border: 1px solid #59727d;
+  background: #22323a;
+  color: #eef5f7;
+  font: 600 .78rem/1.25 "IBM Plex Mono", monospace;
+}
+.rb-readiness-badge[data-ready="all"] {
+  border-color: #6bc699;
+  background: #1a3a2f;
+  color: #b7f5d4;
+}
+.rb-readiness-badge[data-ready="mid"] {
+  border-color: color-mix(in srgb, #ecac13 45%, var(--surface-elevated));
+  background: #39311d;
+  color: #ffe299;
+}
+.rb-readiness-badge[data-ready="low"] {
+  border-color: #e67c6c;
+  background: #3e221e;
+  color: #ffd0c8;
+}
+.rb-bench-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.rb-bench-tabs [role="tab"] {
+  min-height: 40px;
+  padding: .4rem .72rem;
+  border: 1px solid #4d6470;
+  border-radius: 6px;
+  background: #23333b;
+  color: #eef5f7;
+  font: 600 .8rem/1.2 "IBM Plex Mono", monospace;
+  cursor: pointer;
+}
+.rb-bench-tabs [role="tab"]:hover {
+  border-color: var(--rb-yellow);
+  background: #2e424c;
+}
+.rb-bench-tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--rb-yellow);
+  background: var(--rb-yellow);
+  color: #172126;
+  font-weight: 700;
+}
+.rb-lab.is-hidden-bench {
+  display: none;
+}
+.rb-open-bench {
+  display: inline-flex;
+  align-items: center;
+  margin-top: .75rem;
+  min-height: 40px;
+  padding: .42rem .85rem;
+  border: 2px solid #172126;
+  border-radius: 6px;
+  background: #172126;
+  color: #fff;
+  font: 700 .82rem/1.2 "IBM Plex Mono", monospace;
+  cursor: pointer;
+}
+.rb-open-bench:hover {
+  background: var(--rb-blue);
+  border-color: var(--rb-blue);
+}
+.rb-playbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: .9rem;
+  margin-top: 1rem;
+}
+.rb-playbook-grid article {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rb-line);
+  border-left: 5px solid var(--rb-card-accent, var(--rb-green));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  color: var(--text-primary);
+}
+.rb-playbook-grid h3 {
+  font-size: 1.4rem;
+  margin: 0 0 .45rem;
+  color: var(--text-primary);
+}
+.rb-playbook-grid p {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.58;
+}
+[data-creation-app].creation-app:is(:fullscreen, .creation-app-expanded) {
+  background: var(--rb-paper);
+  color: var(--rb-ink);
+  padding: .75rem 0 1.5rem;
+  overflow: auto;
+}
+@media (max-width: 720px) {
+  .rb-workbench-bar {
+    margin-inline: .5rem;
+    padding: .75rem;
+  }
+  .rb-workbench-title-row {
+    padding-right: 0;
+  }
+  .rb-bench-tabs [role="tab"] {
+    flex: 1 1 calc(50% - .35rem);
+    min-height: 44px;
+    font-size: .74rem;
+    padding: .35rem .5rem;
+  }
+}
+
+/* First-view 1280x720 desktop fit for primary workbench */
+.rb-studio-primary {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .rb-studio-primary {
+    gap: 0.35rem;
+  }
+  .rb-studio-primary .rb-workbench-bar {
+    margin: 0 1rem;
+    padding: 0.45rem 0.75rem;
+  }
+  .rb-studio-primary .rb-workbench-title-row {
+    margin-bottom: 0.35rem;
+    padding-right: 7.4rem;
+    gap: 0.35rem 0.75rem;
+  }
+  .rb-studio-primary .rb-workbench-kicker {
+    display: inline-block;
+    margin-right: 0.5rem;
+    font-size: 0.68rem;
+  }
+  .rb-studio-primary .rb-workbench-heading {
+    display: inline-block;
+    margin: 0;
+    font-size: 1.3rem;
+  }
+  .rb-studio-primary .rb-readiness-badge {
+    padding: 0.22rem 0.5rem;
+    font-size: 0.72rem;
+  }
+  .rb-studio-primary .rb-bench-tabs {
+    gap: 0.25rem;
+  }
+  .rb-studio-primary .rb-bench-tabs [role="tab"] {
+    min-height: 30px;
+    padding: 0.2rem 0.48rem;
+    font-size: 0.72rem;
+  }
+  .rb-studio-primary .rb-project {
+    margin: 0 1rem;
+    padding: 0.3rem 0.75rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+  }
+  .rb-studio-primary .rb-project .rb-project-label {
+    margin: 0;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .rb-studio-primary .rb-project-actions {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+  .rb-studio-primary .rb-project-actions button {
+    min-height: 28px;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .rb-studio-primary #rb-project-status {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .rb-studio-primary .rb-lab {
+    padding: 0.35rem 1rem 0.5rem;
+    gap: 0.85rem;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.92fr);
+  }
+  .rb-studio-primary .rb-sim-box {
+    padding: 0.5rem 0.65rem;
+  }
+  .rb-studio-primary .rb-sim-head {
+    margin-bottom: 0.32rem;
+    gap: 0.35rem;
+  }
+  .rb-studio-primary .rb-sim-title {
+    font-size: 0.72rem;
+  }
+  .rb-studio-primary .rb-chip {
+    padding: 0.22rem 0.48rem;
+    font-size: 0.7rem;
+  }
+  .rb-studio-primary .rb-canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 235px;
+    margin-inline: auto;
+  }
+  .rb-studio-primary .rb-sim-caption {
+    margin-top: 0.28rem;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+  .rb-studio-primary .rb-panel {
+    padding: 0.65rem 0.8rem;
+  }
+  .rb-studio-primary .rb-panel h2,
+  .rb-studio-primary .rb-panel h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.4rem;
+  }
+  .rb-studio-primary .rb-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem 0.7rem;
+  }
+  .rb-studio-primary .rb-controls > :is(.rb-readout, .rb-meter, button, .rb-joints, .rb-callout) {
+    grid-column: 1 / -1;
+  }
+  .rb-studio-primary .rb-controls label {
+    font-size: 0.82rem;
+    gap: 0.22rem;
+  }
+  .rb-studio-primary .rb-label-row .rb-val {
+    font-size: 0.76rem;
+    padding: 0.06rem 0.35rem;
+  }
+  .rb-studio-primary .rb-readout {
+    padding: 0.45rem 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 0;
+  }
+}
+
+/* "Your robot": the whole build, above every bench */
+.rb-twin {
+  margin: 0 1.5rem .85rem;
+  padding: .7rem .8rem .75rem;
+  border: 2px solid #26343b;
+  border-radius: 10px;
+  background: #172126;
+  color: #eef5f7;
+}
+.rb-twin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin-bottom: .45rem;
+}
+.rb-twin-title {
+  font: 700 .78rem/1.2 "IBM Plex Mono", monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #9de2ef;
+}
+.rb-twin-hint { font-size: .82rem; color: #b9cbd1; }
+.rb-twin-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 236;
+  border: 1px solid #354a54;
+  border-radius: 6px;
+  background: #0f181c;
+}
+.rb-twin-status {
+  margin: .5rem 0 0;
+  padding-left: .6rem;
+  border-left: 4px solid #6bc699;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.rb-twin-status[data-status="near"] { border-left-color: color-mix(in srgb, #ec9213 45%, var(--surface-elevated)); }
+.rb-twin-status[data-status="over"],
+.rb-twin-status[data-status="stall"] { border-left-color: #ff6b5b; color: #ffd0c8; font-weight: 600; }
+.rb-servo-mounted {
+  margin: .6rem 0 0;
+  padding: .5rem .65rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+  border-left: 4px solid #39745a;
+  font-size: .9rem;
+}
+.rb-servo-mounted[data-status="near"] { background: color-mix(in srgb, #e5a31a 13%, var(--surface-elevated)); border-left-color: #b37a12; }
+.rb-servo-mounted[data-status="over"],
+.rb-servo-mounted[data-status="stall"] { background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); border-left-color: #b8382a; font-weight: 600; }
+@media (min-width: 1100px) and (min-height: 860px) {
+  .rb-twin { position: sticky; top: .5rem; z-index: 3; box-shadow: 0 10px 24px rgba(10, 18, 22, .35); }
+}
+@media (max-width: 720px) {
+  .rb-twin { margin-inline: .5rem; padding: .55rem; }
+}
+@media print {
+  .rb-twin { break-inside: avoid; }
+}

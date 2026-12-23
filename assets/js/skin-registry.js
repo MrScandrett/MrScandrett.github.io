@@ -68,7 +68,13 @@
       icon: "◍",
       css: true,
       preview: { radius: "22px", control: "999px", border: "1px solid", shadow: "inset 0 -8px 14px -10px", font: "Lexend, inherit" }
-    }
+    },
+    {"id": "museum", "label": "Museum", "detail": "Serif labels and double-lined exhibit frames.", "era": "Exhibition catalog", "icon": "▣", "css": true, "preview": {"radius": "3px", "control": "1px", "font": "Georgia, serif", "border": "3px double", "shadow": "0 4px 12px -5px"}},
+    {"id": "machinist", "label": "Machinist", "detail": "Brushed metal plates and recessed keys.", "era": "Industrial design", "icon": "⚙", "css": true, "preview": {"radius": "5px", "control": "2px", "font": "ui-monospace, monospace", "border": "1px solid", "shadow": "inset 0 -3px 0"}},
+    {"id": "studio", "label": "Analog Studio", "detail": "Brushed panels, backlit transport keys and recessed fields.", "era": "1970s studio", "icon": "◉", "css": true, "preview": {"radius": "8px", "control": "4px", "font": "Arial, sans-serif", "border": "1px solid", "shadow": "0 3px 0"}},
+    {"id": "illuminated", "label": "Illuminated", "detail": "Manuscript frames with ornamental corners.", "era": "Medieval manuscripts", "icon": "❖", "css": true, "preview": {"radius": "15px", "control": "7px", "font": "Palatino, Georgia, serif", "border": "4px double", "shadow": "0 6px 14px -6px"}},
+    {"id": "desktop", "label": "Classic Desktop", "detail": "Accent title bars, raised buttons and recessed fields.", "era": "1990s desktop", "icon": "▤", "css": true, "preview": {"radius": "0px", "control": "0px", "font": "Tahoma, Verdana, sans-serif", "border": "2px solid", "shadow": "3px 3px 0"}},
+    {"id": "minimal", "label": "Minimal", "detail": "Flat surfaces and quiet hairline borders.", "era": "Modern typography", "icon": "□", "css": true, "preview": {"radius": "6px", "control": "3px", "font": "system-ui, sans-serif", "border": "1px solid", "shadow": "none"}}
   ];
 
   var DEFAULT_SKIN = "glass";
@@ -133,7 +139,7 @@
   function motionStill() {
     var reduced = false;
     try { reduced = root.localStorage.getItem("classroomos-reduced-motion") === "on"; } catch (_) {}
-    return reduced || html.hasAttribute("data-classroom-presentation");
+    return reduced || html.hasAttribute("data-classroom-focus") || html.hasAttribute("data-classroom-presentation");
   }
   function syncMotion() {
     if (motionStill()) html.setAttribute("data-skin-motion", "still");
@@ -238,7 +244,7 @@
 
   apply();
 
-  new MutationObserver(function () { apply(); }).observe(html, { attributes: true, attributeFilter: ["data-theme", "data-classroom-presentation"] });
+  new MutationObserver(function () { apply(); }).observe(html, { attributes: true, attributeFilter: ["data-theme", "data-classroom-presentation", "data-classroom-focus"] });
   root.addEventListener("storage", function (event) {
     if (!event || event.key === STORAGE_KEY || event.key === "classroomos-reduced-motion" || event.key === null) apply();
   });

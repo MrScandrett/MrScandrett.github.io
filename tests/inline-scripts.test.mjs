@@ -12,6 +12,7 @@ test('the lessons already moved out stay out', () => {
   for (const file of [
     'lessons/mathematics/advanced-and-calculus/graphing-calculator.html',
     'lessons/mathematics/advanced-and-calculus/fourier-series.html',
+    'lessons/cosmology/pale-blue-dot.html',
   ]) assert.ok(!(file in current), `${file} has a big inline <script> again`);
 });
 

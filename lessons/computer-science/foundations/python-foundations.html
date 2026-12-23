@@ -5,204 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Python Foundations · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Learn Python from zero: variables, data types, print(), operators, if/elif/else, for and while loops, lists, and functions — with predict-the-output and fill-in-the-code exercises and instant feedback." />
+  <meta name="description" content="Learn Python from zero: variables, data types, operators, conditionals, loops, lists, functions, and debugging — with live line-by-line tracers, interactive try-it labs, predict-first checks, and instant feedback." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    /* ── Theme tokens ─────────────────────────────────── */
-    .ll-viewport {
-      --ll-panel-w: 295px;
-      --ll-accent: #2f6f4f;
-      --ll-tab-active: #2f9e6f;
-      --ll-tab-active-bg: rgba(47, 158, 111, 0.10);
-    }
-
-    .ll-sim {
-      background:
-        radial-gradient(circle at 8% 4%, rgba(74, 222, 128, 0.16) 0, transparent 32rem),
-        var(--surface-0);
-    }
-
-    .pf-page { max-width: 1080px; margin: 0 auto; padding: 0 1rem 3rem; }
-
-    /* ── Hero ─────────────────────────────────────────── */
-    .pf-hero { padding: 0.75rem 0 1.15rem; display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.4rem; align-items: center; }
-    .pf-hero h1 { font-size: clamp(1.55rem, 3.5vw, 2.35rem); margin: 0.25rem 0 0.5rem; }
-    .pf-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.65rem; margin: 0.55rem 0 0; font-size: 0.8rem; color: var(--text-muted, #64748b); }
-    .pf-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; display: inline-block; align-self: center; }
-    .pf-lede { margin: 0.7rem 0 0; max-width: 60ch; color: var(--text-secondary, #3f4f65); font-size: 0.93rem; line-height: 1.65; }
-
-    .pf-hero-code {
-      background: #0d1117; border: 1px solid rgba(47, 158, 111, 0.35);
-      border-radius: 14px; overflow: hidden;
-      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
-    }
-    .pf-hero-code-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: rgba(47, 158, 111, 0.12); border-bottom: 1px solid rgba(47, 158, 111, 0.28); }
-    .pf-dot { width: 9px; height: 9px; border-radius: 50%; }
-    .pf-hero-code-title { font-size: 0.68rem; font-weight: 700; color: rgba(230, 233, 242, 0.7); margin-left: 4px; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; }
-    .pf-hero-code pre { margin: 0; padding: 12px 14px; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.76rem; line-height: 1.65; color: #e6e9f2; overflow-x: auto; }
-    .k  { color: #ff79a8; }
-    .fn { color: #6ab0f0; }
-    .st { color: #a8e07a; }
-    .nm { color: #ffd43b; }
-    .cm { color: rgba(140,155,185,0.6); font-style: italic; }
-    .bi { color: #7ee2c4; }
-
-    /* ── Card ─────────────────────────────────────────── */
-    .pf-card { background: #fff; border: 1px solid #dde3ea; border-left: 3.5px solid var(--pf-accent, #2f6f4f); border-radius: 16px; box-shadow: 0 8px 26px rgba(15, 23, 42, 0.07); padding: 1.15rem 1.3rem; margin-bottom: 0.9rem; }
-/* Light surface in every theme: keep day text tokens. */
-.pf-card { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; }
-:where(html[data-lighting="night"]) .pf-card { color: #1d1d1f; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pf-card { color: #1d1d1f; } }
-    .pf-card h2 { margin: 0 0 0.4rem; font-size: 1.18rem; }
-    .pf-card p  { margin: 0 0 0.55rem; color: var(--text-secondary, #3f4f65); font-size: 0.87rem; line-height: 1.65; }
-    .pf-card p:last-child { margin-bottom: 0; }
-
-    .pf-label { display: inline-block; margin-bottom: 0.3rem; font-weight: 900; color: #2f6f4f; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
-
-    .pf-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.4rem; }
-    .pf-card-head h2 { margin: 0 0 0.2rem; }
-
-    .pf-btn { flex-shrink: 0; border: 1px solid #dde3ea; border-radius: 8px; background: #fff; color: #56657a; font: inherit; font-weight: 700; font-size: 0.75rem; padding: 5px 11px; cursor: pointer; transition: border-color 120ms, background 120ms; }
-    .pf-btn:hover { border-color: #2f6f4f; background: #f0fdf5; color: #14532d; }
-
-    /* ── Orientation (annotated diagram) ──────────────── */
-    .pf-orient-intro { font-size: 0.93rem; line-height: 1.75; }
-    .pf-orient-intro strong { color: #18212f; }
-    .pf-hl { padding: 1px 5px; border-radius: 5px; }
-    .pf-hl-var { background: rgba(96, 165, 250, 0.24); }
-    .pf-hl-op  { background: rgba(244, 114, 182, 0.24); }
-    .pf-hl-str { background: rgba(74, 222, 128, 0.24); }
-    .pf-hl-fn  { background: rgba(251, 191, 36, 0.24); }
-    .pf-anno-legend { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; font-size: 0.82rem; color: var(--text-secondary, #3f4f65); }
-    .pf-anno-legend li { display: flex; align-items: flex-start; gap: 0.45rem; line-height: 1.5; }
-    .pf-anno-dot { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; margin-top: 0.25em; }
-    .pf-anno-legend code { font-weight: 800; color: #18212f; }
-
-    /* ── Timeline (History) ───────────────────────────── */
-    .pf-timeline { display: flex; flex-direction: column; gap: 0; margin-top: 0.8rem; border-left: 2px solid #e3d8fb; padding-left: 1rem; }
-    .pf-tl-item { position: relative; padding: 0 0 1rem; }
-    .pf-tl-item:last-child { padding-bottom: 0; }
-    .pf-tl-item::before { content: ""; position: absolute; left: -1.37rem; top: 0.3rem; width: 10px; height: 10px; border-radius: 50%; background: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15); }
-    .pf-tl-year { display: block; font-weight: 900; font-size: 0.82rem; color: #6d28d9; letter-spacing: 0.03em; margin-bottom: 0.18rem; }
-    .pf-tl-item p { margin: 0; font-size: 0.86rem; line-height: 1.6; color: var(--text-secondary, #3f4f65); }
-
-    .pf-fact { border: 1px solid #e3eaf1; border-radius: 12px; padding: 0.75rem 0.9rem; background: rgba(124, 58, 237, 0.04); }
-    .pf-fact strong { display: block; font-size: 0.86rem; margin-bottom: 0.3rem; color: #6d28d9; }
-    .pf-fact p { margin: 0; font-size: 0.83rem; line-height: 1.6; color: var(--text-secondary, #3f4f65); }
-
-    /* ── Ladder ───────────────────────────────────────── */
-    .pf-ladder { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-top: 0.9rem; }
-    .pf-step { border: 1px solid #e3eaf1; border-radius: 12px; background: rgba(47, 158, 111, 0.04); padding: 0.7rem 0.85rem; display: flex; align-items: flex-start; gap: 0.65rem; color: #18212f; text-decoration: none; transition: border-color 120ms, background 120ms, transform 120ms; }
-    .pf-step:hover { border-color: var(--step-accent, #2f6f4f); background: color-mix(in srgb, var(--step-accent, #2f6f4f) 8%, white); transform: translateY(-1px); }
-    .pf-step-n { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--step-accent, #2f6f4f) 22%, white); color: var(--step-accent, #14532d); font-size: 0.72rem; font-weight: 800; margin-top: 0.1rem; }
-    .pf-step-body { display: flex; flex-direction: column; gap: 0.1rem; }
-    .pf-step-body em { font-style: normal; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--step-accent, #2f6f4f); }
-    .pf-step-body strong { font-size: 0.9rem; font-weight: 800; }
-    .pf-step-body small { font-size: 0.78rem; font-weight: 500; line-height: 1.45; color: var(--text-secondary, #3f4f65); }
-
-    /* ── Code block (inside exercises) ───────────────── */
-    .pf-code { background: #0d1117; border-radius: 11px; padding: 0.75rem 0.95rem; margin: 0.55rem 0; overflow-x: auto; }
-    .pf-code pre { margin: 0; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.6; color: #e6e9f2; white-space: pre; }
-
-    /* ── Multiple choice ──────────────────────────────── */
-    .pf-mc { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.55rem 0; }
-    .pf-choice { border: 1.5px solid #dde3ea; border-radius: 9px; background: #fff; color: #18212f; font: inherit; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-weight: 700; font-size: 0.83rem; padding: 0.45rem 0.75rem; cursor: pointer; transition: border-color 110ms, background 110ms; }
-    .pf-choice:hover { border-color: #2f6f4f; background: #f0fdf5; }
-    .pf-choice.correct { background: #d1fae5; border-color: #059669; color: #065f46; cursor: default; }
-    .pf-choice.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
-    .pf-choice[disabled] { pointer-events: none; }
-
-    /* ── Feedback ─────────────────────────────────────── */
-    .pf-fb { font-size: 0.85rem; font-weight: 700; min-height: 1.5em; padding: 0.3rem 0; color: #059669; }
-    .pf-fb.err { color: #b91c1c; }
-    .pf-fb.neutral { color: #56657a; }
-
-    /* ── Fill-in-the-blank ────────────────────────────── */
-    .pf-fill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.55rem 0; }
-    .pf-input { border: 1.5px solid #dde3ea; border-radius: 8px; padding: 0.5rem 0.65rem; background: #f8fafc; color: #18212f; font: inherit; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.85rem; min-width: 160px; transition: border-color 140ms; }
-    .pf-input:focus { outline: none; border-color: #2f6f4f; background: #fff; }
-    .pf-input.pf-wide { flex: 1 1 100%; min-width: 100%; }
-    .pf-check-btn { border: 0; border-radius: 8px; background: #2f6f4f; color: #fff; font: inherit; font-weight: 800; font-size: 0.8rem; padding: 0.5rem 0.85rem; cursor: pointer; }
-    .pf-check-btn:hover { background: #1f4f38; }
-
-    textarea.pf-input { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; resize: vertical; min-height: 3.4rem; width: 100%; }
-
-    /* ── Two-column ───────────────────────────────────── */
-    .pf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-
-    /* ── Type sorter ──────────────────────────────────── */
-    .pf-sort-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; margin: 0.65rem 0; }
-    .pf-sort-item { border: 1px solid #e3eaf1; border-radius: 12px; padding: 0.65rem 0.8rem; background: rgba(47, 158, 111, 0.03); }
-    .pf-sort-item code { display: block; font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.92rem; font-weight: 800; color: #18212f; margin-bottom: 0.4rem; }
-    .pf-sort-choices { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-    .pf-type-btn { border: 1px solid #dde3ea; border-radius: 999px; background: #fff; color: #56657a; font: inherit; font-weight: 700; font-size: 0.7rem; padding: 3px 10px; cursor: pointer; transition: background 110ms, color 110ms, border-color 110ms; }
-    .pf-type-btn:hover { border-color: #2f6f4f; }
-    .pf-type-btn.correct { background: #d1fae5; border-color: #059669; color: #065f46; }
-    .pf-type-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
-
-    /* ── Trace panel ──────────────────────────────────── */
-    .pf-trace { background: #0d1117; border-radius: 11px; padding: 0.8rem 0.95rem; margin: 0.55rem 0 0.7rem; }
-    .pf-trace-controls { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
-    .pf-trace-btn { border: 1px solid rgba(47, 158, 111, 0.5); border-radius: 8px; background: rgba(47, 158, 111, 0.14); color: #7ee2c4; font: inherit; font-weight: 800; font-size: 0.75rem; padding: 5px 12px; cursor: pointer; transition: background 120ms; }
-    .pf-trace-btn:hover { background: rgba(47, 158, 111, 0.26); }
-    .pf-trace-btn[disabled] { opacity: 0.4; cursor: default; }
-    .pf-trace-vars { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.8rem; color: #ffd43b; min-height: 1.3em; margin-bottom: 0.45rem; }
-    .pf-trace-vars .pf-trace-empty { color: rgba(140,155,185,0.6); font-style: italic; }
-    .pf-trace-output { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.7; color: #e6e9f2; border-top: 1px dashed rgba(230,233,242,0.15); padding-top: 0.45rem; min-height: 1.7em; }
-    .pf-trace-output .pf-trace-line { animation: pf-trace-in 220ms ease; }
-    .pf-trace-output .pf-trace-line.pf-trace-current { color: #a8e07a; font-weight: 700; }
-    .pf-trace-done { color: #7ee2c4; font-weight: 700; }
-    @keyframes pf-trace-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* ── Score ────────────────────────────────────────── */
-    .pf-score { position: sticky; top: 0.5rem; z-index: 5; display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem; padding: 0.55rem 0.8rem; border-radius: 12px; border: 1px solid #dde3ea; background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
-    .pf-score-ring { width: 2.15rem; aspect-ratio: 1; display: grid; place-items: center; border: 3px solid #2f6f4f; border-radius: 50%; color: #14532d; font-size: 0.68rem; font-weight: 900; }
-    .pf-score small { display: block; color: var(--text-muted, #64748b); font-size: 0.68rem; }
-    .pf-score strong { font-size: 0.82rem; }
-
-    /* ── Extension grid ───────────────────────────────── */
-    .pf-ext-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-top: 0.7rem; }
-    .pf-ext-card { border: 1px solid #e3eaf1; border-radius: 13px; padding: 0.88rem 1rem; background: #fff; }
-/* Light surface in every theme: keep day text tokens. */
-.pf-ext-card { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; }
-:where(html[data-lighting="night"]) .pf-ext-card { color: #1d1d1f; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pf-ext-card { color: #1d1d1f; } }
-    .pf-ext-card strong { display: block; font-size: 0.87rem; margin-bottom: 0.22rem; color: #2f6f4f; }
-    .pf-ext-card p { margin: 0; font-size: 0.81rem; color: var(--text-secondary, #3f4f65); line-height: 1.6; }
-    .pf-ext-card.pf-next { background: linear-gradient(135deg, rgba(47,158,111,0.08), rgba(47,158,111,0.02)); border-color: #2f9e6f; }
-    .pf-ext-card.pf-next a.pf-next-link { display: inline-block; margin-top: 0.4rem; font-size: 0.78rem; font-weight: 800; color: #14532d; text-decoration: none; border-bottom: 2px solid #2f9e6f; }
-    .pf-ext-card.pf-next a.pf-next-link:hover { color: #2f6f4f; }
-
-    /* ── Next lesson banner ───────────────────────────── */
-    .pf-next-banner {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-      margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px;
-      background: linear-gradient(120deg, #0d1117, #14201a);
-      border: 1px solid rgba(47, 158, 111, 0.4);
-      color: #e6e9f2;
-    }
-    .pf-next-banner strong { display: block; font-size: 1rem; margin-bottom: 0.2rem; color: #7ee2c4; }
-    .pf-next-banner p { margin: 0; font-size: 0.82rem; color: rgba(230,233,242,0.7); max-width: 46ch; }
-    .pf-next-banner a { flex-shrink: 0; border: 1px solid #2f9e6f; border-radius: 999px; padding: 0.55rem 1.1rem; font-size: 0.8rem; font-weight: 800; color: #7ee2c4; text-decoration: none; white-space: nowrap; }
-    .pf-next-banner a:hover { background: rgba(47, 158, 111, 0.18); }
-
-    /* ── Footer ───────────────────────────────────────── */
-    .pf-footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #dde3ea; }
-
-    /* ── Responsive ───────────────────────────────────── */
-    @media (max-width: 860px) {
-      .pf-hero { grid-template-columns: 1fr; }
-      .pf-two { grid-template-columns: 1fr; }
-      .pf-sort-grid { grid-template-columns: 1fr; }
-      .pf-ext-grid { grid-template-columns: 1fr 1fr; }
-      .pf-ladder { grid-template-columns: 1fr; }
-      .pf-next-banner { flex-direction: column; align-items: flex-start; }
-    }
-    @media (max-width: 520px) {
-      .pf-ext-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/script-explainer.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/python-foundations.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -210,20 +18,20 @@
   <div class="ll-viewport">
 
     <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../../paths.html">Paths</a></li>
-          <li><a href="../../../showcase.html">Showcase</a></li>
-          <li><a href="../../../applications.html">Apps</a></li>
-          <li><a href="../../../about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
     <div class="ll-stage">
       <main class="ll-sim" id="main-content">
@@ -236,13 +44,23 @@
               <h1>Python Foundations</h1>
               <div class="pf-meta">
                 <span>Grades 5&ndash;9</span><span class="dot"></span>
-                <span>Interactive lab</span><span class="dot"></span>
+                <span>Interactive PRIMM lab</span><span class="dot"></span>
                 <span>No install required</span>
               </div>
-              <p class="pf-lede">Every Python program is built from the same handful of ideas: <strong>store</strong> a value, <strong>show</strong> it, <strong>decide</strong> with it, <strong>repeat</strong> with it, <strong>collect</strong> it, and <strong>reuse</strong> logic with it. Work through each station, read real Python code, predict what it does, and check your thinking instantly &mdash; before you ever touch <a href="../graphics-and-games/pygame-game-loop.html">Pygame</a> or any other Python project on this site.</p>
+              <p class="pf-lede">Every Python program is built from the same handful of ideas: <strong>store</strong> a value, <strong>sort</strong> its type, <strong>combine</strong> it, <strong>decide</strong> with it, <strong>repeat</strong> with it, <strong>collect</strong> it, <strong>reuse</strong> it, and <strong>debug</strong> it. Predict what real Python prints, tweak live inputs to test your thinking, and step line by line &mdash; before you jump into <a href="../graphics-and-games/pygame-game-loop.html">Pygame</a> or any other Python project on this site.</p>
+              <div class="pf-hero-actions">
+                <a class="pf-cta-primary" href="#variables">Start Station 1 &rarr;</a>
+                <button type="button" data-code-hints>Code hints</button>
+                <span class="pf-hint-note">Tap underlined code tokens for instant definitions.</span>
+              </div>
             </div>
             <div class="pf-hero-code" aria-hidden="true">
-              <div class="pf-hero-code-head"><span class="pf-dot" style="background:#ff5f57"></span><span class="pf-dot" style="background:#febc2e"></span><span class="pf-dot" style="background:#28c840"></span><span class="pf-hero-code-title">foundations.py</span></div>
+              <div class="pf-hero-code-head">
+                <span class="pf-dot" style="background:#ff5f57"></span>
+                <span class="pf-dot" style="background:#febc2e"></span>
+                <span class="pf-dot" style="background:#28c840"></span>
+                <span class="pf-hero-code-title">foundations.py</span>
+              </div>
               <pre><span class="va">name</span> = <span class="st">"Nova"</span>
 <span class="va">age</span> = <span class="nm">12</span>
 <span class="k">if</span> <span class="va">age</span> &gt;= <span class="nm">10</span>:
@@ -255,328 +73,631 @@
             </div>
           </section>
 
-          <!-- ── History ────────────────────────────── -->
-          <section id="history" class="pf-card" style="--pf-accent:#7c3aed;">
-            <span class="pf-label">Before Station 1</span>
-            <h2>Where Python Came From</h2>
-            <p>You're about to learn a language that's older than most of your teachers' careers, still growing, and named after a comedy troupe &mdash; not a snake.</p>
-            <div class="pf-timeline">
-              <div class="pf-tl-item">
-                <span class="pf-tl-year">1989</span>
-                <p>Dutch programmer <strong>Guido van Rossum</strong> starts Python over the Christmas holidays as a personal project, looking for a hobby to keep him busy during his week off from work.</p>
-              </div>
-              <div class="pf-tl-item">
-                <span class="pf-tl-year">1991</span>
-                <p>Python 0.9.0 is released to the public. It already has functions, error handling, and the list type you'll learn in Station 6.</p>
-              </div>
-              <div class="pf-tl-item">
-                <span class="pf-tl-year">2000</span>
-                <p>Python 2.0 brings garbage collection and Unicode support, and starts building the huge library of free, reusable code Python is now famous for.</p>
-              </div>
-              <div class="pf-tl-item">
-                <span class="pf-tl-year">2008</span>
-                <p>Python 3.0 cleans up inconsistencies in the language on purpose, even though it means old Python 2 code won't run without changes. Python 3 is what you're learning today.</p>
-              </div>
-              <div class="pf-tl-item">
-                <span class="pf-tl-year">Today</span>
-                <p>Python runs NASA's data analysis, Instagram's servers, and most of the world's AI research. It's consistently ranked the most popular language for beginners <em>and</em> professionals.</p>
+          <!-- ── Sticky Progress Bar ────────────────── -->
+          <div class="pf-score" role="region" aria-label="Lab progress">
+            <div class="pf-score-left">
+              <span class="pf-score-ring" id="scoreRing">0%</span>
+              <div>
+                <strong id="scoreText">0 of 31 checked</strong>
+                <small class="pf-score-stats" id="scoreMastery">Try each station to build mastery</small>
               </div>
             </div>
-            <div class="pf-two" style="margin-top:0.9rem;">
-              <div class="pf-fact">
-                <strong>Why "Python"?</strong>
-                <p>Not the snake &mdash; Guido was reading scripts from the British comedy show <em>Monty Python's Flying Circus</em> while naming the project and wanted something "short, unique, and slightly mysterious."</p>
-              </div>
-              <div class="pf-fact">
-                <strong>A language with a motto</strong>
-                <p>Python's guiding rules are called <em>The Zen of Python</em> &mdash; type <code>import this</code> into any Python interpreter to read all 19 lines. Rule one: "Beautiful is better than ugly." Rule two: "Readability counts."</p>
-              </div>
+            <nav class="pf-station-dots" id="pfStationDots" aria-label="Station progress links"></nav>
+            <div class="pf-score-actions">
+              <button class="pf-mini-btn" type="button" id="pfNextUnfinished">Next check &rarr;</button>
+              <button class="pf-mini-btn" type="button" id="pfResetProgress">Reset</button>
             </div>
-          </section>
+          </div>
 
-          <!-- ── Orientation ────────────────────────── -->
+          <!-- ── Quick Orientation ──────────────────── -->
           <section id="orientation" class="pf-card" style="--pf-accent:#0369a1;">
-            <span class="pf-label">Before Station 1</span>
-            <h2>What Actually Happens When Python Runs?</h2>
-            <p class="pf-orient-intro">Think of a Python program like a <strong>recipe card</strong>: a list of instructions the computer follows <strong>one line at a time, top to bottom, exactly as written</strong> &mdash; nothing happens until you tell it to, and nothing happens out of order. Some lines work silently in the background (like measuring an ingredient). Other lines produce something you can actually see (like plating the dish). Here's what that looks like in real code:</p>
+            <span class="pf-label">60-Second Warm-Up</span>
+            <h2>How Python Reads a Program</h2>
+            <p class="pf-orient-intro">Think of Python like a <strong>recipe card</strong>: it follows lines <strong>top to bottom, one line at a time, exactly as written</strong>. Some lines work silently in memory. Others print something to the terminal.</p>
 
             <div class="pf-code pf-anno-code"><pre><span class="pf-hl pf-hl-var">name</span> <span class="pf-hl pf-hl-op">=</span> <span class="pf-hl pf-hl-str">"Nova"</span>
 <span class="pf-hl pf-hl-fn">print</span>(<span class="st">"Hello,"</span>, <span class="pf-hl pf-hl-var">name</span>)</pre></div>
 
             <ul class="pf-anno-legend">
               <li><span class="pf-anno-dot" style="background:#60a5fa"></span><span><code>name</code> &mdash; a <strong>variable</strong>: a labeled box holding a value</span></li>
-              <li><span class="pf-anno-dot" style="background:#f472b6"></span><span><code>=</code> &mdash; the <strong>assignment</strong>: "put this value in the box"</span></li>
-              <li><span class="pf-anno-dot" style="background:#4ade80"></span><span><code>"Nova"</code> &mdash; a <strong>string value</strong>: text, always in quotes</span></li>
-              <li><span class="pf-anno-dot" style="background:#fbbf24"></span><span><code>print(...)</code> &mdash; a <strong>function call</strong>: "show this on screen"</span></li>
+              <li><span class="pf-anno-dot" style="background:#f472b6"></span><span><code>=</code> &mdash; <strong>assignment</strong>: &ldquo;store this value in the box&rdquo;</span></li>
+              <li><span class="pf-anno-dot" style="background:#4ade80"></span><span><code>"Nova"</code> &mdash; a <strong>string</strong>: text, always wrapped in quotes</span></li>
+              <li><span class="pf-anno-dot" style="background:#fbbf24"></span><span><code>print(...)</code> &mdash; a <strong>function call</strong>: &ldquo;show this on screen&rdquo;</span></li>
             </ul>
 
-            <p style="margin-top:0.9rem;"><strong>Now watch it actually run, one line at a time:</strong></p>
-            <div class="pf-trace" data-tracer="[{&quot;vars&quot;:&quot;name now holds Nova — stored silently, nothing appears yet&quot;,&quot;output&quot;:&quot;&quot;},{&quot;vars&quot;:&quot;name still holds Nova — print() runs, this line is visible&quot;,&quot;output&quot;:&quot;Hello, Nova&quot;}]" data-tracer-done="Two lines, two very different jobs: one stored a value, one displayed it.">
-              <div class="pf-trace-controls">
-                <button class="pf-trace-btn" type="button" data-trace-step>Step &#9656;</button>
-                <button class="pf-trace-btn" type="button" data-trace-reset>Reset &#8634;</button>
-              </div>
-              <div class="pf-trace-vars"><span class="pf-trace-empty">Click Step to begin&hellip;</span></div>
-              <div class="pf-trace-output"></div>
-            </div>
-            <p class="pf-fb neutral" style="margin-top:0.6rem;">That's the whole rhythm of this lab: read a line, decide what it does, check your thinking. Every station below teaches one new kind of line to add to that recipe.</p>
+            <p style="margin-top:0.85rem;"><strong>Step through those two lines and watch Memory + Terminal update together:</strong></p>
+            <div class="pf-tracer" data-tracer-spec='{
+              "lines": [
+                "<span class=\"va\">name</span> = <span class=\"st\">\"Nova\"</span>",
+                "<span class=\"fn\">print</span>(<span class=\"st\">\"Hello,\"</span>, <span class=\"va\">name</span>)"
+              ],
+              "steps": [
+                {"line": 1, "vars": {"name": {"v": "\"Nova\"", "t": "str"}}, "changed": ["name"], "out": "", "note": "Line 1 stores \"Nova\" in memory under the label name. Nothing prints yet."},
+                {"line": 2, "vars": {"name": {"v": "\"Nova\"", "t": "str"}}, "changed": [], "out": "Hello, Nova", "note": "Line 2 looks up name, joins it with \"Hello,\" using a space, and prints to the terminal."}
+              ],
+              "done": "Two lines, two jobs: store silently, then display!"
+            }'></div>
           </section>
 
-          <!-- ── Score ──────────────────────────────── -->
-          <div class="pf-score" aria-live="polite">
-            <span class="pf-score-ring" id="scoreRing">0%</span>
-            <span><small>Lab progress</small><strong id="scoreText">0 of 0 checked</strong></span>
-          </div>
-
-          <!-- ── Ladder ─────────────────────────────── -->
+          <!-- ── Python Ladder ──────────────────────── -->
           <section class="pf-card" style="--pf-accent:#2f6f4f;">
-            <span class="pf-label">Map</span>
-            <h2>The Python Ladder</h2>
-            <p>You just watched two lines run. Every rung below is really just <strong>one more kind of line</strong> to add to that same recipe &mdash; nothing on this map is new territory, it's the same idea repeated with a new job. Don't try to memorize these yet; skim the one-line description, then let each station below teach the rung hands-on. Click a rung any time to jump straight to its station.</p>
+            <span class="pf-label">Roadmap</span>
+            <h2>The 8-Station Python Ladder</h2>
+            <p>Each station adds one new building block to that same recipe. Completed stations turn green automatically and your progress is saved in this browser.</p>
             <div class="pf-ladder">
-              <a class="pf-step" href="#variables" style="--step-accent:#2f6f4f;">
+              <a class="pf-step" data-station="variables" data-step-num="1" href="#variables" style="--step-accent:#2f6f4f;">
                 <span class="pf-step-n">1</span>
-                <span class="pf-step-body"><em>store</em><strong>Variables</strong><small>Give a value a name so you can use it again later.</small></span>
+                <span class="pf-step-body"><em>store &amp; show</em><strong>Variables &amp; print()</strong><small>Label values and display output.</small></span>
               </a>
-              <a class="pf-step" href="#types" style="--step-accent:#0f766e;">
+              <a class="pf-step" data-station="types" data-step-num="2" href="#types" style="--step-accent:#0f766e;">
                 <span class="pf-step-n">2</span>
-                <span class="pf-step-body"><em>sort</em><strong>Data Types</strong><small>Know whether a value is text, a whole number, a decimal, or true/false.</small></span>
+                <span class="pf-step-body"><em>sort</em><strong>Data Types</strong><small>str, int, float, bool, and list.</small></span>
               </a>
-              <a class="pf-step" href="#operators" style="--step-accent:#7c3aed;">
+              <a class="pf-step" data-station="operators" data-step-num="3" href="#operators" style="--step-accent:#7c3aed;">
                 <span class="pf-step-n">3</span>
-                <span class="pf-step-body"><em>combine</em><strong>Operators</strong><small>Do math on values, or ask a yes/no question about them.</small></span>
+                <span class="pf-step-body"><em>combine</em><strong>Operators</strong><small>//, %, +, ==, and type traps.</small></span>
               </a>
-              <a class="pf-step" href="#variables" style="--step-accent:#2f6f4f;">
+              <a class="pf-step" data-station="conditionals" data-step-num="4" href="#conditionals" style="--step-accent:#b45309;">
                 <span class="pf-step-n">4</span>
-                <span class="pf-step-body"><em>show</em><strong>print()</strong><small>Display a value on screen so you can actually see it.</small></span>
+                <span class="pf-step-body"><em>decide</em><strong>Conditionals</strong><small>if / elif / else branch order.</small></span>
               </a>
-              <a class="pf-step" href="#conditionals" style="--step-accent:#b45309;">
+              <a class="pf-step" data-station="loops" data-step-num="5" href="#loops" style="--step-accent:#0369a1;">
                 <span class="pf-step-n">5</span>
-                <span class="pf-step-body"><em>decide</em><strong>Conditionals</strong><small>Run different code depending on whether something is true.</small></span>
+                <span class="pf-step-body"><em>repeat</em><strong>Loops</strong><small>for range() and while updates.</small></span>
               </a>
-              <a class="pf-step" href="#loops" style="--step-accent:#0369a1;">
+              <a class="pf-step" data-station="lists" data-step-num="6" href="#lists" style="--step-accent:#dc2626;">
                 <span class="pf-step-n">6</span>
-                <span class="pf-step-body"><em>repeat</em><strong>Loops</strong><small>Run the same code again without retyping it by hand.</small></span>
+                <span class="pf-step-body"><em>collect</em><strong>Lists &amp; Loops</strong><small>Indexing, negative index, append.</small></span>
               </a>
-              <a class="pf-step" href="#lists" style="--step-accent:#dc2626;">
+              <a class="pf-step" data-station="functions" data-step-num="7" href="#functions" style="--step-accent:#a21caf;">
                 <span class="pf-step-n">7</span>
-                <span class="pf-step-body"><em>collect</em><strong>Lists</strong><small>Hold many values together, in order, under one name.</small></span>
+                <span class="pf-step-body"><em>reuse</em><strong>Functions</strong><small>Parameters, print() vs return.</small></span>
               </a>
-              <a class="pf-step" href="#functions" style="--step-accent:#a21caf;">
+              <a class="pf-step" data-station="debug" data-step-num="8" href="#debug" style="--step-accent:#be123c;">
                 <span class="pf-step-n">8</span>
-                <span class="pf-step-body"><em>reuse</em><strong>Functions</strong><small>Package a block of logic so you can run it again by name.</small></span>
+                <span class="pf-step-body"><em>fix</em><strong>Bug Hunt</strong><small>Read and solve real Python errors.</small></span>
               </a>
             </div>
           </section>
 
           <!-- ── Station 1: Variables & print() ────── -->
           <section id="variables" class="pf-card" style="--pf-accent:#2f6f4f;">
-            <span class="pf-label">Station 1</span>
-            <h2>Variables &amp; print()</h2>
-            <p>A <strong>variable</strong> is a labeled box that holds a value. <code>=</code> stores a value in the box; it does <em>not</em> mean "equals" the way it does in math. <code>print()</code> shows a value on the screen.</p>
-            <div class="pf-code"><pre><span class="va">robot_name</span> = <span class="st">"Byte"</span>
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 1 · Store &amp; Show</span>
+                <h2>Variables &amp; print()</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/2</span>
+            </div>
+            <p>A <strong>variable</strong> is a labeled box that holds a value. <code>=</code> stores a value in the box (it does <em>not</em> mean &ldquo;equals&rdquo; like in math). <code>print()</code> shows values separated by single spaces, without quotes around strings.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does this code print?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">robot_name</span> = <span class="st">"Byte"</span>
 <span class="va">battery</span> = <span class="nm">87</span>
 <span class="fn">print</span>(<span class="va">robot_name</span>, <span class="st">"is at"</span>, <span class="va">battery</span>, <span class="st">"percent."</span>)</pre></div>
-            <p><strong>What does this print?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="print() shows the values stored in the variables, not their names.">robot_name is at battery percent.</button>
-              <button class="pf-choice" type="button" data-correct>Byte is at 87 percent.</button>
-              <button class="pf-choice" type="button" data-wrong="print() doesn't show the quotes around a string — only the text inside them.">"Byte" is at 87 percent.</button>
-              <button class="pf-choice" type="button" data-wrong="print() joins everything you give it with spaces, including the words in between.">Byte, 87</button>
+              <div class="pf-mc" data-exercise data-ex-id="s1-mc1">
+                <button class="pf-choice" type="button" data-wrong="print() shows the values stored inside the variables, not their names.">robot_name is at battery percent.</button>
+                <button class="pf-choice" type="button" data-correct>Byte is at 87 percent.</button>
+                <button class="pf-choice" type="button" data-wrong="print() hides the quotes around a string — only the text inside appears.">"Byte" is at 87 percent.</button>
+                <button class="pf-choice" type="button" data-wrong="print() prints every argument you pass it, including the words in between.">Byte, 87</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Pick the exact line Python would print.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Pick the line you think Python would print.</p>
 
-            <p style="margin-top:0.9rem;"><strong>Now fix it the other way:</strong> what variable name is missing from the blank so this code prints <code>Level 5</code>?</p>
-            <div class="pf-code"><pre><span class="va">____</span> = <span class="nm">5</span>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Fill In</span> What variable name goes in the blank so this prints <code>Level 5</code>?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">____</span> = <span class="nm">5</span>
 <span class="fn">print</span>(<span class="st">"Level"</span>, <span class="va">level</span>)</pre></div>
-            <div class="pf-fill-row" data-exercise data-type="fill" data-answer="level">
-              <input class="pf-input" type="text" placeholder="type the missing name" data-fill />
-              <button class="pf-check-btn" type="button" data-check>Check</button>
+              <div class="pf-fill-row" data-exercise data-ex-id="s1-fill1" data-type="fill" data-answer="level" data-case-sensitive="true">
+                <input class="pf-input" type="text" placeholder="type the missing name" data-fill aria-label="Missing variable name" />
+                <button class="pf-check-btn" type="button" data-check>Check</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Python variable names are case-sensitive &mdash; match line 2 exactly.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Look at the second line to see what name is used there.</p>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Modify · Try It Live</span>
+                <span class="pf-hint-note">Change a variable and watch print() update</span>
+              </div>
+              <div class="pf-lab-controls">
+                <label class="pf-lab-field">robot_name =
+                  <input class="pf-input" id="varLabName" type="text" value="Byte" maxlength="16" style="min-width:120px; padding:0.32rem 0.52rem;" />
+                </label>
+                <label class="pf-lab-field">battery =
+                  <input id="varLabBattery" type="range" min="0" max="100" value="87" />
+                  <span id="varLabBattVal" style="min-width:2.6rem;">87%</span>
+                </label>
+              </div>
+              <div class="pf-lab-output" id="varLabOut"></div>
+              <p class="pf-lab-explain" id="varLabExplain"></p>
+            </div>
           </section>
 
           <!-- ── Station 2: Data Types ──────────────── -->
           <section id="types" class="pf-card" style="--pf-accent:#0f766e;">
-            <span class="pf-label">Station 2</span>
-            <h2>Data Types</h2>
-            <p>Every value in Python has a type. The four you'll use constantly: <strong>str</strong> (text, in quotes), <strong>int</strong> (whole numbers), <strong>float</strong> (decimal numbers), and <strong>bool</strong> (<code>True</code> or <code>False</code>). Tap the correct type for each value.</p>
-            <div class="pf-sort-grid" id="typeSorter">
-              <div class="pf-sort-item" data-answer="str"><code>"level 5"</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
-              <div class="pf-sort-item" data-answer="int"><code>42</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
-              <div class="pf-sort-item" data-answer="float"><code>3.5</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
-              <div class="pf-sort-item" data-answer="bool"><code>True</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
-              <div class="pf-sort-item" data-answer="str"><code>"42"</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
-              <div class="pf-sort-item" data-answer="bool"><code>10 &gt; 3</code><div class="pf-sort-choices" data-exercise data-type="mc-inline"></div></div>
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 2 · Sort</span>
+                <h2>Data Types</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/8</span>
             </div>
-            <p class="pf-fb neutral" id="typeSorterFb" aria-live="polite">Notice that <code>"42"</code> is a string because of the quotes &mdash; Python treats it as text, not a number.</p>
+            <p>Every value in Python has a type. Five you will use constantly: <strong>str</strong> (text in quotes), <strong>int</strong> (whole numbers), <strong>float</strong> (decimals), <strong>bool</strong> (<code>True</code> or <code>False</code>), and <strong>list</strong> (items in <code>[ ]</code>). Watch out for values wearing sneaky quotes!</p>
+            <div class="pf-sort-grid" id="typeSorter">
+              <div class="pf-sort-item" data-answer="str" data-why="Quotes always make it text."><code>"level 5"</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-1" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="int" data-why="Whole number with no decimal point or quotes."><code>42</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-2" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="float" data-why="The decimal point makes it a float."><code>3.5</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-3" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="bool" data-why="Unquoted True and False are Boolean values."><code>True</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-4" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="str" data-why="Even digits become text once wrapped in quotes."><code>"42"</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-5" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="bool" data-why="10 > 3 evaluates to True, which is a bool."><code>10 &gt; 3</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-6" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="str" data-why="Quotes win! &quot;True&quot; is 4 letters of text, NOT a Boolean."><code>"True"</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-7" data-type="mc-inline"></div></div>
+              <div class="pf-sort-item" data-answer="list" data-why="Square brackets hold an ordered collection."><code>[9, 10, 8]</code><div class="pf-sort-choices" data-exercise data-ex-id="s2-8" data-type="mc-inline"></div></div>
+            </div>
+            <p class="pf-fb neutral" id="typeSorterFb" aria-live="polite">Tap the type chip for each value &mdash; feedback updates here instantly.</p>
+            <div class="pg-grid" style="margin-top:0.85rem;">
+              <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="python-foundations">
+                <img src="../../../assets/images/lessons/python-foundations/variables-types-memory.svg" alt="Memory diagram showing Python variable names pointing to str, int, float, bool, and list values plus string concatenation vs math addition and floor division vs modulo." loading="lazy" />
+                <figcaption><strong>Names, Types &amp; Operators in Memory</strong> Quotes turn numbers into text strings (<code>"3" + "4" → "34"</code>), while integers divide with <code>//</code> and <code>%</code>.</figcaption>
+              </figure>
+            </div>
           </section>
 
           <!-- ── Station 3: Operators ──────────────── -->
           <section id="operators" class="pf-card" style="--pf-accent:#7c3aed;">
-            <span class="pf-label">Station 3</span>
-            <h2>Operators</h2>
-            <p>Arithmetic operators do math: <code>+ - * /</code> plus two Python specials &mdash; <code>//</code> (floor division, drops the remainder) and <code>%</code> (modulo, keeps only the remainder). Comparison operators (<code>== != &gt; &lt; &gt;= &lt;=</code>) ask a yes/no question and produce a bool.</p>
-            <p><strong>What does <code>print(17 // 5)</code> output?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="That's regular division (/). Floor division (//) rounds down to a whole number.">3.4</button>
-              <button class="pf-choice" type="button" data-correct>3</button>
-              <button class="pf-choice" type="button" data-wrong="2 is the remainder you'd get from %, not the // result.">2</button>
-              <button class="pf-choice" type="button" data-wrong="// divides the number, it doesn't just return the original.">17</button>
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 3 · Combine</span>
+                <h2>Operators &amp; Type Traps</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/5</span>
             </div>
-            <p class="pf-fb neutral" data-fb>Floor division throws away the leftover and rounds down.</p>
+            <p>Arithmetic operators do math: <code>+ - * / **</code> plus Python's two division helpers &mdash; <code>//</code> (floor division, whole part) and <code>%</code> (modulo, remainder). Comparison operators (<code>== != &gt; &lt; &gt;= &lt;=</code>) ask a yes/no question and produce a <code>bool</code>.</p>
 
-            <p style="margin-top:0.9rem;"><strong>What does <code>print(17 % 5)</code> output?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="3 is the floor-division result (17 // 5). % gives the leftover remainder instead.">3</button>
-              <button class="pf-choice" type="button" data-correct>2</button>
-              <button class="pf-choice" type="button" data-wrong="% never returns a decimal — it gives a whole-number remainder.">3.4</button>
-              <button class="pf-choice" type="button" data-wrong="0 would mean 17 divides evenly by 5 — it doesn't.">0</button>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does <code>print(17 // 5)</code> output?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s3-mc1">
+                <button class="pf-choice" type="button" data-wrong="That's regular division (/). Floor division (//) drops the decimal and rounds down.">3.4</button>
+                <button class="pf-choice" type="button" data-correct>3</button>
+                <button class="pf-choice" type="button" data-wrong="2 is the remainder from %, not the // quotient.">2</button>
+                <button class="pf-choice" type="button" data-wrong="// divides 17 by 5 and keeps only the whole part.">17</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>5 fits into 17 three full times.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>17 divided by 5 is 3 remainder 2 &mdash; <code>%</code> gives you just the remainder.</p>
 
-            <p style="margin-top:0.9rem;"><strong>What does <code>print("3" + "4")</code> output?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="That's math addition. These are strings (in quotes), so + glues the text together instead.">7</button>
-              <button class="pf-choice" type="button" data-correct>34</button>
-              <button class="pf-choice" type="button" data-wrong="Python allows + on two strings — it just means something different than it does for numbers.">Error</button>
-              <button class="pf-choice" type="button" data-wrong="+ doesn't insert a space unless you put one in yourself.">3 4</button>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does <code>print(17 % 5)</code> output?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s3-mc2">
+                <button class="pf-choice" type="button" data-wrong="3 is 17 // 5. Modulo (%) keeps only the leftover remainder.">3</button>
+                <button class="pf-choice" type="button" data-correct>2</button>
+                <button class="pf-choice" type="button" data-wrong="Regular / gives 3.4; % gives the integer remainder.">3.4</button>
+                <button class="pf-choice" type="button" data-wrong="0 would mean 17 divides evenly by 5.">0</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>17 = 3 &times; 5 + 2 &mdash; modulo returns just the remainder <code>2</code>.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Both sides are strings, so <code>+</code> glues the text together instead of adding numbers.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does <code>print("3" + "4")</code> output?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s3-mc3">
+                <button class="pf-choice" type="button" data-wrong="Those are strings (in quotes), so + glues text instead of adding numbers.">7</button>
+                <button class="pf-choice" type="button" data-correct>34</button>
+                <button class="pf-choice" type="button" data-wrong="Python allows + when BOTH sides are strings.">Error</button>
+                <button class="pf-choice" type="button" data-wrong="+ never inserts a space unless you put one inside quotes.">3 4</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Two strings + together get glued end-to-end (concatenated).</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What happens on <code>print("3" + 4)</code>?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s3-mc4">
+                <button class="pf-choice" type="button" data-wrong="Python refuses to guess whether you wanted text (&quot;34&quot;) or math (7).">34</button>
+                <button class="pf-choice" type="button" data-wrong="Python will not secretly turn the string &quot;3&quot; into the number 3.">7</button>
+                <button class="pf-choice" type="button" data-correct>TypeError</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Mixing <code>str</code> and <code>int</code> with <code>+</code> raises a <code>TypeError</code> &mdash; convert first with <code>int("3")</code> or <code>str(4)</code>.</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does <code>print(10 == "10")</code> output?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s3-mc5">
+                <button class="pf-choice" type="button" data-wrong="In Python, an integer (10) and a string (&quot;10&quot;) are different types, so they are NOT equal.">True</button>
+                <button class="pf-choice" type="button" data-correct>False</button>
+                <button class="pf-choice" type="button" data-wrong="== safely compares different types and returns False instead of crashing.">TypeError</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Types matter when comparing: <code>10</code> (<code>int</code>) is never equal to <code>"10"</code> (<code>str</code>).</p>
+            </div>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Explore · Expression Lab</span>
+                <span class="pf-hint-note">Toggle quotes to trigger or fix TypeError live</span>
+              </div>
+              <div class="pf-lab-controls">
+                <input class="pf-input" id="opLabA" type="text" value="17" style="min-width:74px; width:74px; padding:0.32rem 0.5rem;" aria-label="First operand" />
+                <button class="pf-toggle-btn" id="opLabQuoteA" type="button" aria-pressed="false">Quotes OFF (num)</button>
+                <select class="pf-lab-select" id="opLabOp" aria-label="Operator">
+                  <option value="//">//</option>
+                  <option value="%">%</option>
+                  <option value="+">+</option>
+                  <option value="-">-</option>
+                  <option value="*">*</option>
+                  <option value="/">/</option>
+                  <option value="**">**</option>
+                  <option value="==">==</option>
+                  <option value="!=">!=</option>
+                  <option value=">">&gt;</option>
+                </select>
+                <input class="pf-input" id="opLabB" type="text" value="5" style="min-width:74px; width:74px; padding:0.32rem 0.5rem;" aria-label="Second operand" />
+                <button class="pf-toggle-btn" id="opLabQuoteB" type="button" aria-pressed="false">Quotes OFF (num)</button>
+              </div>
+              <div class="pf-lab-output" id="opLabOut"></div>
+              <p class="pf-lab-explain" id="opLabExplain"></p>
+            </div>
           </section>
 
           <!-- ── Station 4: Conditionals ───────────── -->
           <section id="conditionals" class="pf-card" style="--pf-accent:#b45309;">
-            <span class="pf-label">Station 4</span>
-            <h2>Conditionals: if / elif / else</h2>
-            <p>A conditional lets a program make decisions. Python checks each condition in order and runs the first block that is <code>True</code> &mdash; then skips the rest.</p>
-            <div class="pf-code"><pre><span class="va">score</span> = <span class="nm">72</span>
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 4 · Decide</span>
+                <h2>Conditionals: if / elif / else</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/2</span>
+            </div>
+            <p>Python checks an <code>if / elif / else</code> chain from top to bottom, runs the <strong>first</strong> block whose condition is <code>True</code>, and skips the rest. Notice the colon <code>:</code> and the indented body below it.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What prints?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">score</span> = <span class="nm">72</span>
 <span class="k">if</span> <span class="va">score</span> &gt;= <span class="nm">90</span>:
     <span class="fn">print</span>(<span class="st">"A"</span>)
 <span class="k">elif</span> <span class="va">score</span> &gt;= <span class="nm">70</span>:
     <span class="fn">print</span>(<span class="st">"B"</span>)
 <span class="k">else</span>:
     <span class="fn">print</span>(<span class="st">"Keep practicing"</span>)</pre></div>
-            <p><strong>What prints?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="A only prints if score >= 90 — check the first condition against 72.">A</button>
-              <button class="pf-choice" type="button" data-correct>B</button>
-              <button class="pf-choice" type="button" data-wrong="Python already found a true condition (score >= 70) before reaching else, so else never runs.">Keep practicing</button>
-              <button class="pf-choice" type="button" data-wrong="Python stops at the first true branch and skips the rest — only one block ever runs.">A and B</button>
+              <div class="pf-mc" data-exercise data-ex-id="s4-mc1">
+                <button class="pf-choice" type="button" data-wrong="72 is not >= 90, so Python skips the first branch.">A</button>
+                <button class="pf-choice" type="button" data-correct>B</button>
+                <button class="pf-choice" type="button" data-wrong="Python already matched elif score >= 70, so else never runs.">Keep practicing</button>
+                <button class="pf-choice" type="button" data-wrong="In an if/elif/else chain, only ONE branch can ever run.">A and B</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>72 fails <code>&gt;= 90</code>, matches <code>&gt;= 70</code>, and stops before <code>else</code>.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>72 is not &ge; 90, but it is &ge; 70 &mdash; and Python stops at the first true branch.</p>
 
-            <p style="margin-top:0.9rem;"><strong>Fill in the comparison</strong> so the code below prints <code>Access granted</code> when <code>pin</code> is exactly <code>1234</code>:</p>
-            <div class="pf-code"><pre><span class="va">pin</span> = <span class="nm">1234</span>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Fill In</span> Complete the comparison so <code>Access granted</code> prints only when <code>pin</code> is <code>1234</code>:</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">pin</span> = <span class="nm">1234</span>
 <span class="k">if</span> <span class="va">pin</span> ____ <span class="nm">1234</span>:
     <span class="fn">print</span>(<span class="st">"Access granted"</span>)</pre></div>
-            <div class="pf-fill-row" data-exercise data-type="fill" data-answer="==">
-              <input class="pf-input" type="text" placeholder="comparison operator" data-fill />
-              <button class="pf-check-btn" type="button" data-check>Check</button>
+              <div class="pf-fill-row" data-exercise data-ex-id="s4-fill1" data-type="fill" data-answer="==">
+                <input class="pf-input" type="text" placeholder="comparison operator" data-fill aria-label="Comparison operator" />
+                <button class="pf-check-btn" type="button" data-check>Check</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Single <code>=</code> stores a value; double <code>==</code> checks equality.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Remember: a single <code>=</code> stores a value; this needs the "is equal to" operator.</p>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Inspect · Branch Waterfall</span>
+                <button class="pf-toggle-btn" id="condSwapBug" type="button" aria-pressed="false">Order bug: OFF (&gt;= 90 first)</button>
+              </div>
+              <div class="pf-lab-controls">
+                <label class="pf-lab-field">score =
+                  <input id="condScore" type="range" min="0" max="100" value="72" />
+                  <strong id="condScoreVal" style="min-width:2rem;">72</strong>
+                </label>
+              </div>
+              <div class="pf-branches" id="condBranches"></div>
+              <div class="pf-lab-output" id="condOut"></div>
+              <p class="pf-lab-explain" id="condExplain"></p>
+            </div>
           </section>
 
           <!-- ── Station 5: Loops ──────────────────── -->
           <section id="loops" class="pf-card" style="--pf-accent:#0369a1;">
-            <span class="pf-label">Station 5</span>
-            <h2>Loops: for &amp; while</h2>
-            <p>A <strong>for loop</strong> repeats once per item in a sequence &mdash; <code>range(n)</code> counts from <code>0</code> up to (but not including) <code>n</code>. A <strong>while loop</strong> repeats as long as a condition stays <code>True</code>.</p>
-            <div class="pf-code"><pre><span class="k">for</span> <span class="va">i</span> <span class="k">in</span> <span class="fn">range</span>(<span class="nm">4</span>):
-    <span class="fn">print</span>(<span class="va">i</span>)</pre></div>
-            <p><strong>Not sure? Trace it one step at a time before you answer:</strong></p>
-            <div class="pf-trace" data-tracer='[{"vars":"i = 0","output":"0"},{"vars":"i = 1","output":"1"},{"vars":"i = 2","output":"2"},{"vars":"i = 3","output":"3"}]' data-tracer-done="Loop condition (i < 4) is now false — the loop ends.">
-              <div class="pf-trace-controls">
-                <button class="pf-trace-btn" type="button" data-trace-step>Step &#9656;</button>
-                <button class="pf-trace-btn" type="button" data-trace-reset>Reset &#8634;</button>
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 5 · Repeat</span>
+                <h2>Loops: for &amp; while</h2>
               </div>
-              <div class="pf-trace-vars"><span class="pf-trace-empty">Click Step to begin&hellip;</span></div>
-              <div class="pf-trace-output"></div>
+              <span class="pf-station-badge" data-station-badge>0/3</span>
             </div>
-            <p><strong>What prints?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="range(4) starts counting at 0, not 1.">1 2 3 4</button>
-              <button class="pf-choice" type="button" data-correct>0 1 2 3</button>
-              <button class="pf-choice" type="button" data-wrong="range(4) stops before 4 — it produces exactly four numbers: 0, 1, 2, 3.">0 1 2 3 4</button>
-              <button class="pf-choice" type="button" data-wrong="print(i) runs every time the loop repeats, not just once at the end.">4</button>
-            </div>
-            <p class="pf-fb neutral" data-fb><code>range(4)</code> counts 0, 1, 2, 3 &mdash; four numbers, starting at zero.</p>
+            <p>A <strong>for loop</strong> repeats once per item &mdash; <code>range(n)</code> starts at <code>0</code> and stops <em>before</em> <code>n</code>. A <strong>while loop</strong> repeats as long as its condition stays <code>True</code>, so something inside must change it.</p>
 
-            <p style="margin-top:0.9rem;"><strong>Fill in the blank</strong> so this while loop prints <code>0 1 2</code> and then stops (it must not run forever):</p>
-            <div class="pf-code"><pre><span class="va">count</span> = <span class="nm">0</span>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict First</span> What prints (one number per line)?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="k">for</span> <span class="va">i</span> <span class="k">in</span> <span class="fn">range</span>(<span class="nm">4</span>):
+    <span class="fn">print</span>(<span class="va">i</span>)</pre></div>
+              <div class="pf-mc" data-exercise data-ex-id="s5-mc1">
+                <button class="pf-choice" type="button" data-wrong="range(4) starts counting at 0, not 1.">1&#10;2&#10;3&#10;4</button>
+                <button class="pf-choice" type="button" data-correct>0&#10;1&#10;2&#10;3</button>
+                <button class="pf-choice" type="button" data-wrong="range(4) stops BEFORE 4 — it produces 4 numbers: 0, 1, 2, 3.">0&#10;1&#10;2&#10;3&#10;4</button>
+                <button class="pf-choice" type="button" data-wrong="print(i) runs once every time the loop repeats, not just at the end.">4</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Each call to <code>print(i)</code> prints on its own line: 0, 1, 2, 3.</p>
+
+              <div class="pf-tracer-wrap" data-locked="true" data-tracer-gate="s5-mc1">
+                <div class="pf-predict-gate">
+                  <span>Commit to a prediction above to unlock the live step-through tracer.</span>
+                  <button class="pf-mini-btn" type="button" data-unlock-tracer>I'm stuck &mdash; unlock tracer</button>
+                </div>
+                <div class="pf-tracer" data-tracer-spec='{
+                  "lines": [
+                    "<span class=\"k\">for</span> <span class=\"va\">i</span> <span class=\"k\">in</span> <span class=\"fn\">range</span>(<span class=\"nm\">4</span>):",
+                    "    <span class=\"fn\">print</span>(<span class=\"va\">i</span>)"
+                  ],
+                  "steps": [
+                    {"line": 1, "vars": {"i": {"v": "0", "t": "int"}}, "changed": ["i"], "out": "", "note": "First value from range(4): i becomes 0."},
+                    {"line": 2, "vars": {"i": {"v": "0", "t": "int"}}, "changed": [], "out": "0", "note": "print(i) displays 0 on line 1 of output."},
+                    {"line": 1, "vars": {"i": {"v": "1", "t": "int"}}, "changed": ["i"], "out": "", "note": "Next value: i becomes 1."},
+                    {"line": 2, "vars": {"i": {"v": "1", "t": "int"}}, "changed": [], "out": "1", "note": "print(i) displays 1 on a new line."},
+                    {"line": 1, "vars": {"i": {"v": "2", "t": "int"}}, "changed": ["i"], "out": "", "note": "Next value: i becomes 2."},
+                    {"line": 2, "vars": {"i": {"v": "2", "t": "int"}}, "changed": [], "out": "2", "note": "print(i) displays 2."},
+                    {"line": 1, "vars": {"i": {"v": "3", "t": "int"}}, "changed": ["i"], "out": "", "note": "Last value before 4: i becomes 3."},
+                    {"line": 2, "vars": {"i": {"v": "3", "t": "int"}}, "changed": [], "out": "3", "note": "print(i) displays 3."}
+                  ],
+                  "done": "range(4) is exhausted — loop ends!"
+                }'></div>
+              </div>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Fill In</span> Stop this <code>while</code> loop from running forever so it prints <code>0</code>, <code>1</code>, <code>2</code>:</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">count</span> = <span class="nm">0</span>
 <span class="k">while</span> <span class="va">count</span> &lt; <span class="nm">3</span>:
     <span class="fn">print</span>(<span class="va">count</span>)
     <span class="va">count</span> = <span class="va">count</span> + ____</pre></div>
-            <div class="pf-fill-row" data-exercise data-type="fill" data-answer="1">
-              <input class="pf-input" type="text" placeholder="what number?" data-fill />
-              <button class="pf-check-btn" type="button" data-check>Check</button>
+              <div class="pf-fill-row" data-exercise data-ex-id="s5-fill1" data-type="fill" data-answer="1">
+                <input class="pf-input" type="text" placeholder="what number?" data-fill aria-label="Loop increment value" />
+                <button class="pf-check-btn" type="button" data-check>Check</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Updating <code>count</code> by 1 each pass lets <code>count &lt; 3</code> eventually become <code>False</code>.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Without changing <code>count</code>, the condition <code>count &lt; 3</code> would stay true forever &mdash; an infinite loop.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> How many times does this <code>while</code> loop print <code>"go"</code>?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">energy</span> = <span class="nm">6</span>
+<span class="k">while</span> <span class="va">energy</span> &gt; <span class="nm">0</span>:
+    <span class="fn">print</span>(<span class="st">"go"</span>)
+    <span class="va">energy</span> = <span class="va">energy</span> - <span class="nm">2</span></pre></div>
+              <div class="pf-mc" data-exercise data-ex-id="s5-mc2">
+                <button class="pf-choice" type="button" data-wrong="Count energy each loop: 6 → 4 → 2 → 0.">2 times</button>
+                <button class="pf-choice" type="button" data-correct>3 times</button>
+                <button class="pf-choice" type="button" data-wrong="Energy drops by 2 each pass, not 1.">6 times</button>
+                <button class="pf-choice" type="button" data-wrong="When energy reaches 0, energy > 0 is False, so it stops.">4 times</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Runs when <code>energy</code> is 6, 4, and 2 &mdash; stops when it hits 0.</p>
+            </div>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Explore · range(start, stop, step)</span>
+                <span class="pf-hint-note">Try step = 2 or start = 3, stop = 0, step = -1</span>
+              </div>
+              <div class="pf-lab-controls">
+                <label class="pf-lab-field">start <input class="pf-input" id="rngStart" type="number" value="0" min="-10" max="15" style="min-width:64px; width:64px; padding:0.28rem 0.45rem;" /></label>
+                <label class="pf-lab-field">stop <input class="pf-input" id="rngStop" type="number" value="4" min="-10" max="15" style="min-width:64px; width:64px; padding:0.28rem 0.45rem;" /></label>
+                <label class="pf-lab-field">step <input class="pf-input" id="rngStep" type="number" value="1" min="-5" max="5" style="min-width:64px; width:64px; padding:0.28rem 0.45rem;" /></label>
+              </div>
+              <div class="pf-lab-output"><span id="rngCode">for i in range(4):</span></div>
+              <div class="pf-seq-row" id="rngSeq"></div>
+              <p class="pf-lab-explain" id="rngExplain"></p>
+            </div>
+
+            <div class="pg-grid" style="margin-top:0.85rem;">
+              <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="python-foundations">
+                <img src="../../../assets/images/lessons/python-foundations/control-flow-loops-functions.svg" alt="Control flow diagram illustrating if/elif/else first-match branching, zero-based for range(4) loops stopping before 4, while update rules, and function inputs returning outputs." loading="lazy" />
+                <figcaption><strong>Decision Branches, Loops &amp; Functions</strong> <code>if/elif/else</code> takes the first matching branch; <code>range(4)</code> yields <code>0, 1, 2, 3</code>; functions take parameters and <code>return</code> values.</figcaption>
+              </figure>
+            </div>
           </section>
 
-          <!-- ── Station 6: Lists ──────────────────── -->
+          <!-- ── Station 6: Lists & Iteration ──────── -->
           <section id="lists" class="pf-card" style="--pf-accent:#dc2626;">
-            <span class="pf-label">Station 6</span>
-            <h2>Lists</h2>
-            <p>A <strong>list</strong> holds many values in order, in square brackets. Items are numbered starting at <code>0</code>. <code>.append()</code> adds an item to the end. <code>len()</code> counts how many items are in it.</p>
-            <div class="pf-code"><pre><span class="va">pets</span> = [<span class="st">"cat"</span>, <span class="st">"dog"</span>, <span class="st">"fish"</span>]
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 6 · Collect</span>
+                <h2>Lists &amp; Looping Through Items</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/4</span>
+            </div>
+            <p>A <strong>list</strong> stores many values in order inside <code>[ ]</code>. Positions (<strong>indices</strong>) start at <code>0</code> from the left &mdash; and Python lets you count from the right with negative numbers (<code>-1</code> is the last item). <code>.append()</code> adds to the end; <code>len()</code> counts the items.</p>
+
+            <div class="pf-code"><pre data-explain data-language="python"><span class="va">pets</span> = [<span class="st">"cat"</span>, <span class="st">"dog"</span>, <span class="st">"fish"</span>]
 <span class="va">pets</span>.<span class="fn">append</span>(<span class="st">"hamster"</span>)
 <span class="fn">print</span>(<span class="va">pets</span>[<span class="nm">1</span>])
 <span class="fn">print</span>(<span class="fn">len</span>(<span class="va">pets</span>))</pre></div>
-            <p><strong>What prints on the first line?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="cat is at index 0 — the very first item.">cat</button>
-              <button class="pf-choice" type="button" data-correct>dog</button>
-              <button class="pf-choice" type="button" data-wrong="fish is at index 2, not index 1.">fish</button>
-              <button class="pf-choice" type="button" data-wrong="hamster was just appended to the end — that's index 3.">hamster</button>
-            </div>
-            <p class="pf-fb neutral" data-fb>Counting starts at 0, so index 1 is the second item: "dog".</p>
 
-            <p style="margin-top:0.9rem;"><strong>What prints on the second line</strong> &mdash; how many items are in <code>pets</code> after the <code>.append()</code>?</p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="3 was the count before .append() ran.">3</button>
-              <button class="pf-choice" type="button" data-correct>4</button>
-              <button class="pf-choice" type="button" data-wrong=".append() adds exactly one item — the list only grew from 3 to 4.">5</button>
-              <button class="pf-choice" type="button" data-wrong="len() counts every item in the list, not just the one you added.">1</button>
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What prints on the first line (<code>pets[1]</code>)?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s6-mc1">
+                <button class="pf-choice" type="button" data-wrong="cat is at index 0 — the first item.">cat</button>
+                <button class="pf-choice" type="button" data-correct>dog</button>
+                <button class="pf-choice" type="button" data-wrong="fish is at index 2.">fish</button>
+                <button class="pf-choice" type="button" data-wrong="hamster was appended to the end — that's index 3.">hamster</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Counting starts at 0, so index <code>1</code> is the second item: <code>"dog"</code>.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>The list started with 3 items; <code>.append("hamster")</code> made it 4.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What prints on the second line (<code>len(pets)</code>)?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s6-mc2">
+                <button class="pf-choice" type="button" data-wrong="3 was the length before .append() ran.">3</button>
+                <button class="pf-choice" type="button" data-correct>4</button>
+                <button class="pf-choice" type="button" data-wrong=".append() adds one item, not two.">5</button>
+                <button class="pf-choice" type="button" data-wrong="len() counts every item in the list.">1</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Started with 3 items; <code>.append("hamster")</code> made it 4.</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What does <code>pets[-1]</code> return after the append?</p>
+              <div class="pf-mc" data-exercise data-ex-id="s6-mc3">
+                <button class="pf-choice" type="button" data-wrong="Negative index -1 wraps around to the very END of the list.">cat</button>
+                <button class="pf-choice" type="button" data-wrong="fish is now second-to-last (-2).">fish</button>
+                <button class="pf-choice" type="button" data-correct>hamster</button>
+                <button class="pf-choice" type="button" data-wrong="Python allows negative indices — -1 means 'last item'.">IndexError</button>
+              </div>
+              <p class="pf-fb neutral" data-fb><code>-1</code> is a handy Python shortcut for the last item in any non-empty list.</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Bridge</span> In the loop below, what does <code>x</code> hold on each pass?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">scores</span> = [<span class="nm">10</span>, <span class="nm">20</span>, <span class="nm">30</span>]
+<span class="k">for</span> <span class="va">x</span> <span class="k">in</span> <span class="va">scores</span>:
+    <span class="fn">print</span>(<span class="va">x</span>)</pre></div>
+              <div class="pf-mc" data-exercise data-ex-id="s6-mc4">
+                <button class="pf-choice" type="button" data-wrong="for x in list gives the VALUES themselves, not the indices 0, 1, 2.">0&#10;1&#10;2</button>
+                <button class="pf-choice" type="button" data-correct>10&#10;20&#10;30</button>
+                <button class="pf-choice" type="button" data-wrong="It prints each item one per line, not the whole list three times.">[10, 20, 30]</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Looping directly over a list gives you each value directly &mdash; you'll use this in the Final Challenge!</p>
+            </div>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Modify · List Box Visualizer</span>
+                <span class="pf-hint-note">Try index -1 or index 5 to trigger IndexError</span>
+              </div>
+              <div class="pf-list-slots" id="listSlots"></div>
+              <div class="pf-lab-controls">
+                <input class="pf-input" id="listAddInput" type="text" placeholder="new pet (e.g. parrot)" maxlength="12" style="min-width:140px; padding:0.32rem 0.5rem;" />
+                <button class="pf-mini-btn" id="listAddBtn" type="button">.append()</button>
+                <button class="pf-mini-btn" id="listPopBtn" type="button">.pop()</button>
+                <label class="pf-lab-field">pets[
+                  <input class="pf-input" id="listIdxInput" type="number" value="1" min="-8" max="8" style="min-width:56px; width:56px; padding:0.28rem 0.42rem;" />
+                  ]</label>
+                <button class="pf-mini-btn" id="listResetBtn" type="button">Reset</button>
+              </div>
+              <div class="pf-lab-output" id="listLabOut"></div>
+            </div>
           </section>
 
           <!-- ── Station 7: Functions ──────────────── -->
           <section id="functions" class="pf-card" style="--pf-accent:#a21caf;">
-            <span class="pf-label">Station 7</span>
-            <h2>Functions</h2>
-            <p>A <strong>function</strong> is a reusable block of code. <code>def</code> defines it, the names inside the parentheses are <strong>parameters</strong> (placeholders), and <code>return</code> sends a value back out to whoever called it.</p>
-            <div class="pf-code"><pre><span class="k">def</span> <span class="fn">double</span>(<span class="va">x</span>):
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 7 · Reuse</span>
+                <h2>Functions: print() vs return</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/2</span>
+            </div>
+            <p>A <strong>function</strong> packages logic so you can call it by name. <code>def</code> creates it, <strong>parameters</strong> receive input values, and <code>return</code> hands a result back to the caller so you can store it or do more math with it.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Predict</span> What prints (two separate lines)?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="k">def</span> <span class="fn">double</span>(<span class="va">x</span>):
     <span class="k">return</span> <span class="va">x</span> * <span class="nm">2</span>
 
 <span class="fn">print</span>(<span class="fn">double</span>(<span class="nm">5</span>))
 <span class="fn">print</span>(<span class="fn">double</span>(<span class="nm">10</span>))</pre></div>
-            <p><strong>What prints?</strong></p>
-            <div class="pf-mc" data-exercise>
-              <button class="pf-choice" type="button" data-wrong="5 and 10 are the arguments going in — the function doubles them before printing.">5 10</button>
-              <button class="pf-choice" type="button" data-correct>10 20</button>
-              <button class="pf-choice" type="button" data-wrong="return x * 2 computes a number — it doesn't build a text label like 'x2'.">x2 x2</button>
-              <button class="pf-choice" type="button" data-wrong="The two calls print on separate lines — they aren't added together.">15</button>
+              <div class="pf-mc" data-exercise data-ex-id="s7-mc1">
+                <button class="pf-choice" type="button" data-wrong="5 and 10 are the inputs going in — double() multiplies each by 2.">5&#10;10</button>
+                <button class="pf-choice" type="button" data-correct>10&#10;20</button>
+                <button class="pf-choice" type="button" data-wrong="return x * 2 calculates a number, not text.">x2&#10;x2</button>
+                <button class="pf-choice" type="button" data-wrong="The two print() calls run separately — nothing adds 5 and 10.">15</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Each call runs the same function with a new <code>x</code>: <code>double(5)</code> returns 10; <code>double(10)</code> returns 20.</p>
             </div>
-            <p class="pf-fb neutral" data-fb>Each call passes a different <code>x</code> into the same function: 5&times;2=10, 10&times;2=20.</p>
 
-            <p style="margin-top:0.9rem;"><strong>Complete the function</strong> so <code>greet("Nova")</code> returns <code>"Hi, Nova!"</code>:</p>
-            <div class="pf-code"><pre><span class="k">def</span> <span class="fn">greet</span>(<span class="va">name</span>):
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Fill In</span> Complete <code>greet(name)</code> so <code>greet("Nova")</code> returns <code>"Hi, Nova!"</code>:</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="k">def</span> <span class="fn">greet</span>(<span class="va">name</span>):
     <span class="k">return</span> ____</pre></div>
-            <div class="pf-fill-row" data-exercise data-type="fill" data-answer="&quot;Hi, &quot; + name + &quot;!&quot;|'Hi, ' + name + '!'|f&quot;Hi, {name}!&quot;|f'Hi, {name}!'">
-              <input class="pf-input pf-wide" type="text" placeholder='e.g. "Hi, " + name + "!"' data-fill />
-              <button class="pf-check-btn" type="button" data-check>Check</button>
+              <div class="pf-fill-row" data-exercise data-ex-id="s7-fill1" data-type="fill" data-near-miss="hi-space" data-answer="&quot;Hi, &quot; + name + &quot;!&quot;|'Hi, ' + name + '!'|f&quot;Hi, {name}!&quot;|f'Hi, {name}!'">
+                <input class="pf-input pf-wide" type="text" placeholder='e.g. "Hi, " + name + "!" or f"Hi, {name}!"' data-fill aria-label="Return expression for greet function" />
+                <button class="pf-check-btn" type="button" data-check>Check</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Join with <code>+</code> or use an f-string like <code>f"Hi, {name}!"</code>. Don't forget the space after the comma!</p>
             </div>
-            <p class="pf-fb neutral" data-fb>You can join strings with <code>+</code>, or use an f-string like <code>f"Hi, {name}!"</code>.</p>
+
+            <div class="pf-lab">
+              <div class="pf-lab-head">
+                <span class="pf-lab-tag">Compare · The #1 Beginner Trap</span>
+                <label class="pf-lab-field">Try x =
+                  <input class="pf-input" id="fnLabN" type="number" value="5" min="-20" max="50" style="min-width:68px; width:68px; padding:0.28rem 0.45rem;" />
+                </label>
+              </div>
+              <div class="pf-split">
+                <div class="pf-split-card">
+                  <h4>With <code>return</code> (usable value)</h4>
+                  <div class="pf-lab-output" id="fnLabRetOut"></div>
+                </div>
+                <div class="pf-split-card">
+                  <h4>With <code>print()</code> only (returns <code>None</code>)</h4>
+                  <div class="pf-lab-output" id="fnLabPrtOut"></div>
+                </div>
+              </div>
+            </div>
           </section>
 
-          <!-- ── Mini Challenge ────────────────────── -->
+          <!-- ── Station 8: Bug Hunt ────────────────── -->
+          <section id="debug" class="pf-card" style="--pf-accent:#be123c;">
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Station 8 · Fix</span>
+                <h2>Bug Hunt: Read Real Python Errors</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/3</span>
+            </div>
+            <p>Every programmer hits error messages daily. Instead of panicking, read the <strong>error type</strong> and the <strong>line clue</strong> &mdash; Python usually tells you exactly what went wrong.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip is-debug">Bug 1</span> Why does this code crash?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">hp</span> = <span class="nm">10</span>
+<span class="k">if</span> <span class="va">hp</span> = <span class="nm">0</span>:
+    <span class="fn">print</span>(<span class="st">"Game Over"</span>)</pre></div>
+              <div class="pf-traceback">SyntaxError: invalid syntax (line 2)</div>
+              <div class="pf-mc" data-exercise data-ex-id="s8-mc1">
+                <button class="pf-choice" type="button" data-wrong="hp = 10 works fine — numbers don't need quotes.">10 needs quotes around it</button>
+                <button class="pf-choice" type="button" data-correct>Should use == instead of = inside if</button>
+                <button class="pf-choice" type="button" data-wrong="The colon at the end of if is already there!">Missing colon after 0</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Inside an <code>if</code> condition, always use <code>==</code> to compare.</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip is-debug">Bug 2</span> Which fix solves this <code>TypeError</code>?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">score</span> = <span class="nm">15</span>
+<span class="fn">print</span>(<span class="st">"Score: "</span> + <span class="va">score</span>)</pre></div>
+              <div class="pf-traceback">TypeError: can only concatenate str (not "int") to str</div>
+              <div class="pf-mc" data-exercise data-ex-id="s8-mc2">
+                <button class="pf-choice" type="button" data-correct>print("Score:", score)  or  "Score: " + str(score)</button>
+                <button class="pf-choice" type="button" data-wrong="int() keeps it as a number, so str + int still crashes.">print("Score: " + int(score))</button>
+                <button class="pf-choice" type="button" data-wrong="Putting score inside quotes prints the word 'score', not 15!">print("Score: " + "score")</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Either pass separate arguments to <code>print()</code> with a comma, use <code>str(score)</code>, or use <code>f"Score: {score}"</code>.</p>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip is-debug">Bug 3</span> Why does <code>colors[2]</code> crash?</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="va">colors</span> = [<span class="st">"red"</span>, <span class="st">"blue"</span>]
+<span class="fn">print</span>(<span class="va">colors</span>[<span class="nm">2</span>])</pre></div>
+              <div class="pf-traceback">IndexError: list index out of range</div>
+              <div class="pf-mc" data-exercise data-ex-id="s8-mc3">
+                <button class="pf-choice" type="button" data-wrong="Strings inside lists work normally — the problem is the number 2.">Lists cannot hold strings</button>
+                <button class="pf-choice" type="button" data-correct>A 2-item list only has indices 0 and 1 (not 2)</button>
+                <button class="pf-choice" type="button" data-wrong="len(colors) is 2, not 3.">You need colors[3] for the last item</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Off-by-one! Two items live at indices <code>0</code> and <code>1</code>. To grab the last item safely, use <code>colors[-1]</code>.</p>
+            </div>
+          </section>
+
+          <!-- ── Final Challenge + Bridge to Pygame ── -->
           <section id="challenge" class="pf-card" style="--pf-accent:#111827;">
-            <span class="pf-label">Integration · Mini Challenge</span>
-            <h2>Predict the Full Output</h2>
-            <p>This program uses every rung of the ladder: a variable, a list, a loop, a conditional, and a function. Read it carefully, then type exactly what it prints &mdash; one line per <code>print()</code>.</p>
-            <div class="pf-code"><pre><span class="k">def</span> <span class="fn">status</span>(<span class="va">hp</span>):
+            <div class="pf-card-head">
+              <div>
+                <span class="pf-label">Integration · Final Challenge</span>
+                <h2>Trace a Full Program &amp; Build a Game Tick</h2>
+              </div>
+              <span class="pf-station-badge" data-station-badge>0/2</span>
+            </div>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Challenge 1</span> Predict all three output lines (one per row):</p>
+              <p>This program combines a variable, a list, a <code>for</code> loop, an <code>if/else</code>, and a function with <code>return</code>.</p>
+              <div class="pf-code"><pre data-explain data-language="python"><span class="k">def</span> <span class="fn">status</span>(<span class="va">hp</span>):
     <span class="k">if</span> <span class="va">hp</span> &gt; <span class="nm">0</span>:
         <span class="k">return</span> <span class="st">"alive"</span>
     <span class="k">else</span>:
@@ -586,22 +707,91 @@
 
 <span class="k">for</span> <span class="va">hp</span> <span class="k">in</span> <span class="va">team</span>:
     <span class="fn">print</span>(<span class="va">hp</span>, <span class="fn">status</span>(<span class="va">hp</span>))</pre></div>
-            <p><strong>Stuck? Step through it first:</strong></p>
-            <div class="pf-trace" data-tracer="[{&quot;vars&quot;:&quot;hp = 30 &rarr; status(30) returns alive&quot;,&quot;output&quot;:&quot;30 alive&quot;},{&quot;vars&quot;:&quot;hp = 0 &rarr; status(0) returns defeated&quot;,&quot;output&quot;:&quot;0 defeated&quot;},{&quot;vars&quot;:&quot;hp = 15 &rarr; status(15) returns alive&quot;,&quot;output&quot;:&quot;15 alive&quot;}]" data-tracer-done="team is out of items — the loop ends.">
-              <div class="pf-trace-controls">
-                <button class="pf-trace-btn" type="button" data-trace-step>Step &#9656;</button>
-                <button class="pf-trace-btn" type="button" data-trace-reset>Reset &#8634;</button>
-              </div>
-              <div class="pf-trace-vars"><span class="pf-trace-empty">Click Step to begin&hellip;</span></div>
-              <div class="pf-trace-output"></div>
-            </div>
-            <div class="pf-fill-row" data-exercise data-type="fill" data-answer="30 alive
+
+              <div class="pf-fill-row" data-exercise data-ex-id="ch-multi1" data-type="fill" data-multiline="true" data-answer="30 alive
 0 defeated
 15 alive">
-              <textarea class="pf-input pf-wide" rows="3" placeholder="type all three lines, one per row" data-fill></textarea>
-              <button class="pf-check-btn" type="button" data-check>Check</button>
+                <textarea class="pf-input pf-wide" rows="3" placeholder="Line 1&#10;Line 2&#10;Line 3" data-fill aria-label="Three lines of predicted Python output"></textarea>
+                <button class="pf-check-btn" type="button" data-check>Check Lines</button>
+              </div>
+              <p class="pf-fb neutral" data-fb>Each pass through <code>team</code> prints <code>hp</code>, a space, and the string returned by <code>status(hp)</code>.</p>
+              <div class="pf-diff" data-diff-for="ch-multi1"></div>
+
+              <div class="pf-tracer-wrap" data-locked="true" data-tracer-gate="ch-multi1">
+                <div class="pf-predict-gate">
+                  <span>Check your prediction first to unlock the step-by-step trace!</span>
+                  <button class="pf-mini-btn" type="button" data-unlock-tracer>I'm stuck &mdash; unlock tracer</button>
+                </div>
+                <div class="pf-tracer" data-tracer-spec='{
+                  "lines": [
+                    "<span class=\"k\">def</span> <span class=\"fn\">status</span>(<span class=\"va\">hp</span>):",
+                    "    <span class=\"k\">if</span> <span class=\"va\">hp</span> &gt; <span class=\"nm\">0</span>:",
+                    "        <span class=\"k\">return</span> <span class=\"st\">\"alive\"</span>",
+                    "    <span class=\"k\">else</span>:",
+                    "        <span class=\"k\">return</span> <span class=\"st\">\"defeated\"</span>",
+                    "<span class=\"va\">team</span> = [<span class=\"nm\">30</span>, <span class=\"nm\">0</span>, <span class=\"nm\">15</span>]",
+                    "<span class=\"k\">for</span> <span class=\"va\">hp</span> <span class=\"k\">in</span> <span class=\"va\">team</span>:",
+                    "    <span class=\"fn\">print</span>(<span class=\"va\">hp</span>, <span class=\"fn\">status</span>(<span class=\"va\">hp</span>))"
+                  ],
+                  "steps": [
+                    {"line": 1, "vars": {}, "changed": [], "out": "", "note": "Python defines status() in memory — it does NOT run yet."},
+                    {"line": 6, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}}, "changed": ["team"], "out": "", "note": "team list is stored in memory."},
+                    {"line": 7, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "30", "t": "int"}}, "changed": ["hp"], "out": "", "note": "Pass 1: hp takes the first value (30)."},
+                    {"line": 3, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "30", "t": "int"}}, "changed": [], "out": "", "note": "30 > 0 is True, so status(30) returns \"alive\"."},
+                    {"line": 8, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "30", "t": "int"}}, "changed": [], "out": "30 alive", "note": "print() outputs line 1: 30 alive"},
+                    {"line": 7, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "0", "t": "int"}}, "changed": ["hp"], "out": "", "note": "Pass 2: hp becomes 0."},
+                    {"line": 5, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "0", "t": "int"}}, "changed": [], "out": "", "note": "0 > 0 is False, so else returns \"defeated\"."},
+                    {"line": 8, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "0", "t": "int"}}, "changed": [], "out": "0 defeated", "note": "print() outputs line 2: 0 defeated"},
+                    {"line": 7, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "15", "t": "int"}}, "changed": ["hp"], "out": "", "note": "Pass 3: hp becomes 15."},
+                    {"line": 3, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "15", "t": "int"}}, "changed": [], "out": "", "note": "15 > 0 is True, so status(15) returns \"alive\"."},
+                    {"line": 8, "vars": {"team": {"v": "[30, 0, 15]", "t": "list"}, "hp": {"v": "15", "t": "int"}}, "changed": [], "out": "15 alive", "note": "print() outputs line 3: 15 alive"}
+                  ],
+                  "done": "All 3 team members processed — program complete!"
+                }'></div>
+              </div>
             </div>
-            <p class="pf-fb neutral" data-fb>The loop runs once per number in <code>team</code>, calling <code>status()</code> fresh each time.</p>
+
+            <div class="pf-q">
+              <p class="pf-q-title"><span class="pf-q-chip">Challenge 2 · Bridge to Pygame</span> Order a game-loop frame using ▲ / ▼:</p>
+              <p>Put these 5 lines in the order a game executes them: <strong>setup state</strong> &rarr; <strong>move player</strong> &rarr; <strong>check edge</strong> &rarr; <strong>clamp edge</strong> &rarr; <strong>draw frame</strong>.</p>
+              <div class="pf-parsons" data-exercise data-ex-id="ch-parsons1" data-parsons='[
+                {"code": "if x > 400:", "order": 2},
+                {"code": "print(\"Draw player at\", x)", "order": 4},
+                {"code": "x = 395", "order": 0},
+                {"code": "    x = 400", "order": 3},
+                {"code": "x = x + 10", "order": 1}
+              ]'></div>
+              <div class="pf-fill-row">
+                <button class="pf-check-btn" type="button" data-parsons-check>Check Order</button>
+              </div>
+              <p class="pf-fb neutral" data-parsons-fb>Move lines with ▲ and ▼, then click Check Order.</p>
+            </div>
+
+            <div class="pf-summary" id="pfSummary" hidden aria-live="polite"></div>
+          </section>
+
+          <!-- ── History Timeline (kept visible for classroom & audit) ── -->
+          <section id="history" class="pf-card" style="--pf-accent:#7c3aed;">
+            <span class="pf-label">Background Context</span>
+            <h2>Where Python Came From</h2>
+            <p>You just practiced a language older than most of your teachers' careers, still growing, and named after a British comedy troupe &mdash; not a snake.</p>
+            <ol data-timeline data-timeline-title="Python History, 1989–Present">
+              <li data-when="1989"><strong>Guido van Rossum starts Python</strong> Started over the Christmas holidays as a personal project looking for a readable language to keep him busy during a week off.</li>
+              <li data-when="1991"><strong>Python 0.9.0 released</strong> Published to the public with functions, error handling, and lists already built in.</li>
+              <li data-when="2000"><strong>Python 2.0 &amp; standard library growth</strong> Added garbage collection and Unicode support, sparking the huge ecosystem of free reusable libraries.</li>
+              <li data-when="2008"><strong>Python 3.0 cleanup</strong> Cleaned up core inconsistencies on purpose &mdash; Python 3 is the modern version taught in this lesson.</li>
+              <li data-when="present"><strong>Today: science, web &amp; AI</strong> Runs NASA data analysis, backend web servers, and most modern AI research; ranked top language for beginners and pros.</li>
+            </ol>
+            <div class="pf-two" style="margin-top:0.9rem;">
+              <div class="pf-fact">
+                <strong>Why "Python"?</strong>
+                <p>Not the snake &mdash; Guido was reading scripts from <em>Monty Python's Flying Circus</em> while naming the project and wanted something &ldquo;short, unique, and slightly mysterious.&rdquo;</p>
+              </div>
+              <div class="pf-fact">
+                <strong>A language with a motto</strong>
+                <p>Python's guiding rules are called <em>The Zen of Python</em> &mdash; type <code>import this</code> into any Python interpreter. Rule one: &ldquo;Beautiful is better than ugly.&rdquo; Rule two: &ldquo;Readability counts.&rdquo;</p>
+              </div>
+            </div>
           </section>
 
           <!-- ── Where Python goes next ────────────── -->
@@ -612,12 +802,12 @@
             <div class="pf-ext-grid">
               <div class="pf-ext-card pf-next">
                 <strong>Games &mdash; Pygame</strong>
-                <p>The exact input/update/render loop every game runs on, built from the loops and conditionals you just learned.</p>
+                <p>The exact input/update/render loop every game runs on, built from the loops, conditionals, and variables you just practiced.</p>
                 <a class="pf-next-link" href="../graphics-and-games/pygame-game-loop.html">Start Pygame: The Game Loop &rarr;</a>
               </div>
               <div class="pf-ext-card">
                 <strong>Data &amp; Automation</strong>
-                <p>Lists and loops scale up to spreadsheets, files, and scripts that do repetitive tasks automatically.</p>
+                <p>Lists and loops scale up to spreadsheets, files, and scripts that automate repetitive work cleanly.</p>
               </div>
               <div class="pf-ext-card">
                 <strong>Artificial Intelligence</strong>
@@ -627,7 +817,10 @@
           </section>
 
           <div class="pf-next-banner">
-            <div><strong>Ready for real code in motion?</strong><p>Pygame: The Game Loop uses these exact variables, conditionals, and loops to move a sprite around the screen, frame by frame.</p></div>
+            <div>
+              <strong>Ready for real code in motion?</strong>
+              <p>Pygame: The Game Loop uses these exact variables, conditionals, and loops to move a sprite around the screen, frame by frame.</p>
+            </div>
             <a href="../graphics-and-games/pygame-game-loop.html">Next Lesson: Pygame &rarr;</a>
           </div>
 
@@ -654,67 +847,67 @@
           <div class="ll-pane ll-active" id="pf-guide">
             <div class="ll-info">
               <strong>Lesson objective</strong>
-              Students read and predict the output of real Python code covering variables, data types, operators, conditionals, loops, lists, and functions &mdash; then check their prediction instantly.
+              Students predict, trace, modify, and debug real Python code across variables, data types, operators, conditionals, loops, lists, and functions &mdash; with zero install required.
             </div>
             <div class="ll-info">
-              <strong>Why "predict the output," not a live interpreter?</strong>
-              This lab intentionally skips running real Python in the browser. Predicting output first builds the mental model that makes an actual interpreter useful later &mdash; and it works on any device with zero setup.
+              <strong>How PRIMM works here</strong>
+              <strong>Predict</strong> the output before clicking. <strong>Run &amp; Inspect</strong> with the line-by-line Memory tracer. <strong>Modify</strong> inputs in the Try-It labs to test hypotheses. Then <strong>Debug</strong> real error messages in Station 8.
+            </div>
+            <div class="ll-info">
+              <strong>First-try mastery vs. shown</strong>
+              Every check tracks whether you solved it on your first try (★), after a retry, or after seeing the answer. Progress saves locally in your browser; click <em>Reset</em> anytime to practice again.
             </div>
             <div class="ll-info">
               <strong>Station 1&ndash;3</strong>
-              Read each code block aloud before choosing an answer. Naming the parts ("that's a variable, that's a string") builds vocabulary alongside syntax.
+              Read each snippet aloud before choosing. Watch for quote traps (<code>"42"</code> vs <code>42</code>, <code>"True"</code> vs <code>True</code>) and try mixing types in the Expression Lab.
             </div>
             <div class="ll-info">
-              <strong>Station 4&ndash;5</strong>
-              For conditionals and loops, have students trace through the code by hand on paper first &mdash; write down each variable's value as it changes.
+              <strong>Station 4&ndash;7</strong>
+              Toggle the <em>Order bug</em> in Station 4, test negative steps in <code>range()</code>, trigger <code>IndexError</code> in the List Box, and compare <code>print()</code> vs <code>return</code> side by side.
             </div>
             <div class="ll-info">
-              <strong>Station 6&ndash;7</strong>
-              Lists and functions are where most beginners stumble on off-by-one counting. Point out that indexing and <code>range()</code> both start at 0.
-            </div>
-            <div class="ll-info">
-              <strong>Mini Challenge</strong>
-              This is the assessment moment: can a student trace a program that combines every rung of the ladder? Multiple correct output formats are accepted for near-misses in spacing.
+              <strong>Station 8 &amp; Final Challenge</strong>
+              Practice reading <code>SyntaxError</code>, <code>TypeError</code>, and <code>IndexError</code>, then trace the combined team-HP program line by line and assemble a Pygame-style frame tick.
             </div>
           </div>
 
           <div class="ll-pane" id="pf-vocab">
-            <div class="ll-info"><strong>Variable</strong>A named box that stores a value, created with <code>=</code>.</div>
-            <div class="ll-info"><strong>String (str)</strong>Text data, always written inside quotes: <code>"hello"</code>.</div>
-            <div class="ll-info"><strong>Integer (int)</strong>A whole number, positive or negative, with no decimal point.</div>
+            <div class="ll-info"><strong>Variable</strong>A named label bound to a value using <code>=</code>.</div>
+            <div class="ll-info"><strong>String (str)</strong>Text wrapped in quotes: <code>"hello"</code> or <code>'42'</code>.</div>
+            <div class="ll-info"><strong>Integer (int)</strong>A whole number with no decimal point or quotes.</div>
             <div class="ll-info"><strong>Float</strong>A number with a decimal point, like <code>3.5</code>.</div>
-            <div class="ll-info"><strong>Boolean (bool)</strong>Exactly one of two values: <code>True</code> or <code>False</code>.</div>
-            <div class="ll-info"><strong>Operator</strong>A symbol that acts on values: <code>+ - * / // % ==</code> and more.</div>
-            <div class="ll-info"><strong>Conditional</strong>An <code>if</code> / <code>elif</code> / <code>else</code> block that runs different code depending on a condition.</div>
-            <div class="ll-info"><strong>Loop</strong>Code that repeats &mdash; a <code>for</code> loop repeats per item, a <code>while</code> loop repeats while a condition is true.</div>
-            <div class="ll-info"><strong>List</strong>An ordered collection of values in square brackets, indexed starting at 0.</div>
-            <div class="ll-info"><strong>Index</strong>The position number of an item in a list, starting at 0.</div>
-            <div class="ll-info"><strong>Function</strong>A named, reusable block of code defined with <code>def</code>.</div>
-            <div class="ll-info"><strong>Parameter</strong>A placeholder name inside a function's parentheses that receives a value when the function is called.</div>
-            <div class="ll-info"><strong>Argument</strong>The actual value passed into a function when it's called.</div>
-            <div class="ll-info"><strong>Return value</strong>The value a function sends back with the <code>return</code> keyword.</div>
+            <div class="ll-info"><strong>Boolean (bool)</strong><code>True</code> or <code>False</code> (capitalized, no quotes).</div>
+            <div class="ll-info"><strong>f-string</strong>A formatted string like <code>f"Hi, {name}!"</code> that inserts variables inside <code>{ }</code>.</div>
+            <div class="ll-info"><strong>Operator</strong>Symbols like <code>+ - * / // % ** == != &gt; &lt;</code>.</div>
+            <div class="ll-info"><strong>Conditional</strong>An <code>if / elif / else</code> block that runs only the first matching branch.</div>
+            <div class="ll-info"><strong>Loop</strong><code>for</code> repeats per item; <code>while</code> repeats while a condition stays <code>True</code>.</div>
+            <div class="ll-info"><strong>List &amp; Index</strong>An ordered <code>[ ]</code> collection. Index <code>0</code> is first; <code>-1</code> is last.</div>
+            <div class="ll-info"><strong>Function &amp; Return</strong>A reusable <code>def</code> block. <code>return</code> sends a value back; without it, Python returns <code>None</code>.</div>
+            <div class="ll-info"><strong>SyntaxError</strong>Code violates Python grammar (e.g. <code>=</code> instead of <code>==</code> in <code>if</code>).</div>
+            <div class="ll-info"><strong>TypeError</strong>Operation received incompatible types (e.g. <code>"3" + 4</code>).</div>
+            <div class="ll-info"><strong>IndexError</strong>List index does not exist (e.g. index <code>2</code> on a 2-item list).</div>
           </div>
 
           <div class="ll-pane" id="pf-activities">
             <div class="ll-info">
+              <strong>Order-bug debate</strong>
+              Turn on <em>Order bug</em> in Station 4 and drag <code>score</code> to 95. Ask the class: why did an A student get a B?
+            </div>
+            <div class="ll-info">
               <strong>Whiteboard trace</strong>
-              Pick any code block from Stations 4&ndash;7 and have students trace it on a whiteboard, writing each variable's value at every step, before checking the interactive answer.
+              Pause at the Final Challenge before unlocking the tracer. Have students draw a 3-column table (<code>hp</code>, <code>status(hp)</code>, printed output) on paper first.
             </div>
             <div class="ll-info">
-              <strong>Type swap</strong>
-              Take a working code example and swap a string for a number (or vice versa) on purpose. Ask: does this still run? What error would Python show?
+              <strong>TypeError hunt</strong>
+              In Station 3's Expression Lab, challenge pairs to create three different errors (<code>TypeError</code>, <code>ZeroDivisionError</code>, <code>NameError</code>) and explain how to fix each one.
             </div>
             <div class="ll-info">
-              <strong>Build a function</strong>
-              Off-screen, have students write (on paper) a function that takes a name and age and returns a sentence. Compare answers before checking Station 7.
-            </div>
-            <div class="ll-info">
-              <strong>Off-by-one hunt</strong>
-              Ask students to find every place in this lesson where counting starts at 0 instead of 1 (list indexing, <code>range()</code>). Discuss why that's the convention.
+              <strong>Off-by-one audit</strong>
+              Ask students to list every place in Python where counting starts at <code>0</code> instead of <code>1</code> (<code>range()</code>, list indexing).
             </div>
             <div class="ll-info">
               <strong>Bridge to Pygame</strong>
-              After finishing this lab, open Pygame: The Game Loop and identify one variable, one conditional, and one loop in the real game code shown there.
+              After finishing Challenge 2, open <em>Pygame: The Game Loop</em> and highlight one variable, one conditional, and one loop in the live game code.
             </div>
           </div>
 
@@ -730,198 +923,13 @@
     </div><!-- .ll-stage -->
   </div><!-- .ll-viewport -->
 
-  <script>
-    /* ── Panel tabs (open/close lives in lesson-layout.js) ─── */
-    (function () {
-      const tabs    = document.querySelectorAll(".ll-tab");
-
-      function showPane(id) {
-        document.querySelectorAll(".ll-pane").forEach(p => p.classList.remove("ll-active"));
-        const pane = document.getElementById(id);
-        if (pane) pane.classList.add("ll-active");
-        tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.pane === id ? "true" : "false"));
-      }
-
-      tabs.forEach(tab => tab.addEventListener("click", () => showPane(tab.dataset.pane)));
-    })();
-
-    /* ── Type Sorter (Station 2) ──────────────────────── */
-    (function () {
-      const types = ["str", "int", "float", "bool"];
-      document.querySelectorAll("#typeSorter .pf-sort-item").forEach(item => {
-        const answer = item.dataset.answer;
-        const choices = item.querySelector(".pf-sort-choices");
-        types.forEach(t => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "pf-type-btn";
-          btn.textContent = t;
-          btn.addEventListener("click", () => {
-            if (btn.classList.contains("correct")) return;
-            choices.querySelectorAll(".pf-type-btn").forEach(b => b.disabled = false);
-            if (t === answer) {
-              btn.classList.add("correct");
-              choices.querySelectorAll(".pf-type-btn").forEach(b => { if (b !== btn) b.disabled = true; });
-              markExerciseDone(choices.closest("[data-exercise]"));
-            } else {
-              btn.classList.add("wrong");
-              setTimeout(() => btn.classList.remove("wrong"), 700);
-            }
-          });
-          choices.appendChild(btn);
-        });
-      });
-    })();
-
-    /* ── Generic multiple-choice checking ─────────────── */
-    document.querySelectorAll(".pf-mc[data-exercise]").forEach(mc => {
-      const fb = mc.nextElementSibling;
-      const hint = fb.textContent;
-      let wrongAttempts = 0;
-      mc.querySelectorAll(".pf-choice").forEach(btn => {
-        btn.addEventListener("click", () => {
-          if (mc.dataset.done) return;
-          if (btn.hasAttribute("data-correct")) {
-            btn.classList.add("correct");
-            mc.querySelectorAll(".pf-choice").forEach(b => b.disabled = true);
-            fb.textContent = "Correct! " + hint;
-            fb.classList.remove("neutral", "err");
-            mc.dataset.done = "1";
-            markExerciseDone(mc);
-          } else {
-            wrongAttempts++;
-            btn.classList.add("wrong");
-            if (wrongAttempts >= 2) {
-              const correctBtn = mc.querySelector("[data-correct]");
-              correctBtn.classList.add("correct");
-              mc.querySelectorAll(".pf-choice").forEach(b => b.disabled = true);
-              fb.textContent = "Here's the answer: \"" + correctBtn.textContent + "\" — " + hint;
-              fb.classList.remove("neutral", "err");
-              mc.dataset.done = "1";
-              markExerciseDone(mc);
-            } else {
-              fb.textContent = btn.dataset.wrong || "Not quite — try another option.";
-              fb.classList.remove("neutral");
-              fb.classList.add("err");
-              setTimeout(() => btn.classList.remove("wrong"), 700);
-            }
-          }
-        });
-      });
-    });
-
-    /* ── Generic fill-in-the-blank checking ───────────── */
-    document.querySelectorAll("[data-exercise][data-type='fill']").forEach(row => {
-      const input = row.querySelector("[data-fill]");
-      const checkBtn = row.querySelector("[data-check]");
-      const fb = row.nextElementSibling;
-      const hint = fb.textContent;
-      const rawAnswers = row.dataset.answer.split("|");
-      const answers = rawAnswers.map(a => normalize(a));
-      let wrongAttempts = 0;
-
-      function normalize(s) {
-        return s.trim().replace(/\s+/g, " ").toLowerCase();
-      }
-
-      function attempt() {
-        if (row.dataset.done) return;
-        const val = normalize(input.value);
-        if (answers.includes(val)) {
-          fb.textContent = "Correct! " + hint;
-          fb.classList.remove("neutral", "err");
-          input.style.borderColor = "#059669";
-          row.dataset.done = "1";
-          markExerciseDone(row);
-        } else {
-          wrongAttempts++;
-          if (wrongAttempts >= 2) {
-            input.value = rawAnswers[0];
-            fb.textContent = "The answer is: " + rawAnswers[0].replace(/\n/g, " / ") + ". " + hint;
-            fb.classList.remove("neutral", "err");
-            input.style.borderColor = "#059669";
-            row.dataset.done = "1";
-            markExerciseDone(row);
-          } else {
-            fb.textContent = "Not quite yet — check spacing and capitalization, then try again.";
-            fb.classList.remove("neutral");
-            fb.classList.add("err");
-            input.style.borderColor = "#dc2626";
-          }
-        }
-      }
-
-      checkBtn.addEventListener("click", attempt);
-      input.addEventListener("keydown", e => {
-        if (e.key === "Enter" && input.tagName !== "TEXTAREA") attempt();
-      });
-    });
-
-    /* ── Step-through tracers ──────────────────────────── */
-    document.querySelectorAll(".pf-trace[data-tracer]").forEach(panel => {
-      const steps = JSON.parse(panel.dataset.tracer);
-      const doneMsg = panel.dataset.tracerDone || "Done.";
-      const varsEl = panel.querySelector(".pf-trace-vars");
-      const outEl = panel.querySelector(".pf-trace-output");
-      const stepBtn = panel.querySelector("[data-trace-step]");
-      const resetBtn = panel.querySelector("[data-trace-reset]");
-      let i = 0;
-
-      function render() {
-        if (i === 0) {
-          varsEl.innerHTML = '<span class="pf-trace-empty">Click Step to begin&hellip;</span>';
-          outEl.innerHTML = "";
-          stepBtn.disabled = false;
-          stepBtn.textContent = "Step ▶";
-          return;
-        }
-        const current = steps[i - 1];
-        varsEl.textContent = current.vars;
-        outEl.innerHTML = steps.slice(0, i)
-          .map((s, idx) => s.output
-            ? '<div class="pf-trace-line' + (idx === i - 1 ? " pf-trace-current" : "") + '">&gt;&gt; ' + s.output + "</div>"
-            : "")
-          .join("") || '<span class="pf-trace-empty">(nothing printed yet)</span>';
-        if (i >= steps.length) {
-          outEl.innerHTML += '<div class="pf-trace-done">' + doneMsg + "</div>";
-          stepBtn.disabled = true;
-        }
-      }
-
-      stepBtn.addEventListener("click", () => {
-        if (i >= steps.length) return;
-        i++;
-        render();
-      });
-      resetBtn.addEventListener("click", () => {
-        i = 0;
-        render();
-      });
-    });
-
-    /* ── Score tracking ────────────────────────────────── */
-    const totalExercises = document.querySelectorAll("[data-exercise]").length;
-    let doneCount = 0;
-    const scoreRing = document.getElementById("scoreRing");
-    const scoreText = document.getElementById("scoreText");
-    function updateScore() {
-      const pct = totalExercises ? Math.round((doneCount / totalExercises) * 100) : 0;
-      scoreRing.textContent = pct + "%";
-      scoreText.textContent = doneCount + " of " + totalExercises + " checked";
-    }
-    function markExerciseDone(el) {
-      if (!el || el.dataset.scored) return;
-      el.dataset.scored = "1";
-      doneCount++;
-      updateScore();
-    }
-    updateScore();
-  </script>
-
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
-<script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/lessons/python-foundations.js"></script>
+  <script src="../../../assets/js/script-explainer.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
 </body>
 </html>

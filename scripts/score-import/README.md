@@ -55,6 +55,8 @@ Some engravings need a small edit the converter cannot make; each one is scripte
 
 - **Moonlight III**: the secondary voices (`topsecondary`, `bottomsecondary`) only draw hold-ties from hidden noteheads, so a wrapper `.ly` empties them before `\book`. LilyPond logs the bar-188 cadenza (grace notes) three bars late, so it is moved back and spelled out in sixteenths as its own incomplete bar, also numbered 188 (`@L:39/4 @N:188`). After the cadenza LilyPond's MIDI right hand runs 0.714 beats late; shift it before comparing.
 - **Moonlight II**: Beethoven's "Allegretto D.C." is not in the source; add `@Fine` at the end of bar 36 and `@DC` on the last bar.
+- **Seventh Symphony II**: Mutopia 595's `Symphony7_2.ly` gives the transposing staves the wrong `\transposition` (written C sounding *above* instead of the instrument's real pitch), and LilyPond's MIDI has the same mistake, so the MIDI check cannot catch it. Before converting, set clarinets in A to `\transposition a` (not `a'`), horns in E to `\transposition e` (not `e'`) and trumpets in D to `\transposition d'` (not `a'`). If you skip this, the clarinets play an octave too high (E7 in the bar-75 tutti, above the clarinet samples, so the synth fallback plays it), the horns play an octave too high, and the trumpets play a fifth too high (E/B against the timpani's A/E).
+- **Double basses (Fifth Symphony I, Seventh Symphony II)**: the Mutopia sources write the basses at written pitch (in unison with the cellos) without `\transposition c,`, and LilyPond's MIDI follows them. The staves carry `"soundingTranspose": -12`, so playback sounds an octave below the cellos as an orchestra does while the notation stays as written. `verify-midi.mjs` therefore reports those bass notes an octave lower than the LilyPond MIDI; that difference is expected. `tests/score-ensemble-tuning.test.mjs` checks it.
 - **Fifth Symphony I**: the fermata chord and oboe cadenza in bar 268 are written under `\cadenzaOn`, which the converter cuts into one-beat bars; rebuild them as bar 268 plus an 8-beat bar 268, and delete the empty `s2` the source adds after `\cadenzaOff` (the movement then ends at bar 502). The cello's seven tied pp bars sit in their own voice, so the tie into the ff eighth in bar 492 is not engraved and MIDI re-strikes it; drop that tie.
 
 ## Current complete scores
@@ -63,6 +65,9 @@ For the separately labeled ballet arrangements of **Swan Lake theme**, **Dance
 of the Sugar Plum Fairy**, and **Waltz of the Flowers**, see the
 [archived sources, excerpt ranges, license evidence, reproduction steps and MIDI results](sources/tchaikovsky-hits/README.md).
 These excerpts do not represent complete ballet or orchestral scores.
+
+The complete **Dance of the Sugar Plum Fairy** is transcribed from Tchaikovsky's own 1892 piano version: see the
+[source, second-edition check and simplified lead sheet](sources/tchaikovsky-sugar-plum/README.md).
 
 | Score | Source | Check against MIDI |
 | --- | --- | --- |
@@ -87,3 +92,59 @@ These excerpts do not represent complete ballet or orchestral scores.
 The Gershwin refrains were transcribed from the original sheet-music scans in
 `assets/images/lessons/jazz-scores/` (and the Ohio State University PDF for the last page of *Fascinating
 Rhythm*). The structural check cannot confirm a hand transcription; compare it with the scan.
+
+For the seventeen Bach collection additions (all remaining two-part Inventions,
+C-major Fugue, Air, Goldberg Aria, Toccata and Fugue, Crab Canon and Jesu), see
+[archived editions, licences, import adjustments and MIDI verification](sources/bach-collection/README.md).
+
+For the six Brandenburg Concerto movements (No. 1 I–II, No. 2 I–III, No. 5 III), see the
+[sources, licences, the two transposition fixes, reproduction script and MIDI comparisons](sources/bach-brandenburg/README.md).
+
+For the sixteen Beethoven additions (Pathétique, Tempest I–II, Für Therese,
+Op. 49 and Op. 79 sonatas, and two Op. 119 Bagatelles), see the
+[archived editions, licenses, practice-bar numbering, import adjustments and independent MEI/MIDI verification](sources/beethoven-collection/README.md).
+
+For the thirteen Mozart additions (K. 331 theme/variation studies and minuet/trio,
+K. 457 movements, K. 397 Fantasia and K. 309 I), see the
+[archived editions, scope labels, completion attribution, repeat adjustments and MIDI verification](sources/mozart-collection/README.md).
+
+For the three Brahms additions (Waltz Op. 39 No. 10, Intermezzo Op. 118 No. 2,
+and Wiegenlied for voice and piano), see the
+[archived sources, attribution, reproduction steps and MIDI comparison limits](sources/brahms-collection/README.md).
+
+For three more Rachmaninoff Op. 23 preludes (Nos. 1, 4 and 6), see the
+[licensed source archive, import compatibility steps, practice numbering and published-MIDI comparisons](sources/rachmaninoff-additions/README.md).
+
+For thirteen lyrical favourites (Pachelbel's Canon, The Swan, the Méditation, Morning Mood, Fauré's and
+Ravel's Pavanes, Nimrod, Salut d'Amour, the Cavalleria Intermezzo, Rêverie, Träumerei, Liebestraum No. 3 and
+Vocalise) and the multi-part MusicXML bridge, see the
+[sources, licences, reproduction script and MIDI comparisons](sources/composer-favorites/README.md).
+
+For seven violin favourites (Paganini’s Caprice 24, the Mendelssohn and Tchaikovsky concertos, Bach’s Chaconne,
+and violin versions of The Swan, Salut d’Amour and the Méditation) and the bridge’s bar-length agreement, see the
+[sources, licences, source repairs, reproduction script and MIDI comparisons](sources/violin-favorites/README.md).
+
+For four additional Schumann Album for the Young pieces (Op. 68 Nos. 2, 8, 10 and 16),
+see the [licensed editions, repeat-boundary numbering, reproduction and exact published-MIDI comparisons](sources/schumann-additions/README.md).
+
+For the Handel lesson (the complete “Hallelujah” chorus, Zadok the Priest in three sections, La Réjouissance,
+the HWV 437 Sarabande theme and three short keyboard pieces), see the
+[sources, licences, reproduction script and MIDI comparisons](sources/handel/README.md).
+`slice-bars.py` cuts a bar range out of a converted score, restating key, meter, clef and stems, for
+movements whose sections need their own tempo.
+
+For the Ninth Symphony finale in eight sections (soloists, choir and piano reduction, CC0), see the
+[source, bar numbering, section tempos and per-section MIDI comparisons](sources/beethoven-ninth/README.md).
+`section-midi-check.mjs` compares one bar range with a MIDI file after aligning it, for movements whose MIDI
+adds time at fermatas.
+
+## Slurs, pedal and dynamics
+
+`import.sh` brings in the notes. Slurs, pedal marks, dynamics and hairpins are added afterwards from the same `.events` file that `dump.ly` writes:
+
+    node scripts/score-import/add-marks.mjs --dry-run chopin-nocturne-9-1=path/to/nocturne.events
+
+It reports how many of the score's notes it found in the source and how many marks it kept, then writes them into
+`data/score-library.json` when run without `--dry-run`. Slurs, pedal or dynamics a score already has are left alone.
+Repeats written out in one and not the other are matched section by section, and an octave apart is allowed. `--min=60` lets in a score
+that matches less well; each slur still needs both its notes. Downloaded Mutopia originals are in `sources/mutopia-marks/`.

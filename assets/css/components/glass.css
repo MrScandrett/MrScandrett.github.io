@@ -15,10 +15,10 @@
   --glass-rim: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(52, 64, 84, 0.3);
   --glass-filter: blur(16px) contrast(var(--glass-contrast)) brightness(var(--glass-brightness));
-  --glass-chrome-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-  --glass-float-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+  --glass-chrome-shadow: 0 1px 2px rgba(0, 0, 0, 0.09), 0 10px 26px -10px rgba(0, 0, 0, 0.18);
+  --glass-float-shadow: 0 2px 5px rgba(0, 0, 0, 0.12), 0 22px 52px -10px rgba(0, 0, 0, 0.3);
 }
-html:is([data-theme="night"], [data-theme="bark"], [data-theme="vaporwave"], [data-theme="mandelbrot"], [data-theme="lavalamp"]),
+html:is([data-theme="blueprint"], [data-theme="oceanic"], [data-theme="cathedral"], [data-theme="analog"], [data-theme="planetarium"], [data-theme="cosmos"], [data-theme="night"], [data-theme="bark"], [data-theme="vaporwave"], [data-theme="mandelbrot"], [data-theme="lavalamp"]),
 html:not([data-theme])[data-lighting="night"] {
   --glass-tint: 12, 18, 30;
   --glass-solid: #101827;
@@ -29,6 +29,11 @@ html:not([data-theme])[data-lighting="night"] {
   --glass-rim: rgba(255, 255, 255, 0.3);
   --glass-border: rgba(255, 255, 255, 0.3);
 }
+html[data-theme="oceanic-day"] { --glass-tint: 232, 250, 255; }
+html[data-theme="cathedral-day"] { --glass-tint: 255, 248, 234; }
+html[data-theme="naturalist"] { --glass-tint: 245, 249, 228; }
+html[data-theme="renaissance"] { --glass-tint: 255, 242, 218; }
+html[data-theme="cosmos"] { --glass-tint: 12, 19, 43; }
 html[data-theme="sakura"] { --glass-tint: 255, 240, 248; }
 html[data-theme="diamond"] { --glass-tint: 230, 250, 255; }
 html[data-theme="emerald"] { --glass-tint: 235, 255, 240; }
@@ -153,3 +158,109 @@ html body .nav-settings-panel .nav-motion-copy :is(strong, small) { display: blo
 html body .nav-settings-panel .nav-motion-copy small { margin-top: 0.25rem; line-height: 1.5; }
 html body .nav-settings-panel .nav-vr-control { display: grid; gap: 0.75rem; }
 html body .nav-settings-panel .nav-vr-control :is(strong, small) { display: block; }
+
+/* Keep the tested tint and backdrop filter intact. Model a lit upper lip
+   and a darker contact edge without changing control dimensions. */
+@media screen and (forced-colors: none) {
+  html:is(:not([data-skin]), [data-skin="glass"]) body .site-header {
+    --glass-key: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-border),
+      0 2px 4px rgba(0, 0, 0, 0.08);
+    --glass-well: inset 0 2px 4px rgba(0, 0, 0, 0.18),
+      inset 0 -1px 0 var(--glass-rim), inset 0 0 0 1px var(--glass-border);
+  }
+
+  html:is(:not([data-skin]), [data-skin="glass"]) body .site-header
+    :is(.nav-settings-toggle, .nav-settings-tab, .nav-mode-pill, .nav-tone-pill, .nav-theme-chip):not(:disabled, [aria-disabled="true"]) {
+    box-shadow: var(--glass-key) !important;
+  }
+
+  html:is(:not([data-skin]), [data-skin="glass"]) body .site-header
+    :is(.nav-settings-toggle, .nav-settings-tab, .nav-mode-pill, .nav-tone-pill, .nav-theme-chip):not(:disabled, [aria-disabled="true"]):is(:active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"]) {
+    box-shadow: var(--glass-well), inset 0 -3px 0 var(--glass-ink) !important;
+  }
+}
+
+/* Appearance Studio mirrors the active canvas without running a second scene. */
+.nav-settings-panel .appearance-studio {
+  display: grid;
+  gap: .45rem;
+  min-width: 0;
+  margin-bottom: 1rem;
+  color: var(--glass-ink);
+  background: var(--glass-solid);
+  padding: .8rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+}
+.appearance-studio .studio-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--page-wash), var(--bg);
+  height: clamp(92px, 17vh, 165px);
+}
+.appearance-studio canvas:not([hidden]) { display: block; width: 100%; height: 100%; }
+.appearance-studio .studio-status {
+  position: absolute;
+  inset: auto .4rem .4rem;
+  width: fit-content;
+  padding: .25rem .5rem;
+  border-radius: 6px;
+  background: var(--glass-solid);
+  color: var(--glass-ink);
+  font-size: .85rem;
+}
+.appearance-studio label, .studio-actions { display: flex; gap: .55rem; align-items: center; min-height: 40px; }
+.appearance-studio label input[type=range] { min-width: 0; flex: 1; }
+.appearance-studio label input[type=checkbox] { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.appearance-studio output { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
+.appearance-studio label select { width: auto; min-width: 0; margin-inline-start: auto; }
+.appearance-studio p { margin: 0; font-size: .88rem; line-height: 1.4; }
+.appearance-studio .studio-actions { flex-wrap: wrap; }
+.appearance-studio .studio-actions button, .appearance-studio label select {
+  min-height: 44px;
+  background: var(--surface-1);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: .9rem;
+  padding: .4rem .65rem;
+}
+.appearance-studio .studio-actions button { flex: 1 1 8rem; }
+.appearance-studio .studio-actions button:hover { background: var(--accent); color: var(--accent-contrast); }
+
+/* Quiet the page frame only. Learning tools keep their own rendering and input. */
+html body .nav-focus-checkbox {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+@media screen {
+  html[data-classroom-focus] body {
+    background: var(--bg) !important;
+    animation: none !important;
+  }
+  html[data-classroom-focus] body::before,
+  html[data-classroom-focus] body::after,
+  html[data-classroom-focus] body :is(#site-canvas-bg, #hero-canvas, .module-atmosphere, .home-atmosphere) {
+    display: none !important;
+  }
+  html:is([data-classroom-focus], [data-classroom-presentation]) body :is(.site-header, .nav-settings-panel) {
+    background: var(--glass-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-classroom-presentation] body main :is(.lesson-header, .section-head, .lesson-section) > p {
+    color: var(--text);
+    line-height: 1.6;
+  }
+  html[data-classroom-presentation] body :is(.site-header, .lesson-toc, .subject-spine) :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+@media print {
+  #site-canvas-bg, #hero-canvas, .home-atmosphere, .module-atmosphere, .nav-settings-panel {
+    display: none !important;
+  }
+}

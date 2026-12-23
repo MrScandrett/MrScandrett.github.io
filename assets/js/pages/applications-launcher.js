@@ -5,7 +5,7 @@ import { projectPaths } from "./app-learning-resources.js?v=20261030launch";
 const ACCESS_LABELS = {"no-account":"No account", classroom:"Join your class", installed:"Installed / lab", account:"Account needed", check:"Access to check"};
 const ACCESS_HELP = {"no-account":"Use these free activities without signing in. Open “Save & return” to learn how to keep your work.", classroom:"Your teacher sets up access. You do not need a personal email address.", installed:"Ask your teacher which tools are ready on your classroom computer. Links may open download or store pages.", account:"Use these only with an account your teacher has approved. Free tiers may have limits.", all:"The full collection. “Access to check” means we have not yet confirmed whether you can use the tool without signing in."};
 
-const FOLDER_ORDER = ["coding", "games", "robotics", "design3d", "art", "music", "storytelling", "math", "science", "research", "immersive", "ai", "cybersecurity", "steam"];
+const FOLDER_ORDER = ["officeos", "coding", "games", "robotics", "design3d", "art", "music", "storytelling", "math", "science", "research", "immersive", "ai", "cybersecurity", "steam"];
 
 // "steam" is a folder of folders: opening it shows these four genre folders instead of apps.
 const FOLDER_GROUPS = {
@@ -13,6 +13,7 @@ const FOLDER_GROUPS = {
 };
 
 const FOLDER_SUMMARIES = {
+  officeos: "Write it, present it, chart it.",
   coding: "Build with blocks or write your first code.", games: "Create worlds, characters, and rules.",
   robotics: "Bring code to circuits and robots.", design3d: "Model an idea. Make it real.",
   art: "Draw, design, and tell a visual story.", music: "Make a melody. Find your rhythm.",
@@ -23,6 +24,7 @@ const FOLDER_SUMMARIES = {
 };
 
 const FOLDER_DETAILS = {
+  officeos: { label: "OfficeOS", symbol: "🗂️", color: "#4f7fd0" },
   storytelling: { label: "Stories & Animation", symbol: "📖", color: "#b76b94" },
   math: { label: "Math & Patterns", symbol: "📐", color: "#36a69c" },
   coding: { label: "Coding", symbol: "⌨️", color: "#5b87f7" },
@@ -72,7 +74,7 @@ const elements = {
   accessExplanation: document.getElementById("access-explanation"),
   empty: document.getElementById("apps-empty"),
   resetFilters: document.getElementById("reset-app-filters"),
-  dock: document.getElementById("favorites-dock"),
+  dock: document.getElementById("quickstarts"),
   dockApps: document.getElementById("dock-apps"),
   aiDialog: document.getElementById("ai-awareness-modal"),
   aiPledge: document.getElementById("ai-pledge"),
@@ -165,7 +167,9 @@ function makeIconArtwork(tool, className) {
   image.addEventListener("load", () => icon.classList.add("has-favicon"), { once: true });
   image.addEventListener("error", () => image.remove(), { once: true });
 
-  icon.append(fallback, image);
+  // The favicon service only knows web addresses; local tools keep their initials.
+  icon.append(fallback);
+  if (/^https?:/.test(tool.link)) icon.append(image);
   return icon;
 }
 

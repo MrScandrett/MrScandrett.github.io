@@ -6,10 +6,33 @@
 .creation-app #builder .section-content > p:first-of-type { font-size: .95rem; margin-bottom: .75rem; }
 .creation-app-toolbar { display: flex; justify-content: flex-end; position: sticky; top: 0; z-index: 60; padding: .4rem; background: var(--bg, #182129); color: var(--text, #fff); }
 .creation-app-fullscreen { font: inherit; font-size: .9rem; padding: .6rem 1rem; border: 1px solid currentColor; border-radius: .5rem; color: inherit; background: transparent; cursor: pointer; }
+/* On the page (not full screen) the control is a small pill on a thin, see-through row,
+   so it doesn't spend a whole band of the first screen on one button. */
+[data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
+  position: relative;
+  top: auto;
+  padding: 0 0 .3rem;
+  background: transparent;
+  pointer-events: none;
+}
+/* Only the empty strip is click-through: anything a tool puts in the row (the instrument
+   workspace's Home / Stop sound / Lesson steps, Practice Room links) stays clickable. */
+[data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar > * { pointer-events: auto; }
+[data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar .creation-app-fullscreen {
+  pointer-events: auto;
+  font-size: .8rem;
+  padding: .3rem .75rem;
+  border-radius: 999px;
+  min-height: 2rem;
+  background: var(--surface-elevated, var(--bg, #fff));
+}
+@media (pointer: coarse) {
+  [data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar .creation-app-fullscreen { min-height: 44px; }
+}
 .creation-app-fullscreen:focus-visible { outline: 3px solid var(--accent, #68c8ff); outline-offset: 3px; }
 [data-creation-app]:fullscreen,
 [data-creation-app].creation-app-expanded { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; overflow: auto; background: var(--bg, #182129); color: var(--text, #fff); padding: .5rem; }
-[data-creation-app].creation-app-expanded { position: fixed !important; inset: 0; z-index: 100000; height: 100dvh; border: 0; }
+[data-creation-app].creation-app-expanded { position: fixed !important; inset: 0; z-index: 100000; height: 100vh; height: 100dvh; border: 0; }
 html.creation-app-locked { overflow: hidden; }
 .oseditor-main > .creation-app-toolbar { grid-column: 1 / -1; }
 .oseditor-main[data-creation-app] { grid-template-rows: auto minmax(0, 1fr); }
@@ -31,8 +54,173 @@ html.creation-app-locked { overflow: hidden; }
 }
 .creation-app-fullscreen { min-height: 44px; touch-action: manipulation; }
 html.creation-app-locked body { overflow: hidden; }
+/* The site header can sit above a fixed workspace on browsers without a top layer. */
+html.creation-app-locked .site-header { visibility: hidden; }
 @media (max-width: 640px) {
   [data-creation-app]:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
     padding: .25rem .5rem;
   }
+}
+
+/* Let a fitted editor share its title row with the fullscreen control. */
+[data-creation-app][data-creation-fit] { position: relative; }
+[data-creation-app][data-creation-fit]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
+  position: absolute;
+  inset: .25rem .35rem auto auto;
+  padding: 0;
+  background: transparent;
+}
+
+/* Override editor-specific corner offsets only when controls collide. */
+[data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar.needs-row {
+  position: relative !important;
+  inset: auto !important;
+  float: none !important;
+  grid-column: 1 / -1;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin: 0 0 .3rem;
+  min-width: 0;
+}
+
+.show-binder { box-sizing:border-box; width:min(48rem,94vw); max-height:84vh; overflow:auto; border:1px solid #74889c; border-radius:.65rem; padding:1.25rem; background:#f3f6fa; color:#172638; font:1rem/1.45 system-ui,sans-serif; }
+.show-binder::backdrop { background:#102033aa; }
+.show-binder header,.show-binder nav,.binder-fields { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem; }
+.show-binder header { justify-content:space-between; }
+.show-binder header [data-launcher] { margin-left:auto; color:#175783; text-decoration:underline; }
+.show-binder h2,.show-binder li p { margin:.25rem 0; }
+.show-binder nav { margin:1rem 0; }
+.show-binder nav a { color:#175783; text-decoration:underline; }
+.binder-fields label { flex:1 1 12rem; }
+.show-binder input,.show-binder button { box-sizing:border-box; background:white; color:#172638; font:inherit; border:1px solid #64798e; border-radius:4px; padding:.5rem; }
+.show-binder input { display:block; width:100%; }
+.show-binder button { cursor:pointer; margin:.15rem; }
+.show-binder ul { padding:0; list-style:none; }
+.show-binder li { border-top:1px solid #a7b6c4; padding:.65rem 0; overflow-wrap:anywhere; }
+.show-binder [data-script-inbox] { margin-top:1rem; padding:.75rem 1rem; border:2px solid #b42318; border-radius:.5rem; background:#fff; }
+.show-binder [data-script-inbox] h3 { margin:0 0 .25rem; font-size:1.05rem; }
+.show-binder [data-script-inbox] ol { margin:0; padding:0; list-style:none; }
+.show-binder [data-script-inbox] q { display:block; font:italic .95rem/1.4 Georgia,serif; margin:.2rem 0; }
+.show-binder [data-script-inbox] li.is-added { opacity:.7; }
+.show-binder [data-script-inbox] a { color:#175783; text-decoration:underline; margin-left:.4rem; }
+
+/* Compact workspaces keep the canvas mounted. Grid placement switches between
+   a bottom drawer and a side inspector without moving the controls. */
+.creation-dock { display: none; }
+@media screen {
+  [data-creation-app] [data-touch-active] {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    gap: .35rem;
+    height: auto !important;
+    min-width: 0;
+    align-items: start;
+  }
+  [data-creation-app] [data-touch-active] > [data-touch-stage] {
+    grid-area: 1 / 1 !important;
+    min-width: 0;
+  }
+  [data-creation-app] [data-touch-active] > [data-touch-panel] {
+    grid-area: 3 / 1 !important;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    max-height: clamp(200px, 42dvh, 480px);
+    overflow: auto;
+    scroll-padding-block: .75rem;
+    overscroll-behavior: contain;
+  }
+  [data-touch-active] > :is([data-touch-folded], .es-split, .pm-divider),
+  [data-touch-active] .creation-dock button[hidden] { display: none !important; }
+  [data-creation-app] [data-touch-active][data-touch-split] {
+    grid-template-columns: minmax(0,1fr) clamp(270px,34%,380px) !important;
+    grid-template-rows: auto 1fr !important;
+  }
+  [data-creation-app] [data-touch-split][data-touch-active] > [data-touch-stage] {
+    grid-area: 1 / 1 / 3 / 2 !important;
+  }
+  [data-creation-app] [data-touch-split][data-touch-active] > [data-touch-panel] {
+    grid-area: 2 / 2 !important;
+    max-height: clamp(240px, 52dvh, 590px);
+  }
+  [data-touch-active] > .creation-dock:not([hidden]) {
+    grid-area: 2 / 1;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-2, #e6ecf1);
+    color: var(--text-strong, #182639);
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  [data-touch-active][data-touch-split] > .creation-dock { grid-area: 1 / 2; }
+  [data-creation-app] [data-touch-active] > .creation-dock button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: .35rem .65rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: 600 .875rem/1.25 system-ui,sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  [data-touch-active] .creation-dock button::after { content: ' ＋'; }
+  [data-creation-app] [data-touch-active] > .creation-dock button[aria-expanded=true] {
+    background: #1759a5;
+    color: white;
+  }
+  [data-touch-active] .creation-dock button[aria-expanded=true]::after { content: ' −'; }
+  [data-touch-active] .creation-dock button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  #es-studio [data-touch-active] .es-studio-canvas-wrap { flex: none; height: clamp(230px, 46dvh, 560px); }
+  #es-studio [data-touch-active] .es-studio-palette {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit,minmax(78px,1fr));
+    max-height: min(40dvh, 360px);
+  }
+  #es-studio [data-touch-active] .es-find { grid-column: 1 / -1; }
+  #es-studio [data-touch-active]:has(.es-studio-palette:not([hidden])) #es-parts-toggle,
+  #es-studio [data-touch-active]:has(.es-studio-inspector:not([hidden])) #es-inspector-toggle { display: none; }
+  #mapper [data-touch-active] > .creation-dock button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+  }
+  #mapper [data-touch-active] .pm-views { height: clamp(240px, 50dvh, 620px); }
+  #mapper [data-touch-active] .pm-panel { height: clamp(260px, 48dvh, 540px); overflow: hidden; }
+}
+@media screen and (max-width:1120px), screen and (pointer:coarse) {
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, .es-studio-toolbar):not([hidden]) {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: .5rem;
+  }
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, .es-studio-toolbar) > * { flex-shrink: 0; }
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, [data-touch-panel]) :is(button,select) {
+    min-height: 44px;
+  }
+  [data-creation-app] > .creation-app-toolbar { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+}
+
+[data-creation-app].creation-app-expanded {
+  top: var(--workspace-top, 0px) !important;
+  bottom: auto !important;
+  height: var(--workspace-height, 100dvh);
+  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@media screen and (max-width: 799px) {
+  [data-touch-active] > .creation-dock button { touch-action: pan-x pinch-zoom; }
 }

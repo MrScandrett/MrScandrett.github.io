@@ -18,6 +18,11 @@
  *   <a data-memory-play ...same attributes...>                  "recently played"
  *   <div data-memory-profile>                                   the My Stuff profile
  *   <div data-memory-continue hidden>                           "welcome back" strip
+ *   <span data-memory-avatar></span>                            the profile picture, kept current
+ *                                                               (left empty when there is none)
+ *
+ * My Stuff can be saved to a backup file and loaded on another computer (no account, so a
+ * file the student carries is the only way across). Loading merges: newer entries win.
  *
  * Lesson pages also get a heart and a Save answers control beside Print, and a history
  * entry (visits and how far down the page they got).
@@ -109,6 +114,8 @@
   function siteHref(path) { return new URL(path, ROOT).href; }
 
   function safeUrl(url) {
+    // An empty or missing value would otherwise resolve to the current page's address.
+    if (typeof url !== 'string' || !url.trim()) return '';
     try {
       var u = new URL(url, location.href);
       return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
@@ -140,7 +147,7 @@
 
   // When lessons move folders (assets/js/lesson-moves.js), re-key this browser's history,
   // favorites and saved answers to the new paths, once per version of that map.
-  var MOVES_VERSION = 5; // keep equal to ClassroomOSLessonMoves.version
+  var MOVES_VERSION = 9; // keep equal to ClassroomOSLessonMoves.version
 
   function migrateMoves() {
     var data = load();
@@ -397,7 +404,8 @@
   /* ── Saved worksheets (answers typed into a lesson) ──────────────── */
 
   var FIELD_SEL = 'textarea, select, input:not([type]), input[type="text"], input[type="number"], input[type="checkbox"], input[type="radio"]';
-  var SKIP_SEL = '[data-memory-ignore], .site-header, .topbar, .nav-settings, .lesson-print-actions, [role="dialog"], [aria-hidden="true"]';
+  var SKIP_SEL = '[data-memory-ignore], .site-header, .topbar, .nav-settings, .lesson-print-actions, [role="dialog"], [aria-hidden="true"], [data-score], nav, .ll-topbar, .ll-lesson-steps, .ll-panel-head, [data-print-ink-toggle]';
+  var TURNIN_SKIP_SEL = SKIP_SEL + ', [hidden], .sim-controls, .simulation-controls, [data-sim], .bh-sim, [data-creation-app], [data-composer-studio]';
 
   function worksheetFields() {
     var scope = document.querySelector('main') || document.body;
@@ -448,28 +456,474 @@
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function captureAnswers() {
-    var list = worksheetFields();
+  function captureAnswers(docRoot) {
+    var scope = docRoot || document;
+    var container = (scope.querySelector && scope.querySelector('main')) || scope.body || scope;
+    var list = container.querySelectorAll
+      ? Array.prototype.filter.call(container.querySelectorAll(FIELD_SEL), function (el) {
+          return !el.disabled && !el.readOnly && !el.closest(SKIP_SEL);
+        })
+      : [];
     var keys = fieldKeys(list);
     var out = {};
+    var labels = {};
     var count = 0;
     list.forEach(function (el, i) {
       if (count >= CAP.fields) return;
       var v = readField(el);
       if (v === undefined || v === '') return;
       out[keys[i]] = v;
+      var lbl = labelForField(el, scope);
+      if (lbl) labels[keys[i]] = clip(lbl, 160);
       count++;
     });
-    return { fields: out, count: count };
+    return { fields: out, labels: labels, count: count };
   }
 
   function saveWorksheet(path, title) {
-    var cap = captureAnswers();
+    var cap = captureAnswers(document);
     if (!cap.count) return { ok: false, empty: true };
     var ok = update(function (data) {
-      data.sheets[path] = { t: clip(title) || path, m: moduleLabel(path), at: Date.now(), n: cap.count, f: cap.fields };
+      data.sheets[path] = { t: clip(title) || path, m: moduleLabel(path), at: Date.now(), n: cap.count, f: cap.fields, labels: cap.labels };
     });
     return { ok: ok, count: cap.count };
+  }
+
+  /* ── Turn-in packet (clean printable / downloadable summary) ───── */
+
+  var STUDENT_META_KEY = 'classroomos:student-meta';
+
+  function textWithoutNestedControls(node) {
+    if (!node) return '';
+    var clone = node.cloneNode(true);
+    if (clone.querySelectorAll) {
+      clone.querySelectorAll('input, select, textarea, button, output, script, style').forEach(function (n) { n.remove(); });
+    }
+    return clip(clone.textContent, 200);
+  }
+
+  function cleanIdentifierLabel(raw) {
+    return clip(
+      String(raw || '')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b(bh|fl|nl|te|ll|ans)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      140
+    );
+  }
+
+  function optionLabelFor(el, scope) {
+    var docScope = scope || document;
+    if (el.id && docScope.querySelector) {
+      var explicit = null;
+      try {
+        var esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(el.id) : el.id.replace(/["\\]/g, '\\$&');
+        explicit = docScope.querySelector('label[for="' + esc + '"]');
+      } catch (_) { explicit = null; }
+      if (explicit) {
+        var t = textWithoutNestedControls(explicit);
+        if (t) return t;
+      }
+    }
+    var wrapping = el.closest && el.closest('label');
+    if (wrapping) {
+      var wt = textWithoutNestedControls(wrapping);
+      if (wt) return wt;
+    }
+    var labelledBy = el.getAttribute && el.getAttribute('aria-labelledby');
+    if (labelledBy && docScope.getElementById) {
+      var ref = docScope.getElementById(labelledBy.split(/\s+/)[0]);
+      if (ref) {
+        var rt = textWithoutNestedControls(ref);
+        if (rt) return rt;
+      }
+    }
+    return clip(el.getAttribute && el.getAttribute('aria-label'), 180) || '';
+  }
+
+  function labelForField(el, scope) {
+    var docScope = scope || document;
+    var fieldset = el.closest && el.closest('fieldset');
+    var legend = fieldset && fieldset.querySelector && fieldset.querySelector('legend');
+    var legendText = legend ? textWithoutNestedControls(legend) : '';
+    if ((el.type === 'radio' || el.type === 'checkbox') && legendText) {
+      return legendText;
+    }
+
+    var direct = optionLabelFor(el, docScope);
+    if (direct && el.type !== 'radio') return direct;
+
+    var block = el.closest && el.closest('.fl-problem, .question, .quiz-q, .prompt, .bh-journal, .reflection, [class*="question"], [class*="problem"], li, tr');
+    if (block && block.querySelector) {
+      var promptEl = block.querySelector('p, h3, h4, legend, label');
+      var pt = textWithoutNestedControls(promptEl);
+      if (pt) return pt;
+    }
+
+    if (legendText) return legendText;
+    var ph = clip(el.getAttribute && el.getAttribute('placeholder'), 160);
+    if (ph) return ph;
+    var idLabel = cleanIdentifierLabel(el.name || el.id);
+    return idLabel || 'Response';
+  }
+
+  function sectionForField(el) {
+    var sec = el.closest && el.closest('section, .lesson-section, .content-section');
+    if (sec && sec.querySelector) {
+      var h = sec.querySelector('h2, h3, h1');
+      if (h) {
+        var ht = textWithoutNestedControls(h);
+        if (ht) return clip(ht, 100);
+      }
+    }
+    return 'Lesson Responses';
+  }
+
+  function formatFieldAnswer(el, scope) {
+    if (el.type === 'radio') {
+      return optionLabelFor(el, scope) || clip(el.value, 200) || 'Selected';
+    }
+    if (el.type === 'checkbox') {
+      var lbl = optionLabelFor(el, scope);
+      if (el.checked) return lbl ? 'Checked: ' + lbl : 'Checked';
+      return lbl ? 'Unchecked: ' + lbl : 'Unchecked';
+    }
+    if (el.tagName === 'SELECT') {
+      var chosen = Array.prototype.filter.call(el.options, function (o) { return o.selected; })
+        .map(function (o) { return clip(o.textContent || o.value, 200); })
+        .filter(Boolean);
+      return chosen.join(', ');
+    }
+    return String(el.value || '').trim().slice(0, CAP.fieldChars);
+  }
+
+  function collectTurnInSummary(docRoot) {
+    var scope = docRoot || document;
+    var container = (scope.querySelector && scope.querySelector('main')) || scope.body || scope;
+    var rawFields = container.querySelectorAll
+      ? Array.prototype.filter.call(container.querySelectorAll(FIELD_SEL), function (el) {
+          return !el.disabled && !el.readOnly && !el.closest(TURNIN_SKIP_SEL);
+        })
+      : [];
+
+    var groupsMap = {};
+    var sections = [];
+    var seenRadioGroups = {};
+    var count = 0;
+
+    rawFields.forEach(function (el) {
+      if (count >= CAP.fields) return;
+      if (el.type === 'radio') {
+        var rName = el.name || '';
+        if (rName) {
+          if (seenRadioGroups[rName]) return;
+          var radioList = rawFields.filter(function (f) { return f.type === 'radio' && f.name === rName; });
+          var checked = radioList.filter(function (f) { return f.checked; })[0];
+          seenRadioGroups[rName] = true;
+          if (!checked) return;
+          el = checked;
+        } else if (!el.checked) {
+          return;
+        }
+      } else {
+        var v = readField(el);
+        if (v === undefined || v === '') return;
+      }
+
+      var answer = formatFieldAnswer(el, scope);
+      if (!answer) return;
+
+      var heading = sectionForField(el);
+      if (!groupsMap[heading]) {
+        groupsMap[heading] = { heading: heading, items: [] };
+        sections.push(groupsMap[heading]);
+      }
+      groupsMap[heading].items.push({
+        prompt: labelForField(el, scope),
+        answer: answer,
+        kind: el.tagName.toLowerCase()
+      });
+      count++;
+    });
+
+    var titleText = '';
+    if (docRoot && docRoot.title) {
+      titleText = clip(docRoot.title, 200).replace(/\s+[·|]\s+[^·|]*ClassroomOS.*$/i, '');
+    } else if (docRoot && docRoot.querySelector) {
+      var h1 = docRoot.querySelector('h1');
+      if (h1) titleText = clip(h1.textContent);
+    }
+    if (!titleText) titleText = docRoot ? 'Untitled lesson' : pageTitle();
+
+    return {
+      title: titleText || pageTitle(),
+      module: moduleLabel(here) || '',
+      path: here || '',
+      exportedAt: new Date().toISOString(),
+      count: count,
+      sections: sections
+    };
+  }
+
+  function summaryFromSavedRecord(rec, id) {
+    if (!rec || !rec.f) return null;
+    var items = [];
+    var labels = rec.labels || {};
+    Object.keys(rec.f).forEach(function (k) {
+      var raw = rec.f[k];
+      var ans = Array.isArray(raw) ? raw.join(', ') : (raw === 1 ? 'Checked' : raw === 0 ? 'Unchecked' : String(raw || '').trim());
+      if (!ans) return;
+      var prompt = labels[k] || cleanIdentifierLabel(k.replace(/^[#ni]:/, '').replace(/@\d+$/, '').replace(/=.*$/, '')) || 'Saved answer';
+      items.push({ prompt: prompt, answer: ans, kind: 'saved' });
+    });
+    if (!items.length) return null;
+    return {
+      title: rec.t || id || 'Saved worksheet',
+      module: rec.m || moduleLabel(id) || '',
+      path: id || '',
+      exportedAt: new Date(rec.at || Date.now()).toISOString(),
+      count: items.length,
+      sections: [{ heading: 'Saved Responses', items: items }]
+    };
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function buildTurnInHtml(summary, studentMeta) {
+    var meta = studentMeta || {};
+    var studentName = clip(meta.name || '', 80) || '__________________________';
+    var studentPeriod = clip(meta.period || '', 40) || '______________';
+    var dateText = '';
+    try {
+      dateText = new Date(summary.exportedAt || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch (_) {
+      dateText = String(summary.exportedAt || '').slice(0, 10);
+    }
+
+    var n = 0;
+    var sectionsHtml = (summary.sections || []).map(function (sec) {
+      var rowsHtml = (sec.items || []).map(function (item) {
+        n += 1;
+        return '<div class="ti-item">' +
+          '<div class="ti-prompt"><span class="ti-num">' + n + '.</span> ' + escapeHtml(item.prompt) + '</div>' +
+          '<div class="ti-answer">' + escapeHtml(item.answer) + '</div>' +
+        '</div>';
+      }).join('');
+      return '<section class="ti-section"><h2>' + escapeHtml(sec.heading || 'Responses') + '</h2>' + rowsHtml + '</section>';
+    }).join('');
+
+    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+      '<title>Turn-In Summary — ' + escapeHtml(summary.title) + '</title>\n' +
+      '<style>\n' +
+        '@page { margin: 0.65in; }\n' +
+        'body { margin: 0 auto; max-width: 720px; padding: 1.5rem 1.25rem; color: #111827; background: #ffffff; ' +
+          'font: 14px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }\n' +
+        '.ti-header { border-bottom: 2px solid #111827; padding-bottom: 0.85rem; margin-bottom: 1.25rem; }\n' +
+        '.ti-eyebrow { margin: 0 0 0.25rem; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569; }\n' +
+        'h1 { margin: 0 0 0.75rem; font-size: 22px; line-height: 1.2; }\n' +
+        '.ti-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.4rem 1rem; font-size: 13px; }\n' +
+        '.ti-meta div strong { color: #334155; }\n' +
+        '.ti-section { margin-bottom: 1.35rem; }\n' +
+        '.ti-section h2 { margin: 0 0 0.65rem; padding-bottom: 0.25rem; border-bottom: 1px solid #cbd5e1; font-size: 15px; color: #1e293b; }\n' +
+        '.ti-item { break-inside: avoid; margin-bottom: 0.85rem; padding: 0.65rem 0.8rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; }\n' +
+        '.ti-prompt { font-weight: 600; color: #0f172a; margin-bottom: 0.35rem; }\n' +
+        '.ti-num { color: #2563eb; }\n' +
+        '.ti-answer { white-space: pre-wrap; color: #111827; padding-left: 0.2rem; }\n' +
+        '.ti-footer { margin-top: 1.75rem; padding-top: 0.65rem; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; }\n' +
+        '@media print { body { padding: 0; } .ti-item { background: #ffffff; } }\n' +
+      '</style>\n</head>\n<body>\n' +
+      '<header class="ti-header">\n' +
+        '<p class="ti-eyebrow">ClassroomOS Turn-In Summary' + (summary.module ? ' · ' + escapeHtml(summary.module) : '') + '</p>\n' +
+        '<h1>' + escapeHtml(summary.title) + '</h1>\n' +
+        '<div class="ti-meta">' +
+          '<div><strong>Name:</strong> ' + escapeHtml(studentName) + '</div>' +
+          '<div><strong>Class / Period:</strong> ' + escapeHtml(studentPeriod) + '</div>' +
+          '<div><strong>Date:</strong> ' + escapeHtml(dateText) + '</div>' +
+          '<div><strong>Answers included:</strong> ' + escapeHtml(String(summary.count || 0)) + '</div>' +
+        '</div>\n' +
+      '</header>\n' +
+      '<main>' + sectionsHtml + '</main>\n' +
+      '<footer class="ti-footer">Generated on-device in ClassroomOS — no student data is stored or sent online.</footer>\n' +
+      '</body>\n</html>\n';
+  }
+
+  function readStudentMeta() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(STUDENT_META_KEY) || 'null');
+      return parsed && typeof parsed === 'object' ? { name: clip(parsed.name, 80), period: clip(parsed.period, 40) } : { name: '', period: '' };
+    } catch (_) {
+      return { name: '', period: '' };
+    }
+  }
+
+  function writeStudentMeta(meta) {
+    try {
+      if (!meta.name && !meta.period) localStorage.removeItem(STUDENT_META_KEY);
+      else localStorage.setItem(STUDENT_META_KEY, JSON.stringify({ name: clip(meta.name, 80), period: clip(meta.period, 40) }));
+    } catch (_) {}
+  }
+
+  function openTurnInPacket(savedSheetId) {
+    var summary = null;
+    if (savedSheetId) {
+      summary = summaryFromSavedRecord(load().sheets[savedSheetId], savedSheetId);
+    } else {
+      summary = collectTurnInSummary(document);
+      if (summary.count > 0) {
+        if (!load().paused) saveWorksheet(here, pageTitle());
+      } else if (here && load().sheets[here]) {
+        summary = summaryFromSavedRecord(load().sheets[here], here);
+      }
+    }
+    if (!summary || !summary.count) {
+      announce('Fill in at least one answer first to create a turn-in summary.');
+      return false;
+    }
+
+    ensureStyles();
+    var existing = document.querySelector('.memory-turnin-backdrop');
+    if (existing) existing.remove();
+
+    var opener = document.activeElement;
+    var meta = readStudentMeta();
+
+    var backdrop = el('div', 'memory-turnin-backdrop');
+    backdrop.setAttribute('data-no-print', '');
+    backdrop.setAttribute('data-memory-ignore', '');
+
+    var dialog = el('div', 'memory-turnin-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'memory-turnin-title');
+
+    var head = el('div', 'memory-turnin-head');
+    var headingWrap = el('div');
+    var h2 = el('h2', 'memory-turnin-title', 'Turn-In Summary');
+    h2.id = 'memory-turnin-title';
+    var sub = el('p', 'memory-turnin-sub', summary.title + ' · ' + summary.count + ' answer' + (summary.count === 1 ? '' : 's') + ' ready');
+    headingWrap.append(h2, sub);
+
+    var closeBtn = el('button', 'memory-turnin-close');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close turn-in summary');
+    closeBtn.innerHTML = '&times;';
+    head.append(headingWrap, closeBtn);
+
+    var form = el('div', 'memory-turnin-fields');
+    var nameLabel = el('label', 'memory-turnin-field');
+    nameLabel.appendChild(el('span', '', 'Your name (optional)'));
+    var nameInput = el('input');
+    nameInput.type = 'text';
+    nameInput.placeholder = 'First and last name';
+    nameInput.value = meta.name || '';
+    nameLabel.appendChild(nameInput);
+
+    var periodLabel = el('label', 'memory-turnin-field');
+    periodLabel.appendChild(el('span', '', 'Class / Period (optional)'));
+    var periodInput = el('input');
+    periodInput.type = 'text';
+    periodInput.placeholder = 'Period 2';
+    periodInput.value = meta.period || '';
+    periodLabel.appendChild(periodInput);
+
+    form.append(nameLabel, periodLabel);
+
+    function currentMeta() {
+      var m = { name: clip(nameInput.value, 80), period: clip(periodInput.value, 40) };
+      writeStudentMeta(m);
+      return m;
+    }
+
+    nameInput.addEventListener('input', currentMeta);
+    periodInput.addEventListener('input', currentMeta);
+
+    var preview = el('div', 'memory-turnin-preview');
+    var allItems = [];
+    summary.sections.forEach(function (sec) {
+      sec.items.forEach(function (it) { allItems.push(it); });
+    });
+    allItems.slice(0, 6).forEach(function (it, idx) {
+      var card = el('div', 'memory-turnin-card');
+      card.appendChild(el('strong', '', (idx + 1) + '. ' + it.prompt));
+      card.appendChild(el('p', '', it.answer));
+      preview.appendChild(card);
+    });
+    if (allItems.length > 6) {
+      preview.appendChild(el('p', 'memory-turnin-more', '+ ' + (allItems.length - 6) + ' more answer' + (allItems.length - 6 === 1 ? '' : 's') + ' included in your packet.'));
+    }
+
+    var actions = el('div', 'memory-turnin-actions');
+    var printBtn = el('button', 'memory-turnin-btn memory-turnin-btn--primary', 'Print / Save as PDF');
+    printBtn.type = 'button';
+    var downloadBtn = el('button', 'memory-turnin-btn', 'Download HTML packet');
+    downloadBtn.type = 'button';
+    actions.append(printBtn, downloadBtn);
+
+    var note = el('p', 'memory-fineprint', 'Name and answers stay in this browser. The packet downloads straight to your device.');
+
+    dialog.append(head, form, preview, actions, note);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(); });
+
+    printBtn.addEventListener('click', function () {
+      var html = buildTurnInHtml(summary, currentMeta());
+      var frame = document.createElement('iframe');
+      frame.className = 'memory-turnin-frame';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.srcdoc = html;
+      frame.addEventListener('load', function () {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (_) {
+          announce('Could not open the print window here — try Download HTML packet.');
+        }
+        setTimeout(function () { frame.remove(); }, 2500);
+      });
+      document.body.appendChild(frame);
+    });
+
+    downloadBtn.addEventListener('click', function () {
+      var html = buildTurnInHtml(summary, currentMeta());
+      var slug = String(summary.title || 'lesson').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'lesson';
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'turn-in-' + slug + '-' + new Date().toISOString().slice(0, 10) + '.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      announce('Turn-in HTML packet downloaded.');
+    });
+
+    nameInput.focus();
+    return true;
   }
 
   function restoreWorksheet(path) {
@@ -526,6 +980,22 @@
     return face;
   }
 
+  // [data-memory-avatar] slots elsewhere on the page (the My Stuff settings tab) show the
+  // current picture; a slot with no picture stays empty so it can hide itself with :empty.
+  function syncAvatarSlots(scope, data) {
+    var slots = (scope || document).querySelectorAll ? (scope || document).querySelectorAll('[data-memory-avatar]') : [];
+    if (!slots.length) return;
+    var avatar = (data || load()).avatar || null;
+    var id = avatar ? avatar.id : '';
+    Array.prototype.forEach.call(slots, function (slot) {
+      if (slot.getAttribute('data-memory-avatar-id') === id && slot.__memoryAvatarSet) return;
+      slot.__memoryAvatarSet = true;
+      slot.setAttribute('data-memory-avatar-id', id);
+      slot.textContent = '';
+      if (avatar) slot.appendChild(avatarFace(avatar, 'memory-avatar--xs'));
+    });
+  }
+
   function forget(bucketName, id) {
     return update(function (data) {
       if (!data[bucketName] || !data[bucketName][id]) return false;
@@ -550,6 +1020,140 @@
     } catch (e) { return false; }
     emit();
     return true;
+  }
+
+  /* ── Backup file (carry My Stuff to another computer) ────────────── */
+
+  var BACKUP_FORMAT = 'classroomos-my-stuff';
+  var BACKUP_MAX_BYTES = 2 * 1024 * 1024;
+  var LESSON_PATH = /^[a-z0-9][a-z0-9._\/-]{0,200}\.html$/i;
+  var STAMP = { lessons: 'last', favs: 'at', sheets: 'at', likes: 'at', plays: 'at' };
+
+  function exportBackup() {
+    var data = load();
+    var bookPos = {};
+    books().forEach(function (b) {
+      if (b.local) return; // a file opened from this computer isn't on the next one
+      try { bookPos[b.id] = JSON.parse(localStorage.getItem(BOOK_PREFIX + b.id)); } catch (e) { /* skip */ }
+    });
+    return { format: BACKUP_FORMAT, v: 1, saved: new Date().toISOString(), memory: data, books: bookPos };
+  }
+
+  function downloadBackup() {
+    var json = JSON.stringify(exportBackup(), null, 1);
+    var blob = new Blob([json], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'my-stuff-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  // A backup file is untrusted input (it could be edited, or come from anyone): every
+  // entry is rebuilt field by field, lesson keys must be plain site paths, and project
+  // links must point at this site, so nothing in it can become a javascript: or off-site link.
+  function sameSite(url) {
+    var u = safeUrl(url);
+    try { return u && new URL(u).origin === ROOT.origin ? u : ''; } catch (e) { return ''; }
+  }
+  function num(v) { v = Number(v); return isFinite(v) && v >= 0 ? v : 0; }
+  function isPath(id) { return LESSON_PATH.test(id) && id.indexOf('..') === -1 && id.indexOf('//') === -1; }
+
+  function cleanEntry(kind, id, rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    if (kind === 'lessons') {
+      if (!isPath(id)) return null;
+      return { first: num(rec.first), last: num(rec.last), n: Math.min(num(rec.n), 1e5), deep: Math.min(1, num(rec.deep)), t: clip(rec.t), m: clip(rec.m, 60) };
+    }
+    if (kind === 'favs') {
+      if (!isPath(id)) return null;
+      return { t: clip(rec.t) || id, by: clip(rec.by, 80), url: id, at: num(rec.at) };
+    }
+    if (kind === 'sheets') {
+      if (!isPath(id) || !rec.f || typeof rec.f !== 'object') return null;
+      var f = {}, n = 0;
+      Object.keys(rec.f).slice(0, CAP.fields).forEach(function (k) {
+        var v = rec.f[k];
+        if (typeof v === 'string') v = v.slice(0, CAP.fieldChars);
+        else if (typeof v === 'number') v = v === 1 ? 1 : 0;
+        else if (Array.isArray(v)) v = v.filter(function (x) { return typeof x === 'string'; }).map(function (x) { return x.slice(0, 200); });
+        else return;
+        f[String(k).slice(0, 200)] = v;
+        n++;
+      });
+      var labels = null;
+      if (rec.labels && typeof rec.labels === 'object' && !Array.isArray(rec.labels)) {
+        labels = {};
+        Object.keys(f).forEach(function (k) {
+          if (typeof rec.labels[k] === 'string') labels[k] = clip(rec.labels[k], 160);
+        });
+      }
+      var sheetRec = { t: clip(rec.t) || id, m: clip(rec.m, 60), at: num(rec.at), n: n, f: f };
+      if (labels) sheetRec.labels = labels;
+      return n ? sheetRec : null;
+    }
+    // likes / plays: showcase projects, keyed by an opaque id
+    if (!id || id.length > 200) return null;
+    var out = { t: clip(rec.t) || id, by: clip(rec.by, 80), url: sameSite(rec.url), thumb: sameSite(rec.thumb), at: num(rec.at) };
+    if (kind === 'plays') out.n = Math.min(num(rec.n), 1e5) || 1;
+    return out;
+  }
+
+  function importBackup(text) {
+    var file;
+    try { file = JSON.parse(text); } catch (e) { return { ok: false, why: 'That file isn’t a My Stuff backup.' }; }
+    if (!file || file.format !== BACKUP_FORMAT || !file.memory || typeof file.memory !== 'object') {
+      return { ok: false, why: 'That file isn’t a My Stuff backup.' };
+    }
+    var added = 0;
+    var ok = update(function (data) {
+      Object.keys(STAMP).forEach(function (kind) {
+        var incoming = file.memory[kind];
+        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return;
+        Object.keys(incoming).forEach(function (id) {
+          var rec = cleanEntry(kind, id, incoming[id]);
+          if (!rec) return;
+          var mine = data[kind][id];
+          if (!mine) { data[kind][id] = rec; added++; return; }
+          if (kind === 'lessons') { // the same lesson on both computers: one entry
+            mine.n = Math.max(mine.n || 0, rec.n); // max, not sum, so loading a file twice changes nothing
+            mine.deep = Math.max(mine.deep || 0, rec.deep);
+            if (rec.first && (!mine.first || rec.first < mine.first)) mine.first = rec.first;
+            if (rec.last > (mine.last || 0)) { mine.last = rec.last; mine.t = rec.t || mine.t; }
+          } else if (rec[STAMP[kind]] > (mine[STAMP[kind]] || 0)) {
+            data[kind][id] = rec; // the newer save wins
+          }
+        });
+      });
+      var av = file.memory.avatar;
+      if (!data.avatar && av && typeof av === 'object' && AVATAR_ID.test(av.id || '')) {
+        data.avatar = { id: av.id, label: clip(av.label, 80) };
+      }
+    });
+    if (!ok) return { ok: false, why: 'Couldn’t save. This browser may be full or in private mode.' };
+
+    var bookPos = file.books && typeof file.books === 'object' ? file.books : {};
+    Object.keys(bookPos).slice(0, 100).forEach(function (id) {
+      var pos = bookPos[id];
+      if (!id || id.length > 300 || id.indexOf('local:') === 0 || !pos || typeof pos !== 'object') return;
+      var clean = {};
+      Object.keys(pos).slice(0, 20).forEach(function (k) {
+        var v = pos[k];
+        if (typeof v === 'number' && isFinite(v)) clean[k] = v;
+        else if (typeof v === 'string') clean[k] = v.slice(0, 300);
+      });
+      if (!isFinite(Number(clean.p))) return;
+      try {
+        var mine = JSON.parse(localStorage.getItem(BOOK_PREFIX + id) || 'null');
+        if (mine && num(mine.at) >= num(clean.at)) return;
+        localStorage.setItem(BOOK_PREFIX + id, JSON.stringify(clean));
+        added++;
+      } catch (e) { /* storage full or blocked: keep what loaded */ }
+    });
+    emit();
+    return { ok: true, added: added };
   }
 
   /* ── Shared UI bits ──────────────────────────────────────────────── */
@@ -663,6 +1267,7 @@
 
       menu.textContent = '';
       var items = [];
+      items.push(['turnin', 'Export turn-in summary', 'Clean PDF or HTML packet of your answers']);
       if (!live) items.push(['save', rec ? 'Save over with what’s here now' : 'Save my answers', 'Keeps saving as you type, on this device only']);
       if (rec && !live) items.push(['restore', 'Bring back my answers', rec.n + ' answer' + (rec.n === 1 ? '' : 's') + ' · saved ' + ago(rec.at)]);
       if (live) items.push(['save', 'Save now', 'Saved ' + (rec ? ago(rec.at) : 'just now')]);
@@ -703,6 +1308,7 @@
       if (!item) return;
       var action = item.dataset.action;
       close();
+      if (action === 'turnin') { openTurnInPacket(); return; }
       if (action === 'save') { if (save(false)) live = true; }
       else if (action === 'restore') {
         var n = restoreWorksheet(here);
@@ -759,6 +1365,9 @@
   /* ── Profile ("My Stuff") ────────────────────────────────────────── */
 
   var SECTION_LIMIT = 5;
+  // Sections the student pressed "Show all" on stay expanded when a change re-renders the
+  // profile (removing the 8th history entry used to fold the list back to five).
+  var expanded = {};
 
   function profileSection(id, title, emptyText, items, renderItem, open) {
     var details = el('details', 'memory-section');
@@ -775,16 +1384,21 @@
     var list = el('ul', 'memory-list');
     items.forEach(function (item, i) {
       var li = renderItem(item);
-      if (i >= SECTION_LIMIT) li.hidden = true;
+      if (i >= SECTION_LIMIT && !expanded[id]) li.hidden = true;
       list.appendChild(li);
     });
     details.appendChild(list);
-    if (items.length > SECTION_LIMIT) {
+    if (items.length > SECTION_LIMIT && !expanded[id]) {
       var more = el('button', 'memory-more', 'Show all ' + items.length);
       more.type = 'button';
       more.addEventListener('click', function () {
+        expanded[id] = true;
+        var first = list.querySelector('li[hidden]');
         list.querySelectorAll('li[hidden]').forEach(function (li) { li.hidden = false; });
         more.remove();
+        // Keep keyboard users in the list rather than dropping focus on <body>.
+        var next = first && first.querySelector('a, button');
+        if (next) next.focus();
       });
       details.appendChild(more);
     }
@@ -816,6 +1430,14 @@
       body.appendChild(bar);
     }
     li.appendChild(body);
+    if (opts.onAction && opts.actionLabel) {
+      var actBtn = el('button', 'memory-item__action', opts.actionLabel);
+      actBtn.type = 'button';
+      actBtn.title = opts.actionTitle || opts.actionLabel;
+      actBtn.setAttribute('aria-label', (opts.actionTitle || opts.actionLabel) + ': ' + opts.title);
+      actBtn.addEventListener('click', opts.onAction);
+      li.appendChild(actBtn);
+    }
     if (opts.onRemove) {
       var x = el('button', 'memory-item__remove');
       x.type = 'button';
@@ -878,12 +1500,24 @@
       });
       wrap.appendChild(groups);
 
+      // Tiles are faces with no words, so name whichever one is under the pointer or focus.
+      var restingName = current ? current.label + ' (your picture)' : 'Point at a picture to see who or what it is';
+      var caption = el('p', 'memory-picker__name', restingName);
+      caption.setAttribute('aria-hidden', 'true'); // each tile already has its own label
+      wrap.appendChild(caption);
+
       var grid = el('div', 'memory-picker__grid');
-      cat.avatars.filter(function (a) { return a.group === picker.group && AVATAR_ID.test(a.id); }).forEach(function (a) {
+      var shown = cat.avatars.filter(function (a) { return a.group === picker.group && AVATAR_ID.test(a.id); });
+      var hasCurrent = shown.some(function (a) { return snap.avatar && snap.avatar.id === a.id; });
+      shown.forEach(function (a, i) {
         var on = Boolean(snap.avatar && snap.avatar.id === a.id);
         var b = el('button', 'memory-picker__tile');
         b.type = 'button';
         b.title = a.label;
+        // One tab stop for the whole grid (the chosen tile, else the first); arrows move inside.
+        b.tabIndex = on || (!hasCurrent && i === 0) ? 0 : -1;
+        b.addEventListener('mouseenter', function () { caption.textContent = a.label; });
+        b.addEventListener('focus', function () { caption.textContent = a.label; });
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.setAttribute('aria-label', a.label);
         b.setAttribute('data-focus-key', 'avatar:' + a.id);
@@ -898,6 +1532,25 @@
           announce('Profile picture: ' + a.label);
         });
         grid.appendChild(b);
+      });
+      grid.addEventListener('mouseleave', function () { caption.textContent = restingName; });
+      grid.addEventListener('focusout', function (e) {
+        if (!grid.contains(e.relatedTarget)) caption.textContent = restingName;
+      });
+      grid.addEventListener('keydown', function (e) {
+        var tiles = Array.prototype.slice.call(grid.children);
+        var i = tiles.indexOf(document.activeElement);
+        if (i === -1) return;
+        // Columns come from the layout (auto-fill), so count tiles on the first row.
+        var cols = 1;
+        while (cols < tiles.length && tiles[cols].offsetTop === tiles[0].offsetTop) cols++;
+        var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+        var to = e.key === 'Home' ? 0 : e.key === 'End' ? tiles.length - 1 : step != null ? i + step : -1;
+        if (to < 0 || to >= tiles.length || to === i) { if (step != null || e.key === 'Home' || e.key === 'End') e.preventDefault(); return; }
+        e.preventDefault();
+        tiles[i].tabIndex = -1;
+        tiles[to].tabIndex = 0;
+        tiles[to].focus();
       });
       wrap.appendChild(grid);
 
@@ -1048,6 +1701,8 @@
       return row({
         title: s.t, href: siteHref(s.id),
         meta: join(s.m, s.n + ' answer' + (s.n === 1 ? '' : 's'), 'saved ' + ago(s.at)),
+        actionLabel: 'Summary', actionTitle: 'Export turn-in summary',
+        onAction: function () { openTurnInPacket(s.id); },
         removeLabel: 'Forget saved answers', onRemove: function () { forget('sheets', s.id); },
       });
     }, isOpen('sheets', sectionDefault(snap.sheets))));
@@ -1115,8 +1770,48 @@
       clearAll();
       announce('Activity cleared from this device.');
     });
+    box.appendChild(backupBlock());
     box.appendChild(clear);
-    box.appendChild(el('p', 'memory-fineprint', 'Clearing removes history, favorites, likes, saved answers, reading places and your picture. Bookmarks and notes inside books, and game high scores, are kept.'));
+    box.appendChild(el('p', 'memory-fineprint','Clearing removes history, favorites, likes, saved answers, reading places and your picture. Bookmarks and notes inside books, and game high scores, are kept.'));
+    return box;
+  }
+
+  function backupBlock() {
+    var box = el('div', 'memory-backup');
+    box.appendChild(el('p', 'memory-backup__title', 'Switching computers?'));
+    box.appendChild(el('p', 'memory-fineprint', 'Save a backup file, then load it on the other computer. Loading adds to what’s there; nothing is replaced with something older.'));
+    var row = el('div', 'memory-backup__actions');
+
+    var save = el('button', 'memory-clear', 'Save a backup');
+    save.type = 'button';
+    save.setAttribute('data-focus-key', 'backup-save');
+    save.addEventListener('click', function () {
+      try { downloadBackup(); announce('Backup saved to your downloads.'); }
+      catch (e) { announce('This browser wouldn’t save the file.'); }
+    });
+
+    var input = el('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.hidden = true;
+    input.setAttribute('aria-label', 'Load a My Stuff backup file');
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (file.size > BACKUP_MAX_BYTES) { announce('That file is too big to be a My Stuff backup.'); return; }
+      file.text().then(function (text) {
+        var r = importBackup(text);
+        announce(!r.ok ? r.why : r.added ? 'Loaded ' + r.added + ' thing' + (r.added === 1 ? '' : 's') + ' from your backup.' : 'Everything in that backup was already here.');
+      }, function () { announce('Couldn’t read that file.'); });
+    });
+    var loadBtn = el('button', 'memory-clear', 'Load a backup');
+    loadBtn.type = 'button';
+    loadBtn.setAttribute('data-focus-key', 'backup-load');
+    loadBtn.addEventListener('click', function () { input.click(); });
+
+    row.append(save, loadBtn, input);
+    box.appendChild(row);
     return box;
   }
 
@@ -1204,11 +1899,14 @@
       var likes = s.matches && s.matches('[data-memory-like]') ? [s] : [];
       Array.prototype.push.apply(likes, s.querySelectorAll('[data-memory-like]'));
       likes.forEach(function (btn) { syncLikeButton(btn, data || (data = load())); });
+      if (s.matches && s.matches('[data-memory-avatar]')) syncAvatarSlots(s.parentNode);
+      else syncAvatarSlots(s);
     }
   }
 
   window.addEventListener(CHANGE_EVENT, function () {
     syncAllLikes();
+    syncAvatarSlots(document);
     mounts = mounts.filter(function (m) { return m.node.isConnected; });
     mounts.forEach(function (m) { m.fn(m.node); });
   });
@@ -1244,6 +1942,12 @@
     clearAll: clearAll,
     saveWorksheet: saveWorksheet,
     restoreWorksheet: restoreWorksheet,
+    hasAnswerFields: hasAnswerFields,
+    collectTurnInSummary: collectTurnInSummary,
+    buildTurnInHtml: buildTurnInHtml,
+    openTurnInPacket: openTurnInPacket,
+    exportBackup: exportBackup,
+    importBackup: importBackup,
     sitePath: sitePath,
   };
 

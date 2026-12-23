@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// numbers-core.js is a classic browser script of plain top-level functions (the Numbers lesson's
-// inline handlers call them as globals), so they land on the sandbox's global object.
-const N = {};
-vm.runInNewContext(fs.readFileSync('assets/js/lessons/numbers-core.js', 'utf8'), N);
+// NumbersCore is a classic browser script with no DOM in it.
+const sandbox = {};
+vm.runInNewContext(fs.readFileSync('assets/js/lessons/numbers-core.js', 'utf8') + '\nthis.NumbersCore = NumbersCore;', sandbox);
+const N = sandbox.NumbersCore;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('gcd: Euclid, including zero and coprime pairs', () => {
@@ -15,6 +15,7 @@ test('gcd: Euclid, including zero and coprime pairs', () => {
   assert.equal(N.gcd(17, 5), 1);
   assert.equal(N.gcd(9, 0), 9);
   assert.equal(N.gcd(1071, 462), 21); // Euclid's own worked example
+  assert.equal(N.gcd(-12, 18), 6);    // signs don't matter
 });
 
 test('isPrime agrees with the primes below 100 and rejects 0, 1, negatives and squares', () => {
@@ -53,13 +54,9 @@ test('generateSequence skip-counts from a start', () => {
   assert.deepEqual(plain(N.generateSequence(-3, 9, 4)), [9, 6, 3, 0]);
 });
 
-test('generateFraction carries its value and never divides by zero', () => {
-  assert.deepEqual(plain(N.generateFraction(3, 4)), { numerator: 3, denominator: 4, value: 0.75 });
-  assert.equal(N.generateFraction(5, 0).value, 0);
-});
-
 test('getDecimalData splits a decimal into tenths and hundredths', () => {
-  assert.deepEqual(plain(N.getDecimalData(0.37)), { value: 0.37, hundredths: 37, tenths: 3, fraction: { numerator: 37, denominator: 100 } });
+  assert.deepEqual(plain(N.getDecimalData(0.37)), { value: 0.37, ones: 0, hundredths: 37, tenths: 3, remHundredths: 7, simpN: 37, simpD: 100 });
+  assert.deepEqual(plain(N.getDecimalData(1.25)), { value: 1.25, ones: 1, hundredths: 125, tenths: 2, remHundredths: 5, simpN: 5, simpD: 4 });
   // 0.29 * 100 is 28.999999999999996 in binary floating point; rounding has to rescue it
   assert.equal(N.getDecimalData(0.29).hundredths, 29);
   assert.equal(N.getDecimalData(1).hundredths, 100);
@@ -93,7 +90,8 @@ test('fractionName reads fractions the way a teacher says them', () => {
   assert.equal(N.fractionName(5, 5), 'one whole');
   assert.equal(N.fractionName(7, 4), '1 and three fourths');
   assert.equal(N.fractionName(8, 4), '2 wholes');
-  assert.equal(N.fractionName(2, 11), 'two parts');
+  assert.equal(N.fractionName(5, 12), 'five twelfths');
+  assert.equal(N.fractionName(2, 11), 'two 11ths');
 });
 
 test('decimalWordLabel names tenths when it can, hundredths otherwise', () => {
@@ -101,6 +99,8 @@ test('decimalWordLabel names tenths when it can, hundredths otherwise', () => {
   assert.equal(N.decimalWordLabel(N.getDecimalData(0.1)), 'one tenth');
   assert.equal(N.decimalWordLabel(N.getDecimalData(0.7)), 'seven tenths');
   assert.equal(N.decimalWordLabel(N.getDecimalData(0.37)), 'thirty-seven hundredths');
+  assert.equal(N.decimalWordLabel(N.getDecimalData(0.01)), 'one hundredth');
+  assert.equal(N.decimalWordLabel(N.getDecimalData(1)), 'one whole');
 });
 
 test('difficulty levels step up with the numbers', () => {
@@ -115,12 +115,13 @@ test('difficulty levels step up with the numbers', () => {
   assert.equal(N.ratioLevel(13, 2), 'Level 3');
 });
 
-test('describeModFamily names the times-table curve: ×2 cardioid, ×3 nephroid', () => {
+test('describeModFamily names the times-table curve: ×2 cardioid, ×3 nephroid, ×4 three cusps', () => {
   assert.match(N.describeModFamily(2), /Cardioid/);
   assert.match(N.describeModFamily(2.1), /Cardioid/);
   assert.match(N.describeModFamily(3), /Nephroid/);
   assert.match(N.describeModFamily(1.5), /Star lattice/);
   assert.match(N.describeModFamily(3.5), /Petal/);
-  assert.match(N.describeModFamily(5), /Orbital/);
-  assert.match(N.describeModFamily(9), /Resonant/);
+  assert.match(N.describeModFamily(4), /3-cusped/);
+  assert.match(N.describeModFamily(9), /Orbital/);
+  assert.match(N.describeModFamily(20), /Resonant/);
 });

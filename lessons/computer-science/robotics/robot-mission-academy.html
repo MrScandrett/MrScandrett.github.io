@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robotics Mission Academy · Mr. Scandrett's ClassroomOS</title>
+<meta name="description" content="Program a rover through ten missions and compare route efficiency.">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/robotics-lab.css">
+<script src="../../../assets/js/creation-app.js" defer></script>
+<script src="../../../assets/js/photo-lightbox.js" defer></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/js/lessons/robot-academy.mjs" type="module"></script>
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+  <link rel="stylesheet" href="../../../assets/css/lessons/robot-academy.css">
+</head>
+<body class="theme-liquid-woodland theme-steam">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav" aria-label="Primary"><ul><li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li></ul></nav></div></header>
+<main id="main-content">
+<div class="creation-app" data-creation-app data-creation-fit aria-label="Mission Academy">
+<section id="rover" data-creation-primary>
+  <div class="tools">
+    <h1>Mission Academy</h1>
+    <a href="#hardware">Classroom kit ↓</a>
+    <select id="mission" aria-label="Choose mission"></select>
+    <label>View <select id="view"><option value="top">Overhead</option><option value="orbit">Orbit</option><option value="follow">Follow</option></select></label>
+    <button id="pause" disabled>Pause</button><button id="reset">Reset run</button>
+  </div>
+  <div class="bench">
+    <div class="viewport">
+      <canvas id="field" aria-label="Rover arena. Start on blue and travel to the green station. Each square is 50 cm."></canvas>
+      <div id="status" role="status"></div>
+      <div id="scale">50 cm grid · Blue trail · Amber sensor</div>
+    </div>
+    <div class="console">
+      <div id="record"></div>
+      <strong id="brief"></strong>
+      <div id="goal"></div>
+      <fieldset id="editor"><legend class="sr-only">Program your rover</legend>
+        <div id="commands"></div>
+        <div id="queue" aria-label="Route"></div>
+        <div class="actions"><button id="undo">Undo</button><button id="clear">Clear</button><button id="trial">Run route</button></div>
+      </fieldset>
+      <div id="feedback" role="status"></div>
+      <button id="next" hidden>Next mission →</button>
+    </div>
+  </div>
+</section>
+</div>
+<section id="hardware" aria-labelledby="hardware-title">
+  <h2 id="hardware-title">Take the mission to the floor</h2>
+  <div class="kit-bar">
+    <label>Robot <select id="kit"><option value="dash">Dash</option><option value="nxt">LEGO NXT</option><option value="car">ELEGOO V4.0</option></select></label>
+    <label>One square <select id="cell"><option value="20">20 cm</option><option value="30" selected>30 cm</option><option value="50">50 cm</option></select></label>
+    <button id="print-mat">Print mat &amp; route</button>
+  </div>
+  <div class="kit-grid">
+    <div><div id="mat"></div><p id="dimensions"></p></div>
+    <div>
+      <h3>1 · Assemble and calibrate</h3>
+      <ol id="guide"></ol>
+      <a id="assembly" target="_blank" rel="noopener">Open setup guide ↗</a>
+      <div id="nxt-cal" hidden>
+        <label>Wheel diameter (mm) <input type="number" id="wheel" value="56" min="30" max="120"></label>
+        <label>Motor degrees per 90° turn <input type="number" id="turn" value="193" min="30" max="720"></label>
+      </div>
+      <div id="car-cal" hidden>
+        <p>Use timed moves in the car studio. Measure on the same surface with the speed cap at 150 or higher. Recheck after a battery or grid change.</p>
+        <label>One square at 150 (s) <input type="number" id="drive" min=".1" max="8" step=".01"></label>
+        <label>Quarter turn at 150 (s) <input type="number" id="spin" min=".1" max="8" step=".01"></label>
+        <label>Slow square at 90 (s) <input type="number" id="slow" min=".1" max="8" step=".01"></label>
+      </div>
+      <p>Download a single test move and open it in the robot lab. Measure from the axle center. Adjust the settings above and retest before exporting the mission.</p>
+      <div id="test-moves">
+        <button data-test="forward">One square</button>
+        <button data-test="right">Right 90°</button>
+        <button data-test="slow">Slow square</button>
+      </div>
+      <div id="test-note" role="status"></div>
+      <h3>2 · Check the route</h3>
+      <p id="kit-route"></p>
+      <div id="files" aria-live="polite"></div>
+      <h3>3 · Preview and deploy</h3>
+      <p id="instructions"></p>
+      <a id="lab-link" target="_blank" rel="noopener"></a>
+      <p>Use a clear floor with flat tape for walls. Test one square and one turn before the full route. Keep a spotter by the stop control. Wait for the robot to stop before handling the payload.</p>
+    </div>
+  </div>
+</section>
+<article class="rover-notes">
+  <h2>Plan a route</h2>
+  <p>Start facing up in Overhead view. Forward, Reverse and Slow each move one square. Slow takes twice as long. Left and Right turn 90° in place. Add commands in order. Select a command in your route to remove it.</p>
+  <p>Stop on the green station and use its requested action. Parking happens automatically. Each new station appears after you finish the last one. Pick and Drop simulate a gripper command at a station. Reset run keeps your code. Clear removes it.</p>
+  <h3>How scoring works</h3>
+  <p>Finish within the target command count for 100 points. Each extra command used costs 5 points, down to 70. An unfinished run earns up to 60 points in proportion to completed stations. Only completed scores count toward your best on this browser.</p>
+  <h3>Classroom challenge</h3><p id="floor"></p>
+  <h3>Redesign</h3><p>Compare two attempts. Which command made the biggest difference? Give your route to a partner to test before changing it again.</p>
+  <a href="robot-programming.html">Practice sequences and loops</a>
+</article>
+</main>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

@@ -28,6 +28,9 @@ or serve the folder with any static server, e.g. `python3 -m http.server 8080`.
 | Sprint | Shift | ⇧ toggle |
 | Collect / eat | E | E |
 | Harmony call (befriend) | F: press when the pulse is in the green, 3 hits before 2 misses | ♫ |
+| Jump | J | Jump |
+| Drink at the pond | R | Drink |
+| Lay an egg at the nest | R | Lay egg |
 | Bite | Space | ⚔ |
 | Evolve | V | Evolve button |
 | Field journal / pause | Esc | Ⅱ |
@@ -51,3 +54,5 @@ Open the game with `#debug` on the URL to expose `window.oddkin` for testing.
 ## Open-source engine
 
 The 3D world uses Three.js r185, distributed under the MIT license. A copy of the license is included in `vendor/THREE-LICENSE.txt`.
+
+Use the motion menu beside the creature name to preview actions. One egg per expedition hatches after 12 seconds of active play. The hatchling stays at the nest for the current session.

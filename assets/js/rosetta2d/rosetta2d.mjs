@@ -28,6 +28,105 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const approach = (v, target, step) => (v < target ? Math.min(v + step, target) : Math.max(v - step, target));
 /** Axis-aligned rectangles {x, y, w, h} (top-left corner). Touching edges do not count. */
 export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+/** Circle-circle ({x, y, r}) or circle-rect ({x, y, r} vs {x, y, w, h}) overlap test. */
+export function overlapCircle(a, b) {
+  if (b.r != null) return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+  const cx = clamp(a.x, b.x, b.x + b.w);
+  const cy = clamp(a.y, b.y, b.y + b.h);
+  return Math.hypot(a.x - cx, a.y - cy) < a.r;
+}
+/** Deterministic seeded PRNG (Mulberry32) for repeatable roguelikes and classroom demos. */
+export class SeededRandom {
+  constructor(seed = 123456789) {
+    this.seed = (Number(seed) || 1) >>> 0;
+    this._s = this.seed;
+  }
+  next() {
+    let t = (this._s += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  range(min, max) { return min + this.next() * (max - min); }
+  int(min, max) { return Math.floor(this.range(min, max + 1)); }
+  chance(p = 0.5) { return this.next() < p; }
+  pick(list) { return list.length ? list[Math.floor(this.next() * list.length)] : undefined; }
+}
+/** Tiny JSON snapshot undo/redo stack for in-browser editors (Phase 1). */
+export class HistoryStack {
+  constructor(maxSize = 50) {
+    this.maxSize = maxSize;
+    this._past = [];
+    this._future = [];
+    this._current = null;
+  }
+  get canUndo() { return this._past.length > 0; }
+  get canRedo() { return this._future.length > 0; }
+  push(state) {
+    const snap = JSON.stringify(state);
+    if (snap === this._current) return false;
+    if (this._current != null) this._past.push(this._current);
+    if (this._past.length > this.maxSize) this._past.shift();
+    this._current = snap;
+    this._future.length = 0;
+    return true;
+  }
+  undo() {
+    if (!this.canUndo) return null;
+    this._future.push(this._current);
+    this._current = this._past.pop();
+    return JSON.parse(this._current);
+  }
+  redo() {
+    if (!this.canRedo) return null;
+    this._past.push(this._current);
+    this._current = this._future.pop();
+    return JSON.parse(this._current);
+  }
+  clear(initial = null) {
+    this._past.length = 0;
+    this._future.length = 0;
+    this._current = initial != null ? JSON.stringify(initial) : null;
+  }
+}
+/** Shared ClassroomOS Asset Locker (Phase 2) so sprites & maps flow between lessons. */
+export const AssetLocker = {
+  KEY: 'classroomos:asset-locker:v1',
+  _read() {
+    try { return JSON.parse(globalThis.localStorage.getItem(this.KEY)) || {}; } catch { return {}; }
+  },
+  _write(data) {
+    try { globalThis.localStorage.setItem(this.KEY, JSON.stringify(data)); return true; } catch { return false; }
+  },
+  save(id, entry) {
+    const all = this._read();
+    all[id] = { ...entry, savedAt: new Date().toISOString() };
+    return this._write(all);
+  },
+  get(id) { return this._read()[id] || null; },
+  list() { return Object.entries(this._read()).map(([id, v]) => ({ id, ...v })); },
+  remove(id) {
+    const all = this._read();
+    delete all[id];
+    return this._write(all);
+  },
+  clear() { return this._write({}); }
+};
+/** Common easing curves for Tween animations (Phase 2). */
+export const EASINGS = {
+  linear: (t) => t,
+  quadIn: (t) => t * t,
+  quadOut: (t) => 1 - (1 - t) * (1 - t),
+  quadInOut: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+  bounceOut: (t) => {
+    const n = 7.5625; const d = 2.75;
+    if (t < 1 / d) return n * t * t;
+    if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+    if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+    return n * (t -= 2.625 / d) * t + 0.984375;
+  },
+  elasticOut: (t) => (t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1)
+};
 const EPS = 1e-6;
 
 /* ── Signals ─────────────────────────────────────────────────────────────── */
@@ -52,6 +151,34 @@ export class Emitter {
     const list = this._ev && this._ev[name];
     if (list) for (const fn of list.slice()) fn.apply(this, args);
     return this;
+  }
+}
+/** Finite state machine helper (Phase 4): idle -> run -> jump, enemy AI, dialogue flow. */
+export class StateMachine extends Emitter {
+  constructor(initial = null) {
+    super();
+    this.states = {};
+    this.state = null;
+    this.timeInState = 0;
+    if (initial) this.state = initial;
+  }
+  add(name, handlers = {}) {
+    this.states[name] = handlers;
+    return this;
+  }
+  go(name, ...args) {
+    if (this.state === name && this.states[name]) return this;
+    const prev = this.state;
+    if (prev && this.states[prev]?.exit) this.states[prev].exit(name, ...args);
+    this.state = name;
+    this.timeInState = 0;
+    if (this.states[name]?.enter) this.states[name].enter(prev, ...args);
+    this.emit('change', name, prev);
+    return this;
+  }
+  update(dt, ...args) {
+    this.timeInState += dt;
+    if (this.state && this.states[this.state]?.update) this.states[this.state].update(dt, ...args);
   }
 }
 
@@ -217,6 +344,13 @@ export class Node extends Emitter {
     const t = this.add(new Timer({ wait: seconds, serializable: false }));
     t.on('timeout', () => { t.destroy(); fn.call(this); });
     return t.start();
+  }
+  /** Animate a numeric property on this node (or opts.target) over time (Phase 2). */
+  tween(prop, to, opts = {}) {
+    const tw = this.add(new Tween({ prop, to, serializable: false, ...opts }));
+    if (opts.target) tw.target = opts.target;
+    if (!opts.loop && !opts.keep) tw._autoDestroy = true;
+    return tw.start();
   }
 
   /* per-step plumbing (internal) */
@@ -516,16 +650,22 @@ export class TileMap extends Node {
    */
   static fromTiled(json, options = {}) {
     if (json.infinite) throw new Error('Rosetta 2D: infinite Tiled maps are not supported; untick "Infinite" in Map Properties.');
+    const warnings = [];
     const ts = (json.tilesets || [])[0];
-    if (ts && ts.source) throw new Error('Rosetta 2D: this map uses an external tileset (.tsx). In Tiled, use "Embed Tileset" before exporting.');
+    if (ts && ts.source) {
+      const msg = 'Rosetta 2D: this map uses an external tileset (.tsx). In Tiled, use "Embed Tileset" before exporting.';
+      if (!options.allowExternal) throw new Error(msg);
+      warnings.push(msg);
+    }
     const tiles = {};
     let tileset = null;
-    if (ts) {
+    if (ts && !ts.source) {
       for (const t of ts.tiles || []) tiles[ts.firstgid + t.id] = fromTiledProps(t.properties);
       tileset = { texture: options.texture || ts.name, columns: ts.columns, margin: ts.margin || 0, spacing: ts.spacing || 0, firstId: ts.firstgid };
     }
     const root = new Node({ name: options.name || 'Map' });
     root.objects = [];
+    root.warnings = warnings;
     for (const layer of json.layers || []) {
       if (layer.type === 'tilelayer') {
         root.add(new TileMap({
@@ -598,6 +738,21 @@ export class TileMap extends Node {
   tileAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= this.columns || ty >= this.rows) return 0;
     return this.data[ty * this.columns + tx] || 0;
+  }
+  /** 4-bit cardinal autotile mask (N=1, E=2, S=4, W=8, values 0..15) for 16-tile sets. */
+  static autotileMask(map, tx, ty, matchFn = (id) => id > 0) {
+    let m = 0;
+    if (matchFn(map.tileAt(tx, ty - 1))) m |= 1;
+    if (matchFn(map.tileAt(tx + 1, ty))) m |= 2;
+    if (matchFn(map.tileAt(tx, ty + 1))) m |= 4;
+    if (matchFn(map.tileAt(tx - 1, ty))) m |= 8;
+    return m;
+  }
+  /** Surface Y offset inside a slope tile (slope: 'up' rises right, 'down' falls right). */
+  static slopeY(tileProps, localX, tileW, tileH) {
+    if (!tileProps || !tileProps.slope) return 0;
+    const t = clamp(localX / Math.max(1, tileW), 0, 1);
+    return tileProps.slope === 'up' ? (1 - t) * tileH : t * tileH;
   }
   setTile(tx, ty, id) {
     if (tx < 0 || ty < 0 || tx >= this.columns || ty >= this.rows) return this;
@@ -756,6 +911,385 @@ export class Timer extends Node {
 
 register(Node, Scene, Shape, Sprite, Body, Area, TileMap, Text, Timer);
 
+/* ── Phase 2: Tween & Particles ──────────────────────────────────────────── */
+
+export class Tween extends Node {
+  static type = 'Tween';
+  static props = ['prop', 'from', 'to', 'duration', 'ease', 'delay', 'yoyo', 'loop', 'autostart'];
+  setup() {
+    super.setup();
+    this.target = null;
+    this.prop = 'y';
+    this.from = null;
+    this.to = 0;
+    this.duration = 0.4;
+    this.ease = 'quadOut';
+    this.delay = 0;
+    this.yoyo = false;
+    this.loop = false;
+    this.autostart = true;
+    this._t = 0;
+    this._dir = 1;
+    this._running = false;
+  }
+  ready() {
+    if (!this.target) this.target = this.parent;
+    if (this.autostart) this.start();
+  }
+  start() {
+    if (!this.target) this.target = this.parent;
+    if (this.from == null && this.target) this.from = Number(this.target[this.prop] || 0);
+    this._t = 0;
+    this._dir = 1;
+    this._running = true;
+    return this;
+  }
+  stop() { this._running = false; return this; }
+  _process(dt) {
+    if (!this._running || !this.target) return;
+    if (this.delay > 0) { this.delay -= dt; return; }
+    const dur = Math.max(0.001, this.duration);
+    this._t += (dt / dur) * this._dir;
+    const fn = EASINGS[this.ease] || EASINGS.linear;
+    const k = clamp(this._t, 0, 1);
+    this.target[this.prop] = lerp(this.from, this.to, fn(k));
+    if (this._t >= 1 || this._t <= 0) {
+      if (this.yoyo && this._dir === 1) { this._dir = -1; this._t = 1; }
+      else if (this.loop) { this._dir = 1; this._t = 0; }
+      else {
+        this._running = false;
+        this.emit('complete', this.target);
+        if (this._autoDestroy) this.destroy();
+      }
+    }
+  }
+}
+
+export class Particles extends Node {
+  static type = 'Particles';
+  static props = ['count', 'speed', 'spread', 'gravity', 'life', 'size', 'colors', 'emitting', 'rate', 'shape'];
+  setup() {
+    super.setup();
+    this.count = 12;
+    this.speed = 110;
+    this.spread = Math.PI * 2;
+    this.gravity = 240;
+    this.life = 0.45;
+    this.size = 3;
+    this.colors = ['#fbbf24', '#fef08a', '#f97316'];
+    this.emitting = false;
+    this.rate = 0; // particles/sec when emitting=true
+    this.shape = 'rect';
+    this._acc = 0;
+    this._pool = [];
+  }
+  burst(n = this.count) {
+    const scale = this.game?.reducedMotion ? 0.4 : 1;
+    const total = Math.max(1, Math.round(n * scale));
+    const rng = this.game?.random;
+    const rand = () => (rng ? rng.next() : Math.random());
+    for (let i = 0; i < total; i++) {
+      const ang = (rand() - 0.5) * this.spread - Math.PI / 2;
+      const spd = this.speed * (0.4 + rand() * 0.75);
+      const col = this.colors[Math.floor(rand() * this.colors.length)] || '#ffffff';
+      this._pool.push({
+        x: this.worldX, y: this.worldY,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        life: this.life * (0.7 + rand() * 0.5),
+        maxLife: this.life,
+        size: this.size,
+        color: col
+      });
+    }
+    return this;
+  }
+  _process(dt) {
+    if (this.emitting && this.rate > 0) {
+      this._acc += dt * this.rate;
+      while (this._acc >= 1) { this._acc -= 1; this.burst(1); }
+    }
+    for (let i = this._pool.length - 1; i >= 0; i--) {
+      const pt = this._pool[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += this.gravity * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) this._pool.splice(i, 1);
+    }
+  }
+  draw(ctx) {
+    for (const pt of this._pool) {
+      ctx.globalAlpha = clamp(pt.life / Math.max(0.01, pt.maxLife), 0, 1);
+      ctx.fillStyle = pt.color;
+      if (this.shape === 'circle') {
+        ctx.beginPath(); ctx.arc(pt.x - this.worldX, pt.y - this.worldY, pt.size * 0.6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(pt.x - this.worldX - pt.size / 2, pt.y - this.worldY - pt.size / 2, pt.size, pt.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ── Phase 3: Reusable Gameplay Behaviors ────────────────────────────────── */
+
+export class MovingPlatform extends Body {
+  static type = 'MovingPlatform';
+  static props = ['w', 'h', 'dx', 'dy', 'speed', 'color'];
+  setup() {
+    super.setup();
+    this.w = 64; this.h = 12;
+    this.static = true;
+    this.dx = 80; this.dy = 0;
+    this.speed = 48;
+    this.color = '#60a5fa';
+    this._t = 0;
+  }
+  ready() { this._startX = this.x; this._startY = this.y; }
+  fixedUpdate(dt) {
+    if (this._startX == null) { this._startX = this.x; this._startY = this.y; }
+    const dist = Math.hypot(this.dx, this.dy) || 1;
+    const oldX = this.x; const oldY = this.y;
+    this._t += (this.speed / dist) * dt;
+    const s = 0.5 - 0.5 * Math.cos(this._t * Math.PI);
+    this.x = this._startX + this.dx * s;
+    this.y = this._startY + this.dy * s;
+    const mx = this.x - oldX; const my = this.y - oldY;
+    // Carry any dynamic Body standing directly on top of this platform
+    const top = this.bounds().y;
+    const left = this.bounds().x;
+    const right = left + this.w;
+    for (const b of this.game?._lists?.bodies || []) {
+      if (!b.alive) continue;
+      const bb = b.bounds();
+      if (Math.abs(bb.y + bb.h - top) < 3 && bb.x + bb.w > left && bb.x < right) {
+        b.x += mx; b.y += my;
+      }
+    }
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+  }
+}
+
+export class PatrolEnemy extends Body {
+  static type = 'PatrolEnemy';
+  static props = ['w', 'h', 'minX', 'maxX', 'speed', 'chaseRange', 'color'];
+  setup() {
+    super.setup();
+    this.w = 22; this.h = 22;
+    this.minX = 0; this.maxX = 120;
+    this.speed = 55;
+    this.chaseRange = 0;
+    this.color = '#c084fc';
+    this.dir = 1;
+    this.tags = ['enemy'];
+  }
+  fixedUpdate() {
+    if (this.chaseRange > 0 && this.game) {
+      const target = this.game.group('player')[0];
+      if (target && Math.hypot(target.worldX - this.worldX, target.worldY - this.worldY) <= this.chaseRange) {
+        this.dir = target.worldX >= this.worldX ? 1 : -1;
+      }
+    }
+    if (this.x <= this.minX) this.dir = 1;
+    else if (this.x >= this.maxX) this.dir = -1;
+    this.vx = this.dir * this.speed;
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+  }
+}
+
+export class Checkpoint extends Area {
+  static type = 'Checkpoint';
+  static props = ['w', 'h', 'activeColor', 'idleColor'];
+  setup() {
+    super.setup();
+    this.w = 18; this.h = 28;
+    this.idleColor = '#64748b';
+    this.activeColor = '#22c55e';
+    this.activated = false;
+    this.tags = ['checkpoint'];
+  }
+  ready() {
+    this.on('enter', (other) => {
+      if (this.activated || !other.is('player')) return;
+      this.activated = true;
+      this.emit('activated', { x: this.worldX, y: this.worldY }, other);
+    });
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.activated ? this.activeColor : this.idleColor;
+    ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+  }
+}
+
+export class BounceProjectile extends Body {
+  static type = 'BounceProjectile';
+  static props = ['w', 'h', 'bouncesLeft', 'color'];
+  setup() {
+    super.setup();
+    this.w = 8; this.h = 8;
+    this.gravityScale = 0;
+    this.bounce = 1;
+    this.bouncesLeft = 5;
+    this.color = '#38bdf8';
+    this.tags = ['projectile'];
+  }
+  ready() {
+    this.on('collide', () => {
+      this.bouncesLeft--;
+      if (this.bouncesLeft <= 0) this.destroy();
+    });
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.color;
+    ctx.beginPath(); ctx.arc(0, 0, this.w / 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* ── Phase 4: Native Screen-Space UI Nodes ───────────────────────────────── */
+
+export class Panel extends Node {
+  static type = 'Panel';
+  static props = ['w', 'h', 'fill', 'border', 'radius'];
+  setup() {
+    super.setup();
+    this.parallax = 0; this.z = 100;
+    this.w = 160; this.h = 80;
+    this.fill = 'rgba(15, 23, 42, 0.88)';
+    this.border = '#38bdf8';
+    this.radius = 8;
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.fill;
+    ctx.strokeStyle = this.border;
+    ctx.lineWidth = this.game?.highContrast ? 3 : 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, this.w, this.h, this.radius);
+    else ctx.rect(0, 0, this.w, this.h);
+    ctx.fill(); ctx.stroke();
+  }
+}
+
+export class Bar extends Node {
+  static type = 'Bar';
+  static props = ['w', 'h', 'value', 'max', 'fill', 'bg', 'border'];
+  setup() {
+    super.setup();
+    this.parallax = 0; this.z = 101;
+    this.w = 100; this.h = 12;
+    this.value = 100; this.max = 100;
+    this.fill = '#22c55e';
+    this.bg = '#1e293b';
+    this.border = '#94a3b8';
+  }
+  ratio() { return this.max > 0 ? clamp(this.value / this.max, 0, 1) : 0; }
+  draw(ctx) {
+    ctx.fillStyle = this.bg;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.fillStyle = this.fill;
+    ctx.fillRect(0, 0, this.w * this.ratio(), this.h);
+    ctx.strokeStyle = this.game?.highContrast ? '#ffffff' : this.border;
+    ctx.lineWidth = this.game?.highContrast ? 2 : 1;
+    ctx.strokeRect(0, 0, this.w, this.h);
+  }
+}
+
+export class Button extends Node {
+  static type = 'Button';
+  static props = ['label', 'w', 'h', 'fill', 'textColor', 'border'];
+  setup() {
+    super.setup();
+    this.parallax = 0; this.z = 102;
+    this.label = 'Start';
+    this.w = 96; this.h = 28;
+    this.fill = '#047857';
+    this.textColor = '#ffffff';
+    this.border = '#6ee7b7';
+    this.hovered = false;
+  }
+  hitTest(px, py) {
+    return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h;
+  }
+  update() {
+    const inp = this.game?.input;
+    if (!inp) return;
+    this.hovered = this.hitTest(inp.pointer.x, inp.pointer.y);
+    if (this.hovered && inp.pressed('Pointer')) this.emit('click');
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.hovered ? '#059669' : this.fill;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.strokeStyle = this.game?.highContrast ? '#ffffff' : this.border;
+    ctx.lineWidth = this.hovered || this.game?.highContrast ? 2 : 1;
+    ctx.strokeRect(0, 0, this.w, this.h);
+    ctx.fillStyle = this.textColor;
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.label, this.w / 2, this.h / 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  }
+}
+
+export class DialogueBox extends Node {
+  static type = 'DialogueBox';
+  static props = ['speaker', 'lines', 'speed', 'w', 'h', 'fill', 'border', 'textColor'];
+  setup() {
+    super.setup();
+    this.parallax = 0; this.z = 110;
+    this.speaker = '';
+    this.lines = [];
+    this.index = 0;
+    this.charCount = 0;
+    this.speed = 38; // chars/sec
+    this.w = 296; this.h = 56;
+    this.fill = 'rgba(15, 23, 42, 0.94)';
+    this.border = '#38bdf8';
+    this.textColor = '#f8fafc';
+    this.visible = true;
+  }
+  currentLine() { return String(this.lines[this.index] || ''); }
+  shownText() { return this.currentLine().slice(0, Math.floor(this.charCount)); }
+  advance() {
+    const full = this.currentLine();
+    if (this.charCount < full.length) { this.charCount = full.length; return this; }
+    if (this.index + 1 < this.lines.length) {
+      this.index++;
+      this.charCount = 0;
+      this.emit('line', this.index, this.currentLine());
+    } else {
+      this.visible = false;
+      this.emit('complete');
+    }
+    return this;
+  }
+  update(dt) {
+    if (!this.visible) return;
+    const len = this.currentLine().length;
+    if (this.charCount < len) this.charCount = Math.min(len, this.charCount + this.speed * dt);
+  }
+  draw(ctx) {
+    ctx.fillStyle = this.fill;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.strokeStyle = this.game?.highContrast ? '#ffffff' : this.border;
+    ctx.lineWidth = this.game?.highContrast ? 2.5 : 1.5;
+    ctx.strokeRect(0, 0, this.w, this.h);
+    ctx.fillStyle = this.border;
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    if (this.speaker) ctx.fillText(this.speaker, 8, 6);
+    ctx.fillStyle = this.textColor;
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillText(this.shownText(), 8, this.speaker ? 22 : 12, this.w - 16);
+  }
+}
+
+register(Tween, Particles, MovingPlatform, PatrolEnemy, Checkpoint, BounceProjectile, Panel, Bar, Button, DialogueBox);
+
 /* ── Camera ──────────────────────────────────────────────────────────────── */
 
 export class Camera {
@@ -791,7 +1325,13 @@ export class Camera {
     return this;
   }
   setBounds(x, y, w, h) { this.bounds = { x, y, w, h }; this._clamp(); return this; }
-  shake(intensity = 3, duration = 0.25) { this._shake = intensity; this._shakeTime = duration; this._shakeTotal = duration; return this; }
+  shake(intensity = 3, duration = 0.25) {
+    const scale = this.game?.reducedMotion ? 0.2 : 1;
+    this._shake = intensity * scale;
+    this._shakeTime = duration;
+    this._shakeTotal = duration;
+    return this;
+  }
   screenToWorld(sx, sy) { return { x: this.left + sx / this.zoom, y: this.top + sy / this.zoom }; }
   worldToScreen(wx, wy) { return { x: (wx - this.left) * this.zoom, y: (wy - this.top) * this.zoom }; }
   update(dt) {
@@ -1001,7 +1541,10 @@ export class Audio {
     this.game = game;
     this.ctx = null;
     this.volume = 1;
+    this.sfxVolume = 1;
+    this.musicVolume = 0.6;
     this.muted = false;
+    this._musicHandle = null;
   }
   _context() {
     if (!this.ctx) {
@@ -1029,10 +1572,36 @@ export class Audio {
     src.buffer = buffer;
     src.loop = loop;
     src.playbackRate.value = rate;
-    gain.gain.value = volume;
+    gain.gain.value = volume * this.sfxVolume;
     src.connect(gain).connect(this.master);
     src.start();
     return { stop: () => src.stop() };
+  }
+  /** Play looping background music (Phase 2). */
+  playMusic(key, { volume = 1 } = {}) {
+    this.stopMusic();
+    this._musicHandle = this.play(key, { volume: volume * this.musicVolume, loop: true });
+    return this._musicHandle;
+  }
+  stopMusic() {
+    if (this._musicHandle) { try { this._musicHandle.stop(); } catch { /* already stopped */ } this._musicHandle = null; }
+  }
+  /** Built-in chiptune presets (no audio files needed). */
+  playPreset(name = 'coin') {
+    const presets = {
+      jump:   { freq: 240, slide: 280, duration: 0.11, type: 'triangle', volume: 0.14 },
+      coin:   { freq: 660, slide: 330, duration: 0.12, type: 'sine', volume: 0.14 },
+      laser:  { freq: 740, slide: -540, duration: 0.09, type: 'sawtooth', volume: 0.09 },
+      hit:    { freq: 180, slide: -120, duration: 0.18, type: 'sawtooth', volume: 0.16 },
+      bounce: { freq: 320, slide: 180, duration: 0.08, type: 'square', volume: 0.09 },
+      click:  { freq: 520, slide: 0, duration: 0.04, type: 'triangle', volume: 0.1 },
+      win:    { freq: 523, slide: 523, duration: 0.28, type: 'triangle', volume: 0.16 }
+    };
+    const p = presets[name];
+    if (!p) return null;
+    this.beep({ ...p, volume: p.volume * this.sfxVolume });
+    if (this.game?.caption) this.game.caption(`[SFX: ${name}]`, 0.9);
+    return p;
   }
   /** A synthesised blip: no sound files needed. */
   beep({ freq = 440, duration = 0.1, type = 'square', slide = 0, volume = 0.15 } = {}) {
@@ -1044,7 +1613,7 @@ export class Audio {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t);
     if (slide) osc.frequency.linearRampToValueAtTime(Math.max(20, freq + slide), t + duration);
-    gain.gain.setValueAtTime(volume, t);
+    gain.gain.setValueAtTime(volume * this.sfxVolume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
     osc.connect(gain).connect(this.master);
     osc.start(t);
@@ -1072,10 +1641,14 @@ export class Game extends Emitter {
     this.timeScale = 1;
     this.paused = false;
     this.debug = false;
+    this.reducedMotion = !!o.reducedMotion;
+    this.highContrast = !!o.highContrast;
     this.captureKeys = false; // true: arrow keys and space never scroll the page, even before the canvas is clicked
     this.time = 0;
     this.frame = 0;
     this.scene = null;
+    this.scenes = {};
+    this.random = new SeededRandom(o.seed);
     this.running = false;
     this._next = null;
     this._doomed = [];
@@ -1129,6 +1702,25 @@ export class Game extends Emitter {
   }
   /** Switch scenes at the end of this frame. */
   change(scene) { this._next = scene; return this; }
+  /** Register a named scene factory/node (Phase 1 multi-scene workflow). */
+  registerScene(name, factory) { this.scenes[name] = factory; return this; }
+  /** Switch to a registered named scene. */
+  go(name) {
+    if (!this.scenes[name]) throw new Error(`Rosetta 2D: unknown scene "${name}".`);
+    return this.change(this.scenes[name]);
+  }
+  sceneNames() { return Object.keys(this.scenes); }
+  /** Emit an accessibility caption event (Phase 4). */
+  caption(text, duration = 2) { this.emit('caption', String(text), duration); return this; }
+  /** Return editable property snapshot for visual inspector tools (Phase 1). */
+  inspect(node) {
+    if (!node) return null;
+    const out = { type: node.constructor.type || node.constructor.name, name: node.name, x: node.x, y: node.y, visible: node.visible, tags: (node.tags || []).slice() };
+    for (const k of ['w', 'h', 'vx', 'vy', 'gravityScale', 'bounce', 'static', 'layer', 'mask', 'value', 'max']) {
+      if (k in node) out[k] = node[k];
+    }
+    return out;
+  }
   stop() {
     this.running = false;
     if (this._raf && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(this._raf);
@@ -1332,6 +1924,26 @@ export class Game extends Emitter {
       return v == null ? fallback : JSON.parse(v);
     } catch (e) { return fallback; }
   }
+  /** Named save slots (Phase 4): slot1, slot2, autosave… */
+  saveSlot(slot, data) {
+    const ok = this.save('slot:' + slot, { data, savedAt: new Date().toISOString() });
+    if (ok) {
+      const idx = this.load('slot:_index', []);
+      if (!idx.includes(slot)) { idx.push(slot); this.save('slot:_index', idx); }
+    }
+    return ok;
+  }
+  loadSlot(slot, fallback = null) {
+    const rec = this.load('slot:' + slot, null);
+    return rec && 'data' in rec ? rec.data : fallback;
+  }
+  listSlots() { return this.load('slot:_index', []); }
+  deleteSlot(slot) {
+    try { globalThis.localStorage.removeItem('rosetta2d:' + slot); } catch (e) { /* ignored */ }
+    const idx = this.listSlots().filter((s) => s !== slot);
+    this.save('slot:_index', idx);
+    return idx;
+  }
 }
 
 /** The game that receives keyboard input. */
@@ -1343,5 +1955,11 @@ function isAncestor(maybeParent, node) {
 }
 
 if (typeof window !== 'undefined') {
-  window.Rosetta2D = { VERSION, Game, Node, Scene, Shape, Sprite, Body, Area, TileMap, Text, Timer, Camera, Input, Emitter, register, fromJSON, types, overlap, clamp, lerp, approach };
+  window.Rosetta2D = {
+    VERSION, Game, Node, Scene, Shape, Sprite, Body, Area, TileMap, Text, Timer,
+    Tween, Particles, MovingPlatform, PatrolEnemy, Checkpoint, BounceProjectile,
+    Panel, Bar, Button, DialogueBox,
+    Camera, Input, Emitter, HistoryStack, StateMachine, SeededRandom, AssetLocker, EASINGS,
+    register, fromJSON, types, overlap, overlapCircle, clamp, lerp, approach
+  };
 }

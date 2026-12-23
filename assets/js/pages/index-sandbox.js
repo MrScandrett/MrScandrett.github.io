@@ -10,20 +10,46 @@
     }
     var dCtx = drawCanvas.getContext('2d');
     var pCtx = physCanvas.getContext('2d');
-    var DPR = Math.min(window.devicePixelRatio || 1, 2);
     var boardSize = null;
+    var boardMode = document.documentElement.hasAttribute('data-classroom-board');
+    // Board projects and undo snapshots contain only JSON data.
+    var cloneBoard = window.structuredClone || (value => JSON.parse(JSON.stringify(value)));
+    function sandboxFullscreen() {
+      return document.fullscreenElement === sandboxPanel || sandboxPanel.classList.contains('creation-app-expanded');
+    }
+    var fullScreenButton = sandboxPanel.querySelector('.creation-app-fullscreen');
+    var toolsButton = document.createElement('button');
+    toolsButton.type = 'button';
+    toolsButton.className = 'creation-app-fullscreen sandbox-tools-toggle';
+    toolsButton.textContent = 'Hide tools';
+    toolsButton.setAttribute('aria-expanded', 'true');
+    toolsButton.setAttribute('aria-controls', 'ppanel-draw ppanel-phys ppanel-rider ppanel-powder');
+    fullScreenButton?.before(toolsButton);
+    toolsButton.addEventListener('click', function () {
+      var hidden = sandboxPanel.classList.toggle('sandbox-tools-hidden');
+      toolsButton.textContent = hidden ? 'Show tools' : 'Hide tools';
+      toolsButton.setAttribute('aria-expanded', String(!hidden));
+      resizeActive(); syncSandbox();
+    });
 
-    function fitCanvas(canvas, ctx) {
+    function fitCanvas(canvas, ctx, maxDpr) {
       var available = canvas.parentElement.clientWidth;
       if (!available) return false;
       if (!boardSize) {
-        boardSize = { width: Math.max(240, Math.min(1440, available)), height: innerWidth <= 560 ? 320 : 480 };
+        boardSize = { width: Math.max(240, Math.min(1440, available)), height: innerWidth <= 560 ? 320 : Math.max(280, Math.min(480, innerHeight - 360)) };
       }
-      var scale = Math.min(1, available / boardSize.width);
+      var scale = sandboxFullscreen()
+        ? Math.min(available / boardSize.width, canvas.parentElement.clientHeight / boardSize.height)
+        : Math.min(1, available / boardSize.width);
+      if (!(scale > 0)) return false;
       canvas.style.width = boardSize.width * scale + 'px';
       canvas.style.height = boardSize.height * scale + 'px';
-      canvas.width = Math.round(boardSize.width * DPR);
-      canvas.height = Math.round(boardSize.height * DPR);
+      // Bound raster work independently of saved board coordinates. Recalculate
+      // when moving between displays; small on-screen boards need fewer pixels.
+      var DPR = Math.min(window.devicePixelRatio || 1, maxDpr || 2, boardMode ? 1 : Infinity) * scale;
+      DPR = Math.min(DPR, Math.sqrt(1920 * 1080 / (boardSize.width * boardSize.height)));
+      canvas.width = Math.max(1, Math.floor(boardSize.width * DPR));
+      canvas.height = Math.max(1, Math.floor(boardSize.height * DPR));
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       return true;
     }
@@ -37,11 +63,21 @@
       };
     }
     // ── Tab switching ──────────────────────────────────────
-    document.querySelectorAll('.phys-tab').forEach(function (tab) {
+    var modes = Array.from(sandboxPanel.querySelectorAll('.phys-tab'));
+    modes.forEach(function (tab, index) {
+      tab.tabIndex = tab.classList.contains('is-active') ? 0 : -1;
+      tab.addEventListener('keydown', function (event) {
+        var next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: modes.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        var target = modes[(next + modes.length) % modes.length];
+        target.click();
+        target.focus();
+      });
       tab.addEventListener('click', function () {
-        document.querySelectorAll('.phys-tab').forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
+        document.querySelectorAll('.phys-tab').forEach(function (t) { t.tabIndex = -1; t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
         document.querySelectorAll('.phys-panel').forEach(function (p) { p.classList.remove('is-active'); });
-        tab.classList.add('is-active'); tab.setAttribute('aria-selected', 'true');
+        tab.tabIndex = 0; tab.classList.add('is-active'); tab.setAttribute('aria-selected', 'true');
         var panel = document.getElementById(tab.getAttribute('aria-controls'));
         if (panel) panel.classList.add('is-active');
         stopPhys(); stopRider(); if (powder) powder.stop();
@@ -52,11 +88,12 @@
     });
 
     // ── Grid helper ────────────────────────────────────────
+    var gridStep = 28;
     function drawGrid(ctx, w, h) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(100,130,200,0.07)';
+      ctx.strokeStyle = ctx === dCtx && snap.checked ? 'rgba(100,130,200,0.32)' : 'rgba(100,130,200,0.07)';
       ctx.lineWidth = 1;
-      var sp = 28;
+      var sp = gridStep;
       for (var x = 0; x <= w; x += sp) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
       for (var y = 0; y <= h; y += sp) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       ctx.restore();
@@ -71,21 +108,71 @@
     var drawLaunch = document.getElementById('pdraw-launch');
     var drawCoach = document.getElementById('pdraw-coach');
 
+    var snap = document.getElementById('pdraw-snap');
+    var undoButton = document.getElementById('pdraw-undo');
+    var redoButton = document.getElementById('pdraw-redo');
+    var future = [], cleared = null;
+    var hints = {
+      pencil: 'Draw a shape, then choose Make it move',
+      line: 'Drag between two points. Snap aligns the ends.',
+      rect: 'Drag from one corner to the opposite corner.',
+      circle: 'Drag from the center to set the radius.',
+      ruler: 'Tap two points to measure their distance.',
+      eraser: 'Drag across a mark to erase it.'
+    };
+
+    function drawPoint(event) {
+      var point = canvasPoint(drawCanvas, event);
+      if (snap.checked && drawTool !== 'pencil' && drawTool !== 'eraser') {
+        point.x = Math.min(boardSize.width, Math.round(point.x / gridStep) * gridStep);
+        point.y = Math.min(boardSize.height, Math.round(point.y / gridStep) * gridStep);
+      }
+      return point;
+    }
+
     function updateDrawUi() {
+      undoButton.disabled = !strokes.length && !cleared && !rulerPts.length;
+      redoButton.disabled = !future.length || !!rulerPts.length;
+      document.getElementById('pdraw-clear').disabled = !strokes.length && !rulerPts.length;
+      drawCoach.querySelector('small').textContent = hints[drawTool];
+      var bar = document.getElementById('pdraw-ruler-bar');
+      var last = strokes[strokes.length - 1];
+      bar.hidden = drawTool !== 'ruler' || (!rulerPts.length && last?.type !== 'ruler');
+      if (!bar.hidden) document.getElementById('pdraw-ruler-val').textContent =
+        rulerPts.length ? 'Choose the second point' : last.dist + ' board pixels';
       var hasArtwork = strokes.some(function (s) { return s.type !== 'eraser' && s.type !== 'ruler'; });
       if (drawLaunch) drawLaunch.disabled = !hasArtwork;
-      if (drawCoach) drawCoach.classList.toggle('is-hidden', hasArtwork || drawing);
+      if (drawCoach) drawCoach.classList.toggle('is-hidden', !!strokes.length || drawing || !!rulerPts.length);
     }
 
     function resizeD() {
       if (fitCanvas(drawCanvas, dCtx)) redrawD();
     }
 
-    function redrawD() {
+    var drawBase = document.createElement('canvas');
+    var drawBaseCtx = drawBase.getContext('2d');
+    var drawFrame = 0;
+    function redrawD(preview) {
+      if (drawFrame) { cancelAnimationFrame(drawFrame); drawFrame = 0; }
       var w = boardSize.width, h = boardSize.height;
       dCtx.clearRect(0, 0, w, h);
-      drawGrid(dCtx, w, h);
-      strokes.forEach(paintStroke);
+      if (preview && drawBase.width === drawCanvas.width && drawBase.height === drawCanvas.height) {
+        dCtx.save(); dCtx.setTransform(1, 0, 0, 1, 0, 0);
+        dCtx.drawImage(drawBase, 0, 0); dCtx.restore();
+      } else {
+        drawGrid(dCtx, w, h);
+        strokes.forEach(paintStroke);
+        drawBase.width = drawCanvas.width; drawBase.height = drawCanvas.height;
+        drawBaseCtx.drawImage(drawCanvas, 0, 0);
+      }
+      if (rulerPts.length) {
+        dCtx.save();
+        dCtx.fillStyle = drawColor;
+        dCtx.beginPath();
+        dCtx.arc(rulerPts[0].x, rulerPts[0].y, 5, 0, Math.PI * 2);
+        dCtx.fill();
+        dCtx.restore();
+      }
       if (curStroke) paintStroke(curStroke);
     }
 
@@ -93,14 +180,11 @@
       dCtx.save();
       dCtx.strokeStyle = s.color; dCtx.fillStyle = s.fillColor || s.color;
       dCtx.lineWidth = s.size; dCtx.lineCap = 'round'; dCtx.lineJoin = 'round';
-      if (s.type === 'pencil') {
+      if (s.type === 'pencil' || s.type === 'eraser') {
+        if (s.type === 'eraser') dCtx.globalCompositeOperation = 'destination-out';
         dCtx.beginPath();
         s.pts.forEach(function (p, i) { i ? dCtx.lineTo(p.x, p.y) : dCtx.moveTo(p.x, p.y); });
-        dCtx.stroke();
-      } else if (s.type === 'eraser') {
-        dCtx.globalCompositeOperation = 'destination-out';
-        dCtx.beginPath();
-        s.pts.forEach(function (p, i) { i ? dCtx.lineTo(p.x, p.y) : dCtx.moveTo(p.x, p.y); });
+        if (s.pts.length === 1) dCtx.lineTo(s.pts[0].x, s.pts[0].y);
         dCtx.stroke();
       } else if (s.type === 'line') {
         dCtx.beginPath(); dCtx.moveTo(s.x1, s.y1); dCtx.lineTo(s.x2, s.y2); dCtx.stroke();
@@ -123,19 +207,16 @@
 
     function dDown(e) {
       e.preventDefault();
-      var p = canvasPoint(drawCanvas, e); drawing = true; shapeStart = p;
+      var p = drawPoint(e); drawing = true; shapeStart = p;
       updateDrawUi();
       if (drawTool === 'pencil' || drawTool === 'eraser') {
         curStroke = { type: drawTool, color: drawColor, size: drawTool === 'eraser' ? drawSize * 4 : drawSize, pts: [p] };
       } else if (drawTool === 'ruler') {
-        if (!rulerPts.length) { rulerPts = [p]; drawing = false; return; }
+        if (!rulerPts.length) { rulerPts = [p]; drawing = false; redrawD(); updateDrawUi(); return; }
         var a = rulerPts[0], b = p;
         var dist = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+        future = [];
         strokes.push({ type: 'ruler', color: drawColor, size: drawSize, x1: a.x, y1: a.y, x2: b.x, y2: b.y, dist: dist });
-        var bar = document.getElementById('pdraw-ruler-bar');
-        var val = document.getElementById('pdraw-ruler-val');
-        if (bar) bar.hidden = false;
-        if (val) val.textContent = dist + ' px ≈ ' + (dist / 37.8).toFixed(1) + ' cm (96 dpi)';
         rulerPts = []; drawing = false; redrawD(); updateDrawUi();
       }
     }
@@ -143,7 +224,7 @@
     function dMove(e) {
       if (!drawing || drawTool === 'ruler') return;
       e.preventDefault();
-      var p = canvasPoint(drawCanvas, e);
+      var p = drawPoint(e);
       if (drawTool === 'pencil' || drawTool === 'eraser') {
         curStroke.pts.push(p);
       } else {
@@ -152,17 +233,36 @@
         else if (drawTool === 'rect')   curStroke = { type: 'rect',   color: drawColor, fillColor: drawFillColor, fill: drawFill, size: drawSize, x: shapeStart.x, y: shapeStart.y, w: dx, h: dy };
         else                            curStroke = { type: 'circle', color: drawColor, fillColor: drawFillColor, fill: drawFill, size: drawSize, cx: shapeStart.x, cy: shapeStart.y, r: Math.hypot(dx, dy) };
       }
-      redrawD();
+      // Touchscreens can send several moves per display frame. Keep every
+      // point, but paint only once and reuse the completed artwork bitmap.
+      if (!drawFrame) drawFrame = requestAnimationFrame(function () { drawFrame = 0; redrawD(true); });
     }
 
     function dUp(e) {
       if (!drawing) return; drawing = false;
-      if (curStroke) { strokes.push(curStroke); curStroke = null; }
+      if (curStroke) { future = []; strokes.push(curStroke); curStroke = null; }
       redrawD(); updateDrawUi();
     }
 
     function undoDraw() {
-      if (strokes.length) { strokes.pop(); redrawD(); updateDrawUi(); }
+      if (drawing) return;
+      if (rulerPts.length) rulerPts = [];
+      else if (strokes.length) future.push(strokes.pop());
+      else if (cleared) {
+        // Keep one clear checkpoint without cloning large pencil paths.
+        strokes = cleared;
+        cleared = null;
+        future.push(null);
+      }
+      redrawD(); updateDrawUi();
+    }
+
+    function redoDraw() {
+      if (drawing || rulerPts.length || !future.length) return;
+      var stroke = future.pop();
+      if (stroke === null) { cleared = strokes; strokes = []; }
+      else strokes.push(stroke);
+      redrawD(); updateDrawUi();
     }
 
     function downloadDraw() {
@@ -223,22 +323,28 @@
     });
 
     document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (btn) {
+      btn.setAttribute('aria-label', btn.title);
+      btn.dataset.label = btn.title.split(' (')[0];
+      btn.setAttribute('aria-pressed', String(btn.dataset.tool === drawTool));
       btn.addEventListener('click', function () {
-        document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (b) { b.classList.remove('is-active'); });
+        document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (b) { b.classList.remove('is-active'); b.setAttribute('aria-pressed', String(b === btn)); });
         btn.classList.add('is-active'); drawTool = btn.dataset.tool; rulerPts = [];
-        var bar = document.getElementById('pdraw-ruler-bar');
-        if (bar && drawTool !== 'ruler') bar.hidden = true;
+        if (boardSize) redrawD();
+        updateDrawUi();
       });
     });
     document.getElementById('pdraw-color')     && document.getElementById('pdraw-color').addEventListener('input', function () { drawColor = this.value; });
     document.getElementById('pdraw-fillcolor') && document.getElementById('pdraw-fillcolor').addEventListener('input', function () { drawFillColor = this.value; });
     document.getElementById('pdraw-size')      && document.getElementById('pdraw-size').addEventListener('input', function () { drawSize = +this.value; });
     document.getElementById('pdraw-fill')      && document.getElementById('pdraw-fill').addEventListener('change', function () { drawFill = this.checked; });
-    document.getElementById('pdraw-undo')      && document.getElementById('pdraw-undo').addEventListener('click', undoDraw);
+    snap.addEventListener('change', function () { redrawD(); });
+    undoButton.addEventListener('click', undoDraw);
+    redoButton.addEventListener('click', redoDraw);
     document.getElementById('pdraw-download')  && document.getElementById('pdraw-download').addEventListener('click', downloadDraw);
     drawLaunch && drawLaunch.addEventListener('click', launchDrawing);
     document.getElementById('pdraw-clear')     && document.getElementById('pdraw-clear').addEventListener('click', function () {
-      strokes = []; curStroke = null; rulerPts = [];
+      if (strokes.length) { cleared = strokes; future = []; }
+      drawing = false; strokes = []; curStroke = null; rulerPts = [];
       var bar = document.getElementById('pdraw-ruler-bar'); if (bar) bar.hidden = true;
       redrawD(); updateDrawUi();
     });
@@ -247,7 +353,16 @@
     document.addEventListener('keydown', function (e) {
       if (sandboxPanel.hidden || !document.getElementById('ppanel-draw').classList.contains('is-active')) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoDraw(); return; }
+      if (e.altKey || e.target.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey) {
+        var key = e.key.toLowerCase();
+        if (key === 'z' || key === 'y') {
+          e.preventDefault();
+          if (e.shiftKey || key === 'y') redoDraw();
+          else undoDraw();
+        }
+        return;
+      }
       var map = { p: 'pencil', l: 'line', r: 'rect', c: 'circle', m: 'ruler', e: 'eraser' };
       var t = map[e.key.toLowerCase()];
       if (t) { var btn = document.querySelector('#ppanel-draw .ptool[data-tool="'+t+'"]'); if (btn) btn.click(); }
@@ -667,7 +782,7 @@
       var riderCoach = document.getElementById('prider-coach');
 
       function resizeR() {
-        if (fitCanvas(riderCanvas, rCtx)) { riderCanvas.style.width='100%'; riderCanvas.style.height=''; drawRider(); }
+        if (fitCanvas(riderCanvas, rCtx)) drawRider();
       }
       function RW() { return boardSize.width; }
       function RH() { return boardSize.height; }
@@ -694,7 +809,7 @@
         return { strokes: rStrokes, starts: startPts };
       }
 
-      function rememberCourse(before = structuredClone(courseState())) {
+      function rememberCourse(before = cloneBoard(courseState())) {
         rRedo = []; rHistory.push(before);
         if (rHistory.length > 40) rHistory.shift();
       }
@@ -710,7 +825,7 @@
         e.preventDefault();
         rPointer = e.pointerId; riderCanvas.setPointerCapture(rPointer);
         if(rTool === 'pan') { panAt = {p:canvasPoint(riderCanvas,e),x:camera.x,y:camera.y}; return; }
-        rBeforeEdit = structuredClone(courseState());
+        rBeforeEdit = cloneBoard(courseState());
         rEdited = false;
         resetRide();
         var p = rPoint(e);
@@ -795,7 +910,7 @@
       });
       document.getElementById('prider-undo') && document.getElementById('prider-undo').addEventListener('click', function () {
         rUp();
-        if (rHistory.length) { rRedo.push(structuredClone(courseState())); var state = rHistory.pop(); rStrokes = state.strokes; startPts = state.starts; resetRide(); rebuildSegs(); drawRider(); updateRiderUi(); }
+        if (rHistory.length) { rRedo.push(cloneBoard(courseState())); var state = rHistory.pop(); rStrokes = state.strokes; startPts = state.starts; resetRide(); rebuildSegs(); drawRider(); updateRiderUi(); }
       });
       document.getElementById('prider-clear') && document.getElementById('prider-clear').addEventListener('click', function () {
         rUp(); rememberCourse(); resetRide();
@@ -841,7 +956,12 @@
         var coach = document.getElementById('prider-coach'); if (coach) coach.classList.add('is-hidden');
       }
 
+      function nearSegment(rd, seg, radius) {
+        return rd.x >= Math.min(seg.x1, seg.x2) - radius && rd.x <= Math.max(seg.x1, seg.x2) + radius &&
+          rd.y >= Math.min(seg.y1, seg.y2) - radius && rd.y <= Math.max(seg.y1, seg.y2) + radius;
+      }
       function stepRiders(dt, now) {
+        var bottom = rSegs.reduce(function(v,s){return Math.max(v,s.y1,s.y2);},RH());
         riders.forEach(function (rd) {
           if (rd.offCourse) return;
           rd.vy += RG * dt;
@@ -853,7 +973,7 @@
 
           // Boost lines nudge speed on proximity alone, independent of track contact.
           rSegs.forEach(function (seg) {
-            if (seg.type !== 'accel') return;
+            if (seg.type !== 'accel' || !nearSegment(rd, seg, rd.r + 10)) return;
             var cp = closestOnSeg(rd.x, rd.y, seg.x1, seg.y1, seg.x2, seg.y2);
             if (Math.hypot(rd.x-cp.x, rd.y-cp.y) < rd.r + 10 && now - rd.lastBoost > 260) {
               var tlen = Math.hypot(seg.x2-seg.x1, seg.y2-seg.y1) || 1;
@@ -871,6 +991,9 @@
           // picking one consistent contact per step fixes that.
           var nearest = null, nearestD = Infinity, nearestCp = null;
           rSegs.forEach(function (seg) {
+            // Only segments within a rider radius can make contact. Reject
+            // distant bounds before projections and square roots.
+            if (!nearSegment(rd, seg, rd.r)) return;
             // Boost strokes are rideable too.
             var cp = closestOnSeg(rd.x, rd.y, seg.x1, seg.y1, seg.x2, seg.y2);
             var d = Math.hypot(rd.x-cp.x, rd.y-cp.y);
@@ -893,7 +1016,6 @@
 
           var v = Math.hypot(rd.vx, rd.vy) / PPM;
           if (v > bestSpeed) bestSpeed = v;
-          var bottom = rSegs.reduce(function(v,s){return Math.max(v,s.y1,s.y2);},RH());
           if (rd.y > bottom+500 || Math.abs(rd.x)>100000 || rideTime>90) rd.offCourse = true;
         });
         for (var i = 0; i < riders.length; i++) for (var j = i+1; j < riders.length; j++) {
@@ -1004,9 +1126,10 @@
         }
         if(riderRunning && document.getElementById('prider-follow').checked && riders[0]) { camera.x += (riders[0].x-RW()*.35/camera.zoom-camera.x)*.09; camera.y += (riders[0].y-RH()*.4/camera.zoom-camera.y)*.09; }
         drawRider();
-        riderRafId = requestAnimationFrame(riderLoop);
+        if (riderRunning) riderRafId = requestAnimationFrame(riderLoop);
+        else stopRider();
       }
-      function startRider() { if (canAnimate('rider') && !riderRafId) { riderLastT = null; riderRafId = requestAnimationFrame(riderLoop); } }
+      function startRider() { if (riderRunning && canAnimate('rider') && !riderRafId) { riderLastT = null; riderRafId = requestAnimationFrame(riderLoop); } }
       function stopRider()  { if (riderRafId)  { cancelAnimationFrame(riderRafId); riderRafId = null; riderLastT = null; } }
 
       function setRiderRunLabel() {
@@ -1021,6 +1144,7 @@
         if (!rSegs.length) { riderLiveMsg = 'Draw a track or load the starter course first.'; drawRider(); return; }
         if (!riders.length || riders.every(function(rd) { return rd.offCourse; })) spawnRiders();
         riderRunning = !riderRunning;
+        if (riderRunning) startRider(); else stopRider();
         riderLiveMsg = riderRunning ? '' : 'Ride paused. Choose Resume ride to continue.';
         drawRider();
         setRiderRunLabel();
@@ -1037,13 +1161,14 @@
         startPts = [{x:first.x,y:first.y-32}]; camera={x:0,y:0,zoom:1};
         rebuildSegs(); updateRiderUi(); drawRider();
       });
-      document.getElementById('prider-redo').addEventListener('click',function(){rUp();if(!rRedo.length)return;rHistory.push(structuredClone(courseState()));var state=rRedo.pop();rStrokes=state.strokes;startPts=state.starts;resetRide();rebuildSegs();updateRiderUi();drawRider();});
+      document.getElementById('prider-redo').addEventListener('click',function(){rUp();if(!rRedo.length)return;rHistory.push(cloneBoard(courseState()));var state=rRedo.pop();rStrokes=state.strokes;startPts=state.starts;resetRide();rebuildSegs();updateRiderUi();drawRider();});
       document.getElementById('prider-home').addEventListener('click',function(){camera={x:0,y:0,zoom:1};drawRider();});
       document.getElementById('prider-ghost').addEventListener('change',function(){updateRiderUi();drawRider();});
       document.getElementById('prider-lesson').addEventListener('change',function(){document.getElementById('prider-ghost').checked=true;updateRiderUi();drawRider();});
       riderCanvas.addEventListener('wheel',function(e){e.preventDefault();var before=rPoint(e);camera.zoom=Math.max(.2,Math.min(4,camera.zoom*Math.exp(-e.deltaY*.001)));var after=rPoint(e);camera.x+=before.x-after.x;camera.y+=before.y-after.y;drawRider();},{passive:false});
-      document.getElementById('prider-fullscreen').addEventListener('click',async function(){try {if(document.fullscreenElement) await document.exitFullscreen();else await document.getElementById('ppanel-rider').requestFullscreen();}catch(e){riderLiveMsg='Full screen is unavailable in this browser.';drawRider();}});
-      document.addEventListener('fullscreenchange',function(){document.getElementById('prider-fullscreen').textContent=document.fullscreenElement?'Exit full screen':'Full screen';resizeR();});
+      // Use the same full-screen workspace and browser fallback in every mode.
+      document.getElementById('prider-fullscreen').addEventListener('click', function () { fullScreenButton?.click(); });
+
       riderProject = {
         capture: function () { return { ...courseState(), tool: rTool }; },
         apply: function (course) {
@@ -1066,7 +1191,8 @@
         powderLoading = import(new URL('assets/js/powder/powder-lab.mjs', document.baseURI).href).then(function (mod) {
           powder = mod.mount(document.getElementById('ppanel-powder'), {
             board: function () { return boardSize; },
-            fit: fitCanvas,
+            // Powder is a pixel grid: supersampling adds cost without detail.
+            fit: function (canvas, ctx) { return fitCanvas(canvas, ctx, 1); },
             point: canvasPoint,
             canAnimate: function () { return canAnimate('powder'); }
           });
@@ -1095,7 +1221,7 @@
     let openRequest = 0;
 
     function captureBoard() {
-      return structuredClone({
+      return cloneBoard({
         format: projectFormat,
         version: 1,
         board: boardSize,
@@ -1181,6 +1307,7 @@
       const { drawing: sketch, physics: scene } = project;
       boardSize = project.board;
       drawing = false; curStroke = null; shapeStart = null; rulerPts = [];
+      cleared = null; future = [];
       strokes = sketch.strokes;
       drawColor = sketch.color; drawFillColor = sketch.fillColor; drawSize = sketch.size; drawFill = sketch.fill;
       document.getElementById('pdraw-color').value = drawColor;
@@ -1273,6 +1400,12 @@
       if (canAnimate('rider')) startRider(); else stopRider();
       if (powder) { if (canAnimate('powder')) powder.start(); else powder.stop(); }
     }
+    function syncFullscreen() {
+      document.getElementById('prider-fullscreen').textContent = sandboxFullscreen() ? 'Exit full screen' : 'Full screen';
+      resizeActive(); syncSandbox();
+    }
+    document.addEventListener('creation-app-resize', syncFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreen);
     window.addEventListener('resize', function () { resizeActive(); syncSandbox(); });
     document.addEventListener('home-tabchange', function () { resizeActive(); syncSandbox(); });
     document.addEventListener('visibilitychange', syncSandbox);
@@ -1282,6 +1415,10 @@
       new IntersectionObserver(syncSandbox, { rootMargin: '200px' }).observe(sandboxPanel);
     } else {
       window.addEventListener('scroll', syncSandbox, { passive: true });
+    }
+    if (window.ResizeObserver) {
+      var stageObserver = new ResizeObserver(function () { resizeActive(); });
+      sandboxPanel.querySelectorAll('.phys-canvas-wrap').forEach(function (stage) { stageObserver.observe(stage); });
     }
     resizeActive();
     syncSandbox();

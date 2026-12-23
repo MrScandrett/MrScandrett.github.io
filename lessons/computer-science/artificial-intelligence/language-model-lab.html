@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language Model Laboratory · ClassroomOS</title>
+<meta name="description" content="Build a small language model from text. Inspect token IDs, sentence embeddings, attention weights and temperature while generating one token at a time.">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/neural-network-studio.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/language-model-lab.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav><a href="../../../steam-lessons.html#module-ai">← AI &amp; Machine Learning</a><a href="attention-is-all-you-need.html">The Transformer</a></nav>
+<main>
+<section data-creation-app data-creation-fit aria-label="Language Model Laboratory">
+<div data-creation-primary>
+<h1>Language Model Laboratory</h1>
+<div class="tools">
+<label>Experiment<select id="preset"><option>Piano or team?</option><option>River or money?</option><option>Night sky</option></select></label>
+<label>Prompt<input id="prompt" maxlength="300" autocomplete="off" spellcheck="false"></label>
+<label>Context<select id="context"><option value="8">Last 8 tokens</option><option value="3">Last 3 tokens</option><option value="1">Last token only</option></select></label>
+<label>Temperature <output id="temp"></output><input id="heat" type="range" min=".2" max="2" step=".1" value="1"></label>
+<button id="reset">Reset</button>
+</div>
+<div class="panels">
+<section>
+<h2>1 · Training text</h2>
+<textarea id="corpus" aria-label="Training text, one sentence per line" maxlength="3000" spellcheck="false"></textarea>
+<p id="stats"></p>
+<button id="contrast">Swap prompt</button>
+</section>
+<section>
+<h2>2 · Tokens &amp; embeddings</h2>
+<div id="tokens" aria-label="Inspect a token"></div>
+<p id="vector"></p>
+<div id="cells"></div>
+<h2>3 · Attention to earlier words</h2>
+<div id="attention"></div>
+</section>
+<section>
+<h2>4 · Next token</h2>
+<div id="choices"></div>
+<p id="explain"></p>
+<div class="actions"><button id="step">Sample one</button><button id="generate">Up to 12</button><button id="undo">Undo</button></div>
+</section>
+</div>
+<div id="sequence" role="status"></div>
+</div>
+</section>
+<article>
+<h2>Does “plays” mean the same thing twice?</h2>
+<p>Predict the next word before pressing Swap prompt. Now choose Last token only and swap again. When does the model lose the distinction between a piano and a team?</p>
+<p>Each line is a training example. Edit a line to rebuild immediately. Click a token to inspect its vector. Click a predicted word to choose it yourself, or sample from the distribution. A period, question mark or exclamation point ends a run.</p>
+<h2>How the model works</h2>
+<p>This small retrieval model uses word tokens and punctuation. It lowercases text and assigns IDs in order of first appearance. Each word gets one number per training line. A word appearing in four lines gets 0.5 in each of those positions and zero elsewhere, giving its vector length one.</p>
+<p>The last token queries earlier tokens in the context window. Their vector dot products, multiplied by two, go through softmax. The resulting attention weights blend the earlier vectors. This lab uses fixed arithmetic with line membership as features. A trained <a href="attention-is-all-you-need.html">Transformer</a> learns representations and projections from data.</p>
+<p>Each occurrence of the last token votes for its successor. A line with context value <em>v</em> contributes exp(4 × v) votes. Votes for each candidate are summed, raised to the power 1 / temperature, then normalized. With no earlier known tokens the model uses ordinary <a href="ngram-predictor.html">bigram counts</a>.</p>
+<h2>Test a claim</h2>
+<p>Lower temperature to 0.2, then raise it to 2. Which words become more likely? Try repeating a training line or adding an invented fact. The model can confidently repeat a false statement. What evidence would you need to verify it?</p>
+</article>
+</main>
+<script src="../../../assets/js/creation-app.js"></script>
+<script type="module" src="../../../assets/js/lessons/language-model-lab.mjs"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>
