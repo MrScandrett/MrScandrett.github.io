@@ -164,26 +164,28 @@ window.rhythmFun = (() => {
         if(c<W*(H-1)&&!o.includes(c+W))walls+=wall(x,y+s,x+s,y+s);
       });
       const trail=key?`<path d="M${path.map(c=>at(c).join(' ')).join('L')}" stroke="#aaa" stroke-width="9"/>`:'';
-      const heads=[...notes,...decoys].map(({cell,value})=>{const [x,y]=at(cell);return `<g transform="translate(${x-25} ${y-27}) scale(.56)">${buddy(value)}</g>`;}).join('');
+      const heads=[...notes,...decoys].map(({cell,value})=>{const [x,y]=at(cell);return `<g transform="translate(${x-22} ${y-24}) scale(.48)">${buddy(value)}</g>`;}).join('');
       const total=notes.reduce((sum,n)=>sum+4/n.value,0);
       return head('Help me get to the concert! Follow the trail and color each note you meet. Notes in dead ends do not count. Then add up the beats you collected.','explorer')+
         '<div class="center">'+art(W*s+115,H*s+62,`<g transform="translate(62 30)">${trail}${walls}${heads}</g>`+text(84,20,'Start here!',22)+ink.move(8,36,ink.mascot('explorer'),.27)+text(W*s,H*s+55,'You made it!',22)+star(W*s+75,H*s+8,20,'sun'),650)+'</div>'+
         '<div class="score">My notes, in order: '+(key?notes.map(n=>4/n.value).join(' + '):'___ + ___ + ___ + ___ + ___')+' = '+(key?total:'____')+' beats</div>'+ways('Clap your trail 4 ways!')+'</section>';
     }
     if(id===1){
-      let bands='',labels='';
+      let bands='',patches='',arcs='',labels='';
       data.forEach((n,i)=>{
         const r=336-i*37,groups=rainbow[n].map(mini),width=groups.reduce((sum,g)=>sum+g.width+6,-6);
         bands+=`<path d="M${350-r} 356A${r} ${r} 0 0 1 ${350+r} 356" style="fill:${key?`var(--${colorNames[n]})`:'white'}"/>`;
+        // Drawn again over the white patches, which would rub out the outline at the ends of a wide rhythm.
+        arcs+=`<path d="M${350-r} 356A${r} ${r} 0 0 1 ${350+r} 356"/>`;
         let x=350-width*.39;
-        labels+=`<rect x="${x-7}" y="${356-r+2}" width="${width*.78+14}" height="33" rx="16" fill="white" stroke="none"/>`;
+        patches+=`<rect x="${x-7}" y="${356-r+2}" width="${width*.78+14}" height="33" rx="16" fill="white" stroke="none"/>`;
         for(const g of groups){labels+=`<g transform="translate(${x.toFixed(1)} ${356-r+3}) scale(.78)">${g.body}</g>`;x+=(g.width+6)*.78;}
         if(key){const a=.85,m=r-19,tx=(350-m*Math.cos(a)).toFixed(1),ty=(356-m*Math.sin(a)+5).toFixed(1);labels+=`<g transform="rotate(-41 ${tx} ${ty})">${text(tx,ty,colorNames[n],17)}</g>`;}
       });
       const cloud=x=>ink.move(x,322,ink.cloud());
       return head('Clap the rhythm on each stripe and count your claps. Find that number on a crayon, then color the stripe.','artist')+
         crayonKey(colorNames.map((c,i)=>[c,(i+1)+' clap'+(i?'s':'')]))+
-        '<div class="center">'+art(700,390,bands+`<path d="M${350-77} 356A77 77 0 0 1 ${350+77} 356Z" fill="white"/>`+labels+cloud(0)+cloud(560),690)+'</div>'+
+        '<div class="center">'+art(700,390,bands+`<path d="M${350-77} 356A77 77 0 0 1 ${350+77} 356Z" fill="white"/>`+patches+arcs+labels+cloud(0)+cloud(560),690)+'</div>'+
         draw('Hide something at the end of the rainbow','Draw it, then clap its name. How many claps?',['My treasure: ____________ &nbsp; Claps: ____'])+ways('Clap your rainbow 4 ways!')+'</section>';
     }
     if(id===2){

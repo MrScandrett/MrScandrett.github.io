@@ -1344,7 +1344,7 @@
       'groove-staff',
       '4/4',
       lanes,
-      'Click any cell in the grid below to toggle hits. ' +
+      'Click any cell in the grid above to toggle hits. ' +
         (n === 3 ? 'The bracket marked 3 fits three eighth notes into one beat.' : 'Notes lined up vertically sound together.'),
       { doubleBar: true }
     );

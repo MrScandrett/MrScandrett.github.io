@@ -136,3 +136,14 @@ test('fruitBarToNotes lays fruits on their own beats and skips empty slots', () 
   assert.ok(Math.abs(full.reduce((s, n) => s + n.span, 0) - 4) < 1e-9);
   assert.equal(full.filter(n => n.triplet).length, 1);
 });
+
+test('Dots & Ties beat labels cover exactly the beats the bars above them show', () => {
+  for (const pair of M.PAIR_DEFS) {
+    const beats = pair.durations.reduce((sum, d) => sum + d, 0);
+    const perBeat = pair.ticks.length / beats;
+    assert.ok([1, 2, 4].includes(perBeat), `${pair.id}: ${pair.ticks.length} labels over ${beats} beats`);
+    pair.ticks.forEach((t, i) => {
+      if (i % perBeat === 0) assert.equal(t, String(i / perBeat + 1), `${pair.id}: label ${i}`);
+    });
+  }
+});

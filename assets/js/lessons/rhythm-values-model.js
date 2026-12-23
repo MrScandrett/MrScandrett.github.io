@@ -421,7 +421,7 @@
       labels: ['1 beat', '1 beat'],
       desc: 'Attack on 1 and 2. Both notes last one beat.',
       caption: 'Four quarter notes. Clap once on each number.',
-      ticks: ['1', '2', '3', '4'],
+      ticks: ['1', '2'],
       tied: false
     },
     {
@@ -433,7 +433,7 @@
       labels: ['1 + ½ beat', '½ beat'],
       desc: 'Count “1 & 2 &”. Attack on 1, hold through 2, then attack on the & of 2.',
       caption: 'The dot adds half of a quarter note (+½ beat). Clap again on “&”.',
-      ticks: ['1', '&', '2', '&', '3', '&', '4', '&'],
+      ticks: ['1', '&', '2', '&'],
       tied: false
     },
     {
@@ -469,7 +469,7 @@
       labels: ['1 tied to ½', '½ beat'],
       desc: 'A quarter tied to an eighth lasts 1½ beats—identical in sound to a dotted quarter!',
       caption: 'Tied quarter + eighth equals a dotted quarter. Only strike the first note of each tie.',
-      ticks: ['1', '&', '2', '&', '3', '&', '4', '&'],
+      ticks: ['1', '&', '2', '&'],
       tied: true
     },
     {
