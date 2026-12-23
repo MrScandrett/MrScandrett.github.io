@@ -131,6 +131,12 @@ export function htmlBlocks(source) {
   }
   return [...template.content.childNodes].map(convert).filter(Boolean);
 }
+function rgbToHex(value) {
+  return value.replace(/\brgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/gi, (_, r, g, b) => {
+    const nums = [r, g, b].map(n => Math.max(0, Math.min(255, Number(n))));
+    return '#' + nums.map(n => n.toString(16).padStart(2, '0')).join('');
+  });
+}
 export function cssBlocks(source) {
   // CSSOM parses declaration values correctly (including semicolons inside strings).
   const sheet = new CSSStyleSheet();
@@ -149,12 +155,12 @@ export function cssBlocks(source) {
       else if (c === ';' && depth === 0) { pieces.push(css.slice(start, i)); start = i + 1; }
     }
     if (css.slice(start).trim()) pieces.push(css.slice(start));
-    return pieces.map(piece => { const colon = piece.indexOf(':'); return block('wb_property', { NAME: piece.slice(0, colon).trim(), VALUE: piece.slice(colon + 1).trim() }); });
+    return pieces.map(piece => { const colon = piece.indexOf(':'); return block('wb_property', { NAME: piece.slice(0, colon).trim(), VALUE: rgbToHex(piece.slice(colon + 1).trim()) }); });
   }
   function rule(r) {
     if (r.type === CSSRule.STYLE_RULE && !r.cssRules?.length) return block('wb_rule', { SELECTOR: r.selectorText }, { PROPERTIES: declarations(r.style.cssText) });
     if (r.type === CSSRule.MEDIA_RULE) return block('wb_media', { QUERY: r.conditionText }, { RULES: [...r.cssRules].map(rule) });
-    return block('wb_css', { CODE: r.cssText });
+    return block('wb_css', { CODE: rgbToHex(r.cssText) });
   }
   return [...sheet.cssRules].map(rule);
 }
