@@ -5,854 +5,580 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stock Exchange Simulator · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Systems &amp; Society Lesson 03 — learn how stocks, markets, and news events work by trading fictional companies in a live simulation." />
+  <meta name="description" content="Systems &amp; Society Lesson 03 — learn how stocks, expectations, diversification, and news events work in a gamified live trading simulation." />
   <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
-  <style>
-    /* ── Page ─────────────────────────────────────── */
-    .sx-page { padding-bottom: 5rem; }
-
-    /* ── Hero ─────────────────────────────────────── */
-    .sx-hero { padding: 0.4rem 0 1.1rem; }
-    .sx-hero h1 { max-width: 28ch; margin-left: 0; font-size: clamp(1.55rem, 3.6vw, 2.3rem); letter-spacing: -0.03em; }
-    .sx-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .sx-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
-    .sx-lede { margin: 0.65rem 0 0; max-width: 70ch; color: var(--text-secondary, #3f4f65); font-size: 0.93rem; line-height: 1.65; }
-    [data-lighting="night"] .sx-lede,
-    [data-theme="vaporwave"] .sx-lede,
-    [data-theme="bark"] .sx-lede { color: rgba(245,245,247,0.7); }
-
-    /* ── Card (shared) ─────────────────────────────── */
-    .sx-card {
-      background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7);
-      border-left: 3.5px solid var(--card-accent, #10b981);
-      border-radius: var(--radius, 18px);
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08));
-      padding: 1.15rem 1.4rem; margin-bottom: 1rem;
-    }
-    .sx-card h2 { margin: 0 0 0.55rem; font-size: 1.15rem; letter-spacing: -0.02em; }
-    .sx-card h3 { margin: 0.85rem 0 0.3rem; font-size: 0.95rem; letter-spacing: -0.01em; }
-    .sx-card p  { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.87rem; line-height: 1.65; }
-    .sx-card p:last-child { margin-bottom: 0; }
-    .sx-card ul { padding-left: 1.3rem; margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.87rem; line-height: 1.65; }
-    .sx-card li { margin-bottom: 0.3rem; }
-    [data-lighting="night"] .sx-card,
-    [data-theme="vaporwave"] .sx-card,
-    [data-theme="bark"] .sx-card { background: var(--white, #2c2c2e); }
-    [data-lighting="night"] .sx-card p,
-    [data-theme="vaporwave"] .sx-card p,
-    [data-theme="bark"] .sx-card p,
-    [data-lighting="night"] .sx-card ul,
-    [data-theme="vaporwave"] .sx-card ul,
-    [data-theme="bark"] .sx-card ul { color: rgba(245,245,247,0.72); }
-
-    /* ── Callout ───────────────────────────────────── */
-    .sx-callout { border-radius: 11px; padding: 0.75rem 0.95rem; margin: 0.7rem 0; display: flex; gap: 0.7rem; align-items: flex-start; font-size: 0.85rem; line-height: 1.65; }
-    .sx-callout.green { background: rgba(16,185,129,0.07); border: 1.5px solid rgba(16,185,129,0.22); }
-    .sx-callout.gold  { background: rgba(245,158,11,0.08); border: 1.5px solid rgba(245,158,11,0.28); }
-    .sx-callout.blue  { background: rgba(14,165,233,0.07); border: 1.5px solid rgba(14,165,233,0.22); }
-    .sx-callout-icon { font-size: 1.15rem; flex-shrink: 0; line-height: 1.4; }
-    .sx-callout-text { color: var(--text-secondary, #3f4f65); }
-    [data-lighting="night"] .sx-callout-text,
-    [data-theme="vaporwave"] .sx-callout-text,
-    [data-theme="bark"] .sx-callout-text { color: rgba(245,245,247,0.75); }
-
-    /* ── Simulator shell ───────────────────────────── */
-    .sx-sim {
-      background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7);
-      border-radius: var(--radius, 18px);
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08));
-      overflow: hidden; margin-bottom: 1rem;
-    }
-    [data-lighting="night"] .sx-sim,
-    [data-theme="vaporwave"] .sx-sim,
-    [data-theme="bark"] .sx-sim { background: #1c1c1e; }
-
-    /* ── Sim header bar ────────────────────────────── */
-    .sx-sim-header {
-      display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-      padding: 0.75rem 1.1rem;
-      background: rgba(0,0,0,0.03); border-bottom: 1px solid var(--line, #d2d2d7);
-    }
-    [data-lighting="night"] .sx-sim-header,
-    [data-theme="vaporwave"] .sx-sim-header,
-    [data-theme="bark"] .sx-sim-header { background: rgba(255,255,255,0.04); border-bottom-color: rgba(255,255,255,0.08); }
-    .sx-clock {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 600;
-      color: var(--text-secondary, #3f4f65); letter-spacing: 0.02em; flex: 1; min-width: 160px;
-    }
-    [data-lighting="night"] .sx-clock,
-    [data-theme="vaporwave"] .sx-clock,
-    [data-theme="bark"] .sx-clock { color: rgba(245,245,247,0.65); }
-    .sx-clock strong { color: var(--text, #1d1d1f); }
-    [data-lighting="night"] .sx-clock strong,
-    [data-theme="vaporwave"] .sx-clock strong,
-    [data-theme="bark"] .sx-clock strong { color: rgba(245,245,247,0.9); }
-    .sx-market-badge {
-      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;
-      text-transform: uppercase; border-radius: 6px; padding: 0.2rem 0.55rem;
-    }
-    .sx-market-badge.open  { background: rgba(16,185,129,0.15); color: #059669; border: 1px solid rgba(16,185,129,0.3); }
-    .sx-market-badge.closed { background: rgba(100,116,139,0.1); color: var(--text-muted, #64748b); border: 1px solid rgba(100,116,139,0.2); }
-    [data-lighting="night"] .sx-market-badge.open,
-    [data-theme="vaporwave"] .sx-market-badge.open,
-    [data-theme="bark"] .sx-market-badge.open { color: #34d399; }
-    .sx-ctrl-group { display: flex; align-items: center; gap: 0.4rem; }
-    .sx-btn {
-      font-size: 0.8rem; font-weight: 700; border: none; border-radius: 8px;
-      padding: 0.35rem 0.8rem; cursor: pointer; transition: opacity 0.15s, transform 0.1s;
-      display: inline-flex; align-items: center; gap: 0.3rem;
-    }
-    .sx-btn:active { transform: scale(0.97); }
-    .sx-btn.primary { background: #0c855d; color: #fff; }
-    .sx-btn.primary:hover { opacity: 0.88; }
-    .sx-btn.amber   { background: rgba(245,158,11,0.15); color: #b45309; border: 1px solid rgba(245,158,11,0.3); }
-    .sx-btn.amber:hover { background: rgba(245,158,11,0.22); }
-    [data-lighting="night"] .sx-btn.amber,
-    [data-theme="vaporwave"] .sx-btn.amber,
-    [data-theme="bark"] .sx-btn.amber { color: #fcd34d; }
-    .sx-speed-group { display: flex; gap: 0.25rem; }
-    .sx-speed-btn {
-      font-size: 0.72rem; font-weight: 800; border: 1px solid var(--line, #d2d2d7);
-      border-radius: 6px; padding: 0.2rem 0.5rem; cursor: pointer;
-      background: transparent; color: var(--text-muted, #64748b); transition: all 0.15s;
-    }
-    .sx-speed-btn.active { background: var(--text, #1d1d1f); color: #fff; border-color: transparent; }
-    [data-lighting="night"] .sx-speed-btn,
-    [data-theme="vaporwave"] .sx-speed-btn,
-    [data-theme="bark"] .sx-speed-btn { color: rgba(245,245,247,0.55); border-color: rgba(255,255,255,0.1); }
-    [data-lighting="night"] .sx-speed-btn.active,
-    [data-theme="vaporwave"] .sx-speed-btn.active,
-    [data-theme="bark"] .sx-speed-btn.active { background: rgba(245,245,247,0.9); color: #1c1c1e; }
-    .sx-portfolio-value-inline {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.85rem; font-weight: 700;
-      margin-left: auto;
-    }
-
-    /* ── Stock cards row ───────────────────────────── */
-    .sx-stock-row {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      gap: 0; border-bottom: 1px solid var(--line, #d2d2d7);
-    }
-    @media (max-width: 650px) { .sx-stock-row { grid-template-columns: repeat(2, 1fr); } }
-    .sx-stock-card {
-      padding: 0.75rem 1rem; border-right: 1px solid var(--line, #d2d2d7);
-      cursor: pointer; transition: background 0.15s; position: relative;
-    }
-    .sx-stock-card:last-child { border-right: none; }
-    .sx-stock-card:hover { background: rgba(0,0,0,0.02); }
-    .sx-stock-card.selected { background: rgba(0,0,0,0.03); }
-    [data-lighting="night"] .sx-stock-card:hover,
-    [data-theme="vaporwave"] .sx-stock-card:hover,
-    [data-theme="bark"] .sx-stock-card:hover { background: rgba(255,255,255,0.04); }
-    [data-lighting="night"] .sx-stock-card.selected,
-    [data-theme="vaporwave"] .sx-stock-card.selected,
-    [data-theme="bark"] .sx-stock-card.selected { background: rgba(255,255,255,0.06); }
-    [data-lighting="night"] .sx-stock-card,
-    [data-theme="vaporwave"] .sx-stock-card,
-    [data-theme="bark"] .sx-stock-card { border-right-color: rgba(255,255,255,0.08); }
-    .sx-stock-ticker {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700;
-      letter-spacing: 0.06em; color: var(--text-muted, #64748b); margin-bottom: 0.12rem;
-    }
-    .sx-stock-name { font-size: 0.82rem; font-weight: 700; color: var(--text, #1d1d1f); }
-    [data-lighting="night"] .sx-stock-name,
-    [data-theme="vaporwave"] .sx-stock-name,
-    [data-theme="bark"] .sx-stock-name { color: rgba(245,245,247,0.9); }
-    .sx-stock-price {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 1rem; font-weight: 700;
-      color: var(--text, #1d1d1f); margin: 0.2rem 0 0.1rem; letter-spacing: -0.01em;
-    }
-    [data-lighting="night"] .sx-stock-price,
-    [data-theme="vaporwave"] .sx-stock-price,
-    [data-theme="bark"] .sx-stock-price { color: rgba(245,245,247,0.9); }
-    .sx-stock-change { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 600; }
-    .sx-up   { color: #0c855d; }
-:where(html[data-lighting="night"]) .sx-up { color: #10b981; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .sx-up { color: #10b981; } }
-    .sx-down { color: #e71414; }
-:where(html[data-lighting="night"]) .sx-down { color: #ef4444; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .sx-down { color: #ef4444; } }
-    .sx-flat { color: var(--text-muted, #64748b); }
-    .sx-sparkline-wrap { margin-top: 0.4rem; }
-    .sx-spark { display: block; }
-
-    /* ── Main body: chart | side ─────────────────── */
-    .sx-body {
-      display: grid; grid-template-columns: 1fr 280px;
-    }
-    @media (max-width: 700px) { .sx-body { grid-template-columns: 1fr; } }
-
-    /* ── Chart column ──────────────────────────────── */
-    .sx-chart-col {
-      border-right: 1px solid var(--line, #d2d2d7);
-      padding: 0.9rem 1.1rem;
-      display: flex; flex-direction: column; gap: 0.7rem;
-    }
-    [data-lighting="night"] .sx-chart-col,
-    [data-theme="vaporwave"] .sx-chart-col,
-    [data-theme="bark"] .sx-chart-col { border-right-color: rgba(255,255,255,0.08); }
-    .sx-selected-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
-    .sx-selected-company { font-weight: 800; font-size: 1rem; }
-    .sx-selected-sector { font-size: 0.75rem; color: var(--text-muted, #64748b); font-weight: 500; margin-top: 0.1rem; }
-    .sx-selected-tagline { font-size: 0.78rem; color: var(--text-muted, #64748b); margin-top: 0.1rem; }
-    .sx-selected-price-block { text-align: right; }
-    .sx-selected-price {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 1.45rem; font-weight: 700;
-      letter-spacing: -0.02em; color: var(--text, #1d1d1f);
-    }
-    [data-lighting="night"] .sx-selected-price,
-    [data-theme="vaporwave"] .sx-selected-price,
-    [data-theme="bark"] .sx-selected-price { color: rgba(245,245,247,0.9); }
-    .sx-selected-change { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 600; }
-    .sx-chart-wrap { border-radius: 10px; overflow: hidden; border: 1px solid var(--line, #d2d2d7); }
-    #sx-chart { display: block; width: 100%; height: auto; }
-    .sx-chart-caption { font-size: 0.72rem; color: var(--text-muted, #64748b); margin-top: 0.3rem; line-height: 1.5; }
-    .sx-sector-badge {
-      display: inline-flex; align-items: center; gap: 0.28rem;
-      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
-      padding: 0.22rem 0.42rem; border-radius: 999px;
-      background: rgba(148,163,184,0.14); color: var(--text-muted, #64748b); margin-left: 0.45rem;
-    }
-    .sx-sector-badge.bullish { background: rgba(34,197,94,0.14); color: #16a34a; }
-    .sx-sector-badge.bearish { background: rgba(239,68,68,0.12); color: #dc2626; }
-    .sx-sector-badge.neutral { background: rgba(148,163,184,0.14); color: var(--text-muted, #64748b); }
-    [data-lighting="night"] .sx-sector-badge.neutral,
-    [data-theme="vaporwave"] .sx-sector-badge.neutral,
-    [data-theme="bark"] .sx-sector-badge.neutral { color: rgba(245,245,247,0.68); }
-
-    /* Trade form */
-    .sx-trade-section { border-top: 1px solid var(--line, #d2d2d7); padding-top: 0.8rem; }
-    [data-lighting="night"] .sx-trade-section,
-    [data-theme="vaporwave"] .sx-trade-section,
-    [data-theme="bark"] .sx-trade-section { border-top-color: rgba(255,255,255,0.08); }
-    .sx-trade-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted, #64748b); margin-bottom: 0.5rem; }
-    .sx-trade-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .sx-trade-input {
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 600;
-      width: 90px; padding: 0.42rem 0.65rem; border-radius: 8px;
-      border: 1px solid var(--line, #d2d2d7); background: transparent;
-      color: var(--text, #1d1d1f); outline: none;
-    }
-    .sx-trade-input:focus { border-color: #10b981; }
-    [data-lighting="night"] .sx-trade-input,
-    [data-theme="vaporwave"] .sx-trade-input,
-    [data-theme="bark"] .sx-trade-input { color: rgba(245,245,247,0.9); border-color: rgba(255,255,255,0.15); }
-    .sx-trade-cost { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.8rem; color: var(--text-muted, #64748b); }
-    .sx-buy-btn  { background: rgba(16,185,129,0.12); color: #059669; border: 1.5px solid rgba(16,185,129,0.35); font-size: 0.82rem; font-weight: 800; padding: 0.38rem 0.9rem; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
-    .sx-buy-btn:hover { background: rgba(16,185,129,0.2); }
-    .sx-sell-btn { background: rgba(239,68,68,0.09); color: #dc2626; border: 1.5px solid rgba(239,68,68,0.3); font-size: 0.82rem; font-weight: 800; padding: 0.38rem 0.9rem; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
-    .sx-sell-btn:hover { background: rgba(239,68,68,0.16); }
-    [data-lighting="night"] .sx-buy-btn,
-    [data-theme="vaporwave"] .sx-buy-btn,
-    [data-theme="bark"] .sx-buy-btn  { color: #34d399; }
-    [data-lighting="night"] .sx-sell-btn,
-    [data-theme="vaporwave"] .sx-sell-btn,
-    [data-theme="bark"] .sx-sell-btn { color: #f87171; }
-    .sx-trade-msg { font-size: 0.77rem; color: var(--text-muted, #64748b); margin-top: 0.3rem; min-height: 1.2em; }
-    .sx-trade-msg.ok  { color: #10b981; }
-    .sx-trade-msg.err { color: #ef4444; }
-    .sx-limit-order-card {
-      margin-top: 0.95rem; padding: 0.95rem 1rem; border-radius: 12px;
-      border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.03);
-    }
-    [data-lighting="night"] .sx-limit-order-card,
-    [data-theme="vaporwave"] .sx-limit-order-card,
-    [data-theme="bark"] .sx-limit-order-card {
-      background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1);
-    }
-    .sx-limit-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.5rem;
-      align-items: end;
-    }
-    @media (max-width: 700px) {
-      .sx-limit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    .sx-field { display: flex; flex-direction: column; gap: 0.28rem; }
-    .sx-field label {
-      font-size: 0.66rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted, #64748b);
-    }
-    .sx-limit-list {
-      display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.8rem;
-    }
-    .sx-limit-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-      padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(148,163,184,0.08);
-      font-size: 0.76rem;
-    }
-    .sx-limit-item strong, .sx-limit-item span { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; }
-    .sx-limit-empty { font-size: 0.75rem; color: var(--text-muted, #64748b); font-style: italic; margin-top: 0.7rem; }
-    .sx-chip-btn {
-      border: 1px solid rgba(239,68,68,0.25); background: rgba(239,68,68,0.08); color: #dc2626;
-      border-radius: 999px; padding: 0.22rem 0.55rem; font-size: 0.68rem; font-weight: 700; cursor: pointer;
-    }
-    .sx-limit-msg { min-height: 1.1rem; margin-top: 0.45rem; font-size: 0.74rem; }
-    .sx-limit-msg.ok { color: #10b981; }
-    .sx-limit-msg.err { color: #ef4444; }
-
-    /* ── Side column ───────────────────────────────── */
-    .sx-side-col { display: flex; flex-direction: column; }
-
-    /* News feed */
-    .sx-news { flex: 1; border-bottom: 1px solid var(--line, #d2d2d7); }
-    [data-lighting="night"] .sx-news,
-    [data-theme="vaporwave"] .sx-news,
-    [data-theme="bark"] .sx-news { border-bottom-color: rgba(255,255,255,0.08); }
-    .sx-news-header {
-      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--text-muted, #64748b); padding: 0.65rem 0.9rem 0.4rem;
-      border-bottom: 1px solid var(--line, #d2d2d7);
-    }
-    [data-lighting="night"] .sx-news-header,
-    [data-theme="vaporwave"] .sx-news-header,
-    [data-theme="bark"] .sx-news-header { border-bottom-color: rgba(255,255,255,0.08); }
-    .sx-news-list {
-      height: 220px; overflow-y: auto; padding: 0.4rem 0.9rem 0.6rem;
-      display: flex; flex-direction: column; gap: 0.45rem;
-      scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.15) transparent;
-    }
-    .sx-news-item { animation: sx-slide-in 0.35s ease; }
-    @keyframes sx-slide-in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
-    .sx-news-time { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.67rem; color: var(--text-muted, #64748b); }
-    .sx-news-headline { font-size: 0.78rem; color: var(--text, #1d1d1f); line-height: 1.45; margin: 0.08rem 0; }
-    [data-lighting="night"] .sx-news-headline,
-    [data-theme="vaporwave"] .sx-news-headline,
-    [data-theme="bark"] .sx-news-headline { color: rgba(245,245,247,0.85); }
-    .sx-news-impact { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; }
-    .sx-news-why { font-size: 0.72rem; color: var(--text-muted, #64748b); line-height: 1.45; margin-top: 0.1rem; }
-
-    /* Portfolio */
-    .sx-portfolio { padding: 0.7rem 0.9rem; }
-    .sx-portfolio-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted, #64748b); margin-bottom: 0.55rem; }
-    .sx-portfolio-total { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 1.25rem; font-weight: 700; color: var(--text, #1d1d1f); letter-spacing: -0.02em; }
-    [data-lighting="night"] .sx-portfolio-total,
-    [data-theme="vaporwave"] .sx-portfolio-total,
-    [data-theme="bark"] .sx-portfolio-total { color: rgba(245,245,247,0.9); }
-    .sx-portfolio-pl { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.5rem; }
-    .sx-portfolio-cash { font-size: 0.78rem; color: var(--text-muted, #64748b); margin-bottom: 0.5rem; font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; }
-    .sx-holdings { display: flex; flex-direction: column; gap: 0.3rem; }
-    .sx-holding-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.77rem; }
-    .sx-holding-name { font-weight: 700; color: var(--text, #1d1d1f); }
-    [data-lighting="night"] .sx-holding-name,
-    [data-theme="vaporwave"] .sx-holding-name,
-    [data-theme="bark"] .sx-holding-name { color: rgba(245,245,247,0.85); }
-    .sx-holding-detail { font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--text-muted, #64748b); }
-    .sx-no-holdings { font-size: 0.78rem; color: var(--text-muted, #64748b); font-style: italic; }
-
-    /* ── Explainer cards row ───────────────────────── */
-    .sx-concept-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
-    @media (max-width: 600px) { .sx-concept-row { grid-template-columns: 1fr; } }
-    .sx-concept-box {
-      background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7);
-      border-radius: 14px; box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08));
-      padding: 1rem 1.1rem;
-    }
-    [data-lighting="night"] .sx-concept-box,
-    [data-theme="vaporwave"] .sx-concept-box,
-    [data-theme="bark"] .sx-concept-box { background: var(--white, #2c2c2e); }
-    .sx-concept-icon { font-size: 1.4rem; margin-bottom: 0.35rem; }
-    .sx-concept-name { font-weight: 800; font-size: 0.9rem; margin-bottom: 0.25rem; }
-    .sx-concept-desc { font-size: 0.8rem; color: var(--text-muted, #64748b); line-height: 1.55; }
-
-    /* ── Grade cards ───────────────────────────────── */
-    .sx-grade-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
-    @media (max-width: 560px) { .sx-grade-row { grid-template-columns: 1fr; } }
-    .sx-grade-card {
-      background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7);
-      border-top: 3px solid var(--gc, #10b981);
-      border-radius: var(--radius, 18px);
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08));
-      padding: 1.05rem 1.2rem;
-    }
-    [data-lighting="night"] .sx-grade-card,
-    [data-theme="vaporwave"] .sx-grade-card,
-    [data-theme="bark"] .sx-grade-card { background: var(--white, #2c2c2e); }
-    .sx-grade-badge { display: inline-block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--gc, #10b981); border-radius: 6px; padding: 0.18rem 0.5rem; margin-bottom: 0.5rem; }
-    .sx-grade-card h3 { margin: 0 0 0.45rem; font-size: 0.95rem; }
-    .sx-grade-card p  { margin: 0 0 0.5rem; font-size: 0.84rem; color: var(--text-secondary, #3f4f65); line-height: 1.65; }
-    .sx-grade-card p:last-child { margin-bottom: 0; }
-    [data-lighting="night"] .sx-grade-card p,
-    [data-theme="vaporwave"] .sx-grade-card p,
-    [data-theme="bark"] .sx-grade-card p { color: rgba(245,245,247,0.72); }
-
-    /* ── Reflection ────────────────────────────────── */
-    .sx-reflect-list { list-style: none; padding: 0; margin: 0.7rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
-    .sx-reflect-list li { display: flex; gap: 0.65rem; align-items: flex-start; font-size: 0.86rem; color: var(--text-secondary, #3f4f65); line-height: 1.65; padding: 0.55rem 0.8rem; background: rgba(16,185,129,0.04); border-left: 3px solid rgba(16,185,129,0.3); border-radius: 0 8px 8px 0; }
-    [data-lighting="night"] .sx-reflect-list li,
-    [data-theme="vaporwave"] .sx-reflect-list li,
-    [data-theme="bark"] .sx-reflect-list li { color: rgba(245,245,247,0.72); }
-    .sx-q-num { flex-shrink: 0; font-weight: 900; color: #10b981; }
-
-    /* ── Teacher notes ─────────────────────────────── */
-    .sx-teacher {
-      background: #06150e; border: 1px solid rgba(16,185,129,0.25);
-      border-radius: var(--radius, 18px); padding: 1.3rem 1.5rem;
-      margin-bottom: 1rem; color: rgba(220,255,240,0.82);
-    }
-    .sx-teacher-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #6ee7b7; margin-bottom: 0.4rem; }
-    .sx-teacher h2  { margin: 0 0 0.6rem; font-size: 1.1rem; color: #d1fae5; letter-spacing: -0.02em; }
-    .sx-teacher h3  { margin: 0.9rem 0 0.3rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6ee7b7; }
-    .sx-teacher p   { margin: 0 0 0.55rem; font-size: 0.85rem; line-height: 1.65; }
-    .sx-teacher p:last-child { margin-bottom: 0; }
-    .sx-teacher ul  { padding-left: 1.2rem; margin: 0 0 0.55rem; font-size: 0.85rem; line-height: 1.65; }
-    .sx-teacher li  { margin-bottom: 0.28rem; }
-    .sx-teacher hr  { border: none; border-top: 1px solid rgba(16,185,129,0.18); margin: 0.9rem 0; }
-    .sx-teacher-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 0.65rem 0; }
-    @media (max-width: 500px) { .sx-teacher-grid { grid-template-columns: 1fr; } }
-    .sx-teacher-box { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.18); border-radius: 9px; padding: 0.65rem 0.8rem; }
-    .sx-teacher-box strong { display: block; color: #6ee7b7; font-size: 0.78rem; margin-bottom: 0.22rem; }
-    .sx-teacher-box span { font-size: 0.79rem; line-height: 1.55; }
-
-    /* ── Flash animation ───────────────────────────── */
-    @keyframes sx-flash-green { 0%,100%{background:transparent} 30%{background:rgba(16,185,129,0.15)} }
-    @keyframes sx-flash-red   { 0%,100%{background:transparent} 30%{background:rgba(239,68,68,0.1)} }
-    .sx-flash-green { animation: sx-flash-green 0.6s ease; }
-    .sx-flash-red   { animation: sx-flash-red   0.6s ease; }
-
-    /* ── Reset button ──────────────────────────────── */
-    .sx-reset-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1.1rem; border-top: 1px solid var(--line, #d2d2d7); background: rgba(0,0,0,0.02); }
-    [data-lighting="night"] .sx-reset-row,
-    [data-theme="vaporwave"] .sx-reset-row,
-    [data-theme="bark"] .sx-reset-row { background: rgba(255,255,255,0.03); border-top-color: rgba(255,255,255,0.08); }
-    .sx-reset-btn { font-size: 0.75rem; font-weight: 700; border: 1px solid var(--line, #d2d2d7); border-radius: 7px; padding: 0.28rem 0.7rem; cursor: pointer; background: transparent; color: var(--text-muted, #64748b); transition: all 0.15s; }
-    .sx-reset-btn:hover { border-color: #ef4444; color: #ef4444; }
-    .sx-reset-note { font-size: 0.73rem; color: var(--text-muted, #64748b); }
-    .sx-ticker-wrap {
-      position: fixed; left: 0; bottom: 0; width: 100%; z-index: 1000;
-      height: 32px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
-      background: #030712; border-top: 1px solid rgba(148,163,184,0.22);
-      box-shadow: 0 -10px 22px rgba(0,0,0,0.2);
-    }
-    .sx-ticker-move {
-      display: inline-block; min-width: 100%; padding-left: 100%;
-      animation: sx-ticker-scroll 36s linear infinite;
-    }
-    .sx-ticker-item {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      padding: 0 1rem; font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700;
-    }
-    .sx-ticker-item em { font-style: normal; color: rgba(255,255,255,0.6); }
-    @keyframes sx-ticker-scroll {
-      0% { transform: translate3d(0, 0, 0); }
-      100% { transform: translate3d(-100%, 0, 0); }
-    }
-
-    .ll-viewport .sx-body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .ll-viewport .sx-chart-col {
-      border-right: none;
-    }
-
-    /* ── Historical Gallery ────────────────────────── */
-    .sx-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1.1rem; margin: 1.1rem 0 0.5rem; }
-    .sx-fig { margin: 0; background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-    .sx-fig:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
-    .sx-fig img { width: 100%; height: 210px; object-fit: cover; background: #1a1a1c; display: block; cursor: zoom-in; }
-    .sx-fig figcaption { padding: 0.85rem 1rem; font-size: 0.84rem; line-height: 1.55; color: var(--text-secondary, #3f4f65); flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .sx-fig-kind { display: block; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #2563eb; margin-bottom: 0.35rem; }
-    .sx-fig-credit { display: block; margin-top: 0.55rem; font-size: 0.75rem; color: var(--text-muted, #64748b); border-top: 1px solid rgba(100,116,139,0.15); padding-top: 0.4rem; }
-    .sx-fig-credit a { color: inherit; text-decoration: underline; }
-    [data-lighting="night"] .sx-fig, [data-theme="vaporwave"] .sx-fig, [data-theme="bark"] .sx-fig { background: #242426; border-color: rgba(255,255,255,0.1); }
-    [data-lighting="night"] .sx-fig figcaption, [data-theme="vaporwave"] .sx-fig figcaption, [data-theme="bark"] .sx-fig figcaption { color: rgba(245,245,247,0.78); }
-  </style>
+  <link rel="stylesheet" href="../../assets/css/lessons/stock-exchange.css" />
 </head>
 <body class="sx-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <div class="ll-viewport">
     <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../index.html">Home</a></li>
-          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../paths.html">Paths</a></li>
-          <li><a href="../../showcase.html">Showcase</a></li>
-          <li><a href="../../applications.html">Apps</a></li>
-          <li><a href="../../library.html">Library</a></li>
-          <li><a href="../../about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+      <div class="nav-wrap">
+        <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../index.html">Home</a></li>
+            <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../paths.html">Paths</a></li>
+            <li><a href="../../showcase.html">Showcase</a></li>
+            <li><a href="../../applications.html">Apps</a></li>
+            <li><a href="../../library.html">Library</a></li>
+            <li><a href="../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
     <div class="ll-stage">
       <div class="ll-sim">
-        <main id="main-content">
+        <main id="main-content" class="sx-main">
 
-    <!-- ── Hero ── -->
-    <section class="hero sx-hero">
-      <p class="eyebrow">Systems &amp; Society · Lesson 03</p>
-      <h1>Stock Exchange Simulator</h1>
-      <div class="sx-hero-meta">
-        <span>Grades 6–12</span>
-        <span class="dot"></span>
-        <span>$10,000 starting portfolio</span>
-        <span class="dot"></span>
-        <span>Live news events</span>
-        <span class="dot"></span>
-        <span>4 fictional companies</span>
-      </div>
-      <p class="sx-lede">A stock market is where buyers and sellers trade ownership shares in companies — and prices move every second based on news, earnings, and investor confidence. Open the market below, watch prices respond to live headlines, and try to grow your $10,000 portfolio.</p>
-    </section>
-
-    <!-- ── Quick overview ── -->
-    <section class="sx-card" style="--card-accent:#10b981;">
-      <h2>Before You Trade</h2>
-      <p>A <strong>stock</strong> is a small piece of ownership in a company. When a company does well — good news, strong sales, a new product — more people want to own it, so the price rises. When something goes wrong, people sell, and the price falls. You make money by buying low and selling high.</p>
-      <div class="sx-callout green">
-        <span class="sx-callout-icon">📋</span>
-        <div class="sx-callout-text">
-          <strong>Your mission:</strong> You have <strong>$10,000</strong> in virtual cash. Buy and sell shares of the four fictional companies below. Watch the news feed for events that hint at price movements. Try to end with more than you started.
-        </div>
-      </div>
-      <p style="margin:0;">The four companies are fictional but built to feel like real sectors you know: consumer tech, clean energy, retail, and pharmaceuticals.</p>
-    </section>
-
-    <!-- ══════════════════════════════════════════════
-         THE SIMULATOR
-    ═══════════════════════════════════════════════ -->
-    <div class="sx-sim" aria-label="Stock market simulator">
-
-      <!-- Header bar -->
-      <div class="sx-sim-header">
-        <div class="sx-clock">
-          <span id="sx-clock-day">Day 1 · Monday</span>
-          &nbsp;·&nbsp;
-          <strong id="sx-clock-time">9:00am</strong>
-        </div>
-        <span class="sx-market-badge closed" id="sx-market-badge">Market Closed</span>
-        <div class="sx-ctrl-group">
-          <button type="button" class="sx-btn primary" id="sx-toggle-btn">▶ Open Market</button>
-        </div>
-        <div class="sx-ctrl-group">
-          <span style="font-size:0.72rem;color: var(--text-muted, #64748b);font-weight:700;">SPEED</span>
-          <div class="sx-speed-group">
-            <button type="button" class="sx-speed-btn active" data-speed="1">1×</button>
-            <button type="button" class="sx-speed-btn" data-speed="2">2×</button>
-            <button type="button" class="sx-speed-btn" data-speed="4">4×</button>
-          </div>
-        </div>
-        <div class="sx-portfolio-value-inline sx-up" id="sx-header-value">$10,000.00</div>
-      </div>
-
-      <!-- Stock cards -->
-      <div class="sx-stock-row" role="list">
-        <div class="sx-stock-card selected" role="listitem" tabindex="0" id="sx-card-TSPK" data-ticker="TSPK" aria-label="TechSpark stock">
-          <div class="sx-stock-ticker">TSPK</div>
-          <div class="sx-stock-name">TechSpark</div>
-          <div class="sx-stock-price" id="sx-price-TSPK">$142.50</div>
-          <div class="sx-stock-change sx-flat" id="sx-change-TSPK">— 0.00%</div>
-          <div class="sx-sparkline-wrap">
-            <canvas class="sx-spark" id="sx-spark-TSPK" width="90" height="28" aria-hidden="true"></canvas>
-          </div>
-        </div>
-        <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-GRLE" data-ticker="GRLE" aria-label="GreenLeaf Energy stock">
-          <div class="sx-stock-ticker">GRLE</div>
-          <div class="sx-stock-name">GreenLeaf Energy</div>
-          <div class="sx-stock-price" id="sx-price-GRLE">$67.80</div>
-          <div class="sx-stock-change sx-flat" id="sx-change-GRLE">— 0.00%</div>
-          <div class="sx-sparkline-wrap">
-            <canvas class="sx-spark" id="sx-spark-GRLE" width="90" height="28" aria-hidden="true"></canvas>
-          </div>
-        </div>
-        <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-MGMT" data-ticker="MGMT" aria-label="MegaMart stock">
-          <div class="sx-stock-ticker">MGMT</div>
-          <div class="sx-stock-name">MegaMart</div>
-          <div class="sx-stock-price" id="sx-price-MGMT">$221.40</div>
-          <div class="sx-stock-change sx-flat" id="sx-change-MGMT">— 0.00%</div>
-          <div class="sx-sparkline-wrap">
-            <canvas class="sx-spark" id="sx-spark-MGMT" width="90" height="28" aria-hidden="true"></canvas>
-          </div>
-        </div>
-        <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-BCHE" data-ticker="BCHE" aria-label="BioCore Health stock">
-          <div class="sx-stock-ticker">BCHE</div>
-          <div class="sx-stock-name">BioCore Health</div>
-          <div class="sx-stock-price" id="sx-price-BCHE">$54.30</div>
-          <div class="sx-stock-change sx-flat" id="sx-change-BCHE">— 0.00%</div>
-          <div class="sx-sparkline-wrap">
-            <canvas class="sx-spark" id="sx-spark-BCHE" width="90" height="28" aria-hidden="true"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Main body -->
-      <div class="sx-body">
-
-        <!-- Chart + trade column -->
-        <div class="sx-chart-col">
-          <div class="sx-selected-header">
-            <div>
-              <div class="sx-selected-company" id="sx-sel-name">TechSpark <span style="font-size:0.75rem;font-weight:500;color: var(--text-muted, #64748b);">(TSPK)</span></div>
-              <div class="sx-selected-sector" id="sx-sel-sector">Consumer Tech</div>
-              <div class="sx-selected-tagline" id="sx-sel-tagline">Smartphones, laptops &amp; smart devices</div>
-            </div>
-            <div class="sx-selected-price-block">
-              <div class="sx-selected-price" id="sx-sel-price">$142.50</div>
-              <div class="sx-selected-change sx-flat" id="sx-sel-change">— 0.00%</div>
-            </div>
-          </div>
-          <div class="sx-chart-wrap">
-            <canvas id="sx-chart" width="520" height="160" aria-label="Price chart for selected company"></canvas>
-          </div>
-          <p class="sx-chart-caption">Candlesticks show each price window’s open, high, low, and close. Long wicks mean uncertainty. Green candles closed above open; red candles closed below it.</p>
-
-          <!-- Trade form -->
-          <div class="sx-trade-section">
-            <div class="sx-trade-label">Trade <span id="sx-trade-ticker">TSPK</span></div>
-            <div class="sx-trade-row">
-              <input type="number" class="sx-trade-input" id="sx-shares-input" value="1" min="1" max="9999" aria-label="Number of shares" />
-              <span class="sx-trade-cost" id="sx-trade-cost">est. $142.50</span>
-              <button type="button" class="sx-buy-btn" data-trade="buy">Buy</button>
-              <button type="button" class="sx-sell-btn" data-trade="sell">Sell</button>
-            </div>
-            <div class="sx-trade-msg" id="sx-trade-msg" aria-live="polite"></div>
-
-            <div class="sx-limit-order-card">
-              <div class="sx-trade-label" style="margin-bottom:0.7rem;">Limit Orders</div>
-              <div class="sx-limit-grid">
-                <div class="sx-field">
-                  <label for="sx-limit-type">Order</label>
-                  <select class="sx-trade-input" id="sx-limit-type" aria-label="Limit order type">
-                    <option value="buy">Buy</option>
-                    <option value="sell">Sell</option>
-                  </select>
-                </div>
-                <div class="sx-field">
-                  <label for="sx-limit-price">Limit Price</label>
-                  <input type="number" class="sx-trade-input" id="sx-limit-price" min="0.01" step="0.01" value="140.00" aria-label="Limit price" />
-                </div>
-                <div class="sx-field">
-                  <label for="sx-limit-shares">Shares</label>
-                  <input type="number" class="sx-trade-input" id="sx-limit-shares" min="1" max="9999" value="5" aria-label="Limit order shares" />
-                </div>
-                <button type="button" class="sx-btn primary" id="sx-place-limit-btn">Queue</button>
-              </div>
-              <div class="sx-limit-msg" id="sx-limit-msg" aria-live="polite"></div>
-              <div class="sx-limit-list" id="sx-limit-list" aria-live="polite"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Side column: news + portfolio -->
-      <div class="sx-side-col" data-ll-panel="guide">
-
-          <!-- News feed -->
-          <div class="sx-news">
-            <div class="sx-news-header">Market News</div>
-            <div class="sx-news-list" id="sx-news-list" aria-live="polite" aria-label="Market news feed">
-              <div class="sx-news-item">
-                <div class="sx-news-time">—</div>
-                <div class="sx-news-headline" style="color: var(--text-muted, #64748b);font-style:italic;">Open the market to start receiving news.</div>
+          <!-- ── Compact Header Strip ── -->
+          <section class="sx-topbar" aria-label="Lesson header and scenario picker">
+            <div class="sx-title-block">
+              <p class="sx-eyebrow">Systems &amp; Society · Lesson 03</p>
+              <div class="sx-title-row">
+                <h1>Stock Exchange Simulator</h1>
+                <span class="sx-sub-meta">Grades 6–12 · $10,000 start · Beat the Classroom Index</span>
               </div>
             </div>
-          </div>
 
-          <!-- Portfolio -->
-          <div class="sx-portfolio">
-            <div class="sx-portfolio-label">Portfolio</div>
-            <div class="sx-portfolio-total" id="sx-port-total">$10,000.00</div>
-            <div class="sx-portfolio-pl sx-flat" id="sx-port-pl">+$0.00 (0.00%)</div>
-            <div class="sx-portfolio-cash" id="sx-port-cash">Cash: $10,000.00</div>
-            <div class="sx-holdings" id="sx-holdings">
-              <div class="sx-no-holdings">No positions yet.</div>
+            <div class="sx-top-right">
+              <div class="sx-scenario-bar" role="group" aria-label="Market scenario">
+                <button type="button" class="sx-scenario-btn active" data-scenario="sandbox">Free Play</button>
+                <button type="button" class="sx-scenario-btn" data-scenario="earnings">Earnings Week</button>
+                <button type="button" class="sx-scenario-btn" data-scenario="hype">Hype Cycle</button>
+                <button type="button" class="sx-scenario-btn" data-scenario="crash">Crash Test</button>
+              </div>
+              <div class="sx-rank-pill" title="Earn XP by diversifying, planning limit orders, and forecasting news accurately.">
+                <span class="sx-rank-lv" id="sx-rank-lv">LVL 1</span>
+                <span id="sx-rank-name">Observer</span>
+                <div class="sx-xp-bar" aria-hidden="true"><div class="sx-xp-fill" id="sx-xp-fill"></div></div>
+                <span class="sx-xp-num" id="sx-xp-num">0 XP</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ══════════════════════════════════════════════
+               THE LIVE SIMULATOR (First Fold at 1280×720)
+          ═══════════════════════════════════════════════ -->
+          <div class="sx-sim" aria-label="Stock market simulator">
+
+            <!-- Scenario hint strip -->
+            <div class="sx-scenario-banner">
+              <span id="sx-scenario-hint"><strong>Free Play:</strong> Diversify across 3+ sectors and try to beat the $10,000 Classroom Index.</span>
+              <label class="sx-alert-toggle">
+                <input type="checkbox" id="sx-alert-mode-toggle" checked />
+                Breaking Alert Forecasts (pauses to predict)
+              </label>
+            </div>
+
+            <!-- Header control bar -->
+            <div class="sx-sim-header">
+              <div class="sx-clock-group">
+                <div class="sx-clock">
+                  <span id="sx-clock-day">Day 1 · Monday</span> · <strong id="sx-clock-time">9:00am</strong>
+                </div>
+                <div class="sx-week-track" title="Progress through the 5-day trading week">
+                  <div class="sx-week-fill" id="sx-week-fill"></div>
+                </div>
+              </div>
+
+              <span class="sx-market-badge closed" id="sx-market-badge">Market Closed</span>
+
+              <div class="sx-ctrl-group">
+                <button type="button" class="sx-btn primary" id="sx-toggle-btn">▶ Open Market</button>
+                <button type="button" class="sx-btn ghost" id="sx-step-btn" title="Advance one trading hour at a time">⏭ +1 Hr</button>
+              </div>
+
+              <div class="sx-ctrl-group" aria-label="Simulation speed">
+                <span style="font-size:0.64rem;color:var(--sx-muted);font-weight:800;">SPEED</span>
+                <div class="sx-speed-group">
+                  <button type="button" class="sx-speed-btn active" data-speed="1">1×</button>
+                  <button type="button" class="sx-speed-btn" data-speed="2">2×</button>
+                  <button type="button" class="sx-speed-btn" data-speed="4">4×</button>
+                </div>
+              </div>
+
+              <button type="button" class="sx-btn ghost danger-hover" id="sx-reset-btn" title="Reset prices, portfolio, and news to Day 1">↺ Reset</button>
+
+              <div class="sx-header-metrics">
+                <div class="sx-hmetric">
+                  <div class="sx-hmetric-label">My Portfolio</div>
+                  <div class="sx-hmetric-val sx-flat" id="sx-header-value">$10,000.00</div>
+                </div>
+                <div class="sx-hmetric">
+                  <div class="sx-hmetric-label">Index Fund</div>
+                  <div class="sx-hmetric-val sx-flat" id="sx-header-index">$10,000.00</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stock cards -->
+            <div class="sx-stock-row" role="list">
+              <div class="sx-stock-card selected" role="listitem" tabindex="0" id="sx-card-TSPK" data-ticker="TSPK" style="--stock-color:#7c3aed;" aria-label="TechSpark stock">
+                <div class="sx-sc-head">
+                  <span class="sx-sc-dot" style="background:#7c3aed;"></span>
+                  <span class="sx-stock-ticker">TSPK</span>
+                  <span class="sx-vol-pill v2">Med Risk</span>
+                  <span class="sx-owned-chip" id="sx-owned-TSPK">0 sh</span>
+                </div>
+                <div class="sx-stock-name">TechSpark · Tech</div>
+                <div class="sx-sc-price-row">
+                  <span class="sx-stock-price" id="sx-price-TSPK">$142.50</span>
+                  <span class="sx-stock-change sx-flat" id="sx-change-TSPK">0.00%</span>
+                </div>
+                <div class="sx-sparkline-wrap">
+                  <canvas class="sx-spark" id="sx-spark-TSPK" width="74" height="28" aria-hidden="true"></canvas>
+                </div>
+              </div>
+
+              <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-GRLE" data-ticker="GRLE" style="--stock-color:#10b981;" aria-label="GreenLeaf Energy stock">
+                <div class="sx-sc-head">
+                  <span class="sx-sc-dot" style="background:#10b981;"></span>
+                  <span class="sx-stock-ticker">GRLE</span>
+                  <span class="sx-vol-pill v3">High Risk</span>
+                  <span class="sx-owned-chip" id="sx-owned-GRLE">0 sh</span>
+                </div>
+                <div class="sx-stock-name">GreenLeaf · Energy</div>
+                <div class="sx-sc-price-row">
+                  <span class="sx-stock-price" id="sx-price-GRLE">$67.80</span>
+                  <span class="sx-stock-change sx-flat" id="sx-change-GRLE">0.00%</span>
+                </div>
+                <div class="sx-sparkline-wrap">
+                  <canvas class="sx-spark" id="sx-spark-GRLE" width="74" height="28" aria-hidden="true"></canvas>
+                </div>
+              </div>
+
+              <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-MGMT" data-ticker="MGMT" style="--stock-color:#f59e0b;" aria-label="MegaMart stock">
+                <div class="sx-sc-head">
+                  <span class="sx-sc-dot" style="background:#f59e0b;"></span>
+                  <span class="sx-stock-ticker">MGMT</span>
+                  <span class="sx-vol-pill v1">Low Risk</span>
+                  <span class="sx-owned-chip" id="sx-owned-MGMT">0 sh</span>
+                </div>
+                <div class="sx-stock-name">MegaMart · Retail</div>
+                <div class="sx-sc-price-row">
+                  <span class="sx-stock-price" id="sx-price-MGMT">$221.40</span>
+                  <span class="sx-stock-change sx-flat" id="sx-change-MGMT">0.00%</span>
+                </div>
+                <div class="sx-sparkline-wrap">
+                  <canvas class="sx-spark" id="sx-spark-MGMT" width="74" height="28" aria-hidden="true"></canvas>
+                </div>
+              </div>
+
+              <div class="sx-stock-card" role="listitem" tabindex="0" id="sx-card-BCHE" data-ticker="BCHE" style="--stock-color:#0ea5e9;" aria-label="BioCore Health stock">
+                <div class="sx-sc-head">
+                  <span class="sx-sc-dot" style="background:#0ea5e9;"></span>
+                  <span class="sx-stock-ticker">BCHE</span>
+                  <span class="sx-vol-pill v4">Very High</span>
+                  <span class="sx-owned-chip" id="sx-owned-BCHE">0 sh</span>
+                </div>
+                <div class="sx-stock-name">BioCore · Pharma</div>
+                <div class="sx-sc-price-row">
+                  <span class="sx-stock-price" id="sx-price-BCHE">$54.30</span>
+                  <span class="sx-stock-change sx-flat" id="sx-change-BCHE">0.00%</span>
+                </div>
+                <div class="sx-sparkline-wrap">
+                  <canvas class="sx-spark" id="sx-spark-BCHE" width="74" height="28" aria-hidden="true"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main trading body (NO data-ll-panel so both columns always show!) -->
+            <div class="sx-body">
+
+              <!-- Left: Chart + Trade Ticket -->
+              <div class="sx-chart-col">
+                <div class="sx-selected-header">
+                  <div>
+                    <div class="sx-selected-company" id="sx-sel-name">TechSpark (TSPK)</div>
+                    <div class="sx-selected-sector" id="sx-sel-sector">Consumer Tech</div>
+                  </div>
+                  <div class="sx-sel-right">
+                    <div class="sx-chart-toggle" role="group" aria-label="Chart view">
+                      <button type="button" class="sx-chart-tab active" data-chart-view="candles">Candles</button>
+                      <button type="button" class="sx-chart-tab" data-chart-view="compare">Me vs Index</button>
+                    </div>
+                    <div class="sx-selected-price-block">
+                      <div class="sx-selected-price" id="sx-sel-price">$142.50</div>
+                      <div class="sx-selected-change sx-flat" id="sx-sel-change">0.00%</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sx-chart-wrap">
+                  <canvas id="sx-chart" width="640" height="176" aria-label="Interactive price and performance chart"></canvas>
+                  <div class="sx-chart-tooltip" id="sx-chart-tooltip"></div>
+                </div>
+
+                <div class="sx-chart-legend" id="sx-chart-legend">
+                  <span class="sx-legend-item"><span class="sx-leg-swatch" style="background:#22c55e;"></span> Up candle</span>
+                  <span class="sx-legend-item"><span class="sx-leg-swatch" style="background:#ef4444;"></span> Down candle</span>
+                  <span class="sx-legend-item"><span class="sx-leg-swatch" style="background:#0ea5e9;"></span> Your Avg Cost</span>
+                  <span class="sx-legend-item"><span class="sx-leg-swatch" style="background:#f59e0b;"></span> Limit Order</span>
+                  <span class="sx-legend-item"><span class="sx-leg-dot" style="background:#10b981;"></span> B Buy · <span class="sx-leg-dot" style="background:#ef4444;"></span> S Sell</span>
+                  <span class="sx-legend-item" style="margin-left:auto;">Hover chart to inspect candles &amp; trades</span>
+                </div>
+
+                <!-- Trade Box -->
+                <div class="sx-trade-box">
+                  <div class="sx-ticket-tabs" role="tablist">
+                    <button type="button" class="sx-ticket-tab active" role="tab" aria-selected="true" data-ticket-tab="market">Trade <span id="sx-trade-ticker">TSPK</span></button>
+                    <button type="button" class="sx-ticket-tab" role="tab" aria-selected="false" data-ticket-tab="limit">Limit Orders <span class="sx-ticket-count" id="sx-limit-count">0</span></button>
+                    <button type="button" class="sx-ticket-tab" role="tab" aria-selected="false" data-ticket-tab="log">Trade Log <span class="sx-ticket-count" id="sx-log-count">0</span></button>
+                  </div>
+
+                  <!-- Market Order Pane -->
+                  <div class="sx-ticket-pane active" id="sx-pane-market">
+                    <div class="sx-trade-row">
+                      <input type="number" class="sx-trade-input" id="sx-shares-input" value="5" min="1" max="9999" aria-label="Number of shares" />
+                      <div class="sx-quick-qty" aria-label="Quick share presets">
+                        <button type="button" class="sx-qty-btn" data-qty="1">1</button>
+                        <button type="button" class="sx-qty-btn" data-qty="5">5</button>
+                        <button type="button" class="sx-qty-btn" data-qty="10">10</button>
+                        <button type="button" class="sx-qty-btn" data-qty="pct25">25% Cash</button>
+                        <button type="button" class="sx-qty-btn" data-qty="max">Max Buy</button>
+                        <button type="button" class="sx-qty-btn" data-qty="all">Sell All</button>
+                      </div>
+                      <button type="button" class="sx-buy-btn" data-trade="buy">Buy</button>
+                      <button type="button" class="sx-sell-btn" data-trade="sell">Sell</button>
+                      <span class="sx-trade-cost" id="sx-trade-cost">est. $712.50</span>
+                    </div>
+                    <div class="sx-trade-msg" id="sx-trade-msg" aria-live="polite"></div>
+                  </div>
+
+                  <!-- Limit Order Pane -->
+                  <div class="sx-ticket-pane" id="sx-pane-limit">
+                    <div class="sx-limit-grid">
+                      <div class="sx-field">
+                        <label for="sx-limit-type">Type</label>
+                        <select class="sx-trade-input" id="sx-limit-type" style="width:76px;" aria-label="Limit order type">
+                          <option value="buy">Buy</option>
+                          <option value="sell">Sell</option>
+                        </select>
+                      </div>
+                      <div class="sx-field">
+                        <label for="sx-limit-price">Target Price</label>
+                        <input type="number" class="sx-trade-input" id="sx-limit-price" min="0.01" step="0.01" value="140.00" aria-label="Limit price" />
+                      </div>
+                      <div class="sx-field">
+                        <label for="sx-limit-shares">Shares</label>
+                        <input type="number" class="sx-trade-input" id="sx-limit-shares" min="1" max="9999" value="5" style="width:66px;" aria-label="Limit order shares" />
+                      </div>
+                      <div class="sx-quick-qty" style="margin-bottom:2px;">
+                        <button type="button" class="sx-qty-btn" data-limit-preset="dip">-3% Dip</button>
+                        <button type="button" class="sx-qty-btn" data-limit-preset="target">+5% Target</button>
+                      </div>
+                      <button type="button" class="sx-btn primary" id="sx-place-limit-btn">Queue Order</button>
+                    </div>
+                    <div class="sx-limit-msg" id="sx-limit-msg" aria-live="polite"></div>
+                    <div class="sx-limit-list" id="sx-limit-list" aria-live="polite"></div>
+                  </div>
+
+                  <!-- Trade Log Pane -->
+                  <div class="sx-ticket-pane" id="sx-pane-log">
+                    <div class="sx-log-list" id="sx-log-list">
+                      <div class="sx-limit-empty">Your executed buys and sells will appear here with realized gain/loss.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Rail: Always-Visible News, Portfolio & Missions -->
+              <aside class="sx-side-col" aria-label="Market news, portfolio, and missions">
+                <div class="sx-side-tabs" role="tablist">
+                  <button type="button" class="sx-side-tab active" role="tab" aria-selected="true" data-side-tab="news">News <span class="sx-ticket-count" id="sx-alert-dot" style="display:none;background:var(--sx-amber-bg);color:var(--sx-amber);">!</span></button>
+                  <button type="button" class="sx-side-tab" role="tab" aria-selected="false" data-side-tab="portfolio">Portfolio</button>
+                  <button type="button" class="sx-side-tab" role="tab" aria-selected="false" data-side-tab="missions">Quests <span class="sx-ticket-count" id="sx-mission-badge">0/7</span></button>
+                </div>
+
+                <!-- Tab 1: News + Breaking Alert -->
+                <div class="sx-side-pane active" id="sx-side-news">
+                  <div id="sx-alert-slot"></div>
+                  <div class="sx-news-list" id="sx-news-list" aria-live="polite" aria-label="Market news feed">
+                    <div class="sx-news-item flat">
+                      <div class="sx-news-meta">READY <span class="sx-news-tag">Briefing</span></div>
+                      <div class="sx-news-headline">Press <strong>Open Market</strong> (or <strong>+1 Hr</strong>) to start the trading week.</div>
+                      <div class="sx-news-why">Tip: Pick a company card above, buy shares across 3+ sectors, and watch Breaking Alerts test your instincts.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Full Portfolio & Positions -->
+                <div class="sx-side-pane" id="sx-side-portfolio">
+                  <div class="sx-port-pane-body">
+                    <div class="sx-port-top-row">
+                      <span class="sx-port-total" id="sx-port-total-full">$10,000.00</span>
+                      <span class="sx-port-pl sx-flat" id="sx-port-pl-full">+$0.00 (0.00%)</span>
+                    </div>
+                    <div class="sx-port-subrow">
+                      <span id="sx-port-cash-full">Cash: $10,000.00</span>
+                      <span id="sx-port-realized">Realized: $0.00</span>
+                    </div>
+                    <div class="sx-port-subrow" style="margin-top:0.2rem;">
+                      <span id="sx-port-alpha">vs Index: $0.00 (0.00%)</span>
+                      <span id="sx-port-drawdown">Max Dip: 0.0%</span>
+                    </div>
+                    <div class="sx-div-box">
+                      <div class="sx-div-head">
+                        <span>Diversification Score</span>
+                        <span id="sx-div-score-full">0 / 100</span>
+                      </div>
+                      <div class="sx-div-bar" id="sx-div-bar-full"></div>
+                      <div class="sx-div-caption" id="sx-div-caption-full">Buy shares across sectors to lower single-stock risk.</div>
+                    </div>
+                    <div class="sx-holdings" id="sx-holdings">
+                      <div class="sx-limit-empty">No positions yet. Select a stock and buy shares to begin.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 3: Quests / Gamification Missions -->
+                <div class="sx-side-pane" id="sx-side-missions">
+                  <div class="sx-mission-list" id="sx-mission-list"></div>
+                </div>
+
+                <!-- Always-visible compact portfolio strip -->
+                <div class="sx-port-summary" id="sx-port-mini">
+                  <div class="sx-port-top-row">
+                    <span class="sx-port-total" id="sx-port-total">$10,000.00</span>
+                    <span class="sx-port-pl sx-flat" id="sx-port-pl">+$0.00 (0.00%)</span>
+                  </div>
+                  <div class="sx-port-subrow">
+                    <span id="sx-port-cash">Cash: $10,000.00</span>
+                    <span id="sx-div-mini">Diversification: 0/100</span>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div><!-- /.sx-sim -->
+
+          <!-- ── Quick Overview (Moved below the live sim) ── -->
+          <section class="sx-card" style="--card-accent:#10b981;">
+            <h2>How to Play &amp; What You Are Testing</h2>
+            <p>A <strong>stock</strong> is a small piece of ownership in a company. Prices move based on what investors expect a company will earn in the future — not just what happened yesterday. Your real challenge isn’t just making a quick dollar; it’s building a strategy that can beat a simple, diversified <strong>Classroom Index Fund</strong> ($2,500 in each of the four companies) over a full 5-day trading week.</p>
+            <div class="sx-callout green">
+              <span class="sx-callout-icon">🧭</span>
+              <div class="sx-callout-text">
+                <strong>Four ways to learn:</strong> Try <em>Free Play</em> first, then run <em>Earnings Week</em> (watch volatility differences), <em>Hype Cycle</em> (learn why “good news” can still drop a stock), and <em>Crash Test</em> (practice staying calm when every stock falls at once).
+              </div>
+            </div>
+          </section>
+
+          <!-- ── Interactive Concept Check (Gamified Misconception Buster) ── -->
+          <section class="sx-card" style="--card-accent:#0ea5e9;" aria-labelledby="sx-quiz-title">
+            <h2 id="sx-quiz-title">Quick Check: Bust 3 Classic Market Myths (+25 XP each)</h2>
+            <p>Test your instincts on the three misconceptions that trip up most new investors.</p>
+            <div class="sx-quiz-grid" id="sx-quiz-grid"></div>
+          </section>
+
+          <!-- ── Core Concepts Grid ── -->
+          <div class="sx-concept-row">
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">📈</div>
+              <div class="sx-concept-name">Supply &amp; Demand</div>
+              <div class="sx-concept-desc">When many investors want to buy a stock, the price rises. When many want to sell, it falls. Price is simply the last price a buyer and seller agreed on.</div>
+            </div>
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">📰</div>
+              <div class="sx-concept-name">Expectations &amp; Surprises</div>
+              <div class="sx-concept-desc">Markets look forward. Unexpected good news pushes prices up, but news that was already expected (“priced in”) can leave a stock flat — or even drop it.</div>
+            </div>
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">💼</div>
+              <div class="sx-concept-name">Diversification &amp; Risk</div>
+              <div class="sx-concept-desc">Putting all $10,000 in one stock means one bad headline hurts hard. Spreading across unrelated sectors (tech, energy, retail, pharma) lowers that risk.</div>
+            </div>
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">⏱️</div>
+              <div class="sx-concept-name">Limit Orders</div>
+              <div class="sx-concept-desc">Instead of chasing fast headlines, traders can queue a target price: “Buy if it dips to $X” or “Sell if it climbs to $Y.” The market triggers it automatically.</div>
+            </div>
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">🏢</div>
+              <div class="sx-concept-name">What Is a Share?</div>
+              <div class="sx-concept-desc">A share is a tiny ownership stake. A higher share price ($221 vs $54) does <em>not</em> mean a bigger or riskier company — percentage change matters most.</div>
+            </div>
+            <div class="sx-concept-box">
+              <div class="sx-concept-icon">💹</div>
+              <div class="sx-concept-name">Bull vs. Bear &amp; Volatility</div>
+              <div class="sx-concept-desc">A <strong>bull market</strong> rises with confidence; a <strong>bear market</strong> falls broadly. Volatility measures how wildly a stock swings — compare BioCore vs. MegaMart.</div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Reset row -->
-      <div class="sx-reset-row">
-        <button type="button" class="sx-reset-btn" id="sx-reset-btn">↺ Reset Market</button>
-        <span class="sx-reset-note">Resets prices, portfolio, and news to Day 1.</span>
-      </div>
+          <!-- ── Grade Differentiation ── -->
+          <div class="sx-grade-row">
+            <div class="sx-grade-card" style="--gc:#0c855d;">
+              <span class="sx-grade-badge">Grades 6–8</span>
+              <h3>The Simple Version</h3>
+              <p>Think of stocks like rare trading cards. If a new set comes out and everyone wants Card X, the price goes up. If the card gets banned from tournaments, nobody wants it and the price drops.</p>
+              <p>Companies are the same. When TechSpark launches a hit phone, everyone wants a piece — the stock goes up. When a recall hits, people worry the company will lose money — so they sell and the price falls.</p>
+              <p>Use the <strong>Diversification Score</strong> and <strong>Classroom Index</strong> line to see whether picking favorites beats simply owning a little of everything.</p>
+            </div>
+            <div class="sx-grade-card" style="--gc:#0b7caf;">
+              <span class="sx-grade-badge">Grades 9–12</span>
+              <h3>The Deeper Version</h3>
+              <p>Stock prices reflect the market's collective expectation of a company's <strong>future cash flows</strong>, discounted to present value. Try the <strong>Hype Cycle</strong> scenario to see how a “good” earnings report can still drop a stock when expectations were already priced in.</p>
+              <p>Notice how swings are larger for BioCore (pharma) than MegaMart (retail). That's <strong>volatility</strong> — binary events like FDA approvals can swing pharma stocks by 15–20%, while steady retailers move far less.</p>
+              <p>Watch the <strong>Federal Reserve</strong> macro events too: higher interest rates raise borrowing costs across every sector simultaneously, resetting valuations all at once.</p>
+            </div>
+          </div>
 
-    </div><!-- /.sx-sim -->
+          <!-- ── Market Origins & Historical Evidence ── -->
+          <section class="sx-card" style="--card-accent:#2563eb;" aria-labelledby="sx-history-title">
+            <h2 id="sx-history-title">Origins of the Market: 400 Years of Share Trading</h2>
+            <p>Before automated electronic algorithms and smartphone apps, stock markets were physical trading floors where merchants, runners, and telegraph operators turned news into market prices.</p>
+            <div class="sx-gallery">
+              <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Job_Adriaensz._Berckheyde_-_The_Amsterdam_Stock_Exchange_-_Google_Art_Project.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Job_Adriaensz._Berckheyde_-_The_Amsterdam_Stock_Exchange_-_Google_Art_Project.jpg?width=600" alt="Courtyard of the Amsterdam Stock Exchange filled with merchants and traders in 17th-century attire" loading="lazy" />
+                <figcaption>
+                  <span class="sx-fig-kind">Amsterdam · c. 1670</span>
+                  <strong>The First Modern Stock Exchange.</strong> Job Berckheyde painted the bustling open courtyard of the Beurs van Hendrick de Keyser in Amsterdam. Established in 1602, it was the first exchange where citizens bought and sold transferable fractional shares of a joint-stock company (the Dutch East India Company).
+                  <span class="sx-fig-credit">Job Adriaensz. Berckheyde, Museum Boijmans Van Beuningen / Google Art Project · Public domain, via Wikimedia Commons.</span>
+                </figcaption>
+              </figure>
+              <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/VOC_aandeel_9_september_1606.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/VOC_aandeel_9_september_1606.jpg?width=600" alt="Oldest surviving stock share certificate issued by the Dutch East India Company VOC in 1606" loading="lazy" />
+                <figcaption>
+                  <span class="sx-fig-kind">Equity · 1606</span>
+                  <strong>The World's Oldest Stock Certificate.</strong> An original share issued by the Enkhuizen chamber of the Dutch East India Company (VOC) on September 9, 1606. Investors pooled capital to finance high-risk spice fleets to Southeast Asia in return for transferable claims on future enterprise profits.
+                  <span class="sx-fig-credit">Westfries Archief, Hoorn · Public domain, via Wikimedia Commons.</span>
+                </figcaption>
+              </figure>
+              <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Thomas_Edison_stock_ticker_NMAH-JN2014-3625.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Thomas_Edison_stock_ticker_NMAH-JN2014-3625.jpg?width=600" alt="Edison Universal Stock Ticker under a glass dome with brass wheels and telegraph tape" loading="lazy" />
+                <figcaption>
+                  <span class="sx-fig-kind">Technology · c. 1871</span>
+                  <strong>Edison's Universal Stock Ticker.</strong> Thomas Edison engineered an improved telegraphic ticker that transmitted live price updates to brokerage offices over copper wire. The rhythmic mechanical clicking noise created the term "stock ticker" and allowed off-floor traders to react instantly to market movements.
+                  <span class="sx-fig-credit">Smithsonian National Museum of American History · Public domain, via Wikimedia Commons.</span>
+                </figcaption>
+              </figure>
+              <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/NY_stock_exchange_interior_LC-USZ62-94123.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NY_stock_exchange_interior_LC-USZ62-94123.jpg?width=600" alt="Crowded interior trading floor of the New York Stock Exchange with brokers around circular specialist posts" loading="lazy" />
+                <figcaption>
+                  <span class="sx-fig-kind">Trading Floor · c. 1908</span>
+                  <strong>The Open Outcry Trading Floor.</strong> Before digital order books, specialist brokers stood at circular wooden posts on the New York Stock Exchange floor, calling out buy bids and sell asks. Messengers ran paper trade confirmations between brokers and telegraph desks.
+                  <span class="sx-fig-credit">Detroit Publishing Company / Library of Congress · Public domain, via Wikimedia Commons.</span>
+                </figcaption>
+              </figure>
+              <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_outside_nyse.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_outside_nyse.jpg?width=600" alt="Dense crowd of thousands of people filling Wall Street and Broad Street outside the New York Stock Exchange in October 1929" loading="lazy" />
+                <figcaption>
+                  <span class="sx-fig-kind">Market Psychology · Oct 1929</span>
+                  <strong>The Crash of 1929: When Panic Spreads.</strong> Thousands of nervous investors jammed Wall and Broad Streets outside the New York Stock Exchange during the October 1929 collapse. When margin loans were called in, forced selling triggered a cascading feedback loop that wiped out paper fortunes in days.
+                  <span class="sx-fig-credit">National Archives / Records of the U.S. Senate · Public domain, via Wikimedia Commons.</span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
 
-    <!-- ── How it works ── -->
-    <div class="sx-concept-row">
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">📈</div>
-        <div class="sx-concept-name">Supply &amp; Demand</div>
-        <div class="sx-concept-desc">When many investors want to buy a stock, the price rises. When many want to sell, it falls. Price is simply the last price buyer and seller agreed on.</div>
-      </div>
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">📰</div>
-        <div class="sx-concept-name">News &amp; Sentiment</div>
-        <div class="sx-concept-desc">Good news (strong earnings, a new product) attracts buyers and pushes prices up. Bad news (lawsuits, recalls, failures) causes fear — investors sell, prices drop.</div>
-      </div>
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">💼</div>
-        <div class="sx-concept-name">Portfolio &amp; Risk</div>
-        <div class="sx-concept-desc">Putting all your money in one stock is risky — if it falls, you lose everything. Spreading money across different sectors (diversification) reduces risk.</div>
-      </div>
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">⏱</div>
-        <div class="sx-concept-name">Market Hours</div>
-        <div class="sx-concept-desc">Real stock markets are only open on weekdays, 9:30am–4pm. Prices can't change outside those hours — which is why major news overnight causes big jumps at open.</div>
-      </div>
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">🏢</div>
-        <div class="sx-concept-name">What Is a Share?</div>
-        <div class="sx-concept-desc">A share is a tiny ownership stake in a company. If TechSpark has 10 million shares and you own 1,000, you own 0.01% of the company — and get 0.01% of any dividends paid.</div>
-      </div>
-      <div class="sx-concept-box">
-        <div class="sx-concept-icon">💹</div>
-        <div class="sx-concept-name">Bull vs. Bear</div>
-        <div class="sx-concept-desc">A <strong>bull market</strong> is when prices are generally rising — investors are confident. A <strong>bear market</strong> is a broad decline. The whole market can shift based on economic mood.</div>
-      </div>
-    </div>
+          <!-- ── Reflection ── -->
+          <section class="sx-card" style="--card-accent:#10b981;">
+            <h2>Reflection Questions</h2>
+            <ol class="sx-reflect-list">
+              <li><span class="sx-q-num">1.</span>Did your active trading beat the $10,000 Classroom Index at the Closing Bell? If you ran the week again, what would you keep or change?</li>
+              <li><span class="sx-q-num">2.</span>When BioCore's drug failed or the Crash Test shock hit, what did your instincts tell you to do? Why does fear spread through a market so quickly?</li>
+              <li><span class="sx-q-num">3.</span>In the <em>Hype Cycle</em> scenario, why could a positive headline still cause a stock price to fall?</li>
+              <li><span class="sx-q-num">4.</span>MegaMart has the highest share price ($221+) and BioCore has the lowest ($54). Does buying a more expensive stock per share mean taking more risk? Why or why not?</li>
+              <li><span class="sx-q-num">5.</span>(Advanced) Breaking Alert Forecasts pause <em>before</em> the market finishes reacting so you can test your reasoning — never to cheat. In real markets, illegally trading on private non-public information is called <em>insider trading</em>. Why is it banned?</li>
+            </ol>
+          </section>
 
-    <!-- ── Grade differentiation ── -->
-    <div class="sx-grade-row">
-      <div class="sx-grade-card" style="--gc:#0c855d;">
-        <span class="sx-grade-badge">Grades 6–8</span>
-        <h3>The Simple Version</h3>
-        <p>Think of stocks like rare trading cards. If a new set comes out and everyone wants Card X, the price goes up. If the card gets banned from tournaments, nobody wants it and the price drops.</p>
-        <p>Companies are the same. When TechSpark launches a hit phone, everyone wants a piece — the stock goes up. When a recall hits, people worry the company will lose money — so they sell and the price falls.</p>
-        <p>Your job is to predict which companies will get good news and buy before prices rise. Then sell when prices are high. But be careful — news is unpredictable.</p>
-      </div>
-      <div class="sx-grade-card" style="--gc:#0b7caf;">
-        <span class="sx-grade-badge">Grades 9–12</span>
-        <h3>The Deeper Version</h3>
-        <p>Stock prices reflect the market's collective expectation of a company's <strong>future cash flows</strong>, discounted to their present value. A good earnings report isn't surprising if the market already "priced it in" — the stock might not move at all.</p>
-        <p>Notice in the simulator how price changes are larger for BioCore (pharma) than MegaMart (retail). That's <strong>volatility</strong> — binary events like FDA approvals or trial failures can swing pharma stocks by 15–20%, while stable retailers rarely move more than 5–8%.</p>
-        <p>Watch for the market-wide news events too — a Federal Reserve interest rate decision affects every sector simultaneously because it changes the cost of borrowing for all companies, adjusting their expected future cash flows at once.</p>
-      </div>
-    </div>
+          <!-- ── Teacher Notes ── -->
+          <section class="sx-teacher" aria-label="Teacher notes">
+            <p class="sx-teacher-kicker">Teacher Notes — Not for Student View</p>
+            <h2>Facilitation Guide</h2>
 
-    <!-- ── Market Origins & Historical Evidence ── -->
-    <section class="sx-card" style="--card-accent:#2563eb;" aria-labelledby="sx-history-title">
-      <h2 id="sx-history-title">Origins of the Market: 400 Years of Share Trading</h2>
-      <p>Before automated electronic algorithms and smartphone apps, stock markets were physical trading floors where merchants, runners, and telegraph operators turned news into market prices.</p>
-      <div class="sx-gallery">
-        <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Job_Adriaensz._Berckheyde_-_The_Amsterdam_Stock_Exchange_-_Google_Art_Project.jpg?width=1600">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Job_Adriaensz._Berckheyde_-_The_Amsterdam_Stock_Exchange_-_Google_Art_Project.jpg?width=600" alt="Courtyard of the Amsterdam Stock Exchange filled with merchants and traders in 17th-century attire" loading="lazy" />
-          <figcaption>
-            <span class="sx-fig-kind">Amsterdam · c. 1670</span>
-            <strong>The First Modern Stock Exchange.</strong> Job Berckheyde painted the bustling open courtyard of the Beurs van Hendrick de Keyser in Amsterdam. Established in 1602, it was the first exchange where citizens bought and sold transferable fractional shares of a joint-stock company (the Dutch East India Company).
-            <span class="sx-fig-credit">Job Adriaensz. Berckheyde, Museum Boijmans Van Beuningen / Google Art Project · Public domain, via Wikimedia Commons.</span>
-          </figcaption>
-        </figure>
-        <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/VOC_aandeel_9_september_1606.jpg?width=1600">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/VOC_aandeel_9_september_1606.jpg?width=600" alt="Oldest surviving stock share certificate issued by the Dutch East India Company VOC in 1606" loading="lazy" />
-          <figcaption>
-            <span class="sx-fig-kind">Equity · 1606</span>
-            <strong>The World's Oldest Stock Certificate.</strong> An original share issued by the Enkhuizen chamber of the Dutch East India Company (VOC) on September 9, 1606. Investors pooled capital to finance high-risk spice fleets to Southeast Asia in return for transferable claims on future enterprise profits.
-            <span class="sx-fig-credit">Westfries Archief, Hoorn · Public domain, via Wikimedia Commons.</span>
-          </figcaption>
-        </figure>
-        <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Thomas_Edison_stock_ticker_NMAH-JN2014-3625.jpg?width=1600">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Thomas_Edison_stock_ticker_NMAH-JN2014-3625.jpg?width=600" alt="Edison Universal Stock Ticker under a glass dome with brass wheels and telegraph tape" loading="lazy" />
-          <figcaption>
-            <span class="sx-fig-kind">Technology · c. 1871</span>
-            <strong>Edison's Universal Stock Ticker.</strong> Thomas Edison engineered an improved telegraphic ticker that transmitted live price updates to brokerage offices over copper wire. The rhythmic mechanical clicking noise created the term "stock ticker" and allowed off-floor traders to react instantly to market movements.
-            <span class="sx-fig-credit">Smithsonian National Museum of American History · Public domain, via Wikimedia Commons.</span>
-          </figcaption>
-        </figure>
-        <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/NY_stock_exchange_interior_LC-USZ62-94123.jpg?width=1600">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/NY_stock_exchange_interior_LC-USZ62-94123.jpg?width=600" alt="Crowded interior trading floor of the New York Stock Exchange with brokers around circular specialist posts" loading="lazy" />
-          <figcaption>
-            <span class="sx-fig-kind">Trading Floor · c. 1908</span>
-            <strong>The Open Outcry Trading Floor.</strong> Before digital order books, specialist brokers stood at circular wooden posts on the New York Stock Exchange floor, calling out buy bids and sell asks. Messengers ran paper trade confirmations between brokers and telegraph desks.
-            <span class="sx-fig-credit">Detroit Publishing Company / Library of Congress · Public domain, via Wikimedia Commons.</span>
-          </figcaption>
-        </figure>
-        <figure class="sx-fig" data-zoomable data-lightbox-group="stock-history" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_outside_nyse.jpg?width=1600">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Crowd_outside_nyse.jpg?width=600" alt="Dense crowd of thousands of people filling Wall Street and Broad Street outside the New York Stock Exchange in October 1929" loading="lazy" />
-          <figcaption>
-            <span class="sx-fig-kind">Market Psychology · Oct 1929</span>
-            <strong>The Crash of 1929: When Panic Spreads.</strong> Thousands of nervous investors jammed Wall and Broad Streets outside the New York Stock Exchange during the October 1929 collapse. When margin loans were called in, forced selling triggered a cascading feedback loop that wiped out paper fortunes in days.
-            <span class="sx-fig-credit">National Archives / Records of the U.S. Senate · Public domain, via Wikimedia Commons.</span>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
+            <h3>Learning objectives</h3>
+            <ul>
+              <li>Students understand that stock prices reflect supply and demand driven by <em>expectations</em>, not just current company value.</li>
+              <li>Students can compare active stock-picking against a diversified passive benchmark (the Classroom Index).</li>
+              <li>Students experience the emotional reality of investing: volatility, FOMO during hype cycles, and panic-selling during crashes.</li>
+              <li>Students practice core vocabulary: share, portfolio, diversification, limit order, volatility, bull/bear market, priced in.</li>
+            </ul>
 
-    <!-- ── Reflection ── -->
-    <section class="sx-card" style="--card-accent:#10b981;">
-      <h2>Reflection Questions</h2>
-      <ol class="sx-reflect-list">
-        <li><span class="sx-q-num">1.</span>When BioCore's drug failed FDA approval and the price dropped sharply, what do you think other investors were thinking? Why does fear spread through a market so quickly?</li>
-        <li><span class="sx-q-num">2.</span>You started with $10,000. Did you end up with more or less? What decisions led to that outcome — luck, strategy, or both?</li>
-        <li><span class="sx-q-num">3.</span>MegaMart is the most expensive stock per share ($221+) and GreenLeaf is cheaper ($67). Does buying a more expensive stock mean you're taking more risk? Why or why not?</li>
-        <li><span class="sx-q-num">4.</span>In a real stock market, millions of investors make decisions simultaneously. How does that "crowd wisdom" make markets more — or less — accurate at setting prices?</li>
-        <li><span class="sx-q-num">5.</span>(Advanced) In this simulation, you can see all the news before you trade. In real markets, some investors illegally trade using private information before it becomes public — called <em>insider trading</em>. Why do you think this is considered unfair and illegal?</li>
-      </ol>
-    </section>
+            <hr />
 
-    <!-- ── Teacher Notes ── -->
-    <section class="sx-teacher" aria-label="Teacher notes">
-      <p class="sx-teacher-kicker">Teacher Notes — Not for Student View</p>
-      <h2>Facilitation Guide</h2>
+            <h3>How to use the new classroom tools</h3>
+            <ul>
+              <li><strong>+1 Hr Step Button:</strong> Great for projector-led whole-class discussion — pause, ask the room what they predict for the Breaking Alert, then step forward to reveal the candle.</li>
+              <li><strong>Four Scenarios:</strong> Start with <em>Free Play</em>, then assign <em>Earnings Week</em> (volatility comparison), <em>Hype Cycle</em> (expectations gap), or <em>Crash Test</em> (emotional discipline).</li>
+              <li><strong>Closing Bell Report Card:</strong> When Day 5 · 4:00pm completes, students get Risk, Market Reading, and Discipline grades plus a <strong>Copy Summary</strong> button for submitting a reflection.</li>
+            </ul>
 
-      <h3>Learning objectives</h3>
-      <ul>
-        <li>Students understand that stock prices reflect supply and demand driven by expectations, not just current company value.</li>
-        <li>Students can explain why news events cause price changes — and why different sectors react with different magnitudes.</li>
-        <li>Students experience the emotional reality of investing: the tension of watching losses and the temptation to sell during drops.</li>
-        <li>Students develop basic vocabulary: stock, share, portfolio, diversification, bull/bear market, volatility, dividend.</li>
-      </ul>
+            <hr />
 
-      <hr />
+            <h3>What NOT to over-explain</h3>
+            <ul>
+              <li><strong>Keep order mechanics conceptual.</strong> Students can practice simple target-price <em>Limit Orders</em> ("buy if it dips to $X"), but save bid-ask spreads, market depth, and order books for advanced finance.</li>
+              <li><strong>Don't push the formulas.</strong> P/E ratios, discounted cash flow, and CAPM belong in an upper-level economics course.</li>
+              <li><strong>Let students sit with emotions.</strong> When a student panic-sells during Crash Test and watches the rebound, that moment teaches better than a lecture.</li>
+            </ul>
 
-      <h3>What NOT to over-explain</h3>
-      <ul>
-        <li><strong>Don't explain order books or bid/ask spreads.</strong> This simulator uses a simplified "last price" model. The mechanics of limit orders, market orders, and spreads are for a more advanced finance course.</li>
-        <li><strong>Don't push the formulas.</strong> P/E ratios, discounted cash flow, CAPM — these are grade-appropriate for an advanced economics class, not this introductory simulation.</li>
-        <li><strong>Don't over-correct emotional responses.</strong> When a student is frustrated that their stock dropped, that's the lesson. Let them sit with it, then ask why it happened.</li>
-      </ul>
+            <hr />
 
-      <hr />
+            <h3>Common misconceptions</h3>
+            <ul>
+              <li><strong>"A higher share price means a better or riskier company."</strong> Share price depends on share count and splits. Focus on percentage change and volatility.</li>
+              <li><strong>"Good news always means the price goes up."</strong> Stocks are forward-looking — if good news falls short of hype, the stock can drop.</li>
+              <li><strong>"More trades mean smarter investing."</strong> The Report Card flags overtrading (16+ trades/week) to discuss spreads, taxes, and slippage in real markets.</li>
+            </ul>
 
-      <h3>Common misconceptions</h3>
-      <ul>
-        <li><strong>"A higher share price means a better company."</strong> Price per share is arbitrary — it reflects stock splits and history, not company quality. A $5 stock can be a better investment than a $500 stock. Focus on percentage change, not absolute price.</li>
-        <li><strong>"If I lose money I'm being robbed."</strong> In a market, your loss is someone else's gain (and vice versa). No money disappears — it changes hands. This is worth a brief discussion on market structure.</li>
-        <li><strong>"Good news always means the price goes up."</strong> If the market already expected good news, the price may have risen already. Stocks are forward-looking. Sometimes "good but not as good as expected" causes a drop.</li>
-      </ul>
+            <hr />
 
-      <hr />
+            <h3>Cross-subject connections</h3>
+            <div class="sx-teacher-grid">
+              <div class="sx-teacher-box">
+                <strong>Math</strong>
+                <span>Percentage change, portfolio weights, HHI diversification concept, and comparing active return minus index return (alpha).</span>
+              </div>
+              <div class="sx-teacher-box">
+                <strong>Social Studies / Economics</strong>
+                <span>Capitalism, market economies, the 1929 crash, 2008 financial crisis, and passive index investing (John Bogle).</span>
+              </div>
+              <div class="sx-teacher-box">
+                <strong>Computer Science</strong>
+                <span>Algorithmic trading &amp; automated limit orders: today ~70% of equity trades are executed by software reacting to data in milliseconds.</span>
+              </div>
+            </div>
 
-      <h3>Cross-subject connections</h3>
-      <div class="sx-teacher-grid">
-        <div class="sx-teacher-box">
-          <strong>Math</strong>
-          <span>Percentage change, compound growth, fractions of ownership. Ask: if you own 50 shares of BioCore at $54.30, what is your position worth? What % of a $10,000 portfolio is that?</span>
-        </div>
-        <div class="sx-teacher-box">
-          <strong>Social Studies / Economics</strong>
-          <span>Capitalism, market economies, supply and demand curves. Connect to: the Great Depression (1929 crash), 2008 financial crisis, GameStop short squeeze (2021) as modern examples.</span>
-        </div>
-        <div class="sx-teacher-box">
-          <strong>Computer Science</strong>
-          <span>Discuss algorithmic trading: today ~70% of all stock trades are made by computer programs reacting to data in milliseconds. How does that change market dynamics? Is it fair?</span>
-        </div>
-      </div>
+            <hr />
 
-      <hr />
-
-      <h3>Pacing suggestions</h3>
-      <ul>
-        <li><strong>Single period (50 min):</strong> 5 min intro, 25 min simulator (speed 2× or 4×), 10 min debrief using reflection questions, 10 min connecting to real markets.</li>
-        <li><strong>Two periods:</strong> Day 1: Intro + 20 min simulator at speed 1× (realistic feel). Day 2: Compare portfolios, discuss strategies, introduce advanced concepts (volatility, diversification).</li>
-        <li><strong>Assessment option:</strong> After the session, ask students to write a short explanation of one trade they made — why they made it, what happened, and what they'd do differently.</li>
-      </ul>
-
-      <hr />
-
-      <h3>Real-world company connections</h3>
-      <p>The fictional companies are loosely inspired by real sectors — not specific companies. <strong>TechSpark</strong> evokes Apple/Google. <strong>GreenLeaf Energy</strong> evokes Tesla or NextEra Energy. <strong>MegaMart</strong> evokes Amazon or Walmart. <strong>BioCore Health</strong> evokes Pfizer or Johnson &amp; Johnson. When drawing real-world parallels, stress that these are simplified analogies — real companies have far more complexity, competitive pressures, and financial structure.</p>
-    </section>
+            <h3>Real-world company analogies</h3>
+            <p><strong>TechSpark</strong> evokes Apple/Google. <strong>GreenLeaf Energy</strong> evokes Tesla or NextEra Energy. <strong>MegaMart</strong> evokes Amazon or Walmart. <strong>BioCore Health</strong> evokes Pfizer or Johnson &amp; Johnson. Emphasize that these are simplified classroom analogies.</p>
+          </section>
 
         </main>
 
+        <!-- Seamless ticker tape -->
         <div class="sx-ticker-wrap" aria-hidden="true">
-          <div class="sx-ticker-move" id="sx-ticker-tape"></div>
+          <div class="sx-ticker-track" id="sx-ticker-tape"></div>
+        </div>
+
+        <!-- Mission XP toast -->
+        <div class="sx-toast" id="sx-toast" role="status" aria-live="polite"></div>
+
+        <!-- Closing Bell Report Modal -->
+        <div class="sx-modal-backdrop" id="sx-report-modal" role="dialog" aria-modal="true" aria-labelledby="sx-report-title">
+          <div class="sx-modal">
+            <div class="sx-modal-head">
+              <div>
+                <p class="sx-modal-kicker">🔔 Closing Bell · Week Complete</p>
+                <h2 id="sx-report-title">Investor Report Card</h2>
+              </div>
+              <button type="button" class="sx-btn ghost" id="sx-report-close" aria-label="Close report">✕</button>
+            </div>
+            <div id="sx-report-body"></div>
+            <div class="sx-modal-actions">
+              <button type="button" class="sx-btn ghost" id="sx-report-copy">📋 Copy Summary</button>
+              <button type="button" class="sx-btn ghost" id="sx-report-continue">Continue (Week 2+)</button>
+              <button type="button" class="sx-btn primary" id="sx-report-replay">↺ Replay Scenario</button>
+            </div>
+          </div>
         </div>
 
         <footer class="site-footer">
@@ -869,7 +595,7 @@
   <script src="../../assets/js/sim-kit.js"></script>
   <script src="../../assets/js/lessons/stock-exchange-core.js"></script>
   <script src="../../assets/js/lessons/stock-exchange.js"></script>
-<script src="../../assets/js/photo-lightbox.js"></script>
-<script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
 </body>
 </html>

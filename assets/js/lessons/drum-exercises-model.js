@@ -4,11 +4,13 @@
  * (1 Beginner … 4 Expert), an optional version and a lead hand, so one pattern serves a
  * right-hand-lead day and a weak-hand (left-lead) day. build() returns a pattern in the format
  * drums.js already plays and engraves: one string per kit piece, one character per sixteenth
- * ('-' rest, 'x' note, 'X' accent, 'g' ghost), plus sticking, flam grace notes and tempo.
+ * ('-' rest, 'x' note, 'X' accent, 'g' ghost), plus sticking, flam grace notes and tempo. Triplets and
+ * other meters add `splits` and `meter`, as rhythm-engine.js describes them; then a character is one part of a beat.
  * The page (drum-exercises.js) only draws, plays through DrumLab.createPlayer and remembers.
  */
 (function (root) {
   'use strict';
+  const Rhythm = typeof module === 'object' && module.exports ? require('../rhythm-engine.js') : root.RhythmEngine;
 
   const PIECES = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
   const HANDS = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo'];
@@ -99,6 +101,22 @@
     waltz: { label: 'Waltz in 3/4', beats: 3, tempos: [100, 112, 132], tracks: { hat: 'x-x-x-x-x-x-', snare: '----x---x---', kick: 'x-----------' },
       tip: 'Three beats in a bar: kick on 1, snare on 2 and 3. “Oom-pah-pah”.' },
   };
+  /* Splits for whole bars of 4/4: threes(3, 3) is two bars of triplets. */
+  const inBars = (...parts) => parts.flatMap(n => [n, n, n, n]);
+  const METERS = {
+    '6/8': { label: '6/8, in two', tempos: [54, 64, 76], tracks: { hat: 'x-x-x-x-x-x-', snare: '------x-----', kick: 'x---------x-' },
+      count: '“1 & a 2 & a”', tip: 'Two big beats, three eighths in each. Feel the two; the eighths fill themselves in.' },
+    '9/8': { label: '9/8, in three', tempos: [54, 64, 76], tracks: { hat: 'x-x-x-x-x-x-x-x-x-', snare: '------x-----x-----', kick: 'x-----------------' },
+      count: '“1 & a 2 & a 3 & a”', tip: 'A waltz with a lilt: kick on 1, snare on 2 and 3.' },
+    '12/8': { label: '12/8, slow blues', tempos: [56, 66, 78], tracks: { hat: rep('x-', 12), snare: '------x-----------x-----', kick: 'x-----------x---x-------' },
+      count: '“1 & a 2 & a 3 & a 4 & a”', tip: 'Snare on 2 and 4, as in a rock beat, with three eighths under every beat.' },
+    '5/4': { label: '5/4, three and two', tempos: [92, 108, 126], tracks: { ride: rep('x-', 10), snare: '--------x-------x---', kick: 'x-----x-----x-------' },
+      count: '“1 2 3 1 2”', tip: 'Count it as a bar of three and a bar of two, then join them up.' },
+    '5/8': { label: '5/8, three and two', tempos: [80, 100, 120], tracks: { hat: rep('x-', 5), snare: '------x---', kick: 'x---------' },
+      count: '“1 2 3 4 5”, leaning on 1 and 4', tip: 'The click is uneven on purpose: it marks the start of each group.' },
+    '7/8': { label: '7/8, two and two and three', tempos: [88, 108, 126], tracks: { hat: rep('x-', 7), snare: '----x-------x-', kick: 'x-------x-----' },
+      count: '“1 2 3 4 5 6 7”, leaning on 1, 3 and 5', tip: 'Don’t add a rest at the end to make it feel like eight. The next 1 comes early.' },
+  };
   const PRAISE = 'Three clean times through in a row, with the click on, at the target tempo.';
 
   const EXERCISES = [
@@ -168,6 +186,25 @@
           how: ['Say the sticking out loud first: “par-a-did-dle”, one syllable per note.', tier === 1 ? 'Keep every note the same volume to start.' : 'Accent the first note of each group: a high stroke that stops low (a downstroke).', tier === 4 ? 'The accented hand moves to a tom; the taps stay on the snare.' : 'The double at the end of each group switches the lead hand. That is the whole point.'],
           check: PRAISE + (tier > 1 ? ' Accents loud, taps quiet, no accent where it doesn’t belong.' : ''),
           tip: 'Paradiddles are the rudiment drummers use most on the kit: try the right hand on the hi-hat and the left on the snare.',
+        };
+      },
+    },
+    {
+      id: 'triplets', cat: 'hands', min: 2, icon: '🔺', title: 'Triplets',
+      goal: 'Three equal notes in every beat, with the lead hand changing each time.',
+      build(tier) {
+        const cfg = pickTier(tier, [null,
+          { cell: 'xxx', n: 3, tempo: 60, what: 'eighth-note triplets' },
+          { cell: 'Xxx', n: 3, tempo: 84, what: 'accent on every beat' },
+          { cell: 'XxxXxx', n: 6, tempo: 63, what: 'sixteenth-note triplets' },
+        ]);
+        const tr = rep(cfg.cell, 4);
+        return {
+          name: 'Triplets · ' + cfg.what, tempo: cfg.tempo, tracks: { snare: tr, kick: rep('x---', 4) }, splits: { hands: inBars(cfg.n) }, sticking: alternate(tr),
+          how: ['Say “1 trip let 2 trip let” with the kick on every number.', cfg.n === 3 ? 'Beat 1 starts on one hand and beat 2 on the other. Let that happen.' : 'Think of two quick triplets in each beat: one on the number, one on the “&”.', 'Listen for three equal notes. Rushing the first two and waiting is the usual mistake.'],
+          check: PRAISE + ' The three notes are perfectly even and the beat never moves.',
+          tip: 'The kick keeps plain quarter notes underneath, so you can hear at once if the triplets drift.',
+          link: { href: '#dr-technique-6', label: 'About triplets' },
         };
       },
     },
@@ -290,6 +327,38 @@
       },
     },
 
+    {
+      id: 'triplet-grooves', cat: 'time', min: 2, icon: '🎷', title: 'Triplet grooves',
+      goal: 'Feel three under every beat, even when you don’t play all three.',
+      build(tier) {
+        const cfg = pickTier(tier, [null,
+          { what: 'shuffle, written out', tempo: 84, tracks: { hat: 'x-xx-xx-xx-x', snare: '---x-----x--', kick: 'x-----x-----' } },
+          { what: 'jazz ride', tempo: 120, tracks: { ride: 'x--x-xx--x-x', snare: '---g-----g--', kick: 'g--g--g--g--' } },
+          { what: 'half-time shuffle', tempo: 88, tracks: { hat: 'x-xx-xx-xx-x', snare: '-g--g-X---g-', kick: 'x----x------' } },
+        ]);
+        return {
+          name: 'Triplet groove · ' + cfg.what, tempo: cfg.tempo, tracks: cfg.tracks, splits: { hands: inBars(3), feet: inBars(3) },
+          how: ['Say “1 trip let 2 trip let” before you play and keep saying it.', 'Play the cymbal alone. Leave the gap for the missing middle note its full length.', tier === 4 ? 'Slip each ghost note into the gap between two hi-hat notes.' : 'Add the snare and kick without letting the cymbal tighten up.'],
+          check: PRAISE + ' The last note of each beat sits close to the next beat, not halfway.',
+          tip: tier === 3 ? 'The kick is “feathered”: so soft that you feel it more than you hear it.' : 'If the shuffle starts to sound like straight eighths, slow down and count all three again.',
+        };
+      },
+    },
+    {
+      id: 'meters', cat: 'time', min: 2, icon: '🧮', title: 'Other meters',
+      goal: 'Feel where the bar starts when it isn’t four beats long.',
+      variants: () => Object.keys(METERS).map(k => [k, METERS[k].label]),
+      build(tier, variant) {
+        const meter = METERS[variant] ? variant : '6/8', m = METERS[meter];
+        return {
+          name: m.label, tempo: m.tempos[tier - 2], meter, tracks: m.tracks,
+          how: ['Count ' + m.count + ' out loud with the click before you play.', 'Play the hands alone and lean slightly on the start of each group.', 'Add the kick. The first note of the bar should always feel like home.'],
+          check: PRAISE + ' You can stop at any moment and say which count you are on.',
+          tip: m.tip,
+        };
+      },
+    },
+
     /* -------- Coordination -------- */
     {
       id: 'together', cat: 'limbs', min: 1, icon: '🤝', title: 'Hands over the kick',
@@ -335,6 +404,22 @@
           how: ['Say each note’s drum in order (“kick, hat, hat, kick, snare…”) before you play.', 'Play it very slowly; every note is on its own.', 'Bring it up to tempo only when the gaps are even.'],
           check: PRAISE + ' It sounds like one flowing line, not a stop-start pattern.',
           tip: 'Linear drumming was made famous in funk and fusion. It sounds busy, but only one thing ever happens at a time.',
+        };
+      },
+    },
+
+    {
+      id: 'polyrhythm', cat: 'limbs', min: 3, icon: '⚖️', title: 'Hands against foot',
+      goal: 'Two different, even rhythms that meet only on the beat.',
+      build(tier) {
+        const four = tier >= 4;
+        return {
+          name: four ? 'Four against three' : 'Three against two', tempo: four ? 50 : 60,
+          tracks: { snare: rep(four ? 'Xxxx' : 'Xxx', 4), kick: rep(four ? 'xxx' : 'x-x-', 4) },
+          splits: four ? { feet: inBars(3) } : { hands: inBars(3) }, sticking: alternate(rep(four ? 'xxxx' : 'xxx', 4)),
+          how: [four ? 'Tap four with your hands and say “pass the gold-en but-ter”: hands and foot together make that rhythm.' : 'Say “nice cup of tea”: hands and foot together make that rhythm.', 'Play the hands alone, then the foot alone, each perfectly even.', 'Put them together very slowly. They land together on the beat and nowhere else.'],
+          check: PRAISE + ' You can move your attention from hands to foot without either one changing.',
+          tip: 'Look at the notation: every note is drawn where it falls in the beat, so you can see which one comes next.',
         };
       },
     },
@@ -403,6 +488,21 @@
       },
     },
     {
+      id: 'threes', cat: 'music', min: 2, icon: '🧩', title: 'Twos, threes and fours',
+      goal: 'Cut the same beat into different numbers of equal parts.',
+      build(tier) {
+        const bars = pickTier(tier, [null, [2, 3], [2, 3, 4], [3, 4, 5, 6]]), cell = { 2: 'x-x-', 3: 'xxx', 4: 'xxxx', 5: 'xxxxx', 6: 'xxxxxx' };
+        const tr = bars.map(n => rep(cell[n], 4)).join('');
+        return {
+          name: bars.join(', then ') + ' notes in a beat', tempo: pickTier(tier, [0, 66, 66, 52]), tracks: { snare: tr, kick: rep('x---', bars.length * 4) },
+          splits: { hands: inBars(...bars.map(n => n === 2 ? 4 : n)) }, sticking: alternate(tr),
+          how: ['The kick marks the beat and never changes.', 'Count each bar its own way: “1 & 2 &”, “1 trip let”, “1 e & a”' + (tier >= 4 ? '. For five, say “u-ni-ver-si-ty”.' : '.'), 'Hear the next bar in your head before you play it.'],
+          check: PRAISE + ' Every bar is even from its first note, with no catching up.',
+          tip: tier >= 4 ? 'Five is the hard one. Aim for five equal notes, not four and an extra.' : 'Going from two to three is harder than from two to four: every note except the first moves.',
+        };
+      },
+    },
+    {
       id: 'dynamics', cat: 'music', min: 1, icon: '📢', title: 'Dynamics',
       goal: 'Play loud, soft and everything between, on purpose.',
       build(tier) {
@@ -454,11 +554,11 @@
   /* Quick-start routines: steps an exercise is not yet unlocked for are skipped. */
   const PRESETS = [
     { id: 'warmup', icon: '☀️', label: '5-minute warm-up', blurb: 'Singles, doubles, then a beat.', steps: [['singles', 1.5], ['doubles', 1.5], ['rock', 2]] },
-    { id: 'hands', icon: '💪', label: 'Stick control', blurb: 'The rudiments, one by one.', steps: [['singles', 2], ['doubles', 2], ['paradiddle', 2], ['accents', 2], ['flams', 2], ['rolls', 2]] },
-    { id: 'groove', icon: '🎚️', label: 'Groove day', blurb: 'Beats, kicks, styles, ghosts.', steps: [['rock', 2], ['kicks', 3], ['styles', 3], ['ghosts', 2]] },
-    { id: 'limbs', icon: '🤝', label: 'Four limbs', blurb: 'Independence and coordination.', steps: [['together', 3], ['ostinato', 3], ['linear', 3]] },
+    { id: 'hands', icon: '💪', label: 'Stick control', blurb: 'The rudiments, one by one.', steps: [['singles', 2], ['doubles', 2], ['paradiddle', 2], ['triplets', 2], ['accents', 2], ['flams', 2], ['rolls', 2]] },
+    { id: 'groove', icon: '🎚️', label: 'Groove day', blurb: 'Beats, kicks, styles, ghosts.', steps: [['rock', 2], ['kicks', 3], ['styles', 3], ['triplet-grooves', 2], ['ghosts', 2]] },
+    { id: 'limbs', icon: '🤝', label: 'Four limbs', blurb: 'Independence and coordination.', steps: [['together', 3], ['ostinato', 3], ['linear', 3], ['polyrhythm', 3]] },
     { id: 'song', icon: '🎤', label: 'Play a song', blurb: 'Groove, fills and phrases.', steps: [['rock', 2], ['fills', 3], ['phrase', 3], ['dynamics', 2]] },
-    { id: 'reading', icon: '📖', label: 'Read & count', blurb: 'Subdivisions and new rhythms.', steps: [['subdivision', 2], ['reading', 3], ['dynamics', 2]] },
+    { id: 'reading', icon: '📖', label: 'Read & count', blurb: 'Subdivisions and new rhythms.', steps: [['subdivision', 2], ['threes', 2], ['reading', 3], ['dynamics', 2]] },
   ];
   function routine(presetId, tier) {
     const p = PRESETS.find(x => x.id === presetId);
@@ -505,7 +605,7 @@
     if (sticking) pattern.sticking = sticking;
     if (ex.grace) { pattern.grace = ex.grace; pattern.graceStick = graceStick; }
     if (ex.swing) pattern.swing = true;
-    if (ex.beats) pattern.beats = ex.beats;
+    ['beats', 'meter', 'splits'].forEach(k => { if (ex[k]) pattern[k] = ex[k]; });
     return {
       id, cat: e.cat, tier, variant, variants: list, lead, title: ex.name, tempo: ex.tempo,
       how: ex.how, check: ex.check, tip: ex.tip || '', link: ex.link || null, reroll: !!e.reroll, seed: ex.seed,
@@ -515,14 +615,18 @@
 
   /* Everything a test (or a curious page) needs to know is wrong with a pattern. */
   function problems(p) {
-    const out = [], beats = p.beats || 4, bar = beats * 4;
-    const keys = Object.keys(p.tracks);
-    const len = Math.max(...keys.map(k => p.tracks[k].length));
-    if (len % bar) out.push('length ' + len + ' is not whole bars of ' + bar);
+    const out = [], L = Rhythm.layout(p), keys = Object.keys(p.tracks), long = { hands: 0, feet: 0 };
+    keys.forEach(k => { const g = Rhythm.groupOf(k); long[g] = Math.max(long[g], p.tracks[k].length); });
+    if (!keys.some(k => p.tracks[k].length === L.cells[Rhythm.groupOf(k)].length)) out.push('no part fills its bars exactly');
+    if (p.meter && !Rhythm.METERS[p.meter]) out.push('unknown meter ' + p.meter);
+    Object.keys(p.splits || {}).forEach(g => {
+      if (p.splits[g].length !== L.beats.length) out.push(g + ' has splits for ' + p.splits[g].length + ' beats of ' + L.beats.length);
+      p.splits[g].forEach((n, i) => { if (!L.beats[i] || L.beats[i][g] !== n) out.push('beat ' + (i + 1) + ' can’t be cut into ' + n); });
+    });
+    const len = long.hands;
     keys.forEach(k => {
       if (!PIECES.includes(k)) out.push('unknown kit piece ' + k);
       if (!/^[-xXg]+$/.test(p.tracks[k])) out.push(k + ' has characters other than - x X g');
-      if (p.tracks[k].length > len) out.push(k + ' is longer than the pattern');
     });
     const handAt = i => HANDS.some(k => p.tracks[k] && p.tracks[k][i] && p.tracks[k][i] !== '-');
     if (p.sticking) {

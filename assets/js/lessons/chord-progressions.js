@@ -1,4 +1,5 @@
-/* The embedded Fake Book owns all chord parsing, transposition and degree labels. */
+/* The listening library, the key-change lab and the song explorer. The embedded Fake Book owns their chord parsing,
+ * transposition and degree labels. The chord builder and the progression studio are src/harmony/. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById('cp-' + id); };
@@ -15,40 +16,22 @@
       return chart.chords.filter(function (c) { return c.bar === i + 1; }).map(function (c) { return c[system]; }).join(' ');
     });
   }
-  var diagramDegree = 0, selectedLoopIdx = -1, diagramCache = {};
-  var voices = [], loopTimer, loopIndex = 0, loop = [0, 4, 5, 3], soundToken = 0;
-  var offsets = [0, 2, 4, 5, 7, 9, 11], numerals = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
-  var jobs = ['Home', 'Away', 'Color', 'Away', 'Pull', 'Color', 'Pull'];
-  var qualities = ['', 'm', 'm', '', '', 'm', 'dim'];
-  function scale() {
-    var key = $('loop-key').value, letters = 'CDEFGAB', natural = [0, 2, 4, 5, 7, 9, 11];
-    var first = letters.indexOf(key[0]), tonic = natural[first] + (key[1] === 'b' ? -1 : key[1] === '#' ? 1 : 0);
-    return offsets.map(function (offset, i) {
-      var letter = (first + i) % 7, accidental = ((tonic + offset - natural[letter] + 18) % 12) - 6;
-      return letters[letter] + (accidental < 0 ? 'b' : accidental > 0 ? '#' : '') + qualities[i];
-    });
+  var diagramCache = {}, stepTimer, starting = false, player = window.HarmonyDeck.sound;
+  // The lesson's one shared player: starting anything here stops the builder and the studio, and the other way round.
+  function sound(notes, duration, instrumentOverride) {
+    starting = true;
+    var done = player.play(notes.map(function (midi, i) { return { midi: midi, at: notes.length > 1 ? i * 0.012 : 0, length: duration, level: notes.length > 1 ? 0.62 : 0.8 }; }),
+      { instrument: instrumentOverride || $('instrument').value });
+    starting = false;
+    done.catch(function (error) { ['library', 'lab'].forEach(function (kind) { $(kind + '-status').textContent = error.message; }); });
   }
-  async function sound(notes, duration, instrumentOverride) {
-    if (!window.AudioKit || !window.MusicSynth) { $('loop-status').textContent = 'Audio is unavailable in this browser.'; return; }
-    var ctx = window.AudioKit.context();
-    if (!ctx) { $('loop-status').textContent = 'Audio is unavailable in this browser.'; return; }
-    var token = ++soundToken;
-    var instrument = instrumentOverride || ($('instrument') ? $('instrument').value : 'piano');
-    await window.AudioKit.resume().catch(function () { $('loop-status').textContent = 'Tap Play again to enable sound.'; });
-    await window.MusicSynth.prepare(ctx, [{ instrument: instrument, pitches: notes }]);
-    if (token !== soundToken) return;
-    var start = ctx.currentTime + 0.03;
-    notes.forEach(function (midi, i) {
-      var voice = window.AudioKit.note({
-        instrument: instrument,
-        midi: midi,
-        velocity: notes.length > 1 ? 0.62 : 0.8,
-        at: start + (notes.length > 1 ? i * 0.012 : 0),
-        duration: duration
-      });
-      if (voice) voices.push(voice);
-    });
+  function halt() {
+    clearTimeout(stepTimer); stepTimer = null;
+    document.querySelectorAll('.cp-study-trail .cp-playing').forEach(function (node) { node.classList.remove('cp-playing'); });
+    ['library','lab'].forEach(function (kind) { $(kind + '-play').textContent = '▶ Play example'; $(kind + '-play').setAttribute('aria-pressed', 'false'); });
   }
+  player.onStop(function () { if (!starting) halt(); });
+  function stopAll() { player.stop(); }
   var guitarTuning = [40, 45, 50, 55, 59, 64];
   function mod12(n) { return (n % 12 + 12) % 12; }
   function pretty(name) { return name.replace(/b/g, '♭').replace(/#/g, '♯'); }
@@ -101,7 +84,7 @@
     function hear(article, label, pitches, instrument) {
       var button = textNode('button', '▶ Hear ' + label); button.type = 'button';
       button.setAttribute('aria-label', 'Hear ' + pretty(name) + ' on ' + label);
-      button.addEventListener('click', function () { stopLoop(); sound(pitches, 1.3, instrument); }); article.append(button);
+      button.addEventListener('click', function () { stopAll(); sound(pitches, 1.3, instrument); }); article.append(button);
     }
     var pianoCard = card('Piano'), piano = svg('svg', { viewBox: '0 0 420 160', role: 'img', class: 'cp-piano-diagram' }, pianoCard);
     svg('title', {}, piano, pretty(name) + ' piano voicing: ' + notes.map(function (m) { var t = data.tones.find(function (t) { return t.pc === mod12(m); }); return t ? data.names[data.tones.indexOf(t)] : 'bass'; }).join(', '));
@@ -145,106 +128,11 @@
     guitarCard.append(textNode('p', 'One suggested voicing. ○ open · × mute · R root. Dots mark frets; matching frets may need a barre.'));
     hear(guitarCard, 'guitar', frets.flatMap(function (f, i) { return typeof f === 'number' ? [guitarTuning[i] + f] : []; }), 'pluck');
   }
-  function showLoopDiagram(degree) {
-    diagramDegree = degree;
-    drawChordDiagrams($('loop-diagrams'), scale()[degree], loopNotes(degree), numerals[degree] + ' in ' + pretty($('loop-key').value) + ' major');
-  }
-  function loopNotes(index) {
-    var names = scale(), parsed = engine.parseTune({ id: 'chord-playground', key: $('loop-key').value, mode: 'major', meter: [4, 4], melody: 'rw', chords: names[index] });
-    return engine.voiceChords(parsed.chords, 'smooth')[0];
-  }
-  // The playground loop and its key come back after a reload (they used to reset to I-V-vi-IV).
-  var LOOP_KEY = 'classroomos:chord-playground:v1';
-  function saveLoop() { try { localStorage.setItem(LOOP_KEY, JSON.stringify({ loop: loop, key: $('loop-key').value })); } catch (_) { /* optional storage */ } }
-  function restoreLoop() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(LOOP_KEY) || 'null');
-      if (!saved) return;
-      if (Array.isArray(saved.loop) && saved.loop.length <= 16 && saved.loop.every(function (d) { return d === (d | 0) && d >= 0 && d < 7; })) loop = saved.loop;
-      var keySel = $('loop-key');
-      if (saved.key && [].some.call(keySel.options, function (o) { return o.value === saved.key; })) keySel.value = saved.key;
-    } catch (_) { /* optional storage */ }
-  }
-  function stopLoop() {
-    soundToken++;
-    clearTimeout(loopTimer); loopTimer = null;
-    var ctx = window.AudioKit && window.AudioKit.peek ? window.AudioKit.peek() : null;
-    var now = ctx ? ctx.currentTime : 0;
-    voices.forEach(function (voice) { try { voice.kill(now); } catch (_) {} }); voices = [];
-    document.querySelectorAll('.cp-playing').forEach(function (node) { node.classList.remove('cp-playing'); });
-    ['library','lab'].forEach(function (kind) { $(kind + '-play').textContent = '▶ Play example'; $(kind + '-play').setAttribute('aria-pressed', 'false'); });
-    $('loop-play').textContent = '▶ Play loop'; $('loop-play').setAttribute('aria-pressed', 'false');
-  }
-  function chip(degree, name) {
-    var button = document.createElement('button'); button.type = 'button'; button.className = 'cp-chord cp-degree-' + (degree + 1);
-    var big = document.createElement('strong'); big.textContent = numerals[degree];
-    var chord = document.createElement('span'); chord.textContent = name;
-    var number = document.createElement('small'); number.textContent = (degree + 1) + (qualities[degree] === 'm' ? 'm' : qualities[degree] === 'dim' ? '°' : '') + ' · ' + jobs[degree];
-    button.append(big, chord, number); return button;
-  }
-  function renderLoop() {
-    var names = scale(); $('palette').replaceChildren(); $('loop').replaceChildren();
-    names.forEach(function (name, index) {
-      var button = chip(index, name); button.disabled = !engine;
-      button.setAttribute('aria-label', name + ', ' + numerals[index] + ', ' + jobs[index] + '. Hear and add to loop.');
-      button.addEventListener('click', function () {
-        if (loop.length >= 16) { $('loop-status').textContent = 'Your loop has 16 chords. Undo or clear to make room.'; return; }
-        stopLoop(); diagramDegree = index; selectedLoopIdx = loop.length; loop.push(index); sound(loopNotes(index), 0.8); renderLoop();
-        $('loop-status').textContent = 'Added ' + name + ' · ' + numerals[index] + '. ' + loop.length + ' chords in your loop.';
-      }); $('palette').appendChild(button);
-    });
-    if (selectedLoopIdx >= loop.length) selectedLoopIdx = loop.length - 1;
-    $('loop').classList.toggle('cp-loop-empty', !loop.length);
-    loop.forEach(function (degree, index) {
-      var button = chip(degree, names[degree]); button.disabled = !engine;
-      if (index === selectedLoopIdx) button.classList.add('cp-selected');
-      button.setAttribute('aria-label', 'Position ' + (index + 1) + ': ' + names[degree] + '. Tap to hear.');
-      button.addEventListener('click', function () {
-        stopLoop();
-        selectedLoopIdx = index;
-        $('loop').querySelectorAll('button').forEach(function (node, i) { node.classList.toggle('cp-selected', i === index); });
-        showLoopDiagram(degree);
-        sound(loopNotes(degree), 1);
-      });
-      $('loop').appendChild(button);
-    });
-    if (!loop.length) $('loop').textContent = 'Your stage is empty. Tap a chord above to start.';
-    $('loop-play').disabled = !engine || !loop.length;
-    saveLoop();
-    if (engine) showLoopDiagram(diagramDegree);
-  }
-  $('loop-play').addEventListener('click', function () {
-    stopLoop(); if (!engine || !loop.length) return; loopIndex = 0;
-    this.textContent = '♫ Loop playing'; this.setAttribute('aria-pressed', 'true');
-    function step() {
-      var seconds = 240 / Number($('loop-tempo').value), degree = loop[loopIndex];
-      $('loop').querySelectorAll('button').forEach(function (node, i) { node.classList.toggle('cp-playing', i === loopIndex); });
-      showLoopDiagram(degree); sound(loopNotes(degree), seconds * 0.9);
-      $('loop-status').textContent = 'Chord ' + (loopIndex + 1) + ' of ' + loop.length + ': ' + scale()[degree] + ' · ' + numerals[degree] + ' · ' + jobs[degree];
-      loopIndex = (loopIndex + 1) % loop.length; loopTimer = setTimeout(step, seconds * 1000);
-    } step();
-  });
-  $('loop-stop').addEventListener('click', function () { stopLoop(); $('loop-status').textContent = 'Stopped. Try another order or a different key.'; });
-  $('loop-undo').addEventListener('click', function () { stopLoop(); loop.pop(); renderLoop(); });
-  $('loop-clear').addEventListener('click', function () { stopLoop(); loop = []; renderLoop(); });
-  $('loop-key').addEventListener('change', function () { stopLoop(); renderLoop(); $('loop-status').textContent = 'New key, same pattern. Tap Play to hear the difference.'; });
+  // One speed for the whole lesson.
   ['loop','library','lab'].forEach(function (kind) { $(kind + '-tempo').addEventListener('input', function () {
     var value = this.value; ['loop','library','lab'].forEach(function (panel) { $(panel + '-tempo').value = value; $(panel + '-bpm').textContent = value + ' BPM'; });
   }); });
-  document.querySelectorAll('[data-progression]').forEach(function (button) { button.addEventListener('click', function () { stopLoop(); loop = this.dataset.progression.split(',').map(Number); selectedLoopIdx = 0; diagramDegree = loop[0]; renderLoop(); $('loop-status').textContent = 'Pattern loaded. Tap Play, or add your own ending.'; }); });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') stopLoop(); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) stopLoop(); });
-  window.addEventListener('pagehide', stopLoop);
-  if (window.AudioKit && window.AudioKit.onStop) window.AudioKit.onStop(stopLoop);
-  document.getElementById('chord-library')?.addEventListener('click', stopLoop);
-  restoreLoop();
-  // Play along with the loop in the Fake Book (one bar per card).
-  if (window.MusicSongBridge) window.MusicSongBridge.addButton($('loop-clear').parentNode, function () {
-    if (!loop.length) return null;
-    var names = scale();
-    return { title: 'My loop in ' + $('loop-key').value, key: $('loop-key').value, tempo: Number($('loop-tempo').value), chords: loop.map(function (d) { return names[d]; }), from: 'Chord Progressions' };
-  });
-  renderLoop();
+  document.addEventListener('visibilitychange', function () { if (document.hidden && stepTimer) stopAll(); });
   // Hand-authored functional analyses add context to the shared engine's pitch labels.
   // Each event lasts one 4/4 bar. Pitches, chord spellings and voicings come from FakeBook.
   function studyEvent(chord, roman, key, note) { return { chord: chord, roman: roman, key: key, note: note || '' }; }
@@ -353,7 +241,7 @@
       var card = textNode('button', '', 'cp-study-chord cp-degree-' + event.degree); card.type = 'button';
       card.append(textNode('small', 'BAR ' + (index + 1) + ' · ' + event.key), textNode('strong', event.chord.replace(/b/g,'♭').replace(/#/g,'♯')), textNode('span', event.roman), textNode('small', event.tones.join(' · ')));
       card.setAttribute('aria-label', 'Bar ' + (index + 1) + ': ' + event.chord + ', ' + event.roman + ', key ' + event.key + '. Hear and inspect chord.');
-      card.addEventListener('click', function () { stopLoop(); selectStudyChord(kind, index, true); sound(event.notes, 1.1); });
+      card.addEventListener('click', function () { stopAll(); selectStudyChord(kind, index, true); sound(event.notes, 1.1); });
       $(kind + '-trail').append(card);
     });
     selectStudyChord(kind, 0, false);
@@ -361,29 +249,29 @@
   }
   ['library','lab'].forEach(function (kind) {
     studies[kind].forEach(function (definition, index) { $(kind + '-select').add(new Option(definition.title, String(index))); });
-    ['select','voicing'].forEach(function (suffix) { $(kind + '-' + suffix).addEventListener('change', function () { stopLoop(); if (engine) renderStudy(kind); }); });
+    ['select','voicing'].forEach(function (suffix) { $(kind + '-' + suffix).addEventListener('change', function () { stopAll(); if (engine) renderStudy(kind); }); });
     $(kind + '-step').addEventListener('click', function () {
-      stopLoop(); var state = studyState[kind], next = (state.index + 1) % state.events.length;
+      stopAll(); var state = studyState[kind], next = (state.index + 1) % state.events.length;
       selectStudyChord(kind, next, true); sound(state.events[next].notes, 1.1);
     });
     $(kind + '-play').addEventListener('click', function () {
-      stopLoop(); var state = studyState[kind], index = 0;
+      stopAll(); var state = studyState[kind], index = 0;
       this.setAttribute('aria-pressed','true'); this.textContent = '♫ Playing example';
       function step() {
         var seconds = 240 / Number($('loop-tempo').value);
         selectStudyChord(kind, index, true);
         $(kind + '-trail').children[index].classList.add('cp-playing');
         sound(state.events[index].notes, seconds * .9); index++;
-        loopTimer = setTimeout(function () {
+        stepTimer = setTimeout(function () {
           document.querySelectorAll('.cp-playing').forEach(function (node) { node.classList.remove('cp-playing'); });
           if (index < state.events.length) step();
-          else { stopLoop(); $(kind + '-status').textContent = 'Example finished. ' + (kind === 'lab' ? 'Explain the ending, then reveal the listening explanation.' : 'Which chord sounded like home? Try another ending or voicing.'); }
+          else { stopAll(); $(kind + '-status').textContent = 'Example finished. ' + (kind === 'lab' ? 'Explain the ending, then reveal the listening explanation.' : 'Which chord sounded like home? Try another ending or voicing.'); }
         }, seconds * 1000);
       } step();
     });
-    $(kind + '-stop').addEventListener('click', function () { stopLoop(); $(kind + '-status').textContent = 'Stopped. Play restarts at bar 1; Next chord continues from the selected card.'; });
+    $(kind + '-stop').addEventListener('click', function () { stopAll(); $(kind + '-status').textContent = 'Stopped. Play restarts at bar 1; Next chord continues from the selected card.'; });
   });
-  document.querySelectorAll('[data-cp-study]').forEach(function (button) { button.addEventListener('click', function () { stopLoop(); $('lab-select').value = this.dataset.cpStudy; renderStudy('lab'); }); });
+  document.querySelectorAll('[data-cp-study]').forEach(function (button) { button.addEventListener('click', function () { stopAll(); $('lab-select').value = this.dataset.cpStudy; renderStudy('lab'); }); });
   document.querySelectorAll('[data-cp-answer]').forEach(function (button) { button.addEventListener('click', function () {
     var choice = this.dataset.cpAnswer;
     document.querySelectorAll('[data-cp-answer]').forEach(function (btn) {
@@ -415,7 +303,7 @@
         var main = document.createElement('strong'); displayLabel(main, c[$('system').value]);
         var sub = document.createElement('span'); sub.textContent = c.letters + ' · ' + c.beats + ' beats';
         button.append(main, sub); button.setAttribute('aria-label', c.letters + ', ' + c.roman + ', Nashville ' + c.nashville + ', ' + c.beats + ' quarter-note beats. Hear chord.');
-        button.addEventListener('click', function () { stopLoop(); drawChordDiagrams($('song-diagrams'), c.letters, null, 'Bar ' + c.bar + ' · ' + c.roman + ' in ' + chart.key); sound(c.notes, 1); }); track.appendChild(button);
+        button.addEventListener('click', function () { stopAll(); drawChordDiagrams($('song-diagrams'), c.letters, null, 'Bar ' + c.bar + ' · ' + c.roman + ' in ' + chart.key); sound(c.notes, 1); }); track.appendChild(button);
       }); group.appendChild(track); $('song-trail').appendChild(group);
     }
   }
@@ -479,7 +367,7 @@
       ['C','Db','C#','D','Eb','E','F','F#','G','Ab','G#','A','Bb','B'].forEach(function (key) { $('key').add(new Option(key, key)); });
       $('song').value = library.some(function (t) { return t.id === 'twinkle'; }) ? 'twinkle' : library[0].id;
       $('plan').value = drafts.plan || '';
-      $('controls').disabled = false; selectSong(); renderLoop();
+      $('controls').disabled = false; selectSong();
       ['library','lab'].forEach(function (kind) { $(kind + '-controls').disabled = false; renderStudy(kind); });
       $('status').textContent = library.length + ' songs ready to explore. Pick one and follow its colors.';
     } else if (++attempts >= 120) {

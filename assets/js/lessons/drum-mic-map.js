@@ -1487,8 +1487,6 @@
     }
 
     // Lifecycle & global stop-all listeners.
-    var stopAllBtn = document.getElementById('drStopAll');
-    if (stopAllBtn) stopAllBtn.addEventListener('click', stopPlayback);
     window.addEventListener('audiokit:play', function (e) {
       if (e && e.detail && e.detail.source !== 'drum-mic-map') stopPlayback();
     });

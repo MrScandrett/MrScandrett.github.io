@@ -764,6 +764,28 @@ a beat and a four-bar loop. The piano's version is its First sound keyboard (`in
 - Letter keys only play while the board is on screen and focus isn't in a field or another tool.
 - Tests: `node --test tests/instrument-jam.test.mjs tests/piano-voices.test.mjs`, and `tests/browser/instrument-jam.test.mjs`.
 
+## Drums: one workspace, one state
+
+The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) and one settings sidebar, a sheet on phones.
+`assets/js/lessons/drum-workspace-core.js` (pure) holds the defaults, presets, resets, saved beats and history; `drum-workspace.js` draws them.
+
+- Everything the beat builder and sidebar can change is one plain object. `BEAT` keys (meter, tempo, swing, hits) belong to the beat and are saved with it;
+  the rest are settings. Presets and **Reset settings** touch settings only, **Clear the beat** only the hits.
+- A new setting needs a default, a name in `NAMES` and one `data-dw-set` control in `#drSettings` (a test counts them); undo, reset and autosave follow.
+- The builder in `drums.js` gives `get()`, `put(changes)` and `onChange(label)`. `put()` never stops playback unless the meter changes.
+- The kit is shared with Music Lab (`classroomos.drumStudio.v1`), so the last choice made in either place wins. `DrumStudio` with `compact` is the sidebar's version.
+- A homework link (`#g1=`) loads over the student's own beat as one undo step.
+- **Rhythm engine** (`assets/js/rhythm-engine.js`, `RhythmEngine`, pure): the one place that knows where a hit falls. 5040 ticks to a quarter, so 3, 5, 6, 7 and 8 parts
+  are whole numbers. A pattern is `{ meter, splits, tracks, swing, swingStrength, swingUnit, feel }`: `splits` is `{ hands: [4, 3, …], feet: […] }`, parts per beat, kept only
+  where it isn't sixteenths, and a track string has one character per part (the kick follows `feet`, everything else `hands`). Never turn a string index into time by hand:
+  `layout()` gives the cells, `events()` what is played, `between()` what falls in a stretch of time, `setHit` / `setSplit` / `setMeter` / `regrid` the edits.
+- Three times are kept apart: written (`t`, what the staff draws), heard (`at`, with swing) and feel (`nudge()`, a few ms). Swing and feel never change the notation. Swing 100 is
+  2 to 1 and 150 is 3 to 1; it moves only straight beats, never tuplets or /8 meters.
+- `toNotes(pattern)` is for other tools: Music Lab opens `music-lab.html#g1=…`, the same code homework links use, through it. The Fake Book's drums aren't on the engine yet.
+- Links made before splits existed must keep opening the same; `encodeGroove` / `decodeGroove` in groove-sheet-core.js add `split`, `swing` and `feel` only when they are needed.
+- Tests: `node --test tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
+  (it also measures when each note is played).
+
 ## Sheet Music Trainer: the PreK–12 learning path
 
 `lessons/music/theory/sheet-music-trainer.html#path` ("Your path") sits on top of the trainer's drills, rhythm room and
@@ -1212,6 +1234,108 @@ MuseEncore is GPL-3.0, so copy ideas, never its source.
   so the file is what you heard: style, swing (`sw` is passed as `warp`), tempo, key, bass, drums, chord
   names as markers. Anything new the scheduler queues is exported by adding a `kind` case to `fromQueue()`.
 - Not done yet: MusicXML export, mic-to-notation entry, and a small optional soundfont.
+
+## Fake Book: settings, undo and presets
+
+`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Presets tab, the undo buttons and Ctrl+Z.
+
+- **Undo needs no hook.** `save()` compares the settings with last time and records what moved, so a new control is undoable as soon as it is in `DEFAULTS` and
+  calls `save()` or `refresh()`. Give it a name in `NAMES` (a test fails otherwise). If the page itself changes a setting, call `settingsHistory.absorb(key)`.
+- Say what a new setting is: `WORK` (made by the student: edits, fingerings, shapes), `TUNE` (only means something on its tune) or, by default, a control. Resets never
+  touch `WORK`, except Restore original arrangement, which takes back this tune's chord and note edits. A restore point only adds work back, never deletes it.
+- Presets are plain settings in `PRESETS`; each one sets every key in `PRESET_KEYS`, so switching leaves nothing behind. Change settings from code through `putSettings(next)`.
+- Tests: `node --test tests/fake-book-settings.test.mjs`. After editing `src/`, run `npm run build:engines`.
+
+**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its name, one plain
+sentence, the words someone might type, and `simple` if beginners need it. `guide-panel.mjs` draws settings search, the Simple / Everything switch and Explain from it.
+
+- A new control needs an entry there; `tests/fake-book-guide.test.mjs` fails until it has one. Give it `needs` if it only shows for some tunes or instruments.
+- Simple marks what is tucked away with `data-view-hidden`, never `hidden` (the page uses that itself), and always shows a setting the student has changed.
+- Someone with nothing saved starts in Simple with Explain on; anyone with saved settings keeps the full panel. The choice is in `fakebook:guide:v1`.
+
+## Fake Book: chord accuracy
+
+`src/fake-book/chords.mjs` (pure) is the one place that reads, spells and names chords; everything drawn or played asks it.
+
+- `plainQuality()` turns every way of typing a chord (`CMaj7`, `C7-9`, `Cø11`) into one key. Never change the key of something already accepted: saved
+  shapes depend on it. `formatDisplayQuality()` prints a name that must read back as the same chord.
+- Name a tone by its degree, never by counting semitones: the same black key is ♭3, ♯9 or 𝄫7 depending on the chord. Use `toneInfo(q, semitones)`,
+  `chordRecipe(c)` and `chordPitch(c, midi)`; `respell()` alone is only for notes that belong to no chord.
+- A root changed for easy reading (E𝄫7 → D7, by `plainRoot()`) keeps its strict spelling in `was`, so Roman numerals are the same in every key.
+- Saved guitar and piano shapes are looked up with `savedName()`, which still finds one saved under an older name for the same chord.
+- `tests/fake-book-chord-accuracy.test.mjs` holds a textbook table that shares no code with the parser. Add a new quality there first.
+
+## Chords & Extended Harmony: one harmony engine
+
+`src/harmony/` is the lesson `chords-and-extended-harmony.html` and the harmony behind `HarmonyDeck` (the instrument drawings on all seven instrument lessons).
+What is built and what is planned: `docs/harmony-lab-roadmap.md`. After editing, run `npm run build:engines` (writes `assets/js/lessons/harmony.js` and
+`assets/js/harmony-deck.js`; never edit those).
+
+- `theory.mjs` (pure) is the only place that reads, spells, names or analyses a chord there. It stands on `src/fake-book/chords.mjs`, so the lesson and the Fake Book
+  can't disagree. Don't add a chord table to a page: add a `CATALOG` entry (with its `level`) and its textbook formula in the test.
+- A chord is `{ root, q, bass }`: its name. `tones()` is the full formula, `voicings.mjs` is what a player does with it (order, spacing, hands, what is left out and why).
+  Never draw or play one as if it were the other.
+- Roman numerals count from the chosen scale's own steps (natural minor: VI, not ♭VI); Nashville numbers always from the major scale on the same home note.
+- `progression.mjs` (pure): any chord, 1 to 8 beats, major or minor. Every edit returns a new object, which is all undo needs. Saved in `classroomos:chord-playground:v1`;
+  `load()` must keep reading the old lists of scale degrees.
+- `sound.mjs` is the page's one player (`HarmonyDeck.sound`): starting anything stops the rest. The studio places chords on the audio clock ahead of time.
+- Levels: `data-ch-min="2"` to `"4"` on a part of the page hides it below that level (Beginner 1 to Expert 4, `classroomos:harmony-level:v1`). A link into a hidden part turns
+  the level up. New visitors start at Intermediate, so audit the page at Expert too.
+- Tests: `node --test tests/harmony-engine.test.mjs tests/harmony-map.test.mjs`; with `serve-local.js` running, `node scripts/check-harmony-studio.mjs`,
+  `scripts/check-chord-progressions.mjs` and `scripts/check-chord-progression-diagrams.mjs`.
+
+## Fake Book: voice leading
+
+`voiceChords()` in `src/fake-book/voicing.mjs` (pure) plans the connected piano styles (`LED`: smooth, common, shellSmooth, open) as one route through the
+whole tune, including the way back to the first chord. `COST` holds what it weighs, in half steps of movement: unresolved tendency tones, a half step on
+top, sitting above or rubbing against the melody, and the seam between choruses.
+
+- Pass `{ melody, fixed }`: the tune's events in concert pitch, and any shape the student picked, which stays while its neighbours lead into it. In the page
+  always go through `planVoicings()`; never overwrite `view.voicings[i]` afterwards.
+- These styles fit one hand: past five notes, `forOneHand()` drops the plain 5th, then the plain 9th, then the root, never a 3rd, 7th or altered tone.
+- The G3 floor keeps chords clear of every bass note. Tunes that sit low are therefore sometimes under the chords; that part can't be tuned away.
+- Judge a change to `COST` by the library-wide limits in `tests/fake-book-voice-leading.test.mjs`, not by one tune.
+- The Chord explorer's "How it moves to…" row is `describeMoves()`, from `voiceMoves()` and `tendencies()`, for piano and guitar.
+
+## Fake Book: piano arrangements
+
+`VOICING` groups the piano styles. `src/fake-book/piano-styles.mjs` (pure) picks the notes of rootless and stacked-4th chords; `voicing.mjs` places and leads them
+(`LED`). `src/fake-book/piano-arrange.mjs` (pure) writes whole parts for two hands: block chords, two-hand ballad and stride (`SOLO`, with Melody on top).
+
+- `colors()` alone decides on a note the symbol doesn't name: it must suit the chord, belong to the key, and not rub against a held melody note. Triads keep their root.
+- `arrangePiano()` returns `byNote` (drawn on the tune's stem), `inner` (its own right-hand rhythm, drawn as `view.voice2`), `left` (drawn as `view.bass`) and `attacks`
+  (what plays). Playback, the live keyboard and hands-apart practice all read `attacks`, so sheet and sound can't disagree. `view.scoreBass` is the score's own bass line.
+- A `solo` part is its own bass, so the band's bass rests. Block chords double the tune, so that hand rests when the student plays the tune.
+- Each hand stays within an octave, the hands never cross, and nothing goes above the tune in its own hand. The tests check this on every tune, with a limit on chords
+  missing a 3rd or 7th. They also read the .mid export's queue, which is the player's own schedule.
+- Written hands use `handPitch()`, which prefers a plain key to a double flat; the Chord explorer keeps strict names.
+
+## Fake Book: guitar arrangements
+
+Four pure modules. `guitar-hand.mjs` is the hand: `holdGrip(frets)` gives the fingers and barres for a shape, or `null` when four fingers can't hold it (reach is measured
+in mm, so a stretch is easier up the neck); `changeCost()` prices a move and `spareFinger()` says which finger is free over a held grip. `guitar-grips.mjs` lists the shapes for each
+style and `planGrips()` picks one per chord as a route through the whole tune. `guitar-solo.mjs` writes the tab style **Solo guitar**: a grip under the tune at each chord and downbeat, the
+tune played over it with free fingers.
+
+- Never draw a shape that `holdGrip()` refuses. Anything that adds a note to a grip must check again. CAGED, Drop 2 and Drop 3 shapes are shown as they are: no added bass note.
+- Diagram grips are low to high, sounding pitch, `null` for a muted string. The tab uses `[string, fret]` pairs with string 1 the high E and *written* pitch, an octave higher.
+- A planned grip keeps its fingers (`fingers`) and how long it rings (`hold`) only if the tab router left it alone; octave, pin and limit choices still win.
+- `view.guitarLine` is what the tab sounds like. **Play uses this tab** (`tabSound`) queues it as `guitar: true` events, and the band leaves out what the guitar covers (`OWN_CHORDS`, `OWN_BASS`).
+  The .mid export doesn't go through `chordAttacks()`, so it can look right while playback is silent; test both.
+- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement).
+
+## Fake Book: instrument arrangements
+
+Three pure modules, used when **I play** names an instrument and the sheet is written for it (`myInstrument()`). All pitches in them are *written* pitches.
+
+- `instruments.mjs`: ranges at three levels (`start`, `easy`, `full`, the **Notes I know** setting), friendly keys, `fitPhrases()` and `easiestKey()`. A tune that doesn't fit has parts
+  moved by an octave, changing at rests and long notes where it can (a lone low note may move by itself), and the page says how many moved. The concert and written lines move together; "Play as written" is never touched.
+- `fingerings.mjs`: `CHARTS` for recorder, flute, clarinet, trumpet, horn, trombone, cello and bass guitar. The saxophone keeps `fake-book-sax.js`. They share one row under the notes (`saxFingers`, now called
+  Fingerings). Charts with `plan` (slide, cello, bass) choose a route through the whole tune. Every note in an instrument's full range needs a fingering.
+- `articulation.mjs`: slurs, short notes, bow directions and breaths. They are suggestions and must be labelled so. They change how long a note sounds (`len` on `mel` events, which the .mid export reads too),
+  never its pitch, its start or what the mic grades.
+- A student's picked fingering is saved per chart (`fingerKey()`); saxophone picks keep their old key.
+- Tests: `node --test tests/fake-book-instruments.test.mjs` (method-book fingerings, every library tune on every instrument at every level).
 
 ## Fake Book: arranging two staves for one instrument
 

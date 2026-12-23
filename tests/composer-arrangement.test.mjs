@@ -24,7 +24,7 @@ test('all 34 composer workspaces have valid, attributed scores and arrangements'
     }
   }
 });
-test('sax written pitches sound at the exact source pitch, including repeats and key changes',()=>{
+test('sax parts stay on the horn and sound the source notes, moved only by octaves, including repeats and key changes',()=>{
   for(const entry of Object.values(catalog)) for(const id of entry.scores) {
     const source=library[id];
     const concert=notes(arrange(source,{mode:'melody'})).notes;
@@ -32,7 +32,8 @@ test('sax written pitches sound at the exact source pitch, including repeats and
       const score=arrange(source,{mode}), sax=notes(score).notes;
       assert.equal(sax.length,concert.length,id);
       sax.forEach((n,i)=>{
-        assert.equal(n.midi+score.playbackTranspose,concert[i].midi,`${id}/${mode}: pitch`);
+        assert.equal(Math.abs(n.midi+score.playbackTranspose-concert[i].midi)%12,0,`${id}/${mode}: pitch`);
+        assert.ok(n.midi>=58&&n.midi<=89,`${id}/${mode}: on the horn`);
         assert.equal(n.start,concert[i].start,`${id}/${mode}: onset`);
         assert.equal(n.dur,concert[i].dur,`${id}/${mode}: duration`);
       });

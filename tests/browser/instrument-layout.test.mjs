@@ -6,7 +6,7 @@ import { findChromium } from '../../lib/find-chromium.mjs';
 // Run against node serve-local.js. Exercises real layouts and preserved live controls.
 
 // Pages that open on an activity instead of Home (data-initial-activity on the workspace).
-const OPENS_ON = { 'violin-fingerboard': 'Fingerboard', piano: 'First sound' };
+const OPENS_ON = { 'violin-fingerboard': 'Fingerboard', piano: 'First sound', drums: 'Build a beat' };
 const goHome = async (page, name) => {
   if (OPENS_ON[name]) await page.locator('.iw-navigation select').selectOption({ label: name === 'piano' ? 'All activities' : 'Home' });
 };
@@ -77,7 +77,11 @@ test('shared instrument controls support keyboard play, stopping and deep links'
       await page.evaluate(() => { location.hash = '#first-sound'; });
       await page.waitForFunction(() => document.activeElement?.id === 'first-sound');
       assert.equal(await picker.inputValue(), '0', `${name}: deep link reveals activity`);
+      // The guitar's path replaces this link (guitar-path.css hides it).
+      if (name === 'guitar') { assert.deepEqual(errors, [], `${name}: no runtime errors`); await page.close(); continue; }
       await page.locator('.creation-app-fullscreen').click();
+      // The drums keep it in their Learn room.
+      if (name === 'drums') await page.locator('.dw-room', { hasText: 'Learn' }).click();
       await page.getByRole('link', { name: /Concepts$/ }).click();
       // The link's handler awaits exitFullscreen(), so it finishes after click() returns.
       const exited = await page.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.creation-app-expanded'), null, { timeout: 3000 }).then(() => true, () => false);

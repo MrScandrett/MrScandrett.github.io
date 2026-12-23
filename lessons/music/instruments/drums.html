@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="../../../assets/css/lessons/instrument-workspace.css">
   <link rel="stylesheet" href="../../../assets/css/lessons/instrument-stations.css" />
 <link rel="stylesheet" href="../../../assets/css/lessons/instrument-jam.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/drum-workspace.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -56,16 +57,67 @@
       <div class="ll-sim">
         <main id="main-content" class="dr-shell">
 <div data-jam="drums"></div>
-<div class="creation-app" data-creation-app data-creation-fit data-initial-activity="Build a beat" aria-label="Creation workspace">
+<div class="creation-app" data-creation-app data-creation-fit data-drum-workspace data-initial-activity="Build a beat" aria-label="Creation workspace">
 <nav class="pr-entry" aria-label="Practice Room"><a class="pr-entry-go" href="../../../practice-room.html#start=drums">🎵 Practice today</a><a href="../../../practice-room.html#teacher=drums">📝 Make a practice sheet</a></nav>
 <div data-first-sound="drums"></div>
-<div class="dr-display-bar" id="drDisplayBar">
-            <button type="button" class="dr-mini" id="drStopAll" title="Shortcut: Esc">■ Stop all audio <kbd>Esc</kbd></button>
-            <label for="drVolume">Volume</label>
-            <input id="drVolume" type="range" min="0" max="100" value="70" />
-            <label for="drNotationSize">Notation size</label>
-            <select id="drNotationSize"><option value="normal">Comfortable</option><option value="large">Large / classroom</option></select>
-          </div>
+<aside class="dw-settings" id="drSettings" aria-labelledby="drSettingsTitle" data-memory-ignore hidden>
+            <div class="dw-head">
+              <h2 id="drSettingsTitle">Drum settings</h2>
+              <button type="button" class="dw-icon" data-dw-undo aria-label="Undo"></button>
+              <button type="button" class="dw-icon" data-dw-redo aria-label="Redo"></button>
+              <button type="button" class="dw-icon" data-dw-close aria-label="Close settings"></button>
+            </div>
+            <p class="dw-said" data-dw-said role="status"></p>
+
+            <div class="dw-group" role="group" aria-labelledby="dwPresets" data-dw-in="compose">
+              <h3 id="dwPresets">Presets</h3>
+              <div class="dw-presets" data-dw-presets></div>
+              <p class="dw-note">A preset changes sounds and display. Your beat stays as it is.</p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwTiming" data-dw-in="compose">
+              <h3 id="dwTiming">Timing</h3>
+              <label class="dw-row"><span>Time signature</span><select data-dw-set="meter"></select></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="countIn" /><span>Count me in</span></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="click" /><span>Click on every beat</span></label>
+              <label class="dw-check"><input type="checkbox" data-dw-set="swing" aria-describedby="dwSwingNote" /><span>Swing</span></label>
+              <label class="dw-row dw-slide"><span>Swing amount</span><output data-dw-out="swingAmount"></output><input type="range" min="0" max="150" step="5" data-dw-set="swingAmount" aria-describedby="dwSwingNote" /></label>
+              <label class="dw-row"><span>Which notes swing</span><select data-dw-set="swingUnit"><option value="eighth">Eighth notes (&amp;)</option><option value="sixteenth">Sixteenth notes (e, a)</option></select></label>
+              <p class="dw-note" id="dwSwingNote" data-dw-swing-note></p>
+              <label class="dw-row"><span>Feel</span><select data-dw-set="feel" aria-describedby="dwFeelNote"></select></label>
+              <p class="dw-note" id="dwFeelNote" data-dw-feel-note></p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwSound" data-dw-in="compose practice studio">
+              <h3 id="dwSound">Sound</h3>
+              <label class="dw-row dw-slide"><span>Volume</span><output data-dw-out="volume"></output><input id="drVolume" type="range" min="0" max="100" value="70" data-dw-set="volume" /></label>
+              <div data-dw-sound data-dw-in="compose practice"></div>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwDisplay" data-dw-in="compose practice">
+              <h3 id="dwDisplay">Display</h3>
+              <label class="dw-row"><span>Notation size</span><select data-dw-set="size"><option value="normal">Comfortable</option><option value="large">Large, for a class</option></select></label>
+              <label class="dw-row" data-dw-in="compose"><span>Count under the notes</span><select data-dw-set="count"></select></label>
+              <label class="dw-check" data-dw-in="compose"><input type="checkbox" data-dw-set="allDrums" /><span>Show every drum</span></label>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwSaved" data-dw-in="compose">
+              <h3 id="dwSaved">My beats</h3>
+              <form class="dw-save" data-dw-save><input type="text" maxlength="60" autocomplete="off" aria-label="Name for this beat" placeholder="Name this beat" /><button type="submit" class="dr-mini">Save</button></form>
+              <ul class="dw-beats" data-dw-beats></ul>
+              <p class="dw-note" data-dw-beats-none>Saved beats stay in this browser. The beat you are working on is kept for you automatically.</p>
+            </div>
+
+            <div class="dw-group" role="group" aria-labelledby="dwReset" data-dw-in="compose practice">
+              <h3 id="dwReset">Reset</h3>
+              <div class="dw-resets">
+                <button type="button" class="dr-mini" data-dw-reset="settings">Reset settings</button>
+                <button type="button" class="dr-mini" data-dw-reset="beat" data-dw-in="compose">Clear the beat</button>
+                <button type="button" class="dr-mini" data-dw-reset="all" data-dw-in="compose">Start over</button>
+              </div>
+              <p class="dw-note">Undo brings any of these back.</p>
+            </div>
+          </aside>
 <section class="lesson-section" id="build" data-stage="play" data-stage-label="Build a beat">
             <div class="section-label"><span aria-hidden="true">★</span><p>Build</p></div>
             <div class="section-content">
@@ -1209,10 +1261,12 @@
   <script src="../../../assets/js/drum-engine.js"></script>
   <script src="../../../assets/js/drum-studio.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script><script src="../../../assets/js/video-embed.js"></script>
+  <script src="../../../assets/js/rhythm-engine.js"></script>
   <script src="../../../assets/js/lessons/groove-sheet-core.js"></script>
   <script src="../../../assets/js/lessons/qr.js"></script>
   <script src="../../../assets/js/lessons/instrument-pathway.js"></script>
   <script src="../../../assets/js/lessons/performer-guide.js"></script>
+  <script src="../../../assets/js/lessons/drum-workspace-core.js"></script>
   <script src="../../../assets/js/lessons/drums.js"></script>
   <script src="../../../assets/js/lessons/drum-mic-map.js"></script>
   <script src="../../../assets/js/lessons/drum-exercises-model.js"></script>
@@ -1229,6 +1283,7 @@
   <script src="../../../assets/js/lesson-layout.js"></script>
 <script src="../../../assets/js/audio-kit.js"></script><script src="../../../assets/js/lessons/jam-kits.js"></script><script src="../../../assets/js/lessons/jam-sound.js"></script><script src="../../../assets/js/lessons/jam-scenes.js"></script><script src="../../../assets/js/lessons/instrument-jam.js"></script><script src="../../../assets/js/lessons/instrument-first-sound.js"></script><script src="../../../assets/js/creation-app.js"></script>
 <script src="../../../assets/js/lessons/instrument-workspace.js"></script>
+<script src="../../../assets/js/lessons/drum-workspace.js"></script>
 <script src="../../../assets/js/lessons/instrument-stations-core.js"></script><script src="../../../assets/js/lessons/instrument-visual-guides.js"></script><script src="../../../assets/js/lessons/instrument-stations.js"></script><script src="../../../assets/js/lessons/instrument-worksheet-core.js"></script><script src="../../../assets/js/music-paper.js"></script>
 <script src="../../../assets/js/lessons/instrument-worksheet.js"></script>
 

@@ -54,10 +54,27 @@ export function suggestHand(pairs, previous, position) {
     tricky:!!barres.length || wide || Math.abs(shift)>=3, tip:advice.join(' ')};
 }
 
+// A grip that was planned with its fingers (solo guitar) keeps them; the advice is worked out the same way.
+function plannedHand(e, previous) {
+  const pairs = e.f.map(([s,f]) => [s, f, e.fingers[s]]).sort((a,b) => a[1]-b[1] || b[0]-a[0]);
+  const pressed = pairs.filter(([,f,k]) => f && k);
+  const fingers = Object.fromEntries(pressed.map(([s,f,k]) => [s, {finger:k, fret:f}]));
+  const home = pressed.length ? Math.max(1, Math.min(...pressed.map(([,f,k]) => f-k+1))) : previous?.home;
+  const shift = previous?.home && pressed.length && Object.keys(previous.fingers).length ? home-previous.home : 0;
+  const barre = pressed.some(([s,f,k]) => pressed.some(([t,g,j]) => t !== s && g === f && j === k));
+  const held = pressed.find(([s,f,k]) => previous?.fingers[s]?.fret === f && previous.fingers[s].finger === k);
+  const advice = [];
+  if (held) advice.push('Keep finger '+held[2]+' on string '+held[0]+'.');
+  if (Math.abs(shift) >= 3) advice.push('Shift '+Math.abs(shift)+' frets '+(shift>0?'up':'down')+'. Practice the two beats slowly.');
+  if (barre) advice.push('Set the barre first, then check each string separately.');
+  return {fingers, home, barre, tricky:barre || Math.abs(shift) >= 3, tip:advice.join(' '),
+    label:pressed.length ? pressed.map(([s,,k]) => 'S'+s+' → '+k).join(' · ')+(barre?' · Barre':'') : 'Open strings'};
+}
+
 export function planHands(events, position) {
   let prev;
   return events.map(e => {
-    const hand = suggestHand(e.f, prev, position);
+    const hand = e.fingers ? plannedHand(e, prev) : suggestHand(e.f, prev, position);
     if (e.exception) {
       hand.tricky = true;
       hand.tip = e.exception + '. Try an alternate fingering. ' + hand.tip;

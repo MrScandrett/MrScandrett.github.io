@@ -16,7 +16,8 @@
 
   // Fake Book's chord reader wants ASCII spellings.
   function cleanChord(name) {
-    return String(name || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/°/g, 'dim').replace(/ø/g, 'm7b5').replace(/\s+/g, '');
+    // A bar can hold several chords with their beats, "Am:2 F:2", so a space is kept as one space.
+    return String(name || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/°/g, 'dim').replace(/ø7?/g, 'm7b5').replace(/\s+/g, ' ');
   }
 
   function openInFakeBook(spec) {

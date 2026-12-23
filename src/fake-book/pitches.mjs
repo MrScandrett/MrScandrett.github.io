@@ -81,7 +81,7 @@ var INSTR = {
 var PLAYERS = {
   piano: { instr: 'concert', chords: 'piano' }, guitar: { instr: 'concert', chords: 'guitar', tab: true },
   violin: { instr: 'concert', chords: 'violin' }, cello: { instr: 'bass', chords: 'piano' }, bass: { instr: 'bass', chords: 'piano' },
-  flute: { instr: 'concert', chords: 'piano' }, clarinet: { instr: 'bb', chords: 'piano' }, alto: { instr: 'eb', chords: 'piano' },
+  recorder: { instr: 'concert', chords: 'piano' }, flute: { instr: 'concert', chords: 'piano' }, clarinet: { instr: 'bb', chords: 'piano' }, alto: { instr: 'eb', chords: 'piano' },
   tenor: { instr: 'bb', chords: 'piano' }, trumpet: { instr: 'bb', chords: 'piano' }, horn: { instr: 'f', chords: 'piano' },
   trombone: { instr: 'bass', chords: 'piano' }, voice: { instr: 'concert', chords: 'piano' }, bells: { instr: 'concert', chords: 'piano' }
 };

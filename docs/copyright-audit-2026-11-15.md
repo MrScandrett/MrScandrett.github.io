@@ -23,6 +23,10 @@ retired editions. Searching the archived PDMX metadata did not locate those scor
 IDs; absence is not evidence of infringement, so the conservative remedy was to
 remove these editions rather than relabel them.
 
+**2026-12-23:** Sugar Plum Fairy is back as a new transcription of a verified historical edition, Tchaikovsky's own
+piano version (Jurgenson, 1892). It uses nothing from the retired arrangement; see
+`scripts/score-import/sources/tchaikovsky-sugar-plum/README.md`.
+
 Original artwork source and reproduction instructions:
 - `scripts/rights-remediation/electronics-art.mjs`
 - `scripts/rights-remediation/story-art.mjs`

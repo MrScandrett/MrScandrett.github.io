@@ -1,5 +1,5 @@
-import { NAT, EPS, mod, spellAt, respell, keyPc } from "./pitches.mjs";
-import { Q, chordTones, mapQuality, formatDisplayQuality } from "./chords.mjs";
+import { NAT, EPS, mod, spellAt, keyPc } from "./pitches.mjs";
+import { chordTones, mapQuality, formatDisplayQuality, plainRoot } from "./chords.mjs";
 import { permuteChords } from "./voicing.mjs";
 
 /* ================================================================ jazz reharmonization
@@ -42,13 +42,12 @@ function fits(c, events, unit = 1) {
     !clashes(c, events, unit).length;
 }
 function recolor(c, rawQ) {
-  return { ...c, q: mapQuality(rawQ), display: rawQ === '6/9' ? '6/9' : formatDisplayQuality(rawQ) };
+  return { ...c, q: mapQuality(rawQ), display: formatDisplayQuality(rawQ) };
 }
 // A chord whose root is `semis` above `from`, spelled `letters` letter names higher.
 function rootAbove(from, letters, semis) {
-  let p = spellAt(from.l + letters, NAT[from.l] + from.a + 12 + semis);
-  if (Math.abs(p.a) > 1) p = respell(p.midi, p.a < 0);         // B♭♭9 reads better as A9
-  return { l: p.l, a: p.a };
+  const strict = from.was || from;
+  return plainRoot(spellAt(strict.l + letters, NAT[strict.l] + strict.a + 12 + semis));   // B𝄫9 reads better as A9
 }
 function build(c, root, q, start, dur) { return { ...recolor(c, q), root, bass: null, start, dur }; }
 

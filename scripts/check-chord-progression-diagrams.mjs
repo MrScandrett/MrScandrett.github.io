@@ -7,6 +7,7 @@ try {
  const origin=process.env.MUSIC_TEST_URL || 'http://localhost:8080/';
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}), errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('classroomos:harmony-level:v1','4'));
  await page.goto(new URL('lessons/music/theory/chord-progressions.html',origin).href);
  await page.waitForFunction(()=>!document.querySelector('#cp-lab-controls').disabled);
  const result=await page.evaluate(()=>{
@@ -29,7 +30,6 @@ try {
    for(const dot of host.querySelectorAll('.cp-guitar-diagram circle'))if(+dot.getAttribute('cy')>194)throw Error(name+' off-grid fret');
    count++;
   }
-  for(const opt of $('loop-key').options){$('loop-key').value=opt.value;$('loop-key').dispatchEvent(new Event('change'));for(const btn of $('palette').querySelectorAll('button')){ $('loop-clear').click();btn.click();check($('loop-diagrams')); }}
   for(const kind of ['library','lab'])for(const opt of $(kind+'-select').options){
    $(kind+'-select').value=opt.value;$(kind+'-select').dispatchEvent(new Event('change'));
    for(const btn of $(kind+'-trail').querySelectorAll('button')){btn.click();check($(kind+'-inspect').querySelector('.cp-diagram-panel'));}
@@ -47,15 +47,17 @@ try {
  }
  await page.locator('#cp-loop-stop').click();
  await page.locator('#cp-loop-tempo').fill('160');
- await page.locator('[data-progression="0,4,5,3"]').click();
+ await page.locator('#cp-starters button',{hasText:'Pop loop'}).click();
  await page.locator('#cp-loop-play').click();
- await page.waitForFunction(()=>document.querySelector('#cp-loop-diagrams').dataset.chord==='Bb');
+ // The drawings follow the playing chord: Am is third.
+ await page.waitForFunction(()=>/vi/.test(document.querySelector('#cp-loop .cp-playing')?.textContent||'')&&/Am/.test(document.querySelector('#cp-loop-deck').textContent));
  await page.keyboard.press('Escape');
  await page.locator('#cp-library-play').click();
  await page.waitForFunction(()=>document.querySelector('#cp-library-inspect .cp-diagram-panel').dataset.chord==='G7');
  await page.keyboard.press('Escape');
  const phone=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
  phone.on('pageerror',e=>errors.push(e.message));
+ await phone.addInitScript(()=>localStorage.setItem('classroomos:harmony-level:v1','4'));
  await phone.goto(new URL('lessons/music/theory/chord-progressions.html',origin).href);
  await phone.waitForFunction(()=>!document.querySelector('#cp-lab-controls').disabled);
  for(const kind of ['library','lab']){
@@ -66,5 +68,5 @@ try {
  }
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify(result));
- console.log('PASS: accurate piano/guitar diagrams across loop keys, every study, every song, previews, playback sync, and phone layout.');
+ console.log('PASS: accurate piano/guitar diagrams across every study, every song, previews, playback sync, and phone layout.');
 }finally{await browser.close();}

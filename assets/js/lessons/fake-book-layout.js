@@ -129,6 +129,7 @@
   const divider=root.querySelector('[data-fb-divider]');
   const sizeButton=dock.querySelector('[data-fb-tools-size]');
   const drawerBody=drawer.querySelector('.fb-drawer-body');
+  const viewBar=drawer.querySelector('[data-guide-bar]');
   const positions=new Map();
   const splitKey='fakebook:split:v1';
   const shares={stack:35,side:54};
@@ -211,15 +212,19 @@
   function turn(delta){pageTo((positions.get(openTab)||0)+delta);}
   previous.onclick=()=>turn(-1);
   next.onclick=()=>turn(1);
-  drawerBody.addEventListener('focusin',event=>{
-    const rect=event.target.getBoundingClientRect(), bounds=drawerBody.getBoundingClientRect();
+  // Turn to the page a control is on: when it takes focus, and when settings search lands on it.
+  function pageOf(event){
+    const shown=event.target.closest('.fb-chip') || event.target;      // a chip's own radio button is invisible
+    const rect=shown.getBoundingClientRect(), bounds=drawerBody.getBoundingClientRect();
     if(!bounds.width)return;
     pageTo(Math.floor((drawerBody.scrollLeft+rect.left-bounds.left+2)/(bounds.width+16)));
-  });
+  }
+  drawerBody.addEventListener('focusin',pageOf);
+  drawerBody.addEventListener('fakebook:show',pageOf);
   drawerBody.addEventListener('toggle',measurePages,true);
   drawerBody.addEventListener('change',measurePages);
   new ResizeObserver(measurePages).observe(drawerBody);
-  new MutationObserver(measurePages).observe(drawerBody,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
+  new MutationObserver(measurePages).observe(drawerBody,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','data-view-hidden']});
   const limits=()=>layout==='stack'?[24,55]:[40,Math.max(51,Math.min(70,Math.floor(100-33500/innerWidth)))];
   const normal=()=>layout==='stack'?35:54;
   function split(value,save=false){
@@ -248,6 +253,8 @@
     root.style.setProperty('--fb-view-top',Math.round(top)+'px');
     layout=innerWidth<700 || (innerWidth<900 && innerHeight>innerWidth)?'stack':'side';
     root.classList.toggle('fb-stacked',layout==='stack');
+    // Simple / Everything stays put beside the pages; on a phone it follows the settings and scrolls with them.
+    if(viewBar.parentElement!==(layout==='stack'?drawerBody:drawer))layout==='stack'?drawerBody.append(viewBar):drawer.append(viewBar);
     root.classList.toggle('fb-short',size<540);
     root.classList.toggle('fb-keyboard',size<innerHeight-100);
     split(shares[layout]);

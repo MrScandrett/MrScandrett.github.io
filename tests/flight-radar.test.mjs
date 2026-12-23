@@ -156,3 +156,85 @@ test('KORD_MAP has accurate runways, field elevation, and alignment with 9L fina
   assert.ok(F.KORD_MAP.shoreline.length > 15);
   assert.ok(F.KORD_MAP.airports.some((ap) => ap.id === 'MDW'));
 });
+
+test('Web Mercator projection round-trips coordinates and chooses sane zoom for range', () => {
+  const lat = 41.9786, lon = -87.9048;
+  const w = F.latLonToWorld(lat, lon, 9);
+  const back = F.worldToLatLon(w.x, w.y, 9);
+  near(back.lat, lat, 1e-6);
+  near(back.lon, lon, 1e-6);
+  const z40 = F.zoomForRangeNm(40, 700, 500, 42);
+  const z150 = F.zoomForRangeNm(150, 700, 500, 42);
+  assert.ok(z40 >= 8 && z40 <= 11, 'z40=' + z40);
+  assert.ok(z150 < z40, 'wider range should zoom out');
+});
+
+test('great-circle arcs and routeProgress compute accurate flown/remaining distance and ETA', () => {
+  const yyz = { lat: 43.6772, lon: -79.6306 };
+  const ord = { lat: 41.9786, lon: -87.9048 };
+  const pts = F.greatCirclePoints(yyz, ord, 20);
+  assert.equal(pts.length, 21);
+  near(pts[0].lat, yyz.lat, 1e-5);
+  near(pts[20].lon, ord.lon, 1e-5);
+  const mid = pts[10];
+  const prog = F.routeProgress({ ...mid, gs: 420 }, yyz, ord);
+  assert.ok(prog && prog.totalNm > 350 && prog.totalNm < 420);
+  near(prog.fraction, 0.5, 0.05);
+  assert.ok(prog.etaMinutes > 20 && prog.etaMinutes < 40);
+});
+
+test('altitudeColor, aircraftCategory, emergency detection, filterAircraft, and sortAircraftIndices work cleanly', () => {
+  assert.equal(F.altitudeColor(0), '#94a3b8');
+  assert.equal(F.altitudeColor(2000), '#fb923c');
+  assert.equal(F.altitudeColor(38000), '#a78bfa');
+  assert.equal(F.altitudeColor(10000, { selected: true }), '#ffd34d');
+  assert.equal(F.aircraftCategory('B772', 32000), 'heavy');
+  assert.equal(F.aircraftCategory('CRJ7', 12000), 'regional');
+  assert.equal(F.aircraftCategory('C172', 3000), 'prop');
+  assert.equal(F.aircraftCategory('B738', 0), 'ground');
+  assert.equal(F.isEmergencySquawk('7700'), true);
+  assert.equal(F.isEmergencySquawk('1200'), false);
+
+  const list = F.normalize({ ac: sample.aircraft });
+  const uals = F.filterAircraft(list, { query: 'UAL' });
+  assert.ok(uals.length >= 5 && uals.every((i) => list[i].cs.startsWith('UAL')));
+  const lowOnly = F.filterAircraft(list, { altitude: 'low' });
+  assert.ok(lowOnly.every((i) => list[i].alt > 0 && list[i].alt < 10000));
+  const byAltDesc = F.sortAircraftIndices(list, lowOnly, 'alt', 'desc');
+  assert.ok(list[byAltDesc[0]].alt >= list[byAltDesc[byAltDesc.length - 1]].alt);
+});
+
+test('normalize preserves optional live ADS-B fields without leaking tail numbers or hex codes', () => {
+  const norm = F.normalize({
+    ac: [{
+      flight: 'UAL1116 ', r: 'N14506', hex: 'a0b7ba', t: 'A21N',
+      lat: 42.15, lon: -89.18, alt_baro: 24425, alt_geom: 24125,
+      gs: 380.3, track: 267.9, baro_rate: 1152, squawk: '7235',
+      nav_altitude_mcp: 32000, nav_qnh: 1013.6, type: 'adsb_icao', rssi: -10.2,
+    }],
+  });
+  assert.equal(norm.length, 1);
+  assert.equal(norm[0].cs, 'UAL1116');
+  assert.equal(norm[0].navAlt, 32000);
+  assert.equal(norm[0].altGeom, 24125);
+  assert.equal(norm[0].srcType, 'ADS-B');
+  assert.equal(norm[0].rssi, -10.2);
+  assert.ok(!('r' in norm[0]) && !('hex' in norm[0]));
+
+  const sampleNorm = F.normalize({ ac: sample.aircraft });
+  assert.ok(sampleNorm.every((a) => !a.srcType), 'aircraft type codes like A320 must not become srcType');
+});
+
+test('parseMetar extracts flight category, wind, ceiling, and altimeter', () => {
+  const m = F.parseMetar([{
+    icaoId: 'KORD', rawOb: 'KORD 231451Z 27014G22KT 10SM BKN035 OVC060 02/M04 A3012',
+    wdir: 270, wspd: 14, wgst: 22, visib: '10+', temp: 2, dewp: -4, altim: 1020.0,
+    clouds: [{ cover: 'BKN', base: 3500 }, { cover: 'OVC', base: 6000 }],
+  }]);
+  assert.equal(m.icao, 'KORD');
+  assert.equal(m.fltCat, 'VFR');
+  assert.equal(m.windDir, 270);
+  assert.equal(m.gustKt, 22);
+  assert.equal(m.ceilingFt, 3500);
+  assert.equal(m.altimInHg, '30.12');
+});

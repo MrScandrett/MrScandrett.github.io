@@ -1,6 +1,7 @@
 // Written guitar pitches, quarter-note time. Keep the original melody attacks
 // separate from the accompaniment grid so pickups and syncopations survive.
 export const styleTips = {
+  solo: 'The tune and its chords on one guitar. Keep each chord held while the tune moves on the thinner strings, and pluck the tune a little louder.',
   doubles: 'Play the melody and one lower chord tone together.',
   triads: 'Use compact three-note grips. Keep the tune on the highest string.',
   fingerstyle: 'Play the bass with your thumb and answer on the offbeats with your fingers.',

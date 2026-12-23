@@ -56,6 +56,19 @@ test('rudiments are spelled the standard way', () => {
   for (const k of Object.keys(flam.grace)) assert.notEqual(flam.graceStick[k].toUpperCase(), flam.sticking[k]);
 });
 
+test('triplets, other meters and hands against foot are what they say', () => {
+  const E = require('../assets/js/rhythm-engine.js');
+  const at = (p, lane) => E.events(p).filter(e => e.lane === lane && e.at < 1 - 1e-9).map(e => Math.round(e.at * 12));
+  const three = X.build('polyrhythm', 3).pattern, four = X.build('polyrhythm', 4).pattern;
+  assert.deepEqual([at(three, 'snare'), at(three, 'kick')], [[0, 4, 8], [0, 6]]);
+  assert.deepEqual([at(four, 'snare'), at(four, 'kick')], [[0, 3, 6, 9], [0, 4, 8]]);
+  assert.equal(X.build('triplets', 2).pattern.sticking, 'RLRLRLRLRLRL');
+  for (const [meter] of X.variantsFor('meters', 2)) assert.equal(X.build('meters', 2, { variant: meter }).pattern.meter, meter);
+  const L = E.layout(X.build('threes', 4).pattern);
+  assert.deepEqual([L.bars, L.beats.filter(b => !b.inBar).map(b => b.hands)], [4, [3, 4, 5, 6]]);
+  assert.ok(X.problems({ tempo: 80, tracks: { snare: 'xxx' }, splits: { hands: [9] } }).length);
+});
+
 test('linear grooves never put two limbs on one note', () => {
   for (let tier = 3; tier <= 4; tier++) {
     const { tracks } = X.build('linear', tier).pattern;

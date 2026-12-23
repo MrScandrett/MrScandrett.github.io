@@ -80,7 +80,7 @@ export function articulate(events, amount, style, instrument) {
 }
 
 export function chordAttacks(event, seconds, style) {
-  const {ms,guitar,upstroke,spread}=event;
+  const {ms,guitar,upstroke,spread=0}=event;
   const notes=guitar ? [...ms].sort((a,b)=>upstroke?b-a:a-b) : ms;
   const width=guitar ? spread : style==='ballad' ? .025*(notes.length-1) : 0;
   const step=Math.min(width,Math.max(0,seconds)*.35)/Math.max(1,notes.length-1);

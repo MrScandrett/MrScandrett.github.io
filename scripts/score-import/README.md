@@ -66,6 +66,9 @@ of the Sugar Plum Fairy**, and **Waltz of the Flowers**, see the
 [archived sources, excerpt ranges, license evidence, reproduction steps and MIDI results](sources/tchaikovsky-hits/README.md).
 These excerpts do not represent complete ballet or orchestral scores.
 
+The complete **Dance of the Sugar Plum Fairy** is transcribed from Tchaikovsky's own 1892 piano version: see the
+[source, second-edition check and simplified lead sheet](sources/tchaikovsky-sugar-plum/README.md).
+
 | Score | Source | Check against MIDI |
 | --- | --- | --- |
 | bach-invention-8 | Mutopia 61 (PD) | 598/598 notes |

@@ -39,16 +39,22 @@
     function save() { if (config.onChange) config.onChange(JSON.parse(JSON.stringify(state))); if (config.persist !== false) { try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) {} } }
     function el(tag, text, parent) { var e = document.createElement(tag); if (text) e.textContent = text; (parent || host).appendChild(e); return e; }
     host.classList.add('drum-studio');
-    el('h3', 'Drum sound studio');
-    el('p', 'Choose an arranged kit, then reshape each lane. These locally synthesized samples are shared with Music Lab. Tune changes pitch and playback speed; decay shortens the tail; tone darkens it; drive adds saturation.');
+    // compact: the panel around it has its own heading, and the lane controls fold away under the kit choice.
+    if (!config.compact) el('h3', 'Drum sound studio');
+    if (!config.compact) el('p', 'Choose an arranged kit, then reshape each lane. These locally synthesized samples are shared with Music Lab. Tune changes pitch and playback speed; decay shortens the tail; tone darkens it; drive adds saturation.');
     var top = el('div'); top.className = 'drum-studio-top';
     function select(title, entries, parent) {
       var label = el('label', title, parent), sel = el('select', '', label);
       sel.setAttribute('aria-label', title);
       entries.forEach(function (pair) { var opt = el('option', pair[1], sel); opt.value = pair[0]; }); return sel;
     }
-    var kit = select('Overall drumkit', Object.keys(E.kits).map(function (id) { return [id, E.kits[id].name]; }), top);
+    var kit = select(config.compact ? 'Drum kit' : 'Overall drumkit', Object.keys(E.kits).map(function (id) { return [id, E.kits[id].name]; }), top);
     kit.value = state.kit;
+    if (config.compact) {
+      var fold = el('details'); fold.className = 'drum-studio-fold';
+      el('summary', 'Shape each drum', fold);
+      host = fold; top = el('div'); top.className = 'drum-studio-top';
+    }
     var lane = select('Edit lane', lanes.map(function (id) { return [id, E.samples[E.aliases[id] || id][0]]; }), top);
     lane.value = selected;
     var sound = select('Sample', Object.keys(E.samples).map(function (id) { return [id, E.samples[id][0]]; }), top);
@@ -74,7 +80,28 @@
     sound.addEventListener('change', function () { options(selected).sample = sound.value; save(); render(); preview(selected, options(selected)); });
     audition.addEventListener('click', function () { preview(selected, options(selected)); });
     reset.addEventListener('click', function () { state.lanes[E.aliases[selected] || selected] = defaults(state.kit, selected); save(); render(); });
-    lanes.forEach(options); render(); return { options: options, state: () => JSON.parse(JSON.stringify(state)) };
+    /* What was changed from the kit's own sounds: a short form for undo and presets. */
+    function changes() {
+      var out = { kit: state.kit, lanes: {} };
+      lanes.forEach(function (id) {
+        id = E.aliases[id] || id;
+        if (JSON.stringify(state.lanes[id]) !== JSON.stringify(defaults(state.kit, id))) out.lanes[id] = JSON.parse(JSON.stringify(state.lanes[id]));
+      });
+      return out;
+    }
+    /* Put a kit and its changes in place. Doesn't call onChange: the caller already knows. */
+    function set(next) {
+      state.kit = E.kits[next && next.kit] ? next.kit : 'studio'; state.lanes = {};
+      lanes.forEach(function (id) {
+        var o = options(id), raw = next && next.lanes && next.lanes[E.aliases[id] || id];
+        if (!raw) return;
+        if (E.samples[raw.sample]) o.sample = raw.sample;
+        fields.forEach(function (f) { if (Number.isFinite(raw[f[0]])) o[f[0]] = Math.max(f[2], Math.min(f[3], raw[f[0]])); });
+      });
+      if (config.persist !== false) { try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) {} }
+      kit.value = state.kit; render();
+    }
+    lanes.forEach(options); render(); return { options: options, changes: changes, set: set, state: () => JSON.parse(JSON.stringify(state)) };
   }
   window.DrumStudio = { mount: mount };
 })();

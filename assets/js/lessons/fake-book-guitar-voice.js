@@ -18,9 +18,41 @@
     });
     return cost;
   }
+  // Root, 3rd (or the 2nd or 4th standing in for it) and 7th (or 6th), found by interval: counting places would give an
+  // 11 chord its 9th and lose its ♭7.
+  function shellOf(ivs) {
+    var first = function (list) { return list.filter(function (iv) { return ivs.indexOf(iv) >= 0; })[0]; };
+    var mid = first([4, 3, 5, 2, 17]), top = first([10, 11, 9]);
+    if (top === undefined) top = ivs[ivs.length - 1];
+    return ivs.filter(function (iv) { return iv === 0 || iv === mid || iv === top; });
+  }
+  // Six strings and four fingers can't hold every tone of the biggest chords (13♯11 has seven). When no grip holds them
+  // all, leave out what players leave out: the plain 5th, then the plain 9th. Never the 3rd, the 7th or an altered tone.
+  // The search takes up to half a second for a seven-note chord and the page asks again on every redraw, so it is remembered.
+  var libraries = new WeakMap();
   function candidates(chord, mode, GT) {
+    var key = [chord.rootPC, chord.bassPC, mode === 'shell', chord.type.intervals.join('.')].join('|');
+    var remembered = libraries.get(GT);
+    if (!remembered) libraries.set(GT, remembered = new Map());
+    if (!remembered.has(key)) {
+      if (remembered.size > 400) remembered.clear();
+      remembered.set(key, search(chord, mode, GT));
+    }
+    return remembered.get(key).slice();
+  }
+  function search(chord, mode, GT) {
     var ivs = chord.type.intervals.slice();
-    if (mode === 'shell' && ivs.length >= 4) ivs = [ivs[0], ivs[1], ivs[3]];
+    if (mode === 'shell' && ivs.length >= 4) ivs = shellOf(ivs);
+    var found = gripsFor(chord, ivs, GT);
+    [7, 14].forEach(function (drop) {
+      if (found.length || ivs.length < 5 || pc(chord.rootPC + drop) === chord.bassPC) return;
+      ivs = ivs.filter(function (iv) { return iv !== drop; });
+      found = gripsFor(chord, ivs, GT);
+    });
+    return found;
+  }
+  function gripsFor(chord, tones, GT) {
+    var ivs = tones.slice();
     if (chord.bassPC != null && !ivs.some(function (iv) { return pc(chord.rootPC + iv) === chord.bassPC; })) ivs.push(pc(chord.bassPC - chord.rootPC));
     var type = { suffix: chord.type.suffix + ':connected:' + ivs.join(','), intervals: ivs };
     var found = [], seen = {};

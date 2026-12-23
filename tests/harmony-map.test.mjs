@@ -23,22 +23,31 @@ test('the circle and scale library agree on A Dorian in the G signature',()=>{
   } finally { circle.close(); scales.close(); }
 });
 
-test('each mode stacks 1, 3, 5, 7 and sends the parent key to the progression builder',()=>{
-  const w=openLesson('chords-and-extended-harmony',['harmony','chord-progressions']);
-  const $=id=>w.document.getElementById(id);
+test('each mode stacks 1, 3, 5, 7, keeps its home note and sends the parent key to the studio',async()=>{
+  const w=openLesson('chords-and-extended-harmony',['../harmony-deck','harmony']);
+  const $=id=>w.document.getElementById(id), plain=key=>key.replace('♯','#').replace('♭','b');
   try {
+    // A link that asks for a mode turns the lesson up to the level that shows modes.
+    assert.equal($('main-content').dataset.chLevel,'3');
     assert.equal($('symbol').textContent,'Am7');
-    for(const key of w.HarmonyMap.keys){
+    // Each mode once, each in another key. harmony-engine.test.mjs checks every pair without the page.
+    for(const [i,key] of ['G','D♭','E','A♭','B♭','F♯','F'].entries()){
+      $('mode').value=String(i);
+      $('mode').onchange();
       $('key').value=key;
       $('key').onchange();
+      const scale=w.HarmonyMap.scale(key,i);
+      $('degrees').children[0].click();
+      assert.deepEqual([...$('tones').children].map(el=>el.lastChild.textContent),[0,2,4,6].map(d=>scale[d]),key+' '+i);
       $('to-loop').click();
-      assert.equal($('cp-loop-key').value,key.replace('♯','#').replace('♭','b'));
-      for(let i=0;i<7;i++){
-        $('mode').selectedIndex=i;
-        $('mode').onchange();
-        const scale=w.HarmonyMap.scale(key,i);
-        assert.deepEqual([...$('tones').children].map(el=>el.lastChild.textContent),[0,2,4,6].map(d=>scale[d]));
-      }
+      // Minor stays minor in the studio; the other modes go over as their parent major key.
+      assert.equal($('cp-loop-key').value,plain(i===5?scale[0]:key));
+      assert.equal($('cp-loop-mode').value,i===5?'minor':'major');
     }
+    // C major to C Dorian: same home note, so the ear compares like with like.
+    $('mode').value='0'; $('mode').onchange(); $('key').value='C'; $('key').onchange();
+    $('mode').value='1'; $('mode').onchange();
+    assert.equal($('degrees').children[0].lastChild.textContent,'Cm7');
+    await new Promise(done=>setTimeout(done,20)); // jsdom has no audio: let those messages land
   } finally {w.close();}
 });

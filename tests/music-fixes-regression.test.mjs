@@ -62,7 +62,8 @@ test('the song bridge hands a progression to the Fake Book in the shape fake-boo
   });
   const B = sandbox.MusicSongBridge;
   assert.equal(B.cleanChord('B♭m'), 'Bbm');
-  assert.equal(B.cleanChord('vii° B°'), 'vii°B°'.replace(/°/g, 'dim'));
+  assert.equal(B.cleanChord('B°'), 'Bdim');
+  assert.equal(B.cleanChord(' A♭m:2   D♭7:2 '), 'Abm:2 Db7:2', 'a bar with two chords keeps one space between them');
   assert.equal(B.openInFakeBook({ chords: [] }), false);
   assert.equal(B.openInFakeBook({ title: 'Loop', key: 'E♭', tempo: 96, chords: ['E♭', 'Cm', 'A♭', 'B♭7'] }), true);
   assert.equal(href, 'https://example.test/lessons/music/theory/fake-book.html#handoff=1');

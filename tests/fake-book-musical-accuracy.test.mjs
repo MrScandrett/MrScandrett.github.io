@@ -70,7 +70,7 @@ test('drop 2 always reconstructs a close-position chord by lifting the dropped v
     restored.push(dropped); restored.sort((a,b)=>a-b);
     assert.equal(restored.at(-2), dropped, `${q}/${pc}: second voice from top`);
     assert.ok(restored.at(-1) - restored[0] < 12, `${q}/${pc}: begins in close position`);
-    assert.deepEqual(Array.from(notes,n=>ctx.mod(n-pc,12)).sort((a,b)=>a-b), formula(q).map(n=>n%12).sort((a,b)=>a-b));
+    assert.deepEqual(Array.from(notes,n=>ctx.mod(n-pc,12)).sort((a,b)=>a-b), formula(q).filter(n => n !== 7 || formula(q).length < 6).map(n=>n%12).sort((a,b)=>a-b), 'whole, less the plain 5th of a chord too big for a hand');
   }
 });
 

@@ -233,6 +233,8 @@
 .se-map-row { position: relative; min-height: 44px; border-radius: 6px; background: color-mix(in srgb, var(--se-ink) 7%, transparent); overflow: hidden; cursor: pointer; }
 .se-map-row.is-keys { height: 6.2rem; }
 .se-map-block { position: absolute; min-width: 2px; padding: 0; border: 0; border-radius: 4px; color: #fff; font: 700 0.76rem/1 system-ui, sans-serif; overflow: hidden; cursor: pointer; }
+/* Drawn to scale: the headset's bigger buttons would lie on top of each other. The whole row takes a press. */
+html[data-vr-mode] .se-map-row .se-map-block.se-map-block { min-width: 2px; min-height: 0; }
 .se-map-block span { display: inline-block; white-space: nowrap; }
 .se-map-block.is-section { top: 0; bottom: 0; background: hsl(var(--hue) 48% 30%); }
 .se-map-block.is-key { height: 1.3rem; background: #44403c; }
@@ -1261,3 +1263,4 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
   .se-workspace.se-paged { height:calc(100dvh - 3.5rem); }
   .se-reading .se-toolbar { max-height:42dvh; overflow:auto; padding:.2rem .4rem; }
 }
+@media (pointer: coarse) { .se-guide-jump { min-height: 32px; padding-block: 0.35rem; } }

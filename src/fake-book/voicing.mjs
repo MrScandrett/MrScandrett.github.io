@@ -1,18 +1,25 @@
-import { LETTERS, NAT, ACC, mod, pitch, spellAt, respell, noteName, keyPc, keySig, keyAcc } from "./pitches.mjs";
-import { Q, chordTones, chordPitch, mapQuality } from "./chords.mjs";
+import { LETTERS, NAT, ACC, mod, pitch, spellAt, noteName, keyPc, keySig, keyAcc } from "./pitches.mjs";
+import { Q, chordTones, chordPitch, mapQuality, plainRoot } from "./chords.mjs";
+import { rootlessForms, quartalForms } from "./piano-styles.mjs";
 
 /* ================================================================ voicings */
 var VOICING = {
-  root: { label: 'Root position', tip: 'The root on the bottom, then the 3rd and 5th (and 7th) stacked above.' },
-  inv1: { label: '1st inversion', tip: 'The root moves up an octave, so the 3rd is on the bottom.', k: 1 },
-  inv2: { label: '2nd inversion', tip: 'The 5th is on the bottom.', k: 2 },
-  inv3: { label: '3rd inversion', tip: 'For seventh chords, the 7th is on the bottom. Triads only have two inversions, so they wrap back to root position.', k: 3 },
-  melodyTop: { label: 'Melody on top', term: 'voice leading', tip: 'Keep the tune as the highest note. Hold shared notes below it and move the remaining fingers by small steps. Play wider shapes with two hands. The bass part carries slash notes.' },
-  smooth: { label: 'Smooth progression', term: 'voice leading', tip: 'Chooses inversions across the whole progression to reduce movement between voices in a middle keyboard register.' },
-  common: { label: 'Hold common tones', term: 'voice leading', tip: 'Favors keeping shared notes in the same octave, then minimizes movement. Suggested piano voicings; slash-chord bass is played separately.' },
-  shellSmooth: { label: 'Smooth shells', term: 'shell voicing', tip: 'Connects root, 3rd and the upper color tone (usually the 7th) with small steps. Triads keep all three tones.' },
-  open: { label: 'Open / drop 2', tip: 'Lowers the second-highest tone an octave, then connects these wider piano voicings with small steps. Check the stretch before playing.' },
-  shell: { label: 'Shell', term: 'shell voicing', tip: 'Root, 3rd and 7th for seventh chords; a 6th for sixth chords. Triads keep their tones, and suspended chords keep the suspension instead of a 3rd.' }
+  root: { label: 'Root position', tip: 'The root on the bottom, then the 3rd and 5th (and 7th) stacked above.', group: 'One position' },
+  inv1: { label: '1st inversion', tip: 'The root moves up an octave, so the 3rd is on the bottom.', k: 1, group: 'One position' },
+  inv2: { label: '2nd inversion', tip: 'The 5th is on the bottom.', k: 2, group: 'One position' },
+  inv3: { label: '3rd inversion', tip: 'For seventh chords, the 7th is on the bottom. Triads only have two inversions, so they wrap back to root position.', k: 3, group: 'One position' },
+  shell: { label: 'Shell', term: 'shell voicing', tip: 'Root, 3rd and 7th for seventh chords; a 6th for sixth chords. Triads keep their tones, and suspended chords keep the suspension instead of a 3rd.', group: 'One position' },
+  smooth: { label: 'Smooth progression', term: 'voice leading', tip: 'Plans the whole tune at once: shared notes stay, the others move by small steps, 7ths settle into the next chord, and the chords keep under the melody when they can.', group: 'Flowing chords' },
+  common: { label: 'Hold common tones', term: 'voice leading', tip: 'Favors keeping shared notes in the same octave, then minimizes movement. Suggested piano voicings; slash-chord bass is played separately.', group: 'Flowing chords' },
+  shellSmooth: { label: 'Smooth shells', term: 'shell voicing', tip: 'Connects root, 3rd and the upper color tone (usually the 7th) with small steps. Triads keep all three tones.', group: 'Flowing chords' },
+  rootless: { label: 'Rootless A/B', term: 'rootless voicing', tip: 'For playing with a bass player, who has the root. Four notes with the 3rd or the 7th on the bottom, switching between the two so the hand hardly moves. Adds a 9th where it suits the key and the tune. Plain triads keep their root.', group: 'Jazz piano' },
+  open: { label: 'Open / drop 2', tip: 'Lowers the second-highest tone an octave, then connects these wider piano voicings with small steps. Check the stretch before playing.', group: 'Jazz piano' },
+  drop3: { label: 'Drop 3', tip: 'Lowers the third-highest tone an octave, leaving a wide gap above the lowest note. Play it with two hands. Chords of three notes use drop 2.', group: 'Jazz piano' },
+  quartal: { label: 'Stacked 4ths', term: 'quartal harmony', tip: 'Builds chords from 4ths instead of 3rds, the open modern sound of “So What”. Chords whose notes don’t stack in 4ths are played close together.', group: 'Jazz piano' },
+  melodyTop: { label: 'Melody on top', term: 'voice leading', tip: 'Keep the tune as the highest note. Hold shared notes below it and move the remaining fingers by small steps. Play wider shapes with two hands. The bass part carries slash notes.', group: 'Solo piano with the tune' },
+  block: { label: 'Block chords', tip: 'Locked hands: the right hand plays a full chord under every melody note, and the left hand doubles the tune an octave lower. Notes passing between chord tones get a diminished chord, and very quick notes stay as octaves.', group: 'Solo piano with the tune' },
+  spread: { label: 'Two-hand ballad', tip: 'A piano on its own. The left hand holds the root with a 5th or 7th; the right hand plays the tune with the rest of the chord under it. The band’s bass player rests.', group: 'Solo piano with the tune' },
+  stride: { label: 'Stride', tip: 'A piano on its own. The left hand swings between a low bass note and a chord in the middle while the right hand plays the tune. The band’s bass player rests.', group: 'Solo piano with the tune' }
 };
 function rootPosition(c) {
   var pc = mod(NAT[c.root.l] + c.root.a, 12), base = 48 + pc;
@@ -24,6 +31,17 @@ function rotate(notes, k) {
   var n = notes.slice();
   for (var i = 0; i < k; i++) { var low = n.shift(); n.push(low + 12); n.sort(function (a, b) { return a - b; }); }
   return n;
+}
+// An inversion is named for the tone on the bottom, so find that tone rather than counting places: an 11 chord has no 3rd
+// and its 4th stands in; a chord without the tone asked for stays in root position.
+var BOTTOMS = [null, [3, 2, 4, 11], [5], [7, 6]];
+function invert(c, k) {
+  var notes = rootPosition(c).sort(function (a, b) { return a - b; }), lo = Q[c.q].lo;
+  var d = k && BOTTOMS[k].find(function (x) { return lo.indexOf(x - 1) >= 0; });
+  if (!d) return notes;
+  var pc = mod(notes[0] + Q[c.q].iv[lo.indexOf(d - 1)], 12);
+  while (mod(notes[0], 12) !== pc) notes = rotate(notes, 1);
+  return notes;
 }
 function recenter(n, target) {
   var mean = n.reduce(function (a, b) { return a + b; }, 0) / n.length;
@@ -48,6 +66,28 @@ function voiceMotion(a, b, holdCommon) {
     });
   }
   return cost;
+}
+// Which note goes where, pairing voices from low to high: [{ from, to }], with null for a voice that joins or drops out.
+function voiceMoves(a, b) {
+  var gap = 6, cost = [[0]], i, j, out = [];
+  for (i = 0; i <= a.length; i++) for (j = 0, cost[i] = cost[i] || []; j <= b.length; j++) {
+    if (i || j) cost[i][j] = Math.min(i ? cost[i - 1][j] + gap : Infinity, j ? cost[i][j - 1] + gap : Infinity, i && j ? cost[i - 1][j - 1] + Math.abs(a[i - 1] - b[j - 1]) : Infinity);
+  }
+  for (i = a.length, j = b.length; i || j;) {
+    if (i && j && cost[i][j] === cost[i - 1][j - 1] + Math.abs(a[i - 1] - b[j - 1])) out.unshift({ from: a[--i], to: b[--j] });
+    else if (i && cost[i][j] === cost[i - 1][j] + gap) out.unshift({ from: a[--i], to: null });
+    else out.unshift({ from: null, to: b[--j] });
+  }
+  return out;
+}
+// Half steps each voice travels per chord change, averaged over the tune.
+function averageMove(voicings) {
+  var sum = 0, n = 0;
+  voicings.forEach(function (v, i) {
+    if (!i || v.join() === voicings[i - 1].join()) return;
+    voiceMoves(voicings[i - 1], v).forEach(function (m) { if (m.from !== null && m.to !== null) { sum += Math.abs(m.to - m.from); n++; } });
+  });
+  return n ? sum / n : 0;
 }
 function shellNotes(c) {
   var rp = rootPosition(c), lo = Q[c.q].lo;
@@ -86,17 +126,43 @@ function clearPianoSpacing(notes, c) {
   }
   return true;
 }
-function voiceCandidates(c, mode) {
+function offCenter(notes) { return Math.abs(notes.reduce(function (a, b) { return a + b; }, 0) / notes.length - 62) * .12; }
+// Ready-made shapes, given in half steps above the root, in every octave the piano's lane allows.
+function placeForms(c, forms) {
+  var root = 48 + mod(NAT[c.root.l] + c.root.a, 12), out = [];
+  forms.forEach(function (form) {
+    for (var o = -12; o <= 36; o += 12) {
+      var notes = form.map(function (n) { return root + n + o; });
+      if (notes[0] >= 55 && notes[notes.length - 1] <= 81 && clearPianoSpacing(notes, c)) out.push({ notes: notes, register: offCenter(notes) });
+    }
+  });
+  return out;
+}
+// Five fingers, five notes. A bigger chord leaves out what a pianist would: the plain 5th, then the plain 9th, then the
+// root, which the bass is playing. Never the 3rd, the 7th or an altered tone.
+function forOneHand(c, notes) {
+  var iv = Q[c.q].iv, out = notes.map(function (m, i) { return { m: m, iv: iv[i] }; });
+  [7, 14, 0].forEach(function (drop) { if (out.length > 5) out = out.filter(function (t) { return t.iv !== drop; }); });
+  return out.map(function (t) { return t.m; });
+}
+// ctx: { key, next, over } lets rootless and stacked-4th chords choose added notes that suit the key and the tune.
+function voiceCandidates(c, mode, ctx) {
+  var forms = mode === 'rootless' ? rootlessForms(c, ctx) : mode === 'quartal' ? quartalForms(c, ctx) : null;
+  if (forms) {
+    var placed = placeForms(c, forms);
+    if (placed.length) return placed;
+  }
   var rp = rootPosition(c);
   if (mode === 'shellSmooth') rp = shellNotes(c);
+  else rp = forOneHand(c, rp);
   // Mechanical drop voicings start from close position, including extended
   // chords whose symbol formula spans more than an octave.
   rp = rp.map(function (m) { return rp[0] + mod(m - rp[0], 12); }).sort(function (a, b) { return a - b; });
   var candidates = [], seen = {};
   for (var k = 0; k < rp.length; k++) for (var o = -24; o <= 24; o += 12) {
     var notes = rotate(rp, k).map(function (x) { return x + o; }).sort(function (a, b) { return a - b; });
-    if (mode === 'open' && notes.length >= 2) {
-      notes[notes.length - 2] -= 12;
+    if ((mode === 'open' || mode === 'drop3') && notes.length >= 2) {
+      notes[notes.length - (mode === 'drop3' && notes.length > 3 ? 3 : 2)] -= 12;
       notes.sort(function (a, b) { return a - b; });
     }
     // Bass runs C2–G3. A G3 piano floor also prevents low clusters
@@ -105,8 +171,9 @@ function voiceCandidates(c, mode) {
     var key = notes.join(',');
     if (seen[key]) continue;
     seen[key] = true;
-    var mean = notes.reduce(function (a, b) { return a + b; }, 0) / notes.length;
-    candidates.push({ notes: notes, register: Math.abs(mean - 62) * .12 });
+    // A half step between the two highest notes blurs the line on top.
+    var blur = notes.length > 2 && notes[notes.length - 1] - notes[notes.length - 2] === 1 ? COST.blur : 0;
+    candidates.push({ notes: notes, register: offCenter(notes) + blur });
   }
   if (!candidates.length) throw new Error('No clear piano voicing for ' + c.q);
   return candidates;
@@ -166,19 +233,109 @@ export function pianoFollow(chords,events) {
   });
   return {attacks,voicings,byNote};
 }
-function voiceChords(chords, mode, tops = []) {
+/* ---- what the planner weighs. Every number is in half steps of movement: an unresolved 7th costs as much as moving a
+   voice that far. They were set by measuring all 225 tunes (tests/fake-book-voice-leading.test.mjs holds the results). */
+var LED = ['smooth', 'common', 'shellSmooth', 'open', 'drop3', 'rootless', 'quartal'];
+// Whole piano parts built around the tune (piano-arrange.mjs). Asked only for chords, they play the smooth progression.
+var SOLO = ['melodyTop', 'block', 'spread', 'stride'];
+var COST = { unresolved: 5, blur: 3, above: .7, rub: 6, seam: .5 };
+// Notes that want to go somewhere: a 7th, a sus 4 and a flat 9th fall by step, and the 3rd of a V chord rises to the new
+// root. Each is { pc, to: [half steps] }, listed only when the next chord has the note it wants and not the note itself.
+function tendencies(c, next) {
+  var root = mod(NAT[c.root.l] + c.root.a, 12), lo = Q[c.q].lo, iv = Q[c.q].iv;
+  var nextRoot = mod(NAT[next.root.l] + next.root.a, 12), tones = Q[next.q].iv.map(function (x) { return mod(nextRoot + x, 12); });
+  var at = function (d) { var i = lo.indexOf(d - 1); return i < 0 ? null : iv[i]; };
+  var out = [], want = function (semis, to) {
+    var pc = mod(root + semis, 12);
+    to = to.filter(function (o) { return tones.indexOf(mod(pc + o, 12)) >= 0; });
+    if (to.length && tones.indexOf(pc) < 0) out.push({ pc: pc, to: to });
+  };
+  if (at(7) !== null) want(at(7), [-1, -2]);
+  if (at(3) === 4 && at(7) === 10 && mod(nextRoot - root, 12) === 5) want(4, [1]);
+  if (at(3) === null && at(4) === 5) want(5, [-1, -2]);
+  if (at(9) === 13) want(13, [-1]);
+  return out;
+}
+function unresolved(tends, a, b) {
+  return tends.filter(function (t) {
+    var from = a.filter(function (m) { return mod(m, 12) === t.pc; });
+    return from.length && !from.some(function (m) { return t.to.some(function (o) { return b.indexOf(m + o) >= 0; }); });
+  }).length;
+}
+// The tune belongs on top: chords pay for sitting above it, and for a note a half step from it, by how long that lasts.
+function againstMelody(c, notes, melody) {
+  var top = notes[notes.length - 1], cost = 0;
+  melody.forEach(function (e) {
+    var share = (Math.min(e.start + e.dur, c.start + c.dur) - Math.max(e.start, c.start)) / c.dur;
+    cost += share * (Math.min(12, Math.max(0, top - e.p.midi)) * COST.above + (notes.some(function (m) { return Math.abs(m - e.p.midi) === 1; }) ? COST.rub : 0));
+  });
+  return cost;
+}
+// What it costs to go from one voicing to the next.
+function transition(mode, tends, a, b) {
+  return voiceMotion(a, b, mode === 'common') + unresolved(tends, a, b) * COST.unresolved;
+}
+// The cheapest route through every chord of the tune, including the way back to the first chord for the next chorus.
+// Planning it whole is what stops a good first move from forcing a bad leap four bars later.
+function leadVoices(chords, mode, melody, fixed, key) {
+  var notes = (melody || []).filter(function (e) { return e.p; }), at = 0;
+  var layers = chords.map(function (c, ci) {
+    if (fixed[ci]) return [{ notes: fixed[ci], own: 0 }];
+    var over = [];
+    if (notes.length && c.dur > 0) {
+      while (at < notes.length && notes[at].start + notes[at].dur <= c.start + 1e-6) at++;
+      for (var j = at; j < notes.length && notes[j].start < c.start + c.dur - 1e-6; j++) over.push(notes[j]);
+    }
+    return voiceCandidates(c, mode, { key: key, next: chords[(ci + 1) % chords.length], over: over }).map(function (v) { return { notes: v.notes, own: v.register + againstMelody(c, v.notes, over) }; });
+  });
+  return cheapest(layers, function (p, i) {
+    var tends = tendencies(chords[p], chords[i]);
+    return function (u, v) { return transition(mode, tends, u.notes, v.notes) * (i ? 1 : COST.seam); };
+  }).map(function (v) { return v.notes; });
+}
+// One choice from each layer, at the lowest total: each choice's `own` cost plus stepCost(from, to)(a, b) between neighbours,
+// including the step from the last layer back to the first.
+function cheapest(layers, stepCost) {
+  var steps = layers.map(function (layer, i) {
+    var p = (i || layers.length) - 1, step = stepCost(p, i);
+    return layer.map(function (v) { return layers[p].map(function (u) { return step(u, v); }); });
+  });
+  var best = { cost: Infinity };
+  layers[0].forEach(function (first, start) {
+    var costs = layers[0].map(function (v, i) { return i === start ? v.own : Infinity; }), back = [];
+    for (var i = 1; i < layers.length; i++) {
+      var came = [];
+      costs = layers[i].map(function (v, vi) {
+        var low = Infinity;
+        costs.forEach(function (sum, ui) { if (sum + steps[i][vi][ui] < low) { low = sum + steps[i][vi][ui]; came[vi] = ui; } });
+        return low + v.own;
+      });
+      back[i] = came;
+    }
+    costs.forEach(function (sum, vi) {
+      var cost = sum + (layers.length > 1 ? steps[0][start][vi] : 0);
+      if (cost < best.cost) best = { cost: cost, end: vi, back: back };
+    });
+  });
+  var out = [];
+  for (var i = layers.length - 1, k = best.end; i >= 0; i--) { out[i] = layers[i][k]; if (i) k = best.back[i][k]; }
+  return out;
+}
+// `melody` (the tune's events, concert pitch) lets the connected styles keep out of its way. `fixed[i]` is a shape the
+// student chose for chord i: it stays, and the chords around it lead into and out of it.
+function voiceChords(chords, mode, tops = [], { melody, fixed = [], key } = {}) {
   if (!chords.length) return [];
-  if (['melodyTop', 'smooth', 'common', 'shellSmooth', 'open'].indexOf(mode) >= 0) {
-    // Dynamic programming: choose a connected path through all chord candidates,
-    // rather than a locally good inversion that forces a large leap next time.
-    var layers = chords.map(function (c,i) { return mode==='melodyTop' ? beneathMelody(c,tops[i]) : voiceCandidates(c, mode); });
+  if (SOLO.indexOf(mode) >= 0 && !tops.length) mode = 'smooth';
+  if (LED.indexOf(mode) >= 0) return leadVoices(chords, mode, melody, fixed, key);
+  if (mode === 'melodyTop') {
+    var layers = chords.map(function (c,i) { return beneathMelody(c,tops[i]); });
     layers.forEach(function (layer, index) {
       layer.forEach(function (candidate) {
         candidate.cost = index ? Infinity : candidate.register;
         candidate.previous = -1;
         if (!index) return;
         layers[index - 1].forEach(function (prev, pi) {
-          var cost = prev.cost + (mode==='melodyTop' ? voiceMotion(prev.notes.slice(0,-1),candidate.notes.slice(0,-1),true) : voiceMotion(prev.notes, candidate.notes, mode === 'common')) + candidate.register;
+          var cost = prev.cost + voiceMotion(prev.notes.slice(0,-1),candidate.notes.slice(0,-1),true) + candidate.register;
           if (cost < candidate.cost) { candidate.cost = cost; candidate.previous = pi; }
         });
       });
@@ -192,13 +349,10 @@ function voiceChords(chords, mode, tops = []) {
     }
     return result;
   }
-  return chords.map(function (c) {
-    var rp = rootPosition(c);
-    if (mode === 'shell') {
-      return raisePianoRegister(shellNotes(c));
-    }
-    var kk = (VOICING[mode] && VOICING[mode].k) || 0;
-    return raisePianoRegister(recenter(rotate(rp, kk % rp.length), 61));
+  return chords.map(function (c, ci) {
+    if (fixed[ci]) return fixed[ci];
+    if (mode === 'shell') return raisePianoRegister(shellNotes(c));
+    return raisePianoRegister(recenter(invert(c, (VOICING[mode] && VOICING[mode].k) || 0), 61));
   });
 }
 // Named by interval, not position: a sus chord's second tone is a 2nd or 4th, not a 3rd; dim7's 9 semitones is its 7th.
@@ -210,13 +364,9 @@ function describeVoicing(c, notes) {
   var name = degree ? (degree === 1 ? 'root' : degree === 2 ? '2nd' : degree === 3 ? '3rd' : degree + 'th') : BOTTOM_NAMES[iv] || '';
   if (c.bass) {
     var bName = LETTERS[c.bass.l] + ACC[c.bass.a];
-    name = bName + ' in bass (' + name + ')';
+    name = bName + ' in the bass';
   }
-  return { bottom: name, spelled: notes.map(function (m) {
-    var tn = tones.find(function (t) { return t.pc === mod(m, 12); }) || { l: respell(m).l, a: respell(m).a };
-    var p = spellAt(Math.floor((m - NAT[tn.l] - tn.a) / 12 - 1) * 7 + tn.l, m);
-    return noteName(p) + p.o;
-  }) };
+  return { bottom: name, spelled: notes.map(function (m) { var p = chordPitch(c, m); return noteName(p) + p.o; }) };
 }
 
 // Rebuild suggestions from the source progression on every refresh; never accumulate changes.
@@ -226,8 +376,8 @@ function permuteChords(chords, key, settings, accept = () => true) {
   var tonic = keyPc(key);
   var rootPc = function (c) { return mod(NAT[c.root.l] + c.root.a, 12); };
   var rootOver = function (next, letters, semis) {
-    var p = spellAt(next.root.l + letters, NAT[next.root.l] + next.root.a + 12 + semis);
-    return { l: p.l, a: p.a };
+    var from = next.root.was || next.root;
+    return plainRoot(spellAt(from.l + letters, NAT[from.l] + from.a + 12 + semis));     // E𝄫7 reads better as D7
   };
   var out = [], led = false;                       // led: the last two chords out are a ii–V aimed at this one
   chords.forEach(function (original, i) {
@@ -340,6 +490,6 @@ function intervalVoice(events, key, interval, chords = []) {
 }
 
 export {
-  voiceCandidates, voiceMotion, clearLowIntervals, clearPianoSpacing, VOICING,
+  voiceCandidates, voiceMotion, voiceMoves, averageMove, againstMelody, tendencies, transition, cheapest, COST, LED, SOLO, clearLowIntervals, clearPianoSpacing, VOICING,
   rootPosition, rotate, voiceChords, describeVoicing, permuteChords, intervalVoice,
 };

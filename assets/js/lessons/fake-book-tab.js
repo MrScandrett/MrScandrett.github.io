@@ -62,7 +62,11 @@
       if (keep[t] && keep[t].length) {
         // The tab being kept (an imported one) is the authority, even where it stretches further than we would.
         var k = key(keep[t]);
-        if (!states.some(function (st) { return key(st.f) === k; })) states.push(shape(keep[t], 0));
+        if (!states.some(function (st) { return key(st.f) === k; })) {
+          var kept = shape(keep[t], 0);
+          kept.req = Math.min(kept.req, c.required);                    // its optional tones don't count as extra required ones
+          states.push(kept);
+        }
       }
       if (fixed[t]) {
         var fk = key(fixed[t]), hit = states.filter(function (st) { return key(st.f) === fk; })[0];

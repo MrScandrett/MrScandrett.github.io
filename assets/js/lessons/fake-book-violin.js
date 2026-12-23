@@ -70,7 +70,7 @@
   }
 
   function role(label) {
-    var l = String(label).replace(/[♭♯b#]/g, '');
+    var l = String(label).replace(/[♭♯𝄫b#]/gu, '');
     return l === 'R' ? 'root' : l === '3' ? 'third' : l === '5' ? 'fifth' : l === '7' ? 'seventh' : 'other';
   }
 

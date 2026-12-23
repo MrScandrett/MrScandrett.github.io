@@ -13,6 +13,7 @@ test('buildState initializes cash and all four companies', () => {
     assert.equal(state.companies[ticker].holdings, 0);
     assert.equal(state.companies[ticker].ohlcHistory.length, 18);
   }
+  assert.equal(Math.round(core.computeIndexValue(state)), 10000);
 });
 
 test('applyTrade updates cash and weighted average cost and validates balances', () => {
@@ -41,6 +42,8 @@ test('applyTrade updates cash and weighted average cost and validates balances',
   assert.equal(state.cash, 10400);
   assert.equal(state.companies.TSPK.holdings, 0);
   assert.equal(state.companies.TSPK.avgCost, 0);
+  assert.equal(state.realizedPnl, 400);
+  assert.equal(state.tradeHistory.length, 3);
 });
 
 test('limit orders queue, trigger at target prices, cancel, and compute portfolio totals', () => {
@@ -76,4 +79,61 @@ test('limit orders queue, trigger at target prices, cancel, and compute portfoli
   assert.equal(evalRes.executed.length, 1);
   assert.equal(state.companies.GRLE.holdings, 0);
   assert.equal(core.computePortfolioTotals(state).totalValue, 10210);
+});
+
+test('diversification score distinguishes concentrated vs balanced portfolios', () => {
+  const state = core.buildState();
+  assert.equal(core.computeDiversification(state).score, 0);
+
+  core.applyTrade(state, 'buy', 'TSPK', 10, 100);
+  assert.equal(core.computeDiversification(state).score, 0);
+  assert.equal(core.computeDiversification(state).sectorCount, 1);
+
+  core.TICKERS.forEach((t) => { state.companies[t].price = 100; });
+  core.applyTrade(state, 'buy', 'GRLE', 10, 100);
+  core.applyTrade(state, 'buy', 'MGMT', 10, 100);
+  core.applyTrade(state, 'buy', 'BCHE', 10, 100);
+  const balanced = core.computeDiversification(state);
+  assert.equal(balanced.score, 100);
+  assert.equal(balanced.sectorCount, 4);
+  assert.equal(balanced.label, 'Well Diversified');
+});
+
+test('scenarios, panic-sell tracking, missions, ranks, and week report work end-to-end', () => {
+  const state = core.buildState('crash');
+  assert.equal(state.scenarioId, 'crash');
+  state.tickCount = 5;
+  const firstScripted = core.pickNextNewsEvent(state);
+  assert.ok(firstScripted && firstScripted.scripted === true);
+
+  core.applyTrade(state, 'buy', 'TSPK', 10, 100);
+  core.applyTrade(state, 'buy', 'GRLE', 10, 100);
+  core.applyTrade(state, 'buy', 'MGMT', 10, 100);
+  core.queueLimitOrder(state, { ticker: 'BCHE', type: 'buy', price: 40, shares: 5 });
+
+  // Simulate panic sell during negative sector sentiment
+  state.sectorSentiment.tech = 0.88;
+  const sellRes = core.applyTrade(state, 'sell', 'TSPK', 5, 90);
+  assert.equal(sellRes.panic, true);
+  assert.equal(state.panicSellCount, 1);
+
+  state.alertsAnswered = 2;
+  state.alertsCorrect = 2;
+  state.weekCompleted = true;
+
+  const missions = core.evaluateMissions(state);
+  assert.ok(missions.newlyCompleted.length >= 5);
+
+  const report = core.buildWeekReport(state);
+  assert.equal(typeof report.grades.risk, 'string');
+  assert.equal(typeof report.grades.reading, 'string');
+  assert.equal(typeof report.grades.discipline, 'string');
+  assert.equal(report.steadyHandsEarned, false);
+  assert.ok(report.coaching.length >= 2);
+
+  assert.equal(core.getRankForXp(0).level, 1);
+  assert.equal(core.getRankForXp(300).level, 3);
+  assert.equal(core.classifyImpact(0.05), 'up');
+  assert.equal(core.classifyImpact(-0.05), 'down');
+  assert.equal(core.classifyImpact(0.002), 'flat');
 });

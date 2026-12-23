@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   var roots = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-  // sus2/sus4 serve the Fake Book's sus chords; the planner's own Quality menu keeps the four classic triads.
-  var qualities = {major:[0,4,7],minor:[0,3,7],diminished:[0,3,6],augmented:[0,4,8],sus2:[0,2,7],sus4:[0,5,7]};
-  var roles = {major:['R','3','5'],minor:['R','♭3','5'],diminished:['R','♭3','♭5'],augmented:['R','3','♯5'],sus2:['R','2','5'],sus4:['R','4','5']};
-  var suffix = {major:'',minor:'m',diminished:'°',augmented:'+',sus2:'sus2',sus4:'sus4'};
+  // sus2/sus4 and the two altered fifths serve the Fake Book; the planner's own Quality menu keeps the four classic triads.
+  var qualities = {major:[0,4,7],minor:[0,3,7],diminished:[0,3,6],augmented:[0,4,8],sus2:[0,2,7],sus4:[0,5,7],'major flat-five':[0,4,6],'minor sharp-five':[0,3,8]};
+  var roles = {major:['R','3','5'],minor:['R','♭3','5'],diminished:['R','♭3','♭5'],augmented:['R','3','♯5'],sus2:['R','2','5'],sus4:['R','4','5'],'major flat-five':['R','3','♭5'],'minor sharp-five':['R','♭3','♯5']};
+  var suffix = {major:'',minor:'m',diminished:'°',augmented:'+',sus2:'sus2',sus4:'sus4','major flat-five':'(♭5)','minor sharp-five':'m(♯5)'};
   var letterSteps = {sus2:[0,1,4],sus4:[0,3,4]};
   var menu = ['major','minor','diminished','augmented'];
   var tunings = {violin:[55,62,69,76],guitar:[40,45,50,55,59,64]};

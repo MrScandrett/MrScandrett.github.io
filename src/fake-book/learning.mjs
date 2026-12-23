@@ -1,7 +1,8 @@
 import {mod, keyPc, noteName, NAT} from './pitches.mjs';
 import {chordTones, chordPitch} from './chords.mjs';
+import {profileOf} from './instruments.mjs';
 
-export const profileKeys = ('zoom names nameStyle beatCounts chordScale lyricScale highContrast octave showLyrics showFingers showBass showTab showPos measureShapes saxFingers voicing tabStyle tabSpan tabPick tabSize tabNames tabColors tabBoard tabPos tabPosKey tabLock tabAvoid tabSpace tabPaper vPos vOpen vBoard vColors vFingers vSize vStyle vPaper bassStudy pianoStudy solfege breathHints').split(' ');
+export const profileKeys = ('zoom names nameStyle beatCounts chordScale lyricScale highContrast octave showLyrics showFingers showBass showTab showPos measureShapes saxFingers voicing tabStyle tabSpan tabPick tabSize tabNames tabColors tabBoard tabPos tabPosKey tabLock tabAvoid tabSpace tabPaper vPos vOpen vBoard vColors vFingers vSize vStyle vPaper bassStudy pianoStudy solfege breathHints noteRange fitNotes articulation').split(' ');
 export function snapshot(options) {
   return Object.fromEntries(profileKeys.map(key=>[key,options[key]]));
 }
@@ -9,7 +10,7 @@ export function studyPreset(player, level) {
   const easy=level==='beginner', guided=level!=='advanced';
   const p={zoom:easy?1.5:guided?1.2:1,names:easy,nameStyle:'under',beatCounts:easy?'quarter':'off',
     chordScale:easy?1.25:1,lyricScale:easy?1.25:1,showFingers:false,measureShapes:false,
-    saxFingers:guided && ['alto','tenor'].includes(player),showPos:false,breathHints:guided,
+    saxFingers:guided && !!profileOf(player)?.chart,showPos:false,breathHints:guided,
     solfege:false,voicing:'smooth',showTab:false};
   if(player==='piano') Object.assign(p,{showFingers:guided,showBass:!easy,
     voicing:easy?'shellSmooth':guided?'smooth':'melodyTop',measureShapes:guided,pianoStudy:'both'});
@@ -57,15 +58,17 @@ export function studyHint(player,view) {
   const low=notes.reduce((a,b)=>a.p.midi<b.p.midi?a:b).p;
   const high=notes.reduce((a,b)=>a.p.midi>b.p.midi?a:b).p;
   const name=p=>noteName(p)+p.o;
-  const ranges={alto:[58,89],tenor:[58,89],trumpet:[54,84],clarinet:[52,91],horn:[54,79],trombone:[40,70],violin:[55,93]};
-  const range=ranges[player];
+  const range=profileOf(player)?.full;
   let hint='Written melody '+name(low)+'–'+name(high)+'. ';
+  if(view.notesMoved) hint+=view.notesMoved+(view.notesMoved===1?' note was':' notes were')+' moved an octave to fit. ';
   if(range&&(low.midi<range[0]||high.midi>range[1])) hint+='Outside the suggested practice range. Try another octave or key. ';
   return hint+({piano:'Play the melody alone, then add the lower notes. Keep shared notes down.',
     guitar:'Start with single notes to avoid barres. Tap a TAB number to compare fingerings with picking enabled.',
     violin:'Try one bow per note. Reverse direction on the next attack, keeping tied notes together.',
     bass:'The lower staff shows your line. Start on the bass note of each chord. Slash chords use the indicated bass.',
     voice:'Choose a comfortable octave. Movable Do starts on the tonic. Breathe at rests.',
-    alto:'Check the sax key diagrams before playing.',tenor:'Check the sax key diagrams before playing.'
+    alto:'Turn on Fingerings to see which keys to press.',tenor:'Turn on Fingerings to see which keys to press.',
+    trombone:'Turn on Fingerings to see slide positions that keep the slide close.',
+    cello:'Turn on Fingerings to see the string and finger for each note.'
   }[player]||'Count the rests and practice one phrase at a time.');
 }

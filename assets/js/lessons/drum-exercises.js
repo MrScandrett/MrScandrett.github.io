@@ -68,12 +68,29 @@
     routineCtl.append(routineTimer, routinePrev, routineNext, routineEnd);
     routineBar.append(routineText, routineSteps, routineCtl);
 
+    // Wide: the list stands beside the exercise. Narrow: it folds into one "Change exercise" row above it.
     const main = el('div', 'px-main');
+    const chooser = el('details', 'px-chooser dx-chooser');
+    const chooserNow = el('strong');
+    const chooserLine = el('summary');
+    chooserLine.append(chooserNow, el('span', 'dx-chooser-hint', 'Change exercise'));
     const nav = el('nav', 'px-nav');
     nav.setAttribute('aria-label', 'Exercises');
     const card = el('article', 'px-card dx-card');
-    main.append(nav, card);
-    host.append(bar, presetWrap, routineBar, main);
+    chooser.append(chooserLine, presetWrap, nav);
+    main.append(chooser, card);
+    host.append(bar, routineBar, main);
+    let wide = null;
+    const fold = () => { if (!wide) chooser.open = false; };
+    function fit() {
+      const next = host.clientWidth >= 900;
+      if (!host.clientWidth || next === wide) return;     // width 0: the activity is hidden
+      wide = next;
+      host.classList.toggle('dx-wide', wide);
+      chooser.open = wide;
+    }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
 
     /* ---------- Card ---------- */
     const catChip = el('span', 'px-chip');
@@ -109,7 +126,7 @@
     const tip = el('p', 'px-tip');
     const link = el('a', 'px-link');
     card.append(catChip, playerHost, tools, details, tip);
-    const player = Lab.createPlayer(playerHost, { patterns: [X.build('singles', 1).pattern] });
+    const player = Lab.createPlayer(playerHost, { patterns: [X.build('singles', 1).pattern], sounds: true });
 
     /* ---------- Rendering ---------- */
     const unlocked = e => e.min <= state.tier;
@@ -140,7 +157,7 @@
         copy.append(el('strong', '', p.label), el('span', '', p.blurb), el('span', 'px-preset-meta', steps.length + (steps.length === 1 ? ' step · ' : ' steps · ') + Math.round(minutes) + ' min'));
         b.append(copy);
         if (state.routine && state.routine.id === p.id) b.setAttribute('aria-pressed', 'true');
-        b.addEventListener('click', () => startRoutine(p.id));
+        b.addEventListener('click', () => { fold(); startRoutine(p.id); });
         presetRow.append(b);
       });
     }
@@ -169,7 +186,7 @@
             b.setAttribute('aria-label', e.title + ', mastered');
           }
           if (e.id === state.ex) b.setAttribute('aria-current', 'true');
-          b.addEventListener('click', () => select(e.id, { focus: true }));
+          b.addEventListener('click', () => { fold(); select(e.id, { focus: true }); });
           li.append(b);
           list.append(li);
         });
@@ -204,6 +221,7 @@
       state.current = ex;
       const cat = X.CATEGORIES.find(c => c.id === meta.cat);
       catChip.textContent = cat.icon + ' ' + cat.label + ' · ' + tierLabel(ex.tier) + (ex.hasSticking && state.lead === 'L' ? ' · left lead' : '');
+      chooserNow.textContent = meta.icon + ' ' + meta.title;
       player.load(ex.pattern);
       howList.innerHTML = '';
       ex.how.forEach(h => howList.append(el('li', '', h)));

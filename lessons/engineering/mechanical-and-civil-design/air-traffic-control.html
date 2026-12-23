@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Air Traffic Control: Reading the Sky · Mr. Scandrett's ClassroomOS</title>
+  <title>Air Traffic Control: Flight Tracker &amp; Radar Scope · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Watch real air traffic around Chicago O'Hare on a radar scope, read a controller's data block, find where planes will be with dead reckoning, and spot when two flights break the 3-mile, 1,000-foot separation rule." />
+  <meta name="description" content="Track real air traffic around Chicago O'Hare and global hubs on an interactive flight map and STARS radar scope, inspect live origin–destination routes, check separation rules, and overlay live weather radar." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/air-traffic-control.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -26,56 +27,212 @@
       <div class="ll-sim">
         <main id="main-content" class="atc-page" data-glossary-root>
 
+          <!-- Working Flight Tracking Software FIRST inside <main> -->
+          <section class="atc-app" id="scope" aria-label="Flight Tracker and Air Traffic Control Scope" data-creation-app data-creation-fit data-no-glossary>
+            <div class="atc-tracker" id="atc-tracker-primary" data-creation-primary data-atc-scope data-sample="../../../assets/data/flights/ord-sample.json" data-relay="" data-memory-ignore>
+
+              <!-- Top Command Bar -->
+              <div class="atc-topbar" role="toolbar" aria-label="Primary tracker controls">
+                <div class="atc-brand">
+                  <span class="atc-brand-dot" data-atc-live-dot aria-hidden="true"></span>
+                  <strong>SkyScope</strong>
+                  <span class="atc-brand-tag" data-atc-mode-badge>REPLAY</span>
+                </div>
+
+                <label class="atc-airport-pick" aria-label="Airport or airspace">
+                  <span class="sr-only">Airport</span>
+                  <select data-atc-airport title="Switch airport hub"></select>
+                </label>
+
+                <div class="atc-seg" role="group" aria-label="Data source">
+                  <button type="button" data-atc-source="recorded" aria-pressed="true">Recorded</button>
+                  <button type="button" data-atc-source="live" aria-pressed="false">Live</button>
+                </div>
+
+                <div class="atc-seg" role="group" aria-label="Display view">
+                  <button type="button" data-atc-view="map" aria-pressed="true">Map</button>
+                  <button type="button" data-atc-view="radar" aria-pressed="false">Radar</button>
+                </div>
+
+                <button type="button" class="atc-btn-icon" data-atc-relay-btn title="Configure live ADS-B relay" aria-expanded="false" aria-controls="atc-relay-bar">Relay</button>
+
+                <div class="atc-topbar-spacer"></div>
+                <span class="atc-stats" data-atc-stats aria-live="off">-- AIR · -- GND</span>
+                <span class="atc-zulu" data-atc-zulu aria-live="off">00:00:00Z</span>
+              </div>
+
+              <!-- Optional inline relay settings bar (hidden by default) -->
+              <div class="atc-relay-bar" id="atc-relay-bar" data-atc-relay-bar hidden>
+                <div class="atc-relay-row">
+                  <label for="atc-relay-input">Live ADS-B relay URL</label>
+                  <input id="atc-relay-input" type="url" data-atc-relay-input placeholder="http://127.0.0.1:8080/api/flights" spellcheck="false" />
+                  <button type="button" data-atc-relay-save>Connect</button>
+                  <button type="button" data-atc-relay-clear>Reset</button>
+                  <button type="button" data-atc-relay-close aria-label="Close relay settings">✕</button>
+                </div>
+                <p class="atc-relay-help" data-atc-relay-help>
+                  Public ADS-B feeds block direct browser CORS requests and rate-limit classrooms. Run <code>node serve-local.js</code> to use the built-in cached <code>/api/flights</code> relay (auto-detected), or paste a compatible caching relay URL above. Map tiles, live precipitation radar, and origin–destination routes work directly.
+                </p>
+              </div>
+
+              <!-- Secondary Filter & Layer Strip -->
+              <div class="atc-subbar" role="toolbar" aria-label="Filters and map layers">
+                <div class="atc-search-wrap">
+                  <input type="search" data-atc-search placeholder="Filter callsign, airline, type, squawk…" aria-label="Filter flights" autocomplete="off" />
+                </div>
+
+                <label class="atc-chip-sel">
+                  <span>Alt</span>
+                  <select data-atc-filter aria-label="Altitude filter">
+                    <option value="all" selected>All</option>
+                    <option value="air">Airborne</option>
+                    <option value="low">&lt;10,000 ft</option>
+                    <option value="tracon">≤18,000 ft</option>
+                    <option value="mid">FL180–300</option>
+                    <option value="high">≥FL300</option>
+                    <option value="gnd">Ground</option>
+                  </select>
+                </label>
+
+                <label class="atc-chip-sel">
+                  <span>Rng</span>
+                  <select data-atc-range aria-label="Radar range">
+                    <option value="10">10 nm</option>
+                    <option value="20">20 nm</option>
+                    <option value="40" selected>40 nm</option>
+                    <option value="60">60 nm</option>
+                    <option value="100">100 nm</option>
+                    <option value="150">150 nm</option>
+                  </select>
+                </label>
+
+                <label class="atc-toggle"><input type="checkbox" data-atc-tiles checked /> Map</label>
+                <label class="atc-toggle"><input type="checkbox" data-atc-weather /> Weather</label>
+                <label class="atc-toggle"><input type="checkbox" data-atc-map checked /> Airspace</label>
+                <label class="atc-toggle"><input type="checkbox" data-atc-vectors checked /> 1-min PTL</label>
+                <label class="atc-toggle"><input type="checkbox" data-atc-labels checked /> Labels</label>
+                <label class="atc-toggle"><input type="checkbox" data-atc-trails checked /> Trails</label>
+                <button type="button" class="atc-btn-tool" data-atc-rbl-btn aria-pressed="false" title="Range &amp; Bearing Line caliper (R)">RBL</button>
+              </div>
+
+              <!-- Main Split Workspace: Live Viewport + Tabbed Inspector -->
+              <div class="atc-workspace">
+                <div class="atc-viewport-wrap" data-night-keep data-present>
+                  <canvas class="atc-canvas" aria-label="Interactive flight tracking map and radar scope. Click any aircraft to inspect telemetry and route. Drag to pan, scroll to zoom, or enable RBL to measure distance and bearing."></canvas>
+
+                  <!-- Floating Map Controls (Zoom / Recenter / Follow) -->
+                  <div class="atc-map-btns" role="group" aria-label="Viewport navigation">
+                    <button type="button" data-atc-zoom-in title="Zoom in (+)" aria-label="Zoom in">+</button>
+                    <button type="button" data-atc-zoom-out title="Zoom out (−)" aria-label="Zoom out">−</button>
+                    <button type="button" data-atc-recenter title="Center on airport (C)" aria-label="Center on airport">⌖</button>
+                    <button type="button" data-atc-follow-toggle aria-pressed="false" title="Follow selected flight" aria-label="Follow selected flight" disabled>◎</button>
+                  </div>
+
+                  <!-- Altitude color legend (shown in Map mode) -->
+                  <div class="atc-alt-legend" data-atc-alt-legend aria-hidden="true">
+                    <span>GND</span>
+                    <i class="atc-alt-bar"></i>
+                    <span>FL380+</span>
+                  </div>
+
+                  <!-- Live attribution pill -->
+                  <div class="atc-attribution" data-atc-attribution>
+                    Data: adsb.lol (ODbL)
+                  </div>
+                </div>
+
+                <!-- Right Docked Inspector -->
+                <aside class="atc-inspector" data-night-keep aria-label="Flight inspector and traffic board">
+                  <div class="atc-tabs" role="tablist" aria-label="Inspector panels">
+                    <button type="button" role="tab" id="tab-flights" aria-selected="true" aria-controls="pane-flights" data-atc-tab="flights">Flights <span class="atc-tab-count" data-atc-count-flights>0</span></button>
+                    <button type="button" role="tab" id="tab-details" aria-selected="false" aria-controls="pane-details" data-atc-tab="details">Details</button>
+                    <button type="button" role="tab" id="tab-alerts" aria-selected="false" aria-controls="pane-alerts" data-atc-tab="alerts">Alerts <span class="atc-tab-count" data-atc-count-alerts>0</span></button>
+                    <button type="button" role="tab" id="tab-weather" aria-selected="false" aria-controls="pane-weather" data-atc-tab="weather">Wx</button>
+                  </div>
+
+                  <!-- Flights Board Pane -->
+                  <div class="atc-pane is-active" id="pane-flights" role="tabpanel" aria-labelledby="tab-flights" data-atc-pane="flights">
+                    <div class="atc-board-head">
+                      <button type="button" data-atc-sort="cs">Callsign</button>
+                      <button type="button" data-atc-sort="type">Type</button>
+                      <button type="button" data-atc-sort="alt" data-sort-dir="desc">Alt</button>
+                      <button type="button" data-atc-sort="gs">Kt</button>
+                      <button type="button" data-atc-sort="dist">nm</button>
+                    </div>
+                    <div class="atc-board-list" data-atc-board role="listbox" aria-label="Tracked flights">
+                      <p class="atc-empty">Loading traffic…</p>
+                    </div>
+                  </div>
+
+                  <!-- Selected Flight Details Pane -->
+                  <div class="atc-pane" id="pane-details" role="tabpanel" aria-labelledby="tab-details" data-atc-pane="details" hidden>
+                    <div class="atc-details-body" data-atc-info>
+                      <p class="atc-empty">Select an aircraft on the map, scope, or flight board to inspect telemetry and route.</p>
+                    </div>
+                  </div>
+
+                  <!-- Separation & Emergency Alerts Pane -->
+                  <div class="atc-pane" id="pane-alerts" role="tabpanel" aria-labelledby="tab-alerts" data-atc-pane="alerts" hidden>
+                    <ul class="atc-alerts" data-atc-alerts aria-live="polite"></ul>
+                  </div>
+
+                  <!-- Airport Weather / METAR Pane -->
+                  <div class="atc-pane" id="pane-weather" role="tabpanel" aria-labelledby="tab-weather" data-atc-pane="weather" hidden>
+                    <div class="atc-wx-body" data-atc-wx>
+                      <p class="atc-empty">Toggle <strong>Weather</strong> above to overlay live RainViewer precipitation radar. Airport METAR loads automatically when running via <code>node serve-local.js</code>.</p>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+
+              <!-- Bottom Playback / Live Timeline Bar -->
+              <div class="atc-timeline" role="region" aria-label="Playback and live refresh">
+                <div class="atc-tl-btns">
+                  <button type="button" data-atc-step-back title="Step back 15s" aria-label="Step back 15 seconds">⏮</button>
+                  <button type="button" data-atc-play aria-pressed="false" title="Play or pause (Space)">Pause</button>
+                  <button type="button" data-atc-step-fwd title="Step forward 15s" aria-label="Step forward 15 seconds">⏭</button>
+                  <button type="button" data-atc-reset title="Restart replay or refresh live">↻</button>
+                </div>
+
+                <label class="atc-speed-pick">
+                  <span class="sr-only">Playback speed</span>
+                  <select data-atc-speed title="Playback speed">
+                    <option value="1">1×</option>
+                    <option value="4" selected>4×</option>
+                    <option value="16">16×</option>
+                    <option value="32">32×</option>
+                  </select>
+                </label>
+
+                <input type="range" class="atc-scrubber" data-atc-scrubber min="0" max="600" step="1" value="0" aria-label="Timeline scrubber" />
+                <span class="atc-clock" data-atc-clock aria-live="off">T+00:00</span>
+                <span class="atc-status" data-atc-status>Loading traffic…</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Educational Lesson Content BELOW the live software -->
           <section class="atc-hero" aria-labelledby="atc-title">
             <p class="atc-kicker">Engineering · Aviation · Navigation</p>
             <h1 id="atc-title">Air Traffic Control: <span>reading the sky</span></h1>
-            <p class="atc-lede">Around a busy airport, dozens of planes share the same air at once. Controllers keep every pair of them apart using a screen of dots, a few numbers per plane, and one rule.</p>
-            <div class="atc-meta"><span>Grades 6–12</span><span>40–50 minutes</span><span>Real recorded traffic</span><span>Radar scope</span></div>
+            <p class="atc-lede">Around a busy airport, dozens of planes share the same air at once. Controllers keep every pair of them apart using a screen of targets, a few numbers per plane, and one rule.</p>
+            <div class="atc-meta"><span>Grades 6–12</span><span>40–50 minutes</span><span>Real ADS-B traffic</span><span>Live route lookups</span><span>Weather radar overlay</span></div>
             <a class="atc-back" href="../../../steam-lessons.html#module-engineering">← Back to Engineering</a>
           </section>
 
           <section class="atc-card" aria-labelledby="atc-dots">
             <h2 id="atc-dots">Where the dots come from</h2>
-            <p>Almost every airliner carries <strong>ADS-B</strong> (Automatic Dependent Surveillance–Broadcast). Twice a second it reads the plane's GPS position and radios it out on 1090 MHz, with its callsign, altitude, speed and direction. Anyone with a cheap antenna can hear it. Thousands of volunteers feed what they hear to open websites, and that is the data on the scope below.</p>
+            <p>Almost every airliner carries <strong>ADS-B</strong> (Automatic Dependent Surveillance–Broadcast). Twice a second it reads the plane's GPS position and radios it out on 1090 MHz, with its callsign, altitude, speed and direction. Anyone with a cheap antenna can hear it. Thousands of volunteers feed what they hear to open websites, and that is the data on the tracker above.</p>
             <div class="atc-cols">
               <article><h3>Radar</h3><p>The ground sends a pulse and times the echo. It finds planes that say nothing, but it only sweeps around every 4–12 seconds.</p></article>
-              <article><h3>Transponder</h3><p>Radar asks, the plane answers with its <em>squawk</em> code and altitude. 7700 means emergency.</p></article>
+              <article><h3>Transponder</h3><p>Radar asks, the plane answers with its <em>squawk</em> code and altitude. 7700 means emergency; 7600 means radio failure; 7500 means hijack.</p></article>
               <article><h3>ADS-B</h3><p>The plane announces itself, no question needed. More precise than radar, and it works where there is no radar.</p></article>
             </div>
           </section>
 
-          <section class="atc-card" style="--atc-accent: var(--atc-blue);" aria-labelledby="atc-scope-title" id="scope">
-            <h2 id="atc-scope-title">The scope: O'Hare, from the controller's chair</h2>
-            <p>This is one real moment of traffic within 60 nautical miles of Chicago O'Hare, overlaid on O'Hare's runways, approach paths, and Lake Michigan shoreline. The replay moves each plane straight ahead at its own speed and climb rate, as if <strong>no one gave any instructions</strong>. Each line points to where the plane will be in one minute; amber lines warn of upcoming conflicts, and red marks a loss of separation. Click any plane to read it, or drag across the scope to measure distance and bearing.</p>
-            <div class="atc-controls" role="group" aria-label="Scope controls">
-              <button type="button" data-atc-source="recorded" aria-pressed="true">Recorded</button>
-              <button type="button" data-atc-source="live" aria-pressed="false">Live</button>
-              <button type="button" data-atc-play aria-pressed="false">Pause</button>
-              <button type="button" data-atc-reset>Restart</button>
-              <label>Speed <select data-atc-speed><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option></select></label>
-              <label>Range <select data-atc-range><option value="10">10 nm</option><option value="20">20 nm</option><option value="40" selected>40 nm</option><option value="60">60 nm</option></select></label>
-              <label>Altitude <select data-atc-filter><option value="all" selected>All</option><option value="tracon">TRACON (≤18,000 ft)</option><option value="low">Approach (&lt;10,000 ft)</option><option value="high">Enroute (&gt;18,000 ft)</option></select></label>
-              <label><input type="checkbox" data-atc-vectors checked> 1-minute lines</label>
-              <label><input type="checkbox" data-atc-map checked> Video map</label>
-              <span class="atc-clock" data-atc-clock aria-live="off">T+00:00</span>
-            </div>
-            <div class="atc-scope" data-atc-scope data-sample="../../../assets/data/flights/ord-sample.json" data-relay="" data-memory-ignore>
-              <figure class="atc-screen" data-night-keep data-present>
-                <canvas aria-label="Radar scope centred on O'Hare. Each square is a plane with its callsign, altitude in hundreds of feet and speed in knots."></canvas>
-              </figure>
-              <div class="atc-side">
-                <h3>Selected plane</h3>
-                <div data-atc-info><p class="atc-hint">Loading traffic…</p></div>
-                <h3>Separation alerts</h3>
-                <ul class="atc-alerts" data-atc-alerts aria-live="polite"></ul>
-              </div>
-            </div>
-            <p class="atc-status" data-atc-status></p>
-          </section>
-
           <section class="atc-card" style="--atc-accent: var(--atc-amber);" aria-labelledby="atc-block-title">
             <h2 id="atc-block-title">Reading a data block</h2>
-            <p>Every target on a controller's screen carries a short label. Ours uses two lines:</p>
+            <p>Every target on a controller's screen carries a short label. In <strong>Radar</strong> view, ours uses two lines:</p>
             <div class="atc-block" data-night-keep>UAL490
 228↑ 371</div>
             <p><strong>UAL490</strong> is the callsign: airline code (UAL = United) plus flight number. <strong>228</strong> is the altitude in hundreds of feet, so 22,800 ft; the arrow says it is climbing. <strong>371</strong> is ground speed in knots. Above 18,000 ft in the US, altitudes are said as <em>flight levels</em>: 35,000 ft is "flight level three-five-zero", FL350.</p>
@@ -88,14 +245,14 @@
 
           <section class="atc-card" aria-labelledby="atc-dr-title">
             <h2 id="atc-dr-title">Dead reckoning: where will it be?</h2>
-            <p>Before GPS, navigators found their position from speed, direction and time. Controllers still think this way, because they must see a conflict minutes before it happens. The replay's one-minute lines are dead reckoning.</p>
+            <p>Before GPS, navigators found their position from speed, direction and time. Controllers still think this way, because they must see a conflict minutes before it happens. The replay's one-minute lines (PTL) are dead reckoning.</p>
             <div class="atc-eq">distance = speed × time<br>A plane at 480 kt flies 480 ÷ 60 = 8 nm every minute.</div>
           </section>
 
           <section class="atc-card" style="--atc-accent: #b3261e;" aria-labelledby="atc-sep-title">
             <h2 id="atc-sep-title">Separation: the controller's one job</h2>
             <p>On radar, two planes must stay at least <strong>3 nautical miles apart sideways <em>or</em> 1,000 feet apart up and down</strong>. Close on only one is fine: planes routinely pass right over each other 1,000 ft apart. A <em>loss of separation</em> needs both to fail at once.</p>
-            <p>Watch the replay at 16×. Because nobody is steering, some pairs drift too close and turn red. A real controller would have seen it coming from the one-minute lines and said "turn left heading two-seven-zero" or "climb and maintain one-one thousand" long before. Close to the airport, below 4,000 ft, other rules take over: planes lining up side by side for O'Hare's parallel runways are allowed closer, so the scope ignores them.</p>
+            <p>Watch the replay at 16× or scrub the timeline. Because nobody is steering, some pairs drift too close and turn red. A real controller would have seen it coming from the one-minute lines and said "turn left heading two-seven-zero" or "climb and maintain one-one thousand" long before. Close to the airport, below 4,000 ft, other rules take over: planes lining up side by side for O'Hare's parallel runways are allowed closer, so the scope ignores them.</p>
           </section>
 
           <section class="atc-card" style="--atc-accent: var(--atc-blue);" aria-labelledby="atc-check">
@@ -117,26 +274,34 @@
             <div class="ll-info"><strong>Read the scope</strong>Decode a data block: callsign, altitude, climb or descent, ground speed.</div>
             <div class="ll-info"><strong>Predict</strong>Use distance = speed × time to say where a plane will be.</div>
             <div class="ll-info"><strong>Separate</strong>State the 3 nm / 1,000 ft rule and spot a pair that breaks it.</div>
+            <span class="ll-label">Shortcuts</span>
+            <div class="ll-info"><strong>Space</strong>Play / pause replay</div>
+            <div class="ll-info"><strong>M</strong>Toggle Map / Radar view</div>
+            <div class="ll-info"><strong>R</strong>Toggle Range &amp; Bearing Line</div>
+            <div class="ll-info"><strong>C</strong>Center on airport</div>
+            <div class="ll-info"><strong>Esc</strong>Clear selection / measure</div>
           </div>
           <div class="ll-pane" id="atc-teacher">
             <span class="ll-label">Teaching notes</span>
-            <div class="ll-info"><strong>Launch</strong>Put the scope on the projector at 1× and ask: which planes are landing, which are leaving, and how can you tell?</div>
-            <div class="ll-info"><strong>Separation hunt</strong>Run 16× and have pairs write down each red alert: who, when, and the command they would give to fix it.</div>
-            <div class="ll-info"><strong>The data</strong>One snapshot from adsb.lol (Open Database License). Private planes broadcast their tail number as a callsign; the file blanks those, and the scope labels them GA.</div>
-            <div class="ll-info"><strong>Live traffic</strong>The open feeds don't let other websites read them from a browser, and a class on one school connection would hit their rate limits. Live mode turns on once a small caching relay is set in <code>data-relay</code> on the scope.</div>
+            <div class="ll-info"><strong>Launch</strong>Put SkyScope in <em>Full screen</em> on the projector. Start in <em>Map</em> view so students recognize Chicago, then switch to <em>Radar</em> view to compare with a controller's STARS scope.</div>
+            <div class="ll-info"><strong>Routes</strong>Click any airline callsign to fetch its real origin and destination from <code>adsbdb.com</code> and draw the great-circle path across the map.</div>
+            <div class="ll-info"><strong>Separation hunt</strong>Switch to 16× or scrub the timeline and open the <em>Alerts</em> tab. Have pairs write down each red alert: who, when, and the vector or altitude command they would issue.</div>
+            <div class="ll-info"><strong>Live traffic &amp; METAR</strong>Start the repo server with <code>node serve-local.js</code> to enable the built-in cached <code>/api/flights</code> proxy (tries <em>adsb.lol</em> → <em>adsb.fi</em> → <em>OpenSky</em>, strips tail numbers) and <code>/api/metar</code> airport weather. Any custom relay URL can be pasted in the <em>Relay</em> button.</div>
+            <div class="ll-info"><strong>Privacy &amp; credits</strong>Private tail numbers and ICAO hex IDs are stripped. Basemap tiles © Esri / HERE / Garmin / OSM contributors; weather radar by RainViewer; routes by adsbdb.com; sample traffic © adsb.lol contributors (ODbL 1.0).</div>
           </div>
         </div>
       </aside>
     </div>
   </div>
 
+  <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/flight-radar-core.js"></script>
   <script src="../../../assets/js/lessons/flight-radar.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
   <script src="../../../assets/js/site-glossary.js"></script>
   <script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
 </body>
 </html>

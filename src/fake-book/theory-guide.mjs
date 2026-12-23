@@ -3,7 +3,7 @@ import {chordName,shiftChord} from './chords.mjs';
 import {noteName} from './pitches.mjs';
 import {intervalVoice} from './voicing.mjs';
 
-const short={
+export const short={
   theorySevenths:'Add a seventh to each eligible triad.',
   theoryNinths:'Add a ninth to V7 (flat before minor).',
   theoryColor:'Try 6/9, maj9, m9 or 13 where the melody fits.',
@@ -65,7 +65,7 @@ export function coveredBy(flag,{tune,opts,view}){
 
 export function intervalExample({tune,view}){
   if(!view || !tune)return '';
-  if(view.pianoLine)return 'Switch out of melody-top piano voicing to hear the second line.';
+  if(view.pianoLine)return 'Choose a voicing outside “Solo piano with the tune” to hear the second line.';
   const note=view.written.find(e=>e.p);
   if(!note)return 'Choose a tune with a melody to hear this setting.';
   const lower=kind=>noteName(intervalVoice([note],view.writtenKey,kind,view.writtenChords)[0].p);

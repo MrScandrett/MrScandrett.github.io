@@ -4822,27 +4822,54 @@ import { createScheduler } from "./scheduler.mjs";
   }
 
   // ── Public API (used by music-lab.js) ────────────────────────────────────
-  // Step sequencer → Track Studio: drops the current 16-step pattern on a drum track.
-  function addDrumPattern(names, grid, bpm) {
-    if (transport.recording || finishingTake) { status('Finish the take before adding a drum pattern.'); return; }
+  // Puts a bar of drum notes at the playhead, on the selected drum track, the first one, or a new one.
+  function addBeat(notes, beats, bpm, name) {
     let track = findTrack(ui.selTrack);
     if (!track || track.instrument !== 'drums') track = project.tracks.find((t) => t.instrument === 'drums');
     if (!track) track = addTrack('instrument', 'drums');
+    if (!hasInstrumentExperience(track)) track.tools = [...(track.tools || []), instrumentTool('drums')];   // without its kit the channel is silent
     if (!project.tracks.some((t) => t.clips.length) && bpm) project.bpm = bpm;
     const start = floorTo(ui.playhead, barBeats());
+    const clip = newMidiClip(track, start, beats || barBeats());
+    clip.name = name;
+    clip.notes = notes.sort((a, b) => a.start - b.start);
+    select(track.id, clip.id);
+    commit();
+    return { track, bar: Math.round(start / barBeats()) + 1 };
+  }
+
+  // Step sequencer → Track Studio: drops the current 16-step pattern on a drum track.
+  function addDrumPattern(names, grid, bpm) {
+    if (transport.recording || finishingTake) { status('Finish the take before adding a drum pattern.'); return; }
     const notes = [];
     grid.forEach((row, r) => row.forEach((on, step) => {
       if (!on) return;
       const voice = (window.DrumEngine && window.DrumEngine.aliases[names[r]]) || names[r];
       notes.push({ pitch: IO.DRUM_KEYS[voice] || IO.DRUM_KEYS.perc, start: step * 0.25, duration: 0.25, velocity: step % 4 === 0 ? 0.9 : 0.75 });
     }));
-    const clip = newMidiClip(track, start, Math.max(barBeats(), Math.ceil(grid[0].length * 0.25 / barBeats()) * barBeats()));
-    clip.name = 'Beat';
-    clip.notes = notes.sort((a, b) => a.start - b.start);
-    select(track.id, clip.id);
-    commit();
-    status(`Added the sequencer pattern to “${track.name}” at bar ${Math.round(start / barBeats()) + 1}. Duplicate it (Ctrl/⌘+D) to fill more bars.`);
+    const { track, bar } = addBeat(notes, Math.max(barBeats(), Math.ceil(grid[0].length * 0.25 / barBeats()) * barBeats()), bpm, 'Beat');
+    status(`Added the sequencer pattern to “${track.name}” at bar ${bar}. Duplicate it (Ctrl/⌘+D) to fill more bars.`);
     root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Drums lesson → Track Studio: a link with the same #g1= code a homework sheet uses. RhythmEngine turns it into notes, so
+  // triplets, odd meters and swing arrive exactly as the lesson plays them. Its files load only for such a link.
+  async function openDrumLink() {
+    if (!/[#&]g1=/.test(location.hash)) return false;
+    try {
+      for (const file of ['rhythm-engine.js', 'lessons/groove-sheet-core.js']) {
+        await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'assets/js/' + file, onload: ok, onerror: no })));
+      }
+      const beat = window.GrooveSheetCore.parseHash(location.hash), Rhythm = window.RhythmEngine;
+      window.history.replaceState(null, '', location.pathname + location.search);
+      if (!beat) { status('That beat link is damaged.'); return true; }
+      const shape = { ...beat, meter: beat.meter || '4/4' }, L = Rhythm.layout(shape);
+      if (!project.tracks.some((t) => t.clips.length)) project.sig = shape.meter.split('/').map(Number);
+      const notes = Rhythm.toNotes(shape).map((n) => ({ pitch: IO.DRUM_KEYS[n.lane], start: n.start, duration: n.duration, velocity: n.velocity }));
+      const { track, bar } = addBeat(notes, L.ticks / Rhythm.PPQ, Math.round(beat.tempo * L.pulse / Rhythm.PPQ), 'My beat');
+      status(`Your beat from the Drums lesson is on “${track.name}” at bar ${bar}. Duplicate it (Ctrl/⌘+D) to fill more bars, or Undo to take it out.`);
+    } catch (_e) { status('Could not open that beat. Check your connection and try the link again.'); }
+    return true;
   }
 
   // A take keeps running when the window loses focus or the tab is hidden: the scheduler
@@ -4924,6 +4951,7 @@ import { createScheduler } from "./scheduler.mjs";
     render();
     refreshAudioHealth();
     if (shared) { status(`Opened the shared song “${project.name}”. It is now saved in this browser; Undo returns to your previous song.`); scheduleSave(); requestAnimationFrame(frame); return; }
+    if (await openDrumLink()) { requestAnimationFrame(frame); return; }
     status(restored ? `Welcome back — “${project.name}” was restored from this browser.` : (quConsole ? 'Click ＋ Soundcheck band in the fader bank or press Play to audition tracks, use SEL for EQ/compression, and switch FADERS between Main LR and FX sends.' : 'Choose Add & play to start an instrument, or Connect MIDI keyboard for your USB keyboard. Press Record when you are ready to keep a take.'));
     requestAnimationFrame(frame);
   })();

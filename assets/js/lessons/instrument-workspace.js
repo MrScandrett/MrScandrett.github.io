@@ -6,6 +6,7 @@
   if (!app || app.classList.contains('instrument-workspace')) return;
   app.classList.add('instrument-workspace');
   const isPiano = document.body.classList.contains('piano-lesson');
+  const isDrums = app.hasAttribute('data-drum-workspace');   // drum-workspace.js adds its rooms and settings sidebar
   const bar = app.querySelector(':scope > .creation-app-toolbar');
   const nav = document.createElement('div');
   nav.className = 'iw-navigation';
@@ -115,6 +116,7 @@
     [/hanon/i, { icon: '🖐️', blurb: 'Short patterns for even fingers.' }],
     [/repertoire/i, { icon: '🎶', blurb: 'A path of pieces, easier to harder.' }],
     [/progression/i, { icon: '🔁', blurb: 'Change chords on the beat.' }],
+    [/mic studio/i, { icon: '🎙️', blurb: 'Place mics and mix the kit.' }],
     [/homework/i, { icon: '📝', blurb: 'Your groove sheets to practise.' }],
     [/compose/i, { icon: '🎼', blurb: 'Write a short tune.' }],
   ];
@@ -251,6 +253,7 @@
         section.hidden = false;
       });
     }
+    app.dispatchEvent(new CustomEvent('instrument-view', { detail: panel }));
     window.dispatchEvent(new Event('resize'));
   }
   // The toolbar sticks under the site header when the page itself scrolls (piano, guitar). In the
@@ -269,6 +272,7 @@
   if (siteHeader && window.ResizeObserver) new ResizeObserver(setStickyTop).observe(siteHeader);
   if (isPiano) adoptPianoTools();
   else if (app.id === 'guitarWorkspace') adopt('progressions', 'Progressions');
+  else if (isDrums) adopt('mics', 'Mic studio');
   page('First sound', [app.querySelector(':scope > .fs, :scope > [data-first-sound]')]);
   const settings = app.querySelector('#pcDisplayBar, #gcDisplayBar, #drDisplayBar');
   if (isPiano && settings) {
@@ -293,7 +297,7 @@
   sections.forEach(section => {
     const label = section.dataset.routeLabel || section.dataset.stageLabel || (section.classList.contains('vln-main') ? 'Fingerboard' : 'Play instrument');
     const copy = section.id === 'guitarTechnique' ? [] : [...section.querySelectorAll(':scope > p:not([role]), :scope > .section-content > p')];
-    if (!isPiano && copy.length && !section.querySelector('.dr-player[data-set="builder"]')) {
+    if (!isPiano && section.id !== 'mics' && copy.length && !section.querySelector('.dr-player[data-set="builder"]')) {
       const help = document.createElement('section');
       const heading = document.createElement('h2');
       heading.textContent = label + ' · quick guide';
@@ -315,18 +319,9 @@
   if (guitarHeader) guitarHeader.hidden = true;
   // Tools stay beside the controls they work with: the chord builder keeps its Clear button,
   // quick grips and challenges; the saxophone studio keeps its diagram and note finder
-  // (saxophone.js reaches into #sxFingeringStudio for them); the beat builder keeps its sounds.
+  // (saxophone.js reaches into #sxFingeringStudio for them).
   const drum = app.querySelector('.dr-player[data-set="builder"]');
   if (drum) {
-    const studio = drum.querySelector('.drum-studio');
-    if (studio && !studio.closest('details.iw-drum-sounds')) {
-      const fold = document.createElement('details');
-      fold.className = 'iw-drum-sounds';
-      const summary = document.createElement('summary');
-      summary.textContent = 'Drum sound settings';
-      studio.before(fold);
-      fold.append(summary, studio);
-    }
     // Keep composing, listening and reading in the same activity.
     const builderPanel = pages.find(item => item.panel.contains(drum)).panel;
     const sheetPanel = pages.find(item => item.panel.contains(homework)).panel;

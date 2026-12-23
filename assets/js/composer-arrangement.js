@@ -18,6 +18,8 @@
   // Prefer one octave displacement for the whole phrase. Fold only remaining
   // outliers, retaining spelling, rhythm and pitch class; report every edit.
   const VIOLIN_LOW=55, VIOLIN_HIGH=100;
+  // Every saxophone reads the same written notes: low B♭3 to high F6.
+  const SAX_LOW=58, SAX_HIGH=89;
   function fitRange(text,low,high) {
     const midis=[];text.replace(PITCH,(t,l,a,r)=>{midis.push(midiOf(l,a,r));return t;});
     if(!midis.length)return {notes:text,shift:0,raised:0,lowered:0};
@@ -193,7 +195,7 @@
     const m=settings.mode||'original', selected=+settings.staff||0, voice=+settings.voice||0;
     const result=JSON.parse(JSON.stringify(src));result.id=(settings.id||'composer')+'-arrangement';
     if (m==='guitar' && src.guitarArrangement) {
-      Object.assign(result,JSON.parse(JSON.stringify(src.guitarArrangement)));
+      delete result.tune;Object.assign(result,JSON.parse(JSON.stringify(src.guitarArrangement)));
       delete result.guitarArrangement; delete result.dynamics; delete result.pedal;
       result.tablature={tuning:[64,59,55,50,45,40],...result.tablature};
       result.source.label += ' · classroom solo-guitar adaptation; register and inner voices edited';
@@ -207,7 +209,7 @@
     if (m==='original') return result;
     // A hand-written solo-piano arrangement (all parts, written for two hands) replaces the automatic reduction.
     if (m==='piano' && src.pianoArrangement) {
-      Object.assign(result,JSON.parse(JSON.stringify(src.pianoArrangement)));
+      delete result.tune;Object.assign(result,JSON.parse(JSON.stringify(src.pianoArrangement)));
       delete result.pianoArrangement; delete result.expressions; delete result.dynamics; delete result.pedal;
       result.instrument='piano';result.grand=result.staves.length===2;
       result.source={...result.source,label:result.source.label+' · ClassroomOS solo-piano arrangement'};
@@ -218,7 +220,7 @@
       // Op. 3 No. 2). Staff count alone must never trigger a reduction.
       const native=src.instrument==='piano' && (src.staves.length<=2 || src.staves.every(st=>/^(Right|Left) hand/i.test(st.label||'')));
       if(!native) {
-        const bass=sourceBass(src,selected,voice);
+        const bass=sourceBass(src,selected,voice);delete result.tune;   // it names staves of the source scoring
         result.staves=[pianoPart(src,selected,voice,false)];
         if(bass)result.staves.push(pianoPart(src,bass.staff,bass.voice,true));
         keepDynamics(result,src,bass?[selected,bass.staff]:[selected]);
@@ -227,7 +229,7 @@
       }
       result.instrument='piano';result.staves.forEach(st=>{st.instrument='piano';});return result;
     }
-    const bass=m==='bass';result.staves=[line(src,selected,voice,bass)];result.grand=false;
+    const bass=m==='bass';delete result.tune;result.staves=[line(src,selected,voice,bass)];result.grand=false;
     keepDynamics(result,src,[selected]);
     isolateExpressions(result,selected,voice);
     let chromatic=+settings.octave||0, diatonic=chromatic/12*7, fifths=0;
@@ -237,8 +239,8 @@
     // Respell the notes the same way (one letter up, same pitch) or they come out as F##, C##, G##.
     diatonic-=wrapOffset(src.key||0,fifths);
     result.staves[0].notes=transpose(result.staves[0].notes,chromatic,diatonic,fifths);
-    if(['violin','guitar','bass'].includes(m)){
-      const fit=m==='violin'?fitViolin(result.staves[0].notes):fitRange(result.staves[0].notes,bass?28:40,bass?62:83);result.staves[0].notes=fit.notes;
+    if(['violin','guitar','bass','alto','tenor'].includes(m)){
+      const fit=m==='violin'?fitViolin(result.staves[0].notes):/alto|tenor/.test(m)?fitRange(result.staves[0].notes,SAX_LOW,SAX_HIGH):fitRange(result.staves[0].notes,bass?28:40,bass?62:83);result.staves[0].notes=fit.notes;
       if(m==='violin'&&!/violin/i.test(result.staves[0].label))result.staves[0].label='Violin · '+result.staves[0].label;
       Object.defineProperty(result,'registerFit',{value:{shift:fit.shift,raised:fit.raised,lowered:fit.lowered},enumerable:false});
       if(m==='violin')Object.defineProperty(result,'violinFit',{value:result.registerFit,enumerable:false});
@@ -246,5 +248,5 @@
     result.key=shiftKey(src.key||0,fifths);delete result.keyName;
     result.instrument=/alto|tenor/.test(m)?'sax':m==='guitar'?'pluck':m==='violin'?'violin':bass?'bass':'flute';return result;
   }
-  root.ComposerArrangement={arrange,line,transpose,shiftKey,wrapOffset,isolateExpressions,fitRange,fitViolin,VIOLIN_LOW,VIOLIN_HIGH};
+  root.ComposerArrangement={arrange,line,transpose,shiftKey,wrapOffset,isolateExpressions,fitRange,fitViolin,VIOLIN_LOW,VIOLIN_HIGH,SAX_LOW,SAX_HIGH};
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,4 +1,4 @@
-import {Q, chordName, functionName, mapQuality} from './chords.mjs';
+import {Q, chordName, chordPitch, functionName, mapQuality} from './chords.mjs';
 import {NAT, keySig, keyPc, respell, noteName, mod} from './pitches.mjs';
 
 export const strings = [40,45,50,55,59,64];
@@ -26,7 +26,8 @@ export function identify(notes,source,key) {
     const missing = tones.filter(n=>!actual.includes(n));
     const original = r===root && q===source.q;
     if (missing.length && !(original || (r===root && missing.length===1 && missing[0]===7 && actual.length>=3))) continue;
-    const chord = {root:spell(r),q,bass:bass===r?null:spell(bass)};
+    const chord = {root:spell(r),q};
+    chord.bass = bass===r ? null : chordPitch(chord,60+bass,flat);   // the bass is spelled as the chord spells it: A/C♯, not A/D♭
     const score = (r===root?8:0)+(original?2:0)+(r===bass?3:0)+Number(scale.includes(mod(r-keyPc(key),12)))-missing.length*12;
     const suffix = missing.length?' (no '+missing.map(interval).join(', ')+')':'';
     candidates.push({score,chord,name:chordName(chord)+suffix,roman:functionName(chord,key,'roman')});

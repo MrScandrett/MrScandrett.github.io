@@ -213,7 +213,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   assert.equal(divider.getAttribute('aria-valuenow'),'54');
   key(divider,'ArrowLeft');
   assert.equal(divider.getAttribute('aria-valuenow'),'59');
-  assert.equal(w.document.querySelectorAll('#fbTools [role=tab]').length,6);
+  assert.equal(w.document.querySelectorAll('#fbTools [role=tab]').length,7);
   const drawer=get('.fb-drawer-body');
   Object.defineProperties(drawer,{clientWidth:{value:360},scrollWidth:{value:1112}});
   await new Promise(resolve=>w.requestAnimationFrame(resolve));

@@ -8,6 +8,7 @@
    mel / bass: 'auto' | 'pitch' | 'low', pos: 'auto' | fret, status: '' | 'learning' | 'ready'.
    Sections with the same name are the same music, so they share every setting. */
 import { arrangeTab, styleTips } from './tab-styles.mjs';
+import { arrangeSolo, soloShift } from './guitar-solo.mjs';
 
 export const LOW = 52, HIGH = 88;               // open low E, and the 12th fret of the high e
 export const PLAN_STYLES = ['', 'melody', 'bass', 'lower', 'chord', ...Object.keys(styleTips)];
@@ -161,19 +162,24 @@ export function arrangeOnsets({ melody, bass, chords, sections, style, position,
     const score = out * 10 + lost * 5 + Math.abs(mean - 69) * 0.1;
     if (score < best) { best = score; auto = k; }
   }
-  const all = [];
+  const all = [], tuneShift = soloShift(melody), [top, unit] = meter, M = top * 4 / unit;
+  const pulse = unit === 8 && top % 3 === 0 && top >= 6 ? 1.5 : M >= 4 ? M / 2 : 1;            // the next strong beat after a chord
   sections.forEach((s, i) => {
     const kind = s.style || style, pos = s.pos === 'auto' ? position : s.pos;
     const inside = n => sectionOf(n.bar) === s;
-    const shift = s.mel === 'pitch' ? 12 : s.mel === 'low' ? 0 : auto;
-    const lead = kind === 'lower' ? [] : melody.filter(inside).map(n => ({ start: n.start, mel: n.midi + shift }));
+    const shift = s.mel === 'pitch' ? 12 : s.mel === 'low' ? 0 : kind === 'solo' ? tuneShift : auto;
+    const lead = kind === 'lower' ? [] : melody.filter(inside).map(n => ({ start: n.start, dur: n.dur, mel: n.midi + shift }));
     const from = i ? barStart(s.from) : -Infinity, to = i + 1 < sections.length ? barStart(s.to + 1) : Infinity;
     const local = chords.filter(c => c.start < to - EPS && c.start + c.dur > from + EPS).map(c => {
       const start = Math.max(c.start, from);
       return { ...c, start, dur: Math.min(c.start + c.dur, to) - start };
     });
     let onsets;
-    if (Object.hasOwn(styleTips, kind)) onsets = arrangeTab(kind, lead, local, pos, meter);
+    if (kind === 'solo') {
+      const bars = [];
+      for (let b = s.from; b <= s.to; b++) bars.push(barStart(b));
+      onsets = arrangeSolo({ melody: lead, chords: local, bars, position: pos, pulse });
+    } else if (Object.hasOwn(styleTips, kind)) onsets = arrangeTab(kind, lead, local, pos, meter);
     else {
       const at = new Map();
       const slot = start => {

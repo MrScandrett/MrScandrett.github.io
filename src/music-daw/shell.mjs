@@ -42,7 +42,7 @@ root.innerHTML = `
       </div>
       <label class="daw-field"><span>Tempo</span><input type="number" data-ref="bpm" min="40" max="240" step="1" aria-label="Tempo in beats per minute"></label>
       <label class="daw-field"><span>Meter</span>
-        <select data-ref="sig" aria-label="Time signature"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>5/4</option><option>7/8</option></select>
+        <select data-ref="sig" aria-label="Time signature"><option>4/4</option><option>3/4</option><option>2/4</option><option>5/4</option><option>6/8</option><option>9/8</option><option>12/8</option><option>5/8</option><option>7/8</option></select>
       </label>
     </div>
     <div class="daw-group daw-mode-toggles">

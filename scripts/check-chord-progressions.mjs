@@ -11,6 +11,8 @@ try {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // Expert shows every part of the lesson.
+    await page.addInitScript(() => localStorage.setItem('classroomos:harmony-level:v1', '4'));
     await page.goto(new URL('lessons/music/theory/chord-progressions.html', origin).href);
     await page.waitForFunction(() => !document.querySelector('#cp-lab-controls').disabled);
     // Observe scheduled notes for sampled and synthesized instruments alike.
@@ -86,11 +88,12 @@ try {
     await page.locator('#cp-loop-play').click();
     assert.equal(await page.locator('#cp-lab-play').getAttribute('aria-pressed'), 'false');
     await page.locator('#cp-loop-stop').click();
-    await page.locator('[data-progression="1,4,0"]').click();
+    await page.locator('#cp-starters button', { hasText: 'Jazz landing' }).click();
     await page.selectOption('#cp-loop-key', 'Bb');
-    assert.match(await page.locator('#cp-loop').innerText(), /Cm/);
+    assert.match(await page.locator('#cp-loop').innerText(), /Cm7/);
     await page.locator('#cp-loop-undo').click();
-    assert.equal(await page.locator('#cp-loop button').count(), 2);
+    assert.match(await page.locator('#cp-loop').innerText(), /Dm7/);
+    assert.equal(await page.locator('#cp-loop button').count(), 3);
     await page.locator('#cp-loop-clear').click();
     assert.equal(await page.locator('#cp-loop-play').isDisabled(), true);
     await page.locator('#cp-palette button').first().click();

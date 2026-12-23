@@ -200,3 +200,14 @@ test('homework and shared grooves preserve meter and the last hit of each bar', 
   const counts = G.countLabels('eighth', {}, { steps: 12, compound: true, beats: 2 });
   assert.equal(counts.labels.filter(Boolean).join(' '), '1 & a 2 & a');
 });
+
+test('homework links carry triplets, uneven kick parts, swing and feel, and old links still open', () => {
+  const beat = {
+    meter: '4/4', tempo: 96, tracks: { hat: 'x-xx-xx-x-x-xxx', snare: '---X-----x---g-', kick: 'x---x--x------x' },
+    splits: { hands: [3, 3, 4, 5], feet: [4, 3, 4, 4] }, swing: 65, swingUnit: 'sixteenth', feel: 'back',
+  };
+  const back = G.parseHash(G.hashFor(beat));
+  for (const key of ['tempo', 'splits', 'swing', 'swingUnit', 'feel', 'tracks']) assert.deepEqual(back[key], beat[key], key);
+  assert.deepEqual(G.parseHash('#g1=AAAAAAAAAAAAAAAAAAAAAFQAAAAAAAAAAAAAAAAAAAAAAAAAWg').tracks, { snare: 'xxx-------------' }, 'a link made before splits existed');
+  assert.equal(G.parseHash(G.hashFor(beat).replace(/split=[^&]*/, 'split=99.zz')), null, 'a damaged split is refused, not guessed at');
+});

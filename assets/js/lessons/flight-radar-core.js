@@ -4,11 +4,19 @@
  *                           feet + knots) or OpenSky ({ states: [[...]] }, metres + m/s). Private planes broadcast
  *                           their tail number as a callsign, so anything that isn't an airline-style callsign is blanked.
  *   toLocal / fromLocal     lat/lon <-> nautical miles east/north of a centre (flat-earth, fine inside ~100 nm)
+ *   mercator                Web Mercator 256px tile projection shared by basemap tiles, weather radar & overlays
  *   advance(ac, s, opts)    spherical rhumb-line dead reckoning with optional fieldElev touchdown clamping
  *   rangeBearing(a, b)      great-circle distance (nm) and true bearing (deg) from a to b
+ *   greatCirclePoints       spherical great-circle arc points for origin -> destination routes
+ *   routeProgress           distance flown, remaining, completion fraction, and ETA along a route
  *   conflicts(list)         pairs closer than the radar minimum, 3 nm sideways AND 1,000 ft up/down (above 4,000 ft)
  *   cpa / predictConflicts  closest point of approach & 2-minute predictive conflict alerts
  *   dataBlock(ac)           the controller's label: callsign / altitude in hundreds of feet + climb arrow + speed
+ *   altitudeColor(alt)      altitude-band color ramp for flight tracking map mode
+ *   aircraftCategory(type)  silhouette hint ('heavy' | 'jet' | 'regional' | 'prop' | 'heli' | 'ground')
+ *   filterAircraft / sortAircraft   search, altitude band & sortable flight board helpers
+ *   parseMetar              decode aviationweather.gov METAR JSON into category, wind, ceiling, QNH
+ *   PRESET_AIRPORTS         major global hub presets for live tracking & regional radar views
  *   KORD_MAP                Chicago O'Hare (KORD) runways, Lake Michigan shoreline, Class B shelves & C90 airports
  *
  * Units are the ones pilots and controllers use: feet, knots (nm per hour), feet per minute, degrees true.
@@ -40,7 +48,35 @@
     UAE: 'Emirates', UAL: 'United', UCA: 'CommuteAir', UPS: 'UPS', VIV: 'Viva Aerobus', VJA: 'VistaJet',
     VOI: 'Volaris', WUP: 'Wheels Up', GAJ: 'Wheels Up', WJA: 'WestJet', ABX: 'ABX Air', EJA: 'NetJets',
     LXJ: 'Flexjet', CFS: 'Empire', CPZ: 'Compass', KAP: 'Cape Air',
+    VIR: 'Virgin Atlantic', RYR: 'Ryanair', EZY: 'easyJet', KAC: 'Kuwait Airways',
+    SVA: 'Saudia', SIA: 'Singapore Airlines', QFA: 'Qantas', ANZ: 'Air New Zealand',
+    CSN: 'China Southern', CES: 'China Eastern', CCA: 'Air China', EVA: 'EVA Air',
+    CAL: 'China Airlines', AAR: 'Asiana', NHW: 'All Nippon', JJA: 'Jeju Air',
+    LAN: 'LATAM', TAM: 'LATAM Brasil', AZU: 'Azul', GLO: 'GOL', AVA: 'Avianca',
+    IBE: 'Iberia', AZA: 'ITA Airways', FIN: 'Finnair', SAS: 'SAS', NLY: 'Niki',
+    EWG: 'Eurowings', VLG: 'Vueling', KZR: 'Air Astana', ELY: 'El Al',
+    MEA: 'Middle East Airlines', RAM: 'Royal Air Maroc', SAA: 'South African',
+    ETH: 'Ethiopian', MSR: 'EgyptAir', FDB: 'flydubai', ABY: 'Air Arabia',
+    AXM: 'AirAsia', TGW: 'Scoot', MAS: 'Malaysia Airlines', THA: 'Thai Airways',
+    VJC: 'VietJet', HVN: 'Vietnam Airlines', HAL: 'Hawaiian', FDX: 'FedEx',
+    GTI: 'Atlas Air', CLX: 'Cargolux', PAC: 'Polar Air Cargo', BOX: 'AeroLogic',
+    GEC: 'Lufthansa Cargo', DHK: 'DHL Air', BCS: 'European Air Transport',
   };
+
+  const PRESET_AIRPORTS = [
+    { icao: 'KORD', iata: 'ORD', name: "Chicago O'Hare International", city: 'Chicago, IL', lat: 41.9786, lon: -87.9048, elevFt: 680, magVar: -4, rangeNm: 40, zoom: 9, sample: true },
+    { icao: 'KJFK', iata: 'JFK', name: 'John F. Kennedy International', city: 'New York, NY', lat: 40.6413, lon: -73.7781, elevFt: 13, magVar: -13, rangeNm: 40, zoom: 9 },
+    { icao: 'KLAX', iata: 'LAX', name: 'Los Angeles International', city: 'Los Angeles, CA', lat: 33.9416, lon: -118.4085, elevFt: 128, magVar: 12, rangeNm: 40, zoom: 9 },
+    { icao: 'KATL', iata: 'ATL', name: 'Hartsfield-Jackson Atlanta', city: 'Atlanta, GA', lat: 33.6407, lon: -84.4277, elevFt: 1026, magVar: -5, rangeNm: 40, zoom: 9 },
+    { icao: 'KSFO', iata: 'SFO', name: 'San Francisco International', city: 'San Francisco, CA', lat: 37.6213, lon: -122.3790, elevFt: 13, magVar: 13, rangeNm: 40, zoom: 9 },
+    { icao: 'KDFW', iata: 'DFW', name: 'Dallas/Fort Worth International', city: 'Dallas, TX', lat: 32.8998, lon: -97.0403, elevFt: 607, magVar: 3, rangeNm: 40, zoom: 9 },
+    { icao: 'KMIA', iata: 'MIA', name: 'Miami International', city: 'Miami, FL', lat: 25.7959, lon: -80.2870, elevFt: 8, magVar: -7, rangeNm: 40, zoom: 9 },
+    { icao: 'KDEN', iata: 'DEN', name: 'Denver International', city: 'Denver, CO', lat: 39.8561, lon: -104.6737, elevFt: 5434, magVar: 8, rangeNm: 40, zoom: 9 },
+    { icao: 'EGLL', iata: 'LHR', name: 'London Heathrow', city: 'London, UK', lat: 51.4700, lon: -0.4543, elevFt: 83, magVar: 0, rangeNm: 40, zoom: 9 },
+    { icao: 'LFPG', iata: 'CDG', name: 'Paris Charles de Gaulle', city: 'Paris, FR', lat: 49.0097, lon: 2.5479, elevFt: 392, magVar: 1, rangeNm: 40, zoom: 9 },
+    { icao: 'RJTT', iata: 'HND', name: 'Tokyo Haneda', city: 'Tokyo, JP', lat: 35.5494, lon: 139.7798, elevFt: 35, magVar: -8, rangeNm: 40, zoom: 9 },
+    { icao: 'OMDB', iata: 'DXB', name: 'Dubai International', city: 'Dubai, AE', lat: 25.2532, lon: 55.3657, elevFt: 62, magVar: 2, rangeNm: 40, zoom: 9 },
+  ];
 
   const WAKE_LABELS = { S: 'Small', L: 'Large', B757: 'B757', H: 'Heavy', J: 'Super' };
 
@@ -106,6 +142,43 @@
     PC12: { name: 'Pilatus PC-12', wake: 'S' },
     PC24: { name: 'Pilatus PC-24', wake: 'S' },
     SR22: { name: 'Cirrus SR22', wake: 'S' },
+    A306: { name: 'Airbus A300-600', wake: 'H' },
+    A343: { name: 'Airbus A340-300', wake: 'H' },
+    A346: { name: 'Airbus A340-600', wake: 'H' },
+    B736: { name: 'Boeing 737-600', wake: 'L' },
+    B77L: { name: 'Boeing 777-200LR/F', wake: 'H' },
+    B773: { name: 'Boeing 777-300', wake: 'H' },
+    B3XM: { name: 'Boeing 737 MAX 10', wake: 'L' },
+    E135: { name: 'Embraer ERJ-135', wake: 'L' },
+    E195: { name: 'Embraer E195', wake: 'L' },
+    E295: { name: 'Embraer E195-E2', wake: 'L' },
+    EC35: { name: 'Airbus H135', wake: 'S', heli: true },
+    EC45: { name: 'Airbus H145', wake: 'S', heli: true },
+    AS50: { name: 'Airbus H125 Ecureuil', wake: 'S', heli: true },
+    B06:  { name: 'Bell 206 JetRanger', wake: 'S', heli: true },
+    B407: { name: 'Bell 407', wake: 'S', heli: true },
+    S76:  { name: 'Sikorsky S-76', wake: 'S', heli: true },
+    R44:  { name: 'Robinson R44', wake: 'S', heli: true },
+    DC10: { name: 'McDonnell Douglas DC-10', wake: 'H' },
+    AT76: { name: 'ATR 72-600', wake: 'L', prop: true },
+    BE20: { name: 'Beechcraft King Air 200', wake: 'S', prop: true },
+    BE35: { name: 'Beechcraft Bonanza', wake: 'S', prop: true },
+    BE9L: { name: 'Beechcraft King Air C90', wake: 'S', prop: true },
+    C25B: { name: 'Cessna Citation CJ3', wake: 'S' },
+    C25C: { name: 'Cessna Citation CJ4', wake: 'S' },
+    C525: { name: 'Cessna CitationJet', wake: 'S' },
+    C750: { name: 'Cessna Citation X', wake: 'L' },
+    DH8C: { name: 'De Havilland Dash 8-300', wake: 'L', prop: true },
+    E50P: { name: 'Embraer Phenom 100', wake: 'S' },
+    E545: { name: 'Embraer Praetor 500', wake: 'S' },
+    F2TH: { name: 'Dassault Falcon 2000', wake: 'L' },
+    FA8X: { name: 'Dassault Falcon 8X', wake: 'L' },
+    GL5T: { name: 'Bombardier Global 5000', wake: 'L' },
+    GL7T: { name: 'Bombardier Global 7500', wake: 'L' },
+    G280: { name: 'Gulfstream G280', wake: 'L' },
+    M20P: { name: 'Mooney M20', wake: 'S', prop: true },
+    P28A: { name: 'Piper PA-28-161/181', wake: 'S', prop: true },
+    TBM9: { name: 'Daher TBM 900/960', wake: 'S', prop: true },
   };
 
   // Chicago O'Hare (KORD) / C90 TRACON video map data (AirNav runway thresholds & Lake Michigan shoreline).
@@ -183,13 +256,32 @@
     for (const a of list) {
       if (!a || typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
       const ground = a.alt_baro === 'ground' || a.alt === 0;
-      out.push({
+      const rec = {
         cs: cleanCallsign(a.flight != null ? a.flight : a.cs), type: String(a.t || a.type || '').slice(0, 4),
         lat: a.lat, lon: a.lon,
         alt: ground ? 0 : Math.round(num(a.alt_baro, num(a.alt))),
         gs: Math.round(num(a.gs)), trk: Math.round(num(a.track, num(a.trk))),
         vs: ground ? 0 : Math.round(num(a.baro_rate, num(a.vs))), sq: String(a.squawk || a.sq || ''),
-      });
+      };
+      if (typeof a.alt_geom === 'number' && isFinite(a.alt_geom)) rec.altGeom = Math.round(a.alt_geom);
+      if (typeof a.nav_altitude_mcp === 'number' && isFinite(a.nav_altitude_mcp)) rec.navAlt = Math.round(a.nav_altitude_mcp);
+      if (typeof a.nav_qnh === 'number' && isFinite(a.nav_qnh)) rec.navQnh = Math.round(a.nav_qnh * 10) / 10;
+      if (typeof a.nav_heading === 'number' && isFinite(a.nav_heading)) rec.navHdg = Math.round(a.nav_heading);
+      if (a.category) rec.category = String(a.category).slice(0, 4);
+      if (a.emergency && a.emergency !== 'none') rec.emergency = String(a.emergency);
+      if (typeof a.seen_pos === 'number' && isFinite(a.seen_pos)) rec.seenPos = Math.round(a.seen_pos * 10) / 10;
+      const rawSrc = typeof a.src_type === 'string' ? a.src_type : (typeof a.type === 'string' && /^(adsb|mlat|tisb|mode_s|other)/i.test(a.type) ? a.type : '');
+      if (rawSrc) {
+        if (rawSrc === 'adsb_icao') rec.srcType = 'ADS-B';
+        else if (rawSrc === 'adsb_opensky') rec.srcType = 'OpenSky';
+        else rec.srcType = rawSrc.replace(/_/g, ' ').toUpperCase();
+      } else if (Array.isArray(a.mlat) && a.mlat.length) {
+        rec.srcType = 'MLAT';
+      }
+      if (typeof a.rssi === 'number' && isFinite(a.rssi)) rec.rssi = Math.round(a.rssi * 10) / 10;
+      if (a.origin && typeof a.origin === 'string') rec.origin = a.origin;
+      if (a.dest && typeof a.dest === 'string') rec.dest = a.dest;
+      out.push(rec);
     }
     return out;
   }
@@ -199,6 +291,63 @@
   }
   function fromLocal(x, y, center) {
     return { lat: center[0] + y / NM_PER_DEG_LAT, lon: center[1] + x / (NM_PER_DEG_LAT * Math.cos(rad(center[0]))) };
+  }
+
+  // Web Mercator 256px world coordinates (matches OpenStreetMap, CARTO & RainViewer tiles).
+  const TILE_SIZE = 256;
+  function latLonToWorld(lat, lon, zoom) {
+    const clampedLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+    const scale = TILE_SIZE * Math.pow(2, zoom);
+    const x = ((lon + 180) / 360) * scale;
+    const sinLat = Math.sin(rad(clampedLat));
+    const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+    return { x, y };
+  }
+  function worldToLatLon(wx, wy, zoom) {
+    const scale = TILE_SIZE * Math.pow(2, zoom);
+    const lon = (wx / scale) * 360 - 180;
+    const n = Math.PI - (2 * Math.PI * wy) / scale;
+    const lat = deg(Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))));
+    return { lat: Math.max(-85.05112878, Math.min(85.05112878, lat)), lon: ((lon + 540) % 360) - 180 };
+  }
+  function zoomForRangeNm(rangeNm, widthPx, heightPx, centerLat = 42) {
+    const minDim = Math.max(200, Math.min(widthPx || 600, heightPx || 600));
+    const pxPerNm = (minDim / 2) / Math.max(1, rangeNm);
+    const metersPerNm = 1852;
+    const metersPerPx = metersPerNm / pxPerNm;
+    const worldCircumference = 40075016.686;
+    const z = Math.log2((worldCircumference * Math.cos(rad(centerLat))) / (TILE_SIZE * metersPerPx));
+    return Math.max(3, Math.min(13, Math.round(z)));
+  }
+
+  function greatCirclePoints(a, b, steps = 40) {
+    const lat1 = rad(a.lat), lon1 = rad(a.lon), lat2 = rad(b.lat), lon2 = rad(b.lon);
+    const d = 2 * Math.asin(Math.min(1, Math.sqrt(
+      Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2
+    )));
+    if (d < 1e-6) return [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }];
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const A = Math.sin((1 - f) * d) / Math.sin(d);
+      const B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(lat1) * Math.cos(lon1) + B * Math.cos(lat2) * Math.cos(lon2);
+      const y = A * Math.cos(lat1) * Math.sin(lon1) + B * Math.cos(lat2) * Math.sin(lon2);
+      const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+      pts.push({ lat: deg(Math.atan2(z, Math.hypot(x, y))), lon: deg(Math.atan2(y, x)) });
+    }
+    return pts;
+  }
+
+  function routeProgress(ac, origin, dest) {
+    if (!origin || !dest || typeof origin.lat !== 'number' || typeof dest.lat !== 'number') return null;
+    const totalNm = rangeBearing(origin, dest).nm;
+    if (totalNm < 1) return null;
+    const flownNm = rangeBearing(origin, ac).nm;
+    const remNm = rangeBearing(ac, dest).nm;
+    const fraction = Math.max(0, Math.min(1, flownNm / Math.max(1, flownNm + remNm)));
+    const etaMinutes = ac.gs > 40 ? Math.round((remNm / ac.gs) * 60) : null;
+    return { totalNm, flownNm, remNm, fraction, etaMinutes };
   }
 
   function rhumbMove(latDeg, lonDeg, trkDeg, distNm) {
@@ -422,9 +571,131 @@
     return { code: key, name: rec.name, wake: rec.wake, wakeLabel: WAKE_LABELS[rec.wake] || rec.wake };
   }
 
+  function aircraftCategory(code, alt = 1000, adsbCat = '') {
+    if (!alt) return 'ground';
+    const key = String(code || '').trim().toUpperCase();
+    const rec = AIRCRAFT_TYPES[key];
+    if (rec?.heli || adsbCat === 'A7') return 'heli';
+    if (rec?.wake === 'H' || rec?.wake === 'J' || adsbCat === 'A5') return 'heavy';
+    if (rec?.prop || /^C1\d\d$|^C208$|^PA\d\d$|^SR\d\d$|^BE\d|^PC12$|^TBM|^M20/.test(key) || adsbCat === 'A1') return 'prop';
+    if (/^CRJ|^E1[347]\d|^E75|^DH8|^AT7/.test(key)) return 'regional';
+    return 'jet';
+  }
+
+  // Smooth FlightRadar24-inspired altitude color scale (distinct on dark radar/map backdrops).
+  function altitudeColor(altFt, opts = {}) {
+    if (opts.selected) return '#ffd34d';
+    if (opts.conflict) return '#ff4d4f';
+    if (opts.emergency) return '#ff3860';
+    if (opts.warn) return '#ffb84d';
+    if (!altFt || altFt <= 0) return '#94a3b8';
+    if (altFt < 3000) return '#fb923c';    // low / approach (orange)
+    if (altFt < 10000) return '#facc15';   // terminal (yellow)
+    if (altFt < 18000) return '#4ade80';   // TRACON climb/desc (green)
+    if (altFt < 28000) return '#2dd4bf';   // low enroute (teal)
+    if (altFt < 36000) return '#38bdf8';   // cruise (sky blue)
+    return '#a78bfa';                      // high cruise FL360+ (violet)
+  }
+
+  function isEmergencySquawk(sq, emergencyFlag) {
+    return sq === '7500' || sq === '7600' || sq === '7700' || (Boolean(emergencyFlag) && emergencyFlag !== 'none');
+  }
+
+  function filterAircraft(list, opts = {}) {
+    const band = opts.altitude || 'all';
+    const q = String(opts.query || '').trim().toUpperCase();
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!a) continue;
+      if (band === 'air' && !a.alt) continue;
+      else if (band === 'gnd' && a.alt > 0) continue;
+      else if (band === 'low' && !(a.alt > 0 && a.alt < 10000)) continue;
+      else if (band === 'tracon' && a.alt > 18000) continue;
+      else if (band === 'mid' && !(a.alt >= 18000 && a.alt < 30000)) continue;
+      else if (band === 'high' && a.alt < 30000) continue;
+      if (q) {
+        const al = airline(a.cs).toUpperCase();
+        const tp = (AIRCRAFT_TYPES[a.type]?.name || '').toUpperCase();
+        const hay = `${a.cs || 'GA'} ${a.type || ''} ${al} ${tp} ${a.sq || ''} ${a.origin || ''} ${a.dest || ''}`;
+        if (!hay.includes(q)) continue;
+      }
+      out.push(i);
+    }
+    return out;
+  }
+
+  function sortAircraftIndices(list, indices, sortBy = 'alt', sortDir = 'desc', center = null) {
+    const mul = sortDir === 'asc' ? 1 : -1;
+    const here = center ? { lat: center[0], lon: center[1] } : null;
+    const distCache = here ? new Map() : null;
+    const getDist = (i) => {
+      if (!here) return 0;
+      if (!distCache.has(i)) distCache.set(i, rangeBearing(here, list[i]).nm);
+      return distCache.get(i);
+    };
+    return [...indices].sort((ia, ib) => {
+      const a = list[ia], b = list[ib];
+      let d = 0;
+      if (sortBy === 'cs') d = (a.cs || 'ZZZ_GA').localeCompare(b.cs || 'ZZZ_GA');
+      else if (sortBy === 'gs') d = a.gs - b.gs;
+      else if (sortBy === 'vs') d = a.vs - b.vs;
+      else if (sortBy === 'dist') d = getDist(ia) - getDist(ib);
+      else if (sortBy === 'type') d = (a.type || 'ZZZ').localeCompare(b.type || 'ZZZ');
+      else d = a.alt - b.alt;
+      if (d === 0) d = (a.cs || 'ZZZ').localeCompare(b.cs || 'ZZZ');
+      return d * mul;
+    });
+  }
+
+  function parseMetar(raw) {
+    const rec = Array.isArray(raw) ? raw[0] : raw;
+    if (!rec || typeof rec !== 'object') return null;
+    const clouds = Array.isArray(rec.clouds) ? rec.clouds : [];
+    let ceilingFt = null;
+    for (const c of clouds) {
+      if ((c.cover === 'BKN' || c.cover === 'OVC' || c.cover === 'VV') && typeof c.base === 'number') {
+        if (ceilingFt === null || c.base < ceilingFt) ceilingFt = c.base;
+      }
+    }
+    const visRaw = rec.visib;
+    const visSm = typeof visRaw === 'number' ? visRaw : parseFloat(String(visRaw || '').replace('+', ''));
+    let fltCat = rec.fltCat || '';
+    if (!fltCat && (isFinite(visSm) || ceilingFt !== null)) {
+      const v = isFinite(visSm) ? visSm : 10;
+      const ceil = ceilingFt !== null ? ceilingFt : 10000;
+      if (v < 1 || ceil < 500) fltCat = 'LIFR';
+      else if (v < 3 || ceil < 1000) fltCat = 'IFR';
+      else if (v <= 5 || ceil <= 3000) fltCat = 'MVFR';
+      else fltCat = 'VFR';
+    }
+    const altimHpa = typeof rec.altim === 'number' ? Math.round(rec.altim * 10) / 10 : null;
+    const altimInHg = altimHpa !== null ? (altimHpa * 0.02952998).toFixed(2) : null;
+    const tempC = typeof rec.temp === 'number' ? rec.temp : null;
+    const dewpC = typeof rec.dewp === 'number' ? rec.dewp : null;
+    return {
+      icao: rec.icaoId || '',
+      raw: rec.rawOb || '',
+      obsTime: rec.reportTime || '',
+      windDir: rec.wdir === 'VRB' ? 'VRB' : (typeof rec.wdir === 'number' ? Math.round(rec.wdir) : null),
+      windKt: typeof rec.wspd === 'number' ? Math.round(rec.wspd) : 0,
+      gustKt: typeof rec.wgst === 'number' ? Math.round(rec.wgst) : 0,
+      visSm: isFinite(visSm) ? visSm : null,
+      ceilingFt,
+      fltCat: fltCat || 'VFR',
+      tempC,
+      dewpC,
+      altimHpa,
+      altimInHg,
+      clouds,
+    };
+  }
+
   return {
-    SEPARATION, AIRLINES, SQUAWKS, WAKE_LABELS, AIRCRAFT_TYPES, KORD_MAP,
-    normalize, toLocal, fromLocal, advance, rangeBearing, conflicts, cpa, predictConflicts, nearestTraffic,
+    SEPARATION, AIRLINES, SQUAWKS, WAKE_LABELS, AIRCRAFT_TYPES, PRESET_AIRPORTS, KORD_MAP, TILE_SIZE,
+    normalize, toLocal, fromLocal, latLonToWorld, worldToLatLon, zoomForRangeNm,
+    advance, rangeBearing, greatCirclePoints, routeProgress, conflicts, cpa, predictConflicts, nearestTraffic,
     phase, dataBlock, airline, squawkMeaning, flightLevel, cleanCallsign, trueToMag, aircraftInfo,
+    aircraftCategory, altitudeColor, isEmergencySquawk, filterAircraft, sortAircraftIndices, parseMetar,
   };
 });

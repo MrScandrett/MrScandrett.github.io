@@ -170,15 +170,21 @@
     };
   }
 
+  // Some parts rest from start to end (the soloists in much of Beethoven's Ninth); choosing one would give a blank page.
+  const plays = part => /(?:^|[\s(])[A-G][#bn]*-?\d/.test(part.notes || '');
   function fillVoices() {
-    const st = sourceScore.staves[+staff.value];
-    options(voice, (st.voices || [st]).map((_, i) => [i, 'Voice ' + (i + 1)]));
+    const st = sourceScore.staves[+staff.value], list = st.voices || [st];
+    options(voice, list.map((part, i) => [i, 'Voice ' + (i + 1) + (plays(part) ? '' : ' (silent here)')]));
+    list.forEach((part, i) => { voice.options[i].disabled = !plays(part); });
+    voice.value = Math.max(0, list.findIndex(plays));
   }
   function fillStaves() {
     options(staff, sourceScore.staves.map((st, i) => [i, st.label || 'Staff ' + (i + 1)]));
     // Start from first violin in orchestral works, rather than a wind rest.
-    const violin = sourceScore.staves.findIndex(st => st.label === 'Violin I');
-    if (violin >= 0) staff.value = violin;
+    const heard = sourceScore.staves.map(st => (st.voices || [st]).some(plays));
+    heard.forEach((yes, i) => { if (!yes) { staff.options[i].disabled = true; staff.options[i].textContent += ' (silent here)'; } });
+    const violin = sourceScore.staves.findIndex((st, i) => st.label === 'Violin I' && heard[i]);
+    staff.value = violin >= 0 ? violin : Math.max(0, heard.indexOf(true));
     fillVoices();
   }
   function resultNeedsPianoReduction(src) {
@@ -214,7 +220,7 @@
       message = result.arrangementNote;
     } else {
       message = 'Extracted ' + result.staves[0].label + ', voice ' + (+voice.value + 1) + '. Chords become ' + (m === 'bass' ? 'their lowest' : 'their highest') + ' note; this is a source line, not an automatic melody analysis.';
-      if (m === 'alto' || m === 'tenor') message += ' Written ' + (m === 'alto' ? 'E♭ alto' : 'B♭ tenor') + ' part; audio sounds at concert pitch. Check register and breathing.';
+      if (m === 'alto' || m === 'tenor') message += ' Written ' + (m === 'alto' ? 'E♭ alto' : 'B♭ tenor') + ' part; kept inside the horn’s written range (low B♭ to high F); audio sounds at concert pitch. Check breathing.';
       if (m === 'violin') {
         message += ' Violin part at concert pitch, kept between the open G string (G3) and E7.';
         message += ' Adjust suggested fingerings and positions under Print Here!';

@@ -5,89 +5,643 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Entropy · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Physics Lesson - Entropy: explore microstates, probability, heat flow, information, and the Second Law of Thermodynamics with an interactive mixing lab." />
+  <meta name="description" content="Physics Lesson — Entropy: explore microstate counting, probability, live S(t) mixing curves, Clausius heat flow, Shannon information, and the Second Law of Thermodynamics." />
   <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
+    .en-page, .ll-panel { --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-family: var(--font-sans); }
     .en-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 286px; }
-    .en-hero { padding: 0.4rem 0 1.3rem; }
-    .en-hero h1 { max-width: 30ch; margin-left: 0; font-size: clamp(1.7rem, 4vw, 2.45rem); }
-    .en-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .en-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; }
-    .en-lede { margin: 0.65rem 0 0; max-width: 72ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
-    [data-lighting="night"] .en-lede,
-    [data-theme="vaporwave"] .en-lede,
-    [data-theme="bark"] .en-lede { color: rgba(245,245,247,0.72); }
-    .en-card { background: var(--white,#fff); border: 1px solid var(--line,#d2d2d7); border-left: 3.5px solid var(--card-accent,#ff6b35); border-radius: var(--radius,18px); box-shadow: var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
-    .en-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .en-card h3 { margin: 0.85rem 0 0.3rem; font-size: 1rem; }
-    .en-card p { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
+    .ll-viewport { --ll-panel-w: 296px; }
+
+    /* Hero & hook */
+    .en-hero { padding: 0.4rem 0 1rem; text-align: left; }
+    .en-hero h1 { max-width: 30ch; margin: 0; font-size: clamp(1.7rem, 4vw, 2.45rem); }
+    .en-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
+    .en-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; display: inline-block; }
+    .hero.en-hero > .en-lede { margin: 0.65rem 0 0; max-width: 72ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
+    .en-try {
+      border-radius: 12px;
+      padding: 0.9rem 1.05rem;
+      margin: 0 0 1rem;
+      font-size: 0.9rem;
+      line-height: 1.62;
+      color: var(--text-secondary, #2f3e52);
+      background: color-mix(in srgb, #ff6b35 10%, transparent);
+      border-left: 3.5px solid #ff6b35;
+    }
+    .en-try strong { color: var(--text, #1d1d1f); }
+
+    /* Cards */
+    .en-card {
+      background: var(--white, #fff);
+      border: 1px solid var(--line, #d2d2d7);
+      border-left: 3.5px solid var(--card-accent, #ff6b35);
+      border-radius: var(--radius, 18px);
+      box-shadow: var(--shadow, 0 12px 34px rgba(0, 0, 0, 0.08));
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1rem;
+    }
+    .en-card h2 { margin: 0 0 0.5rem; font-size: 1.2rem; letter-spacing: -0.02em; color: var(--text, #1d1d1f); }
+    .en-card h3 { margin: 0.9rem 0 0.35rem; font-size: 0.98rem; color: var(--text, #1d1d1f); }
+    .en-card p { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.89rem; line-height: 1.65; }
     .en-card p:last-child { margin-bottom: 0; }
+    .en-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.35rem; }
+    .en-step-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--card-accent, #d83a00);
+    }
+
+    /* Dark theme overrides */
+    [data-lighting="night"] .hero.en-hero > .en-lede,
+    [data-theme="vaporwave"] .hero.en-hero > .en-lede,
+    [data-theme="bark"] .hero.en-hero > .en-lede,
+    [data-lighting="night"] .en-try,
+    [data-theme="vaporwave"] .en-try,
+    [data-theme="bark"] .en-try { color: rgba(245, 245, 247, 0.84); }
     [data-lighting="night"] .en-card,
     [data-theme="vaporwave"] .en-card,
     [data-theme="bark"] .en-card { background: #2c2c2e; }
     [data-lighting="night"] .en-card p,
     [data-theme="vaporwave"] .en-card p,
-    [data-theme="bark"] .en-card p { color: rgba(245,245,247,0.72); }
-    .en-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0.85rem 0; }
-    .en-mini { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.85rem; background: rgba(0,0,0,0.02); }
-    .en-mini strong { display: block; margin-bottom: 0.25rem; color: var(--text,#1d1d1f); font-size: 0.84rem; }
-    .en-mini small { display: block; color: var(--text-muted, #64748b); font-size: 0.77rem; line-height: 1.5; }
+    [data-theme="bark"] .en-card p { color: rgba(245, 245, 247, 0.78); }
+    [data-lighting="night"] .en-card h2,
+    [data-lighting="night"] .en-card h3,
+    [data-lighting="night"] .en-try strong,
+    [data-theme="vaporwave"] .en-card h2,
+    [data-theme="vaporwave"] .en-card h3,
+    [data-theme="bark"] .en-card h2,
+    [data-theme="bark"] .en-card h3 { color: #f5f5f7; }
+
+    /* Grids & mini cards */
+    .en-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0.75rem 0; }
+    .en-mini { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.85rem; background: rgba(0, 0, 0, 0.02); }
+    .en-mini strong { display: block; margin-bottom: 0.25rem; color: var(--text, #1d1d1f); font-size: 0.85rem; }
+    .en-mini small { display: block; color: var(--text-muted, #55657a); font-size: 0.79rem; line-height: 1.5; }
     [data-lighting="night"] .en-mini,
     [data-theme="vaporwave"] .en-mini,
-    [data-theme="bark"] .en-mini { background: rgba(255,255,255,0.04); }
+    [data-theme="bark"] .en-mini { background: rgba(255, 255, 255, 0.05); }
+    [data-lighting="night"] .en-mini small,
+    [data-theme="vaporwave"] .en-mini small,
+    [data-theme="bark"] .en-mini small { color: rgba(245, 245, 247, 0.72); }
+
+    /* Formulas & callouts */
     .en-formula { display: grid; gap: 0.6rem; margin: 0.8rem 0; }
-    .en-formula-line { border: 1px solid rgba(255,107,53,0.28); background: linear-gradient(135deg,rgba(255,107,53,0.1),rgba(48,209,88,0.05)); border-radius: 14px; padding: 0.95rem 1rem; text-align: center; }
-    .en-symbol { display: block; color: #e85d2a; font-family: "JetBrains Mono", monospace; font-size: clamp(1.08rem, 3vw, 1.55rem); font-weight: 800; margin-bottom: 0.35rem; }
-    .en-note { color: var(--text-muted, #64748b); font-size: 0.79rem; line-height: 1.5; }
-    .en-callout { border-radius: 12px; padding: 0.85rem 1rem; margin: 0.8rem 0; color: var(--text-secondary, #3f4f65); font-size: 0.84rem; line-height: 1.6; background: rgba(255,107,53,0.1); border-left: 3px solid #ff6b35; }
+    .en-formula-dual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .en-formula-line {
+      border: 1px solid rgba(255, 107, 53, 0.28);
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.1), rgba(48, 209, 88, 0.05));
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      text-align: center;
+    }
+    .en-symbol {
+      display: block;
+      color: #c2410c;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+      font-weight: 800;
+      margin-bottom: 0.32rem;
+    }
+    [data-lighting="night"] .en-symbol,
+    [data-theme="vaporwave"] .en-symbol,
+    [data-theme="bark"] .en-symbol { color: #fdba74; }
+    .en-note { color: var(--text-secondary, #475569); font-size: 0.79rem; line-height: 1.5; display: block; }
+    [data-lighting="night"] .en-note,
+    [data-theme="vaporwave"] .en-note,
+    [data-theme="bark"] .en-note { color: rgba(245, 245, 247, 0.75); }
+
+    .en-callout {
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin: 0.8rem 0;
+      color: var(--text-secondary, #334155);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      background: rgba(255, 107, 53, 0.09);
+      border-left: 3px solid #ff6b35;
+    }
+    .en-callout.is-blue { background: rgba(0, 122, 255, 0.08); border-left-color: #0070eb; }
     [data-lighting="night"] .en-callout,
     [data-theme="vaporwave"] .en-callout,
-    [data-theme="bark"] .en-callout { color: rgba(245,245,247,0.74); }
-    .en-carnot-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin: 0.85rem 0; }
-    .en-carnot-step { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.8rem; background: rgba(0,122,255,0.055); }
-    .en-carnot-step b { display: block; width: 1.8rem; height: 1.8rem; border-radius: 50%; margin-bottom: 0.45rem; background: #0070eb; color: #fff; display: grid; place-items: center; font-size: 0.78rem; }
-    .en-carnot-step strong { display: block; font-size: 0.84rem; margin-bottom: 0.25rem; }
-    .en-carnot-step small { display: block; color: var(--text-muted, #64748b); font-size: 0.77rem; line-height: 1.5; }
+    [data-theme="bark"] .en-callout { color: rgba(245, 245, 247, 0.82); }
+
+    /* Interactive Mixing & Expansion Lab */
+    .en-mode-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.65rem 0 0.55rem; }
+    .en-mode-btn {
+      border: 1px solid var(--line, #cbd5e1);
+      background: rgba(0, 0, 0, 0.03);
+      color: var(--text, #1d1d1f);
+      border-radius: 999px;
+      padding: 0.38rem 0.85rem;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .en-mode-btn:hover { border-color: #5856d6; }
+    .en-mode-btn.is-active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    [data-lighting="night"] .en-mode-btn,
+    [data-theme="vaporwave"] .en-mode-btn,
+    [data-theme="bark"] .en-mode-btn { background: rgba(255, 255, 255, 0.08); color: #f5f5f7; border-color: rgba(255, 255, 255, 0.22); }
+    [data-lighting="night"] .en-mode-btn.is-active,
+    [data-theme="vaporwave"] .en-mode-btn.is-active,
+    [data-theme="bark"] .en-mode-btn.is-active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+    .en-mode-note {
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--text-secondary, #3f4f65);
+      background: rgba(79, 70, 229, 0.08);
+      border-radius: 10px;
+      padding: 0.55rem 0.8rem;
+      margin-bottom: 0.65rem;
+    }
+    [data-lighting="night"] .en-mode-note,
+    [data-theme="vaporwave"] .en-mode-note,
+    [data-theme="bark"] .en-mode-note { background: rgba(99, 102, 241, 0.16); color: rgba(245, 245, 247, 0.84); }
+
+    .en-lab {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 0.65rem 0;
+      background: #07111f;
+      color: #e5edf7;
+    }
+    .en-canvas-wrap { position: relative; min-height: 310px; width: 100%; }
+    #entropy-canvas { width: 100%; height: 310px; display: block; }
+    .en-chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0.85rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      background: #081326;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .en-dip-badge {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .en-chart-wrap { position: relative; min-height: 128px; width: 100%; background: #050c17; }
+    #entropy-chart-canvas { width: 100%; height: 128px; display: block; }
+
+    .en-readouts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+      padding: 0.75rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      background: #030712;
+    }
+    .en-readout {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 0.55rem 0.65rem;
+      background: rgba(15, 23, 42, 0.85);
+    }
+    .en-readout span {
+      display: block;
+      color: #94a3b8;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.2rem;
+    }
+    .en-readout strong { color: #fff7ed; font-size: 0.94rem; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .en-readout small { display: block; color: #cbd5e1; font-size: 0.7rem; margin-top: 0.12rem; }
+
+    /* Inline lab controls */
+    .en-inline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 0.9rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 12px;
+      border: 1px solid var(--line, #d2d2d7);
+      background: rgba(0, 0, 0, 0.025);
+      margin: 0.55rem 0 0.75rem;
+    }
+    [data-lighting="night"] .en-inline-controls,
+    [data-theme="vaporwave"] .en-inline-controls,
+    [data-theme="bark"] .en-inline-controls { background: rgba(255, 255, 255, 0.05); }
+    .en-inline-sliders { display: flex; flex-wrap: wrap; gap: 0.75rem 1.2rem; flex: 1 1 260px; min-width: 220px; }
+    .en-slider-grp { flex: 1 1 130px; min-width: 120px; }
+    .en-slider-grp label { display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: var(--text, #1d1d1f); margin-bottom: 0.15rem; }
+    .en-slider-grp output { color: #c2410c; font-weight: 800; font-family: ui-monospace, monospace; }
+    [data-lighting="night"] .en-slider-grp label,
+    [data-theme="vaporwave"] .en-slider-grp label,
+    [data-theme="bark"] .en-slider-grp label { color: #f5f5f7; }
+    [data-lighting="night"] .en-slider-grp output,
+    [data-theme="vaporwave"] .en-slider-grp output,
+    [data-theme="bark"] .en-slider-grp output { color: #fdba74; }
+
+    .en-btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .en-btn {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 9px;
+      padding: 0.45rem 0.8rem;
+      background: var(--white, #fff);
+      color: var(--text, #172033);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .en-btn:hover, .en-btn:focus-visible { border-color: #c2410c; outline: none; }
+    .en-btn.is-primary { background: #c2410c; border-color: #c2410c; color: #fff; }
+    .en-btn.is-primary:hover { background: #9a3412; }
+    .en-btn.is-warning { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    [data-lighting="night"] .en-btn,
+    [data-theme="vaporwave"] .en-btn,
+    [data-theme="bark"] .en-btn { background: rgba(255, 255, 255, 0.1); color: #f5f5f7; border-color: rgba(255, 255, 255, 0.24); }
+    [data-lighting="night"] .en-btn.is-primary,
+    [data-theme="vaporwave"] .en-btn.is-primary,
+    [data-theme="bark"] .en-btn.is-primary { background: #ea580c; border-color: #ea580c; color: #fff; }
+
+    .en-prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
+    .en-prompt {
+      border: 1px dashed var(--line, #cbd5e1);
+      border-radius: 10px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.79rem;
+      line-height: 1.48;
+      color: var(--text-secondary, #3f4f65);
+    }
+    .en-prompt strong { display: block; color: var(--text, #1d1d1f); margin-bottom: 0.18rem; font-size: 0.78rem; }
+    [data-lighting="night"] .en-prompt,
+    [data-theme="vaporwave"] .en-prompt,
+    [data-theme="bark"] .en-prompt { color: rgba(245, 245, 247, 0.78); }
+    [data-lighting="night"] .en-prompt strong,
+    [data-theme="vaporwave"] .en-prompt strong,
+    [data-theme="bark"] .en-prompt strong { color: #f5f5f7; }
+
+    /* Microstate Counting Explorer */
+    .en-micro-box {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 14px;
+      padding: 0.95rem;
+      margin: 0.85rem 0;
+      background: rgba(16, 185, 129, 0.045);
+    }
+    [data-lighting="night"] .en-micro-box,
+    [data-theme="vaporwave"] .en-micro-box,
+    [data-theme="bark"] .en-micro-box { background: rgba(16, 185, 129, 0.08); }
+    .en-micro-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1rem; margin-bottom: 0.7rem; }
+    .en-micro-bars {
+      display: flex;
+      align-items: stretch;
+      gap: 3px;
+      height: 165px;
+      padding: 0.45rem 0.4rem 0.15rem;
+      border-radius: 10px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: var(--white, #fff);
+    }
+    [data-lighting="night"] .en-micro-bars,
+    [data-theme="vaporwave"] .en-micro-bars,
+    [data-theme="bark"] .en-micro-bars { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.16); }
+    .en-micro-bars.is-compact { gap: 1px; }
+    .en-bar-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .en-bar-btn:focus-visible { outline: 2px solid #059669; outline-offset: 1px; border-radius: 4px; }
+    .en-bar-track {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .en-bar-fill {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 4px 4px 0 0;
+      background: rgba(16, 185, 129, 0.52);
+      transition: background 0.12s ease, height 0.18s ease;
+    }
+    .en-bar-btn:hover .en-bar-fill { background: rgba(16, 185, 129, 0.82); }
+    .en-bar-btn.is-selected .en-bar-fill { background: #ea580c; }
+    .en-bar-emp {
+      position: absolute;
+      bottom: 0;
+      width: 46%;
+      max-width: 14px;
+      border: 2px solid #0f172a;
+      border-bottom: 0;
+      border-radius: 3px 3px 0 0;
+      background: rgba(250, 204, 21, 0.72);
+      pointer-events: none;
+    }
+    [data-lighting="night"] .en-bar-emp,
+    [data-theme="vaporwave"] .en-bar-emp,
+    [data-theme="bark"] .en-bar-emp { border-color: #fef08a; background: rgba(250, 204, 21, 0.55); }
+    .en-bar-x { font-size: 0.65rem; height: 14px; line-height: 14px; color: var(--text-muted, #475569); font-family: ui-monospace, monospace; margin-top: 2px; }
+    [data-lighting="night"] .en-bar-x,
+    [data-theme="vaporwave"] .en-bar-x,
+    [data-theme="bark"] .en-bar-x { color: rgba(245, 245, 247, 0.72); }
+
+    .en-micro-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; margin: 0.45rem 0 0.7rem; font-size: 0.75rem; color: var(--text-muted, #475569); }
+    [data-lighting="night"] .en-micro-legend,
+    [data-theme="vaporwave"] .en-micro-legend,
+    [data-theme="bark"] .en-micro-legend { color: rgba(245, 245, 247, 0.72); }
+    .en-micro-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.65rem; }
+    .en-stat-tile {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 10px;
+      padding: 0.5rem 0.65rem;
+      background: var(--white, #fff);
+    }
+    [data-lighting="night"] .en-stat-tile,
+    [data-theme="vaporwave"] .en-stat-tile,
+    [data-theme="bark"] .en-stat-tile { background: rgba(255, 255, 255, 0.06); }
+    .en-stat-tile span { display: block; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted, #64748b); }
+    .en-stat-tile strong { display: block; font-size: 0.92rem; color: var(--text, #1d1d1f); margin-top: 0.14rem; font-family: ui-monospace, monospace; }
+    .en-stat-tile strong small { font-family: var(--font-sans); font-weight: 600; font-size: 0.74rem; color: var(--text-muted, #475569); }
+    [data-lighting="night"] .en-stat-tile strong,
+    [data-theme="vaporwave"] .en-stat-tile strong,
+    [data-theme="bark"] .en-stat-tile strong { color: #f5f5f7; }
+    [data-lighting="night"] .en-stat-tile span,
+    [data-theme="vaporwave"] .en-stat-tile span,
+    [data-theme="bark"] .en-stat-tile span { color: rgba(245, 245, 247, 0.68); }
+
+    .en-dot-box { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.4rem; }
+    .en-box-half { border: 1px dashed var(--line, #94a3b8); border-radius: 10px; padding: 0.5rem 0.65rem; background: var(--white, #fff); }
+    [data-lighting="night"] .en-box-half,
+    [data-theme="vaporwave"] .en-box-half,
+    [data-theme="bark"] .en-box-half { background: rgba(0, 0, 0, 0.28); }
+    .en-box-half span { display: block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted, #475569); margin-bottom: 0.35rem; }
+    [data-lighting="night"] .en-box-half span,
+    [data-theme="vaporwave"] .en-box-half span,
+    [data-theme="bark"] .en-box-half span { color: rgba(245, 245, 247, 0.72); }
+    .en-dot-grid { display: flex; flex-wrap: wrap; gap: 4px; min-height: 16px; align-items: center; font-size: 0.74rem; color: var(--text-muted, #64748b); }
+    .en-dot-chip { width: 10px; height: 10px; border-radius: 50%; background: #0284c7; display: inline-block; }
+    .en-dot-chip.is-right { background: #e11d48; }
+
+    /* Figures */
+    .en-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 0.9rem; margin-top: 1.1rem; }
+    .en-figures figure {
+      margin: 0;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--white, #fff);
+      display: flex;
+      flex-direction: column;
+    }
+    .en-figures img { width: 100%; height: 220px; object-fit: contain; background: #f8fafc; padding: 0.5rem; display: block; }
+    .en-figures figcaption {
+      padding: 0.6rem 0.85rem;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text-secondary, #3f4f65);
+      border-top: 1px solid var(--line, #d2d2d7);
+      flex-grow: 1;
+    }
+    [data-lighting="night"] .en-figures figure,
+    [data-theme="vaporwave"] .en-figures figure,
+    [data-theme="bark"] .en-figures figure { background: #1f2430; }
+    [data-lighting="night"] .en-figures figcaption,
+    [data-theme="vaporwave"] .en-figures figcaption,
+    [data-theme="bark"] .en-figures figcaption { color: rgba(245, 245, 247, 0.8); }
+
+    /* Clausius Heat Flow Explorer */
+    .en-hf-box {
+      border: 1px solid rgba(0, 112, 235, 0.25);
+      border-radius: 14px;
+      padding: 0.95rem;
+      margin: 0.8rem 0;
+      background: rgba(0, 122, 255, 0.045);
+    }
+    [data-lighting="night"] .en-hf-box,
+    [data-theme="vaporwave"] .en-hf-box,
+    [data-theme="bark"] .en-hf-box { background: rgba(0, 122, 255, 0.09); }
+    .en-hf-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 0.75rem; }
+    .en-hf-meters { display: grid; gap: 0.45rem; margin: 0.65rem 0; }
+    .en-hf-row { display: grid; grid-template-columns: 112px 1fr 84px; gap: 0.6rem; align-items: center; font-size: 0.8rem; }
+    .en-hf-row strong { color: var(--text, #1d1d1f); }
+    [data-lighting="night"] .en-hf-row strong,
+    [data-theme="vaporwave"] .en-hf-row strong,
+    [data-theme="bark"] .en-hf-row strong { color: #f5f5f7; }
+    .en-hf-track { height: 14px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+    .en-hf-bar { height: 100%; border-radius: 999px; background: #dc2626; transition: width 0.15s ease, background 0.15s ease; }
+    .en-hf-bar.is-gain { background: #16a34a; }
+    .en-hf-num { font-family: ui-monospace, monospace; font-weight: 800; text-align: right; color: var(--text, #1d1d1f); }
+    [data-lighting="night"] .en-hf-num,
+    [data-theme="vaporwave"] .en-hf-num,
+    [data-theme="bark"] .en-hf-num { color: #f5f5f7; }
+    .en-hf-verdict {
+      margin-top: 0.6rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+    .en-hf-verdict.is-ok { background: rgba(22, 163, 74, 0.12); border-left: 3px solid #16a34a; color: var(--text, #14532d); }
+    .en-hf-verdict.is-err { background: rgba(220, 38, 38, 0.12); border-left: 3px solid #dc2626; color: var(--text, #7f1d1d); }
+    .en-hf-verdict.is-eq { background: rgba(59, 130, 246, 0.12); border-left: 3px solid #2563eb; color: var(--text, #1e3a8a); }
+    [data-lighting="night"] .en-hf-verdict,
+    [data-theme="vaporwave"] .en-hf-verdict,
+    [data-theme="bark"] .en-hf-verdict { color: #f5f5f7; }
+
+    .en-carnot-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin: 0.85rem 0 0; }
+    .en-carnot-step { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem; background: rgba(0, 122, 255, 0.055); }
+    .en-carnot-step b { width: 1.8rem; height: 1.8rem; border-radius: 50%; margin-bottom: 0.45rem; background: #0070eb; color: #fff; display: grid; place-items: center; font-size: 0.78rem; }
+    .en-carnot-step strong { display: block; font-size: 0.84rem; margin-bottom: 0.25rem; color: var(--text, #1d1d1f); }
+    .en-carnot-step small { display: block; color: var(--text-muted, #475569); font-size: 0.78rem; line-height: 1.5; }
     [data-lighting="night"] .en-carnot-step,
     [data-theme="vaporwave"] .en-carnot-step,
-    [data-theme="bark"] .en-carnot-step { background: rgba(255,255,255,0.04); }
-    .en-lab { border: 1px solid rgba(148,163,184,0.22); border-radius: 18px; overflow: hidden; margin: 0.9rem 0; background: radial-gradient(circle at top, #18253a 0%, #07111f 58%, #030712 100%); color: #e5edf7; }
-    .en-canvas-wrap { position: relative; min-height: 360px; }
-    #entropy-canvas { width: 100%; height: 360px; display: block; }
-    .en-readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; padding: 0.85rem; border-top: 1px solid rgba(148,163,184,0.18); background: rgba(3,7,18,0.82); }
-    .en-readout { border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; padding: 0.62rem 0.7rem; background: rgba(15,23,42,0.74); }
-    .en-readout span { display: block; color: var(--text-muted, #64748b); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 0.24rem; }
-    .en-readout strong { color: #fff7ed; font-size: 1rem; }
-    .en-controls { display: grid; gap: 0.85rem; }
-    .en-control label { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.36rem; }
+    [data-theme="bark"] .en-carnot-step { background: rgba(255, 255, 255, 0.05); }
+    [data-lighting="night"] .en-carnot-step strong,
+    [data-theme="vaporwave"] .en-carnot-step strong,
+    [data-theme="bark"] .en-carnot-step strong { color: #f5f5f7; }
+    [data-lighting="night"] .en-carnot-step small,
+    [data-theme="vaporwave"] .en-carnot-step small,
+    [data-theme="bark"] .en-carnot-step small { color: rgba(245, 245, 247, 0.74); }
+
+    /* Misconceptions */
+    .en-myths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin: 0.75rem 0; }
+    .en-myth { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem 0.9rem; background: rgba(0, 0, 0, 0.02); }
+    [data-lighting="night"] .en-myth,
+    [data-theme="vaporwave"] .en-myth,
+    [data-theme="bark"] .en-myth { background: rgba(255, 255, 255, 0.045); }
+    .en-myth .myth-q { font-size: 0.8rem; font-weight: 800; color: #b91c1c; margin-bottom: 0.25rem; }
+    [data-lighting="night"] .en-myth .myth-q,
+    [data-theme="vaporwave"] .en-myth .myth-q,
+    [data-theme="bark"] .en-myth .myth-q { color: #fca5a5; }
+    .en-myth .myth-a { font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary, #3f4f65); margin: 0; }
+
+    /* Shannon mini-lab */
+    .en-sh-input {
+      width: 100%;
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.92rem;
+      background: var(--white, #fff);
+      color: var(--text, #1d1d1f);
+      margin-bottom: 0.55rem;
+    }
+    [data-lighting="night"] .en-sh-input,
+    [data-theme="vaporwave"] .en-sh-input,
+    [data-theme="bark"] .en-sh-input { background: #1c1c1e; color: #f5f5f7; border-color: rgba(255, 255, 255, 0.24); }
+    .en-freqs { display: grid; gap: 0.32rem; margin-top: 0.65rem; }
+    .en-freq-row { display: grid; grid-template-columns: 32px 1fr 44px; gap: 0.5rem; align-items: center; font-size: 0.78rem; }
+    .en-freq-ch { text-align: center; font-weight: 800; padding: 0.1rem 0.25rem; border-radius: 5px; background: rgba(124, 58, 237, 0.12); color: #5b21b6; }
+    [data-lighting="night"] .en-freq-ch,
+    [data-theme="vaporwave"] .en-freq-ch,
+    [data-theme="bark"] .en-freq-ch { background: rgba(167, 139, 250, 0.2); color: #ddd6fe; }
+    .en-freq-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
+    .en-freq-fill { height: 100%; background: #7c3aed; border-radius: 999px; }
+    .en-freq-pct { font-family: ui-monospace, monospace; text-align: right; color: var(--text-muted, #475569); }
+    .en-freq-more { font-size: 0.74rem; color: var(--text-muted, #64748b); }
+
+    /* Worked example */
+    .en-worked-box {
+      background: rgba(236, 72, 153, 0.065);
+      border-left: 3px solid #db2777;
+      border-radius: 10px;
+      padding: 0.95rem 1.05rem;
+      margin: 0.75rem 0;
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: var(--text-secondary, #334155);
+    }
+    [data-lighting="night"] .en-worked-box,
+    [data-theme="vaporwave"] .en-worked-box,
+    [data-theme="bark"] .en-worked-box { background: rgba(236, 72, 153, 0.12); color: rgba(245, 245, 247, 0.84); }
+
+    /* Practice */
+    .en-score-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(255, 149, 0, 0.15);
+      color: #9a3412;
+      border: 1px solid rgba(255, 149, 0, 0.35);
+    }
+    .en-score-pill.is-complete { background: rgba(22, 163, 74, 0.16); color: #166534; border-color: rgba(22, 163, 74, 0.4); }
+    [data-lighting="night"] .en-score-pill,
+    [data-theme="vaporwave"] .en-score-pill,
+    [data-theme="bark"] .en-score-pill { color: #fed7aa; }
+    [data-lighting="night"] .en-score-pill.is-complete,
+    [data-theme="vaporwave"] .en-score-pill.is-complete,
+    [data-theme="bark"] .en-score-pill.is-complete { color: #86efac; }
+
+    .en-practice .en-problem { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
+    .en-problem p { margin-bottom: 0.5rem; font-size: 0.88rem; color: var(--text-secondary, #3f4f65); line-height: 1.58; }
+    .en-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .en-answer {
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 8px;
+      padding: 0.38rem 0.6rem;
+      font-size: 0.86rem;
+      min-width: 170px;
+      max-width: 100%;
+      background: var(--white, #fff);
+      color: var(--text, #1d1d1f);
+    }
+    [data-lighting="night"] .en-answer,
+    [data-theme="vaporwave"] .en-answer,
+    [data-theme="bark"] .en-answer { background: #1c1c1e; color: #f5f5f7; border-color: rgba(255, 255, 255, 0.24); }
+    .en-check { background: #c2410c; color: #fff; border: none; border-radius: 8px; padding: 0.4rem 0.85rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .en-check:hover { background: #9a3412; }
+    .en-hint-btn {
+      background: transparent;
+      border: 1px solid var(--line, #cbd5e1);
+      color: var(--text-muted, #475569);
+      border-radius: 8px;
+      padding: 0.36rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    [data-lighting="night"] .en-hint-btn,
+    [data-theme="vaporwave"] .en-hint-btn,
+    [data-theme="bark"] .en-hint-btn { color: rgba(245, 245, 247, 0.75); border-color: rgba(255, 255, 255, 0.22); }
+    .en-feedback { font-size: 0.82rem; font-weight: 700; flex-basis: 100%; margin-top: 0.2rem; }
+    .en-feedback.ok { color: #15803d; }
+    .en-feedback.err { color: #b91c1c; }
+    [data-lighting="night"] .en-feedback.ok,
+    [data-theme="vaporwave"] .en-feedback.ok,
+    [data-theme="bark"] .en-feedback.ok { color: #4ade80; }
+    [data-lighting="night"] .en-feedback.err,
+    [data-theme="vaporwave"] .en-feedback.err,
+    [data-theme="bark"] .en-feedback.err { color: #f87171; }
+    .en-hint { display: none; margin-top: 0.42rem; color: var(--text-muted, #475569); font-size: 0.79rem; line-height: 1.5; }
+    [data-lighting="night"] .en-hint,
+    [data-theme="vaporwave"] .en-hint,
+    [data-theme="bark"] .en-hint { color: rgba(245, 245, 247, 0.72); }
+
+    .diff-easy, .diff-mid, .diff-hard { border-radius: 5px; padding: 0.12rem 0.42rem; font-size: 0.72rem; font-weight: 800; margin-right: 0.42rem; }
+    .diff-easy { background: rgba(22, 163, 74, 0.15); color: #166534; }
+    .diff-mid { background: rgba(217, 119, 6, 0.16); color: #92400e; }
+    .diff-hard { background: rgba(220, 38, 38, 0.13); color: #991b1b; }
+    [data-lighting="night"] .diff-easy,
+    [data-theme="vaporwave"] .diff-easy,
+    [data-theme="bark"] .diff-easy { color: #86efac; }
+    [data-lighting="night"] .diff-mid,
+    [data-theme="vaporwave"] .diff-mid,
+    [data-theme="bark"] .diff-mid { color: #fcd34d; }
+    [data-lighting="night"] .diff-hard,
+    [data-theme="vaporwave"] .diff-hard,
+    [data-theme="bark"] .diff-hard { color: #fca5a5; }
+
+    /* Side panel controls */
+    .en-controls { display: grid; gap: 0.8rem; }
+    .en-control label { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
     .en-control output { color: #ff6b35; font-weight: 800; }
     .en-control input[type="range"] { width: 100%; }
-    .en-btn-row { display: flex; flex-wrap: wrap; gap: 0.55rem; }
-    .en-btn { border: 1px solid rgba(148,163,184,0.26); border-radius: 10px; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.86); color: #172033; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
-    .en-btn:hover, .en-btn:focus-visible { border-color: rgba(255,107,53,0.62); outline: none; }
-    .en-practice .en-problem { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
-    .en-problem p { margin-bottom: 0.55rem; font-size: 0.88rem; color: var(--text-secondary, #3f4f65); line-height: 1.6; }
-    [data-lighting="night"] .en-problem p,
-    [data-theme="vaporwave"] .en-problem p,
-    [data-theme="bark"] .en-problem p { color: rgba(245,245,247,0.72); }
-    .en-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .en-answer { border: 1px solid var(--line,#d2d2d7); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.88rem; width: 150px; background: var(--white,#fff); color: var(--text,#1d1d1f); }
-    .en-check { background: #d83a00; color: #fff; border: none; border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-    .en-feedback { font-size: 0.82rem; font-weight: 700; }
-    .en-feedback.ok { color: #34c759; }
-    .en-feedback.err { color: #ff3b30; }
-    .en-hint { display: none; margin-top: 0.4rem; color: var(--text-muted, #64748b); font-size: 0.78rem; }
-    .diff-easy, .diff-mid, .diff-hard { border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 800; margin-right: 0.4rem; }
-    .diff-easy { background: rgba(52,199,89,0.15); color: #248a3d; }
-    .diff-mid { background: rgba(255,149,0,0.15); color: #c07000; }
-    .diff-hard { background: rgba(255,59,48,0.12); color: #c0392b; }
-    @media (max-width: 720px) {
-      .en-grid, .en-readouts, .en-carnot-strip { grid-template-columns: 1fr; }
-      #entropy-canvas { height: 320px; }
-      .en-canvas-wrap { min-height: 320px; }
+
+    .en-exit-box {
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.8rem;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+      font-size: 0.86rem;
+      line-height: 1.58;
+      color: var(--text-secondary, #1e293b);
+    }
+    [data-lighting="night"] .en-exit-box,
+    [data-theme="vaporwave"] .en-exit-box,
+    [data-theme="bark"] .en-exit-box { color: rgba(245, 245, 247, 0.85); }
+
+    @media (max-width: 760px) {
+      .en-grid, .en-formula-dual, .en-carnot-strip, .en-myths, .en-prompts, .en-hf-sliders { grid-template-columns: 1fr; }
+      .en-readouts, .en-micro-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .en-hf-row { grid-template-columns: 92px 1fr 74px; }
+      #entropy-canvas { height: 260px; }
+      .en-canvas-wrap { min-height: 260px; }
+      #entropy-chart-canvas { height: 112px; }
+      .en-chart-wrap { min-height: 112px; }
     }
   </style>
 </head>
@@ -95,27 +649,27 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="ll-viewport">
     <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../../paths.html">Paths</a></li>
-          <li><a href="../../../showcase.html">Showcase</a></li>
-          <li><a href="../../../applications.html">Apps</a></li>
-          <li><a href="../../../library.html">Library</a></li>
-          <li><a href="../../../about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="en-page">
           <section class="hero en-hero">
-            <p class="eyebrow">Physics · Thermodynamics</p>
+            <p class="eyebrow">Physics &middot; Modern &amp; Thermal</p>
             <h1>Entropy</h1>
             <div class="en-meta">
               <span>Second Law</span><span class="dot"></span>
@@ -123,162 +677,398 @@
               <span>Heat Flow</span><span class="dot"></span>
               <span>Information</span>
             </div>
-            <p class="en-lede">Entropy measures how many microscopic arrangements can produce the same visible situation. Ordered states are rare. Mixed, spread-out states are common. That simple probability idea explains why heat flows, why perfume spreads through a room, and why every real machine wastes some energy.</p>
+            <p class="en-lede">Every single collision between two gas molecules works just as well backward in time as forward. Yet in the real world, cream never un-stirs from coffee and perfume never gathers back into the bottle. <strong>Entropy</strong> explains why: there are unimaginably more ways to be mixed than unmixed.</p>
           </section>
+
+          <div class="en-try"><strong>Think first.</strong> Imagine watching a silent video clip of an egg jumping up off the floor, snapping its shell together, and landing intact on a table. You know instantly it is playing in reverse—even though every atom obeyed Newton's laws. <em>What rule did the reversed video break?</em></div>
 
           <section class="en-card" style="--card-accent:#ff6b35;">
             <h2>Learning Goals</h2>
             <div class="en-grid">
-              <div class="en-mini"><strong>Define entropy</strong><small>Connect entropy to multiplicity: the number of possible microstates behind one macrostate.</small></div>
-              <div class="en-mini"><strong>Explain spontaneous change</strong><small>Predict why isolated systems tend to move toward more probable, more mixed arrangements.</small></div>
-              <div class="en-mini"><strong>Use the Second Law</strong><small>Describe why total entropy increases in real processes, even when local order appears.</small></div>
-              <div class="en-mini"><strong>Connect physics to information</strong><small>Compare thermal entropy with uncertainty, compression, and information patterns.</small></div>
+              <div class="en-mini"><strong>Count microstates</strong><small>Compute multiplicity <i>W</i> = C(<i>N</i>, <i>k</i>) and explain Boltzmann's <i>S</i> = <i>k</i><sub>B</sub> ln <i>W</i>.</small></div>
+              <div class="en-mini"><strong>Explain the arrow of time</strong><small>Predict why isolated systems move toward equilibrium—and why tiny systems can briefly dip backward.</small></div>
+              <div class="en-mini"><strong>Apply the Second Law</strong><small>Use &Delta;<i>S</i> = <i>Q</i> / <i>T</i> for both a system and its surroundings to test whether a process is spontaneous.</small></div>
+              <div class="en-mini"><strong>Connect heat to information</strong><small>Measure Shannon entropy <i>H</i> (bits/symbol) and compare uncertainty, predictability, and compression.</small></div>
             </div>
           </section>
 
-          <section class="en-card" style="--card-accent:#30d158;">
-            <h2>Entropy is a Counting Problem</h2>
-            <p>A neat row of particles on the left side of a box can happen, but there are very few ways to arrange it. A mixed box has far more possible particle arrangements. When particles move randomly, they are much more likely to land in one of the many mixed arrangements than in one of the rare ordered ones.</p>
-            <div class="en-formula">
-              <div class="en-formula-line">
-                <span class="en-symbol">S = k ln W</span>
-                <span class="en-note">Boltzmann's idea: entropy S grows with W, the number of microstates. k is Boltzmann's constant.</span>
-              </div>
-              <div class="en-formula-line">
-                <span class="en-symbol">&Delta;S = Q / T</span>
-                <span class="en-note">For reversible heat transfer, entropy change equals heat added divided by absolute temperature.</span>
-              </div>
+          <!-- ── 1. Interactive Mixing & Expansion Lab ── -->
+          <section class="en-card" id="mixing-lab" style="--card-accent:#4f46e5;">
+            <div class="en-card-head">
+              <h2>1. Interactive Mixing &amp; Expansion Lab</h2>
+              <span class="en-step-tag">Observe First</span>
             </div>
-            <div class="en-callout"><strong>Key idea:</strong> Entropy is not just "mess." It is probability, energy spreading, and missing information all pointing at the same deep pattern.</div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
-              <figure data-zoomable data-lightbox-group="entropy" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Zentralfriedhof_Wien_Boltzmann.jpg?width=1600" style="margin:0; border:1px solid var(--line,#d2d2d7); border-radius:12px; overflow:hidden; background:var(--white,#fff); display:flex; flex-direction:column;">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Zentralfriedhof_Wien_Boltzmann.jpg?width=600" alt="Ludwig Boltzmann's tombstone in Vienna with formula S = k log W" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-                <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary,#3f4f65); border-top:1px solid var(--line,#d2d2d7); flex-grow:1;">
-                  <strong>Boltzmann's Gravestone (Vienna Central Cemetery).</strong> Inscribed with Ludwig Boltzmann's monumental formula <i>S</i> = <i>k</i> log <i>W</i>, bridging macroscopic thermodynamics with statistical microstates. Daderot / Wikimedia Commons · Public domain.
-                </figcaption>
-              </figure>
-              <figure data-zoomable data-lightbox-group="entropy" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Clausius.jpg?width=1600" style="margin:0; border:1px solid var(--line,#d2d2d7); border-radius:12px; overflow:hidden; background:var(--white,#fff); display:flex; flex-direction:column;">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Clausius.jpg?width=600" alt="Portrait of German physicist and mathematician Rudolf Clausius" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-                <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary,#3f4f65); border-top:1px solid var(--line,#d2d2d7); flex-grow:1;">
-                  <strong>Rudolf Clausius (1822&ndash;1888).</strong> Co-founder of thermodynamics who introduced the thermodynamic definition &Delta;<i>S</i> = <i>Q</i>/<i>T</i> and coined the term &ldquo;entropy&rdquo; in 1865 to measure irreversible dissipation. Wikimedia Commons · Public domain.
-                </figcaption>
-              </figure>
-            </div>
-          </section>
+            <p>The chamber tracks the exact statistical entropy <i>S</i>/<i>k</i><sub>B</sub> = ln <i>W</i> of each macrostate as particles bounce elastically off the walls and each other. Choose an experiment, make a prediction, and remove the barrier.</p>
 
-          <section class="en-card" style="--card-accent:#007aff;">
-            <h2>Feynman's Thermodynamic Route</h2>
-            <p>Feynman builds entropy from ideal heat engines before turning it into a general state variable. In a reversible engine, heat taken from a hot reservoir and heat delivered to a cold reservoir are not equal, but their ratios to absolute temperature are equal.</p>
-            <div class="en-formula">
-              <div class="en-formula-line">
-                <span class="en-symbol">Q<sub>1</sub>/T<sub>1</sub> = Q<sub>2</sub>/T<sub>2</sub></span>
-                <span class="en-note">This comes from Carnot's reversible engine argument: every reversible engine between the same two temperatures has the same best possible performance.</span>
+            <div class="en-mode-row" role="group" aria-label="Simulation mode">
+              <button type="button" class="en-mode-btn is-active" data-en-mode="mix" aria-pressed="true">Two-Color Mixing</button>
+              <button type="button" class="en-mode-btn" data-en-mode="expand" aria-pressed="false">Free Expansion (1 Gas)</button>
+              <button type="button" class="en-mode-btn" data-en-mode="fluctuate" aria-pressed="false">Small-<i>N</i> Fluctuations (<i>N</i> = 6)</button>
+            </div>
+            <div class="en-mode-note" id="en-mode-note"><strong>Two-Color Mixing:</strong> Start with blue on the left and coral on the right. Predict what the <em>S(t)</em> curve will do before clicking <strong>Remove Barrier</strong>.</div>
+
+            <div class="en-inline-controls">
+              <div class="en-btn-row">
+                <button type="button" class="en-btn is-primary" id="en-barrier-btn" aria-pressed="false">Remove Barrier</button>
+                <button type="button" class="en-btn" id="en-run-inline" aria-pressed="true">Pause</button>
+                <button type="button" class="en-btn" id="en-reset-inline">Reset</button>
+                <button type="button" class="en-btn" id="en-random-inline">Shuffle</button>
+              </div>
+              <div class="en-inline-sliders">
+                <div class="en-slider-grp">
+                  <label for="en-temp-slider-inline">Temp <output id="en-temp-val-inline">1.0&times;</output></label>
+                  <input id="en-temp-slider-inline" type="range" min="0" max="30" value="10" aria-label="Temperature multiplier" />
+                </div>
+                <div class="en-slider-grp">
+                  <label for="en-particles-slider-inline">Particles <output id="en-particles-val-inline">60</output></label>
+                  <input id="en-particles-slider-inline" type="range" min="6" max="100" step="2" value="60" aria-label="Number of particles" />
+                </div>
               </div>
             </div>
-            <div class="en-carnot-strip">
-              <div class="en-carnot-step"><b>1</b><strong>Reversible heat flow</strong><small>Heat crosses only between objects at almost the same temperature, so a tiny change can reverse the direction.</small></div>
-              <div class="en-carnot-step"><b>2</b><strong>Cycle returns home</strong><small>The working substance finishes where it started, so any remaining change belongs to the reservoirs and surroundings.</small></div>
-              <div class="en-carnot-step"><b>3</b><strong>Entropy balances</strong><small>The amount <strong>Q/T</strong> absorbed equals the amount delivered. In an irreversible process, the total increases.</small></div>
-            </div>
-          </section>
 
-          <section class="en-card" style="--card-accent:#5856d6;">
-            <h2>Interactive Mixing Lab</h2>
-            <p style="font-size:0.84rem;color: var(--text-muted, #64748b);">Start with separated particles, then let random motion mix them. The entropy score rises as the box becomes harder to describe with a simple pattern.</p>
             <div class="en-lab">
               <div class="en-canvas-wrap">
-                <canvas id="entropy-canvas" aria-label="Entropy mixing simulation with particles moving from ordered to mixed states"></canvas>
+                <canvas id="entropy-canvas" aria-label="Interactive particle chamber showing ordered and mixed states separated by a removable barrier"></canvas>
+              </div>
+              <div class="en-chart-head">
+                <span>Live Entropy Curve: <em>S</em>(<em>t</em>) / <i>k</i><sub>B</sub> = ln <i>W</i></span>
+                <span class="en-dip-badge" id="en-dip-badge" hidden>Full re-separations: 0</span>
+                <span id="en-chart-max">Max <em>S</em>/<em>k</em><sub>B</sub> = 0.00</span>
+              </div>
+              <div class="en-chart-wrap">
+                <canvas id="entropy-chart-canvas" aria-label="Line graph of entropy over time rising toward equilibrium maximum"></canvas>
               </div>
               <div class="en-readouts">
-                <div class="en-readout"><span>Entropy Score</span><strong id="en-score">0.00</strong></div>
-                <div class="en-readout"><span>Mixing</span><strong id="en-mix">0%</strong></div>
-                <div class="en-readout"><span>Temperature</span><strong id="en-temp">1.0x</strong></div>
-                <div class="en-readout"><span>State</span><strong id="en-state">Ordered</strong></div>
+                <div class="en-readout"><span>Entropy S / k<sub>B</sub></span><strong id="en-score">0.00</strong><small id="en-score-pct">0% of max</small></div>
+                <div class="en-readout"><span>Microstates (W)</span><strong id="en-w">1</strong><small>ways to match counts</small></div>
+                <div class="en-readout"><span>Half Counts</span><strong id="en-counts">L 30B/0R</strong><small>exact side tally</small></div>
+                <div class="en-readout"><span>State</span><strong id="en-state">Barrier Closed</strong><small>macrostate status</small></div>
               </div>
             </div>
-          </section>
 
-          <section class="en-card" style="--card-accent:#007aff;">
-            <h2>Where Entropy Shows Up</h2>
-            <div class="en-grid">
-              <div class="en-mini"><strong>Heat flow</strong><small>Thermal energy spreads from hotter matter to colder matter because there are vastly more spread-out energy arrangements.</small></div>
-              <div class="en-mini"><strong>Engines</strong><small>No heat engine can convert every bit of heat into useful work. Some energy must disperse into the surroundings.</small></div>
-              <div class="en-mini"><strong>Life</strong><small>Living things build local order by taking in energy and exporting more entropy to their environment.</small></div>
-              <div class="en-mini"><strong>Data</strong><small>In information theory, entropy measures uncertainty. A random message is harder to compress than a repeated pattern.</small></div>
+            <div class="en-prompts">
+              <div class="en-prompt"><strong>Challenge A &middot; Speed</strong>Compare <code>Temp = 0.4&times;</code> and <code>2.5&times;</code>. Does temperature change the <em>peak</em> entropy, or only how fast you reach it?</div>
+              <div class="en-prompt"><strong>Challenge B &middot; Free Expansion</strong>Switch to <em>Free Expansion</em> and pull the wall out. What happens if you put all particles on the left again—do they ever drift back together?</div>
+              <div class="en-prompt"><strong>Challenge C &middot; Small N</strong>Switch to <em>Small-N Fluctuations</em> (6 particles) and watch for 20 seconds. Notice the curve actually hitting <strong>0.00</strong> again!</div>
             </div>
           </section>
 
-          <section class="en-card" style="--card-accent:#ec4899;">
-            <h2>Worked Example: Calculating Entropy Change of Melting Ice</h2>
-            <p>During an isothermal reversible phase change, temperature remains constant while latent heat is added. The entropy change is given by Clausius's relation:</p>
+          <!-- ── 2. Entropy Is a Counting Problem ─────── -->
+          <section class="en-card" id="counting" style="--card-accent:#10b981;">
+            <div class="en-card-head">
+              <h2>2. Entropy Is a Counting Problem</h2>
+              <span class="en-step-tag">Core Idea</span>
+            </div>
+            <p>Each particle has two equally likely halves it could occupy (Left or Right), like flipping a coin. A <strong>macrostate</strong> only tells you <em>how many</em> are on each side (for example, 4 left and 4 right). A <strong>microstate</strong> tracks <em>which specific particles</em> are where. Entropy simply measures how many microstates <i>W</i> hide behind one macrostate.</p>
+
+            <div class="en-formula en-formula-dual">
+              <div class="en-formula-line">
+                <span class="en-symbol"><i>S</i> = <i>k</i><sub>B</sub> ln <i>W</i></span>
+                <span class="en-note">Boltzmann's statistical formula. <i>k</i><sub>B</sub> = 1.38 &times; 10<sup>&minus;23</sup> J/K converts pure counting into heat-and-temperature units (J/K).</span>
+              </div>
+              <div class="en-formula-line">
+                <span class="en-symbol"><i>W</i> = <i>N</i>! / [<i>k</i>!(<i>N</i> &minus; <i>k</i>)!]</span>
+                <span class="en-note">Number of ways to put <i>k</i> of <i>N</i> particles in the left half. The logarithm keeps <i>S</i> manageable as <i>N</i> grows huge.</span>
+              </div>
+            </div>
+
+            <div class="en-micro-box">
+              <div class="en-micro-head">
+                <div>
+                  <strong style="font-size:0.9rem;">Interactive Microstate Explorer</strong>
+                  <div style="font-size:0.78rem;color:var(--text-muted,#475569);">Click any bar to inspect that macrostate. Slide <i>N</i> upward to watch the middle peak dominate.</div>
+                </div>
+                <div class="en-slider-grp" style="max-width:210px;flex:1 1 180px;">
+                  <label for="en-micro-n"><span>Particles <i>N</i></span><output id="en-micro-n-val">8</output></label>
+                  <input id="en-micro-n" type="range" min="2" max="40" step="2" value="8" aria-label="Number of particles in microstate explorer" />
+                </div>
+              </div>
+
+              <div class="en-micro-bars" id="en-micro-bars" role="group" aria-label="Microstate probability distribution across left-half particle counts"></div>
+              <div class="en-micro-legend">
+                <span>Green = exact probability <i>P</i> = <i>W</i>/2<sup><i>N</i></sup> &nbsp;&middot;&nbsp; Orange = selected &nbsp;&middot;&nbsp; Gold outline = sampled trials</span>
+                <span id="en-micro-sample-summary">Click "Sample" to watch random flips pile up near the peak.</span>
+              </div>
+
+              <div class="en-btn-row" style="margin-bottom:0.7rem;">
+                <button type="button" class="en-btn is-primary" id="en-micro-sample1">Sample 1 Trial</button>
+                <button type="button" class="en-btn" id="en-micro-sample200">Sample 200 Trials</button>
+                <button type="button" class="en-btn" id="en-micro-clear">Clear Samples</button>
+              </div>
+
+              <div class="en-micro-stats">
+                <div class="en-stat-tile"><span>Macrostate</span><strong id="en-micro-sel">4 left, 4 right</strong></div>
+                <div class="en-stat-tile"><span>Microstates (W)</span><strong id="en-micro-w">70</strong></div>
+                <div class="en-stat-tile"><span>Probability</span><strong id="en-micro-p">27.34% <small>(1 in 3.7)</small></strong></div>
+                <div class="en-stat-tile"><span>Entropy S / k<sub>B</sub></span><strong id="en-micro-s">4.25</strong></div>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-muted,#475569);margin-bottom:0.4rem;">Total possible microstates for <i>N</i> particles: 2<sup><i>N</i></sup> = <strong id="en-micro-total">256</strong>. All-on-one-side always has <strong><i>W</i> = 1</strong> and <strong><i>S</i> = 0</strong>.</div>
+              <div class="en-dot-box" id="en-micro-dots" aria-live="polite"></div>
+            </div>
+
+            <div class="en-callout"><strong>Why real air never collects in one corner:</strong> At <i>N</i> = 4, all-left happens 1 in 16 times. At <i>N</i> = 40, it drops to 1 in 1.1 trillion. A cubic centimeter of air has <i>N</i> &approx; 2.5 &times; 10<sup>19</sup> molecules—its chance of unmixing wouldn't happen in trillions of ages of the universe.</div>
+
+            <div class="en-figures">
+              <figure data-zoomable data-lightbox-group="entropy" data-full="../../../assets/thumbs/boltzmann.jpg">
+                <img src="../../../assets/thumbs/boltzmann.jpg" alt="Signed portrait photograph of Austrian physicist Ludwig Boltzmann" loading="lazy" />
+                <figcaption><strong>Ludwig Boltzmann (1844&ndash;1906).</strong> Pioneer of statistical mechanics whose equation <i>S</i> = <i>k</i><sub>B</sub> ln <i>W</i> (inscribed on his Vienna gravestone) connected heat and entropy to microscopic particle counting. Wikimedia Commons &middot; Public domain.</figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="entropy" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Clausius.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Clausius.jpg?width=600" alt="Portrait of German physicist and mathematician Rudolf Clausius" loading="lazy" />
+                <figcaption><strong>Rudolf Clausius (1822&ndash;1888).</strong> Introduced &Delta;<i>S</i> = <i>Q</i>/<i>T</i> and coined the word &ldquo;entropy&rdquo; in 1865 (from Greek for &ldquo;transformation&rdquo;) to describe irreversible energy dispersal. Wikimedia Commons &middot; Public domain.</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- ── 3. Heat Flow & Clausius Route ────────── -->
+          <section class="en-card" id="heat-flow" style="--card-accent:#0070eb;">
+            <div class="en-card-head">
+              <h2>3. Why Heat Flows Hot &rarr; Cold (Clausius &amp; Carnot)</h2>
+              <span class="en-step-tag">Thermal Bridge</span>
+            </div>
+            <p>Adding heat energy <i>Q</i> to a <em>cold</em> object increases entropy more than removing that same <i>Q</i> from a <em>hot</em> object lowers it—because dividing by a smaller temperature <i>T</i> gives a bigger result! (Think of whispering into a quiet library vs. shouting at a stadium concert.) That connects straight to <a href="hot-and-cold.html">Hot &amp; Cold</a> and <a href="thermodynamics.html">Thermodynamics</a>.</p>
+
             <div class="en-formula">
               <div class="en-formula-line">
-                <span class="en-symbol">&Delta;S = Q<sub>rev</sub> / T = m &middot; L<sub>f</sub> / T</span>
+                <span class="en-symbol">&Delta;<i>S</i> = <i>Q</i><sub>rev</sub> / <i>T</i></span>
+                <span class="en-note">Always use absolute temperature <i>T</i> in <strong>kelvin (K)</strong>. Heat added to a system has <i>Q</i> &gt; 0; heat removed has <i>Q</i> &lt; 0.</span>
               </div>
             </div>
-            <p><strong>Sample Problem:</strong> A 500&nbsp;g block of ice at 0&nbsp;&deg;C melts completely into liquid water at 0&nbsp;&deg;C. The latent heat of fusion for water is <i>L</i><sub>f</sub> = 334,000&nbsp;J/kg.</p>
-            <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.6;font-size:0.88rem;color:var(--text-secondary,#3f4f65);">
-              <li>Convert mass to kilograms and temperature to Kelvin.</li>
-              <li>Calculate the heat energy <i>Q</i> required to melt the ice.</li>
-              <li>Determine the change in entropy &Delta;<i>S</i> of the water molecules.</li>
-            </ol>
-            <div style="background:rgba(236,72,153,0.06);border-left:3px solid #ec4899;border-radius:10px;padding:0.9rem;margin:0.8rem 0;font-size:0.86rem;line-height:1.65;">
-              <p style="margin:0 0 0.5rem;"><strong>Step 1: Check units.</strong><br/>
-              <i>m</i> = 0.500&nbsp;kg, &emsp; <i>T</i> = 0&nbsp;&deg;C = 273.15&nbsp;K.</p>
 
-              <p style="margin:0 0 0.5rem;"><strong>Step 2: Heat absorbed by the ice.</strong><br/>
-              <i>Q</i> = <i>m</i> &middot; <i>L</i><sub>f</sub> = 0.500&nbsp;kg &times; 334,000&nbsp;J/kg = 167,000&nbsp;J.</p>
+            <div class="en-hf-box">
+              <div class="en-hf-sliders">
+                <div class="en-slider-grp">
+                  <label for="en-hf-th"><span>Hot side <i>T</i><sub>H</sub></span><output id="en-hf-th-val">500 K</output></label>
+                  <input id="en-hf-th" type="range" min="200" max="1000" step="25" value="500" />
+                </div>
+                <div class="en-slider-grp">
+                  <label for="en-hf-tc"><span>Cold side <i>T</i><sub>C</sub></span><output id="en-hf-tc-val">250 K</output></label>
+                  <input id="en-hf-tc" type="range" min="150" max="800" step="25" value="250" />
+                </div>
+                <div class="en-slider-grp">
+                  <label for="en-hf-q"><span>Heat packet <i>Q</i></span><output id="en-hf-q-val">200 J</output></label>
+                  <input id="en-hf-q" type="range" min="50" max="1000" step="50" value="200" />
+                </div>
+              </div>
+              <div class="en-hf-meters">
+                <div class="en-hf-row">
+                  <strong>Hot side &Delta;<i>S</i><sub>H</sub></strong>
+                  <div class="en-hf-track"><div class="en-hf-bar" id="en-hf-bar-hot" style="width:50%;"></div></div>
+                  <span class="en-hf-num" id="en-hf-dhot">&minus;0.40 J/K</span>
+                </div>
+                <div class="en-hf-row">
+                  <strong>Cold side &Delta;<i>S</i><sub>C</sub></strong>
+                  <div class="en-hf-track"><div class="en-hf-bar is-gain" id="en-hf-bar-cold" style="width:100%;"></div></div>
+                  <span class="en-hf-num" id="en-hf-dcold">+0.80 J/K</span>
+                </div>
+                <div class="en-hf-row" style="border-top:1px solid var(--line,#cbd5e1);padding-top:0.4rem;">
+                  <strong>Total &Delta;<i>S</i><sub>univ</sub></strong>
+                  <span style="font-size:0.75rem;color:var(--text-muted,#475569);">Sum of both reservoirs</span>
+                  <span class="en-hf-num" id="en-hf-dtot">+0.40 J/K</span>
+                </div>
+              </div>
+              <div class="en-btn-row" style="margin-top:0.55rem;">
+                <button type="button" class="en-btn" id="en-hf-reverse">Test Reverse Flow (Cold &rarr; Hot)</button>
+              </div>
+              <div class="en-hf-verdict is-ok" id="en-hf-verdict" aria-live="polite"></div>
+            </div>
 
-              <p style="margin:0 0 0.5rem;"><strong>Step 3: Calculate &Delta;<i>S</i>.</strong><br/>
-              &Delta;<i>S</i> = 167,000&nbsp;J &divide; 273.15&nbsp;K &asymp; +611.4&nbsp;J/K.</p>
-
-              <p style="margin:0;"><strong>Physical Meaning:</strong> The entropy increased by +611.4&nbsp;J/K. In solid crystalline ice, water molecules are locked in rigid hydrogen-bonded tetrahedral arrangements. When melted into liquid water, the molecules tumble freely, drastically multiplying the number of accessible microstates &Omega; and therefore the entropy (<i>S</i> = <i>k</i><sub>B</sub> ln &Omega;).</p>
+            <h3>Feynman's Carnot Engine Route</h3>
+            <p>Richard Feynman builds entropy from an ideal reversible heat engine: the working gas returns to its starting state each cycle, so the ratio <strong><i>Q</i><sub>1</sub>/<i>T</i><sub>1</sub> = <i>Q</i><sub>2</sub>/<i>T</i><sub>2</sub></strong> stays balanced between the hot and cold reservoirs. Real engines waste extra energy into the cold sink, so <i>Q</i><sub>2</sub>/<i>T</i><sub>2</sub> &gt; <i>Q</i><sub>1</sub>/<i>T</i><sub>1</sub> and total entropy grows.</p>
+            <div class="en-carnot-strip">
+              <div class="en-carnot-step"><b>1</b><strong>Reversible heat flow</strong><small>Heat crosses only across a tiny temperature gap, so a nudge reverses the direction with zero wasted spread.</small></div>
+              <div class="en-carnot-step"><b>2</b><strong>Cycle returns home</strong><small>The piston gas finishes where it began (&Delta;<i>S</i><sub>gas</sub> = 0), so all net change lives in the reservoirs.</small></div>
+              <div class="en-carnot-step"><b>3</b><strong>No 100% engine</strong><small>Some heat <i>Q</i><sub>2</sub> <em>must</em> be dumped to a cold sink so the engine can dump the entropy absorbed from the hot side.</small></div>
             </div>
           </section>
 
-          <section class="en-card" style="--card-accent:#ff9500;">
-            <h2>Practice Problems</h2>
+          <!-- ── 4. Misconceptions & Real World ───────── -->
+          <section class="en-card" id="misconceptions" style="--card-accent:#e11d48;">
+            <h2>4. Common Myths vs. Physics Reality</h2>
+            <p>Entropy is one of the most misused words in everyday speech. Watch out for these four traps:</p>
+            <div class="en-myths">
+              <div class="en-myth">
+                <div class="myth-q">&ldquo;Entropy is just a messy bedroom.&rdquo;</div>
+                <p class="myth-a"><strong>Reality:</strong> A cluttered desk is a visual analogy at best. Thermodynamic entropy is about how many microscopic positions <em>and</em> energy states particles can share—not tidiness.</p>
+              </div>
+              <div class="en-myth">
+                <div class="myth-q">&ldquo;Order can never form naturally.&rdquo;</div>
+                <p class="myth-a"><strong>Reality:</strong> Snowflakes, crystals, freezers, and living cells all create <em>local</em> order (&Delta;<i>S</i><sub>local</sub> &lt; 0) while exporting even more heat-driven entropy to their surroundings.</p>
+              </div>
+              <div class="en-myth">
+                <div class="myth-q">&ldquo;Entropy can never dip downward.&rdquo;</div>
+                <p class="myth-a"><strong>Reality:</strong> The Second Law is statistical. Small systems fluctuate downward constantly (try the <i>N</i> = 6 mode above). Large systems simply make dips unimaginably rare.</p>
+              </div>
+              <div class="en-myth">
+                <div class="myth-q">&ldquo;Heat flows because hot atoms push cold ones.&rdquo;</div>
+                <p class="myth-a"><strong>Reality:</strong> Individual collisions conserve energy and work either way. Energy spreads hot &rarr; cold because spread-out energy has vastly more microstates.</p>
+              </div>
+            </div>
+
+            <h3>Where Entropy Shows Up</h3>
+            <div class="en-grid">
+              <div class="en-mini"><strong>Coffee &amp; climate</strong><small>Energy flows from warm mugs, sunny oceans, and hot engines toward cooler air, spreading into more accessible thermal states.</small></div>
+              <div class="en-mini"><strong>Power plants &amp; cars</strong><small>Waste heat leaving a radiator or cooling tower isn't sloppy engineering—it's the entropy bill required by the Second Law.</small></div>
+              <div class="en-mini"><strong>Living cells</strong><small>Plants capture low-entropy sunlight and animals burn food, staying organized by releasing infrared heat (&Delta;<i>S</i><sub>env</sub> &gt; |&Delta;<i>S</i><sub>body</sub>|).</small></div>
+              <div class="en-mini"><strong>Digital compression</strong><small>ZIP files shrink repetitive data easily because predictable patterns carry low information entropy.</small></div>
+            </div>
+          </section>
+
+          <!-- ── 5. Information & Shannon Entropy ─────── -->
+          <section class="en-card" id="information" style="--card-accent:#7c3aed;">
+            <div class="en-card-head">
+              <h2>5. Information &amp; Uncertainty (Shannon Entropy)</h2>
+              <span class="en-step-tag">Bonus Connection</span>
+            </div>
+            <p>In 1948, Claude Shannon asked how many bits you truly need to encode a message. His formula—<strong><i>H</i> = &minus;&Sigma; <i>p</i><sub>i</sub> log<sub>2</sub> <i>p</i><sub>i</sub></strong>—turned out to have the exact same mathematical shape as Boltzmann's entropy! Predictable messages carry low entropy and compress tightly; surprising, random messages carry high entropy and resist compression.</p>
+
+            <label for="en-shannon-input" style="font-size:0.78rem;font-weight:700;display:block;margin-bottom:0.25rem;">Try a message (type or pick a preset):</label>
+            <input type="text" id="en-shannon-input" class="en-sh-input" maxlength="120" value="ABABABABABABABAB" />
+            <div class="en-btn-row" style="margin-bottom:0.7rem;">
+              <button type="button" class="en-btn" data-sh-preset="AAAAAAAAAAAAAAAA">All Same</button>
+              <button type="button" class="en-btn" data-sh-preset="ABABABABABABABAB">Repeating AB</button>
+              <button type="button" class="en-btn" data-sh-preset="entropy measures uncertainty">English Phrase</button>
+              <button type="button" class="en-btn" id="en-sh-random">Random Password</button>
+            </div>
+
+            <div class="en-micro-stats">
+              <div class="en-stat-tile"><span>Shannon H</span><strong id="en-sh-h">1.00 bits/char</strong></div>
+              <div class="en-stat-tile"><span>Ideal vs. 8-bit ASCII</span><strong id="en-sh-bits">16.0 / 128 bits</strong></div>
+              <div class="en-stat-tile"><span>Unique Symbols</span><strong id="en-sh-uniq">2</strong></div>
+              <div class="en-stat-tile"><span>Theoretical Saving</span><strong id="en-sh-comp">88% smaller</strong></div>
+            </div>
+            <div class="en-freqs" id="en-sh-freqs" aria-live="polite"></div>
+
+            <div class="en-callout is-blue" style="margin-top:0.85rem;"><strong>Maxwell's Demon &amp; Landauer's Limit:</strong> Could a tiny gatekeeper sort fast and slow molecules without spending work? Rolf Landauer showed that <em>erasing</em> each bit of the demon's memory dissipates at least <i>k</i><sub>B</sub><i>T</i> ln 2 of heat—paying back the entropy debt and saving the Second Law.</div>
+          </section>
+
+          <!-- ── 6. Worked Example (System + Surroundings) -->
+          <section class="en-card" id="worked-example" style="--card-accent:#db2777;">
+            <h2>6. Worked Example: Melting Ice in a Warm Room</h2>
+            <p>Never stop at the entropy of the <em>system</em> alone! To check whether ice melts spontaneously in a 25&nbsp;&deg;C room, compute <strong>both</strong> &Delta;<i>S</i><sub>ice</sub> and &Delta;<i>S</i><sub>room</sub> using &Delta;<i>S</i> = <i>Q</i> / <i>T</i>.</p>
+            <div class="en-formula">
+              <div class="en-formula-line">
+                <span class="en-symbol">&Delta;<i>S</i><sub>universe</sub> = &Delta;<i>S</i><sub>ice</sub> + &Delta;<i>S</i><sub>room</sub></span>
+              </div>
+            </div>
+            <p><strong>Problem:</strong> A 500&nbsp;g block of ice at 0&nbsp;&deg;C melts completely into liquid water at 0&nbsp;&deg;C (<i>L</i><sub>f</sub> = 334,000&nbsp;J/kg) sitting inside a room held at 25&nbsp;&deg;C.</p>
+            <div class="en-worked-box">
+              <p style="margin:0 0 0.45rem;"><strong>Step 1: Convert to SI units (kg and K).</strong><br/>
+              <i>m</i> = 0.500&nbsp;kg, &emsp; <i>T</i><sub>ice</sub> = 273.15&nbsp;K, &emsp; <i>T</i><sub>room</sub> = 25 + 273.15 = 298.15&nbsp;K.</p>
+
+              <p style="margin:0 0 0.45rem;"><strong>Step 2: Heat transferred.</strong><br/>
+              <i>Q</i> = <i>m</i> &middot; <i>L</i><sub>f</sub> = 0.500&nbsp;kg &times; 334,000&nbsp;J/kg = 167,000&nbsp;J (absorbed by ice, lost by room).</p>
+
+              <p style="margin:0 0 0.45rem;"><strong>Step 3: Ice entropy change.</strong><br/>
+              &Delta;<i>S</i><sub>ice</sub> = +167,000&nbsp;J &divide; 273.15&nbsp;K &asymp; <strong>+611.4&nbsp;J/K</strong> (crystal &rarr; freely tumbling liquid).</p>
+
+              <p style="margin:0 0 0.45rem;"><strong>Step 4: Room entropy change.</strong><br/>
+              &Delta;<i>S</i><sub>room</sub> = &minus;167,000&nbsp;J &divide; 298.15&nbsp;K &asymp; <strong>&minus;560.1&nbsp;J/K</strong> (room loses heat).</p>
+
+              <p style="margin:0;"><strong>Step 5: Check the Second Law!</strong><br/>
+              &Delta;<i>S</i><sub>universe</sub> = +611.4 &minus; 560.1 = <strong>+51.3&nbsp;J/K &gt; 0</strong>. Spontaneous! Now test a &minus;10&nbsp;&deg;C freezer (263.15&nbsp;K): &Delta;<i>S</i><sub>freezer</sub> = &minus;167,000 / 263.15 = &minus;634.6&nbsp;J/K, giving &Delta;<i>S</i><sub>univ</sub> = &minus;23.2&nbsp;J/K &lt; 0 for melting—so in a freezer, water freezes instead!</p>
+            </div>
+          </section>
+
+          <!-- ── 7. Practice Problems & Exit Check ────── -->
+          <section class="en-card" id="practice" style="--card-accent:#f59e0b;">
+            <div class="en-card-head">
+              <h2>7. Practice Problems</h2>
+              <span class="en-score-pill" id="en-practice-score">0 / 6 solved</span>
+            </div>
             <div class="en-practice">
               <div class="en-problem">
-                <p><span class="diff-easy">Easy</span>1. Which state usually has higher entropy: ten particles separated by color, or ten particles mixed together?</p>
+                <p><span class="diff-easy">Easy</span>1. Which state has higher entropy: ten gas particles sorted by color on opposite sides, or mixed evenly across both halves?</p>
                 <div class="en-problem-row">
-                  <select class="en-answer" id="enans-1">
-                    <option value="">Choose...</option>
-                    <option value="separated">Separated</option>
-                    <option value="mixed">Mixed</option>
+                  <select class="en-answer" id="enans-1" aria-label="Problem 1 answer">
+                    <option value="">Choose&hellip;</option>
+                    <option value="separated">Separated by color</option>
+                    <option value="mixed">Mixed evenly</option>
                   </select>
-                  <button class="en-check" onclick="enCheckText(1,'mixed')">Check</button>
-                  <span class="en-feedback" id="enfb-1"></span>
+                  <button type="button" class="en-check" onclick="enCheckText(1,'mixed')">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-1">Show hint</button>
+                  <span class="en-feedback" id="enfb-1" aria-live="polite"></span>
                 </div>
-                <div class="en-hint" id="enhint-1">Hint: there are more ways to be mixed than to be neatly separated.</div>
+                <div class="en-hint" id="enhint-1">Hint: Count how many particle swaps keep the box looking "mixed" vs. "sorted."</div>
               </div>
+
               <div class="en-problem">
-                <p><span class="diff-mid">Medium</span>2. A reversible process adds 600 J of heat at 300 K. What is &Delta;S in J/K?</p>
+                <p><span class="diff-easy">Easy</span>2. A reversible process adds 600&nbsp;J of heat to a water bath at 300&nbsp;K. What is &Delta;<i>S</i> of the bath in J/K?</p>
                 <div class="en-problem-row">
-                  <input type="number" class="en-answer" id="enans-2" step="0.1" placeholder="J/K" />
-                  <button class="en-check" onclick="enCheckNumber(2,2,0.05)">Check</button>
-                  <span class="en-feedback" id="enfb-2"></span>
+                  <input type="number" class="en-answer" id="enans-2" step="0.1" placeholder="e.g. 2.0" aria-label="Problem 2 answer in J/K" />
+                  <button type="button" class="en-check" onclick="enCheckNumber(2,2,0.05)">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-2">Show hint</button>
+                  <span class="en-feedback" id="enfb-2" aria-live="polite"></span>
                 </div>
-                <div class="en-hint" id="enhint-2">Hint: &Delta;S = Q/T = 600/300.</div>
+                <div class="en-hint" id="enhint-2">Hint: &Delta;<i>S</i> = <i>Q</i> / <i>T</i> = 600 / 300.</div>
               </div>
+
               <div class="en-problem">
-                <p><span class="diff-hard">Hard</span>3. If system A has W = 10 microstates and system B has W = 1,000 microstates, which has larger entropy?</p>
+                <p><span class="diff-mid">Medium</span>3. System A has <i>W</i> = 10 microstates and System B has <i>W</i> = 1,000 microstates. Which has larger entropy?</p>
                 <div class="en-problem-row">
-                  <select class="en-answer" id="enans-3">
-                    <option value="">Choose...</option>
+                  <select class="en-answer" id="enans-3" aria-label="Problem 3 answer">
+                    <option value="">Choose&hellip;</option>
                     <option value="a">System A</option>
                     <option value="b">System B</option>
                     <option value="same">Same entropy</option>
                   </select>
-                  <button class="en-check" onclick="enCheckText(3,'b')">Check</button>
-                  <span class="en-feedback" id="enfb-3"></span>
+                  <button type="button" class="en-check" onclick="enCheckText(3,'b')">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-3">Show hint</button>
+                  <span class="en-feedback" id="enfb-3" aria-live="polite"></span>
                 </div>
-                <div class="en-hint" id="enhint-3">Hint: S = k ln W, so larger W means larger entropy.</div>
+                <div class="en-hint" id="enhint-3">Hint: <i>S</i> = <i>k</i><sub>B</sub> ln <i>W</i> increases steadily as <i>W</i> grows.</div>
               </div>
+
+              <div class="en-problem">
+                <p><span class="diff-mid">Medium</span>4. A freezer turns liquid water into ordered ice cubes. Why does this NOT violate the Second Law?</p>
+                <div class="en-problem-row">
+                  <select class="en-answer" id="enans-4" aria-label="Problem 4 answer">
+                    <option value="">Choose&hellip;</option>
+                    <option value="impossible">Freezers actually violate the Second Law slightly</option>
+                    <option value="never">Ice actually has higher entropy than liquid water</option>
+                    <option value="surroundings">The freezer exports even more entropy as waste heat into the room</option>
+                  </select>
+                  <button type="button" class="en-check" onclick="enCheckText(4,'surroundings')">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-4">Show hint</button>
+                  <span class="en-feedback" id="enfb-4" aria-live="polite"></span>
+                </div>
+                <div class="en-hint" id="enhint-4">Hint: Put your hand behind a refrigerator—it blows warm air into the kitchen!</div>
+              </div>
+
+              <div class="en-problem">
+                <p><span class="diff-hard">Hard</span>5. A 200&nbsp;J packet of heat flows spontaneously from a 400&nbsp;K hot block to a 200&nbsp;K cold block. What is the <em>net</em> entropy change &Delta;<i>S</i><sub>total</sub> in J/K?</p>
+                <div class="en-problem-row">
+                  <input type="number" class="en-answer" id="enans-5" step="0.05" placeholder="e.g. 0.50" aria-label="Problem 5 net entropy change in J/K" />
+                  <button type="button" class="en-check" onclick="enCheckNumber(5,0.5,0.03)">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-5">Show hint</button>
+                  <span class="en-feedback" id="enfb-5" aria-live="polite"></span>
+                </div>
+                <div class="en-hint" id="enhint-5">Hint: &Delta;<i>S</i><sub>hot</sub> = &minus;200/400 = &minus;0.50 J/K; &Delta;<i>S</i><sub>cold</sub> = +200/200 = +1.00 J/K. Add them!</div>
+              </div>
+
+              <div class="en-problem">
+                <p><span class="diff-hard">Hard</span>6. Why can 6 particles in a box occasionally return to &ldquo;all separated,&rdquo; while 10<sup>23</sup> air molecules practically never do?</p>
+                <div class="en-problem-row">
+                  <select class="en-answer" id="enans-6" aria-label="Problem 6 answer">
+                    <option value="">Choose&hellip;</option>
+                    <option value="never">6 particles can never actually separate again either</option>
+                    <option value="always">Large systems have a special force keeping molecules apart</option>
+                    <option value="prob">The probability 1 / 2<sup>N</sup> is modest for N = 6 but virtually zero for N = 10<sup>23</sup></option>
+                  </select>
+                  <button type="button" class="en-check" onclick="enCheckText(6,'prob')">Check</button>
+                  <button type="button" class="en-hint-btn" data-hint-target="enhint-6">Show hint</button>
+                  <span class="en-feedback" id="enfb-6" aria-live="polite"></span>
+                </div>
+                <div class="en-hint" id="enhint-6">Hint: Compare 2<sup>6</sup> = 64 with 2<sup>40</sup> &approx; 1.1 trillion in the Microstate Explorer above.</div>
+              </div>
+            </div>
+
+            <div class="en-exit-box">
+              <strong>Exit Check (explain in one sentence to a partner):</strong> Return to the reversed egg video from the top of the page. Using the words <em>microstates</em> and <em>probability</em>, explain why time appears to move forward even though individual atomic collisions are reversible.
             </div>
           </section>
 
-          <p><a href="../../../steam-lessons.html#module-physics">Back to Physics</a></p>
+          <p><a href="../../../steam-lessons.html#module-physics">&larr; Back to Physics Lessons</a></p>
         </main>
       </div>
 
@@ -292,28 +1082,30 @@
         </div>
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="en-pane-controls">
-            <span class="ll-label">Diffusion Parameters</span>
+            <span class="ll-label">Lab Controls (Synced)</span>
             <div class="en-controls">
               <div class="en-control">
-                <label for="en-temp-slider">Temperature <output id="en-temp-val">1.0x</output></label>
+                <label for="en-temp-slider">Temperature <output id="en-temp-val">1.0&times;</output></label>
                 <input id="en-temp-slider" type="range" min="0" max="30" value="10" />
               </div>
               <div class="en-control">
-                <label for="en-particles-slider">Particles <output id="en-particles-val">70</output></label>
-                <input id="en-particles-slider" type="range" min="20" max="120" value="70" step="10" />
+                <label for="en-particles-slider">Particles <output id="en-particles-val">60</output></label>
+                <input id="en-particles-slider" type="range" min="6" max="100" value="60" step="2" />
               </div>
-              <div class="en-btn-row" style="margin-top:0.6rem;">
+              <div class="en-btn-row" style="margin-top:0.4rem;">
+                <button class="en-btn is-primary" type="button" id="en-barrier-side-btn">Remove Barrier</button>
                 <button class="en-btn" type="button" id="en-run">Pause</button>
-                <button class="en-btn" type="button" id="en-reset">Reset Order</button>
-                <button class="en-btn" type="button" id="en-random">Randomize</button>
+                <button class="en-btn" type="button" id="en-reset">Reset</button>
+                <button class="en-btn" type="button" id="en-random">Shuffle</button>
               </div>
             </div>
           </div>
           <div class="ll-pane" id="en-pane-guide">
-            <div class="ll-info"><strong>Statistical Microstates</strong>Boltzmann's formula: <i>S</i> = <i>k</i><sub>B</sub> ln &Omega;. Entropy measures the number of microstates (&Omega;) producing the observed macrostate.</div>
-            <div class="ll-info"><strong>Thermodynamic Heat Flow</strong>Clausius definition: d<i>S</i> = d<i>Q</i><sub>rev</sub> / <i>T</i>. Spontaneous heat flow always produces &Delta;<i>S</i><sub>universe</sub> &ge; 0.</div>
-            <div class="ll-info"><strong>Information Theory</strong>Claude Shannon connected entropy to information: <i>H</i> = &minus;&Sigma; <i>p</i><sub>i</sub> log<sub>2</sub> <i>p</i><sub>i</sub>. Uncertainty in particle coordinates corresponds to thermodynamic entropy.</div>
-            <div class="ll-info"><strong>Maxwell's Demon</strong>Rolf Landauer proved that erasing information from the demon's memory dissipates heat (<i>k</i><sub>B</sub><i>T</i> ln 2 per bit), preserving the Second Law.</div>
+            <div class="ll-info"><strong>Boltzmann Entropy</strong><i>S</i> = <i>k</i><sub>B</sub> ln <i>W</i>, where <i>k</i><sub>B</sub> = 1.3806 &times; 10<sup>&minus;23</sup> J/K and <i>W</i> counts microstates matching a macrostate.</div>
+            <div class="ll-info"><strong>Clausius Entropy</strong>&Delta;<i>S</i> = <i>Q</i><sub>rev</sub> / <i>T</i> (with <i>T</i> in kelvin). Spontaneous processes always satisfy &Delta;<i>S</i><sub>universe</sub> &ge; 0.</div>
+            <div class="ll-info"><strong>Free Expansion</strong>Doubling a gas's volume gives every particle 2&times; the positions: <i>W</i> grows by 2<sup><i>N</i></sup>, so &Delta;<i>S</i> = <i>N</i><i>k</i><sub>B</sub> ln 2.</div>
+            <div class="ll-info"><strong>Shannon Entropy</strong><i>H</i> = &minus;&Sigma; <i>p</i><sub>i</sub> log<sub>2</sub> <i>p</i><sub>i</sub> measures average uncertainty in bits per symbol—the exact limit of lossless data compression.</div>
+            <div class="ll-info"><strong>Maxwell's Demon</strong>Erasing 1 bit of memory dissipates at least <i>k</i><sub>B</sub><i>T</i> ln 2 of heat (Landauer's principle), preserving the Second Law.</div>
           </div>
         </div>
       </aside>
@@ -326,207 +1118,10 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
-<script>
-  (function () {
-    const canvas = document.getElementById('entropy-canvas');
-    const ctx = canvas.getContext('2d');
-    const tempSlider = document.getElementById('en-temp-slider');
-    const particlesSlider = document.getElementById('en-particles-slider');
-    const runBtn = document.getElementById('en-run');
-    const resetBtn = document.getElementById('en-reset');
-    const randomBtn = document.getElementById('en-random');
-    const scoreEl = document.getElementById('en-score');
-    const mixEl = document.getElementById('en-mix');
-    const tempEl = document.getElementById('en-temp');
-    const stateEl = document.getElementById('en-state');
-    const tempVal = document.getElementById('en-temp-val');
-    const particlesVal = document.getElementById('en-particles-val');
-    let particles = [];
-    let running = true;
-    let frame = 0;
-
-    function temperature() {
-      return Number(tempSlider.value) / 10;
-    }
-
-    let logicalW = 640;
-    let logicalH = 360;
-    let dpr = 1;
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      logicalW = canvas.offsetWidth || 640;
-      logicalH = window.matchMedia('(max-width: 720px)').matches ? 320 : 360;
-      if (canvas.width !== Math.round(logicalW * dpr) || canvas.height !== Math.round(logicalH * dpr)) {
-        canvas.width = Math.round(logicalW * dpr);
-        canvas.height = Math.round(logicalH * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function makeParticles(randomize) {
-      resize();
-      const count = Number(particlesSlider.value);
-      const half = Math.floor(count / 2);
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        const side = i < half ? 'left' : 'right';
-        const color = side === 'left' ? '#38bdf8' : '#fb7185';
-        const xBase = side === 'left' ? logicalW * 0.25 : logicalW * 0.75;
-        const x = randomize ? Math.random() * logicalW : xBase + (Math.random() - 0.5) * logicalW * 0.28;
-        const y = randomize ? Math.random() * logicalH : 34 + Math.random() * (logicalH - 68);
-        particles.push({
-          x,
-          y,
-          vx: (Math.random() - 0.5) * 1.6,
-          vy: (Math.random() - 0.5) * 1.6,
-          color,
-          side
-        });
-      }
-      particlesVal.textContent = count;
-    }
-
-    function measureMixing() {
-      if (!particles.length) return { mix: 0, entropy: 0 };
-      let leftBlue = 0, leftRed = 0, rightBlue = 0, rightRed = 0;
-      particles.forEach((p) => {
-        const left = p.x < logicalW / 2;
-        if (left && p.side === 'left') leftBlue++;
-        if (left && p.side === 'right') leftRed++;
-        if (!left && p.side === 'left') rightBlue++;
-        if (!left && p.side === 'right') rightRed++;
-      });
-      const leftTotal = leftBlue + leftRed || 1;
-      const rightTotal = rightBlue + rightRed || 1;
-      const leftMixed = 1 - Math.abs(leftBlue - leftRed) / leftTotal;
-      const rightMixed = 1 - Math.abs(rightBlue - rightRed) / rightTotal;
-      const mix = Math.max(0, Math.min(1, (leftMixed + rightMixed) / 2));
-      const entropy = Math.max(0, Math.log2(1 + mix * particles.length));
-      return { mix, entropy };
-    }
-
-    function drawGrid() {
-      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < logicalW; x += 40) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, logicalH);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.setLineDash([8, 8]);
-      ctx.beginPath();
-      ctx.moveTo(logicalW / 2, 20);
-      ctx.lineTo(logicalW / 2, logicalH - 20);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    function step() {
-      const t = temperature();
-      if (running) {
-        particles.forEach((p) => {
-          p.vx += (Math.random() - 0.5) * 0.08 * t;
-          p.vy += (Math.random() - 0.5) * 0.08 * t;
-          const speed = Math.hypot(p.vx, p.vy) || 1;
-          const max = 0.55 + t * 1.55;
-          if (speed > max) {
-            p.vx = (p.vx / speed) * max;
-            p.vy = (p.vy / speed) * max;
-          }
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 8 || p.x > logicalW - 8) p.vx *= -1;
-          if (p.y < 8 || p.y > logicalH - 8) p.vy *= -1;
-          p.x = Math.max(8, Math.min(logicalW - 8, p.x));
-          p.y = Math.max(8, Math.min(logicalH - 8, p.y));
-        });
-      }
-
-      ctx.clearRect(0, 0, logicalW, logicalH);
-      ctx.fillStyle = '#07111f';
-      ctx.fillRect(0, 0, logicalW, logicalH);
-      drawGrid();
-      particles.forEach((p) => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.fill();
-      });
-
-      const measurement = measureMixing();
-      scoreEl.textContent = measurement.entropy.toFixed(2);
-      mixEl.textContent = Math.round(measurement.mix * 100) + '%';
-      tempEl.textContent = t.toFixed(1) + 'x';
-      tempVal.textContent = t.toFixed(1) + 'x';
-      stateEl.textContent = measurement.mix > 0.7 ? 'Mixed' : measurement.mix > 0.35 ? 'Transition' : 'Ordered';
-      frame++;
-      SimKit.frame('#entropy-canvas', step);
-    }
-
-    tempSlider.addEventListener('input', () => {
-      tempVal.textContent = temperature().toFixed(1) + 'x';
-    });
-    particlesSlider.addEventListener('input', () => makeParticles(false));
-    runBtn.addEventListener('click', () => {
-      running = !running;
-      runBtn.textContent = running ? 'Pause' : 'Run';
-    });
-    resetBtn.addEventListener('click', () => makeParticles(false));
-    randomBtn.addEventListener('click', () => makeParticles(true));
-    window.addEventListener('resize', () => {
-      const oldW = logicalW;
-      const oldH = logicalH;
-      resize();
-      if (oldW > 0 && oldH > 0 && (oldW !== logicalW || oldH !== logicalH)) {
-        particles.forEach(p => {
-          p.x = (p.x / oldW) * logicalW;
-          p.y = (p.y / oldH) * logicalH;
-        });
-      }
-    });
-    makeParticles(false);
-    step();
-
-    window.enCheckNumber = function (n, ans, tol) {
-      const val = parseFloat(document.getElementById('enans-' + n).value);
-      const fb = document.getElementById('enfb-' + n);
-      const hint = document.getElementById('enhint-' + n);
-      if (Number.isNaN(val)) {
-        fb.textContent = 'Enter a number.';
-        fb.className = 'en-feedback err';
-        return;
-      }
-      if (Math.abs(val - ans) <= tol) {
-        fb.textContent = 'Correct!';
-        fb.className = 'en-feedback ok';
-      } else {
-        fb.textContent = 'Try again.';
-        fb.className = 'en-feedback err';
-        hint.style.display = 'block';
-      }
-    };
-
-    window.enCheckText = function (n, ans) {
-      const el = document.getElementById('enans-' + n);
-      const fb = document.getElementById('enfb-' + n);
-      const hint = document.getElementById('enhint-' + n);
-      if (el.value === ans) {
-        fb.textContent = 'Correct!';
-        fb.className = 'en-feedback ok';
-      } else {
-        fb.textContent = 'Try again.';
-        fb.className = 'en-feedback err';
-        hint.style.display = 'block';
-      }
-    };
-  })();
-  </script>
+  <script src="../../../assets/js/lessons/entropy.js"></script>
   <script src="../../../assets/js/classroom-animations.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

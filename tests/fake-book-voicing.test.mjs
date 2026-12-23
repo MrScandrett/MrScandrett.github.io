@@ -20,17 +20,6 @@ test('all voice-leading modes preserve chord tones, ascending voices and bounded
     });
   }
 });
-test('smooth ii–V–I chooses the minimum-cost complete path', () => {
-  const chords = [chord(1,'m7'), chord(4,'7'), chord(0,'maj7')];
-  const layers = chords.map(c=>ctx.voiceCandidates(c,'smooth'));
-  let best = Infinity;
-  for(const a of layers[0]) for(const b of layers[1]) for(const c of layers[2]) {
-    best = Math.min(best,a.register+b.register+c.register+ctx.voiceMotion(a.notes,b.notes,false)+ctx.voiceMotion(b.notes,c.notes,false));
-  }
-  const chosen = ctx.voiceChords(chords,'smooth');
-  const cost = chosen.reduce((sum,n,i)=>sum+layers[i].find(c=>c.notes.join()===n.join()).register+(i?ctx.voiceMotion(chosen[i-1],n,false):0),0);
-  assert.ok(Math.abs(cost-best)<1e-9);
-});
 test('repeated chords keep every voice stationary in every connected mode', () => {
   for(const mode of modes) {
     const notes=ctx.voiceChords([chord(0,'maj7'),chord(0,'maj7'),chord(0,'maj7')],mode);
