@@ -120,7 +120,9 @@ export function findMotifs(model, { most = 3 } = {}) {
     const core = scored.find(s => s.score > g.score * 0.4 && s.times >= g.times * 2.5 && inside(s.first, g.first));
     if (core) g = core;
     if (motifs.length >= most || (motifs.length && g.score < motifs[0].score * 0.35)) break;
-    const found = occurrences(g.first, groups, lines, near);
+    let found = occurrences(g.first, groups, lines, near);
+    // Heard earlier at another speed: that is the first hearing, and the rest are described from it.
+    if (found[0].change !== 'first') found = occurrences(found[0], groups, lines, near);
     const covered = found.filter(o => taken.some(t => t.line === o.line && o.i < t.i + t.n - 1 && t.i < o.i + o.n - 1)).length;
     if (covered > found.length * 0.25) continue;
     motifs.push({ name: 'ABC'[motifs.length], score: g.score, notes: g.first.n, places: found });
@@ -157,7 +159,8 @@ function occurrences(first, groups, lines, near) {
 // ── Phrases ───────────────────────────────────────────────────────────────
 // Where the top line breathes: rests, long notes, slur ends, held notes and the printed sections. Phrases of about
 // four bars are preferred, as nearly all of this music is built, but a clear breath wins over a count.
-export function phrasesOf(model, lines = voiceLines(model)) {
+// keyAt(beat) → { pc, name, home } is the key at that moment, when it has been worked out (architecture.mjs).
+export function phrasesOf(model, lines = voiceLines(model), keyAt = null) {
   const top = topLine(lines), bar = beatsIn(model), starts = model.barStart, end = starts[model.count - 1] + model.staves[0].bars[model.count - 1].length;
   if (top.length < 4) return [];
   const barAt = t => { let k = 0; while (k + 1 < model.count && starts[k + 1] <= t + NEAR) k++; return k; };
@@ -191,10 +194,10 @@ export function phrasesOf(model, lines = voiceLines(model)) {
     const i = from[j], notes = top.slice(cuts[i].k, j < cuts.length ? cuts[j].k : top.length), t = i ? cuts[i].t : 0, z = span(j);
     return { n: n + 1, from: t, to: z, notes, bar: barAt(t), lastBar: barAt(z - 2 * NEAR) };
   });
-  return describe(list, model, bar, lines);
+  return describe(list, model, bar, lines, keyAt);
 }
 const pace = f => f.notes.length / Math.max(0.5, f.to - f.from);
-function likeness(a, b, bar, beat) {
+export function likeness(a, b, bar, beat) {
   const shape = f => f.notes.map((n, k) => ({ t: round(n.t - f.at), d: n.d, up: k ? n.d - f.notes[k - 1].d : null }));
   const A = shape(a), B = new Map(shape(b).map(n => [n.t, n])); let rhythm = 0, tune = 0, start = 0;
   const by = {}; A.forEach(n => { const m = B.get(n.t); if (m) { rhythm++; by[n.d - m.d] = (by[n.d - m.d] || 0) + 1; } });
@@ -227,11 +230,17 @@ function lowest(lines, t) {
   return low;
 }
 
-function describe(list, model, bar, lines) {
+// The outline of a phrase in one word.
+export function shapeFrom(f) {
+  const first = f.notes[0], last = f.notes[f.notes.length - 1], hi = f.notes.reduce((a, b) => (b.midi > a.midi ? b : a)), lo = f.notes.reduce((a, b) => (b.midi < a.midi ? b : a));
+  const at = (hi.t - f.from) / (f.to - f.from), rise = last.midi - first.midi;
+  return hi.midi - lo.midi <= 4 ? 'level' : at > 0.25 && at < 0.8 && hi.midi - first.midi >= 3 && hi.midi - last.midi >= 3 ? 'arch' : rise >= 5 ? 'up' : rise <= -5 ? 'down' : 'wave';
+}
+function describe(list, model, bar, lines, keyAt) {
   // Compare phrases from their first barline, so a pickup that differs doesn't hide a returning tune.
   list.forEach(f => { const next = model.barStart.find(s => s > f.from - NEAR); f.at = next != null && next - f.from <= bar / 2 + NEAR ? next : f.from; });
   list.forEach((f, k) => {
-    const says = f.says = [], first = f.notes[0], last = f.notes[f.notes.length - 1], hi = f.notes.reduce((a, b) => (b.midi > a.midi ? b : a)), lo = f.notes.reduce((a, b) => (b.midi < a.midi ? b : a));
+    const says = f.says = [], last = f.notes[f.notes.length - 1], hi = f.notes.reduce((a, b) => (b.midi > a.midi ? b : a));
     // Named by its full bars: a pickup belongs to the phrase it leads into.
     const after = list[k + 1], start = model.barStart.findLastIndex(s => s <= f.at + NEAR), stop = after ? model.barStart.findLastIndex(s => s < after.at - NEAR) : model.count - 1;
     const a = barNumber(model, k ? start : 0), b = barNumber(model, Math.max(start, stop));
@@ -249,8 +258,8 @@ function describe(list, model, bar, lines) {
     else if (twin && twin.m.start > 0.95 && twin.m.startNotes >= 3) { f.like = twin.f.n; f.kind = 'starts'; says.push('Starts like phrase ' + twin.f.n + (twin.m.by ? ', ' + where(twin.m.by) : '') + ', then goes its own way.'); }
     // No match is not proof that a phrase is new (it may be heavily decorated), so nothing is said.
     else f.kind = 'unmatched';
-    const at = (hi.t - f.from) / (f.to - f.from), rise = last.midi - first.midi, wide = hi.midi - lo.midi, top = noteName(hi.p) + hi.p.o;
-    f.shape = wide <= 4 ? 'level' : at > 0.25 && at < 0.8 && hi.midi - first.midi >= 3 && hi.midi - last.midi >= 3 ? 'arch' : rise >= 5 ? 'up' : rise <= -5 ? 'down' : 'wave';
+    const top = noteName(hi.p) + hi.p.o;
+    f.shape = shapeFrom(f);
     says.push({ level: 'The top line stays within a few notes.', arch: 'The top line climbs to ' + top + ' in bar ' + barNumber(model, hi.bar) + ', then comes back down.', up: 'The top line ends higher than it began, reaching ' + top + '.', down: 'The top line ends lower than it began.', wave: 'The top line rises and falls; its highest note is ' + top + ', in bar ' + barNumber(model, hi.bar) + '.' }[f.shape]);
     const was = list[k - 1];
     if (was && pace(f) > 1.6 * pace(was)) says.push('More notes to the beat than before.');
@@ -260,11 +269,12 @@ function describe(list, model, bar, lines) {
     else if (last.events.some(e => e.fermata)) says.push('It stops on a held note.');
     else if (breath >= bar / 4 - NEAR) says.push('Then there is a breath.');
     else if (hold >= bar / 2 - NEAR) says.push('It ends on a long note.');
-    const home = homeNote(model), bass = lines && lowest(lines, last.t);
+    const main = homeNote(model), local = keyAt && keyAt(last.t), moved = local && main && local.pc !== main.midi;
+    const home = moved ? { name: local.name, midi: local.pc } : main, bass = lines && lowest(lines, last.t);
     if (home && bass) {
       const pc = home.midi, tune = last.midi % 12, under = bass.midi % 12;
-      if (tune === pc && under === pc) says.push('It comes home to ' + home.name + '.');
-      else if (under === (pc + 7) % 12 && [2, 7, 11].includes((tune - pc + 12) % 12)) says.push('It stops away from home, like a question.');
+      if (tune === pc && under === pc) f.close = 'home', says.push(moved ? 'It comes to rest in a new key, ' + home.name + '.' : 'It comes home to ' + home.name + '.');
+      else if (under === (pc + 7) % 12 && [2, 7, 11].includes((tune - pc + 12) % 12)) f.close = 'open', says.push(moved ? 'It stops short of a rest in ' + home.name + ', like a question.' : 'It stops away from home, like a question.');
     }
   });
   return list;

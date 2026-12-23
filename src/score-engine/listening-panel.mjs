@@ -10,7 +10,7 @@ const times = n => (n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times');
 
 // api: { goTo(beat, bar), playOnce(from, to), loop(from, to, first, last), beat() } — all in written beats.
 export function installListening(fig, box, before, model, api, el) {
-  const phrases = phrasesOf(model), motifs = findMotifs(model);
+  const phrases = phrasesOf(model, undefined, api.keyAt), motifs = findMotifs(model);
   if (phrases.length < 2 && !motifs.length) return null;
   const panel = el('div', { class: 'se-listen' }), shown = new Set(saved() ? motifs.map(m => m.name) : []);
   let phrase = -1, layout = fig.scoreLayout;

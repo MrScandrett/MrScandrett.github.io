@@ -333,7 +333,15 @@ http
       }
 
       const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream" });
+      // Browsers skip ahead in audio and video by asking for part of the file.
+      const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+      const from = part ? Number(part[1]) : 0, to = part && part[2] ? Math.min(Number(part[2]), stat.size - 1) : stat.size - 1;
+      if (part && from <= to) {
+        res.writeHead(206, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream", "Accept-Ranges": "bytes", "Content-Range": `bytes ${from}-${to}/${stat.size}`, "Content-Length": to - from + 1 });
+        fs.createReadStream(filePath, { start: from, end: to }).on("error", () => res.destroy()).pipe(res);
+        return;
+      }
+      res.writeHead(200, { ...corsHeaders, "Content-Type": mime[ext] || "application/octet-stream", "Accept-Ranges": "bytes" });
       fs.createReadStream(filePath).on("error", () => res.destroy()).pipe(res);
     });
   })

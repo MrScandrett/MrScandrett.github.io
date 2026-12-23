@@ -263,7 +263,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
     var tallest = Math.min(5, half * .9 + 1);
     for (var i = Math.max(0, floorIndex(graphEnds, from - EPS)); i < graphNotes.length && graphNotes[i].start <= until; i++) {
       var note = graphNotes[i];
-      if (player.mutes[note.staff] || note.start < span.from || note.start >= span.to) continue;
+      if (!player.levelOf(note) || note.start < span.from || note.start >= span.to) continue;
       var end = Math.min(span.to, note.start + note.dur);
       if (end <= from) continue;
       var startX = xAt(note.start), endX = Math.max(startX + 3, xAt(end));
@@ -434,7 +434,7 @@ function installPianoRoll(workspace, bar, model, player, onSwitch, notation) {
     var index = Math.max(0, floorIndex(player.ends, beat - EPS));
     for (; index < player.notes.length && player.notes[index].start <= end; index++) {
       var note = player.notes[index];
-      if (player.mutes[note.staff] || note.start >= span.to || note.start < span.from) continue;
+      if (!player.levelOf(note) || note.start >= span.to || note.start < span.from) continue;
       var stop = Math.min(span.to, note.start + note.dur);
       if (stop <= beat) continue;
       var midi = note.midi + transpose, key = locations.get(midi), ink = color(note.staff);

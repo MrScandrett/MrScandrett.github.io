@@ -714,6 +714,39 @@ or more times (moved, mirrored, twice as slow or fast, one leap changed); `phras
 what was measured: no match is not proof a phrase is new, so it says nothing. Teaching about meaning belongs in the hand-written `guide`. Highlights are drawn
 behind the notes on `score:draw`; the choice is remembered in `classroomos-score-listen`. Tests: `node --test tests/score-listening.test.mjs`.
 
+Map of the piece: `architecture-panel.mjs` draws form, keys, returning ideas and the chords of the current phrase; `architecture.mjs` (pure) works them out.
+Keys and chords are best paths over beat slices, so a change has to earn its cost; an unclear chord is `null`, never a guess. The numbers were set against
+the keys named in the hand-written section names and guides (`tests/score-architecture.test.mjs` holds that agreement), so rerun it after touching one. Form
+names come only from printed section labels (`formOf`); how much of a section returns, and whether a theme's chords still fit a variation, is counted bar
+by bar, and a fit is claimed only if it beats the same test on the wrong bars. A variation that is its own score names its theme with `"variationOf": "<score id>"`.
+
+Listening by part: `parts-panel.mjs` lets students hear the melody, bass, accompaniment, an orchestral section or one voice on its own, in front, or left out to play
+along. `parts.mjs` (pure) decides what belongs to each: a named soloist or singer is the melody, else the top line; it is called "Top line" when voices imitate
+each other. Where the tune is somewhere else, say so on the score: `"tune": [{ "at": "76:0-84:0", "staff": 1, "voice"?: 0 }]` (written like slurs; staff `-1` = no
+tune yet; `[]` = on top throughout). In `playback.mjs` each layer of a staff has its own gain (`setParts`, `setFocus`), so a choice takes effect on notes already
+sounding; anything that draws notes asks `player.levelOf(note)`. Choosing a part clears the staff checkboxes and the other way round. Tests: `node --test tests/score-parts.test.mjs`.
+
+Grade levels: `levels-panel.mjs` puts K–2 / 3–5 / 6–8 / 9–12 over every guided score, remembered site-wide in `classroomos-score-level` (9–12 is the default and shows
+everything). `data-score-level` on the figure hides what is too advanced; nothing is removed. K–2 gets the shape of the tune, beat lamps and clapping; 3–5 letter names,
+colors and a one-staff simple version; 6–8 one bar up close. `levels.mjs` (pure) also writes "Check your listening": `questionsFor(model, found, level)` makes every
+question a score can answer, `roundOf(all, seed)` picks five. A new question kind is an `add(...)` there; ask only when the answer was measured *and* every wrong choice is
+certainly wrong, and leave unclear passages out. `followTune()` picks the line to follow: the melody where `parts.mjs` is sure of it, else the top line, and the wording says
+which. Leaving 3–5 puts the reader's own name and color settings back. Tests: `node --test tests/score-levels.test.mjs`.
+
+Practice coach: `practice.mjs` (pure) finds the bars that ask most (speed over six notes, jumps, notes outside the key, cross rhythm), plans the speed steps (`createRun`)
+and says when a held passage is due again; `practice-panel.mjs` lists them under the score and runs one from a strip over the notes, so it also works in full screen. Say
+what was counted, never that a passage *is* hard. Only the player's "That was clean" saves a checkpoint; speeding up by itself never does. Held passages live in
+`classroomos-score-practice`, by bar numbers from 0; measures marked in the ✎ Practice window are listed too. The count-in and click are scheduled in `playback.mjs` on the
+audio clock (`count()`, `pulses`, `player.breath` for a count before every pass, `player.onSeam` to change speed exactly at a seam); `pulse.mjs` says what the beat is.
+A count is a whole bar (two in short meters) plus the beats before a pickup. Tests: `node --test tests/score-practice.test.mjs`.
+
+Compare performances: a score with `recordings` lets students switch between the computer and a real performer at the same bar, with the notes following either, and see
+the speed of both. `performances.mjs` (pure) turns saved bar times into places, pace and facts; `performances-panel.mjs` plays the file, fetched only on Play. Add one with
+`scripts/score-import/align-recording.mjs <score> <track> <audio file> --by "Name"`: the track must already be in `data/recording-library.json` (so its license was checked on
+the composer page), it finds which repeats were played and whether the recording stops at a section's end, refuses a poor match (judged by how many bars stay `unsure`: right pairs had at most 10%, wrong ones 28% or more) and saves only bar times. Add `--until <second>` when the file runs on into another piece. `check:scores` fails if credit or source drift apart. Claim timing only,
+over a few bars at a time; a bar the three passes disagree on is `unsure` and never used. Wikimedia refuses unidentified scripts, so don't fetch from it in a loop.
+Tests: `node --test tests/score-performances.test.mjs`.
+
 ## Instrument lessons open with a sandbox
 
 The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first

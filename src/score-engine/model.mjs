@@ -586,6 +586,7 @@ function playList(model, separateVoices, plain) {
     if (n.grace) return true;
     var k = n.staff + ':' + (separateVoices ? n.voice + ':' : '') + Math.round(n.start * 960) + ':' + n.midi;
     if (seen[k]) {
+      if (n.voice !== seen[k].voice) (seen[k].also = seen[k].also || []).push(n);
       seen[k].dur = Math.max(seen[k].dur, n.dur);
       seen[k].vel = Math.max(seen[k].vel, n.vel);
       return false;

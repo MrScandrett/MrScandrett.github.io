@@ -3,6 +3,7 @@
 // Each score must parse, every bar must add up to the time signature, and it must
 // engrave without errors at phone and desktop widths. Pages that embed a score must
 // load the notation, synth and score engines.
+import { barsOf } from '../src/score-engine/performances.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createRequire } from 'node:module';
@@ -18,6 +19,7 @@ const errors = [];
 const lib = JSON.parse(readFileSync(join(ROOT, 'data/score-library.json'), 'utf8'));
 const ids = Object.keys(lib.scores || {});
 
+const tracks = new Map(JSON.parse(readFileSync(new URL('../data/recording-library.json', import.meta.url), 'utf8')).tracks.map(t => [t.id, t]));
 for (const id of ids) {
   const score = { ...lib.scores[id], id };
   try {
@@ -33,6 +35,16 @@ for (const id of ids) {
       }
     }
     ScoreEngine.analyse(model);
+    for (const t of score.tune || []) {
+      const ends = /^(\d+):([\d.]+)-(\d+):([\d.]+)$/.exec(t.at || '');
+      if (!ends || +ends[1] < 1 || +ends[3] > model.count + 1 || t.staff >= model.staves.length) throw new Error(`${id}: "tune" passage ${JSON.stringify(t)} should be { at: "measure:beat-measure:beat", staff, voice? } inside the score`);
+    }
+    for (const r of score.recordings || []) {
+      const t = tracks.get(r.track); if (!t) throw new Error(`${id}: recording "${r.track}" is not in data/recording-library.json`);
+      for (const [a, b] of [['title', 'title'], ['credit', 'credit'], ['source', 'source'], ['src', 'src'], ['fallback', 'fallback'], ['local', 'classroomCopy']]) if (r[a] !== t[b]) throw new Error(`${id}: recording "${r.track}" has a different ${a} from data/recording-library.json; run scripts/score-import/align-recording.mjs again`);
+      const order = barsOf(r.order);
+      if (!r.by || order.some(b => !(b >= 0 && b < model.count)) || r.bars.length !== order.length + 1 || r.bars.some((s, i) => !(s >= 0) || i && s <= r.bars[i - 1])) throw new Error(`${id}: recording "${r.track}" needs one rising time per bar`);
+    }
     const notes = ScoreEngine.playList(model);
     if (!notes.length) throw new Error(`${id}: has no notes to play`);
     for (const width of [320, 700, 1100]) {

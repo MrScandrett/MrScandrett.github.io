@@ -5,6 +5,13 @@ import {
 } from "./model.mjs";
 import { layoutPrefs, saveLayoutPrefs, hiddenStaves, engrave, paginate, eventLabel } from "./engraving.mjs";
 import { installListening } from "./listening-panel.mjs";
+import { installMap } from "./architecture-panel.mjs";
+import { installParts } from "./parts-panel.mjs";
+import { installLevels } from "./levels-panel.mjs";
+import { installPerformances } from "./performances-panel.mjs";
+import { installCoach, beatTools } from "./practice-panel.mjs";
+import { phrasesOf, findMotifs } from "./listening.mjs";
+import { keysOf } from "./architecture.mjs";
 import { audio, context, players, REDRAW_LOOKAHEAD, Player } from "./playback.mjs";
 import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
 
@@ -549,6 +556,12 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     applyTheme();
     return {
       button: button,
+      marks: function () { return marks; },
+      link: function (coach) {
+        var open = el('button', { type: 'button' }, 'Open the practice coach');
+        open.addEventListener('click', function () { dialog.close(); coach.open(); });
+        saved.append(el('p', {}, 'Highlighted measures and checkpoints are also listed in the practice coach, which loops them with a count-in and raises the speed.'), open);
+      },
       start: valid(lastBar) ? lastBar : null,
       paint: paintMarks,
       remember: function (index) {
@@ -709,6 +722,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     quality.appendChild(el('option', { value: 'synth' }, practiceId ? 'Synthesis' : 'Lightweight synthesis'));
     qualityLabel.appendChild(quality); soundSettings.appendChild(qualityLabel);
     if (rubatoLbl) soundSettings.appendChild(rubatoLbl);
+    var beatSettings = el('span', { class: 'se-beat-tools' });
+    soundSettings.appendChild(beatSettings);
     var sampleCredit = el('p', { class: 'se-sample-credit' });
     sampleCredit.appendChild(el('a', { href: new URL('../audio/instruments/README.md', samplerAssetBase()).href, target: '_blank', rel: 'noopener' }, practiceId ? 'Recording credits' : 'Instrument recordings · sources & licenses'));
     soundSettings.appendChild(sampleCredit);
@@ -721,16 +736,17 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     if (practiceId) qualityLabel.before(tempoLbl, instLbl);
     else { bar.appendChild(tempoLbl); soundSettings.appendChild(instLbl); }
     bar.append(loopLbl, clearLoop);
-    var muteBoxes = [], soloBtns = [];
+    var muteBoxes = [], soloBtns = [], partsPanel = null, levels = null, compare = null, coach = null, coaching = false;
+    function allParts() {
+      muteBoxes.forEach(function (box, idx) { box.checked = true; if (player.mutes[idx]) player.setMuted(idx, false); });
+      soloBtns.forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('is-on'); });
+    }
     if (model.staves.length > 1) {
       var partActions = el('div', { class: 'se-part-actions' });
       var allPartsBtn = el('button', { type: 'button', class: 'se-toggle se-parts-all' }, 'All parts');
       allPartsBtn.addEventListener('click', function () {
-        muteBoxes.forEach(function (box, idx) {
-          box.checked = true;
-          player.setMuted(idx, false);
-        });
-        soloBtns.forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('is-on'); });
+        partsPanel?.clear();
+        allParts();
         if (roll?.open) roll.paint(currentPerformanceBeat(player));
       });
       partActions.appendChild(allPartsBtn);
@@ -744,6 +760,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         l.appendChild(cb); l.appendChild(document.createTextNode(' ' + staffLabel));
         var soloBtn = el('button', { type: 'button', class: 'se-toggle se-part-solo', 'aria-pressed': 'false', 'aria-label': 'Solo ' + staffLabel }, 'Solo');
         soloBtn.addEventListener('click', function () {
+          partsPanel?.clear();
           var alreadySolo = muteBoxes.every(function (box, idx) { return idx === si ? box.checked : !box.checked; });
           muteBoxes.forEach(function (box, idx) {
             var on = alreadySolo ? true : idx === si;
@@ -985,7 +1002,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         return selectedBar;
       }) : null;
     var restoreBar = practice && practice.start;
-    var playbackBar = -1, listening = null, onceTo = null;
+    var playbackBar = -1, listening = null, map = null, onceTo = null;
     if (practice) bar.appendChild(practice.button);
     function setLoopBars(a, b) {
       if (a > b) { var t = a; a = b; b = t; }
@@ -995,6 +1012,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     }
     // The range itself in performance beats (a phrase may start on a pickup), and the bars it is named by.
     function setLoopRange(from, to, a, b) {
+      // Choosing another range by hand is the end of a practice run.
+      if (coach && coach.run && !coaching) coach.end();
       onceTo = null;
       loopBars = { from: a, to: b };
       player.range = { from: from, to: to };
@@ -1013,6 +1032,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       navigation.refresh();
     }
     function clearLoopRange() {
+      if (coach && coach.run && !coaching) { coach.end(); return; }
       loopBars = null; player.range = null;
       loopText.textContent = ' Loop'; clearLoop.hidden = true;
       loopLbl.removeAttribute('title'); loop.removeAttribute('aria-label');
@@ -1037,7 +1057,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         showGuide(i);
         if (!info.noSeek && !(info.preview && player.playing)) player.seek(model.barStart[i]);
         if (!info.preview) onceTo = null;
-        if (listening && !player.playing) listening.at(model.barStart[i], false);
+        if (!player.playing) { if (levels) levels.at(model.barStart[i], false); if (partsPanel) partsPanel.at(model.barStart[i]); if (listening) listening.at(model.barStart[i], false); if (map) map.at(model.barStart[i], false); }
         position.textContent = 'Bar ' + barNumber(model, i) + ' / ' + barNumber(model, model.count - 1);
         updateTimeline(player.pos);
       },
@@ -1087,6 +1107,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       guideBox.appendChild(guideNow); guideBox.appendChild(all);
       fig.insertBefore(guideBox, cap);
     }
+    // The grade switch goes in at once, so nothing jumps when the analysis arrives.
+    if (guideBox && model.count > 1) levels = installLevels(fig, workspace, model, el);
     var shownGuide = -2;
     function showGuide(bi) {
       if (!guideNow) return;
@@ -1104,7 +1126,11 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     // The phrases and ideas are worked out once the score is up, when the browser has a moment.
     if (guideBox && model.count > 1) (root.requestIdleCallback || function (fn) { return setTimeout(fn, 60); }).call(root, function () {
       if (player.destroyed) return;
-      try { listening = installListening(fig, guideBox, guideBox.querySelector('.se-guide-all'), model, {
+      var keys = null;
+      try { keys = keysOf(model); } catch (err) { root.console.error('Score keys', err); }
+      var controls = {
+        keyAt: keys && function (beat) { return keys.keys.find(function (k) { return k.to > beat + 0.02; }) || null; },
+        loadTheme: function () { return score.variationOf ? loadScore(score.variationOf).then(function (theme) { var m = prepare(theme); analyse(m); return m; }) : null; },
         beat: function () { return writtenBeat(model, currentPerformanceBeat(player)); },
         goTo: function (beat, bi) {
           if (loopBars) clearLoopRange();
@@ -1113,10 +1139,11 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         },
         playOnce: function (from, to) {
           if (loopBars) clearLoopRange();
+          player.skipCount = true;   // an example to listen to, not something to come in on
           navigation.go(measureAt(from), { source: 'goto' });
           player.seek(from);
           onceTo = player.pos + (to - from);
-          if (!player.playing) playBtn.click();
+          if (!player.playing) playBtn.click(); else player.skipCount = false;
         },
         loop: function (from, to, a, b) {
           var start = perfBeat(model, from);
@@ -1125,8 +1152,79 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
           player.seek(from);
           if (!player.playing) playBtn.click();
         }
-      }, el); } catch (err) { root.console.error('Listening guide', err); }
+      };
+      try { listening = installListening(fig, guideBox, guideBox.querySelector('.se-guide-all'), model, controls, el); } catch (err) { root.console.error('Listening guide', err); }
       if (listening) fig.scoreListening = listening;
+      try {
+        partsPanel = installParts(fig, guideBox, guideBox.querySelector('.se-listen, .se-guide-all'), model, listening ? listening.motifs : [], {
+          beat: controls.beat, goTo: controls.goTo, settings: partSettings,
+          focus: function (level) {
+            if (!level && !player.focus) return;
+            player.setFocus(level);
+            if (roll?.open) roll.paint(currentPerformanceBeat(player));
+          },
+          reset: allParts
+        }, el);
+        // Ready before the first choice, so a note already ringing when a part is picked falls silent too.
+        if (partsPanel) { fig.scoreParts = partsPanel; player.setParts(partsPanel.found); }
+      } catch (err) { root.console.error('Listening by part', err); }
+      try {
+        coach = fig.scoreCoach = installCoach(fig, workspace, paper, guideBox, guideBox.querySelector('.se-listen, .se-guide-all'), model, partsPanel && partsPanel.found, {
+          tools: tools, marks: function () { return practice ? practice.marks() : {}; },
+          speed: setSpeed,
+          play: function (a, b, percent) {
+            coaching = true;
+            if (player.playing || player.loading) player.halt();
+            speedBefore = speedBefore == null ? +tempo.value : speedBefore;
+            navigation.go(a, { source: 'goto' });
+            setLoopBars(a, b);
+            player.pos = player.range.from;
+            setSpeed(percent);
+            player.breath = true; player.countIn = true; player.onSeam = coach.seam;
+            coaching = false;
+            player.requestPlay();
+          },
+          end: function () {
+            coaching = true;
+            if (player.playing || player.loading) player.halt();
+            player.breath = false; player.onSeam = null; player.countIn = tools.get('countIn');
+            clearLoopRange(); player.loop = loop.checked = false; navigation.refresh();
+            if (speedBefore != null) { setSpeed(speedBefore); speedBefore = null; }
+            coaching = false;
+          }
+        }, el);
+        if (practice) practice.link(coach);
+      } catch (err) { root.console.error('Practice coach', err); }
+      try {
+        compare = fig.scoreCompare = installPerformances(fig, guideBox, guideBox.querySelector('.se-listen, .se-guide-all'), model, {
+          player: player, base: new URL('../../', scriptUrl || location.href).href, beat: controls.beat, goTo: controls.goTo,
+          start: function () { player.requestPlay(); },
+          stop: function () { if (coach && coach.run) coach.end(); if (loopBars) clearLoopRange(); if (player.loading) player.stop(); else if (player.playing) player.pause(); },
+          rate: function () { return player.rate; },
+          show: function (beat, on) {
+            // While a recording plays, the computer's place moves with it, so either can take over from the other.
+            if (on) player.pos = perfBeat(model, beat, player.pos - 1.5);
+            player.ui.light(on ? beat : -1);
+            player.ui.cursor(beat);
+          },
+          changed: function () { player.ui.update(); }
+        }, el);
+      } catch (err) { root.console.error('Compare performances', err); }
+      if (levels) try {
+        levels.fill(guideBox, { first: guideBox.querySelector('.se-parts, .se-listen, .se-guide-all'), last: guideBox.querySelector('.se-guide-all') },
+          { phrases: listening ? listening.phrases : phrasesOf(model, undefined, controls.keyAt), motifs: listening ? listening.motifs : findMotifs(model), parts: partsPanel && partsPanel.found }, {
+            beat: controls.beat, goTo: controls.goTo, playOnce: controls.playOnce,
+            playing: function () { return player.playing; }, pause: function () { if (player.playing) player.pause(); },
+            secondsPerBeat: function () { return 60 / player.qpm(); }, map: function () { return map; }, no: function (bi) { return barNumber(model, bi); }
+          });
+      } catch (err) { root.console.error('Reading levels', err); }
+      // The map takes longest on a long movement, so it waits for a moment of its own.
+      (root.requestIdleCallback || function (fn) { return setTimeout(fn, 60); }).call(root, function () {
+        if (player.destroyed) return;
+        try { map = installMap(fig, guideBox, guideBox.querySelector('.se-guide-all'), model, listening, keys, controls, el); } catch (err) { root.console.error('Map of the piece', err); }
+        if (map) fig.scoreMap = map;
+        if (levels) levels.refresh();
+      }, { timeout: 1500 });
     }, { timeout: 1200 });
     var noteList = el('ol', { class: 'se-note-list', hidden: '' });
     var noteListToggle = el('button', { type: 'button', class: 'se-note-list-toggle', 'aria-expanded': 'false', 'aria-controls': 'score-notes-' + (score.id || 'score') }, 'Show note list');
@@ -1310,23 +1408,39 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       }
       if (player.playing) player.ui.light(beat);
       player.ui.cursor(beat);
+      showPassage();
     }
 
+    // A practice run keeps its first bar on screen: after a redraw (full screen, zoom), and as each pass is counted in.
+    function showPassage() {
+      if (!coach || !coach.run || !loopBars || roll?.open) return;
+      var bar = paper.querySelectorAll('.se-measure')[loopBars.from], view = paper.getBoundingClientRect();
+      if (!bar || !view.height) return;
+      var r = bar.getBoundingClientRect();
+      if (r.top < view.top - 4 || r.top > view.bottom - Math.min(r.height, view.height) * 0.8 || r.left < view.left - 4 || r.left > view.right - 40) navigation.go(loopBars.from, { source: 'practice', preview: true, noSeek: true });
+    }
+    // The computer, or a real recording being compared with it.
+    function sounding() { return player.playing || !!(compare && compare.playing); }
     function listeningBeat() { return writtenBeat(model, Math.max(0, player.pos || 0)); }
     player.ui = {
+      count: function (now) {
+        if (countBadge.hidden !== !now) { countBadge.hidden = !now; if (now) { countBadge.style.top = paper.offsetTop + 8 + 'px'; showPassage(); } }
+        if (now && countBadge.textContent !== String(now.n)) countBadge.textContent = now.n;
+      },
       ended: function () { forgetPlace(); },
       soundStatus: function (report) {
         status.textContent = !player.samples ? 'Lightweight synthesized playback.' : report.failed ? 'Some recordings are unavailable; synthesis fills the missing notes.' : 'Recorded instrument playback; synthesis covers unsupported sounds and out-of-range notes.';
       },
       update: function () {
-        var transportText = player.loading ? 'Cancel loading' : player.playing ? '❚❚ Pause' : '▶ Play';
+        if (compare && !compare.busy) { compare.busy = true; compare.update(); compare.busy = false; }
+        var transportText = player.loading ? 'Cancel loading' : sounding() ? '❚❚ Pause' : '▶ Play';
         if (practiceId) {
-          playBtn.setAttribute('aria-label', player.loading ? 'Cancel loading' : player.playing ? 'Pause' : 'Play');
-          playIcon.textContent = player.loading ? '…' : player.playing ? '❚❚' : '▶';
+          playBtn.setAttribute('aria-label', player.loading ? 'Cancel loading' : sounding() ? 'Pause' : 'Play');
+          playIcon.textContent = player.loading ? '…' : sounding() ? '❚❚' : '▶';
           playLabel.textContent = transportText;
         } else playBtn.textContent = transportText;
-        playBtn.setAttribute('aria-pressed', player.playing ? 'true' : 'false');
-        fig.classList.toggle('se-playing', player.playing);
+        playBtn.setAttribute('aria-pressed', sounding() ? 'true' : 'false');
+        fig.classList.toggle('se-playing', sounding());
         status.setAttribute('aria-live', player.playing ? 'off' : 'polite');
         updateTimeline(player.pos);
         if (roll?.open) roll.paint(currentPerformanceBeat(player));
@@ -1336,8 +1450,12 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         // "Hear it" and "This phrase" stop at their end instead of running on.
         if (onceTo != null && player.playing && currentPerformanceBeat(player) > onceTo + 1) onceTo = null;   // moved past it by hand
         if (onceTo != null && player.playing && currentPerformanceBeat(player) >= onceTo - 0.03 * player.qpm() / 60) { onceTo = null; player.pause(); return; }
-        if (listening && beat >= 0) listening.at(beat, player.playing);
+        if (levels) levels.at(beat >= 0 ? beat : listeningBeat(), beat >= 0 && sounding());
+        if (compare) compare.at(beat >= 0 ? beat : listeningBeat());
+        if (partsPanel) partsPanel.at(beat >= 0 ? beat : listeningBeat());
+        if (listening && beat >= 0) listening.at(beat, sounding());
         else if (listening) listening.at(listeningBeat(), false);
+        if (map) map.at(beat >= 0 ? beat : listeningBeat(), beat >= 0 && sounding());
         if (practice && (beat < 0 ? -1 : measure) !== playbackBar) {
           playbackBar = beat < 0 ? -1 : measure;
           if (playbackBar >= 0) practice.remember(playbackBar);
@@ -1363,7 +1481,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
         if (beat >= 0) showGuide(measure);
         var candidates = beat < 0 ? [] : (eventsByBar[measure] || []);
         var on = candidates.filter(function (ev) {
-          return ev.kind === 'note' && !player.mutes[ev.staff] && ev.abs <= beat + EPS && beat < ev.abs + ev.dur - EPS;
+          return ev.kind === 'note' && !player.mutes[ev.staff] && (!partsPanel || partsPanel.level(ev) > 0) && ev.abs <= beat + EPS && beat < ev.abs + ev.dur - EPS;
         });
         var ids = new Set(on.map(function (e) { return e.i; }));
         lit.forEach(function (i) { if (!ids.has(i)) { if (eventNodes[i]) eventNodes[i].classList.remove('is-on'); (tabEventNodes[i] || []).forEach(function (n) { n.classList.remove('is-on'); }); } });
@@ -1420,7 +1538,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       if (was) player.play();
     });
     updateTimeline(0);
-    function togglePlay() { if (player.loading) player.stop(); else if (player.playing) player.pause(); else player.requestPlay(); }
+    function togglePlay() { if (compare && compare.playing) compare.pause(); else if (player.loading) player.stop(); else if (player.playing) player.pause(); else player.requestPlay(); }
     playBtn.addEventListener('click', togglePlay);
     function onSpace(event) {
       if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey ||
@@ -1438,18 +1556,31 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
       if (practice) practice.remember(measureAt(writtenBeat(model, player.pos)));
     }
     stopBtn.addEventListener('click', function () { player.stop(); navigation.reset(); forgetPlace(); status.textContent = ''; });
-    tempo.addEventListener('input', function () {
-      var r = +tempo.value / 100;
+    var speedBefore = null, tools = beatTools(player);
+    function setSpeed(percent) {
+      tempo.value = percent;
       tempoOut.textContent = tempo.value + '%';
-      player.rate = r;
+      player.rate = +tempo.value / 100;
       updateTimeline(currentPerformanceBeat(player));
+    }
+    tempo.addEventListener('input', function () { setSpeed(tempo.value); if (coach) coach.retune(+tempo.value); });
+    [['countIn', ' Count-in before Play'], ['click', ' Click on the beat']].forEach(function (tool) {
+      var label = el('label', { class: 'se-check' }), box = el('input', { type: 'checkbox' });
+      function show() { box.checked = tools.get(tool[0]); if (coach && coach.run) player.countIn = true; }
+      label.append(box, document.createTextNode(tool[1]));
+      box.addEventListener('change', function () { tools.set(tool[0], box.checked); });
+      tools.onChange(show); show();
+      beatSettings.appendChild(label);
     });
+    var countBadge = el('div', { class: 'se-count', 'aria-hidden': 'true', hidden: '' });
+    workspace.appendChild(countBadge);
     function changeSound() { player.setSound(inst.value || score.instrument || 'piano', !!inst.value, quality.value === 'sampled'); }
     inst.addEventListener('change', changeSound);
     quality.addEventListener('change', changeSound);
-    loop.addEventListener('change', function () { player.loop = loop.checked; navigation.refresh(); });
+    loop.addEventListener('change', function () { if (coach && coach.run && !loop.checked) coach.end(); player.loop = loop.checked; navigation.refresh(); });
     clearLoop.addEventListener('click', function () { clearLoopRange(); status.textContent = 'Loop range cleared.'; });
     muteBoxes.forEach(function (cb, i) { cb.addEventListener('change', function () {
+      partsPanel?.clear();
       player.setMuted(i, !cb.checked);
       soloBtns.forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('is-on'); });
       if (roll?.open) roll.paint(currentPerformanceBeat(player));
@@ -1820,6 +1951,8 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     if (root.ResizeObserver) { observer = new ResizeObserver(queueDraw); observer.observe(paper); }
     else root.addEventListener('resize', draw);
     player.destroy = function () {
+      if (coach) coach.destroy();
+      if (compare) compare.destroy();
       player.stop(); player.destroyed = true;
       if (player.strips) player.strips.forEach(function (strip) { strip.nodes.forEach(function (node) { node.disconnect(); }); });
       if (observer) observer.disconnect(); else root.removeEventListener('resize', draw);

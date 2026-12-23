@@ -76,3 +76,7 @@ test('every score: phrases tile the piece, ideas point at real notes, and the wo
     });
   }
 });
+
+test('an idea is always described from the first time it is heard', () => {
+  Object.keys(scores).forEach(id => findMotifs(load(id)).forEach(x => assert.equal(x.places[0].change, 'first', id + ' ' + x.name)));
+});

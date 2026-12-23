@@ -1,4 +1,5 @@
-import { root, EPS, playList, clockOf, floorIndex, writtenBeat, perfBeat, passBeat } from "./model.mjs";
+import { root, EPS, playList, clockOf, floorIndex, writtenBeat, perfBeat, passBeat, tempoAt } from "./model.mjs";
+import { countInAt, pulsesOf, felt } from "./pulse.mjs";
 import { planMix, DOUBLED_VELOCITY } from "./mix.mjs";
 
 // ── Playback ──────────────────────────────────────────────────────────────
@@ -58,7 +59,8 @@ function context() {
       level.gain.value = [.07, .045, .025][i];
       audio.out.connect(delay); delay.connect(tone); tone.connect(level); level.connect(glue);
     });
-    limiter.connect(kit ? kit.output() : c.destination);
+    audio.dry = kit ? kit.output() : c.destination;   // the click goes here, outside the hall and the compressor
+    limiter.connect(audio.dry);
     if (kit) kit.onStop(function () { players.forEach(function (p) { if (p.playing || p.loading) p.halt(); }); });
   }
   if (kit) kit.resume();
@@ -144,6 +146,11 @@ function Player(fig, model) {
   this.instrument = sc.instrument || 'piano';
   this.loadToken = 0; this.soundToken = 0; this.loading = false; this.samples = true; this.destroyed = false;
   this.loop = false;
+  this.countIn = false;   // clicks before Play
+  this.click = false;     // clicks on every beat
+  this.breath = false;    // a count-in before each new pass of a loop
+  this.onSeam = null;     // called as each pass ends; a speed set here starts with the next pass
+  this.counts = null; this.ticks = [];
   this.range = null;   // { from, to } in performance beats while a loop range is set
 }
 Player.prototype.span = function () {
@@ -158,7 +165,7 @@ Player.prototype.leadIn = function (beat, shift) {
   }).sort(function (a, b) { return a.start - b.start; });
 };
 Player.prototype.qpm = function () { return this.baseQpm * this.rate; };
-Player.prototype.play = function (restartTime) {
+Player.prototype.play = function (restartTime, counted) {
   if (this.playing || this.destroyed) return;
   var self = this;
   players.forEach(function (p) { if (p !== self && (p.playing || p.loading)) p.halt(); });
@@ -173,6 +180,8 @@ Player.prototype.play = function (restartTime) {
   this.seam = null;
   this.t0 = (restartTime === undefined ? c.currentTime + 0.08 : restartTime) +
     (this.leads.length ? (this.clock.secondsAt(this.pos) - this.clock.secondsAt(this.leads[0].start)) / this.rate : 0);
+  this.counts = null;
+  if (counted && this.countIn) this.t0 = Math.max(this.t0, this.count(c.currentTime + 0.08, this.pos, this.rate));
   // Earlier stretches of the clock (before a speed change or a loop seam) that may still be heard.
   this.history = [];
   this.scheduledUntil = c.currentTime;
@@ -187,11 +196,46 @@ Player.prototype.play = function (restartTime) {
   // Include notes already sustaining at a seek/pause position. Prefix maximum
   // note ends let a late seek skip all earlier, fully completed polyphony.
   this.next = floorIndex(this.ends, this.pos + EPS) + 1;
+  this.pulses = this.pulses || pulsesOf(this.model);
+  this.nextPulse = this.pulseFrom(this.pos);
   this.lastUiTime = null;
   this.timer = setInterval(function () { self.schedule(); }, 25);
   this.schedule();
   this.frame();
   this.ui.update();
+};
+// Lay out a count-in from `time` for a passage starting at `beat`; returns when that beat falls.
+Player.prototype.count = function (time, beat, rate) {
+  var written = writtenBeat(this.model, beat), spb = 60 / (tempoAt(this.model, written) * rate), list = countInAt(this.model, written, spb);
+  var start = time + list[0].before * spb;
+  this.counts = list.map(function (x, i) { return { n: x.n, strong: x.strong, left: list.length - i, time: start - x.before * spb, sent: false }; });
+  return start;
+};
+Player.prototype.pulseFrom = function (beat) {
+  var i = 0;
+  while (i < this.pulses.length && this.pulses[i].at < beat - EPS) i++;
+  return i;
+};
+// The number being counted now, as the listener hears it, or null.
+Player.prototype.counting = function () {
+  if (!this.playing || !this.counts) return null;
+  var time = this.heardTime(), now = null;
+  if (time >= this.t0) return null;
+  this.counts.forEach(function (x) { if (x.time <= time) now = x; });
+  return now;
+};
+Player.prototype.tick = function (time, strong) {
+  var c = audio.ctx, self = this;
+  if (!c.createOscillator || time < c.currentTime - 0.04) return;
+  var at = Math.max(c.currentTime, time), o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.value = strong ? 1900 : 1350;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime(strong ? 0.2 : 0.12, at + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+  o.connect(g); g.connect(audio.dry);
+  o.start(at); o.stop(at + 0.07);
+  this.ticks.push(o);
+  o.onended = function () { o.disconnect(); g.disconnect(); self.ticks.splice(self.ticks.indexOf(o), 1); };
 };
 // Seating, balance and EQ come from the score's own instruments, whatever sound is chosen.
 Player.prototype.mixPlan = function () {
@@ -218,7 +262,8 @@ Player.prototype.requestPlay = async function () {
   if (this.destroyed || token !== this.loadToken) return;
   this.loading = false;
   if (this.ui.soundStatus) this.ui.soundStatus(report);
-  this.play();
+  var plain = this.skipCount; this.skipCount = false;
+  this.play(undefined, !plain);
 };
 Player.prototype.sampleInstrument = function (staffIndex) {
   var staff = this.model.staves[staffIndex], instrument = staff.instrument || this.instrument;
@@ -263,7 +308,40 @@ Player.prototype.setMuted = function (staff, muted) {
   var now = audio.ctx.currentTime, gain = this.staffOutputs[staff].gain;
   gain.setTargetAtTime(muted ? 0 : this.stripLevel(staff), now, 0.008);
 };
+// Listening by part. Every layer of a staff (a voice, and its share of the tune, bass or the rest) has its own gain into the
+// staff's strip, so choosing a part takes effect at once, notes already sounding or queued included. parts: partsOf(model).
+Player.prototype.setParts = function (parts) {
+  var self = this;
+  this.parts = parts; this.layers = {};
+  this.notes.forEach(function (n) {
+    var copies = [n].concat(n.also || []);
+    n.layer = copies.map(function (x) { return x.voice + ':' + self.roleOf(x); }).join('+');
+    var key = n.staff + '/' + n.layer; n.layer = self.layers[key] = self.layers[key] || { staff: n.staff, copies: copies, level: 1 };
+  });
+};
+Player.prototype.roleOf = function (n) { return n.role || (n.role = this.parts.noteRole(n)); };
+// levelOf(staff, voice, role) → 0 to 1, or null to hear everything.
+Player.prototype.setFocus = function (levelOf) {
+  var self = this;
+  this.focus = levelOf; this.staffLevel = this.model.staves.map(function () { return 0; });
+  Object.values(this.layers || {}).forEach(function (layer) {
+    layer.level = Math.max.apply(null, layer.copies.map(function (n) { return self.levelOf(n); }));
+    self.staffLevel[layer.staff] = Math.max(self.staffLevel[layer.staff], layer.level);
+    if (layer.node) layer.node.gain.setTargetAtTime(layer.level, audio.ctx.currentTime, 0.02);
+  });
+};
+Player.prototype.levelOf = function (n) { return this.mutes[n.staff] ? 0 : this.focus ? this.focus(n.staff, n.voice, this.roleOf(n)) : 1; };
+Player.prototype.outputFor = function (n) {
+  var layer = n.layer;
+  if (!layer) return this.staffOutputs[n.staff];
+  if (!layer.node) {
+    layer.node = audio.ctx.createGain(); layer.node.gain.value = this.focus ? layer.level : 1;
+    layer.node.connect(this.staffOutputs[n.staff]);
+  }
+  return layer.node;
+};
 Player.prototype.beatAt = function (time) {
+  if (this.counts && time < this.t0 && time >= this.counts[0].time - EPS) return this.pos;
   if (time < this.t0 && this.history.length) {
     for (var i = this.history.length - 1; i >= 0; i--) {
       var past = this.history[i];
@@ -274,10 +352,11 @@ Player.prototype.beatAt = function (time) {
 };
 // The beat reaching the listener now. Sound leaves the speakers after the context clock says so
 // (a few ms wired, 200 ms or more over Bluetooth); the cursor and lit notes follow the sound.
-Player.prototype.heardBeat = function () {
+Player.prototype.heardTime = function () {
   var c = audio.ctx, delay = Number(c.outputLatency) || Number(c.baseLatency) || 0;
-  return this.beatAt(c.currentTime - Math.min(0.6, Math.max(0, delay)));
+  return c.currentTime - Math.min(0.6, Math.max(0, delay));
 };
+Player.prototype.heardBeat = function () { return this.beatAt(this.heardTime()); };
 // Beats a minute over the whole piece: the piano roll's scale, so a slow introduction doesn't set it for a fast movement.
 // Rubato on or off. While playing, the change waits for the first beat not yet queued, like a change of speed.
 Player.prototype.setRubato = function (on) {
@@ -307,9 +386,10 @@ Player.prototype.strike = function (n, start, end, limit) {
     this.voices.forEach(function (voice) { if (!oldest || voice.endBeat < oldest.endBeat) oldest = voice; });
     oldest.kill(c.currentTime); this.voices.delete(oldest);
   }
-  // The second copy of an exact doubling plays softer (unless the first staff is muted).
-  var vel = n.dupOf != null && !this.mutes[n.dupOf] ? n.vel * DOUBLED_VELOCITY : n.vel;
-  var v = root.MusicSynth.startVoice(c, this.staffOutputs[n.staff], inst, n.midi + (Number(this.model.score.playbackTranspose) || 0), vel, t, function (voice) { self.voices.delete(voice); }, { samples: this.samples, scoreExpression: true, sampleInstrument: this.instOverride ? this.instrument : this.sampleInstrument(n.staff) });
+  // The second copy of an exact doubling plays softer (unless the first staff is muted or in the background).
+  var covered = n.dupOf != null && !this.mutes[n.dupOf] && !(this.focus && n.layer && this.staffLevel[n.dupOf] < n.layer.level);
+  var vel = covered ? n.vel * DOUBLED_VELOCITY : n.vel;
+  var v = root.MusicSynth.startVoice(c, this.outputFor(n), inst, n.midi + (Number(this.model.score.playbackTranspose) || 0), vel, t, function (voice) { self.voices.delete(voice); }, { samples: this.samples, scoreExpression: true, sampleInstrument: this.instOverride ? this.instrument : this.sampleInstrument(n.staff) });
   v.startBeat = start;
   v.endBeat = end;
   this.voices.add(v);
@@ -339,6 +419,7 @@ Player.prototype.schedule = function (lookahead) {
       this.turnClock(boundary, beat, beat);
     }
   }
+  (this.counts || []).forEach(function (x) { if (!x.sent && x.time < horizon) { x.sent = true; self.tick(x.time, x.strong); } });
   // Each pass of this loop queues up to the horizon or the loop's seam, whichever is first.
   for (;;) {
     var limit = span.to;
@@ -355,7 +436,12 @@ Player.prototype.schedule = function (lookahead) {
       if (n.ring && !(this.instOverride && this.instrument !== 'piano')) end = n.ring;
       if (n.start + n.dur > this.pos + EPS) this.strike(n, Math.max(this.pos, n.start), end, limit);
     }
-    if (this.loop) {
+    while (this.nextPulse < this.pulses.length && this.pulses[this.nextPulse].at < limit - EPS && this.timeOf(this.pulses[this.nextPulse].at) < horizon) {
+      var pulse = this.pulses[this.nextPulse++];
+      if (this.click && felt(pulse, 60 / (tempoAt(this.model, writtenBeat(this.model, pulse.at)) * this.activeRate))) this.tick(this.timeOf(pulse.at), pulse.strong);
+    }
+    // With a count between passes, the grace notes come with the next start instead of over the last bar.
+    if (this.loop && !this.breath) {
       if (!this.seam || this.seam.from !== span.from || this.seam.to !== span.to) {
         this.seam = { from: span.from, to: span.to, leads: this.leadIn(span.from, span.to - span.from) };
       }
@@ -374,9 +460,17 @@ Player.prototype.schedule = function (lookahead) {
       this.voices.forEach(function (voice) { if (voice.startBeat >= span.to - EPS) { voice.kill(now); self.voices.delete(voice); } });
       this.queueReleases(Infinity, span.to);
     }
-    this.turnClock(seamTime, span.from, span.to);
+    if (this.onSeam) this.onSeam(seamTime);
+    this.counts = null;
+    var again = seamTime;
+    if (this.breath) {
+      again = this.count(seamTime, span.from, this.rate);
+      this.counts.forEach(function (x) { if (x.time < horizon) { x.sent = true; self.tick(x.time, x.strong); } });
+    }
+    this.turnClock(again, span.from, span.to);
     this.pos = span.from;
-    this.leads = []; this.seam = null;
+    this.leads = this.breath ? this.leadIn(span.from, 0) : []; this.seam = null;
+    this.nextPulse = this.pulseFrom(this.pos);
     this.next = floorIndex(this.ends, this.pos + EPS) + 1;
   }
   this.queueReleases(horizon, span.to);
@@ -403,6 +497,8 @@ Player.prototype.halt = function () {
   clearInterval(this.timer);
   cancelAnimationFrame(this.raf);
   this.stopVoices(true);
+  this.ticks.slice().forEach(function (o) { try { o.stop(); } catch (err) { /* over */ } });
+  if (this.ui.count) this.ui.count(null);
   this.ui.light(-1);
   this.ui.update();
 };
@@ -422,8 +518,12 @@ Player.prototype.frame = function () {
   // Visual updates at 30 fps remain fluid while leaving slower tablets enough
   // main-thread time for controls, scrolling and the audio scheduler.
   if (!this.lastUiTime || now - this.lastUiTime >= 1 / 30) {
-    var beat = writtenBeat(this.model, this.heardBeat());
-    this.ui.light(beat);
+    var beat = writtenBeat(this.model, this.heardBeat()), count = this.counting();
+    if (this.ui.count) this.ui.count(count);
+    // Nothing lights up while the beat is being counted.
+    if (!count) this.ui.light(beat);
+    else if (!this.wasCounting) this.ui.light(-1);
+    this.wasCounting = !!count;
     this.ui.cursor(beat);
     this.lastUiTime = now;
   }
