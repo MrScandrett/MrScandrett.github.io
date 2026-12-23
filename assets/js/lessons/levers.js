@@ -2,7 +2,7 @@
     const q=s=>document.querySelector(s), cv=q('#balanceCanvas'), ctx=cv.getContext('2d');
     const f=q('#fulcrum'), load=q('#load'), effort=q('#effort'); let tilt=0;
     const state=()=>({fp:+f.value/10,w:+load.value,e:+effort.value});
-    function update(){const s=state(),dl=s.fp,de=8-s.fp,tl=s.w*dl,te=s.e*de,delta=(te-tl)/Math.max(te,tl);q('#fulcrumOut').value=dl.toFixed(1)+' m';q('#loadOut').value=s.w+' N';q('#effortOut').value=s.e+' N';q('#effortTorque').textContent=te.toFixed(0)+' N·m';q('#loadTorque').textContent=tl.toFixed(0)+' N·m';q('#ma').textContent=(de/dl).toFixed(2)+'×';const st=q('#balanceStatus');st.textContent=Math.abs(delta)<.025?'Balanced!':delta>0?'Effort wins':'Load wins';st.style.color=Math.abs(delta)<.025?'var(--green)':'var(--amber)'}
+    function update(){const s=state(),{dl,de,tl,te,delta}=LeversCore.torques(s);q('#fulcrumOut').value=dl.toFixed(1)+' m';q('#loadOut').value=s.w+' N';q('#effortOut').value=s.e+' N';q('#effortTorque').textContent=te.toFixed(0)+' N·m';q('#loadTorque').textContent=tl.toFixed(0)+' N·m';q('#ma').textContent=(de/dl).toFixed(2)+'×';const st=q('#balanceStatus');st.textContent=Math.abs(delta)<.025?'Balanced!':delta>0?'Effort wins':'Load wins';st.style.color=Math.abs(delta)<.025?'var(--green)':'var(--amber)'}
     function resize(canvas,h){const d=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth;canvas.width=w*d;canvas.height=h*d;canvas.getContext('2d').setTransform(d,0,0,d,0,0)}
     function arrow(x,y,len,color,up,label){const yy=y+(up?-len:len);ctx.save();ctx.lineCap='round';ctx.strokeStyle='#02090b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,yy);ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x-9,yy+(up?13:-13));ctx.lineTo(x+9,yy+(up?13:-13));ctx.closePath();ctx.fill();ctx.font='900 13px Inter';ctx.textAlign='center';ctx.fillStyle='#071014';const tw=ctx.measureText(label).width+18,ly=yy+(up?-28:31);ctx.fillStyle=color;ctx.roundRect(x-tw/2,ly-14,tw,23,7);ctx.fill();ctx.fillStyle='#071014';ctx.fillText(label,x,ly+3);ctx.restore()}
     function draw(){const w=cv.clientWidth,h=430,s=state(),tl=s.w*s.fp,te=s.e*(8-s.fp),target=Math.max(-.28,Math.min(.28,(te-tl)/Math.max(te,tl)*.34));tilt+=(target-tilt)*.08;ctx.clearRect(0,0,w,h);const pad=Math.max(48,w*.075),span=w-pad*2,fx=pad+span*s.fp/8,y=210,lx=-span*s.fp/8,ex=span*(8-s.fp)/8,c=Math.cos(tilt),sn=Math.sin(tilt),loadX=fx+lx*c,loadY=y+lx*sn,effortX=fx+ex*c,effortY=y+ex*sn;
@@ -18,7 +18,7 @@
     const q=s=>document.querySelector(s),cv=q('#catapultCanvas'),ctx=cv.getContext('2d'),arm=q('#arm'),angle=q('#angle'),pull=q('#pull'),mass=q('#mass');
     const levelBtns=[...document.querySelectorAll('.level-btn[data-level]')];
     const missionEl=q('#levelMission'),targetsHud=q('#targetsHud'),shotsHud=q('#shotsHud'),scoreHud=q('#scoreHud');
-    const PIVOT_XM=-0.60,PIVOT_YM=0.90,G=9.81;
+    const {PIVOT_XM,PIVOT_YM,G}=LeversCore;
     let currentLevel=1,shots=0,score=0,bestRange=0,levelCleared=false,bannerNote='';
     let blocks=[],targets=[],particles=[],popups=[],shockwaves=[],trail=[],ghostTrail=[];
     let proj=null,throwAnim=0,shakeTime=0,lastNow=0,dragState=null;
@@ -152,13 +152,7 @@
     };
 
     function calc(){
-      const a=+arm.value,A=+angle.value,p=+pull.value,m=+mass.value;
-      const v=8.2*(a/40)*Math.sqrt(p/60)*Math.sqrt(5/m),rad=A*Math.PI/180,g=G;
-      const armM=0.85*(a/40);
-      const x0=PIVOT_XM+Math.cos(rad)*armM,h0=PIVOT_YM+Math.sin(rad)*armM;
-      const vx=v*Math.cos(rad),vy=v*Math.sin(rad);
-      const t=(vy+Math.sqrt(vy*vy+2*g*h0))/g,r=Math.max(0,x0+vx*t);
-      return{a,A,p,m,v,vx,vy,t,r,rad,x0,h0,armM,g};
+      return LeversCore.launch(+arm.value,+angle.value,+pull.value,+mass.value);
     }
 
     function updateReadouts(){
