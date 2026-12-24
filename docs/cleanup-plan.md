@@ -67,16 +67,19 @@ No site files change. Every deletion here needs Evan's yes, from a printed list.
 8 KB copy last updated in November, so other tools read old rules. Some facts have gone stale: the guide says 94 long inline
 scripts, and there are 31.
 
-- [ ] Keep in `CLAUDE.md` what applies everywhere: the `apps/` rule, building, checks, moving a lesson, the lesson rules in
+- [x] Keep in `CLAUDE.md` what applies everywhere: the `apps/` rule, building, checks, moving a lesson, the lesson rules in
       short form, and an index. Aim for under 25 KB.
-- [ ] Move each subsystem's section, word for word, to `.claude/rules/<topic>.md` with a `paths:` header so it loads only when
+- [x] Move each subsystem's section, word for word, to `.claude/rules/<topic>.md` with a `paths:` header so it loads only when
       those files are touched: Fake Book (11 sections), scores, trainer, Rosetta 3D, daily puzzles, 3D tools, themes, VR.
-- [ ] Make `AGENTS.md` a short pointer to `CLAUDE.md` and the rules folder.
-- [ ] Give `docs/` an index and move finished audits and plans to `docs/archive/`. The baseline JSON files stay put.
+- [x] Make `AGENTS.md` a short pointer to `CLAUDE.md` and the rules folder.
+- [x] Give `docs/` an index and move finished audits and plans to `docs/archive/`. The baseline JSON files stay put.
 
 One topic per commit. A half-split guide still works, since each section lives in exactly one place.
 
 **Done when:** every old section is found exactly once, and stale facts are corrected.
+
+Done 2026-12-24: `CLAUDE.md` went from 131 KB to 12 KB, with 28 topic files. `tests/guide-rules.test.mjs` fails if a topic file's
+patterns match nothing (so phases 5 and 7 must update them when files move), if the index misses a file, or if `CLAUDE.md` passes 25 KB.
 
 ## Phase 4: Remove dead files
 
