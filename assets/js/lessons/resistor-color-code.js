@@ -1,55 +1,7 @@
 // Resistor Color Code: the band picker, the value it gives and the practice rounds.
 // Loaded by lessons/engineering/arduino-and-electronics/resistor-color-code.html
 (function () {
-  const resistorColors = [
-    { key: 'black', label: 'Black', value: 0, color: '#111111' },
-    { key: 'brown', label: 'Brown', value: 1, color: '#7c4a21' },
-    { key: 'red', label: 'Red', value: 2, color: '#dc2626' },
-    { key: 'orange', label: 'Orange', value: 3, color: '#f97316' },
-    { key: 'yellow', label: 'Yellow', value: 4, color: '#facc15' },
-    { key: 'green', label: 'Green', value: 5, color: '#16a34a' },
-    { key: 'blue', label: 'Blue', value: 6, color: '#2563eb' },
-    { key: 'violet', label: 'Violet', value: 7, color: '#7c3aed' },
-    { key: 'gray', label: 'Gray', value: 8, color: '#94a3b8' },
-    { key: 'white', label: 'White', value: 9, color: '#f8fafc' }
-  ];
-
-  const multipliers = [
-    { key: 'black', label: 'Black ×1', value: 1, color: '#111111' },
-    { key: 'brown', label: 'Brown ×10', value: 10, color: '#7c4a21' },
-    { key: 'red', label: 'Red ×100', value: 100, color: '#dc2626' },
-    { key: 'orange', label: 'Orange ×1k', value: 1000, color: '#f97316' },
-    { key: 'yellow', label: 'Yellow ×10k', value: 10000, color: '#facc15' },
-    { key: 'green', label: 'Green ×100k', value: 100000, color: '#16a34a' },
-    { key: 'blue', label: 'Blue ×1M', value: 1000000, color: '#2563eb' },
-    { key: 'violet', label: 'Violet ×10M', value: 10000000, color: '#7c3aed' },
-    { key: 'gray', label: 'Gray ×100M', value: 100000000, color: '#94a3b8' },
-    { key: 'white', label: 'White ×1G', value: 1000000000, color: '#f8fafc' },
-    { key: 'gold', label: 'Gold ×0.1', value: 0.1, color: '#d4af37' },
-    { key: 'silver', label: 'Silver ×0.01', value: 0.01, color: '#c0c0c0' }
-  ];
-
-  const tolerances = [
-    { key: 'gold', label: 'Gold ±5%', value: 5, color: '#d4af37' },
-    { key: 'silver', label: 'Silver ±10%', value: 10, color: '#c0c0c0' },
-    { key: 'brown', label: 'Brown ±1%', value: 1, color: '#7c4a21' },
-    { key: 'red', label: 'Red ±2%', value: 2, color: '#dc2626' },
-    { key: 'green', label: 'Green ±0.5%', value: 0.5, color: '#16a34a' },
-    { key: 'blue', label: 'Blue ±0.25%', value: 0.25, color: '#2563eb' },
-    { key: 'violet', label: 'Violet ±0.1%', value: 0.1, color: '#7c3aed' },
-    { key: 'gray', label: 'Gray ±0.05%', value: 0.05, color: '#94a3b8' }
-  ];
-  const ppmOptions = [
-    { key: 'black', label: 'Black 250 ppm/°C', value: 250, color: '#111111' },
-    { key: 'green', label: 'Green 20 ppm/°C', value: 20, color: '#16a34a' },
-    { key: 'gray', label: 'Gray 1 ppm/°C', value: 1, color: '#94a3b8' },
-    { key: 'brown', label: 'Brown 100 ppm/°C', value: 100, color: '#7c4a21' },
-    { key: 'red', label: 'Red 50 ppm/°C', value: 50, color: '#dc2626' },
-    { key: 'orange', label: 'Orange 15 ppm/°C', value: 15, color: '#f97316' },
-    { key: 'yellow', label: 'Yellow 25 ppm/°C', value: 25, color: '#facc15' },
-    { key: 'blue', label: 'Blue 10 ppm/°C', value: 10, color: '#2563eb' },
-    { key: 'violet', label: 'Violet 5 ppm/°C', value: 5, color: '#7c3aed' }
-  ];
+  const { colors: resistorColors, multipliers, tolerances, ppmOptions, formatResistance, readBands } = ResistorCode;
 
   const defaultBandSets = {
     4: ['red', 'red', 'brown', 'gold'],
@@ -96,12 +48,6 @@
 
   function findByKey(items, key) {
     return items.find(function (item) { return item.key === key; });
-  }
-
-  function formatResistance(value) {
-    const scale = value >= 1e9 ? 1e9 : value >= 1e6 ? 1e6 : value >= 1e3 ? 1e3 : 1;
-    const unit = scale === 1e9 ? 'GΩ' : scale === 1e6 ? 'MΩ' : scale === 1e3 ? 'kΩ' : 'Ω';
-    return Number((value / scale).toPrecision(12)).toLocaleString('en-US', {maximumFractionDigits: 8}) + ' ' + unit;
   }
 
   function setBand(id, color) {
@@ -230,7 +176,7 @@
     }
     const multiplier = findByKey(multipliers, bands[sigBands]);
     const tolerance = findByKey(tolerances, bands[sigBands + 1]);
-    const resistance = Number(digitsValue) * multiplier.value;
+    const { resistance, low, high } = readBands(bands);
     setBand('band-' + (sigBands + 1), multiplier.color);
     setBand('band-' + (sigBands + 2), tolerance.color);
     if (bandCount === 6) {
@@ -243,7 +189,7 @@
       ppmEl.textContent = 'Standard classroom resistor';
     }
     currentResistance = resistance;
-    document.getElementById('resistor-range').textContent = formatResistance(resistance * (1 - tolerance.value / 100)) + ' to ' + formatResistance(resistance * (1 + tolerance.value / 100));
+    document.getElementById('resistor-range').textContent = formatResistance(low) + ' to ' + formatResistance(high);
     valueEl.textContent = formatResistance(resistance);
     metaEl.textContent = 'digits ' + digitsValue + ' × ' + multiplier.value.toLocaleString();
     toleranceEl.textContent = 'tolerance ±' + tolerance.value + '%';
