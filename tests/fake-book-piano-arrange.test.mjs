@@ -84,12 +84,21 @@ test('two-hand ballad: no hand holds a chord after it has changed', () => {
   assert.deepEqual(handsAt(p, [note(77, 0, 12)], 5), [...p.attacks.filter(a => a.start === 4).flatMap(a => a.notes), 77].sort((a, b) => a - b));
 });
 
+test('Bill Evans: rootless chords by small steps, and a triad over the 3rd and 7th on the way home', () => {
+  const p = arrangePiano('evans', chart('Dm7 G7 Cmaj7'), [note(81, 0, 4), note(76, 4, 4), note(79, 8, 4)], t44(3), parseKey('C'));
+  const names = i => p.left[i].notes.map(n => mod(n, 12));
+  assert.equal(p.solo, false, 'the bass player has the roots');
+  assert.ok([5, 0].includes(names(0)[0]), 'the 3rd or 7th of Dm7 on the bottom'); assert.ok(!names(0).includes(2)); assert.ok(!names(2).includes(0));
+  assert.deepEqual(new Set(names(1)), new Set([11, 5]), 'only B and F under the triad');
+  assert.deepEqual([...p.byNote.values()][1].map(n => mod(n, 12)), [8, 11, 4], 'an E major triad: the ♭9, 3rd and 13th of G7');
+});
+
 // The whole library, as written and with jazz chords. Split so the parts can run side by side.
 const tunes = JSON.parse(readFileSync('data/fake-book.json', 'utf8')).tunes.map(parseTune).filter(t => t.chords.length > 1);
 const JAZZ = { theorySevenths: true, theoryNinths: true, theoryApproach: true, theoryColor: true, theoryFlatNine: true, theoryTritone: true, theoryPassing: true };
 // Share of chords with a tune whose 3rd or 7th is never heard: a tune that is very low or leaps leaves a hand no room.
-const LIMITS = { block: [.025, .05], spread: [.075, .11], stride: [.002, .012] };
-for (const style of ['block', 'spread', 'stride']) for (const jazz of [0, 1]) test(`across the library: ${style}, ${jazz ? 'jazz chords' : 'as written'}`, () => {
+const LIMITS = { block: [.025, .05], spread: [.075, .11], stride: [.002, .012], evans: [.03, .05] };
+for (const style of ['block', 'spread', 'stride', 'evans']) for (const jazz of [0, 1]) test(`across the library: ${style}, ${jazz ? 'jazz chords' : 'as written'}`, () => {
   let chordsSeen = 0, bare = 0;
   for (const t of tunes) {
     const chords = jazz ? harmonize(t, JAZZ) : t.chords, part = arrangePiano(style, chords, t.events, t), tune = t.events.filter(e => e.p), id = t.raw.id;

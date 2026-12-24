@@ -1372,6 +1372,7 @@ the changed bars, and `harmony-fit.mjs` holds the melody check it shares with th
 - `colors()` alone decides on a note the symbol doesn't name: it must suit the chord, belong to the key, and not rub against a held melody note. Triads keep their root.
 - `arrangePiano()` returns `byNote` (drawn on the tune's stem), `inner` (its own right-hand rhythm, drawn as `view.voice2`), `left` (drawn as `view.bass`) and `attacks`
   (what plays). Playback, the live keyboard and hands-apart practice all read `attacks`, so sheet and sound can't disagree. `view.scoreBass` is the score's own bass line.
+- **Bill Evans** (`evans`) is a trio part: rootless left hand, and a triad over the 3rd and 7th where a dominant leads home. It isn't `solo`, so the band's bass plays the roots.
 - A `solo` part is its own bass, so the band's bass rests. Block chords double the tune, so that hand rests when the student plays the tune.
 - Each hand stays within an octave, the hands never cross, and nothing goes above the tune in its own hand. The tests check this on every tune, with a limit on chords
   missing a 3rd or 7th. They also read the .mid export's queue, which is the player's own schedule.
@@ -1389,7 +1390,12 @@ tune played over it with free fingers.
 - A planned grip keeps its fingers (`fingers`) and how long it rings (`hold`) only if the tab router left it alone; octave, pin and limit choices still win.
 - `view.guitarLine` is what the tab sounds like. **Play uses this tab** (`tabSound`) queues it as `guitar: true` events, and the band leaves out what the guitar covers (`OWN_CHORDS`, `OWN_BASS`).
   The .mid export doesn't go through `chordAttacks()`, so it can look right while playback is silent; test both.
-- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement).
+- `guitar-greats.mjs` writes the tab styles named after players: `wes`, `wesOctaves`, `wesArc` and `evans` (Bill Evans's piano chords on guitar). It runs on any tune: `jazzChords()` first
+  turns the chart's triads into four-note chords that fit the key (`enrich()` in piano-styles.mjs). Every event names its `idea`; `IDEAS` holds the sentence for it, and `ideasIn()` fills the
+  "ideas in this tab" list, so claim only what the tab really plays. To add a player: a name in `GREATS`, a tip in `styleTips`, a name in `PLAN_NAMES`, an option in the page and limits in the test.
+  They leave the roots out, so the band's bass keeps playing. These are techniques, not transcriptions; the page says so.
+- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement) and
+  `tests/fake-book-guitar-greats.test.mjs` (textbook shapes, every tune in every player's style).
 
 ## Fake Book: instrument arrangements
 
