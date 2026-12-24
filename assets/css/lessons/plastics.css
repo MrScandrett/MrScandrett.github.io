@@ -1,0 +1,602 @@
+/* Plastics: Polymer Chemistry & Materials — lesson styles */
+
+.cl-page { padding-bottom: 0; }
+.ll-viewport { --ll-panel-w: 292px; }
+
+/* ── Theme-aware tokens ────────────────────────────────────────────── */
+.pla-scope {
+  --pla-surface: var(--white, #ffffff);
+  --pla-surface-alt: rgba(0, 0, 0, 0.035);
+  --pla-line: var(--line, #d2d2d7);
+  --pla-text: var(--text, #1d1d1f);
+  --pla-muted: var(--text-muted, #556274);
+  --pla-body: var(--text-secondary, #334155);
+  --pla-accent: #0066cc;
+  --pla-amber: #a85f00;
+  --pla-green: #1f7a38;
+  --pla-red: #b42318;
+  --pla-purple: #5046c6;
+  --pla-canvas-bg: #f6f8fb;
+  --pla-btn-bg: #ffffff;
+  --pla-btn-text: #1d1d1f;
+  --pla-chip-bg: rgba(0, 102, 204, 0.09);
+  --pla-chip-fg: #0052a3;
+}
+
+[data-lighting="night"] .pla-scope,
+[data-theme="vaporwave"] .pla-scope,
+[data-theme="bark"] .pla-scope {
+  --pla-surface: var(--white, #2c2c2e);
+  --pla-surface-alt: rgba(255, 255, 255, 0.06);
+  --pla-text: rgba(245, 245, 247, 0.94);
+  --pla-muted: rgba(226, 232, 240, 0.72);
+  --pla-body: rgba(245, 245, 247, 0.8);
+  --pla-accent: #5cb0ff;
+  --pla-amber: #ffbe55;
+  --pla-green: #5ee27f;
+  --pla-red: #ff7a70;
+  --pla-purple: #a5a0ff;
+  --pla-canvas-bg: #1c1d22;
+  --pla-btn-bg: rgba(255, 255, 255, 0.08);
+  --pla-btn-text: rgba(245, 245, 247, 0.94);
+  --pla-chip-bg: rgba(92, 176, 255, 0.16);
+  --pla-chip-fg: #9fd0ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html:not([data-lighting="day"])) .pla-scope {
+    --pla-surface: var(--white, #2c2c2e);
+    --pla-surface-alt: rgba(255, 255, 255, 0.06);
+    --pla-text: rgba(245, 245, 247, 0.94);
+    --pla-muted: rgba(226, 232, 240, 0.72);
+    --pla-body: rgba(245, 245, 247, 0.8);
+    --pla-accent: #5cb0ff;
+    --pla-amber: #ffbe55;
+    --pla-green: #5ee27f;
+    --pla-red: #ff7a70;
+    --pla-purple: #a5a0ff;
+    --pla-canvas-bg: #1c1d22;
+    --pla-btn-bg: rgba(255, 255, 255, 0.08);
+    --pla-btn-text: rgba(245, 245, 247, 0.94);
+    --pla-chip-bg: rgba(92, 176, 255, 0.16);
+    --pla-chip-fg: #9fd0ff;
+  }
+}
+
+/* ── Hero & section jump nav ───────────────────────────────────────── */
+.cl-hero { padding: 0.4rem 0 1.1rem; text-align: left; }
+.cl-hero h1 { max-width: 32ch; margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.35rem); text-align: left; }
+.cl-hero-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem;
+  margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--pla-muted);
+}
+.cl-hero-meta .dot {
+  width: 3px; height: 3px; border-radius: 50%; background: currentColor;
+  opacity: 0.45; display: inline-block; vertical-align: middle;
+}
+.pla-scope .hero.cl-hero p.cl-lede {
+  margin: 0.65rem 0 0; margin-inline: 0; max-width: 72ch; text-align: left;
+  color: var(--pla-body); font-size: 0.96rem; line-height: 1.62;
+}
+
+.pla-jump-nav {
+  display: flex; flex-wrap: wrap; gap: 0.45rem;
+  margin: 0.9rem 0 0; padding: 0; list-style: none;
+}
+.pla-jump-nav a {
+  display: inline-flex; align-items: center; min-height: 36px;
+  padding: 0.35rem 0.8rem; border-radius: 999px;
+  border: 1px solid var(--pla-line); background: var(--pla-surface);
+  color: var(--pla-text); text-decoration: none;
+  font-size: 0.8rem; font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.pla-jump-nav a:hover,
+.pla-jump-nav a:focus-visible {
+  border-color: var(--pla-accent);
+  background: var(--pla-chip-bg);
+  color: var(--pla-chip-fg);
+}
+
+.pla-goals {
+  margin: 0.95rem 0 0; padding: 0.85rem 1.05rem;
+  border-radius: 14px; border: 1px solid var(--pla-line);
+  border-left: 3.5px solid var(--pla-accent);
+  background: var(--pla-surface);
+}
+.pla-goals-title {
+  margin: 0 0 0.45rem; font-size: 0.78rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--pla-accent);
+}
+.pla-goals ul {
+  margin: 0; padding-left: 1.15rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.32rem 1.2rem;
+  font-size: 0.84rem; line-height: 1.5; color: var(--pla-body);
+}
+
+/* ── Shared card layout ────────────────────────────────────────────── */
+.cl-card {
+  background: var(--pla-surface);
+  border: 1px solid var(--pla-line);
+  border-left: 3.5px solid var(--card-accent, #30b0c7);
+  border-radius: var(--radius, 18px);
+  box-shadow: var(--shadow, 0 12px 34px rgba(0, 0, 0, 0.08));
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1rem;
+  scroll-margin-top: 76px;
+}
+.cl-card h2 { margin: 0 0 0.5rem; font-size: 1.22rem; letter-spacing: -0.02em; }
+.cl-card h3 { margin: 0.95rem 0 0.35rem; font-size: 1rem; }
+.cl-card p  { margin: 0 0 0.6rem; color: var(--pla-body); font-size: 0.89rem; line-height: 1.65; }
+.cl-card p:last-child { margin-bottom: 0; }
+.pla-subhead { font-size: 0.85rem; color: var(--pla-muted); margin: -0.15rem 0 0.75rem; line-height: 1.5; }
+
+.cl-formula-box {
+  background: linear-gradient(135deg, rgba(48, 176, 199, 0.1), rgba(48, 176, 199, 0.03));
+  border: 1px solid rgba(48, 176, 199, 0.35);
+  border-radius: 14px; padding: 1.05rem 1.2rem; margin: 0.8rem 0; text-align: center;
+}
+.cl-formula-sym {
+  font-size: clamp(1.2rem, 3.6vw, 1.75rem); font-weight: 800;
+  letter-spacing: -0.02em; color: var(--pla-accent);
+  display: block; margin-bottom: 0.45rem;
+}
+.cl-formula-vars {
+  display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem;
+  justify-content: center; font-size: 0.82rem; color: var(--pla-body);
+}
+
+.cl-callout {
+  border-radius: 12px; padding: 0.85rem 1rem; margin: 0.8rem 0;
+  font-size: 0.85rem; line-height: 1.6; color: var(--pla-body);
+}
+.cl-callout.orange { background: rgba(255, 159, 10, 0.12); border-left: 3px solid #d98200; }
+.cl-callout.green  { background: rgba(52, 199, 89, 0.12);  border-left: 3px solid #248a3d; }
+.cl-callout.blue   { background: rgba(10, 132, 255, 0.11); border-left: 3px solid #0066cc; }
+.cl-callout.red    { background: rgba(255, 59, 48, 0.1);   border-left: 3px solid #c0392b; }
+
+/* ── Simulator 1: Polymer Chain & Melt-Cycle Lab ───────────────────── */
+.pla-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.pla-canvas-shell {
+  border: 1px solid var(--pla-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pla-canvas-bg);
+}
+#pla-canvas {
+  width: 100%;
+  height: 310px;
+  display: block;
+}
+.pla-canvas-legend {
+  display: flex; flex-wrap: wrap; gap: 0.45rem 0.95rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--pla-line);
+  background: var(--pla-surface-alt);
+  font-size: 0.75rem; color: var(--pla-muted);
+}
+.pla-leg-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pla-swatch {
+  display: inline-block; width: 12px; height: 4px; border-radius: 99px;
+}
+.pla-swatch.chain { background: #0077ed; }
+.pla-swatch.branch { background: #d98200; }
+.pla-swatch.cross { border-top: 2px dashed #c0392b; width: 14px; height: 0; }
+.pla-swatch.crystal { background: rgba(0, 119, 237, 0.25); height: 10px; width: 12px; border-radius: 3px; }
+
+.pla-controls {
+  border: 1px solid var(--pla-line);
+  border-radius: 14px;
+  background: var(--pla-surface-alt);
+  padding: 0.85rem;
+  display: flex; flex-direction: column; gap: 0.75rem;
+}
+.pla-ctrl-group { display: flex; flex-direction: column; gap: 0.32rem; }
+.pla-ctrl-label {
+  font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.055em; color: var(--pla-muted);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.pla-ctrl-val { font-size: 0.84rem; font-weight: 700; color: var(--pla-accent); text-transform: none; letter-spacing: 0; }
+
+.pla-seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem;
+}
+.pla-seg button,
+.pla-btn,
+.pla-preset-btn {
+  font-family: inherit; font-size: 0.78rem; font-weight: 600;
+  min-height: 36px; padding: 0.35rem 0.55rem;
+  border-radius: 9px; border: 1px solid var(--pla-line);
+  background: var(--pla-btn-bg); color: var(--pla-btn-text);
+  cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.pla-seg button:hover,
+.pla-btn:hover,
+.pla-preset-btn:hover { border-color: var(--pla-accent); }
+.pla-seg button[aria-pressed="true"],
+.pla-preset-btn[aria-pressed="true"] {
+  background: #0066cc; border-color: #0066cc; color: #ffffff;
+}
+.pla-btn.primary {
+  background: #0066cc; border-color: #0066cc; color: #ffffff;
+}
+.pla-btn.primary:hover { background: #0055ad; }
+.pla-btn.warn {
+  border-color: #c07000; color: var(--pla-amber);
+}
+.pla-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.pla-preset-row {
+  display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem;
+}
+.pla-preset-btn { min-height: 34px; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.77rem; }
+
+.pla-thermal-bar {
+  position: relative; height: 8px; border-radius: 99px;
+  background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 30%, #f59e0b 65%, #dc2626 100%);
+  margin-top: 0.25rem;
+}
+.pla-thermal-marker {
+  position: absolute; top: -3px; width: 3px; height: 14px;
+  border-radius: 2px; background: var(--pla-text);
+  border: 1px solid var(--pla-surface);
+  transform: translateX(-50%);
+}
+.pla-thermal-note { font-size: 0.72rem; color: var(--pla-muted); line-height: 1.4; }
+
+.pla-readouts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem; margin: 0.75rem 0 0;
+}
+.cl-readout {
+  background: var(--pla-surface-alt); border: 1px solid var(--pla-line);
+  border-radius: 10px; padding: 0.5rem 0.65rem; text-align: center;
+}
+.cl-readout-label {
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.055em; color: var(--pla-muted); display: block; margin-bottom: 0.16rem;
+}
+.cl-readout-val { font-size: 0.92rem; font-weight: 800; color: var(--pla-accent); }
+
+.pla-lab-status {
+  margin-top: 0.65rem; padding: 0.6rem 0.8rem;
+  border-radius: 10px; background: var(--pla-chip-bg);
+  color: var(--pla-text); font-size: 0.81rem; line-height: 1.5;
+  border: 1px solid rgba(0, 102, 204, 0.22);
+}
+
+/* ── Predict-then-Test prompts ─────────────────────────────────────── */
+.pla-predict-box {
+  margin-top: 0.9rem; padding-top: 0.85rem;
+  border-top: 1px dashed var(--pla-line);
+}
+.pla-predict-title {
+  margin: 0 0 0.5rem; font-size: 0.8rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.055em; color: var(--pla-purple);
+}
+.pla-predict-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.65rem;
+}
+.pla-predict-card {
+  border: 1px solid var(--pla-line); border-radius: 12px;
+  padding: 0.75rem 0.85rem; background: var(--pla-surface);
+  display: flex; flex-direction: column; gap: 0.45rem;
+}
+.pla-predict-card p { margin: 0; font-size: 0.81rem; line-height: 1.48; color: var(--pla-body); }
+.pla-predict-opts { display: flex; flex-direction: column; gap: 0.3rem; }
+.pla-predict-opt {
+  text-align: left; font-family: inherit; font-size: 0.77rem; font-weight: 600;
+  padding: 0.38rem 0.55rem; min-height: 34px; border-radius: 8px;
+  border: 1px solid var(--pla-line); background: var(--pla-btn-bg); color: var(--pla-btn-text);
+  cursor: pointer;
+}
+.pla-predict-opt:hover { border-color: var(--pla-accent); }
+.pla-predict-opt.chosen-ok { border-color: #248a3d; background: rgba(52, 199, 89, 0.14); color: var(--pla-green); }
+.pla-predict-opt.chosen-err { border-color: #c0392b; background: rgba(255, 59, 48, 0.12); color: var(--pla-red); }
+.pla-predict-fb { font-size: 0.76rem; line-height: 1.45; color: var(--pla-body); min-height: 1.2em; }
+.pla-predict-run {
+  align-self: flex-start; margin-top: auto;
+  font-size: 0.75rem; min-height: 32px; padding: 0.25rem 0.65rem;
+}
+
+/* ── Natural vs Synthetic strip ────────────────────────────────────── */
+.pla-compare-two {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem; margin: 0.75rem 0;
+}
+.pla-mini-panel {
+  border: 1px solid var(--pla-line); border-radius: 12px;
+  padding: 0.85rem 0.95rem; background: var(--pla-surface-alt);
+}
+.pla-mini-panel h3 { margin: 0 0 0.35rem; font-size: 0.92rem; }
+.pla-mini-panel ul { margin: 0; padding-left: 1.1rem; font-size: 0.83rem; line-height: 1.55; color: var(--pla-body); }
+
+/* ── Simulator 2: Polymerization Mechanism Explorer ────────────────── */
+.pla-mech-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+.pla-mech-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.9rem;
+  margin-bottom: 0.75rem; padding: 0.6rem 0.8rem;
+  border-radius: 12px; background: var(--pla-surface-alt); border: 1px solid var(--pla-line);
+}
+.pla-mech-toolbar label { font-size: 0.8rem; font-weight: 700; color: var(--pla-text); }
+.pla-mech-select {
+  font-family: inherit; font-size: 0.82rem; padding: 0.3rem 0.55rem;
+  border-radius: 8px; border: 1px solid var(--pla-line);
+  background: var(--pla-btn-bg); color: var(--pla-btn-text); min-height: 36px;
+}
+.pla-mech-stage {
+  border: 1px solid var(--pla-line); border-radius: 14px;
+  background: var(--pla-canvas-bg); padding: 0.75rem;
+  overflow-x: auto;
+}
+.pla-mech-svg { width: 100%; height: auto; min-width: 520px; display: block; }
+.pla-mech-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.55rem; margin-top: 0.7rem;
+}
+.pla-mech-caption {
+  margin: 0.65rem 0 0; font-size: 0.85rem; line-height: 1.58; color: var(--pla-body);
+  padding: 0.6rem 0.8rem; border-radius: 10px;
+  border-left: 3px solid var(--pla-accent); background: var(--pla-surface-alt);
+}
+
+/* ── Seven Resin Codes (accessible buttons) ────────────────────────── */
+.pla-resin-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 0.65rem; margin: 0.8rem 0;
+  align-items: start;
+}
+.pla-resin-card {
+  width: 100%; text-align: left; font-family: inherit;
+  border: 1px solid var(--pla-line); border-radius: 12px;
+  padding: 0.75rem 0.85rem; cursor: pointer;
+  background: var(--pla-surface); color: var(--pla-text);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  display: flex; flex-direction: column; gap: 0.15rem;
+}
+.pla-resin-card:hover,
+.pla-resin-card:focus-visible {
+  border-color: var(--pla-amber);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+}
+.pla-resin-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.35rem;
+}
+.pla-resin-code { font-size: 1.35rem; font-weight: 800; color: var(--pla-amber); white-space: nowrap; }
+.pla-resin-density {
+  font-size: 0.68rem; font-weight: 700; padding: 0.14rem 0.42rem; border-radius: 99px; white-space: nowrap;
+}
+.pla-resin-density.float { background: rgba(14, 165, 233, 0.16); color: #0369a1; }
+.pla-resin-density.sink  { background: rgba(99, 102, 241, 0.15); color: #4338ca; }
+.pla-resin-density.mix   { background: rgba(100, 116, 139, 0.16); color: #475569; }
+[data-lighting="night"] .pla-resin-density.float { color: #7dd3fc; }
+[data-lighting="night"] .pla-resin-density.sink  { color: #c4b5fd; }
+[data-lighting="night"] .pla-resin-density.mix   { color: #cbd5e1; }
+@media (prefers-color-scheme: dark) {
+  :where(html:not([data-lighting="day"])) .pla-resin-density.float { color: #7dd3fc; }
+  :where(html:not([data-lighting="day"])) .pla-resin-density.sink  { color: #c4b5fd; }
+  :where(html:not([data-lighting="day"])) .pla-resin-density.mix   { color: #cbd5e1; }
+}
+.pla-resin-name { font-size: 0.84rem; font-weight: 800; }
+.pla-resin-abbr { font-size: 0.72rem; color: var(--pla-muted); line-height: 1.35; }
+.pla-resin-tag {
+  font-size: 0.68rem; font-weight: 700; margin-top: 0.2rem; color: var(--pla-green);
+}
+.pla-resin-tag.mid { color: var(--pla-amber); }
+.pla-resin-tag.low { color: var(--pla-red); }
+.pla-resin-back {
+  display: none; margin-top: 0.45rem; padding-top: 0.45rem;
+  border-top: 1px dashed var(--pla-line);
+  font-size: 0.75rem; color: var(--pla-body); line-height: 1.48;
+}
+.pla-resin-card[aria-expanded="true"] { border-left: 3.5px solid #d98200; }
+.pla-resin-card[aria-expanded="true"] .pla-resin-back { display: block; }
+.pla-resin-hint { font-size: 0.78rem; color: var(--pla-muted); margin: -0.1rem 0 0.4rem; }
+
+/* ── Simulator 3: Density Float/Sink Recycling Sorter ──────────────── */
+.pla-sorter {
+  margin-top: 1rem; padding-top: 0.95rem;
+  border-top: 1px solid var(--pla-line);
+}
+.pla-sorter-grid {
+  display: grid; grid-template-columns: minmax(220px, 0.95fr) minmax(0, 1.35fr);
+  gap: 0.9rem; align-items: start;
+}
+.pla-tank-wrap {
+  border: 1px solid var(--pla-line); border-radius: 14px;
+  overflow: hidden; background: var(--pla-canvas-bg);
+}
+#pla-tank-canvas { width: 100%; height: 260px; display: block; }
+.pla-sorter-panel {
+  border: 1px solid var(--pla-line); border-radius: 14px;
+  padding: 0.85rem; background: var(--pla-surface-alt);
+  display: flex; flex-direction: column; gap: 0.65rem;
+}
+.pla-sorter-header {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;
+}
+.pla-item-name { font-size: 0.95rem; font-weight: 800; color: var(--pla-text); }
+.pla-score-pill {
+  font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem;
+  border-radius: 99px; background: var(--pla-chip-bg); color: var(--pla-chip-fg);
+}
+.pla-item-clues { margin: 0; font-size: 0.82rem; color: var(--pla-body); line-height: 1.5; }
+.pla-sorter-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.pla-sorter-select {
+  flex: 1 1 200px; font-family: inherit; font-size: 0.82rem;
+  padding: 0.35rem 0.55rem; min-height: 36px; border-radius: 8px;
+  border: 1px solid var(--pla-line); background: var(--pla-btn-bg); color: var(--pla-btn-text);
+}
+.pla-sorter-fb {
+  font-size: 0.81rem; line-height: 1.5; padding: 0.55rem 0.75rem;
+  border-radius: 10px; background: var(--pla-surface); border: 1px solid var(--pla-line);
+  color: var(--pla-body);
+}
+.pla-sorter-fb.ok { border-color: #248a3d; background: rgba(52, 199, 89, 0.11); }
+.pla-sorter-fb.err { border-color: #c0392b; background: rgba(255, 59, 48, 0.1); }
+
+/* ── Applications, Recycling Table & Misconceptions ────────────────── */
+.cl-apps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; margin: 0.8rem 0; }
+.cl-app {
+  border: 1px solid var(--pla-line); border-radius: 12px; padding: 0.8rem;
+  background: var(--pla-surface-alt);
+}
+.cl-app-icon { font-size: 1.45rem; margin-bottom: 0.25rem; }
+.cl-app strong { display: block; font-size: 0.86rem; margin-bottom: 0.2rem; }
+.cl-app small { font-size: 0.78rem; color: var(--pla-muted); line-height: 1.5; display: block; }
+
+.pla-table-wrap { overflow-x: auto; margin: 0.8rem 0; }
+.pla-table {
+  width: 100%; border-collapse: collapse; font-size: 0.81rem; min-width: 540px;
+}
+.pla-table th, .pla-table td {
+  padding: 0.55rem 0.65rem; border: 1px solid var(--pla-line);
+  text-align: left; vertical-align: top; line-height: 1.45;
+}
+.pla-table th {
+  background: var(--pla-surface-alt); font-weight: 800; color: var(--pla-text);
+}
+.pla-table td { color: var(--pla-body); }
+
+.pla-myth-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.65rem; margin: 0.85rem 0;
+  align-items: start;
+}
+.pla-myth-card {
+  width: 100%; text-align: left; font-family: inherit;
+  border: 1px solid var(--pla-line); border-radius: 12px;
+  padding: 0.75rem 0.85rem; cursor: pointer;
+  background: var(--pla-surface); color: var(--pla-text);
+  display: flex; flex-direction: column; gap: 0.3rem;
+}
+.pla-myth-card:hover { border-color: var(--pla-red); }
+.pla-myth-badge {
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.055em; color: var(--pla-red);
+}
+.pla-myth-q { font-size: 0.83rem; font-weight: 700; line-height: 1.4; }
+.pla-myth-a {
+  display: none; font-size: 0.78rem; line-height: 1.5; color: var(--pla-body);
+  padding-top: 0.4rem; border-top: 1px dashed var(--pla-line);
+}
+.pla-myth-card[aria-expanded="true"] { border-left: 3.5px solid #248a3d; }
+.pla-myth-card[aria-expanded="true"] .pla-myth-a { display: block; }
+
+/* ── Worked Example & Practice Problems ────────────────────────────── */
+.pla-worked {
+  border: 1px solid var(--pla-line); border-left: 3.5px solid var(--pla-accent);
+  border-radius: 12px; padding: 0.85rem 1rem; margin: 0.6rem 0 1rem;
+  background: var(--pla-surface-alt);
+}
+.pla-worked h3 { margin: 0 0 0.4rem; font-size: 0.94rem; color: var(--pla-accent); }
+.pla-worked ol {
+  margin: 0.35rem 0 0; padding-left: 1.25rem;
+  font-size: 0.83rem; line-height: 1.62; color: var(--pla-body);
+}
+
+.pla-practice-head {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem;
+}
+.cl-practice .cl-problem {
+  border: 1px solid var(--pla-line); border-radius: 12px;
+  padding: 0.85rem 1rem; margin-bottom: 0.7rem;
+  background: var(--pla-surface);
+}
+.cl-practice .cl-problem.is-ok { border-left: 3.5px solid #248a3d; }
+.cl-practice .cl-problem p {
+  margin: 0 0 0.55rem; font-size: 0.87rem; color: var(--pla-body); line-height: 1.58;
+}
+.cl-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cl-ans-input {
+  border: 1px solid var(--pla-line); border-radius: 8px;
+  padding: 0.4rem 0.6rem; font-size: 0.86rem; min-height: 36px;
+  background: var(--pla-btn-bg); color: var(--pla-btn-text);
+  max-width: 100%;
+}
+.cl-check-btn {
+  background: #0066cc; color: #fff; border: none; border-radius: 8px;
+  padding: 0.4rem 0.9rem; min-height: 36px; font-size: 0.84rem;
+  font-weight: 700; cursor: pointer;
+}
+.cl-check-btn:hover { background: #0052a3; }
+.cl-feedback { font-size: 0.82rem; font-weight: 700; }
+.cl-feedback.ok  { color: var(--pla-green); }
+.cl-feedback.err { color: var(--pla-red); }
+.cl-hint {
+  font-size: 0.79rem; color: var(--pla-body); line-height: 1.5;
+  margin-top: 0.45rem; padding: 0.45rem 0.65rem;
+  border-radius: 8px; background: var(--pla-surface-alt); display: none;
+}
+.cl-hint.show { display: block; }
+.diff-easy {
+  background: rgba(52, 199, 89, 0.16); color: #1b6e31;
+  border-radius: 5px; padding: 0.12rem 0.42rem; font-size: 0.71rem; font-weight: 800; margin-right: 0.4rem;
+}
+.diff-mid {
+  background: rgba(255, 149, 0, 0.18); color: #8c5200;
+  border-radius: 5px; padding: 0.12rem 0.42rem; font-size: 0.71rem; font-weight: 800; margin-right: 0.4rem;
+}
+.diff-hard {
+  background: rgba(255, 59, 48, 0.14); color: #a12018;
+  border-radius: 5px; padding: 0.12rem 0.42rem; font-size: 0.71rem; font-weight: 800; margin-right: 0.4rem;
+}
+[data-lighting="night"] .diff-easy { color: #7ae596; }
+[data-lighting="night"] .diff-mid  { color: #ffc864; }
+[data-lighting="night"] .diff-hard { color: #ff948a; }
+@media (prefers-color-scheme: dark) {
+  :where(html:not([data-lighting="day"])) .diff-easy { color: #7ae596; }
+  :where(html:not([data-lighting="day"])) .diff-mid  { color: #ffc864; }
+  :where(html:not([data-lighting="day"])) .diff-hard { color: #ff948a; }
+}
+
+.pla-reflection {
+  margin-top: 0.9rem; padding: 0.85rem 1rem;
+  border-radius: 12px; border: 1px dashed var(--pla-line);
+  background: var(--pla-surface-alt);
+}
+.pla-reflection h3 { margin: 0 0 0.35rem; font-size: 0.94rem; }
+.pla-reflection p { margin: 0 0 0.4rem; font-size: 0.84rem; color: var(--pla-body); }
+
+/* ── Sidebar reference table ───────────────────────────────────────── */
+.pla-side-table {
+  width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-top: 0.35rem;
+}
+.pla-side-table th, .pla-side-table td {
+  padding: 0.28rem 0.32rem; border-bottom: 1px solid var(--pla-line); text-align: left;
+}
+.pla-side-table th { font-weight: 800; color: var(--pla-muted); }
+
+/* ── Utility ───────────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 900px) {
+  .pla-lab-grid,
+  .pla-sorter-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .cl-apps { grid-template-columns: 1fr; }
+  .pla-seg { grid-template-columns: 1fr; }
+  .pla-btn-row { grid-template-columns: 1fr; }
+  #pla-canvas { height: 270px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
