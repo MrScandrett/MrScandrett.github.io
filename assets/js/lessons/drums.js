@@ -113,13 +113,21 @@
 
   var INK = '#1b1410';
 
+  var STEM_X = 5.9, X_W = 6.7, X_H = 5.7;                           // stem's middle; half the width and height of an X head
+  var X_HEAD = (function () {
+    var cutX = 1.9, cutY = 1.6, slope = X_H / X_W, top = X_H - (X_W - cutX) * slope, side = X_W - (X_H - cutY) / slope;
+    return [[-X_W, -X_H], [cutX - X_W, -X_H], [0, -top], [X_W - cutX, -X_H], [X_W, -X_H], [X_W, cutY - X_H], [side, 0], [X_W, X_H - cutY], [X_W, X_H],
+      [X_W - cutX, X_H], [0, top], [cutX - X_W, X_H], [-X_W, X_H], [-X_W, X_H - cutY], [-side, 0], [-X_W, cutY - X_H]];
+  })();
+  /* Where a stem starts on a head: the middle of a round one's side, or the corner of an X. */
+  function stemFrom(inst, y, up, scale) { return INST[inst].head === 'x' ? y + (up ? -1 : 1) * (X_H - 1.4) * (scale || 1) : y; }
+
   /* `value` is only given for held notes: 1 and 2 (whole, half) have open heads. */
   function drawHead(g, x, y, inst, scale, value) {
     var def = INST[inst], s = scale || 1;
     if (def.head === 'x') {
-      var d = 5.2 * s;
-      svgEl('path', { d: 'M' + (x - d) + ' ' + (y - d) + 'L' + (x + d) + ' ' + (y + d) + 'M' + (x - d) + ' ' + (y + d) + 'L' + (x + d) + ' ' + (y - d),
-        stroke: INK, 'stroke-width': 2.2 * s, fill: 'none', 'stroke-linecap': 'round' }, g);
+      // One solid shape whose corners line up with the outside of the stem, so the stem grows out of an arm.
+      svgEl('path', { d: 'M' + X_HEAD.map(function (q) { return (x + q[0] * s).toFixed(2) + ' ' + (y + q[1] * s).toFixed(2); }).join('L') + 'Z', fill: INK, stroke: 'none' }, g);
       if (def.open) svgEl('circle', { cx: x, cy: y - 13, r: 3.6, fill: 'none', stroke: INK, 'stroke-width': 1.5 }, g);
     } else {
       g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph(value === 1 ? 'whole' : value === 2 ? 'half' : 'quarter', x - (value === 1 ? 10 : 7) * s, y, 12 * s));
@@ -237,7 +245,7 @@
 
         var evs = w.pieces.filter(function (n) { return !n.rest; }).map(function (n) {
           var hit = w.hits[n.hit], ys = hit.heads.map(function (h) { return yOf(h.inst, row); }), x = px(n.at);
-          return { x: x, ys: ys, heads: hit.heads, cell: hit.cell, beams: n.beams, dot: n.dot, value: n.value, sx: up ? x + 5.9 : x - 5.9,
+          return { x: x, ys: ys, heads: hit.heads, cell: hit.cell, beams: n.beams, dot: n.dot, value: n.value, sx: up ? x + STEM_X : x - STEM_X,
             tip: up ? Math.min.apply(null, ys) - 32 : Math.max.apply(null, ys) + 32 };
         });
         // Notes with beams join their neighbours; a quarter note breaks the group.
@@ -258,7 +266,7 @@
               svgEl('text', { x: e.x + 8.5, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = ')';
             }
           });
-          var yStart = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys);
+          var yFar = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys), yStart = stemFrom(e.heads[e.ys.indexOf(yFar)].inst, yFar, up);
           e.tipY = grouped ? e.run.ext : e.tip;
           if (e.value !== 1) svgEl('line', { x1: e.sx, x2: e.sx, y1: yStart, y2: e.tipY, stroke: INK, 'stroke-width': 1.6 }, g);
           if (p.buzz && up) svgEl('path', { d: 'M' + (e.sx - 4.5) + ' ' + (yStart - 18) + 'h9l-9 8h9', stroke: INK, 'stroke-width': 1.8, fill: 'none', 'stroke-linejoin': 'round' }, g);
@@ -1931,7 +1939,7 @@
       if (INST[inst].step >= 10) svgEl('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
       drawHead(g, x, y, inst, 1.15);
       var kickDown = INST[inst].voice === 2;
-      svgEl('line', { x1: kickDown ? x - 6.8 : x + 6.8, x2: kickDown ? x - 6.8 : x + 6.8, y1: y, y2: kickDown ? y + 34 : y - 34, stroke: INK, 'stroke-width': 1.8 }, g);
+      svgEl('line', { x1: kickDown ? x - 6.8 : x + 6.8, x2: kickDown ? x - 6.8 : x + 6.8, y1: stemFrom(inst, y, !kickDown, 1.15), y2: kickDown ? y + 34 : y - 34, stroke: INK, 'stroke-width': 1.8 }, g);
       var lines = INST[inst].label.replace(' (', '|(').split('|');
       var name = svgEl('text', { x: x, y: 54, 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'middle', fill: INK }, g);
       name.textContent = lines[0];
@@ -1965,7 +1973,7 @@
       if (INST[cur].step >= 10) svgEl('line', { x1: 150 - 10, x2: 150 + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, svg);
       var g = svgEl('g', {}, svg); drawHead(g, 150, y, cur, 1);
       var down = INST[cur].voice === 2;
-      svgEl('line', { x1: down ? 144.1 : 155.9, x2: down ? 144.1 : 155.9, y1: y, y2: down ? y + 32 : y - 32, stroke: INK, 'stroke-width': 1.6 }, svg);
+      svgEl('line', { x1: down ? 144.1 : 155.9, x2: down ? 144.1 : 155.9, y1: stemFrom(cur, y, !down), y2: down ? y + 32 : y - 32, stroke: INK, 'stroke-width': 1.6 }, svg);
     }
     function pick() {
       var next; do { next = pool[Math.floor(Math.random() * pool.length)]; } while (next === cur);
