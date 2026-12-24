@@ -9,30 +9,6 @@
   var vNaOH  = 0.0;    // mL added so far
   var phHistory = [];   // [{x: volAdded, y: pH}]
 
-  /* ── pH calculation for strong acid / strong base ── */
-  function calcPH(vAcid_mL, mAcid, vBase_mL, mBase) {
-    var molesAcid = mAcid * (vAcid_mL / 1000);
-    var molesBase = mBase * (vBase_mL / 1000);
-    var totalVol  = (vAcid_mL + vBase_mL) / 1000; // L
-    if (totalVol <= 0) return 7;
-    var diff = molesAcid - molesBase;
-    if (Math.abs(diff) < 1e-10) return 7.0; // equivalence
-    if (diff > 0) {
-      // excess acid
-      var cH = diff / totalVol;
-      return -Math.log10(cH);
-    } else {
-      // excess base
-      var cOH = (-diff) / totalVol;
-      var pOH = -Math.log10(cOH);
-      return 14 - pOH;
-    }
-  }
-
-  function equivalenceVol() {
-    return (mHCl * vHCl) / mNaOH; // mL
-  }
-
   /* ── Flask color ── */
   function flaskColor(pH) {
     if (pH < 7.5) return 'rgba(255,255,200,0.85)';   // colorless/yellow-tinted (HCl solution)
@@ -185,7 +161,7 @@
     }
 
     // Equivalence point vertical line
-    var eqV  = equivalenceVol();
+    var eqV  = TitrationMath.equivalenceVolume(vHCl, mHCl, mNaOH);
     var maxV = eqV * 2.2;
     if (maxV < 5) maxV = 5;
     var eqX = gx + (eqV / maxV) * gw;
@@ -236,8 +212,8 @@
     ctx.fillStyle = '#f7f8fa';
     ctx.fillRect(0, 0, W, H);
 
-    var ph    = calcPH(vHCl, mHCl, vNaOH, mNaOH);
-    var eqV   = equivalenceVol();
+    var ph    = TitrationMath.pH(vHCl, mHCl, vNaOH, mNaOH);
+    var eqV   = TitrationMath.equivalenceVolume(vHCl, mHCl, mNaOH);
     // burette fill: starts full (50 mL), depletes as we add
     var buretteFill = Math.max(0, 1 - vNaOH / 50);
 
@@ -257,7 +233,7 @@
 
   function addVolume(mL) {
     vNaOH += mL;
-    var ph = calcPH(vHCl, mHCl, vNaOH, mNaOH);
+    var ph = TitrationMath.pH(vHCl, mHCl, vNaOH, mNaOH);
     phHistory.push({ v: vNaOH, ph: isFinite(ph) ? ph : 7 });
     draw();
   }
@@ -290,7 +266,7 @@
   /* ── Initial draw ── */
   draw();
   // Seed with first point (pH at zero addition)
-  var ph0 = calcPH(vHCl, mHCl, 0, mNaOH);
+  var ph0 = TitrationMath.pH(vHCl, mHCl, 0, mNaOH);
   phHistory.push({ v: 0, ph: isFinite(ph0) ? ph0 : 1 });
   draw();
 
