@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findUnused } from "../scripts/check-unused-code.mjs";
+import { findUnused } from "../scripts/check/check-unused-code.mjs";
 
 const run = (files) => findUnused(Object.keys(files), (f) => files[f]);
 

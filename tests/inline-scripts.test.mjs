@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check, measure, LIMIT } from '../scripts/check-inline-scripts.mjs';
+import { check, measure, LIMIT } from '../scripts/check/check-inline-scripts.mjs';
 
 test(`no lesson adds or grows an inline <script> over ${LIMIT} lines`, () => {
   const { problems } = check(measure());

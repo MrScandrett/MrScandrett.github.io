@@ -66,6 +66,6 @@ Preserve the printed source rather than changing written durations to chase MIDI
 
 `npm run check:scores` passes for the complete library. With the user's local
 server, `SCORE_TEST_URL=http://127.0.0.1:5501 COMPOSER_TEST_FILTER=schubert node
-scripts/check-composer-studios.mjs` passes seven scores in nine arrangement modes,
+scripts/check/check-composer-studios.mjs` passes seven scores in nine arrangement modes,
 phone/desktop fit, and sampled playback. Page accessibility and site integrity
 also pass. No shared rendering or arrangement code is changed for this import.

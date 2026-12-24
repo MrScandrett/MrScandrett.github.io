@@ -106,7 +106,7 @@ Done 2026-12-24. The list above was partly wrong, so this is what happened to it
 - **Deleted 10:** home, students, sidepanel-drag, deep-blue (with `vendor/stockfish.js`, which only it used), cell-models-3d,
   ancient-scripts, chord-progressions-viz, cuneiform-epigraphy, deep-space, fidget-rings-3d.
 - **Kept the 6 skins:** they are in the skin registry, which the survey missed.
-- **Kept 5, with the reason in `scripts/check-unused-code.mjs`:** the Chuck Hull, Ed Catmull, Ivan Sutherland and Pierre Bézier labs are
+- **Kept 5, with the reason in `scripts/check/check-unused-code.mjs`:** the Chuck Hull, Ed Catmull, Ivan Sutherland and Pierre Bézier labs are
   finished but never got a lesson page. `measuring-length-core.js` is tested maths its lesson doesn't use yet; connect it in phase 6.
 - **Images:** 50 files deleted. The rest of the 277 are loaded through names built in code, are licences or credits, or belong to those labs.
 

@@ -45,7 +45,7 @@ Requires LilyPond/convert-ly on PATH and Python with `mido`:
 PYTHON_MIDI=/path/to/python-with-mido python3 scripts/score-import/sources/schumann-additions/import.py
 npm run check:scores
 node --test tests/composer-catalog.test.mjs tests/composer-arrangement.test.mjs
-COMPOSER_TEST_FILTER=schumann node scripts/check-composer-studios.mjs
+COMPOSER_TEST_FILTER=schumann node scripts/check/check-composer-studios.mjs
 ```
 
 The browser audit expects `node serve-local.js` at port 8080. The import script

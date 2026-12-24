@@ -3,7 +3,7 @@ paths:
   - "scripts/build-dist.mjs"
   - "scripts/**/audit-perf*"
   - "scripts/sw-template.js"
-  - "scripts/check-inline-scripts.mjs"
+  - "scripts/check/check-inline-scripts.mjs"
   - "assets/js/sim-kit*"
   - "assets/js/page-modules.js"
   - "assets/js/canvas-bg*"
