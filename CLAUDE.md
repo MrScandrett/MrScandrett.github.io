@@ -462,6 +462,17 @@ and counts low-contrast text and bright panels, excluding the shared header. Use
 `--save-baseline` / `--check` (data/night-audit-baseline.json), and `--out=report.json` for per-element detail.
 Measure after settling: the guard throttles itself on heavy pages, so the default wait is 2.8s.
 
+## Lesson reading font
+
+Paragraphs, lists, quotes, captions, table cells, hints, callouts and the glossary words inside them are set in IBM Plex Sans (`--font-read`). Headings, labels, buttons and menus
+stay in Classroom Chicago (`--font-sans`). One rule in `classroom-home.css` ("Lesson reading text") does it by changing the variable, on pages that
+theme-registry.js marks `data-lesson-page`. Table headers (`th`) keep the interface font.
+
+- A block that picks its own `--font-sans` also sets `--font-read: var(--font-sans); --font-ui: var(--font-sans);`, or its paragraphs go back to Plex.
+- Captions that should follow their figure's own font: `<body data-caption-font="own">`.
+- Name callouts `…-callout`, `…-insight` or `…-hint`, or use a `<p>`, so they get the reading font without any CSS.
+- A skin changes it with `--skin-font-body` (Terminal and Underwater do). Tests: `node --test tests/lesson-reading-font.test.mjs`.
+
 ## Theme → Skin → Background
 
 Three independent layers. A **theme** (`theme-registry.js`) sets colors and suggests a `defaultSkin` and

@@ -203,19 +203,19 @@ function TrailEngine(root, cfg) {
       .tr.tr-retro[data-look=sub] .tr-scene { border-radius:40px; overflow:hidden; border:4px solid var(--frame); }
       .tr.tr-retro :is(.tr-res,.tr-party)::before { color:var(--accent); }
       /* The site sets fonts through --font-sans, so each look sets that too. */
-      .tr.tr-retro { --font-sans:var(--type); }
+      .tr.tr-retro { --font-sans:var(--type); --font-read: var(--font-sans); --font-ui: var(--font-sans); }
       .tr.tr-retro[data-look=gold] { --type:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif; }
       .tr.tr-retro[data-look=corps] { --type:Baskerville,"Libre Baskerville",Georgia,serif; }
       .tr.tr-retro[data-look=zambezi] { --type:Georgia,"Times New Roman",serif; }
       .tr.tr-retro[data-look=earhart] { --type:Futura,"Century Gothic","Trebuchet MS",sans-serif; }
       .tr.tr-retro[data-look=silk] { --type:Palatino,"Palatino Linotype","Book Antiqua",serif; }
       .tr.tr-retro[data-look=sub] { --type:"Trebuchet MS",Verdana,sans-serif; }
-      .tr.tr-retro :is(h3,h4,h5,.tr-react b,.tr-actions span) { --font-sans:var(--head); }
-      .tr.tr-retro :is(.tr-era,.tr-story,.tr-lag,.tr-react li,.tr-react q,details,details p,.tr-satchel div) { --font-sans:Georgia,serif; }
-      .tr.tr-retro .tr-news-modal[data-channel=paper] :is(h4,.tr-story) { --font-sans:"Times New Roman",Georgia,serif; }
-      .tr.tr-retro .tr-news-modal[data-channel=letter] .tr-story { --font-sans:Baskerville,Georgia,serif; }
-      .tr.tr-retro .tr-news-modal[data-channel=telegram] :is(h4,.tr-story) { --font-sans:"American Typewriter","Courier New",monospace; }
-      .tr.tr-retro .tr-news-modal[data-channel=transmission] :is(h4,.tr-story,.tr-lag,.tr-react q) { --font-sans:ui-monospace,Menlo,monospace; }
+      .tr.tr-retro :is(h3,h4,h5,.tr-react b,.tr-actions span) { --font-sans:var(--head); --font-read: var(--font-sans); --font-ui: var(--font-sans); }
+      .tr.tr-retro :is(.tr-era,.tr-story,.tr-lag,.tr-react li,.tr-react q,details,details p,.tr-satchel div) { --font-sans:Georgia,serif; --font-read: var(--font-sans); --font-ui: var(--font-sans); }
+      .tr.tr-retro .tr-news-modal[data-channel=paper] :is(h4,.tr-story) { --font-sans:"Times New Roman",Georgia,serif; --font-read: var(--font-sans); --font-ui: var(--font-sans); }
+      .tr.tr-retro .tr-news-modal[data-channel=letter] .tr-story { --font-sans:Baskerville,Georgia,serif; --font-read: var(--font-sans); --font-ui: var(--font-sans); }
+      .tr.tr-retro .tr-news-modal[data-channel=telegram] :is(h4,.tr-story) { --font-sans:"American Typewriter","Courier New",monospace; --font-read: var(--font-sans); --font-ui: var(--font-sans); }
+      .tr.tr-retro .tr-news-modal[data-channel=transmission] :is(h4,.tr-story,.tr-lag,.tr-react q) { --font-sans:ui-monospace,Menlo,monospace; --font-read: var(--font-sans); --font-ui: var(--font-sans); }
       .tr.tr-retro select { color-scheme:inherit; }
       .tr-era { display:block; font:italic 12px/1.3 Georgia,serif; opacity:.85; }
       .tr-who { font-size:11px; font-weight:400; opacity:.85; }

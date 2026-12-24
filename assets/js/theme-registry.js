@@ -185,6 +185,11 @@
     document.head.appendChild(link);
   }
 
+  /* Marks lesson pages before first paint, so their reading text gets --font-read (classroom-home.css). */
+  if (root.document && root.location && /\/lessons\//.test(root.location.pathname)) {
+    document.documentElement.setAttribute("data-lesson-page", "");
+  }
+
   /* First skin apply, synchronously in <head>, so the page never paints in the
    * wrong skin. skin-registry.js (loaded right after) owns the full logic and
    * corrects anything this fast path got wrong. */

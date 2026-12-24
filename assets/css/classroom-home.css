@@ -77,6 +77,8 @@ html[data-lighting="dusk"] {
   --font-sans: "Classroom Chicago", "Chicago", "ChicagoFLF", "Charcoal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "IBM Plex Sans", "Classroom Chicago", "Chicago", "ChicagoFLF", "Charcoal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  /* What lessons set their reading text in (see "Lesson reading text" below); a skin can supply its own. */
+  --font-read: var(--skin-font-body, "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   /* The logo is always Classroom Chicago, whatever the skin does to --font-sans. */
   --font-logo: "Classroom Chicago", "Chicago", "ChicagoFLF", "Charcoal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -3180,6 +3182,24 @@ body {
 
 body :where(h1, h2, h3, h4, h5, h6, p, a, button, input, select, textarea, label, legend, summary, details, li, dt, dd, th, td, caption, small, strong, em, b, i, span, div) {
   font-family: var(--font-sans) !important;
+}
+
+/* Lesson reading text: paragraphs, lists, quotes, captions, table cells, hints and callouts are set in
+   --font-read, and the bold, links and glossary words inside them follow. Headings (table ones too), labels, buttons and
+   menus keep the interface font. This changes the variable, not font-family, so every font rule on the site agrees. A
+   lesson that picks its own --font-sans for a block also sets --font-read and --font-ui to it there, and one whose
+   captions follow their figure's font has <body data-caption-font="own">. theme-registry.js marks lesson pages with
+   data-lesson-page. */
+:where(body) { --font-ui: var(--font-sans); }
+:where(html[data-lesson-page] body) :where(p, li, dd, td, blockquote, figcaption, caption, .hint, .ll-info, .ll-accordion-body, .tl-detail-body, [class*="callout"], [class*="insight"], [class*="-hint"]):where(:not([class*="eyebrow"], [class*="kicker"], [class*="overline"], [class*="badge"], [class*="label"], [class$="-title"], [class*="-title "], button, button *, [role="button"] *, [class^="cp-"], nav *, [role="tablist"] *, [role="menu"] *, .site-header *, .site-footer *, .nav-settings-panel *)) {
+  --font-sans: var(--font-read);
+}
+/* The site font rule above names no blockquote, figcaption, aside or section, so those need the font itself. */
+:where(html[data-lesson-page] body) :where(blockquote, figcaption, aside, section):where(blockquote, body:not([data-caption-font="own"]) figcaption, [class*="callout"]) {
+  font-family: var(--font-sans);
+}
+:where(html[data-lesson-page] body) :where(p, li, dd, td, blockquote, figcaption, caption, .hint, .ll-info, .ll-accordion-body, .tl-detail-body, [class*="callout"], [class*="insight"], [class*="-hint"]) :where(h1, h2, h3, h4, h5, h6, button:not(.cos-glossary-term), input, select, textarea, summary, th, [role="button"], [class*="btn"], [class*="button"], [class*="eyebrow"], [class*="kicker"], [class*="overline"], [class*="badge"], [class*="label"], [class$="-title"], [class*="-title "]) {
+  --font-sans: var(--font-ui);
 }
 
 body :where(code, pre, samp, kbd, code *, pre *, samp *, kbd *, .mono, .font-mono, [class*="mono"], [class*="code"], [class*="terminal"], [class*="console"]) {
