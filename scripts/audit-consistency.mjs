@@ -4,10 +4,10 @@
 // choices that look wrong, second site menus, and titles that start below the first screen.
 //
 //   node scripts/audit-consistency.mjs                   every public page (about four minutes), plus the CSS counts
-//   node scripts/audit-consistency.mjs --quick           a representative set, about 20 seconds
+//   node scripts/audit-consistency.mjs --quick           a representative set, about 40 seconds
 //   node scripts/audit-consistency.mjs --match=cosmology only paths containing this (comma-separated for several)
 //   --check           fail if a page is worse than docs/consistency-baseline.json, a ratchet: pages may improve, never get worse
-//   --save-baseline   full run only, measured twice (about eight minutes). With --match, only those pages are updated.
+//   --save-baseline   full run only, measured twice (about ten minutes, on an idle computer). With --match, only those pages are updated.
 //   --top=15  --concurrency=8  --out=tmp/consistency-audit.json
 //
 // Day theme, 1440×900, then the same page narrowed to 390×844 for the title and the page length. It starts its own

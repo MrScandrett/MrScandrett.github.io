@@ -235,7 +235,7 @@ are listed apart.
 
 ## Consistency check
 
-`npm run check:consistency` (about 20 seconds, starts its own server) measures what the layout check can't: browser-blue links, how many button
+`npm run check:consistency` (about 40 seconds, starts its own server) measures what the layout check can't: browser-blue links, how many button
 styles and text sizes a page uses, text under 12px, small mouse targets, choices that all look chosen, second site menus and titles below
 the first screen. `docs/consistency-baseline.json` is a ratchet per page; a page with no entry gets the `fresh` limits in
 `lib/consistency-rules.mjs`. Not run on deploy yet. `npm run audit:consistency` measures every page (`--match=<path>` for some, about 4 minutes for
