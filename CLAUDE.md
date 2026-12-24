@@ -28,6 +28,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
 | `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
 | `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |
+| `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt |
 
 ## The one rule that matters: `apps/` is generated output
 
@@ -119,58 +120,6 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
-
-## Shared sim helpers
-
-New lesson sims should reach for these instead of hand-rolling canvas/Three/Matter
-boilerplate (and instead of pulling Three.js from yet another CDN version — lessons
-have accumulated r128, r134, and three different 0.16x pins alongside the vendored
-copy):
-
-- `<script src="../assets/js/sim-kit.js"></script>` — `SimKit.canvas2d(canvas, opts)`
-  for DPR-aware canvas sizing/resize, `SimKit.loop(fn)` for a rAF loop that pauses
-  when the tab is hidden, `SimKit.theme.colors()` / `SimKit.theme.onChange(cb)` for
-  reading the site's `--bg`/`--text`/`--accent` CSS custom properties instead of
-  branching on `dataset.theme` by hand. `SimKit.noise.fbm(x, y, octaves)` (plus
-  `.value`, `.hash`) is the deterministic value noise for procedural terrain/clouds/
-  turbulence; don't paste another `hashN`/`fbm` stack into a lesson
-  (`tests/sim-kit-noise.test.mjs` pins its output).
-- `assets/vendor/three-bundle.min.js` (rebuild with `npm run build:three`, source in
-  `scripts/three-bundle-entry.js`) — the single pinned Three.js build (matches the
-  `three` devDependency used by `scripts/build-breadboard-model.mjs`), plus
-  `OrbitControls`/`OBJLoader`/`GLTFLoader`/`DRACOLoader`. Pair with
-  `assets/js/sim-kit-three.mjs`'s `createScene(canvas, { THREE, ... })` for
-  renderer/camera/resize setup. See `lessons/3d-design/cad-and-printing/cad-camera-controls.html` for a worked
-  example.
-- `assets/vendor/matter-bundle.min.js` (rebuild with `npm run build:matter`, source
-  in `scripts/matter-bundle-entry.js`) — a pinned Matter.js build (`Engine`,
-  `Bodies`, `Body`, `Composite`, `World`) for sims that need real 2D rigid-body
-  collision instead of independently-moving points. See `assets/js/cymatics/cymatics-lab.mjs`
-  (`separateGrains`, the Cymatics lesson's sand) for a worked example.
-- `assets/js/cymatics/plate-physics.mjs` — real Chladni-plate physics in SI units: Kirchhoff plate
-  modes for a centre-bolted square or circle (polar Rayleigh–Ritz with the bolt clamped exactly),
-  driver/bow modal forcing and ring-up, with `granular.mjs` for sand that lifts off where Γ = ω²A/g > 1
-  and Faraday's air-streamed powder. Tests (`tests/cymatics-plate.test.mjs`) check it against the exact
-  free-circle Bessel solution and Leissa's square-plate values; keep them passing if you touch the
-  solver, and keep `SQUARE_TRUST` honest (the lesson shades frequencies above it as "beyond the model").
-- `<script src="../assets/js/liquid-engine.js"></script>` — `LiquidEngine` for liquids:
-  `Surface` (1-D waves), `Particles`/`FlowParticles`, `DepthField` (2-D depth-averaged grid
-  flow over terrain for lava fields, floods and mudflows; conserves volume, has a yield threshold
-  and cooling, `stats().balanceError`) and `ThermalBlobs` (buoyant lava-lamp wax that merges and
-  splits). `liquid-engine-three.mjs` renders them (`createLiquidSurface`, `createDepthFieldMesh`
-  drapes a DepthField over terrain). Don't hand-roll another lava/flood grid; see
-  `lessons/earth-science/volcano-simulator.html` and `assets/js/canvas-bg-lava.js`. Tests:
-  `node --test tests/liquid-engine.test.mjs`.
-
-- `<script src="../assets/js/arduino-art.js"></script>` — the one illustration engine for
-  every Arduino drawn on the site (UNO R3, UNO R4 WiFi, UNO Q, Nano Every). Drop in
-  `<span data-arduino-art="uno-r3"></span>`, or call `ArduinoArt.create(model)` to get an
-  SVG `<g>` plus real pin/part coordinates (`pins['13']`, `pins['GND#2']`, `anchors.usb`)
-  for wiring, hotspots and LED states. Don't hand-draw a new board; add a model there.
-  Schematic symbols ("U1 Arduino Uno" blocks) stay as schematics.
-
-Existing lessons on other Three.js versions or hand-rolled canvas loops don't need to
-be migrated proactively — migrate opportunistically when touching that lesson anyway.
 
 ## 3D design tools: Workbench and Forge
 
