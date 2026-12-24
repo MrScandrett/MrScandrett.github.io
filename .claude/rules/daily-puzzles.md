@@ -44,7 +44,7 @@ so all themes style it.
   width, `pointer: coarse` and `max-height: 500px` (phone held sideways). The game takes focus on entry; F toggles from inside a game.
   On touch screens held upright the crossword's grid card (and Sudoku's board) is a size container that takes whatever height the top row,
   clue bar and keys leave, so it fits by construction (no rem budgets); sideways touch screens put the keys beside it.
-  `npm run test:daily-puzzles:browser` (against `serve-local.js`, `PUZZLES_URL=`) checks phones, iPads, Split View and Slide Over.
+  `npm run test:daily-puzzles:browser` checks phones, iPads, Split View and Slide Over.
 - **Artifact Guesser** (`artifact` tab; `assets/js/daily-artifact.mjs` UI, `daily-artifact-core.mjs` pure, bank
   `data/daily-artifact-bank.json`): one artifact a day, in bank order from 2026-11-20. Students inspect it as a Sketchfab 3D model
   and/or a zoomable photo, pin where it was made, and place a year on the **time ruler** (piecewise slider from 3 million BCE to today,

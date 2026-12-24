@@ -73,9 +73,7 @@ Start `PORT=8094 node serve-local.js`, then run:
 
 ```sh
 node tests/web-blocks-model.test.mjs
-WEB_BLOCKS_URL=http://localhost:8094 node tests/web-blocks-browser.cjs
-WEB_BLOCKS_URL=http://localhost:8094 node tests/web-blocks-edges.cjs
-WEB_BLOCKS_URL=http://localhost:8094 node tests/web-blocks-a11y.cjs
+npm run test:pages -- web-blocks
 npm run check:integrity
 npm run check:themes
 node scripts/sync-lessons.mjs

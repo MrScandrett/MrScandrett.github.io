@@ -52,7 +52,7 @@ health changes, hitboxes, physics and retry behavior belong to the receiving gam
 node --test tests/sprite-studio.test.mjs
 node serve-local.js
 # In a second terminal:
-node scripts/check-sprite-studio.mjs
+node tests/pages/sprite-studio.mjs
 npm run check:creation-apps
 npm run a11y:page -- pixel-art-sprites
 ```
@@ -107,7 +107,7 @@ Additional checks:
 
 ```sh
 node --test tests/sprite-state-engine.test.mjs
-node scripts/check-sprite-state-bench.mjs
+node tests/pages/sprite-state-bench.mjs
 npm run a11y:page -- animation-states
 ```
 

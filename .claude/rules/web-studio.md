@@ -26,4 +26,4 @@ Both use `lib/studio-submission.mjs`, which re-validates with the studio's own
 `validateProject()`. Read the student's `script.js` before publishing; it runs on
 the class site. Studio code lives in `assets/js/web-studio/` (`draw-model.mjs` is the
 pure grid model and code generator); tests: `node --test tests/web-studio.test.mjs`
-and `node tests/web-studio-browser.mjs` against a running `serve-local.js`.
+and `node tests/pages/web-studio.mjs` against a running `serve-local.js`.

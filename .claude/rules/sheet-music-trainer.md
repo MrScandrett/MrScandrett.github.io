@@ -56,4 +56,4 @@ strands (`STRANDS`: pitch, rhythm, aural, harmony, performance, creative), prere
   curriculum: `play(set, need)`; evidence is `round:inst:<set>`. Strings are listed thinnest first, as tab prints them. Append to `SETS`; never reorder.
 - **Instrument pathways:** `TRACKS` in the curriculum. A skill with a `track` joins the path only when the learner picks that instrument (`instrument` in the saved plan),
   and is never assumed known from a school grade. A track may need main-path skills, never another track's; the test also requires every room set to be on a track.
-- Tests: `node --test tests/inst-gen.test.mjs tests/sight-gen.test.mjs tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node scripts/check-trainer-interactions.cjs`.
+- Tests: `node --test tests/inst-gen.test.mjs tests/sight-gen.test.mjs tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node tests/pages/trainer-interactions.cjs`.

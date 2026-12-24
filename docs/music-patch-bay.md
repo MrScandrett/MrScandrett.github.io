@@ -50,5 +50,5 @@ implicit channel, aux and main paths, then connects the same graph in live and
 offline mixers. `music-patch-bay.js` presents the sockets and cords. The Qu-7
 workspace loads the routing module too, so switching workspaces retains audio
 routing. Run `node --test tests/music-patch-bay.test.mjs` and, with the local
-server running, `node scripts/check-music-patch-bay.mjs` for graph, persistence,
+server running, `node tests/pages/music-patch-bay.mjs` for graph, persistence,
 responsive layout, dragging and measured browser DSP checks.

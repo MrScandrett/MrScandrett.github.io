@@ -26,5 +26,5 @@ What is built and what is planned: `docs/harmony-lab-roadmap.md`. After editing,
 - `sound.mjs` is the page's one player (`HarmonyDeck.sound`): starting anything stops the rest. The studio places chords on the audio clock ahead of time.
 - Levels: `data-ch-min="2"` to `"4"` on a part of the page hides it below that level (Beginner 1 to Expert 4, `classroomos:harmony-level:v1`). A link into a hidden part turns
   the level up. New visitors start at Intermediate, so audit the page at Expert too.
-- Tests: `node --test tests/harmony-engine.test.mjs tests/harmony-map.test.mjs`; with `serve-local.js` running, `node scripts/check-harmony-studio.mjs`,
-  `scripts/check-chord-progressions.mjs` and `scripts/check-chord-progression-diagrams.mjs`.
+- Tests: `node --test tests/harmony-engine.test.mjs tests/harmony-map.test.mjs`; with `serve-local.js` running, `node tests/pages/harmony-studio.mjs`,
+  `tests/pages/chord-progressions.mjs` and `tests/pages/chord-progression-diagrams.mjs`.

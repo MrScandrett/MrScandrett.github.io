@@ -40,7 +40,7 @@ a nested `<html>` paints no background, so a wrapper div carries it; `:root` rul
 scrolls) are found by `findMainScroller()` and expanded in the copy; copy *every* attribute when swapping a
 `<canvas>` for an `<img>` (rules key off `id`). Not supported: typing, `<select>`, dragging, live video/WebGL,
 cross-origin images without CORS. Tests: `node --test tests/page-sphere.test.mjs`, and
-`SPHERE_URL=http://localhost:8080 node tests/page-sphere-browser.mjs` against `serve-local.js`.
+`npm run test:pages -- page-sphere`.
 
 **The site theme is the sphere's world.** `vr/sphere-environment.mjs` is one inward-facing sphere (radius 20,
 drawn first, no depth test) with one fragment shader and a look per theme from `vr/sphere-theme.mjs`

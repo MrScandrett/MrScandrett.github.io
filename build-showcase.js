@@ -197,7 +197,7 @@ const A11Y_DEFAULTS_CSS =
 // guarantee the floor at build time (same idea as ensureViewportMeta): a page
 // language, a name for each game canvas, a visible keyboard focus ring and
 // reduced-motion CSS. Canvas JS animation and key handling can't be fixed
-// here; tests/apps-a11y-browser.mjs covers those.
+// here; tests/pages/apps-a11y.mjs covers those.
 function ensureAccessibilityDefaults(html, title) {
   let out = html;
   if (!/<html[^>]*\blang\s*=/i.test(out)) {
