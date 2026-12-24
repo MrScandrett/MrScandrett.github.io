@@ -7,10 +7,11 @@ paths:
   - "assets/css/skins/**"
   - "assets/css/components/theme-surfaces.css"
   - "assets/css/contrast-overrides.css"
-  - "scripts/*theme*"
-  - "scripts/*night*"
+  - "scripts/**/*theme*"
+  - "scripts/**/*night*"
   - "scripts/bake-day-sky.mjs"
   - "data/night-audit-baseline.json"
+  - "tests/pages/*theme*"
 ---
 
 # Themes, skins and backgrounds

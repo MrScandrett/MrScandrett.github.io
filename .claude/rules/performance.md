@@ -1,7 +1,7 @@
 ---
 paths:
   - "scripts/build-dist.mjs"
-  - "scripts/audit-perf*"
+  - "scripts/**/audit-perf*"
   - "scripts/sw-template.js"
   - "scripts/check-inline-scripts.mjs"
   - "assets/js/sim-kit*"

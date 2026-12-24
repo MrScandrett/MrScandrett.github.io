@@ -8,7 +8,7 @@ paths:
   - "assets/js/xr-kit.mjs"
   - "assets/js/page-raster.mjs"
   - "data/xr-experiences.json"
-  - "tests/page-sphere*"
+  - "tests/**/page-sphere*"
 ---
 
 # VR

@@ -6,6 +6,7 @@ paths:
   - "assets/js/lessons/harmony*.js"
   - "lessons/music/theory/chords-and-extended-harmony.html"
   - "tests/harmony-*"
+  - "tests/pages/chord-*"
 ---
 
 # Chords & Extended Harmony

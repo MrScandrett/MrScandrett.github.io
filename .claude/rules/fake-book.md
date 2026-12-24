@@ -4,10 +4,10 @@ paths:
   - "assets/js/lessons/fake-book*"
   - "assets/css/lessons/fake-book.css"
   - "data/fake-book.json"
-  - "tests/fake-book*"
+  - "tests/**/fake-book*"
   - "docs/fake-book-*"
-  - "scripts/*fake-book*"
-  - "scripts/*lead-sheet*"
+  - "scripts/**/*fake-book*"
+  - "scripts/**/*lead-sheet*"
 ---
 
 # Fake Book

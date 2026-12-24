@@ -8,10 +8,10 @@ paths:
   - "data/composer-workspaces.json"
   - "scripts/score-import/**"
   - "scripts/scan-transcribe/**"
-  - "scripts/audit-engraving*"
+  - "scripts/**/audit-engraving*"
   - "lessons/music/pioneers/**"
-  - "tests/score-*"
-  - "tests/composer-*"
+  - "tests/**/score-*"
+  - "tests/**/composer-*"
 ---
 
 # Composer scores

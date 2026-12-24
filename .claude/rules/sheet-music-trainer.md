@@ -12,6 +12,7 @@ paths:
   - "lessons/music/theory/sheet-music-trainer.html"
   - "tests/*-gen.test.mjs"
   - "tests/trainer-curriculum.test.mjs"
+  - "tests/pages/trainer-*"
 ---
 
 # Sheet Music Trainer

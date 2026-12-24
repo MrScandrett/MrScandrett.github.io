@@ -3,7 +3,7 @@ paths:
   - "assets/js/visitor-memory.js"
   - "assets/css/components/visitor-memory.css"
   - "data/avatars.json"
-  - "scripts/*avatars*"
+  - "scripts/**/*avatars*"
 ---
 
 # Visitor memory (My Stuff)

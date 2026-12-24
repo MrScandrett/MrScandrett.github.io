@@ -4,6 +4,7 @@ paths:
   - "assets/js/smart-board/**"
   - "assets/css/components/smart-whiteboard-dock.css"
   - "tests/smart-board.test.mjs"
+  - "tests/pages/smart-blackboard*"
 ---
 
 # AI Smart Blackboard

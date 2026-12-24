@@ -6,6 +6,7 @@ paths:
   - "assets/images/pivot-rigs/**"
   - "lessons/2d-design/pivot-stick-animator.html"
   - "tests/pivot-rigs.test.mjs"
+  - "tests/pages/pivot-*"
 ---
 
 # Pivot animator rigs

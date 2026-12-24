@@ -4,8 +4,8 @@ paths:
   - "assets/js/layout-guard.js"
   - "lib/layout-rules.mjs"
   - "lib/consistency-rules.mjs"
-  - "scripts/*layout*"
-  - "scripts/*consistency*"
+  - "scripts/**/*layout*"
+  - "scripts/**/*consistency*"
   - "docs/layout-baseline.json"
   - "docs/consistency-baseline.json"
 ---

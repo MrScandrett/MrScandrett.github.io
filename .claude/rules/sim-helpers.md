@@ -2,13 +2,13 @@
 paths:
   - "assets/js/sim-kit*"
   - "assets/vendor/**"
-  - "scripts/*-bundle-entry.js"
+  - "scripts/**/*-bundle-entry.js"
   - "assets/js/cymatics/**"
   - "assets/js/liquid-engine*"
   - "assets/js/arduino-art.js"
   - "assets/js/earth-engine.js"
   - "assets/geodata/**"
-  - "scripts/*geography*"
+  - "scripts/**/*geography*"
 ---
 
 # Shared sim helpers

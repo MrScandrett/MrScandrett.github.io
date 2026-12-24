@@ -3,7 +3,7 @@ paths:
   - "data/creation-app-pages.json"
   - "assets/js/creation-app.js"
   - "assets/css/creation-app.css"
-  - "scripts/check-creation-apps*"
+  - "scripts/**/check-creation-apps*"
   - "assets/js/design3d/**"
   - "assets/js/web-studio/**"
   - "assets/js/workbench/**"

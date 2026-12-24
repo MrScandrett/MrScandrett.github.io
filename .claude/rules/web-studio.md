@@ -6,7 +6,7 @@ paths:
   - "lessons/web-design/web-studio.html"
   - "OSeditor.html"
   - "assets/js/OSeditor-app.js"
-  - "tests/web-studio*"
+  - "tests/**/web-studio*"
 ---
 
 # Web Studio submissions

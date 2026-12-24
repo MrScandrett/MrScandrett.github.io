@@ -4,7 +4,7 @@ paths:
   - "assets/css/daily-puzzles.css"
   - "data/crossword-bank.json"
   - "data/daily-*"
-  - "tests/daily-*"
+  - "tests/**/daily-*"
 ---
 
 # Daily puzzles
