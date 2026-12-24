@@ -14,7 +14,6 @@ export const KEEP = {
   "assets/js/lessons/ed-catmull.js": PIONEER,
   "assets/js/lessons/ivan-sutherland.js": PIONEER,
   "assets/js/lessons/pierre-bezier.js": PIONEER,
-  "assets/js/lessons/measuring-length-core.js": "tested maths the Measuring Length lesson should use instead of its own copy",
 };
 
 // Finds the ending first, then looks back for the name: much faster than one pattern on long minified lines.
