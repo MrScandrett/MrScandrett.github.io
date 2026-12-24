@@ -68,14 +68,15 @@ Counts of CSS values are raw, so near-duplicates such as `8px` and `.5rem` count
 
 ## Phase 1: Fix what looks broken
 
-- [ ] Practice Room: make the chosen practice type the only one that looks chosen.
-- [ ] Quantum Physics: remove the second site menu.
-- [ ] Maglev Train: stop the title card stretching.
-- [ ] Practice Room: space out the worksheet link, "Session length" and the daily goal, which touch their neighbours.
-- [ ] Squishy Science Lab on phones: Full screen covers the end of the title.
-- [ ] Apps on phones: "Data Studio" is cut off at the edge of its row.
+- [x] Practice Room: make the chosen practice type the only one that looks chosen.
+- [x] Quantum Physics: remove the second site menu.
+- [x] Maglev Train: stop the title card stretching.
+- [x] Practice Room: space out the worksheet link, "Session length" and the daily goal, which touch their neighbours.
+- [x] Squishy Science Lab on phones: Full screen covers the end of the title.
+- [x] Apps on phones: "Data Studio" is cut off at the edge of its row.
 - [ ] Terminal skin: lesson text is white on pale panels in Day and black on dark ones in Night (seen on Pendulum).
-- [ ] Check that the floating Music button never covers something you need to press.
+      Fixed on branch `claude/agitated-edison-5bbc94`, not merged yet.
+- [x] Check that the floating Music button never covers something you need to press.
 
 **Done when:** each has a before and after screenshot, and `check:layout` passes.
 
