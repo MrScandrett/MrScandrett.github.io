@@ -1,4 +1,4 @@
-// A tune for two hands (pure): block chords, two-hand ballad and stride. See "Fake Book: piano arrangements" in CLAUDE.md.
+// A tune for two hands (pure): block chords, two-hand ballad, stride and Bill Evans's trio style. See "Fake Book: piano arrangements" in CLAUDE.md.
 //
 // arrangePiano() returns what each hand does, in concert pitch, as MIDI numbers, lowest first:
 //   byNote   Map(tune event → notes played with it, the tune last): drawn as one chord on the tune's stem
@@ -10,7 +10,7 @@
 // The tune itself is never changed, and nothing is ever played above it.
 import { NAT, mod } from './pitches.mjs';
 import { Q } from './chords.mjs';
-import { at, rootPc, colors } from './piano-styles.mjs';
+import { at, rootPc, colors, enrich, rootlessForms } from './piano-styles.mjs';
 import { clearLowIntervals, tendencies, transition, cheapest, voiceChords } from './voicing.mjs';
 
 const EPS = 1e-6;
@@ -239,9 +239,63 @@ function duet(chords, tune, left, beat) {
   return byNote;
 }
 
+/* ---------------------------------------------------------------- Bill Evans, with a bass player */
+// Left hand: rootless chords in the middle of the keyboard, the 3rd or 7th on the bottom, led by small steps. Right hand: the
+// tune, with a chord tone or two under notes long enough to ring. Where a dominant leads home, the left hand keeps only the
+// 3rd and 7th and the right hand puts a plain triad on top, which brings in the altered notes.
+function evans(chords, tune, bars, beat, key) {
+  const about = i => ({ key, next: chords[i + 1], over: under(tune, chords[i].start, chords[i].start + chords[i].dur) });
+  const rich = chords.map((c, i) => enrich(c, about(i))), byNote = new Map(tune.map(e => [e, [e.p.midi]])), hits = [];
+  rich.forEach((c, ci) => {
+    const cuts = [c.start, ...bars.map(b => b.start).filter(t => t > c.start + EPS && t < c.start + c.dur - EPS)];
+    cuts.forEach((start, k) => hits.push({ ci, start, dur: (cuts[k + 1] ?? c.start + c.dur) - start, first: k === 0 }));
+  });
+  const shell = c => [at(c, 3) ?? at(c, 4) ?? at(c, 2) ?? at(c, 11), at(c, 7) ?? at(c, 6)].filter(n => n !== null).map(n => mod(rootPc(c) + n, 12));
+  const place = (pcs, low, high) => { const out = []; for (let b = 48; b <= 62; b++) if (pcs.includes(mod(b, 12))) { const notes = pcs.map(p => b + mod(p - b, 12)).sort((x, y) => x - y); if (notes.at(-1) < high && notes[0] >= low && clearLowIntervals(notes)) out.push(notes); } return out; };
+  const layers = hits.map(h => {
+    const c = rich[h.ci], root = rootPc(c), next = rich[h.ci + 1], over = under(tune, h.start, h.start + h.dur), roof = Math.min(...over.map(e => e.p.midi), 76) - 1, options = [];
+    const add = (pcs, own) => place([...new Set(pcs)], 48, roof).forEach(notes => options.push({ notes, own: own + Math.max(0, 52 - notes[0]) * .5 + Math.max(0, notes[0] - 58) * .3 }));
+    const e = tune.find(x => Math.abs(x.start - h.start) < EPS);
+    if (e && e.dur >= beat - EPS && e.dur <= h.dur + EPS && next && at(c, 3) === 4 && at(c, 7) === 10 && at(c, 5) === 7 && Q[c.q].iv.length === 4 && mod(root - rootPc(next), 12) === 7) {
+      const top = e.p.midi, triads = (at(next, 3) === 3 ? [8] : [9, 2]).map(n => [0, 4, 7].map(x => mod(root + n + x, 12)));
+      for (const triad of triads) {
+        if (!triad.includes(mod(top, 12)) || h.up) continue;
+        const notes = triad.map(p => top - mod(top - p, 12)).sort((x, y) => x - y), lefts = place(shell(c), 48, notes[0]);
+        if (!lefts.length) continue;
+        h.up = notes; byNote.set(e, notes);
+        lefts.forEach(n => options.push({ notes: n, own: Math.max(0, 52 - n[0]) * .5 }));
+      }
+      if (h.up) return { ci: h.ci, options };
+    }
+    const forms = rootlessForms(c, about(h.ci)) || [pool(c)];
+    forms.forEach(form => add(form.map(n => mod(root + n, 12)), 0));
+    if (!rootlessForms(c, about(h.ci))) { options.length = 0; add(pool(c), 0); }
+    if (options.length < 2) add(shell(c), 3);
+    // A tune this low leaves no room for a chord, so the 3rd or 7th goes in by itself, wherever it fits.
+    if (!options.length) for (const p of shell(c).length ? shell(c) : [root]) { let n = 48 + mod(p, 12); while (n >= roof) n -= 12; options.push({ notes: [n], own: 0 }); }
+    return { ci: h.ci, options };
+  });
+  const led = lead(rich, layers);
+  const left = hits.map(({ ci, start, dur }, i) => ({ ci, start, dur, notes: led[i] }));
+  for (const e of tune) {
+    const top = e.p.midi, sounding = rich.filter(c => overlap(c, e) > EPS);
+    if (byNote.get(e).length > 1 || e.dur < beat - EPS || !sounding.length) continue;
+    const lh = left.filter(h => overlap(h, e) > EPS).flatMap(h => h.notes), floor = Math.max(55, ...lh.map(n => n + 1));
+    const shared = pool(sounding[0]).filter(p => p !== mod(top, 12) && sounding.every(c => pool(c).includes(p)));
+    let best = [], least = 9;
+    for (const notes of grips(shared, Math.max(floor, top - HAND), top - 3, e.dur >= 2 * beat - EPS ? [1, 2] : [1])) {
+      if ([...notes, top].some(n => lh.some(m => mod(n - m, 12) === 1 && n - m > 12))) continue;
+      const cost = (notes.length === 2 ? 0 : 1) + Math.abs(top - notes[0] - (notes.length === 2 ? 9 : 6)) * .4 + notes.filter(n => lh.some(m => mod(n - m, 12) === 0)).length * .5;
+      if (cost < least) { least = cost; best = notes; }
+    }
+    byNote.set(e, [...best, top]);
+  }
+  return { byNote, inner: [], left };
+}
+
 /* ---------------------------------------------------------------- the whole tune */
-// t: { M, bars, pickup, scoreBars?, meter }. events: the tune's notes and rests at concert pitch.
-export function arrangePiano(style, chords, events, t) {
+// t: { M, bars, pickup, scoreBars?, meter }. events: the tune's notes and rests at concert pitch, in `key`.
+export function arrangePiano(style, chords, events, t, key = t.key) {
   const beat = t.meter[1] === 8 && t.meter[0] % 3 === 0 ? 1.5 : 1, tune = events.filter(e => e.p), bars = barsOf(t);
   let plain;                                              // planned only if a chord gets nothing from the tune
   const spare = () => plain ??= voiceChords(chords, 'smooth', [], { melody: events }), ctx = { beat, spare };
@@ -250,7 +304,8 @@ export function arrangePiano(style, chords, events, t) {
   else if (style === 'spread') {
     const left = balladLeft(chords, tune, bars);
     part = { left, inner: balladInner(chords, tune, left, beat), byNote: new Map() };
-  } else {
+  } else if (style === 'evans') part = evans(chords, tune, bars, beat, key);
+  else {
     const left = strideLeft(chords, tune, bars, beat, t.M);
     part = { left, inner: [], byNote: duet(chords, tune, left, beat) };
   }
@@ -267,7 +322,7 @@ export function arrangePiano(style, chords, events, t) {
     if (over && notes.length) notes.push(over.p.midi);
     return notes.length ? [...new Set(notes)].sort((a, b) => a - b) : spare()[ci];
   });
-  return { style, solo: style !== 'block', ...part, attacks, voicings };
+  return { style, solo: style !== 'block' && style !== 'evans', ...part, attacks, voicings };
 }
 // Everything both hands hold at one moment, the tune included.
 export function handsAt(part, events, time) {

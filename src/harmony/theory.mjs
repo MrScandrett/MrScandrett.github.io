@@ -38,7 +38,7 @@ export function readNote(text) {
 }
 const plainNote = p => LETTERS[p.l] + (p.a < 0 ? 'b' : '#').repeat(Math.abs(p.a));
 // The note `degree` letters above `root` and `semis` half steps up: the letter comes from the degree, never from the sound.
-function above(root, degree, semis) {
+export function above(root, degree, semis) {
   const r = pitch(root.l + 28, root.a), p = spellAt(r.dia + degree - 1, r.midi + semis);
   return { l: p.l, a: p.a };
 }
@@ -55,6 +55,7 @@ export function parseChord(text) {
   let s = String(text ?? '').replace(/\s+/g, '').replace(/𝄫/gu, 'bb').replace(/𝄪/gu, '##').replace(/♭/g, 'b').replace(/♯/g, '#');
   if (!s) throw new Error('Type a chord name, like Am7 or C6/9.');
   if (s.length > 28 || !/^[A-Ga-g]/.test(s) || /[:|]/.test(s)) throw new Error('Start with a note from A to G, like Am7 or C6/9.');
+  if (/\/[A-G][b#]?(m|M|maj|min|dim|aug|sus|\d|[-+°øΔ△])/.test(s)) throw new Error('“' + text + '” is two chords at once. Build it under Polychords, or type one chord like C/E.');
   s = s[0].toUpperCase() + s.slice(1).replace(/\/([a-g])([b#]{0,2})$/, (_, n, acc) => '/' + n.toUpperCase() + acc);
   let read;
   try { read = parseChordBar(s, { M: 4 }, 1)[0]; }
@@ -116,18 +117,24 @@ export function inversion(c) {
 /* ---------------------------------------------------------------- the library */
 // [quality, first level that shows it, family, other ways it is written]
 const ENTRIES = [
-  ['', 1, 'Triads', 'maj M'], ['m', 1, 'Triads', 'min -'], ['dim', 1, 'Triads', '° o'], ['aug', 2, 'Triads', '+ (#5)'], ['5', 2, 'Triads', ''],
+  ['', 1, 'Triads', 'maj M'], ['m', 1, 'Triads', 'min -'], ['dim', 1, 'Triads', '° o'], ['aug', 2, 'Triads', '+ (#5)'], ['5', 2, 'Triads', ''], ['b5', 4, 'Triads', '(b5)'],
   ['sus4', 2, 'Suspended', 'sus'], ['sus2', 2, 'Suspended', ''], ['7sus4', 2, 'Suspended', '7sus sus7'], ['9sus4', 3, 'Suspended', '9sus'], ['13sus4', 3, 'Suspended', '13sus'],
+  ['7sus2', 3, 'Suspended', ''], ['maj7sus2', 4, 'Suspended', 'Δsus2'], ['maj7sus4', 4, 'Suspended', 'Δsus'],
   ['add9', 2, 'Sixths and added notes', ''], ['madd9', 3, 'Sixths and added notes', 'm(add9)'], ['6', 2, 'Sixths and added notes', 'maj6'], ['m6', 2, 'Sixths and added notes', 'min6 -6'],
   ['6add9', 3, 'Sixths and added notes', '6/9 69'], ['m6add9', 3, 'Sixths and added notes', 'm6/9 m69'],
+  ['b6', 4, 'Sixths and added notes', '(b6)'], ['mb6', 4, 'Sixths and added notes', '-b6'],
   ['7', 2, 'Sevenths', 'dom7'], ['maj7', 2, 'Sevenths', 'M7 Δ7 Δ'], ['m7', 2, 'Sevenths', 'min7 -7'], ['m7b5', 2, 'Sevenths', 'ø7 ø min7b5'], ['dim7', 2, 'Sevenths', '°7 o7'],
-  ['mmaj7', 3, 'Sevenths', 'm(maj7) mM7 -Δ7'], ['maj7#5', 4, 'Sevenths', 'augmaj7'], ['maj7b5', 4, 'Sevenths', ''],
+  ['mmaj7', 3, 'Sevenths', 'm(maj7) mM7 -Δ7'], ['maj7#5', 4, 'Sevenths', 'augmaj7'], ['maj7b5', 4, 'Sevenths', ''], ['mmaj7b5', 4, 'Sevenths', '°Δ'], ['mmaj7#5', 4, 'Sevenths', '-Δ+'],
   ['9', 3, 'Ninths', 'dom9'], ['maj9', 3, 'Ninths', 'M9 Δ9'], ['m9', 3, 'Ninths', 'min9 -9'], ['m9b5', 4, 'Ninths', 'ø9'], ['mmaj9', 4, 'Ninths', 'm(maj9)'],
+  ['maj7b9', 4, 'Ninths', 'Δb9'], ['maj7#9', 4, 'Ninths', 'Δ#9'], ['mmaj7b9', 4, 'Ninths', '-Δb9'],
   ['11', 3, 'Elevenths', ''], ['m11', 3, 'Elevenths', 'min11 -11'], ['maj7#11', 3, 'Elevenths', 'M7#11 Δ7#11'], ['maj9#11', 4, 'Elevenths', 'M9#11'],
+  ['maj11', 4, 'Elevenths', 'M11 Δ11'], ['m9#11', 4, 'Elevenths', '-9#11'], ['mmaj11', 4, 'Elevenths', 'm(maj11) -Δ11'], ['mmaj9#11', 4, 'Elevenths', '-Δ9#11'],
   ['13', 3, 'Thirteenths', 'dom13'], ['maj13', 3, 'Thirteenths', 'M13 Δ13'], ['m13', 3, 'Thirteenths', 'min13 -13'], ['maj13#11', 4, 'Thirteenths', 'M13#11'],
+  ['m13#11', 4, 'Thirteenths', '-13#11'], ['mmaj13', 4, 'Thirteenths', 'm(maj13) -Δ13'], ['mmaj13#11', 4, 'Thirteenths', '-Δ13#11'],
   ['7b9', 4, 'Altered dominants', '7-9 7(b9)'], ['7#9', 4, 'Altered dominants', '7+9 7(#9)'], ['7b5', 4, 'Altered dominants', '7-5'], ['7#5', 4, 'Altered dominants', '7+ aug7 +7'],
   ['7#11', 4, 'Altered dominants', '7(#11)'], ['7b13', 4, 'Altered dominants', '7(b13)'], ['9#11', 4, 'Altered dominants', ''], ['13b9', 4, 'Altered dominants', ''], ['13#11', 4, 'Altered dominants', ''],
-  ['7b9b13', 4, 'Altered dominants', ''], ['7alt', 4, 'Altered dominants', 'alt']
+  ['7b9b13', 4, 'Altered dominants', ''], ['7alt', 4, 'Altered dominants', 'alt'],
+  ['7b5b9', 4, 'Altered dominants', ''], ['7b5#9', 4, 'Altered dominants', ''], ['7#5b9', 4, 'Altered dominants', '+7b9'], ['7#5#9', 4, 'Altered dominants', '+7#9']
 ];
 export const CATALOG = ENTRIES.map(([q, level, family, also]) => ({ q, level, family, also: also.split(' ').filter(Boolean), suffix: suffixText(q), title: chordTitle(q) }));
 

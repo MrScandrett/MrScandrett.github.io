@@ -63,7 +63,7 @@ function search(chord, top, size) {
 
 // One note alone, with each finger that could take it.
 const single = new Map();
-function singles(midi) {
+export function singles(midi) {
   if (!single.has(midi)) single.set(midi, OPEN.flatMap((open, s) => {
     const f = midi - open;
     if (f < 0 || f > LAST + 2) return [];
@@ -101,8 +101,9 @@ export function soloShift(melody) {
 
 /* melody: [{ start, mel (written pitch), dur }], chords: [{ start, dur, rootPC, bassPC, type }], bars: downbeats, in beats.
    Returns onsets for the tab: { start, mel, ms, extra, grip: [[string, fret]…], fingers: { string: finger }, hold }.
-   `hold` is when the hand lets go of what was struck. */
-export function arrangeSolo({ melody, chords, bars = [], position = 'auto', pulse = 1 }) {
+   `hold` is when the hand lets go of what was struck.
+   `under(chord, top, size)` offers the grips for a note; guitar-greats.mjs passes its own. */
+export function arrangeSolo({ melody, chords, bars = [], position = 'auto', pulse = 1, under = gripsUnder }) {
   const area = position === 'auto' || position == null ? 'auto' : Number(position), near = g => area === 'auto' ? Math.max(0, (g.hand.home || 0) - 3) * .07 : areaCost(g, area);
   const chordAt = b => chords.find(c => b >= c.start - EPS && b < c.start + c.dur - EPS) || null;
   const noteAt = b => melody.find(n => Math.abs(n.start - b) < EPS) || null;
@@ -136,13 +137,13 @@ export function arrangeSolo({ melody, chords, bars = [], position = 'auto', puls
     if (t.struck && t.chord) {
       const size = t.next >= 1 ? 4 : 3;
       let grips;
-      if (midi !== undefined) grips = gripsUnder(t.chord, midi - WRITTEN, size);
+      if (midi !== undefined) grips = under(t.chord, midi - WRITTEN, size);
       else {
         // Nothing sounding above: a plain grip in the range the tune comes back in.
         const after = melody.find(n => n.start > t.start), around = after ? after.mel - WRITTEN : 64;
-        const tones = t.chord.type.intervals.map(i => pc(t.chord.rootPC + i));
+        const tones = (under === gripsUnder ? t.chord.type.intervals : t.chord.jazz?.rootless ?? t.chord.type.intervals).map(i => pc(t.chord.rootPC + i));
         grips = [];
-        for (let m = Math.min(67, around); m > Math.min(67, around) - 8; m--) if (tones.includes(pc(m))) grips.push(...gripsUnder(t.chord, m, size).slice(0, 10).map(g => ({ ...g, hasTop: false })));
+        for (let m = Math.min(67, around); m > Math.min(67, around) - 8; m--) if (tones.includes(pc(m))) grips.push(...under(t.chord, m, size).slice(0, 10).map(g => ({ ...g, hasTop: false })));
       }
       for (const g of grips) { const { low, back } = step(g); next.push({ cost: low + g.own + near(g), shape: g, grip: g, back, t }); }
     }
@@ -185,7 +186,7 @@ export function arrangeSolo({ melody, chords, bars = [], position = 'auto', puls
     const until = end < path.length ? path[end].t.start : last, { frets, hand, top } = p.shape;
     const strings = p.over || !p.grip ? [top] : frets.flatMap((f, s) => on(f) && !(p.t.held && s === top) ? [s] : []);
     if (!strings.length) return;
-    events.push(event(p.t.start, p.t.note ? p.t.note.mel : null, strings, frets, hand, until));
+    events.push({ ...event(p.t.start, p.t.note ? p.t.note.mel : null, strings, frets, hand, until), ...(p.grip && !p.over && p.shape.idea ? { idea: p.shape.idea } : {}) });
     // A long note over a grip: the inner strings answer on the next strong beat, with nothing to move.
     if (p.grip && !p.over && pulse) {
       const stop = i + 1 < path.length ? path[i + 1].t.start : until, at = p.t.start + pulse;
@@ -195,7 +196,7 @@ export function arrangeSolo({ melody, chords, bars = [], position = 'auto', puls
   });
   return events;
 }
-function event(start, mel, strings, frets, hand, hold) {
+export function event(start, mel, strings, frets, hand, hold) {
   const notes = strings.map(s => ({ s, m: OPEN[s] + frets[s] + WRITTEN })).sort((a, b) => a.m - b.m).map(x => x.m);
   const under = notes.filter(m => m !== mel);
   return {
