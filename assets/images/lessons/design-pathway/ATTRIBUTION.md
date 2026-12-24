@@ -13,5 +13,5 @@
 | `../origami/bird-base-study.svg`, `../origami/miura-ori.svg` | ClassroomOS original origami crease diagrams | CC BY 4.0 |
 | `../vr-museum-upload/curation-to-vr-pipeline.svg` | ClassroomOS original diagram | CC BY 4.0 |
 | `../photo-editing-workshop/layer-stack.svg` | ClassroomOS original diagram | CC BY 4.0 |
-| `../walt-disney/multiplane-mountains.png` | ClassroomOS multiplane animation layer asset | CC BY 4.0 |
+| `../walt-disney/multiplane-mountains.webp` | ClassroomOS multiplane animation layer asset | CC BY 4.0 |
 | `../optical-illusions/kanizsa-reference.svg` | Fibonacci · Wikimedia Commons | CC BY-SA 3.0 |

@@ -99,10 +99,10 @@
     var mon = null, side = null;
     mon = SimKit.canvas2d(monitorCanvas, { height: 300, onResize: function () { if (mon) render(); } });
     if (sideCanvas) side = SimKit.canvas2d(sideCanvas, { height: 300, onResize: function () { if (side) render(); } });
-    var setArt = loadImage(ART_URL + 'camera-set-garden.png', render);
-    var puppetArt = loadImage(ART_URL + 'camera-puppet.png', render);
-    var boardArt = loadImage(ART_URL + 'camera-playboard.png', render);
-    var handArt = loadCleanImage(ART_URL + 'camera-operator-hand.png', render);
+    var setArt = loadImage(ART_URL + 'camera-set-garden.webp', render);
+    var puppetArt = loadImage(ART_URL + 'camera-puppet.webp', render);
+    var boardArt = loadImage(ART_URL + 'camera-playboard.webp', render);
+    var handArt = loadCleanImage(ART_URL + 'camera-operator-hand.webp', render);
 
     function params() {
       var board = +el.board.value;
@@ -430,10 +430,10 @@
     var best = {};
     var view = null;
     view = SimKit.canvas2d(canvas, { height: 260, onResize: function () { if (view) render(); } });
-    var setArt = loadImage(ART_URL + 'camera-set-garden.png', render);
-    var puppetArt = loadImage(ART_URL + 'camera-puppet.png', render);
-    var boardArt = loadImage(ART_URL + 'camera-playboard.png', render);
-    var handArt = loadCleanImage(ART_URL + 'camera-operator-hand.png', render);
+    var setArt = loadImage(ART_URL + 'camera-set-garden.webp', render);
+    var puppetArt = loadImage(ART_URL + 'camera-puppet.webp', render);
+    var boardArt = loadImage(ART_URL + 'camera-playboard.webp', render);
+    var handArt = loadCleanImage(ART_URL + 'camera-operator-hand.webp', render);
 
     function mode() {
       for (var i = 0; i < modeInputs.length; i++) if (modeInputs[i].checked) return modeInputs[i].value;

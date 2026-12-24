@@ -57,7 +57,7 @@
 
     var view = null;
     view = SimKit.canvas2d(canvas, { height: 280, onResize: function () { if (view) render(); } });
-    var ballArt = loadImage(ART_URL + 'bouncing-ball-character.png', render);
+    var ballArt = loadImage(ART_URL + 'bouncing-ball-character.webp', render);
     var t = 0;
     var playing = !prefersReducedMotion();
 
@@ -240,10 +240,10 @@
     side = sideCanvas ? SimKit.canvas2d(sideCanvas, { height: 300, onResize: function () { if (side) renderSide(); } }) : null;
     var tween = null;
     var layerImages = {
-      sky: loadImage(ART_URL + 'multiplane-sky.png', render),
-      hills: loadImage(ART_URL + 'multiplane-mountains.png', render),
-      castle: loadImage(ART_URL + 'multiplane-village.png', render),
-      branches: loadImage(ART_URL + 'multiplane-foreground.png', render)
+      sky: loadImage(ART_URL + 'multiplane-sky.webp', render),
+      hills: loadImage(ART_URL + 'multiplane-mountains.webp', render),
+      castle: loadImage(ART_URL + 'multiplane-village.webp', render),
+      branches: loadImage(ART_URL + 'multiplane-foreground.webp', render)
     };
 
     function flat() {

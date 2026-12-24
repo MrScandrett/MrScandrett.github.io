@@ -437,9 +437,10 @@ async function splitScoreLibrary() {
 
 // Models whose geometry is most of their size get meshopt compression in dist/ only, so the
 // repo keeps the editable originals (and downloads stay readable by Blender). Only list models
-// whose viewer has a meshopt decoder: pale-blue-dot.html passes MeshoptDecoder to GLTFLoader, and
-// cambrian-explosion.html sets model-viewer's meshoptDecoderLocation.
-const MESHOPT_MODELS = ["assets/models/anomalocaris_3d_model.glb", "assets/models/saturno_v1.1.glb"];
+// whose every viewer has a meshopt decoder: cambrian-explosion.html sets model-viewer's
+// meshoptDecoderLocation, and vr-museum-inspector.mjs passes MeshoptDecoder to GLTFLoader.
+// allegory_of_the_cave.glb would shrink 2.9 MB -> 0.9 MB, but its lesson offers it as a download.
+const MESHOPT_MODELS = ["assets/models/anomalocaris_3d_model.glb", "assets/models/trilobite_proetida.glb", "assets/models/saturno_v1.1.glb"];
 
 async function compressModels() {
   const [{ NodeIO }, { ALL_EXTENSIONS }, { meshopt }, { MeshoptEncoder, MeshoptDecoder }] = await Promise.all([
