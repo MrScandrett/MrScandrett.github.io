@@ -22,7 +22,7 @@ function serveAudio(route) {
   const start = Number(range[1]), end = range[2] ? Math.min(wav.length - 1, Number(range[2])) : wav.length - 1;
   return route.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${wav.length}` }, body: wav.subarray(start, end + 1) });
 }
-const browser = await chromium.launch({ executablePath: findChromium(), args: ['--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ executablePath: findChromium(), args: ['--disable-dev-shm-usage', '--mute-audio'] /* a silent output, so the run doesn't wait on (or play through) real speakers */ });
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
@@ -173,6 +173,7 @@ try {
       return Promise.reject(new DOMException('Test worklet failure', 'AbortError'));
     };
   });
+  await page.locator('#music-noise-path').click();
   await page.locator('.music-noise-color[data-noise="white"]').click();
   await page.getByRole('status').filter({ hasText: 'The noise generator could not start.' }).waitFor();
   assert(await page.evaluate(() => document.querySelector('audio').paused));

@@ -38,6 +38,25 @@
     padding-inline: .4rem;
   }
 }
+/* Same row, same place on every page: the logo box and the first link have a set width, so "Lessons" never moves, whatever
+   font or page width a lesson uses. Colors and height are still the page's own. */
+@media screen and (min-width: 1281px) {
+  html body .site-header .nav-wrap {
+    box-sizing: border-box;
+    width: min(1180px, calc(100% - 2rem));
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 0;
+    column-gap: .7rem;
+    justify-content: space-between;
+  }
+  html body .site-header .nav-wrap > .brand { flex: 0 0 8.45rem; width: 8.45rem; font-family: var(--font-logo); font-size: .9rem; }
+  html body .site-header .nav-wrap > .brand > .home-brand-prefix { display: none; }
+  html body .site-header .nav-wrap > .site-nav { margin-inline: 0; }
+  html body .site-header .nav-wrap > .site-nav > ul { justify-content: flex-start; gap: .15rem; }
+  html body .site-header .nav-wrap > .site-nav > ul > li > a { padding-inline: .4rem; font-size: .8rem; }
+  html body .site-header .nav-wrap > .site-nav > ul > li:first-child { flex: 0 0 3.35rem; width: 3.35rem; }
+}
 @media screen and (max-width: 1280px) {
   html body .site-header .nav-wrap > .site-nav:not(.is-open) { display: none; }
   html body .site-header .nav-wrap > .brand { flex: 1 1 0; }

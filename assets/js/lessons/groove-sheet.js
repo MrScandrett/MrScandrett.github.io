@@ -43,7 +43,8 @@
     var h = window.location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || window.location.protocol === 'file:';
     return local ? DEFAULT_SITE + '/' : window.location.origin + '/';
   }
-  function grooveUrl(p) { return siteBase() + LAB_PATH + G.hashFor(p); }
+  window.DrumLab.pageUrl = function () { return siteBase() + LAB_PATH; };      // groove-families.js puts it in its QR codes too
+  function grooveUrl(p) { return window.DrumLab.pageUrl() + G.hashFor(p); }
   function qrSvg(p) {
     try { return QR.toSvg(QR.encode(grooveUrl(p), 'M'), { border: 2, label: 'QR code: open this groove on your phone' }); }
     catch (e) { return ''; }

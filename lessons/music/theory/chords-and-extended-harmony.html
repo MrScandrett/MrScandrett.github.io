@@ -69,7 +69,7 @@
     </div>
   </section>
   <div class="cp-shell">
-<nav class="cp-nav" aria-label="Explore"><a href="#chord-library">Chord builder</a><a href="#playground">♪ Progression studio</a><a href="#voicing" data-ch-min="3">▥ Voicings</a><a href="#extensions" data-ch-min="2">How chords stack</a><a href="#patterns" data-ch-min="2">♫ Listening library</a><a href="#secondary" data-ch-min="3">↗ Secondary dominants</a><a href="#modulation" data-ch-min="3">⇢ Change keys</a><a href="#transcribe">Explore a song</a><a href="#decode">Name tags</a><a href="#arrange" data-ch-min="2">✦ Band plan</a></nav>
+<nav class="cp-nav" aria-label="Explore"><a href="#chord-library">Chord builder</a><a href="#playground">♪ Progression studio</a><a href="#voicing" data-ch-min="3">▥ Voicings</a><a href="#reference" data-ch-min="2">Chord reference</a><a href="#stacked" data-ch-min="3">Two chords at once</a><a href="#extensions" data-ch-min="2">How chords stack</a><a href="#patterns" data-ch-min="2">♫ Listening library</a><a href="#secondary" data-ch-min="3">↗ Secondary dominants</a><a href="#modulation" data-ch-min="3">⇢ Change keys</a><a href="#transcribe">Explore a song</a><a href="#decode">Name tags</a><a href="#arrange" data-ch-min="2">✦ Band plan</a></nav>
 <section id="playground"><div class="cp-section-heading"><div><p class="eyebrow">MAKE SOMETHING FIRST</p><h2>Progression studio</h2></div>
 <div class="cp-keyrow"><label>Key<select id="cp-loop-key"></select></label><label>Major or minor<select id="cp-loop-mode"><option value="major">Major</option><option value="minor">Minor</option></select></label></div></div>
 <p class="cp-lead">Tap a chord to hear it and add it. Then change its length, type or bass, drag it somewhere else, and listen again.</p>
@@ -95,6 +95,29 @@
 <p id="cv-formula" class="cv-formula"></p>
 <div class="cp-actions"><button id="cv-all" type="button" class="cp-primary">▶ Hear them all</button><button id="cv-stop" type="button">■ Stop</button></div><p id="cv-status" role="status" class="cv-status"></p>
 <div id="cv-cards" class="cv-cards"></div></section>
+<section id="reference" data-ch-min="2"><p class="eyebrow">LOOK ONE UP</p><h2>Chord reference</h2>
+<p class="cp-lead">Every chord type on this page, sorted by how many notes its full name asks for. Tap one to hear it and see what it is, how it sounds and where players use it.</p>
+<div class="cr-tools"><label>Root<select id="cr-root"></select></label><label class="cr-find">Find a chord<input id="cr-find" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="minor, ♯11 or Cm9"></label></div>
+<p id="cr-status" role="status" class="cv-status"></p>
+<div id="cr-groups"></div></section>
+<section id="stacked" data-ch-min="3"><p class="eyebrow">OTHER WAYS TO BUILD</p><h2>Two chords at once, and chords in 4ths</h2>
+<p class="cp-lead">Stacking 3rds is only one recipe. You can also set one chord on top of another, or stack 4ths.</p>
+<h3 id="polychords">Polychords</h3>
+<p>A <strong>polychord</strong> is two chords played together, one in each hand. It is written like a fraction, with the top chord above the line. The slash in C/E means something else: E is one bass note, not a chord. Big chords get easier this way, because two simple shapes can add up to one long name.</p>
+<div class="cp-presets" role="group" aria-label="Polychords to try"><span>Try:</span><span id="pc-presets"></span></div>
+<div class="cr-tools"><label>Top triad<select id="pc-high"></select></label><label>Bottom note<select id="pc-low"></select></label><label>Bottom chord<select id="pc-kind"></select></label></div>
+<div class="pc-result"><p class="pc-name" id="pc-name"></p><div aria-live="polite"><p id="pc-sum"></p><p id="pc-why"></p></div></div>
+<div id="pc-keys" class="cr-keys"></div>
+<p class="cp-small pc-legend"><span class="is-low">Bottom hand</span><span class="is-high">Top hand</span></p>
+<div class="cp-actions"><button id="pc-both" type="button" class="cp-primary">▶ Hear both</button><button id="pc-bottom" type="button">Bottom alone</button><button id="pc-top" type="button">Top alone</button><button id="pc-open" type="button">Open in chord builder</button><button id="pc-stop" type="button">■ Stop</button></div>
+<div class="cp-callout"><h3>Use a triad as a substitute</h3><p>Let a bass player hold the root and play only the top triad. Over a C bass, Em sounds like Cmaj7, E♭ sounds like Cm7 and Gm sounds like C7sus2. Choose “just the bass note” above to hear each one. You play three easy notes and the band hears a bigger chord.</p></div>
+<h3 id="fourths">Chords in 4ths</h3>
+<p>Stack perfect 4ths (five half steps each) and you get a <strong>quartal</strong> chord, sometimes written Q(3) for three notes. The usual 3rds are missing at first, so it sounds open and has no clear root. That is why one stack can have several names.</p>
+<div class="cr-tools"><label>Bottom note<select id="q-low"></select></label><div class="cr-field"><span id="q-kind-label">Stack</span><div id="q-kind" class="ch-sizes" role="group" aria-labelledby="q-kind-label"></div></div></div>
+<div class="pc-result"><p class="pc-name" id="q-name"></p><div aria-live="polite"><p id="q-sum"></p><p id="q-why"></p></div></div>
+<div id="q-keys" class="cr-keys"></div>
+<div class="cp-actions"><button id="q-hear" type="button" class="cp-primary">▶ Hear it</button><button id="q-roll" type="button">One note at a time</button><button id="q-walk" type="button">Walk it up the scale</button><button id="q-stop" type="button">■ Stop</button></div><p id="q-status" role="status" class="cv-status"></p>
+<div class="cp-callout"><h3>Try it</h3><p>Hold a low D and play the “So What” shape on E, then the same shape a whole step lower, on D. That is the two-chord answer Bill Evans plays on Miles Davis’s “So What” (1959). Then walk a three-note stack up the white keys. Two of the shapes sound sharper than the rest: which ones, and what is different about their 4ths?</p></div></section>
   <section id="extensions" data-ch-min="2" class="guide">
     <p class="eyebrow">HOW CHORDS GROW</p>
     <h2>From one scale to a whole progression</h2>
