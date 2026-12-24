@@ -1,0 +1,1603 @@
+#include "MainView.h"
+
+static constexpr int rowHeight = 92, headWidth = 330, stripHeight = 26, mixerHeight = 330, stripWidth = 112;
+static juce::Colour tint (juce::uint32 c)    { return juce::Colour (c); }
+
+/** Where a moment of the song sits across the lanes, shared by the ruler and every row. */
+struct MainView::Scale
+{
+    double beat, bar, total, start, perSecond;      // seconds, and pixels for one of them
+    explicit Scale (const MainView& v)
+    {
+        auto& s = v.session;
+        const auto* sig = s.song.project["sig"].getArray();
+        beat = s.song.secondsPerBeat();
+        bar = beat * (sig != nullptr && sig->size() == 2 ? (double) (*sig)[0] * 4 / juce::jmax (1.0, (double) (*sig)[1]) : 4.0);
+        const double end = juce::jmax (s.song.lengthSeconds(), s.isPlaying() || s.isRecording() ? s.position() : 0.0);
+        total = juce::jmax (8.0, std::ceil (end / bar + 1.5)) * bar;
+        perSecond = juce::jmax (1, v.laneWidth) / total * v.zoom;
+        start = juce::jlimit (0.0, total - total / v.zoom, v.viewStart);
+    }
+    float x (juce::Rectangle<int> lane, double seconds) const    { return (float) (lane.getX() + (seconds - start) * perSecond); }
+    double at (int fromLaneLeft) const                           { return juce::jmax (0.0, start + fromLaneLeft / perSecond); }
+};
+
+static juce::String decibels (double gain)
+{
+    return gain < 0.001 ? juce::String ("-inf") : juce::String (juce::Decibels::gainToDecibels (gain), 1) + " dB";
+}
+
+static juce::Colour colourOf (const juce::var& track)
+{
+    return juce::Colour::fromString ("ff" + track["color"].toString().trimCharactersAtStart ("#"));
+}
+
+/** Two bars, left and right: green, amber near the top, red where it would clip. */
+static void drawMeter (juce::Graphics& g, juce::Rectangle<float> area, const Levels& levels, float offset = 0)
+{
+    const float half = (area.getWidth() - 1) / 2;
+    for (const float db : { levels.left + offset, levels.right + offset })
+    {
+        const auto bar = area.removeFromLeft (half);
+        area.removeFromLeft (1);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRect (bar);
+        const auto y = [&] (float level) { return bar.getBottom() - juce::jlimit (0.0f, 1.0f, (level + 60) / 63) * bar.getHeight(); };
+        const auto part = [&] (float from, float to, juce::Colour c)
+        {
+            if (db > from) { g.setColour (c); g.fillRect (juce::Rectangle<float>::leftTopRightBottom (bar.getX(), y (juce::jmin (db, to)), bar.getRight(), y (from))); }
+        };
+        part (-60, -9, theme::green);
+        part (-9, 0, theme::on);
+        part (0, 3, theme::red);
+    }
+}
+
+/** A channel's volume and pan, the same in a track's header and in the mixer. -1 is the master. */
+struct MainView::Controls
+{
+    Controls (MainView& v, int i, bool vertical) : owner (v), index (i)
+    {
+        fader.setSliderStyle (vertical ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
+        fader.setRange (0, 1.2, 0);
+        fader.setSkewFactorFromMidPoint (0.35);
+        fader.setDoubleClickReturnValue (true, 1.0);
+        fader.textFromValueFunction = [] (double g) { return decibels (g); };
+        fader.onValueChange = [this] { if (index < 0) owner.session.setMasterVolume (fader.getValue()); else owner.session.setVolume (index, fader.getValue()); owner.refreshControls(); };
+        pan.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        pan.setRange (-1, 1, 0);
+        pan.setDoubleClickReturnValue (true, 0.0);
+        pan.textFromValueFunction = [] (double p) { const int n = juce::roundToInt (std::abs (p) * 100); return n == 0 ? juce::String ("Centre") : (p < 0 ? "Left " : "Right ") + juce::String (n); };
+        pan.onValueChange = [this] { owner.session.setPan (index, pan.getValue()); owner.refreshControls(); };
+        pan.setTooltip ("Pan: left or right. Double-click for the middle.");
+        fader.setTooltip ("Volume. Double-click for 0 dB.");
+
+        for (auto* s : { &fader, &pan })
+        {
+            s->setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+            s->setPopupDisplayEnabled (true, false, &owner);
+            s->setScrollWheelEnabled (false);           // so scrolling the page can't change the mix
+            s->setWantsKeyboardFocus (false);
+            s->onDragStart = [this] { owner.session.checkpoint(); };
+            s->onDragEnd = [this] { owner.refreshButtons(); };
+        }
+        refresh();
+    }
+
+    void refresh()
+    {
+        const auto name = index < 0 ? juce::String ("Master") : owner.session.tracks[index]->json["name"].toString();
+        fader.setTitle (name + " volume");
+        pan.setTitle (name + " pan");
+        fader.setValue (index < 0 ? owner.session.masterVolume() : SongFile::number (owner.session.tracks[index]->json, "volume", 0.8), juce::dontSendNotification);
+        if (index >= 0) pan.setValue (SongFile::number (owner.session.tracks[index]->json, "pan", 0), juce::dontSendNotification);
+        for (auto* s : { &fader, &pan }) s->setEnabled (! owner.busy);
+    }
+
+    MainView& owner;
+    const int index;
+    juce::Slider fader, pan;
+};
+
+/** Arm, mute and solo, the same in both places too. */
+struct MainView::Switches
+{
+    Switches (MainView& v, int i, juce::Component& parent) : owner (v), index (i)
+    {
+        arm.onClick = [this] { owner.selected = index; owner.session.setArmed (index, ! track()["armed"]); };
+        mute.onClick = [this] { owner.session.setMute (index, ! (bool) track()["mute"]); };
+        solo.onClick = [this] { owner.session.setSolo (index, ! (bool) track()["solo"]); };
+        arm.setTooltip ("Arm: Record will record this track");
+        arm.setTitle ("Arm for recording");
+        arm.setColour (juce::TextButton::buttonOnColourId, theme::red.darker (0.15f));
+        arm.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+        mute.setTooltip ("Mute this track");
+        solo.setTooltip ("Hear only this track");
+        for (auto* b : { &arm, &mute, &solo }) { parent.addAndMakeVisible (b); b->setWantsKeyboardFocus (false); }
+    }
+    juce::var track() const    { return owner.session.tracks[index]->json; }
+    void refresh()
+    {
+        arm.setColour (juce::TextButton::textColourOffId, theme::red.interpolatedWith (tint (theme::now().text), 0.25f));
+        arm.setToggleState (track()["armed"], juce::dontSendNotification);
+        mute.setToggleState (track()["mute"], juce::dontSendNotification);
+        solo.setToggleState (track()["solo"], juce::dontSendNotification);
+        for (auto* b : { &arm, &mute, &solo }) b->setEnabled (! owner.busy && ! owner.session.isRecording());
+    }
+    void setBounds (juce::Rectangle<int> r, int width)
+    {
+        for (auto* b : { &arm, &mute, &solo }) { b->setBounds (r.removeFromLeft (width)); r.removeFromLeft (4); }
+    }
+    MainView& owner;
+    const int index;
+    juce::TextButton arm, mute { "M" }, solo { "S" };
+};
+
+struct MainView::Row : juce::Component
+{
+    Row (MainView& o, int i) : owner (o), index (i), controls (o, i, false), switches (o, i, *this)
+    {
+        for (auto* b : { &soundButton, &removeButton, &fxButton }) { addAndMakeVisible (b); b->setWantsKeyboardFocus (false); }
+        addAndMakeVisible (controls.fader);
+        addAndMakeVisible (controls.pan);
+        addAndMakeVisible (name);
+        name.setEditable (false, true);
+        name.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+        name.setColour (juce::Label::textColourId, juce::Colour (0xff141414));
+        name.setColour (juce::Label::textWhenEditingColourId, juce::Colour (0xff141414));
+        name.setColour (juce::Label::backgroundWhenEditingColourId, juce::Colours::white);
+        name.setTooltip ("Double-click to rename. Right-click for more.");
+        name.addMouseListener (this, false);
+        name.onTextChange = [this] { owner.session.renameTrack (index, name.getText()); owner.grabKeyboardFocus(); };
+
+        soundButton.onClick = [this]
+        {
+            owner.select (index);
+            if (track().plugin != nullptr && track().ableton.isEmpty()) owner.session.showPlugin (index);
+            else owner.choosePlugin (index, false, soundButton);
+        };
+        removeButton.onClick = [this] { owner.session.removePlugin (index); };
+        removeButton.setTooltip ("Take this sound off the track");
+        removeButton.setTitle ("Remove sound");
+        fxButton.onClick = [this] { owner.select (index); owner.showInserts (index, fxButton); };
+        fxButton.setTooltip ("This track's effect plugins");
+        refresh();
+    }
+
+    Session::Track& track() const    { return *owner.session.tracks[index]; }
+
+    void refresh()
+    {
+        auto& t = track();
+        const bool has = t.plugin != nullptr;
+        if (! name.isBeingEdited()) name.setText (t.json["name"].toString(), juce::dontSendNotification);
+        setTitle ("Track " + juce::String (index + 1) + ", " + t.json["name"].toString());
+        soundButton.setButtonText (! has ? juce::String ("Choose a sound") : t.ableton.isNotEmpty() ? juce::File::createFileWithoutCheckingPath (t.ableton).getFileNameWithoutExtension() : t.plugin->getName());
+        soundButton.setTooltip (! has ? "Pick an Ableton sound or a plugin" : t.ableton.isNotEmpty() ? "Choose a different sound" : "Open the plugin's window");
+        soundButton.setVisible (t.isInstrument());
+        removeButton.setVisible (has);
+        const int effects = owner.session.slots (index).size();
+        fxButton.setButtonText (effects == 0 ? (t.isInstrument() ? juce::String ("FX") : juce::String ("Add plugin")) : (t.isInstrument() ? "FX " : "Plugins: ") + juce::String (effects));
+        for (auto* b : { &soundButton, &removeButton, &fxButton }) b->setEnabled (! owner.busy && ! owner.session.isRecording());
+        switches.refresh();
+        controls.refresh();
+        resized();
+        repaint();
+    }
+
+    void resized() override
+    {
+        name.setBounds (8, 0, headWidth - 150, stripHeight);
+        auto r = juce::Rectangle<int> (0, stripHeight, headWidth - 18, rowHeight - stripHeight).reduced (10, 6);
+        auto top = r.removeFromTop (27);
+        switches.setBounds (top.removeFromLeft (96), 27);
+        if (track().isInstrument())
+        {
+            fxButton.setBounds (top.removeFromRight (46)); top.removeFromRight (4);
+            if (removeButton.isVisible()) { removeButton.setBounds (top.removeFromRight (24)); top.removeFromRight (4); }
+            soundButton.setBounds (top);
+        }
+        else fxButton.setBounds (top);
+        r.removeFromTop (4);
+        controls.pan.setBounds (r.removeFromRight (28));
+        r.removeFromRight (58);         // the volume in dB
+        controls.fader.setBounds (r);
+    }
+
+    juce::Rectangle<int> lane() const        { return getLocalBounds().withTrimmedLeft (headWidth); }
+    juce::Rectangle<int> meterArea() const   { return { headWidth - 17, stripHeight + 4, 11, rowHeight - stripHeight - 9 }; }
+
+    /** Where a clip is drawn, following the mouse while it is being dragged. */
+    juce::Rectangle<float> boxOf (double start, double length, const Scale& scale) const
+    {
+        const float x = scale.x (lane(), start * scale.beat);
+        return juce::Rectangle<float>::leftTopRightBottom (x, 4.0f, juce::jmax (x + 3, scale.x (lane(), (start + length) * scale.beat)), (float) getHeight() - 5);
+    }
+
+    juce::var clipAt (juce::Point<int> p) const
+    {
+        const Scale scale (owner);
+        auto* clips = track().json["clips"].getArray();
+        if (clips == nullptr || p.x < headWidth) return {};
+        for (const bool muted : { false, true })        // the take you hear is on top
+            for (int i = clips->size(); --i >= 0;)
+                if (const auto c = clips->getReference (i); (bool) c["muted"] == muted && boxOf (SongFile::number (c, "start", 0), owner.session.clipLength (c), scale).contains (p.toFloat())) return c;
+        return {};
+    }
+
+    /** -1 for the left edge, 1 for the right, 0 for the middle. */
+    int edgeAt (const juce::var& c, int x) const
+    {
+        const auto box = boxOf (SongFile::number (c, "start", 0), owner.session.clipLength (c), Scale (owner));
+        const float grip = juce::jmin (8.0f, box.getWidth() / 4);
+        return x < box.getX() + grip ? -1 : x > box.getRight() - grip ? 1 : 0;
+    }
+
+    void mouseMove (const juce::MouseEvent& e) override
+    {
+        const auto c = e.eventComponent == this ? clipAt (e.getPosition()) : juce::var();
+        setMouseCursor (! c.isObject() ? juce::MouseCursor::NormalCursor : edgeAt (c, e.x) != 0 ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor);
+    }
+
+    void mouseDown (const juce::MouseEvent& event) override
+    {
+        const auto e = event.getEventRelativeTo (this);
+        if (! name.isBeingEdited()) owner.grabKeyboardFocus();
+        owner.select (index);
+        if (owner.busy || owner.session.isRecording()) return;
+
+        if (e.x < headWidth) { if (e.mods.isPopupMenu()) owner.showTrackMenu (index); return; }
+
+        const auto c = clipAt (e.getPosition());
+        owner.chosenClip = c.isObject() ? c["id"].toString() : juce::String();
+        owner.refreshButtons();
+        const Scale scale (owner);
+        const double beat = scale.at (e.x - headWidth) / scale.beat;
+        if (! c.isObject())
+        {
+            const bool inside = owner.range.on() && owner.range.track == index && beat >= owner.range.start() && beat <= owner.range.end();
+            if (! (inside && e.mods.isPopupMenu())) owner.range = {};
+            if (e.mods.isPopupMenu()) { owner.showTimelineMenu (index, beat); return; }
+            const double at = owner.snap (beat, e.mods);
+            owner.session.setPosition (at * scale.beat);
+            owner.range = { index, at, at };
+            choosing = true;
+            owner.repaint();
+            return;
+        }
+        owner.range = {};
+        if (e.mods.isPopupMenu()) { owner.showClipMenu(); return; }
+
+        auto& d = owner.drag;
+        d.id = owner.chosenClip;
+        d.track = d.toTrack = index;
+        d.edge = edgeAt (c, e.x);
+        d.start = d.wasStart = SongFile::number (c, "start", 0);
+        d.length = d.wasLength = owner.session.clipLength (c);
+        d.limits = owner.session.clipLimits (index, d.id);
+        d.moved = false;
+    }
+
+    void mouseDrag (const juce::MouseEvent& event) override
+    {
+        auto& d = owner.drag;
+        const auto e = event.getEventRelativeTo (this);
+        if (choosing)
+        {
+            const Scale scale (owner);
+            owner.range.to = owner.snap (scale.at (e.x - headWidth) / scale.beat, e.mods);
+            if (owner.range.on()) owner.session.setPosition (owner.range.start() * scale.beat);
+            owner.repaint();
+            return;
+        }
+        if (d.id.isEmpty() || (! d.moved && e.getDistanceFromDragStart() < 4)) return;
+        d.moved = true;
+
+        const Scale scale (owner);
+        const double by = e.getDistanceFromDragStartX() / scale.perSecond / scale.beat, end = d.wasStart + d.wasLength;
+        if (d.edge < 0)      { d.start = juce::jlimit (d.limits.getStart(), end - 0.0625, owner.snap (d.wasStart + by, e.mods)); d.length = end - d.start; }
+        else if (d.edge > 0) d.length = juce::jlimit (0.0625, d.limits.getEnd() - d.start, owner.snap (end + by, e.mods) - d.start);
+        else
+        {
+            d.start = juce::jmax (0.0, owner.snap (d.wasStart + by, e.mods));
+            const int over = juce::jlimit (0, owner.rows.size() - 1, (getY() + e.y) / rowHeight);
+            if (owner.session.tracks[over]->isInstrument() == track().isInstrument()) d.toTrack = over;
+        }
+        for (auto* r : owner.rows) r->repaint();
+    }
+
+    void mouseUp (const juce::MouseEvent&) override
+    {
+        if (std::exchange (choosing, false))
+        {
+            if (owner.range.on()) owner.say ("Right-click the chosen part to add a clip or loop it.");
+            else owner.range = {};
+            return;
+        }
+        const auto d = std::exchange (owner.drag, {});
+        if (d.id.isEmpty() || ! d.moved) return;
+        if (d.edge != 0) owner.session.trimClip (d.track, d.id, d.start, d.start + d.length);
+        else if (owner.session.moveClip (d.track, d.id, d.toTrack, d.start)) owner.select (d.toTrack);
+    }
+
+    void mouseDoubleClick (const juce::MouseEvent& e) override
+    {
+        if (e.eventComponent != this) return;
+        if (e.x < headWidth) { if (e.y < stripHeight) name.showEditor(); }
+        else if (const auto c = clipAt (e.getPosition()); c["notes"].isArray()) owner.showNotes (true);
+        else if (! c.isObject() && track().isInstrument() && ! owner.busy && ! owner.session.isRecording())
+        {
+            const Scale scale (owner);
+            choosing = false;
+            owner.newNotesClip (index, std::floor (scale.at (e.x - headWidth) / scale.bar) * scale.bar / scale.beat, scale.bar / scale.beat);
+        }
+    }
+
+    void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
+    {
+        if (e.x >= headWidth && e.mods.isCommandDown())                        owner.zoomBy (std::exp (w.deltaY * 2.0), e.x - headWidth);
+        else if (e.x >= headWidth && std::abs (w.deltaX) > std::abs (w.deltaY)) { owner.scrollTo (owner.viewStart - w.deltaX * 600 / Scale (owner).perSecond); owner.following = owner.sees (owner.clock.shown()); }
+        else Component::mouseWheelMove (e, w);
+    }
+    void mouseMagnify (const juce::MouseEvent& e, float by) override            { if (e.x >= headWidth) owner.zoomBy (by, e.x - headWidth); }
+
+    void paintClip (juce::Graphics& g, const juce::var& c, double start, double length, double wasStart, juce::Colour colour, const Scale& scale)
+    {
+        const auto box = boxOf (start, length, scale);
+        const auto seen = box.getIntersection (lane().toFloat().expanded (4, 0));
+        if (seen.isEmpty()) return;
+        const bool muted = c["muted"], chosen = c["id"].toString() == owner.chosenClip;
+        const auto ink = muted ? tint (theme::now().quiet) : colour.brighter (0.9f);
+
+        g.setColour (colour.withAlpha (muted ? 0.15f : 0.42f));
+        g.fillRoundedRectangle (box, 3.0f);
+        juce::Graphics::ScopedSaveState clipped (g);
+        g.reduceClipRegion (box.toNearestInt());
+        g.setColour (ink.withAlpha (muted ? 0.5f : 0.95f));
+
+        if (c["type"] == "audio")
+        {
+            const auto file = owner.session.song.audioFile (c["bufferId"].toString());
+            if (auto* wave = owner.waveform (file))
+            {
+                // Only the part on screen is drawn, so a long recording stays quick when zoomed in.
+                const double left = scale.start + (seen.getX() - (float) lane().getX()) / scale.perSecond, right = left + seen.getWidth() / scale.perSecond;
+                const double inside = SongFile::number (c, "offset", 0) - (owner.drag.id == c["id"].toString() && owner.drag.edge == 0 ? start : wasStart) * scale.beat;
+                wave->drawChannels (g, seen.toNearestInt().withTrimmedTop (14).reduced (0, 1),
+                                    { tracktion::TimePosition::fromSeconds (juce::jmax (0.0, left + inside)), tracktion::TimePosition::fromSeconds (juce::jmax (0.001, right + inside)) }, (float) SongFile::number (c, "gain", 1));
+            }
+        }
+        else if (auto* list = c["notes"].getArray())
+        {
+            const double from = owner.drag.id == c["id"].toString() && owner.drag.edge == 0 ? start : wasStart;
+            int low = 127, high = 0;
+            for (auto& n : *list) { low = juce::jmin (low, (int) n["pitch"]); high = juce::jmax (high, (int) n["pitch"]); }
+            const float step = juce::jmin (6.0f, (box.getHeight() - 22) / (float) juce::jmax (1, high - low + 1));
+            for (auto& n : *list)
+                g.fillRect (scale.x (lane(), (from + SongFile::number (n, "start", 0)) * scale.beat), box.getBottom() - 5 - (float) ((int) n["pitch"] - low + 1) * step,
+                            juce::jmax (2.0f, (float) (SongFile::number (n, "duration", 0.25) * scale.beat * scale.perSecond) - 1), juce::jmax (2.0f, step - 1));
+        }
+
+        g.setColour (tint (theme::now().text).withAlpha (muted ? 0.6f : 1.0f));
+        g.setFont (juce::FontOptions (11.0f));
+        g.drawText (c["name"].toString() + (muted ? " (muted)" : ""), box.withX (juce::jmax (box.getX(), (float) headWidth)).withRight (box.getRight()).reduced (5, 0).withHeight (14), juce::Justification::centredLeft, true);
+        g.setColour (chosen ? theme::on : muted ? colour.withAlpha (0.4f) : colour.brighter (0.3f));
+        g.drawRoundedRectangle (box.reduced (chosen ? 1.0f : 0.5f), 3.0f, chosen ? 2.0f : 1.0f);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto& t = theme::now();
+        const bool chosen = owner.selected == index;
+        const auto colour = colourOf (track().json);
+        const Scale scale (owner);
+
+        g.fillAll (tint (chosen ? t.raised : t.panel));
+        g.setColour (chosen ? colour.brighter (0.25f) : colour);
+        g.fillRect (0, 0, headWidth, stripHeight);
+        g.fillRect (0, 0, chosen ? 6 : 3, getHeight());
+        g.setColour (juce::Colour (0xff141414));
+        g.setFont (juce::FontOptions (13.0f));
+        g.drawText (track().isInstrument() ? "Instrument" : track().input.channel >= 0 ? track().input.name : "Audio", headWidth - 140, 0, 130, stripHeight, juce::Justification::centredRight, true);
+        g.setColour (tint (t.text));
+        g.setFont (juce::FontOptions (12.0f));
+        g.drawText (decibels (controls.fader.getValue()), controls.fader.getRight() + 2, controls.fader.getY(), 54, controls.fader.getHeight(), juce::Justification::centredRight);
+        drawMeter (g, meterArea().toFloat(), track().levels);
+
+        {
+            juce::Graphics::ScopedSaveState state (g);
+            g.reduceClipRegion (lane());
+
+            for (int bar = (int) (scale.start / scale.bar); scale.x (lane(), bar * scale.bar) < (float) getWidth(); ++bar)
+            {
+                const float x = scale.x (lane(), bar * scale.bar), w = (float) (scale.bar * scale.perSecond);
+                g.setColour (tint (bar % 2 == 0 ? t.rowA : t.rowB));
+                g.fillRect (x, 0.0f, w + 1, (float) getHeight());
+                g.setColour (tint (t.beat).withAlpha (0.45f));
+                if (w > 60) for (double at = scale.beat; at < scale.bar - 0.001; at += scale.beat)
+                    g.fillRect (scale.x (lane(), bar * scale.bar + at), 0.0f, 1.0f, (float) getHeight());
+                g.setColour (tint (t.bar).withAlpha (0.7f));
+                g.fillRect (x, 0.0f, 1.0f, (float) getHeight());
+            }
+
+            const auto& d = owner.drag;
+            if (auto* clips = track().json["clips"].getArray())
+                for (const bool loud : { false, true })
+                    for (auto& c : *clips)
+                        if ((bool) c["muted"] != loud && ! (d.moved && c["id"].toString() == d.id))
+                            paintClip (g, c, SongFile::number (c, "start", 0), owner.session.clipLength (c), SongFile::number (c, "start", 0), colour, scale);
+            if (d.moved && d.toTrack == index) paintClip (g, owner.session.clip (d.track, d.id), d.start, d.length, d.wasStart, colour, scale);
+
+            if (owner.range.on() && owner.range.track == index)
+            {
+                const auto part = juce::Rectangle<float>::leftTopRightBottom (scale.x (lane(), owner.range.start() * scale.beat), 0, scale.x (lane(), owner.range.end() * scale.beat), (float) getHeight() - 1);
+                g.setColour (tint (t.accent).withAlpha (0.28f));
+                g.fillRect (part);
+                g.setColour (tint (t.accent));
+                g.drawRect (part, 1.5f);
+            }
+        }
+        g.setColour (tint (t.line));
+        g.fillRect (0, getHeight() - 1, getWidth(), 1);
+        g.fillRect (headWidth - 1, 0, 1, getHeight());
+    }
+
+    MainView& owner;
+    const int index;
+    Controls controls;
+    Switches switches;
+    bool choosing = false;              // dragging out a range
+    juce::Label name;
+    juce::TextButton soundButton, removeButton { "x" }, fxButton;
+};
+
+/** One channel of the mixer: its effects from top to bottom, then pan, fader and meter. -1 is the master. */
+struct MainView::Strip : juce::Component
+{
+    Strip (MainView& o, int i) : owner (o), index (i), controls (o, i, true)
+    {
+        addAndMakeVisible (controls.fader);
+        if (index >= 0)
+        {
+            switches = std::make_unique<Switches> (o, i, *this);
+            addAndMakeVisible (controls.pan);
+            addAndMakeVisible (slotView);
+            slotView.setViewedComponent (&slotHolder, false);
+            slotView.setScrollBarsShown (true, false);
+            slotView.setScrollBarThickness (5);
+        }
+        refresh();
+    }
+
+    void refresh()
+    {
+        controls.refresh();
+        if (index >= 0)
+        {
+            setTitle (owner.session.tracks[index]->json["name"].toString() + " channel");
+            switches->refresh();
+            const auto slots = owner.session.slots (index);
+            const bool may = ! owner.busy && ! owner.session.isRecording();
+
+            while (buttons.size() > slots.size() + 1) buttons.removeLast();
+            while (buttons.size() < slots.size() + 1) { slotHolder.addAndMakeVisible (buttons.add (new juce::TextButton())); buttons.getLast()->setWantsKeyboardFocus (false); }
+
+            for (int i = 0; i < buttons.size(); ++i)
+            {
+                auto* b = buttons[i];
+                const bool add = i == slots.size();
+                const auto slot = add ? Session::Slot() : slots[i];
+                b->setButtonText (add ? juce::String ("+ Insert") : slot.name);
+                b->setToggleState (! add && slot.on && slot.loaded, juce::dontSendNotification);
+                b->setColour (juce::TextButton::buttonOnColourId, tint (theme::now().accent).withAlpha (0.45f));
+                b->setColour (juce::TextButton::textColourOnId, tint (theme::now().text));
+                b->setTooltip (add ? juce::String ("Add an effect plugin") : ! slot.loaded ? slot.name + " isn't open on this Mac" : slot.name + (slot.on ? "" : " (off)") + ". Click for its window, on and off, order and remove.");
+                b->setEnabled (may);
+                b->onClick = [this, b, id = slot.id, add]
+                {
+                    owner.select (index);
+                    if (add) owner.choosePlugin (index, true, *b);
+                    else owner.slotMenu (index, id).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
+                };
+            }
+        }
+        resized();
+        repaint();
+    }
+
+    juce::Rectangle<int> meterArea() const    { return { getWidth() - 34, controls.fader.getY() + 6, 16, controls.fader.getHeight() - 12 }; }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (6, 6);
+        r.removeFromBottom (24);                 // name
+        if (index >= 0)
+        {
+            slotView.setBounds (r.removeFromTop (74));
+            const int width = slotView.getWidth() - (buttons.size() > 3 ? 6 : 0);
+            slotHolder.setSize (width, buttons.size() * 25);
+            for (int i = 0; i < buttons.size(); ++i) buttons[i]->setBounds (0, i * 25, width, 22);
+            r.removeFromTop (4);
+            controls.pan.setBounds (r.removeFromTop (34));
+            r.removeFromTop (4);
+            switches->setBounds (r.removeFromTop (24), 29);
+        }
+        r.removeFromTop (22);                    // dB
+        controls.fader.setBounds (r.removeFromLeft (r.getWidth() - 34));
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (index < 0) return;
+        owner.select (index);
+        owner.grabKeyboardFocus();
+        if (e.mods.isPopupMenu()) owner.showTrackMenu (index);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto& t = theme::now();
+        const bool chosen = index >= 0 && owner.selected == index;
+        g.fillAll (tint (chosen ? t.raised : t.panel));
+        const auto bottom = getLocalBounds().removeFromBottom (24);
+        g.setColour (index < 0 ? tint (t.accent) : colourOf (owner.session.tracks[index]->json));
+        g.fillRect (bottom);
+        g.setColour (juce::Colour (0xff141414));
+        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        g.drawText (index < 0 ? juce::String ("Master") : owner.session.tracks[index]->json["name"].toString(), bottom.reduced (6, 0), juce::Justification::centred, true);
+        g.setColour (tint (t.text));
+        g.setFont (juce::FontOptions (12.0f));
+        g.drawText (decibels (controls.fader.getValue()), 0, controls.fader.getY() - 21, getWidth(), 20, juce::Justification::centred);
+
+        auto& s = owner.session;
+        drawMeter (g, meterArea().toFloat(), index < 0 ? s.masterLevels : s.tracks[index]->levels, index < 0 ? (float) juce::Decibels::gainToDecibels (s.masterVolume()) : 0);
+        g.setColour (tint (t.line));
+        g.drawRect (getLocalBounds());
+    }
+
+    MainView& owner;
+    const int index;
+    Controls controls;
+    std::unique_ptr<Switches> switches;
+    juce::Viewport slotView;
+    juce::Component slotHolder;
+    juce::OwnedArray<juce::TextButton> buttons;
+};
+
+//==============================================================================
+MainView::MainView (Session& s) : session (s)
+{
+    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton, &undoButton, &redoButton, &mixerButton, &notesButton, &splitButton, &copyButton, &deleteButton, &zoomOut, &zoomIn, &zoomFit, &midiButton, &audioButton, &startButton, &playButton, &recordButton, &clickButton, &loopButton })
+    {
+        addAndMakeVisible (b);
+        b->setWantsKeyboardFocus (false);       // so Space always plays and stops
+    }
+    for (auto* b : { &addInstrument, &addAudio }) { rowsHolder.addAndMakeVisible (b); b->setWantsKeyboardFocus (false); }
+    for (auto* l : { &time, &message, &inputLabel }) addAndMakeVisible (l);
+
+    time.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 20.0f, juce::Font::bold));
+    time.setJustificationType (juce::Justification::centred);
+    clickButton.setTooltip ("Metronome");
+    addAndMakeVisible (themeBox);
+    themeBox.setTitle ("Theme");
+    themeBox.setWantsKeyboardFocus (false);
+    inputBox.setWantsKeyboardFocus (false);
+    for (int i = 0; i < theme::all().size(); ++i) themeBox.addItem (theme::all().getReference (i).name, i + 1);
+    themeBox.onChange = [this] { theme::use (themeBox.getText()); theme::remember(); applyTheme(); };
+    message.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (inputBox);
+    inputBox.setTitle ("Record from");
+    inputBox.setTextWhenNothingSelected ("Choose an input");
+    inputBox.setTextWhenNoChoicesAvailable ("Turn on an input in Audio settings");
+    addAndMakeVisible (view);
+    view.setViewedComponent (&rowsHolder, false);
+    view.setScrollBarsShown (true, false);
+
+    addAndMakeVisible (mixerView);
+    mixerView.setViewedComponent (&stripsHolder, false);
+    mixerView.setScrollBarsShown (false, true);
+    addAndMakeVisible (across);
+    across.setAutoHide (true);
+    across.addListener (this);
+    addAndMakeVisible (snapBox);
+    snapBox.setTitle ("Snap");
+    snapBox.setTooltip ("Clips line up with this. Hold Option while dragging to move freely.");
+    snapBox.addItemList ({ "Bar", "Beat", "1/2 beat", "1/4 beat", "Free" }, 1);
+    snapBox.setSelectedId (2, juce::dontSendNotification);
+    snapBox.setWantsKeyboardFocus (false);
+
+    addChildComponent (roll);
+    roll.onClose = [this] { showNotes (false); };
+    roll.onTouch = [this]
+    {
+        grabKeyboardFocus();
+        if (selected == roll.trackIndex() && chosenClip == roll.clipId()) return;
+        select (roll.trackIndex());         // so its notes are heard on the right sound
+        chosenClip = roll.clipId();
+        refreshButtons();
+    };
+    notesButton.onClick = [this] { showNotes (! rollOpen); };
+    notesButton.setTooltip ("Edit the chosen clip's notes. Double-clicking the clip does the same.");
+    mixerButton.onClick = [this] { mixerOpen = rollOpen || ! mixerOpen; showNotes (false); };
+    mixerButton.setTooltip ("Show or hide the mixer");
+    undoButton.onClick = [this] { travel (false); };
+    redoButton.onClick = [this] { travel (true); };
+    splitButton.onClick = [this] { splitChosen(); };
+    splitButton.setTooltip ("Cut the chosen clip where the playhead is (Command-E)");
+    copyButton.onClick = [this] { duplicateChosen(); };
+    copyButton.setTooltip ("Copy the chosen clip right after itself (Command-D)");
+    deleteButton.onClick = [this] { session.deleteClip (selected, chosenClip); };
+    deleteButton.setTooltip ("Delete the chosen clip (Delete)");
+    zoomIn.onClick = [this] { zoomBy (1.5, laneWidth / 2); };
+    zoomOut.onClick = [this] { zoomBy (1 / 1.5, laneWidth / 2); };
+    zoomFit.onClick = [this] { zoom = 1; scrollTo (0); };
+    zoomIn.setTitle ("Zoom in"); zoomOut.setTitle ("Zoom out"); zoomFit.setTitle ("Show the whole song");
+    zoomIn.setTooltip ("Zoom in (pinch, or Command and scroll)"); zoomOut.setTooltip ("Zoom out"); zoomFit.setTooltip ("Show the whole song");
+    newButton.onClick = [this] { chooseNew(); };
+    loopButton.onClick = [this] { toggleLoop(); };
+    loopButton.setTooltip ("Play the same part round and round (Command-L). Drag across a track first to choose the part.");
+    clickButton.onClick = [this] { session.setClick (! session.clickIsOn()); };
+    addInstrument.onClick = [this] { select (session.addTrack (true)); };
+    addAudio.onClick = [this] { select (session.addTrack (false)); };
+    openButton.onClick = [this]
+    {
+        whenSafe ([this]
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Open a Music Lab song", juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Downloads"), "*.zip");
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                  [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) openFile (c.getResult()); });
+        });
+    };
+    saveButton.onClick = [this] { save(); };
+    exportButton.onClick = [this] { exportSong(); };
+    audioButton.onClick = [this] { showAudioSettings(); };
+    midiButton.onClick = [this] { showKeyboards(); };
+    midiButton.setTooltip ("Your MIDI keyboards. The light flashes when you play one.");
+    startButton.onClick = [this] { session.rewind(); };
+    playButton.onClick = [this] { if (session.isPlaying()) session.stop(); else session.play(); };
+    recordButton.onClick = [this] { toggleRecord(); };
+    inputBox.onChange = [this]
+    {
+        const int i = inputBox.getSelectedItemIndex();
+        if (! juce::isPositiveAndBelow (i, inputs.size()) || session.isRecording()) return;
+        session.watchInput (inputs[i]);
+        if (juce::isPositiveAndBelow (selected, session.tracks.size()) && ! session.tracks[selected]->isInstrument()) session.setInput (selected, inputs[i]);
+    };
+
+    session.onChange = [this] { rebuild(); };
+    session.onKeyboardsChange = [this]
+    {
+        juce::StringArray on;
+        for (auto& k : session.keyboards()) if (k.on) on.add (k.name);
+        if (! busy) say (on.isEmpty() ? juce::String ("No MIDI keyboard is connected. The letter keys A to L play too.") : on.joinIntoString (", ") + (on.size() == 1 ? " is ready to play." : " are ready to play."));
+        repaint (midiLight.expanded (2));
+    };
+    session.getEngine().getDeviceManager().addChangeListener (this);
+    session.getEngine().getDeviceManager().deviceManager.addChangeListener (this);
+    setWantsKeyboardFocus (true);
+    auto screen = juce::Rectangle<int> (1280, 900);
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) screen = d->userArea;
+    setSize (juce::jmin (1280, screen.getWidth() - 40), juce::jmin (880, screen.getHeight() - 60));
+    refreshInputs();
+    rebuild();
+    applyTheme();
+    select (0);
+    say ("Ready. Play the letter keys A to L or a MIDI keyboard, or press Record.");
+    session.ableton.find ([this]
+    {
+        abletonReady = true;
+        if (const int n = session.ableton.presets().size(); n > 0 && ! busy) say (juce::String (n) + " Ableton sounds are ready under Choose a sound.");
+    });
+    head.toX = [this] (double seconds) { return Scale (*this).x ({}, seconds); };
+    head.onDrag = [this] (float x, const juce::ModifierKeys& mods) { scrub (x, mods); };
+    head.label = roll.head.label = [this] (double seconds) { return placeName (seconds); };
+    addAndMakeVisible (head);
+    startTimerHz (30);
+    frames = std::make_unique<juce::VBlankAttachment> (this, [this] { drawFrame(); });
+}
+
+MainView::~MainView()
+{
+    session.onChange = nullptr;
+    session.onKeyboardsChange = nullptr;
+    midiWindow.deleteAndZero();
+    session.getEngine().getDeviceManager().removeChangeListener (this);
+    session.getEngine().getDeviceManager().deviceManager.removeChangeListener (this);
+}
+
+void MainView::say (const juce::String& text)
+{
+    auto lines = session.notes;
+    if (text.isNotEmpty()) lines.insert (0, text);
+    message.setText (lines.joinIntoString ("\n"), juce::dontSendNotification);
+}
+
+void MainView::rebuild()
+{
+    // Rows are kept while the number of tracks is the same, so a button or a drag is never deleted under the mouse.
+    if (rows.size() != session.tracks.size())
+    {
+        drag = {};
+        range = {};
+        rows.clear();
+        strips.clear();
+        for (int i = 0; i < session.tracks.size(); ++i)
+        {
+            rowsHolder.addAndMakeVisible (rows.add (new Row (*this, i)));
+            stripsHolder.addAndMakeVisible (strips.add (new Strip (*this, i)));
+        }
+    }
+    if (master == nullptr) addAndMakeVisible (*(master = std::make_unique<Strip> (*this, -1)));
+
+    if (! juce::isPositiveAndBelow (selected, rows.size())) selected = -1;
+    if (selected < 0 && ! rows.isEmpty()) selected = 0;
+    session.setKeysTrack (selected);
+    showInput();
+    refreshButtons();
+    if (! busy) say ({});
+    resized();
+}
+
+void MainView::refreshButtons()
+{
+    const bool playing = session.isPlaying(), recording = session.isRecording();
+    playButton.setButtonText (playing ? "Stop" : "Play");
+    playButton.setToggleState (playing && ! recording, juce::dontSendNotification);
+    recordButton.setButtonText (recording ? "Stop recording" : "Record");
+    recordButton.setColour (juce::TextButton::buttonColourId, recording ? theme::red.darker (0.15f) : tint (theme::now().raised));
+    recordButton.setColour (juce::TextButton::textColourOffId, recording ? juce::Colours::white : tint (theme::now().text));
+    loopButton.setToggleState (session.loop().on, juce::dontSendNotification);
+    loopButton.setEnabled (! recording && ! busy);
+    clickButton.setToggleState (session.clickIsOn(), juce::dontSendNotification);
+    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton, &audioButton, &startButton, &addInstrument, &addAudio }) b->setEnabled (! recording && ! busy);
+    inputBox.setVisible (! keysAreChosen());
+    inputLabel.setText (keysAreChosen() ? "Keys play this track: A to L, Z and X change octave" : "Record from", juce::dontSendNotification);
+    themeBox.setText (theme::now().name, juce::dontSendNotification);
+    playButton.setEnabled (! busy);
+    recordButton.setEnabled (! busy);
+    inputBox.setEnabled (! recording && ! busy);
+    if (recording)
+    {
+        juce::StringArray names;
+        for (auto* t : session.tracks) if (t->isArmed()) names.add (t->json["name"].toString());
+        if (! names.isEmpty()) { inputBox.setVisible (false); inputLabel.setText ("Recording " + names.joinIntoString (", "), juce::dontSendNotification); }
+    }
+    const bool free = ! recording && ! busy;
+    if (! session.clip (selected, chosenClip).isObject()) chosenClip = {};
+    undoButton.setEnabled (free && session.canUndo());
+    redoButton.setEnabled (free && session.canRedo());
+    for (auto* b : { &splitButton, &copyButton, &deleteButton }) b->setEnabled (free && chosenClip.isNotEmpty());
+    if (rollOpen && choseNotes() && chosenClip != roll.clipId()) roll.open (selected, chosenClip);
+    if (rollOpen && ! roll.follow()) { rollOpen = false; resized(); }
+    notesButton.setEnabled (free && (rollOpen || choseNotes()));
+    notesButton.setToggleState (rollOpen, juce::dontSendNotification);
+    mixerButton.setToggleState (mixerOpen && ! rollOpen, juce::dontSendNotification);
+    for (auto* r : rows) r->refresh();
+    for (auto* s : strips) s->refresh();
+    if (master != nullptr) master->refresh();
+}
+
+/** A fader moved: the same channel's other fader follows. */
+void MainView::refreshControls()
+{
+    for (auto* r : rows) { r->controls.refresh(); r->repaint (0, stripHeight, headWidth, rowHeight - stripHeight); }
+    for (auto* s : strips) { s->controls.refresh(); s->repaint(); }
+    if (master != nullptr) { master->controls.refresh(); master->repaint(); }
+}
+
+double MainView::snap (double beats, const juce::ModifierKeys& mods) const
+{
+    const Scale scale (*this);
+    const double steps[] = { scale.bar / scale.beat, 1, 0.5, 0.25, 0 };
+    const double step = mods.isAltDown() ? 0 : steps[juce::jlimit (0, 4, snapBox.getSelectedItemIndex())];
+    return step > 0 ? std::round (beats / step) * step : beats;
+}
+
+void MainView::scrollTo (double seconds)
+{
+    viewStart = juce::jmax (0.0, seconds);
+    const Scale scale (*this);
+    viewStart = scale.start;
+    across.setRangeLimits (0, scale.total, juce::dontSendNotification);
+    across.setCurrentRange (scale.start, scale.total / zoom, juce::dontSendNotification);
+    repaint (rulerArea);
+    for (auto* r : rows) r->repaint();
+}
+
+void MainView::scrollBarMoved (juce::ScrollBar*, double start)    { scrollTo (start); following = sees (clock.shown()); }
+
+bool MainView::sees (double seconds) const
+{
+    const Scale scale (*this);
+    return seconds >= scale.start - 1.0e-6 && seconds <= scale.start + scale.total / zoom + 1.0e-6;
+}
+
+juce::String MainView::placeName (double t) const
+{
+    const Scale scale (*this);
+    return juce::String::formatted ("%d.%d   %d:%05.2f", (int) (t / scale.bar + 1.0e-6) + 1, (int) (std::fmod (t + 1.0e-6, scale.bar) / scale.beat) + 1, (int) t / 60, std::fmod (t, 60.0));
+}
+
+/** Once for every frame the screen shows. Only the strip round the line is drawn again. */
+void MainView::drawFrame()
+{
+    const bool was = session.isPlaying() || session.isRecording();
+    const double t = clock.tick (session, juce::Time::getMillisecondCounterHiRes() * 0.001);
+    if (! was) following = true;                            // the next Play brings it back into view
+
+    if (was && following && drag.id.isEmpty() && ! head.isMouseButtonDown() && ! onRuler)       // turn the page
+    {
+        const Scale scale (*this);
+        const double seen = scale.total / zoom;
+        if (t < scale.start || (t > scale.start + seen * 0.96 && scale.start + seen < scale.total - 1.0e-6)) scrollTo (t - seen * 0.04);
+    }
+    const Scale scale (*this);
+    if (scale.start != drawnAt || scale.perSecond != drawnScale) { drawnAt = scale.start; drawnScale = scale.perSecond; repaint (rulerArea); for (auto* r : rows) r->repaint(); }     // the song grew
+    head.show (t);
+    if (rollOpen) roll.showPlayhead (t);
+}
+
+void MainView::scrub (float x, const juce::ModifierKeys& mods)
+{
+    if (busy || session.isRecording()) return;
+    const float past = x < 0 ? x : juce::jmax (0.0f, x - (float) laneWidth);
+    if (zoom > 1 && past != 0) scrollTo (viewStart + juce::jlimit (-60.0f, 60.0f, past) * 0.5 / Scale (*this).perSecond);
+    const Scale scale (*this);
+    session.setPosition (snap (scale.at (juce::roundToInt (juce::jlimit (0.0f, (float) laneWidth, x))) / scale.beat, mods) * scale.beat);
+    following = true;
+    drawFrame();
+}
+
+/** Keeps the moment under the mouse where it is. */
+void MainView::zoomBy (double factor, int fromLaneLeft)
+{
+    const double at = Scale (*this).at (fromLaneLeft);
+    zoom = juce::jlimit (1.0, 200.0, zoom * factor);
+    scrollTo (at - fromLaneLeft / Scale (*this).perSecond);
+}
+
+te::SmartThumbnail* MainView::waveform (const juce::File& file)
+{
+    if (! file.existsAsFile()) return nullptr;
+    auto& w = waveforms[file.getFullPathName()];
+    if (w == nullptr) w = std::make_unique<te::SmartThumbnail> (session.getEngine(), te::AudioFile (session.getEngine(), file), rowsHolder, nullptr);
+    return w.get();
+}
+
+//==============================================================================
+void MainView::travel (bool forward)
+{
+    if (! (forward ? session.redo() : session.undo())) refreshButtons();
+}
+
+void MainView::splitChosen()
+{
+    if (! session.splitClip (selected, chosenClip, session.position() / session.song.secondsPerBeat()))
+        say ("Put the playhead inside the clip first: click the numbers above the tracks.");
+}
+
+void MainView::duplicateChosen()
+{
+    const auto c = session.clip (selected, chosenClip);
+    if (const auto id = session.pasteClip (selected, c, SongFile::number (c, "start", 0) + session.clipLength (c)); id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
+}
+
+bool MainView::choseNotes() const    { return session.clip (selected, chosenClip)["notes"].isArray(); }
+
+void MainView::showNotes (bool open)
+{
+    if (open && ! choseNotes()) return;
+    rollOpen = open;
+    resized();                              // gives the roll its size before it decides what fits
+    if (open) roll.open (selected, chosenClip);
+    refreshButtons();
+    repaint();
+    grabKeyboardFocus();
+}
+
+void MainView::showClipMenu()
+{
+    const auto c = session.clip (selected, chosenClip);
+    const bool muted = c["muted"];
+    juce::PopupMenu menu;
+    if (choseNotes()) menu.addItem ("Edit notes", [this] { showNotes (true); });
+    juce::PopupMenu again;
+    for (const int times : { 2, 4, 8, 16 }) again.addItem (juce::String (times) + " times", [this, times] { session.repeatClip (selected, chosenClip, times); });
+    menu.addItem ("Loop this clip", [this, c] { session.setLoop ({ true, SongFile::number (c, "start", 0), SongFile::number (c, "start", 0) + session.clipLength (c) }); });
+    menu.addSubMenu ("Repeat", again);
+    menu.addSeparator();
+    menu.addItem ("Split at the playhead", [this] { splitChosen(); });
+    menu.addItem ("Duplicate", [this] { duplicateChosen(); });
+    menu.addItem ("Copy", [this] { copied = session.clip (selected, chosenClip); });
+    menu.addItem (muted ? "Unmute" : "Mute", [this, muted] { session.muteClip (selected, chosenClip, ! muted); });
+    menu.addSeparator();
+    menu.addItem ("Delete", [this] { session.deleteClip (selected, chosenClip); });
+    menu.showMenuAsync ({});
+}
+
+void MainView::newNotesClip (int row, double start, double length)
+{
+    select (row);
+    const auto id = session.addNotesClip (row, start, length);
+    if (id.isEmpty()) return;
+    range = {};
+    chosenClip = id;
+    showNotes (true);
+    say ("New clip. Double-click in the grid to add notes.");
+}
+
+/** With a part chosen, the loop moves there and starts; otherwise it goes on or off. */
+void MainView::toggleLoop()
+{
+    auto l = session.loop();
+    if (range.on() && ! (l.on && l.start == range.start() && l.end == range.end())) l = { true, range.start(), range.end() };
+    else l.on = ! l.on;
+    range = {};                             // used up, so the next press turns the loop off
+    session.setLoop (l);
+    repaint();
+}
+
+void MainView::showTimelineMenu (int row, double beat)
+{
+    const Scale scale (*this);
+    const double bar = scale.bar / scale.beat;
+    const bool part = range.on() && (row < 0 || range.track == row);
+    const double start = part ? range.start() : std::floor (beat / bar) * bar, length = part ? range.end() - range.start() : bar;
+    const bool instrument = row >= 0 && session.tracks[row]->isInstrument();
+    const auto l = session.loop();
+    juce::PopupMenu menu;
+
+    if (row >= 0)
+    {
+        menu.addItem (instrument ? "New clip in the piano roll" : "New clip in the piano roll (instrument tracks only)", instrument, false, [this, row, start, length] { newNotesClip (row, start, length); });
+        menu.addItem ("Paste clip here", copied.isObject() && (copied["type"] == "audio") != instrument, false, [this, row, start]
+        {
+            if (const auto id = session.pasteClip (row, copied, start); id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
+        });
+        menu.addSeparator();
+    }
+    menu.addItem (part ? "Loop this part" : "Loop this bar", [this, start, length] { session.setLoop ({ true, start, start + length }); });
+    menu.addItem ("Loop the whole song", session.song.lengthSeconds() > 0, false, [this, bar, beats = session.song.lengthSeconds() / scale.beat] { session.setLoop ({ true, 0, std::ceil (beats / bar - 1.0e-6) * bar }); });
+    menu.addItem ("Loop on", true, l.on, [this, l] { session.setLoop ({ ! l.on, l.start, l.end }); });
+    menu.addSeparator();
+    menu.addItem ("Play from here", [this, at = (part ? start : beat) * scale.beat] { session.setPosition (at); if (! session.isPlaying()) session.play(); });
+    menu.addItem ("Add instrument track", [this] { select (session.addTrack (true)); });
+    menu.addItem ("Add audio track", [this] { select (session.addTrack (false)); });
+    menu.showMenuAsync ({});
+}
+
+void MainView::showTrackMenu (int row)
+{
+    juce::PopupMenu menu;
+    menu.addItem ("Rename", [this, row] { if (row < rows.size()) rows[row]->name.showEditor(); });
+    menu.addItem ("Delete track", ! busy && ! session.isRecording(), false, [this, row] { session.removeTrack (row); say ("Track deleted. Undo brings it back."); });
+    menu.showMenuAsync ({});
+}
+
+juce::PopupMenu MainView::slotMenu (int row, const juce::String& id)
+{
+    juce::PopupMenu menu;
+    const auto slots = session.slots (row);
+    for (int i = 0; i < slots.size(); ++i)
+        if (const auto slot = slots[i]; slot.id == id)
+        {
+            menu.addItem ("Open", slot.loaded, false, [this, row, id] { session.showSlot (row, id); });
+            menu.addItem ("On", slot.loaded, slot.on, [this, row, id, on = slot.on] { session.setSlotOn (row, id, ! on); });
+            menu.addItem ("Move up", i > 0, false, [this, row, id] { session.moveSlot (row, id, -1); });
+            menu.addItem ("Move down", i < slots.size() - 1, false, [this, row, id] { session.moveSlot (row, id, 1); });
+            menu.addSeparator();
+            menu.addItem ("Remove", [this, row, id] { session.removeSlot (row, id); });
+        }
+    return menu;
+}
+
+void MainView::showInserts (int row, juce::Component& near)
+{
+    const auto slots = session.slots (row);
+    if (slots.isEmpty()) return choosePlugin (row, true, near);
+
+    juce::PopupMenu menu;
+    for (auto& slot : slots) menu.addSubMenu (slot.name + (slot.on ? "" : " (off)"), slotMenu (row, slot.id));
+    menu.addSeparator();
+    menu.addItem ("Add another...", [this, row, safe = juce::Component::SafePointer<juce::Component> (&near)] { if (safe != nullptr) choosePlugin (row, true, *safe); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (near));
+}
+
+void MainView::refreshInputs()
+{
+    const auto before = inputBox.getText();
+    inputs = session.inputs();
+    inputBox.clear (juce::dontSendNotification);
+
+    for (int i = 0; i < inputs.size(); ++i)
+    {
+        inputBox.addItem (inputs[i].name, i + 1);
+        if (inputs[i].name == before) inputBox.setSelectedId (i + 1, juce::dontSendNotification);
+    }
+}
+
+void MainView::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (! session.isRecording()) refreshInputs();
+}
+
+bool MainView::keysAreChosen() const
+{
+    return juce::isPositiveAndBelow (selected, session.tracks.size()) && session.tracks[selected]->isInstrument();
+}
+
+void MainView::select (int row)
+{
+    if (session.isRecording()) return;
+    selected = row;
+    session.setKeysTrack (row);
+    showInput();
+    refreshButtons();
+    resized();
+    repaint();
+}
+
+/** The input box and meter follow the chosen track's own input. */
+void MainView::showInput()
+{
+    if (keysAreChosen() || ! juce::isPositiveAndBelow (selected, session.tracks.size())) return;
+    const auto& chosen = session.tracks[selected]->input;
+    int found = -1;
+    for (int i = 0; i < inputs.size(); ++i) if (chosen.channel == inputs[i].channel && chosen.stereo == inputs[i].stereo) found = i;
+    inputBox.setSelectedItemIndex (found, juce::dontSendNotification);
+    if (found >= 0 && ! session.isRecording()) session.watchInput (inputs[found]);
+}
+
+void MainView::applyTheme()
+{
+    if (auto* look = dynamic_cast<StudioLook*> (&getLookAndFeel())) look->apply();
+    const auto& t = theme::now();
+    time.setColour (juce::Label::textColourId, tint (t.text));
+    for (auto* l : { &message, &inputLabel }) l->setColour (juce::Label::textColourId, tint (t.quiet));
+    if (auto* w = getTopLevelComponent()) w->sendLookAndFeelChange();
+    refreshButtons();
+    repaint();
+}
+
+void MainView::chooseNew()
+{
+    juce::PopupMenu menu;
+    const juce::StringArray starters { "Band", "Beat", "Singer-songwriter", "Podcast" };
+    menu.addItem (1, "Keys, drums and vocals");
+    for (int i = 0; i < starters.size(); ++i) menu.addItem (i + 2, starters[i]);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (newButton), [this, starters] (int choice)
+    {
+        if (choice > 0) whenSafe ([this, starters, choice]
+        {
+            selected = 0;
+            session.makeNew (choice > 1 ? starters[choice - 2] : juce::String());
+            if (auto* w = getTopLevelComponent()) w->setName (session.song.name() + " - Music Lab Studio");
+            say ("Ready. Choose a sound for each track, or press Record.");
+        });
+    });
+}
+
+void MainView::openFile (const juce::File& f)
+{
+    selected = 0;
+    auto r = session.open (f);
+    say (r.wasOk() ? "Opened " + session.song.name() + "." : r.getErrorMessage());
+    if (auto* w = getTopLevelComponent(); r.wasOk() && w != nullptr) w->setName (session.song.name() + " - Music Lab Studio");
+}
+
+void MainView::whenSafe (std::function<void()> action)
+{
+    if (busy) return;
+    if (session.isRecording()) session.stop();
+    if (! session.dirty) return action();
+
+    juce::AlertWindow::showYesNoCancelBox (juce::MessageBoxIconType::QuestionIcon, "Save this song first?",
+        "It has changes that haven't been saved.", "Save", "Don't save", "Cancel", this,
+        juce::ModalCallbackFunction::create ([this, action] (int answer)
+        {
+            if (answer == 1) save (action);
+            else if (answer == 2) { session.dirty = false; action(); }
+        }));
+}
+
+void MainView::save (std::function<void()> then)
+{
+    const auto name = juce::File::createLegalFileName (session.song.name()) + ".mlab.zip";
+    chooser = std::make_unique<juce::FileChooser> ("Save the song", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (name), "*.zip");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+        [this, then] (const juce::FileChooser& c)
+        {
+            if (c.getResult() == juce::File()) return;
+            auto r = session.save (c.getResult());
+            say (r.wasOk() ? "Saved " + c.getResult().getFileName() + "." : r.getErrorMessage());
+            if (r.wasOk() && then) then();
+        });
+}
+
+void MainView::exportSong()
+{
+    const auto name = juce::File::createLegalFileName (session.song.name()) + ".wav";
+    chooser = std::make_unique<juce::FileChooser> ("Export the song as a WAV", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (name), "*.wav");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+        [this] (const juce::FileChooser& c)
+        {
+            if (c.getResult() == juce::File()) return;
+            busy = true;
+            refreshButtons();
+            session.ui().onProgress = [this] (float p) { say ("Exporting: " + juce::String (juce::roundToInt (p * 100)) + "%"); };
+            auto r = session.exportWav (c.getResult());
+            session.ui().onProgress = nullptr;
+            busy = false;
+            refreshButtons();
+            say (r.wasOk() ? "Exported " + c.getResult().getFileName() + "." : r.getErrorMessage());
+        });
+}
+
+/** Every connected keyboard with an on switch, a light and the last note it sent. */
+struct KeyboardList : juce::Component, private juce::Timer
+{
+    explicit KeyboardList (Session& s) : session (s)
+    {
+        addAndMakeVisible (again);
+        again.onClick = [this] { session.lookForKeyboards(); };
+        startTimerHz (20);
+        setSize (440, 280);
+        timerCallback();
+    }
+
+    void timerCallback() override
+    {
+        const auto now = session.keyboards();
+        bool same = now.size() == switches.size();
+        for (int i = 0; same && i < now.size(); ++i) same = switches[i]->getButtonText() == now[i].name;
+        list = now;
+
+        if (! same)
+        {
+            switches.clear();
+            for (auto& k : list)
+            {
+                auto* b = switches.add (new juce::ToggleButton (k.name));
+                b->setToggleState (k.on, juce::dontSendNotification);
+                b->onClick = [this, b, name = k.name] { session.setKeyboardOn (name, b->getToggleState()); };
+                addAndMakeVisible (b);
+            }
+            resized();
+        }
+        repaint();
+    }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (18);
+        again.setBounds (r.removeFromBottom (32).removeFromLeft (110));
+        r.removeFromTop (34);
+        for (auto* b : switches) b->setBounds (r.removeFromTop (34).withTrimmedRight (110));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto& t = theme::now();
+        g.fillAll (tint (t.panel));
+        g.setColour (tint (t.quiet));
+        g.setFont (juce::FontOptions (14.0f));
+        g.drawFittedText (list.isEmpty() ? "No MIDI keyboard found. Plug one in and it appears here by itself." : "Play a key: its light flashes and the note shows here.",
+                          getLocalBounds().reduced (18).removeFromTop (28), juce::Justification::centredLeft, 2);
+
+        for (int i = 0; i < juce::jmin (list.size(), switches.size()); ++i)
+        {
+            auto r = switches[i]->getBounds().withX (getWidth() - 118).withWidth (100);
+            const auto& k = list.getReference (i);
+            g.setColour (tint (t.text));
+            if (k.lastNote >= 0) g.drawText (juce::MidiMessage::getMidiNoteName (k.lastNote, true, true, 4), r.removeFromLeft (60), juce::Justification::centredRight);
+            g.setColour (k.secondsSinceNote < 0.25 ? theme::green : tint (t.line));
+            g.fillEllipse (juce::Rectangle<float> (12, 12).withCentre ({ (float) getWidth() - 28, (float) r.getCentreY() }));
+        }
+    }
+
+    Session& session;
+    juce::Array<Session::Keyboard> list;
+    juce::OwnedArray<juce::ToggleButton> switches;
+    juce::TextButton again { "Look again" };
+};
+
+void MainView::showKeyboards()
+{
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned (new KeyboardList (session));
+    o.dialogTitle = "MIDI keyboards";
+    o.dialogBackgroundColour = tint (theme::now().panel);
+    o.componentToCentreAround = this;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    midiWindow = o.launchAsync();
+}
+
+void MainView::showAudioSettings()
+{
+    auto* panel = new juce::AudioDeviceSelectorComponent (session.getEngine().getDeviceManager().deviceManager, 0, 256, 1, 256, false, false, false, false);
+    panel->setSize (560, 520);
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned (panel);
+    o.dialogTitle = "Audio settings";
+    o.dialogBackgroundColour = tint (theme::now().panel);
+    o.componentToCentreAround = this;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    o.launchAsync();
+}
+
+void MainView::toggleRecord()
+{
+    if (busy) return;
+    if (session.isRecording()) { session.stop(); return; }
+
+    // With nothing armed, Record arms the track you're on.
+    if (session.armedCount() == 0 && juce::isPositiveAndBelow (selected, session.tracks.size())) session.setArmed (selected, true);
+
+    if (session.armedCount() > 0)
+    {
+        const auto r = session.recordArmed();
+        refreshButtons();
+        if (r.failed()) say (inputs.isEmpty() && ! keysAreChosen() ? juce::String ("Open Audio settings and choose your interface as the input.") : r.getErrorMessage());
+        return;
+    }
+
+    const int i = inputBox.getSelectedItemIndex();
+    if (! juce::isPositiveAndBelow (i, inputs.size()))
+        return say (inputs.isEmpty() ? "Open Audio settings and choose your interface as the input." : "Choose an input to record from first.");
+
+    if (auto r = session.record (selected, inputs[i]); r.failed()) say (r.getErrorMessage());
+    refreshButtons();
+}
+
+void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
+{
+    juce::PopupMenu menu, plugins;
+    const auto files = Session::pluginFiles();
+    const auto presets = abletonReady ? session.ableton.presets() : juce::Array<AbletonLibrary::Preset>();
+    static constexpr int firstPreset = 10000;
+
+    for (int i = 0; i < files.size(); ++i) plugins.addItem (i + 1, files[i].getFileNameWithoutExtension());
+    if (files.isEmpty()) plugins.addItem (-1, "No VST3 plugins found on this Mac", false);
+
+    if (! asEffect && session.tracks[row]->isInstrument())
+    {
+        std::map<juce::String, juce::PopupMenu> groups;
+        for (int i = 0; i < presets.size(); ++i) groups[presets.getReference (i).group].addItem (firstPreset + i, presets.getReference (i).name);
+
+        menu.addSectionHeader ("Ableton sounds");
+        if (groups.empty()) menu.addItem (-1, abletonReady ? "No Ableton Live library on this Mac" : "Still looking through your Ableton library...", false);
+        if (auto kits = groups.find ("Drum kits"); kits != groups.end()) { menu.addSubMenu (kits->first, kits->second); groups.erase (kits); }
+        for (auto& [name, sounds] : groups) menu.addSubMenu (name, sounds);
+        menu.addSectionHeader ("Plugins");
+        menu.addSubMenu ("VST3", plugins);
+    }
+    else menu = plugins;
+
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (near), [this, row, files, presets, asEffect] (int choice)
+    {
+        if (choice <= 0 || busy || ! juce::isPositiveAndBelow (row, session.tracks.size())) return;
+
+        if (choice >= firstPreset)
+        {
+            const auto p = presets[choice - firstPreset];
+            const auto r = session.loadAbleton (row, p.library + "/" + p.path);
+            say (r.wasOk() ? p.name + " is ready to play. Live's own effects aren't included, so it can sound plainer than in Live." : p.name + ": " + r.getErrorMessage());
+            grabKeyboardFocus();
+            return;
+        }
+
+        const auto file = files[choice - 1];
+        busy = true;
+        refreshButtons();
+        say ("Checking " + file.getFileNameWithoutExtension() + "...");
+        session.loadPlugin (row, file, [this, row, file, asEffect] (juce::Result r)
+        {
+            busy = false;
+            refreshButtons();
+            say (r.wasOk() ? file.getFileNameWithoutExtension() + " is on the track." : file.getFileNameWithoutExtension() + ": " + r.getErrorMessage());
+            if (r.failed() || row >= session.tracks.size()) return;
+            if (const auto slots = session.slots (row); (asEffect || ! session.tracks[row]->isInstrument()) && ! slots.isEmpty()) session.showSlot (row, slots.getLast().id);
+            else session.showPlugin (row);
+        }, asEffect);
+    });
+}
+
+/** The letter keys as a piano, the way most music apps lay it out. */
+bool MainView::keyStateChanged (bool)
+{
+    static const juce::String keys ("awsedftgyhujkolp");
+    const auto mods = juce::ModifierKeys::getCurrentModifiers();
+    const bool mayPlay = keysAreChosen() && ! busy && ! mods.isCommandDown() && ! mods.isCtrlDown() && ! mods.isAltDown();
+    const bool drums = keysAreChosen() && (session.tracks[selected]->json["instrument"] == "drums" || session.tracks[selected]->ableton.contains ("Drum"));
+    bool used = false;
+
+    for (int i = 0; i < keys.length(); ++i)
+    {
+        const int code = keys[i];
+        const bool down = juce::KeyPress::isKeyCurrentlyDown (code) || juce::KeyPress::isKeyCurrentlyDown (juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) code));
+        const auto playing = keysDown.find (code);
+
+        if (down && playing == keysDown.end() && mayPlay)
+        {
+            const int note = juce::jlimit (0, 127, (drums ? 36 : 60) + 12 * octave + i);
+            keysDown[code] = note;
+            session.playKey (note, 0.8f, true);
+            used = true;
+        }
+        else if (! down && playing != keysDown.end())
+        {
+            session.playKey (playing->second, 0, false);
+            keysDown.erase (playing);
+            used = true;
+        }
+    }
+    return used;
+}
+
+bool MainView::keyPressed (const juce::KeyPress& k)
+{
+    if (busy) return false;
+    if (rollOpen && roll.handleKey (k)) return true;
+    if (! k.getModifiers().isAnyModifierKeyDown() && keysAreChosen())
+    {
+        if (k.isKeyCode ('z') || k.isKeyCode ('Z')) { octave = juce::jmax (-3, octave - 1); return true; }
+        if (k.isKeyCode ('x') || k.isKeyCode ('X')) { octave = juce::jmin (3, octave + 1); return true; }
+        if (juce::String ("awsedftgyhujkolp").containsChar (juce::CharacterFunctions::toLowerCase (k.getTextCharacter()))) return true;     // played in keyStateChanged
+    }
+    const auto command = [&] (int key, bool shift = false) { return k == juce::KeyPress (key, juce::ModifierKeys::commandModifier | (shift ? juce::ModifierKeys::shiftModifier : 0), 0); };
+    if (command ('z', true) || command ('Z', true))     { travel (true); return true; }
+    if (command ('z'))                                  { travel (false); return true; }
+    if (command ('e'))                                  { splitButton.triggerClick(); return true; }
+    if (command ('d'))                                  { copyButton.triggerClick(); return true; }
+    if (command ('c') || command ('x'))
+    {
+        const auto c = session.clip (selected, chosenClip);
+        if (c.isObject()) copied = juce::JSON::parse (juce::JSON::toString (c));
+        if (c.isObject() && command ('x')) deleteButton.triggerClick();
+        return true;
+    }
+    if (command ('v'))
+    {
+        const auto id = session.pasteClip (selected, copied, snap (session.position() / session.song.secondsPerBeat(), {}));
+        if (id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
+        else if (copied.isObject()) say ("That clip belongs on the other kind of track.");
+        return true;
+    }
+    if (command ('l'))                                  { toggleLoop(); return true; }
+    if (command ('=') || command ('+', true))           { zoomIn.triggerClick(); return true; }
+    if (command ('-'))                                  { zoomOut.triggerClick(); return true; }
+    if (k == juce::KeyPress::deleteKey || k == juce::KeyPress::backspaceKey)    { deleteButton.triggerClick(); return true; }
+    if (k == juce::KeyPress::spaceKey)                                          { playButton.triggerClick(); return true; }
+    if (k == juce::KeyPress ('r'))                                              { recordButton.triggerClick(); return true; }
+    if (const int way = k.isKeyCode (juce::KeyPress::rightKey) ? 1 : k.isKeyCode (juce::KeyPress::leftKey) ? -1 : 0; way != 0 && ! session.isRecording())
+    {
+        const Scale scale (*this);          // by the grid, or by a bar with Shift
+        const double steps[] = { scale.bar, scale.beat, scale.beat / 2, scale.beat / 4, scale.beat / 16 };
+        const double by = k.getModifiers().isShiftDown() ? scale.bar : steps[juce::jlimit (0, 4, snapBox.getSelectedItemIndex())], now = session.position() / by;
+        session.setPosition ((way > 0 ? std::floor (now + 1.001) : std::ceil (now - 1.001)) * by);
+        if (! sees (session.position())) scrollTo (session.position() - scale.total / zoom / 2);
+        drawFrame();
+        return true;
+    }
+    if (k == juce::KeyPress::returnKey)                                         { startButton.triggerClick(); return true; }
+    if (k == juce::KeyPress ('s', juce::ModifierKeys::commandModifier, 0))      { saveButton.triggerClick(); return true; }
+    if (k == juce::KeyPress ('o', juce::ModifierKeys::commandModifier, 0))      { openButton.triggerClick(); return true; }
+    return false;
+}
+
+void MainView::mouseDown (const juce::MouseEvent& e)
+{
+    grabKeyboardFocus();
+    const auto lane = rulerArea.withTrimmedLeft (headWidth);
+    onRuler = lane.contains (e.getPosition());
+    loopEdge = 0;
+    if (! onRuler || busy || session.isRecording()) return;
+
+    const Scale scale (*this);
+    if (e.mods.isPopupMenu()) { onRuler = false; showTimelineMenu (-1, scale.at (e.x - lane.getX()) / scale.beat); return; }
+    if (const auto l = session.loop(); l.on)
+        for (const int edge : { -1, 1 })
+            if (std::abs (scale.x (lane, (edge < 0 ? l.start : l.end) * scale.beat) - e.position.x) < 6) loopEdge = edge;
+    mouseDrag (e);
+}
+
+void MainView::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! onRuler || busy || session.isRecording()) return;
+    const Scale scale (*this);
+    if (loopEdge != 0)
+    {
+        auto l = session.loop();
+        const double at = snap (scale.at (e.x - rulerArea.getX() - headWidth) / scale.beat, e.mods);
+        if (loopEdge < 0) l.start = juce::jmin (at, l.end - 0.25); else l.end = juce::jmax (at, l.start + 0.25);
+        session.setLoop (l);
+        repaint();
+        return;
+    }
+    beginDragAutoRepeat (30);
+    head.setScrubbing (true);
+    scrub (e.position.x - (float) (rulerArea.getX() + headWidth), e.mods);
+}
+
+void MainView::mouseUp (const juce::MouseEvent&)
+{
+    onRuler = false;
+    loopEdge = 0;
+    head.setScrubbing (false);
+}
+
+void MainView::mouseMove (const juce::MouseEvent& e)
+{
+    const auto lane = rulerArea.withTrimmedLeft (headWidth);
+    bool edge = false;
+    if (const auto l = session.loop(); l.on && lane.contains (e.getPosition()))
+        for (const double beat : { l.start, l.end })
+            if (const Scale scale (*this); std::abs (scale.x (lane, beat * scale.beat) - e.position.x) < 6) edge = true;
+    setMouseCursor (edge ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
+}
+
+void MainView::timerCallback()
+{
+    drawFrame();                        // screens that are asleep or hidden send no frames
+    const double t = session.position();
+    time.setText (placeName (clock.shown()), juce::dontSendNotification);
+
+    // Stop by itself a moment after the last clip, unless a take is running.
+    if (session.isPlaying() && ! session.isRecording() && ! busy && ! session.loop().on && session.song.lengthSeconds() > 0 && t > session.song.lengthSeconds() + 2.0)
+    {
+        session.stop();
+        session.rewind();
+    }
+
+    repaint (midiLight.expanded (2));
+    level = juce::jmax (session.inputLevelDb(), level - 1.5f);
+    repaint (meterArea);
+    for (auto* tr : session.tracks) tr->levels.update();
+    session.masterLevels.update();
+    for (auto* r : rows) r->repaint (r->meterArea());
+    if (mixerView.isVisible()) { for (auto* s : strips) s->repaint (s->meterArea()); if (master != nullptr) master->repaint (master->meterArea()); }
+
+    if (session.isRecording()) for (auto* r : rows) r->repaint (r->getLocalBounds().withTrimmedLeft (headWidth));      // the take grows
+}
+
+void MainView::paint (juce::Graphics& g)
+{
+    const auto& t = theme::now();
+    g.fillAll (tint (t.back));
+
+    g.setColour (tint (t.rowB));
+    g.fillRoundedRectangle (displayArea.toFloat(), 2.0f);
+    g.setColour (tint (t.line));
+    g.drawRoundedRectangle (displayArea.toFloat().reduced (0.5f), 2.0f, 1.0f);
+
+    double since = 1.0e9;
+    bool any = false;
+    for (auto& k : session.keyboards()) if (k.on) { any = true; since = juce::jmin (since, k.secondsSinceNote); }
+    g.setColour (since < 0.2 ? theme::green : any ? tint (t.quiet) : tint (t.line).withAlpha (0.5f));
+    g.fillEllipse (midiLight.toFloat());
+    g.setColour (tint (t.line));
+
+    if (! keysAreChosen())
+    {
+        g.fillRoundedRectangle (meterArea.toFloat(), 2.0f);
+        const float amount = juce::jlimit (0.0f, 1.0f, (level + 60.0f) / 60.0f);
+        g.setColour (level > -1.0f ? theme::red : theme::green);
+        g.fillRoundedRectangle (meterArea.toFloat().withWidth (amount * (float) meterArea.getWidth()), 2.0f);
+    }
+
+    g.setColour (tint (t.ruler));
+    g.fillRect (rulerArea);
+    g.setColour (tint (t.quiet));
+    g.setFont (juce::FontOptions (13.0f));
+    g.drawText (juce::String (rows.size()) + (rows.size() == 1 ? " track" : " tracks"), rulerArea.withWidth (headWidth).withTrimmedLeft (12), juce::Justification::centredLeft);
+
+    const Scale scale (*this);
+    const auto lane = rulerArea.withTrimmedLeft (headWidth);
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        g.reduceClipRegion (lane);
+        const int step = juce::jmax (1, (int) std::ceil (32.0 / (scale.bar * scale.perSecond)));
+        for (int bar = (int) (scale.start / scale.bar) / step * step; scale.x (lane, bar * scale.bar) < (float) lane.getRight(); bar += step)
+        {
+            const float x = scale.x (lane, bar * scale.bar);
+            g.setColour (tint (t.bar));
+            g.fillRect (x, (float) lane.getY(), 1.0f, (float) lane.getHeight());
+            g.setColour (tint (t.text));
+            g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+            g.drawText (juce::String (bar + 1), (int) x + 5, lane.getY(), 40, lane.getHeight(), juce::Justification::centredLeft);
+        }
+        if (const auto l = session.loop(); l.on)
+        {
+            const auto band = juce::Rectangle<float>::leftTopRightBottom (scale.x (lane, l.start * scale.beat), (float) lane.getBottom() - 9, scale.x (lane, l.end * scale.beat), (float) lane.getBottom() - 2);
+            g.setColour (theme::on.withAlpha (0.75f));
+            g.fillRect (band);
+            g.setColour (theme::on);
+            g.fillRect (band.withWidth (3).withTop ((float) lane.getY()));
+            g.fillRect (band.withLeft (band.getRight() - 3).withTop ((float) lane.getY()));
+        }
+    }
+    g.setColour (tint (t.accent));
+    g.fillRect (rulerArea.withTop (rulerArea.getBottom() - 2));
+}
+
+void MainView::resized()
+{
+    auto r = getLocalBounds().reduced (12);
+    auto top = r.removeFromTop (32);
+    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton }) { b->setBounds (top.removeFromLeft (96)); top.removeFromLeft (6); }
+    for (auto* b : { &undoButton, &redoButton }) { b->setBounds (top.removeFromLeft (56)); top.removeFromLeft (6); }
+    audioButton.setBounds (top.removeFromRight (124));
+    top.removeFromRight (6);
+    midiButton.setBounds (top.removeFromRight (64));
+    midiLight = top.removeFromRight (20).withSizeKeepingCentre (10, 10);
+    top.removeFromRight (6);
+    themeBox.setBounds (top.removeFromRight (124));
+    r.removeFromTop (8);
+
+    auto bar = r.removeFromTop (38);
+    startButton.setBounds (bar.removeFromLeft (76)); bar.removeFromLeft (6);
+    playButton.setBounds (bar.removeFromLeft (76)); bar.removeFromLeft (6);
+    recordButton.setBounds (bar.removeFromLeft (124)); bar.removeFromLeft (6);
+    clickButton.setBounds (bar.removeFromLeft (60)); bar.removeFromLeft (6);
+    loopButton.setBounds (bar.removeFromLeft (60)); bar.removeFromLeft (10);
+    displayArea = bar.removeFromLeft (190);
+    time.setBounds (displayArea);
+    bar.removeFromLeft (12);
+
+    if (keysAreChosen() || ! inputBox.isVisible())
+        inputLabel.setBounds (bar);
+    else
+    {
+        auto meter = bar.removeFromRight (90);
+        meterArea = meter.withSizeKeepingCentre (meter.getWidth(), 10);
+        bar.removeFromRight (10);
+        inputLabel.setBounds (bar.removeFromLeft (90));
+        inputBox.setBounds (bar.withWidth (juce::jmin (300, bar.getWidth())).withSizeKeepingCentre (juce::jmin (300, bar.getWidth()), 32));
+    }
+    r.removeFromTop (10);
+
+    roll.setVisible (rollOpen);
+    if (rollOpen)
+    {
+        roll.setBounds (r.removeFromBottom (juce::jlimit (230, 520, getHeight() - 430)));
+        r.removeFromBottom (8);
+    }
+    const bool mixes = mixerOpen && ! rollOpen && getHeight() > mixerHeight + 300;       // a short window keeps room for the tracks
+    mixerView.setVisible (mixes);
+    if (master != nullptr) master->setVisible (mixes);
+    if (mixes)
+    {
+        auto desk = r.removeFromBottom (mixerHeight);
+        if (master != nullptr) master->setBounds (desk.removeFromRight (stripWidth));
+        desk.removeFromRight (6);
+        mixerView.setBounds (desk);
+        const int high = desk.getHeight() - (strips.size() * stripWidth > desk.getWidth() ? mixerView.getScrollBarThickness() : 0);
+        stripsHolder.setSize (strips.size() * stripWidth, high);
+        for (int i = 0; i < strips.size(); ++i) strips[i]->setBounds (i * stripWidth, 0, stripWidth, high);
+        r.removeFromBottom (8);
+    }
+
+    auto tools = r.removeFromBottom (44);
+    r.removeFromBottom (6);
+    message.setBounds (tools.withTrimmedLeft (422));
+    tools = tools.removeFromLeft (416).withSizeKeepingCentre (416, 28);
+    for (auto* b : { &mixerButton, &notesButton, &splitButton, &copyButton, &deleteButton }) { b->setBounds (tools.removeFromLeft (b == &copyButton ? 92 : 74)); tools.removeFromLeft (6); }
+
+    rulerArea = r.removeFromTop (26);
+    auto corner = rulerArea.withWidth (headWidth).reduced (4, 2);
+    zoomFit.setBounds (corner.removeFromRight (36)); corner.removeFromRight (3);
+    zoomIn.setBounds (corner.removeFromRight (24)); corner.removeFromRight (3);
+    zoomOut.setBounds (corner.removeFromRight (24)); corner.removeFromRight (6);
+    snapBox.setBounds (corner.removeFromRight (92));
+    across.setBounds (r.removeFromBottom (12).withTrimmedLeft (headWidth));
+    view.setBounds (r);
+    rowsHolder.setSize (view.getMaximumVisibleWidth(), rows.size() * rowHeight + 46);
+    laneWidth = rowsHolder.getWidth() - headWidth;
+    for (int i = 0; i < rows.size(); ++i) rows[i]->setBounds (0, i * rowHeight, rowsHolder.getWidth(), rowHeight);
+    addInstrument.setBounds (10, rows.size() * rowHeight + 9, 120, 28);
+    addAudio.setBounds (136, rows.size() * rowHeight + 9, 90, 28);
+    head.setBounds (rulerArea.withTrimmedLeft (headWidth).withWidth (laneWidth).withBottom (view.getBottom()));
+    scrollTo (viewStart);
+}

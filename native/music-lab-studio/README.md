@@ -1,0 +1,68 @@
+# Music Lab Studio (Mac app)
+
+Opens one Music Lab song, records MIDI keyboards and an audio interface, edits clips, and mixes with VST3 plugins. Website songs
+(`.mlab.zip`) open here, and songs saved here open on the website with nothing removed.
+
+## Build and test
+
+```bash
+native/music-lab-studio/build.sh
+```
+
+Add `--install` to put it in `~/Applications` with an icon on the Desktop.
+
+Needs Xcode, CMake and Ninja. The first build downloads Tracktion Engine v3.2.0 with JUCE (about 250 MB) into
+`~/Library/Caches/MusicLabStudio`, where the finished app also lands. Nothing built is stored in this repository.
+
+```bash
+node native/music-lab-studio/tests/selftest.mjs
+```
+
+Makes a song with the website's own code, runs the app without a window and measures the audio it writes. Add
+`--effect X.vst3`, `--instrument Y.vst3`, or `--device "Pro Tools Audio Bridge 16"` (any device whose outputs feed
+its own inputs) to test plugins and recording.
+
+## How it is put together
+
+- `SongFile`: the `.mlab.zip`. `project.json` is kept whole and only added to.
+- `Session`: one open song on a Tracktion `Edit`: play, record, plugin, save, export. The window and the self-test both use it.
+- `PianoRoll`: edits one clip's notes on its own copy, then hands the whole list to `Session::setNotes()`, so each change is one undo step.
+- `Playhead`: the line and handle over the timeline and the piano roll. `PlayClock` keeps it smooth between the engine's reports and in time with what is heard; never draw `position()` directly.
+- `MainView`, `PluginWindow`: the window. `SelfTest`: the same actions from the command line.
+
+Rules worth keeping:
+
+- A plugin is checked in a separate process before it is loaded, so one that crashes there can't take the song down.
+- A song supplies only a plugin's file name, looked up in the two standard VST3 folders. Never load a path from a song.
+- Plugin settings live in the track's `pluginChain` with `state.host: "music-lab-studio"`.
+- Inputs stay closed until one is chosen in Audio settings, and live monitoring is off to avoid feedback.
+
+- The engine is rebuilt from `project.json`, never the other way round. Every edit calls `checkpoint()`, changes the JSON, then updates
+  the track. Undo compares track and plugin ids: the same ones are updated in place, otherwise the song is built again.
+- The first plugin entry of an instrument track is its sound; other entries are inserts, played in the order they are listed.
+- macOS announces MIDI keyboards (`plugs` in `Session`). The engine's own scan switches itself off when macOS is slow, so don't rely on it.
+  Its device list is rebuilt on every change, so the keys track is connected again each time.
+- `Theme`: the web studio's `--daw-*` colors in six site themes. Amber means on, red means recording, in all of them.
+- `AbletonLibrary` + `SampleInstrument`: plays the Ableton Live presets that are made of recordings.
+
+### Ableton sounds
+
+`AbletonLibrary` reads `.adg` and `.adv` files from Live's Core Library, the User Library and installed packs, and lists those whose
+sound is all Simpler, Sampler or Drum Sampler. Operator, Wavetable, Drift, Meld, Analog, Tension, Collision and Electric exist only
+inside Live, so presets using them are left out, and Live's effects, macros and modulation are not applied.
+
+- **Never copy Ableton's recordings** into a song, this repository or the website: the license is for the owner of Live. A song
+  stores only the preset's name, looked up inside the Ableton folders.
+- `--ableton all` in the self-test loads every preset found.
+
+## Not in this version
+
+See [PLAN.md](PLAN.md). In short: step sequencer, fades, sends, website effects/EQ/automation (kept in the song, not heard; the app says which
+tracks), website instruments (macOS's General MIDI sounds stand in), Audio Units, Intel-only
+plugins, and hearing an audio input through plugins while recording. The app is signed for this Mac only.
+
+## License
+
+AGPL-3.0-or-later, because it is built on [JUCE](https://juce.com) (AGPLv3 or commercial) and
+[Tracktion Engine](https://github.com/Tracktion/tracktion_engine) (GPLv3 or commercial). This covers
+`native/music-lab-studio/` only.

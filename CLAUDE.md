@@ -785,6 +785,14 @@ moves and stops. Run one sweep at a time, and only what you touched while workin
 a busy computer is usually the computer: run that piece again alone. A staff or voice that rests throughout can't be picked in the workspace, and every single-line part is moved by octaves
 into its instrument's written range (`tests/composer-every-part.test.mjs`). An arrangement that replaces the staves must drop `tune`, which names staves by number.
 
+## Music Lab Studio (Mac app)
+
+`native/music-lab-studio/` is the desktop companion to Music Lab (JUCE + Tracktion Engine, AGPL, not published with the site): it opens
+a `.mlab.zip`, records from an audio interface and runs VST3s. Its README has the build command and rules;
+`PLAN.md` maps every web feature to a phase, so a new Music Lab feature gets a row there. Its colors come from the web studio's `--daw-*` values.
+Songs must survive a round trip, so a change to `assets/js/music-daw-project.js` means running
+`node native/music-lab-studio/tests/selftest.mjs`, which builds its song with that file.
+
 ## Instrument lessons open with a sandbox
 
 The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
