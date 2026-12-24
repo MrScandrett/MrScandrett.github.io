@@ -51,8 +51,8 @@ paths:
   there, never as another `createElement('script')` in a host; `tests/page-modules.test.mjs` fails if a
   host loads one itself. `build:dist` inlines the table into both script hosts, so it costs no request.
 - **Lesson code goes in `assets/js/lessons/`, not inline.** An inline `<script>` over 300 lines can't be
-  cached, shared or tested. `npm run check:inline-scripts` (in `quality` and `npm test`) freezes the 94
-  existing ones in `docs/inline-script-baseline.json`: they may shrink, never grow, and new ones fail.
+  cached, shared or tested. `npm run check:inline-scripts` (in `quality` and `npm test`) freezes the
+  ones still left in `docs/inline-script-baseline.json`: they may shrink, never grow, and new ones fail.
   After moving one out, run it with `--save-baseline`. Put the maths in its own DOM-free file with a test:
   `graph-expr.js` (graphing calculator's parser, `tests/graph-expr.test.mjs`) and `fourier-kit.js`
   (`tests/fourier-kit.test.mjs`) are the worked examples. Check the move by comparing canvas screenshots

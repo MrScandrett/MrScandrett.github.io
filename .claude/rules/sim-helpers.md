@@ -6,6 +6,9 @@ paths:
   - "assets/js/cymatics/**"
   - "assets/js/liquid-engine*"
   - "assets/js/arduino-art.js"
+  - "assets/js/earth-engine.js"
+  - "assets/geodata/**"
+  - "scripts/*geography*"
 ---
 
 # Shared sim helpers
@@ -61,3 +64,13 @@ copy):
 
 Existing lessons on other Three.js versions or hand-rolled canvas loops don't need to
 be migrated proactively — migrate opportunistically when touching that lesson anyway.
+
+## Earth geography
+
+Earth geography should use `assets/js/earth-engine.js` and the shared datasets,
+not hand-drawn continent polygons or procedural land masks. See
+`docs/earth-engine.md` for local script loading, projections, globe coordinates,
+NASA textures, disputed-boundary treatment, and dated Pangaea reconstructions.
+Rebuild static map assets with `scripts/build-geography.mjs`; keep source dates,
+credits, scale limits, and model ages visible. Historical map reproductions are
+primary-source artifacts and should retain their original geography.

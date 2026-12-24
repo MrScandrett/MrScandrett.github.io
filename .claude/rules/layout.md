@@ -35,7 +35,7 @@ When writing lesson CSS:
   its own wrapper.
 - Selected and focused must look different. The site's selected ring is in `theme-surfaces.css`.
 
-Checks: `npm run check:layout` (30 pages × 9 sizes against `docs/layout-baseline.json`, a ratchet; about a minute; runs on
+Checks: `npm run check:layout` (31 pages × 9 sizes against `docs/layout-baseline.json`, a ratchet; about a minute; runs on
 deploy as the `layout` job, which reports but does not block), `npm run audit:layout -- --match=<path>` for a page you
 touched (`--text=150`, `--skin=`, `--theme=`, `--shots=DIR`; with no filter every page, ~25 minutes), and
 `npm run audit:menus -- --match=<path>` opens every menu and checks it fits. Fix the page rather than the baseline.

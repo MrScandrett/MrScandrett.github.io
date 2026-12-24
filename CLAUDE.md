@@ -3,41 +3,6 @@
 Static site for the STEAM Lab / Microschool showcase, published straight from
 `main` via GitHub Pages.
 
-## Topic rules: read the file before you work on the topic
-
-These load by themselves in Claude Code when a matching file is opened. In any other tool, or before creating a new file,
-open the one you need. When you learn a rule, put it in its topic's file, not here.
-
-| File in `.claude/rules/` | What it covers |
-| --- | --- |
-| `web-studio.md` | Web Studio submissions: importing a `.webstudio.json` hand-in, OSeditor publishing |
-| `performance.md` | Performance: `dist/` build, `audit:perf`, pausing sims off-screen, page-modules table, inline scripts, theme scenes, fonts |
-| `layout.md` | Layout and consistency: phones to 4K, the layout guard, card grids, `check:layout`, `check:consistency` |
-| `lesson-library.md` | Lesson library and search: shelves and tiles in `steam-lessons.html`, catalog vocabulary, subject spines, search ranking |
-| `lesson-pages.md` | Lesson pages: the full rules for openings, photos, videos, full-screen sims, printing and the reading font |
-| `timelines.md` | Timelines: the Timeline engine (`data-timeline`) and the Grand Timeline in The Ages |
-| `family-trees.md` | Family trees: branching lineages (`data-family-tree`) |
-| `themes.md` | Themes, skins and backgrounds: dark themes and the contrast guard, theme / skin / background layers, day and night pairs |
-| `home-calendar.md` | Home-page calendar: class days, computed holidays, curated events, closures |
-| `daily-puzzles.md` | Daily puzzles: crossword, sudoku, Daily Double, Sokoban, GeoGuess, Artifact Guesser |
-| `visitor-memory.md` | Visitor memory (My Stuff): hearts, saved answers, backup file, profile pictures |
-| `vr.md` | VR: VR mode, the 360° page sphere, the VR Lab pages |
-| `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
-| `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
-| `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
-| `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
-| `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
-| `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |
-| `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt |
-| `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
-| `pivot-rigs.md` | Pivot animator rigs: the jointed-figure library |
-| `game-engines.md` | Tool Rosetta and Rosetta 2D: engine-neutral game lessons and the 2D engine |
-| `game-studio-3d.md` | Game Studio 3D: levels, physics, lighting, rules, people, camera and animation in Rosetta 3D |
-| `formula-explainer.md` | Formula explainer: clickable formulas and their lab |
-| `smart-blackboard.md` | AI Smart Blackboard: the ⇧W dock: math parsing, handwriting, commands |
-| `multiplayer.md` | Same-WiFi multiplayer: the `lan-play` layer, turn-based rooms, Brick Rally |
-| `robot-car.md` | ELEGOO robot car: the Robot Car Pilot lesson, its links and bridge |
-
 ## The one rule that matters: `apps/` is generated output
 
 `apps/<slug>/` is **build output, not source**. `build-showcase.js` regenerates it
@@ -69,6 +34,42 @@ git show --name-only --format= <sha> | grep '^student-projects/' | head
 
 Empty output plus `apps/` changes means the source was never updated.
 
+## Topic rules: read the file before you work on the topic
+
+These load by themselves in Claude Code when a matching file is opened. In any other tool, or before creating a new file,
+open the one you need. When you learn a rule, put it in its topic's file, not here.
+
+| File in `.claude/rules/` | What it covers |
+| --- | --- |
+| `creation-apps.md` | Creation tools: the working app comes first and fits the first view, with Full screen |
+| `web-studio.md` | Web Studio submissions: importing a `.webstudio.json` hand-in, OSeditor publishing |
+| `performance.md` | Performance: `dist/` build, `audit:perf`, pausing sims off-screen, page-modules table, inline scripts, theme scenes, fonts |
+| `layout.md` | Layout and consistency: phones to 4K, the layout guard, card grids, `check:layout`, `check:consistency` |
+| `lesson-library.md` | Lesson library and search: shelves and tiles in `steam-lessons.html`, catalog vocabulary, subject spines, search ranking |
+| `lesson-pages.md` | Lesson pages: the full rules for openings, photos, videos, full-screen sims, printing and the reading font |
+| `timelines.md` | Timelines: the Timeline engine (`data-timeline`) and the Grand Timeline in The Ages |
+| `family-trees.md` | Family trees: branching lineages (`data-family-tree`) |
+| `themes.md` | Themes, skins and backgrounds: dark themes and the contrast guard, theme / skin / background layers, day and night pairs |
+| `home-calendar.md` | Home-page calendar: class days, computed holidays, curated events, closures |
+| `daily-puzzles.md` | Daily puzzles: crossword, sudoku, Daily Double, Sokoban, GeoGuess, Artifact Guesser |
+| `visitor-memory.md` | Visitor memory (My Stuff): hearts, saved answers, backup file, profile pictures |
+| `vr.md` | VR: VR mode, the 360° page sphere, the VR Lab pages |
+| `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
+| `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
+| `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
+| `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
+| `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
+| `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |
+| `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt, Earth maps |
+| `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
+| `pivot-rigs.md` | Pivot animator rigs: the jointed-figure library |
+| `game-engines.md` | Tool Rosetta and Rosetta 2D: engine-neutral game lessons and the 2D engine |
+| `game-studio-3d.md` | Game Studio 3D: levels, physics, lighting, rules, people, camera and animation in Rosetta 3D |
+| `formula-explainer.md` | Formula explainer: clickable formulas and their lab |
+| `smart-blackboard.md` | AI Smart Blackboard: the ⇧W dock: math parsing, handwriting, commands |
+| `multiplayer.md` | Same-WiFi multiplayer: the `lan-play` layer, turn-based rooms, Brick Rally |
+| `robot-car.md` | ELEGOO robot car: the Robot Car Pilot lesson, its links and bridge |
+
 ## Building
 
 `npm run build` rebuilds every project and rewrites `apps/manifest.json`. To
@@ -82,6 +83,27 @@ changed.
 
 Project metadata (display name, student, tags, thumbnail) comes from
 `data/manifest-overrides.json`, keyed by slug — not from the app itself.
+
+## Lesson rules in short
+
+These apply to every new lesson and to any lesson you touch. The full versions are in `.claude/rules/lesson-pages.md`.
+
+- **Openings stay compact.** Titles at most 2.75rem, hero padding at most 2.5rem, one short lede.
+- **Every photo opens in the lightbox:** `<figure data-zoomable>` with a teaching `<figcaption>`, `photo-lightbox.js`, and
+  credit and license for outside images.
+- **Every video plays in our player:** `<figure data-video="slug-or-link">` and `video-embed.js`. No raw YouTube or Vimeo iframes.
+- **Sims use the shared pieces:** `SimKit` and the vendored Three.js and Matter.js, never a CDN copy (`sim-helpers.md`). Drive
+  animation with `SimKit.loop(fn, { el: SimKit.stage(canvas) })` so it pauses off-screen. `data-present` marks the block that ⛶ enlarges.
+- **Print on letter paper:** nothing wider than about 694px, no bare `1fr` beside wide content, no `break-inside: avoid` on whole sections.
+- **Timelines** use `<ol data-timeline>` (`timelines.md`); **branching lineages** use `<ul data-family-tree>` (`family-trees.md`).
+  Don't hand-build either.
+- **Themes:** use tokens such as `var(--surface-elevated)` and `var(--text)`; `data-night-keep` keeps something light on purpose (`themes.md`).
+- **Layout** works from 320px to 4K. Card grids are `repeat(auto-fit, minmax(min(260px, 100%), 1fr))`. Never style bare `svg`, `nav`,
+  `header` or `button` (`layout.md`).
+- **Code** goes in `assets/js/lessons/`, not a long inline script. Put the maths in its own file with a test.
+- **Listing it:** a tile on its shelf in `steam-lessons.html`, an entry in `data/lessons.json` with an icon, a `data/calendar-events.json`
+  entry if it is about a person or dated event, and `bible-quicklink.js` on Bible lessons (`lesson-library.md`).
+- **Game and 3D lessons** teach ideas, not brands: use Tool Rosetta, not hand-written engine comparisons (`game-engines.md`).
 
 ## Lesson folders and moving a lesson
 
@@ -103,12 +125,12 @@ Saved links, bookmarks and students' saved work point at old URLs, so moving a l
 
 ## Checks
 
-Deploy (`.github/workflows/deploy.yml`) blocks on all of these, in order: the showcase build, then **no
+Deploy (`.github/workflows/deploy.yml`) blocks on all of these, run as parallel jobs: the showcase build, then **no
 committed file may change** (the build regenerates `apps/` and generated data such as
 `data/module-glossaries.json`; commit what `npm run build` produces), `npm run quality`, `npm test`,
 `npm run build:dist` (fails if any page's HTML can't be parsed for minifying: write a bare `<` in text,
 e.g. `\(x < 0\)`, as `&lt;`), `check:dist`, and `audit:perf -- --check`.
-In parallel, its `a11y` job (`.github/workflows/a11y.yml`, a reusable workflow) runs `npm run a11y`, and
+Its `a11y` job (`.github/workflows/a11y.yml`, a reusable workflow) runs `npm run a11y`, and
 the deploy waits for it too: a page with more issues of a rule than `data/a11y-baseline.json` allows fails it.
 The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, refresh it with
 `npm run a11y:update-baseline` (a full run against `npx serve . --listen 8080`) and check the diff only shrinks.
@@ -148,6 +170,6 @@ with `date` (YYYY-MM-DD), `lesson` (live catalog ID), `title`, and a short,
 student-friendly `what`. Run `npm run build:updates` and commit the generated
 homepage, `updates.html`, and `data/updates-first-added.json` cache. New lessons
 use the first-added git date; student projects use manifest `date_added`.
-Generate locally with full git history after committing new lesson files.
+Generate locally with full git history.
 Routine maintenance and site-wide edits do not need curated entries.
 
