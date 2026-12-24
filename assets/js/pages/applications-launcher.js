@@ -159,7 +159,6 @@ function makeIconArtwork(tool, className) {
 
   const image = document.createElement("img");
   image.className = "app-favicon";
-  image.src = faviconUrl(tool, className === "mini-app-icon" ? 64 : 128);
   image.alt = "";
   image.loading = className === "mini-app-icon" ? "lazy" : "eager";
   image.decoding = "async";
@@ -168,8 +167,13 @@ function makeIconArtwork(tool, className) {
   image.addEventListener("error", () => image.remove(), { once: true });
 
   // The favicon service only knows web addresses; local tools keep their initials.
+  // Set src only for those: Safari loads an image that is never put on the page, and its load
+  // event would hide the initials and leave a blank square.
   icon.append(fallback);
-  if (/^https?:/.test(tool.link)) icon.append(image);
+  if (/^https?:/.test(tool.link)) {
+    image.src = faviconUrl(tool, className === "mini-app-icon" ? 64 : 128);
+    icon.append(image);
+  }
   return icon;
 }
 
