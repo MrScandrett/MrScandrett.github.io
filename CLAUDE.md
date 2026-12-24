@@ -146,6 +146,8 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run test:browser` — `tests/browser/*.test.mjs`, which drive heavy lesson sims in Chromium against
   `serve-local.js` on :8080 (started for you if it isn't running), one file at a time. Not run on deploy:
   they are timing-sensitive on shared runners. A new test that needs the dev server goes here.
+- `npm run test:pages -- <name>` — hand-run checks in `tests/pages/` that open one lesson or tool and use it. Run the ones for
+  a page after changing it; it starts its own server. Known failures and every script without an npm name: `scripts/README.md`.
 - `npm run check:integrity` — local references and asset signatures
 - `npm run check:themes` — theme contrast
 - `npm run check:unused-code` — warns about JS and CSS nothing names (in `quality`, never fails it); connect the file, delete it, or

@@ -115,10 +115,13 @@ Done 2026-12-24. The list above was partly wrong, so this is what happened to it
 `scripts/` has 224 loose files. Of its 103 `check-*` scripts, 58 are in neither `package.json` nor a workflow, and 75 scripts
 are named nowhere at all, so nobody can tell which still work.
 
-- [ ] Run each of the 58 once. Working and useful: give it an npm name or move it to `tests/browser/`. Replaced or broken: delete.
-- [ ] Group by job, one folder per commit: `scripts/build/`, `check/`, `audit/`, `fetch/`, `bake/`. Update `package.json`,
-      workflows, hooks, tests, imports and the guide in the same commit.
-- [ ] Move the hand-run browser tests loose in `tests/` to `tests/browser/`, checking that `test:browser` can run each one.
+- [x] Ran each one. Three were replaced and are gone; the volcano one became `tests/volcano-profiles.test.mjs`.
+- [x] Grouped by job, one commit per folder: `scripts/build/`, `check/`, `audit/`, `fetch/`, `bake/`. Bridges, importers and test
+      runners stay loose, because people and shortcuts start them by path.
+- [x] The hand-run page checks (55 scripts and 17 loose tests) are in `tests/pages/`, not `tests/browser/`, since they are plain scripts and
+      not `node --test` files. `npm run test:pages -- <name>` runs them on its own server.
+- [x] `scripts/README.md` lists every script without an npm name; `tests/scripts-reachable.test.mjs` keeps it complete.
+- [ ] Decide on the checks listed there under "Known to fail": six describe the site, seven are out of date.
 
 **Done when:** every script is reachable from `package.json`, a workflow or a README.
 
