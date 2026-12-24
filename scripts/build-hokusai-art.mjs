@@ -17,7 +17,7 @@ const assets = [
   ['hoku-page-31.jpg', 'ryakuga-fish.webp', 1600],
 ];
 for (const [source, target, width] of assets) {
-  await sharp(path.join(input, source)).resize({ width, withoutEnlargement: true }).webp(target === 'great-wave-full.webp' ? { lossless: true } : { quality: 94 }).toFile(path.join(out, target));
+  await sharp(path.join(input, source)).resize({ width, withoutEnlargement: true }).webp({ quality: 94, effort: 6 }).toFile(path.join(out, target));
 }
 // Rectangles measured against 700px-wide scan previews. Keep original printed
 // lines, notations, age marks and texture. The paired crops are independent

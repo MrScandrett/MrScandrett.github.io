@@ -1,5 +1,7 @@
 # Media offload for GitHub Pages
 
+> **Update (2026-12-16):** `great-wave-full.webp` was re-encoded from lossless to WebP quality 94 (11.5 MB → 3.4 MB, same 3859 px). Batch 1 below now frees about 3.3 MiB, not 10.93 MiB, and the byte count and SHA-256 in step 2 describe the old lossless file.
+
 Start with Hokusai’s full-resolution *Great Wave*. Moving one file frees **10.93 MiB** across two lessons. The 2,400-pixel preview already serves the page and the printmaking activity locally. Only students opening the full-size image need the media host.
 
 ## Baseline
