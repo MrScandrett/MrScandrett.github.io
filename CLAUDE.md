@@ -30,6 +30,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |
 | `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt |
 | `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
+| `pivot-rigs.md` | Pivot animator rigs: the jointed-figure library |
 
 ## The one rule that matters: `apps/` is generated output
 
@@ -121,25 +122,6 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
-
-## Pivot animator rig library
-
-`＋ Rig library…` in `lessons/2d-design/pivot-stick-animator.html` adds jointed presets. A rig is plain data in
-`data/pivot-rigs.json` (categories + rigs); `lib/piv-rigs.js` (pure, no DOM) validates it and compiles it into the
-figure type `piv-engine.js` already draws, so rigs tween, mirror, undo and save like any figure.
-`assets/js/lessons/pivot-rig-library.js` is only the dialog (cards, search, "My rigs", share), and the animator's
-`addRigFigure()` puts a compiled rig on the stage. Tests: `node --test tests/pivot-rigs.test.mjs`.
-
-- A bone is `{ id, parent, a: joint, b: tip, w, color, shape: line|disc, z }`; parents come first. Angles are absolute
-  radians per bone, positive = clockwise (y is down). `poses` are degrees *added to a bone's rest angle*, by bone id.
-- Artwork bones add `els` (top-level element numbers of `svg.src`, counted after title/defs/style) and `clip`
-  `[x, y, w, h]`. The engine crops the SVG to the clip, keeps only those elements, rasterises it to a PNG data URI
-  and uses the joint as the pivot. Number elements by paint order; the test fails if an index or clip is off.
-  To rig a new site SVG: copy it under `assets/images/pivot-rigs/`, split it into parts, add a credit.
-- Library SVGs are cut by element number, so never edit those copies (the test compares them to the originals).
-- The `.piv` format has no joint offsets or artwork; the animator tells students to use Save drawing project instead.
-- Students save a stage figure as a rig (`Rigs.rigFromFigure`: stroke figures only, current pose = rest pose) into
-  `classroomos:pivot-rigs:v1`; shared `.rig.json` files may not carry artwork parts.
 
 ## Engine-neutral game lessons: Tool Rosetta + Rosetta 2D
 
