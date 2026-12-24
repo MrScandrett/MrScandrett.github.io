@@ -228,3 +228,30 @@ test('triplets, swing and hands against foot are played at the right moments', {
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('every printable page opens, and the hi-hat foot is drawn, played and shared', { timeout: 90000 }, async () => {
+  const browser = await chromium.launch({ executablePath: findChromium(), headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const { page, errors } = await open(browser, {}, '#groove-family-hat-foot');
+    const box = page.locator('#groove-families');
+    assert.ok(await box.isVisible());
+    const pages = await box.locator('button[id^="groove-family-"]').evaluateAll(all => all.map(b => b.id));
+    assert.equal(pages.length, 8 + 27 + 4);
+    // Draw every bar of every page; a bad number would show up as NaN in the drawing.
+    const bad = await page.evaluate(() => [...window.GrooveFamilies.FAMILIES, ...window.DrumDrills.PAGES, ...window.DrumRudiments.PAGES].flatMap(f => f.versions.filter(v => /NaN|undefined/.test(window.DrumLab.renderStaff(v, { crop: true }).svg.outerHTML)).map(v => v.name)));
+    assert.deepEqual(bad, []);
+    for (const id of pages) { await box.locator('#' + id).evaluate(b => b.click()); assert.equal(await box.locator('svg.dr-staff').count() > 0, true, id); }
+
+    const hash = await page.evaluate(() => window.GrooveSheetCore.hashFor(window.DrumDrills.PAGES.find(p => p.id === 'hat-foot').versions[5]));
+    assert.match(hash, /&foot=----x-------x---/);
+    await page.goto('about:blank');
+    await page.goto(URL + hash);
+    await page.locator('.dw-room').first().waitFor();
+    assert.equal(await page.evaluate(() => window.DrumLab.builder.get().tracks.pedal), '----x-------x---');
+    assert.equal(await page.locator('#build [data-at^="pedal:"][aria-pressed="true"]').count(), 2, 'the foot has its own row in the builder');
+    await page.locator('#build .dr-play').first().click();
+    await page.waitForTimeout(1500);
+    assert.match(await page.locator('#build .dr-play').first().textContent(), /stop|pause/i);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

@@ -815,14 +815,18 @@ The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) a
 - A homework link (`#g1=`) loads over the student's own beat as one undo step.
 - **Rhythm engine** (`assets/js/rhythm-engine.js`, `RhythmEngine`, pure): the one place that knows where a hit falls. 5040 ticks to a quarter, so 3, 5, 6, 7 and 8 parts
   are whole numbers. A pattern is `{ meter, splits, tracks, swing, swingStrength, swingUnit, feel }`: `splits` is `{ hands: [4, 3, …], feet: […] }`, parts per beat, kept only
-  where it isn't sixteenths, and a track string has one character per part (the kick follows `feet`, everything else `hands`). Never turn a string index into time by hand:
+  where it isn't sixteenths, and a track string has one character per part (`kick` and `pedal`, the hi-hat foot, follow `feet`, everything else `hands`). Never turn a string index into time by hand:
   `layout()` gives the cells, `events()` what is played, `between()` what falls in a stretch of time, `setHit` / `setSplit` / `setMeter` / `regrid` the edits.
 - Three times are kept apart: written (`t`, what the staff draws), heard (`at`, with swing) and feel (`nudge()`, a few ms). Swing and feel never change the notation. Swing 100 is
   2 to 1 and 150 is 3 to 1; it moves only straight beats, never tuplets or /8 meters.
 - `toNotes(pattern)` is for other tools: Music Lab opens `music-lab.html#g1=…`, the same code homework links use, through it. The Fake Book's drums aren't on the engine yet.
 - Links made before splits existed must keep opening the same; `encodeGroove` / `decodeGroove` in groove-sheet-core.js add `split`, `swing` and `feel` only when they are needed.
-- **One groove, many ways** (`#groove-families`, in Beats): printable pages that also play. `groove-families-data.js` has 8 famous grooves × 8 versions, `drum-drills-data.js` 16 exercise
-  pages × 12, numbered straight through; `groove-families.js` draws and prints both. A page's `keep` is its "Stays the same" as data, and the tests hold every bar to it. Name a recording in
+  The `pedal` lane came later than the code, so it travels beside it as `foot=`; never add it to `LANES`.
+- What is written around the notes is optional and survives onto the homework sheet (`cleanMarks()`): `sticking` (hands), `footing` (two bass-drum pedals), `grace` + `graceStick`,
+  `buzz`, `dynamics` (`"0=p 0.6-3< 3=f"`, in beats from 0; it changes loudness, never time) and `notes` (`"4. 8 r2"`, for held notes and rests). `notes` is drawn only while it still matches the
+  snare track, so an edited bar falls back to plain spelling. Links don't carry these.
+- **One groove, many ways** (`#groove-families`, in Beats): printable pages that also play. `groove-families-data.js` has 8 famous grooves × 8 versions, `drum-drills-data.js` 27 exercise
+  pages × 12, numbered straight through (add pages at the end and put them on a shelf in `GROUPS`), and `drum-rudiments-data.js` the 40 standard rudiments; `groove-families.js` draws and prints all three. A page's `keep` is its "Stays the same" as data, and the tests hold every bar to it. Name a recording in
   `from` only when the credit is certain. Exercises are our own: never copy a method book's. Every page must print on one sheet (`fitStaves()` narrows tall staves), so print all of them after a change.
 - Tests: `node --test tests/groove-families.test.mjs tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
   (it also measures when each note is played).
@@ -1323,6 +1327,9 @@ What is built and what is planned: `docs/harmony-lab-roadmap.md`. After editing,
 - A chord is `{ root, q, bass }`: its name. `tones()` is the full formula, `voicings.mjs` is what a player does with it (order, spacing, hands, what is left out and why).
   Never draw or play one as if it were the other.
 - Roman numerals count from the chosen scale's own steps (natural minor: VI, not ♭VI); Nashville numbers always from the major scale on the same home note.
+- **Chord reference** (`#reference`): `reference.mjs` (pure) has what each `CATALOG` type is, how it sounds and where it is used. A new entry needs all three (a test fails without them). Write
+  examples for a C root in `{braces}`; they move with the root. A claim like "`{D}` major over `{C7}`" is checked against the chord's formula.
+- **Two chords at once** (`#stacked`): `stacked.mjs` (pure) names a triad over a chord or a bass note, and builds chords in 4ths. It gives a single name only when the library has exactly those notes.
 - `progression.mjs` (pure): any chord, 1 to 8 beats, major or minor. Every edit returns a new object, which is all undo needs. Saved in `classroomos:chord-playground:v1`;
   `load()` must keep reading the old lists of scale degrees.
 - `sound.mjs` is the page's one player (`HarmonyDeck.sound`): starting anything stops the rest. The studio places chords on the audio clock ahead of time.

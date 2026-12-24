@@ -1,14 +1,14 @@
 /* groove-families.js: "One groove, many ways" in the drum lesson's Beats chapter (#groove-families).
  * The patterns are groove-families-data.js; notation and sound are the lesson's own (DrumLab.renderStaff and createPlayer).
- * Two collections share one picker, player and printer: famous grooves (eight versions a page) and exercise pages
- * (drum-drills-data.js, twelve a page). Each page prints on one letter sheet into #drFamilyPrint; so does blank paper.
+ * Three collections share one picker, player and printer: famous grooves (eight versions a page), exercise pages
+ * (drum-drills-data.js, twelve a page) and the 40 rudiments (drum-rudiments-data.js). Each page prints on one letter sheet into #drFamilyPrint; so does blank paper.
  */
 (function () {
   'use strict';
   function init() {
     const host = document.getElementById('groove-families'), printRoot = document.getElementById('drFamilyPrint');
-    const F = window.GrooveFamilies, D = window.DrumDrills, Lab = window.DrumLab, G = window.GrooveSheetCore;
-    if (!host || !printRoot || !F || !D || !Lab || !Lab.createPlayer || host.dataset.ready) return;
+    const F = window.GrooveFamilies, D = window.DrumDrills, U = window.DrumRudiments, Lab = window.DrumLab, G = window.GrooveSheetCore;
+    if (!host || !printRoot || !F || !D || !U || !Lab || !Lab.createPlayer || host.dataset.ready) return;
     host.dataset.ready = '1';
     const el = (tag, cls, text, parent) => {
       const n = document.createElement(tag);
@@ -19,13 +19,15 @@
     };
     const btn = (cls, text, parent) => { const b = el('button', cls, text, parent); b.type = 'button'; return b; };
     const PREFIX = 'groove-family-';
-    const SETS = [{ label: 'Famous grooves', pages: F.FAMILIES }, { label: 'Exercise pages', pages: D.PAGES }], ALL = [...F.FAMILIES, ...D.PAGES];
-    const setOf = f => (f.drills ? SETS[1] : SETS[0]).pages;
+    // A set is what "page 3 of 27" and "Print all" count; a shelf is a labelled row of buttons.
+    const setOf = f => (f.rudiments ? U : f.drills ? D : { PAGES: F.FAMILIES }).PAGES;
+    const SHELVES = [{ label: 'Famous grooves', pages: F.FAMILIES }, ...D.GROUPS.map(g => ({ label: g.label, pages: g.ids.map(id => D.PAGES.find(p => p.id === id)) })), { label: 'The 40 rudiments', pages: U.PAGES }];
+    const ALL = SHELVES.flatMap(s => s.pages);
     const forPlayer = (v, n) => ({ ...v, name: v.n ? v.name : n + '. ' + v.name, desc: v.from ? v.from + '. ' + v.desc : v.desc, tip: 'Technique: ' + F.TECHNIQUES[v.tech].label.toLowerCase() + '. ' + F.TECHNIQUES[v.tech].about });
     let family = F.FAMILIES[0];
 
     /* ---------- on screen ---------- */
-    const familyBtns = SETS.flatMap(set => {
+    const familyBtns = SHELVES.flatMap(set => {
       el('p', 'gf-set', set.label, host);
       const choose = el('div', 'dr-picker gf-families', null, host);
       choose.setAttribute('role', 'group');
@@ -65,8 +67,8 @@
       promise(f, el('p', null, null, about));
       if (f.goal) { const g = el('p', null, null, about); el('b', null, 'You have it when: ', g); g.append(f.goal); }
       versions.textContent = '';
-      f.versions.forEach((v, i) => btn('dr-pick', v.n ? String(v.n) : (i + 1) + '. ' + v.name, versions).addEventListener('click', () => pick(i)));
-      printAll.textContent = f.drills ? 'Print all ' + D.PAGES.length + ' exercise pages' : 'Print all ' + F.FAMILIES.length + ' groove pages and the technique finder';
+      f.versions.forEach((v, i) => btn('dr-pick', v.n && !f.rudiments ? String(v.n) : v.n ? v.name : (i + 1) + '. ' + v.name, versions).addEventListener('click', () => pick(i)));
+      printAll.textContent = f.rudiments ? 'Print all 40 rudiments (' + U.PAGES.length + ' pages)' : f.drills ? 'Print all ' + D.PAGES.length + ' exercise pages' : 'Print all ' + F.FAMILIES.length + ' groove pages and the technique finder';
       toSheet.textContent = 'Add these ' + f.versions.length + ' to the homework sheet';
       said.textContent = '';
       pick(0);
@@ -81,13 +83,23 @@
       let storage = null;
       try { storage = window.localStorage; } catch (e) { /* blocked: the store says so below */ }
       const store = G.createStore(storage);
-      family.versions.forEach(v => store.addPattern({ ...v, title: v.name, note: v.desc + (v.sticking ? '. Sticking: ' + v.sticking.replace(/-/g, '') : ''), ladder: F.tempoSteps(v.tempo) }));
+      family.versions.forEach(v => store.addPattern({ ...v, title: v.name, note: v.desc, ladder: F.tempoSteps(v.tempo) }));
       window.dispatchEvent(new Event('groove-sheet-changed'));
-      said.textContent = store.persistent ? 'Added ' + family.versions.length + ' grooves to the homework sheet, where you can edit, reorder and remove them.' : 'This browser blocks storage, so they could not be saved.';
+      said.textContent = store.persistent ? 'Added ' + family.versions.length + ' to the homework sheet, where you can edit, reorder and remove them.' : 'This browser blocks storage, so they could not be saved.';
     });
 
     /* ---------- on paper ---------- */
     const KEY = '✕ above the staff = cymbal, ○ = open hi-hat, ( ) = ghost note, > = accent, bottom space = bass drum.';
+    /* Only the signs a page really uses, so the key stays one line. */
+    function keyFor(f) {
+      const some = test => f.versions.some(test), out = [KEY];
+      if (some(v => v.tracks.pedal)) out.push('✕ below the staff = hi-hat foot.');
+      if (some(v => v.sticking)) out.push('R = right hand, L = left hand.');
+      if (some(v => v.footing)) out.push('R = right foot, L = left foot.');
+      if (some(v => v.grace)) out.push('Small notes = played softly just before the main note.');
+      if (some(v => v.buzz)) out.push('z on a stem = let the stick buzz.');
+      return out.join(' ');
+    }
     function head(kicker, title, right) {
       const h = el('header', 'dr-fl-head'), band = el('div', 'dr-fl-band', null, h);
       el('span', 'dr-fl-rungno', kicker, band);
@@ -122,7 +134,7 @@
     }
     function pageFor(f) {
       const sheet = el('section', 'dr-fl-sheet gf-sheet' + (f.drills ? ' gf-drills' : ''));
-      sheet.append(head('Page ' + (setOf(f).indexOf(f) + 1) + ' of ' + setOf(f).length, f.title, f.drills ? 'Exercises ' + f.versions[0].n + '–' + f.versions[f.versions.length - 1].n : ''));
+      sheet.append(head('Page ' + (setOf(f).indexOf(f) + 1) + ' of ' + setOf(f).length, f.title, f.drills ? (f.rudiments ? 'Numbers ' : 'Exercises ') + f.versions[0].n + '–' + f.versions[f.versions.length - 1].n : ''));
       const top = el('div', 'gf-top', null, sheet), words = el('div', null, null, top);
       const who = el('p', 'dr-fl-who', null, words);
       ['Name', 'Date'].forEach(t => el('span', null, t, who));
@@ -154,7 +166,7 @@
       });
       fitStaves(grid, f.drills ? 5.6 : 3.7);
       if (f.drills) {
-        el('p', 'dr-fl-foot', KEY + ' R = right hand, L = left hand.', sheet);
+        el('p', 'dr-fl-foot', keyFor(f), sheet);
         return sheet;
       }
       const foot = el('div', 'gf-end', null, sheet), mix = el('div', null, null, foot);
@@ -204,7 +216,7 @@
     }
     window.addEventListener('afterprint', () => { document.body.classList.remove('dr-printing-family'); printRoot.textContent = ''; });
     printOne.addEventListener('click', () => print([pageFor(family)]));
-    printAll.addEventListener('click', () => print(family.drills ? D.PAGES.map(pageFor) : [finderPage(), ...F.FAMILIES.map(pageFor)]));
+    printAll.addEventListener('click', () => print(family.drills ? setOf(family).map(pageFor) : [finderPage(), ...F.FAMILIES.map(pageFor)]));
     printBlank.addEventListener('click', () => print([blankPage()]));
 
     const linked = () => ALL.find(f => location.hash === '#' + PREFIX + f.id);

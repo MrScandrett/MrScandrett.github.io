@@ -18,14 +18,15 @@
   var STEPS = 16;
   // Order is part of the URL format (g1). Never reorder or insert; a new lane means a new "g2".
   var LANES = ['crash', 'ride', 'hat', 'ohat', 'snare', 'tomHi', 'tomMid', 'tomLo', 'kick'];
+  var ALL_LANES = LANES.concat('pedal');         // the hi-hat foot came later, so a link carries it beside the code (&foot=)
   var STATES = '-xXg';                           // off, normal, accent, ghost
   var SYLLABLES = ['', 'e', '&', 'a'];           // after the beat number: 1 e & a
   var COUNT_MODES = ['auto', 'quarter', 'eighth', 'sixteenth'];
 
   /* ------------------------------------------------------------------- counting */
   function used(tracks, k) {
-    for (var i = 0; i < LANES.length; i++) {
-      var s = tracks[LANES[i]];
+    for (var i = 0; i < ALL_LANES.length; i++) {
+      var s = tracks[ALL_LANES[i]];
       if (s && s.charAt(k) && s.charAt(k) !== '-') return true;
     }
     return false;
@@ -130,7 +131,7 @@
 
   function cleanTracks(tracks, meter, splits) {
     var out = {};
-    LANES.forEach(function (lane) {
+    ALL_LANES.forEach(function (lane) {
       var s = String((tracks && tracks[lane]) || ''), t = '';
       for (var k = 0; k < cellsFor(lane, meter, splits); k++) { var ch = s.charAt(k); t += STATES.indexOf(ch) > 0 ? ch : '-'; }
       if (/[^-]/.test(t)) out[lane] = t;
@@ -140,7 +141,7 @@
 
   function sameTracks(a, b) {
     var x = cleanTracks(a), y = cleanTracks(b);
-    return LANES.every(function (l) { return (x[l] || '') === (y[l] || ''); });
+    return ALL_LANES.every(function (l) { return (x[l] || '') === (y[l] || ''); });
   }
 
   /* ---------------------------------------------------------------- URL codec */
@@ -204,12 +205,32 @@
     return out;
   }
 
+  /** What is printed around the notes: hands, feet, grace notes, dynamics, held notes and buzz strokes. Only what fits the bar is kept. */
+  function cleanMarks(src, meter, splits, tracks) {
+    var out = {}, cells = { sticking: cellsFor('snare', meter, splits), footing: cellsFor('kick', meter, splits) };
+    Object.keys(cells).forEach(function (k) { if (typeof src[k] === 'string' && src[k].length <= cells[k] && /^[RL-]*[RL][RL-]*$/.test(src[k])) out[k] = src[k]; });
+    var grace = {}, stick = {};
+    Object.keys(src.grace && typeof src.grace === 'object' ? src.grace : {}).forEach(function (k) {
+      if (!/^\d{1,3}$/.test(k) || +k >= cells.sticking || (src.grace[k] !== 1 && src.grace[k] !== 2)) return;
+      grace[k] = src.grace[k];
+      var hand = src.graceStick && src.graceStick[k];
+      if (typeof hand === 'string' && /^[rl]{1,2}$/.test(hand)) stick[k] = hand;
+    });
+    if (Object.keys(grace).length) { out.grace = grace; if (Object.keys(stick).length) out.graceStick = stick; }
+    if (typeof src.dynamics === 'string' && src.dynamics.length <= 80 && Rhythm.dynamicsOf(src)) out.dynamics = src.dynamics;
+    if (typeof src.notes === 'string' && src.notes.length <= 80 && Rhythm.heldNotes({ meter: meter, splits: splits, tracks: tracks, notes: src.notes })) out.notes = src.notes;
+    if (src.buzz === true) out.buzz = true;
+    return out;
+  }
+
   var HASH_KEY = 'g1';
   function hashFor(pattern) {
     var meter = pattern.meter || '4/4', timing = cleanTiming(pattern, meter), sizes = Rhythm.sizesOf(meter), splits = timing.splits;
+    var foot = cleanTracks({ pedal: (pattern.tracks || {}).pedal }, meter, splits).pedal;
     return '#' + HASH_KEY + '=' + encodeGroove(pattern.tracks, pattern.tempo, meter, splits) + (meter !== '4/4' ? '&meter=' + meter : '') +
       (splits ? '&split=' + Rhythm.GROUPS.map(function (g) { return (splits[g] || sizes).join(''); }).join('.') : '') +
-      (timing.swing ? '&swing=' + timing.swing + (timing.swingUnit ? 's' : '') : '') + (timing.feel ? '&feel=' + timing.feel : '');
+      (timing.swing ? '&swing=' + timing.swing + (timing.swingUnit ? 's' : '') : '') + (timing.feel ? '&feel=' + timing.feel : '') +
+      (foot ? '&foot=' + foot : '');
   }
   function parseHash(hash) {
     hash = String(hash || '');
@@ -219,6 +240,8 @@
       swing: swing ? +swing[1] : 0, swingUnit: swing && swing[2] ? 'sixteenth' : '', feel: feel && feel[1] }, meter || '4/4');
     var result = m && decodeGroove(m[1], meter, timing.splits);
     if (result && meter) result.meter = meter;
+    var foot = /&foot=([-xXg]{1,96})(?:&|$)/.exec(hash);
+    if (result && foot) Object.assign(result.tracks, cleanTracks({ pedal: foot[1] }, meter || '4/4', timing.splits));
     return result ? Object.assign(result, timing) : null;
   }
 
@@ -237,17 +260,17 @@
 
   function makePattern(src) {
     src = src || {};
-    var meter = knownMeter(src.meter) ? src.meter : '4/4', timing = cleanTiming(src, meter);
+    var meter = knownMeter(src.meter) ? src.meter : '4/4', timing = cleanTiming(src, meter), tracks = cleanTracks(src.tracks, meter, timing.splits);
     return Object.assign({
       id: str(src.id, 24) || uid(),
       title: str(src.title, 60) || 'Groove',
       note: str(src.note, 130),
       tempo: clampTempo(src.tempo == null ? 100 : src.tempo),
       meter: meter,
-      tracks: cleanTracks(src.tracks, meter, timing.splits),
+      tracks: tracks,
       count: COUNT_MODES.indexOf(src.count) >= 0 ? src.count : 'auto',
       ladder: Array.isArray(src.ladder) ? parseLadder(src.ladder.join(' ')) : DEFAULT_LADDER.slice()
-    }, timing);
+    }, timing, cleanMarks(src, meter, timing.splits, tracks));
   }
   function makeSheet(src) {
     src = src || {};
@@ -350,7 +373,7 @@
   }
 
   return {
-    stepsFor: stepsFor, STEPS: STEPS, LANES: LANES, STATES: STATES, SYLLABLES: SYLLABLES, COUNT_MODES: COUNT_MODES, MODE_NAMES: MODE_NAMES, MODE_SAMPLE: MODE_SAMPLE,
+    stepsFor: stepsFor, STEPS: STEPS, LANES: LANES, ALL_LANES: ALL_LANES, STATES: STATES, SYLLABLES: SYLLABLES, COUNT_MODES: COUNT_MODES, MODE_NAMES: MODE_NAMES, MODE_SAMPLE: MODE_SAMPLE,
     resolutionFor: resolutionFor, resolveMode: resolveMode, countLabels: countLabels, countLine: countLine, gridPositions: gridPositions,
     cleanTracks: cleanTracks, cleanTiming: cleanTiming, sameTracks: sameTracks,
     encodeGroove: encodeGroove, decodeGroove: decodeGroove, hashFor: hashFor, parseHash: parseHash,
