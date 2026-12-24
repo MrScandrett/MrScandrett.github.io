@@ -13,7 +13,7 @@ export function createReference({ sound, onOpen }) {
 
   const chips = new Map(), panel = el('article', { className: 'cr-panel', id: 'cr-panel' });
   const groups = GROUPS.map(g => {
-    const row = el('div', { className: 'cr-chips' }, ...g.list.map(e => {
+    const row = el('div', { className: 'cr-chips cp-presets' }, ...g.list.map(e => {
       const b = el('button', { type: 'button', title: e.title, onclick() { pick(e.q, b); hear(e.q); } });
       chips.set(e.q, b);
       return b;
@@ -47,7 +47,7 @@ export function createReference({ sound, onOpen }) {
       el('div', {}, el('p', { className: 'cr-notes', textContent: full.map(t => t.name + ' (' + t.token + ')').join(' · ') }), keyboard(notes, rangeOf(notes.map(n => n.midi))),
         left.length > 0 && el('p', { className: 'cp-small', textContent: 'Played here without ' + left.map(t => t.name + ' (' + t.token + ')').join(' and ') + ', as players usually do.' }),
         other.length > 0 && el('p', { className: 'cp-small', textContent: 'Also written ' + other.join(', ') + '.' })),
-      near.length > 0 && el('div', { className: 'cr-near' }, el('span', { textContent: 'Change one note:' }),
+      near.length > 0 && el('div', { className: 'cr-near cp-presets' }, el('span', { textContent: 'Change one note:' }),
         ...near.map(n => el('button', { type: 'button', textContent: n.from + ' → ' + n.to + ' ' + symbolText(makeChord(root, n.q)), onclick() {
           pick(n.q);
           hear(n.q);
