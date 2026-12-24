@@ -31,6 +31,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt |
 | `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
 | `pivot-rigs.md` | Pivot animator rigs: the jointed-figure library |
+| `game-engines.md` | Tool Rosetta and Rosetta 2D: engine-neutral game lessons and the 2D engine |
 
 ## The one rule that matters: `apps/` is generated output
 
@@ -122,30 +123,6 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
-
-## Engine-neutral game lessons: Tool Rosetta + Rosetta 2D
-
-Game and 3D lessons teach ideas, not brands. Don't write engine-specific comparison
-tables or "do this in Godot/Blender" steps by hand:
-
-- **Tool Rosetta** (`assets/js/tool-rosetta.js`, data `data/tool-rosetta.json`): drop
-  `<div data-rosetta="loop.frame cam.follow"></div>` in a lesson to show one idea across
-  every engine (`game` family) or 3D app (`model` family). Students' column choice persists
-  site-wide. Add a new idea as a concept with a cell for *every* tool in its family;
-  `npm run test:rosetta` fails on empty cells or unknown ids in lessons. Reference page:
-  `lessons/computer-science/graphics-and-games/tool-rosetta.html`.
-- **Rosetta 2D** (`assets/js/rosetta2d/rosetta2d.mjs`): the in-house engine, one
-  dependency-free ES module (~10 KB gzipped). Node tree with `ready` / `update(dt)` /
-  `fixedUpdate(dt)` (fixed 60 Hz), `Body` (moves + collides), `Area` (enter/exit),
-  `TileMap` (`fromRows`, Tiled JSON in/out), `Sprite`, `Shape`, `Text`, `Timer`, camera,
-  named input actions, layers/masks. Conventions: pixels, y down, x/y = centre, dt in
-  seconds. Scenes serialise with `toJSON()`/`fromJSON()` (custom classes need
-  `static type` + `register()`); that JSON is what future engine exporters translate, so
-  keep new features serialisable. Its `r2d` Rosetta column must stay in sync with the
-  real API. Examples in `assets/js/rosetta2d/examples/`; page
-  `lessons/computer-science/graphics-and-games/rosetta-2d.html`; tests
-  `tests/rosetta2d.test.mjs` (headless: `new Game()` + `game.step(dt)`). Keyboard input
-  goes to `Game.active` (last clicked/focused/started) so several games can share a page.
 
 ## Game Studio 3D (Rosetta 3D)
 
