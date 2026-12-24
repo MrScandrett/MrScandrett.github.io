@@ -164,6 +164,8 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
   they are timing-sensitive on shared runners. A new test that needs the dev server goes here.
 - `npm run check:integrity` — local references and asset signatures
 - `npm run check:themes` — theme contrast
+- `npm run check:unused-code` — warns about JS and CSS nothing names (in `quality`, never fails it); connect the file, delete it, or
+  give the reason in the script's `KEEP` list
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
 

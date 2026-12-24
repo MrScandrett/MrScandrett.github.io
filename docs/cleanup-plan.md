@@ -89,14 +89,23 @@ These 21 code files are named by no page, script or module (one is named only by
 - `assets/js/lessons/`: ancient-scripts.js, chord-progressions-viz.js, chuck-hull.js, cuneiform-epigraphy.mjs, deep-space.js,
   ed-catmull.js, fidget-rings-3d.mjs, ivan-sutherland.js, measuring-length-core.js, pierre-bezier.js
 
-- [ ] For each one, check git history for why it lost its page. If it was dropped by accident, restore the link instead.
-- [ ] Delete the rest in small groups.
-- [ ] Then images: 277 asset files (44 MB) are named nowhere, **but many are really used** through names built in code. The
+- [x] For each one, check git history for why it lost its page. If it was dropped by accident, restore the link instead.
+- [x] Delete the rest in small groups.
+- [x] Then images: 277 asset files (44 MB) are named nowhere, **but many are really used** through names built in code. The
       27 MB of `assets/geodata/pangaea/` coastlines, the presidents' `-large` portraits and font licenses look like this.
       Delete only after finding the code that would load the file and confirming it doesn't.
-- [ ] Add a check that lists newly unreferenced JS and CSS as a warning, so this doesn't build up again.
+- [x] Add a check that lists newly unreferenced JS and CSS as a warning, so this doesn't build up again.
 
 **Done when:** the list above is empty or each survivor has a note saying why it stays.
+
+Done 2026-12-24. The list above was partly wrong, so this is what happened to it:
+
+- **Deleted 10:** home, students, sidepanel-drag, deep-blue (with `vendor/stockfish.js`, which only it used), cell-models-3d,
+  ancient-scripts, chord-progressions-viz, cuneiform-epigraphy, deep-space, fidget-rings-3d.
+- **Kept the 6 skins:** they are in the skin registry, which the survey missed.
+- **Kept 5, with the reason in `scripts/check-unused-code.mjs`:** the Chuck Hull, Ed Catmull, Ivan Sutherland and Pierre Bézier labs are
+  finished but never got a lesson page. `measuring-length-core.js` is tested maths its lesson doesn't use yet; connect it in phase 6.
+- **Images:** 50 files deleted. The rest of the 277 are loaded through names built in code, are licences or credits, or belong to those labs.
 
 ## Phase 5: Organize scripts and tests
 
