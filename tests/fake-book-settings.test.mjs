@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import data from '../data/fake-book.json' with { type: 'json' };
 import {
-  CONTROLS, DEFAULTS, MAX_POINTS, PRESETS, SETUP_KEYS, TUNE, WORK, addPoint, changesFrom, cleanPoints, cleanSettings, cleanSetups, createHistory,
+  CONTROLS, DEFAULTS, MAX_POINTS, PRESETS, SETUP_KEYS, TUNE, WORK, addPoint, changesFrom, cleanPoints, cleanSettings, cleanSetups, createHistory, fromOriginal, valueName,
   makePoint, originalArrangement, presetSettings, presetState, restorePoint, settingName, startingPoint,
 } from '../src/fake-book/settings.mjs';
+import { MELODY } from '../src/fake-book/melody.mjs';
 import { ago } from '../src/fake-book/recovery-panel.mjs';
 import { HARMONY_FLAGS } from '../src/fake-book/reharm.mjs';
 
@@ -57,6 +58,26 @@ test('changes are counted by name, in words', () => {
   const rows = changesFrom(fresh({ theoryTritone: true, chordLabels: 'roman', showLyrics: false, voicing: 'open', key: 'Eb', from: 2, to: 4 }), base);
   assert.deepEqual(rows.map(r => r.label).sort(), ['Key E♭', 'Loop', 'Lyrics off', 'Roman numerals', 'Tritone substitutions', 'Voicing: Open / drop 2'].sort());
   assert.deepEqual(rows.find(r => r.label === 'Loop').keys.sort(), ['from', 'to']);
+});
+
+test('what differs from the original: the music counts, everyday practice settings alone do not', () => {
+  const same = fromOriginal(fresh(), raw, 12);
+  assert.deepEqual([same.rows, same.work, same.changed], [[], {}, false]);
+  for (const everyday of [{ tempo: 60 }, { octave: 1 }, { names: true, zoom: 2, from: 2, to: 4, singer: true, voicing: 'open' }])
+    assert.equal(fromOriginal(fresh(everyday), raw, 12).changed, false, JSON.stringify(everyday));
+  for (const changed of [{ key: 'Eb' }, { theorySevenths: true }, { melody: Object.keys(MELODY)[1] }, { chordEdits: { [raw.id]: { 2: { text: 'F', key: 'C' } } } }])
+    assert.equal(fromOriginal(fresh(changed), raw, 12).changed, true, JSON.stringify(changed));
+  const both = fromOriginal(fresh({ key: 'Eb', tempo: 60 }), raw, 12);
+  assert.deepEqual(both.rows.map(r => r.name).sort(), ['Key', 'Tempo'], 'and then the tempo is named too, because it goes back as well');
+  const back = { ...fresh({ key: 'Eb', theorySevenths: true }), ...originalArrangement(fresh({ key: 'Eb', theorySevenths: true }), raw, 12) };
+  assert.equal(fromOriginal(back, raw, 12).changed, false, 'restoring really clears it');
+});
+
+test('values read as words', () => {
+  for (const [key, value, words] of [['key', 'Eb', 'E♭'], ['names', true, 'On'], ['tempo', 90, '90 beats a minute'], ['zoom', 1.2, '120%'], ['tabPos', 'auto', 'Automatic'],
+    ['voicing', 'open', 'Open / drop 2'], ['sitOut', [], 'Everyone'], ['sitOut', ['bass', 'drums'], 'No bass, no drums'], ['showTab', null, 'Automatic']])
+    assert.equal(valueName(key, value), words, key);
+  assert.equal(valueName('vol', { ...DEFAULTS.vol, drums: 0 }, DEFAULTS.vol), 'drums 0', 'only the player that moved');
 });
 
 test('presets: each sets the same keys, and any later change shows as modified', () => {
@@ -223,6 +244,40 @@ test('page: presets, the modified note, change chips and each reset scope', asyn
   assert.ok(!p.opts.chordEdits.twinkle); assert.ok(p.opts.tabPins.twinkle, 'fingerings stay');
   assert.match(p.$('[data-recover-status]').textContent, /Undo brings back your 1 edit\./);
   await p.key('z'); assert.ok(p.opts.chordEdits.twinkle);
+});
+
+test('page: before → after, resetting one tab, and the way back to the original above the music', async t => {
+  const p = await page(t), bar = () => p.$('[data-changed-bar]'), count = id => p.$('[data-fb-dock-tab="' + id + '"] [data-tab-count]').textContent;
+  assert.equal(bar().hidden, true);
+  await p.set('[data-fb-names]', true);
+  assert.equal(bar().hidden, true, 'note names are not a change to the tune');
+  await p.set('[data-fb-key]', 'Eb'); await p.set('[data-fb-theory="theorySevenths"]', true); await p.set('[data-fb-theory="theoryNinths"]', true);
+  assert.equal(bar().hidden, false, 'and it shows with Settings closed'); assert.equal(p.$('[data-fb-dock]').hidden, true);
+  assert.match(p.$('[data-changed-text]').textContent, /^Changed from the original: .*and 1 more$/);
+  await p.press('[data-changed-see]');
+  assert.equal(p.$('[data-fb-dock-tab][aria-selected="true"]').dataset.fbDockTab, 'start');
+  const row = keys => p.$('[data-change-keys="' + keys + '"]').closest('li');
+  assert.equal(row('key').querySelector('del').textContent, 'C'); assert.equal(row('key').querySelector('ins').textContent, 'E♭');
+  assert.equal(row('names').querySelector('ins').textContent, 'On');
+  assert.deepEqual([...p.d.querySelectorAll('[data-changes] h3')].map(h => h.textContent), ['The music', 'The page and the sound']);
+  assert.match(count('arrange'), /^2/); assert.match(count('part'), /^1/); assert.match(count('sheet'), /^1/); assert.equal(count('band'), '');
+
+  p.opts.chordEdits.twinkle = { 2: { text: 'F', key: 'C' } };
+  await p.press('[data-fb-dock-tab="arrange"]');
+  assert.equal(p.$('[data-reset-scope="tab"]').textContent, 'Reset Arrange (2)');
+  await p.press('[data-reset-scope="tab"]');
+  assert.equal(p.opts.theorySevenths, false); assert.equal(p.opts.key, 'Eb', 'only this tab'); assert.equal(p.opts.names, true);
+  assert.ok(p.opts.chordEdits.twinkle, 'chord edits are the student’s work'); assert.equal(p.$('[data-reset-scope="tab"]').hidden, true);
+  await p.key('z'); assert.equal(p.opts.theorySevenths, true);
+
+  await p.press('[data-fb-dock-tab="start"]');
+  assert.match(p.$('[data-changes]').textContent, /Your own work on this tune.*1 chord edit/);
+  await p.press('[data-take-back="chordEdits"]');
+  assert.ok(!p.opts.chordEdits.twinkle); assert.equal(p.opts.key, 'Eb'); assert.equal(p.$('[data-take-back]'), null);
+  await p.key('z'); assert.ok(p.opts.chordEdits.twinkle);
+  await p.press('[data-changed-bar] [data-reset-scope="tune"]');
+  assert.equal(bar().hidden, true); assert.equal(p.opts.key, 'C'); assert.ok(!p.opts.chordEdits.twinkle); assert.equal(p.opts.names, true);
+  await p.key('z'); assert.ok(p.opts.chordEdits.twinkle); assert.equal(p.opts.key, 'Eb');
 });
 
 test('page: a saved setup and restore points survive closing the page', async t => {

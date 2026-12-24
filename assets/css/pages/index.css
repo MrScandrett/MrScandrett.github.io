@@ -9637,6 +9637,14 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
     inset: -1.5rem -1%;
     background: radial-gradient(ellipse min(78%, 26rem) 70% at 50% 53%,
       #080e20a8 15%, #080e208a 57%, transparent 100%);
+    /* The ellipse is bigger than this box, so fade the box's edges or they show as a rectangle.
+       The letters sit in the solid middle. */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+      linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+      linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+    mask-composite: intersect;
   }
   html body.theme-home #main-content .home-launch-bar .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
     color: #fff !important;

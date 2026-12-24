@@ -3,7 +3,7 @@ import { LEVELS, KIND, moveChange, whyChange } from './reharm-plan.mjs';
 import { chordName, shiftChord } from './chords.mjs';
 import { pcOf } from './harmony-fit.mjs';
 
-/* The "Reharmonize the tune" box in the Harmony tab: what the level does, then every bar it changed with the reason, and
+/* The "Reharmonize the tune" box in the Arrange tab: what the level does, then every bar it changed with the reason, and
    a way back for each. Everything is worked out by reharm-plan.mjs. */
 const SHOWN = 4;
 

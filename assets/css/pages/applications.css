@@ -1396,6 +1396,9 @@
 }
 .folder-button { justify-content: flex-start; padding: .65rem .35rem; }
 .folder-shape {
+  /* A grid row, because Safari ignores a percentage height inside an aspect-ratio box. */
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   box-sizing: border-box;
   width: min(100%, 190px);
   height: auto;
@@ -1406,7 +1409,7 @@
   aspect-ratio: 1.4;
   padding: 22px 12px 16px;
 }
-.folder-preview { box-sizing: border-box; height: 100%; }
+.folder-preview { box-sizing: border-box; height: auto; min-width: 0; min-height: 0; }
 .folder-icon-panel {
   box-sizing: border-box;
   grid-template-rows: minmax(0, 1fr);

@@ -1,9 +1,12 @@
-/* The Presets & undo tab of the Fake Book settings, plus the undo and redo buttons and Ctrl/⌘+Z.
+/* The Start tab of the Fake Book settings (presets, what changed, resets), the change counts on the tabs, the strip above
+   the music that says a tune is not in its original form, and the undo and redo buttons with Ctrl/⌘+Z.
    All the rules are in settings.mjs; this file draws them and keeps presets and restore points in this browser. */
 import {
-  PRESETS, SETUP_KEYS, addPoint, changesFrom, cleanPoints, cleanSetups, clearTheory, countWork, createHistory, makePoint,
-  originalArrangement, presetSettings, presetState, restorePoint, startingPoint, workFor,
+  PRESETS, SETUP_KEYS, addPoint, changesFrom, cleanPoints, cleanSetups, clearTheory, countWork, createHistory, fromOriginal, isMusic, makePoint,
+  originalArrangement, presetSettings, presetState, restorePoint, settingName, startingPoint, valueName, workFor, WORK,
 } from './settings.mjs';
+import { controlWords } from './guide-panel.mjs';
+import { GUIDE, TABS, tabOf } from './settings-guide.mjs';
 import { HARMONY_FLAGS } from './reharm.mjs';
 
 const SETUPS = 'fakebook:setups:v1', POINTS = 'fakebook:restore:v1';
@@ -83,12 +86,26 @@ export function installRecovery(root, { saved, tune, put, live }) {
       change(clearTheory(), 'Clear theory enhancements', 'Before clearing theory enhancements');
       say('Automatic harmony is off.');
     },
+    // One tab's settings only. Nothing the student made is a setting, so it all stays.
+    tab() {
+      const id = tab(), rows = onTab(id), base = start();
+      if (!rows.length) return;
+      change(Object.fromEntries(rows.flatMap(r => r.keys).map(k => [k, base[k]])), 'Reset ' + TABS[id], 'Before resetting ' + TABS[id]);
+      say(TABS[id] + ' is back to its starting settings. Undo brings your changes back.');
+      root.querySelector('[data-fb-dock-tab="' + id + '"]').focus();
+    },
     tune() {
       const n = countWork(workFor(saved(), tune().raw.id, ['chordEdits', 'pitchEdits']));
       change(originalArrangement(saved(), tune().raw, tune().bars), 'Restore original arrangement', 'Before restoring the original');
       say('Back to the original.' + (n ? ' Undo brings back your ' + n + (n === 1 ? ' edit.' : ' edits.') : ''));
     },
   };
+  // Takes back one kind of edit on this tune: chord edits or note edits.
+  function takeBack(key) {
+    const mine = countWork(workFor(saved(), tune().raw.id, [key])), kept = originalArrangement(saved(), tune().raw, tune().bars)[key];
+    change({ [key]: kept }, settingName(key) + 's', 'Before taking back ' + settingName(key).toLowerCase() + 's');
+    say('Took back ' + counted(mine, key) + '. Undo brings ' + (mine === 1 ? 'it' : 'them') + ' back.');
+  }
   function saveSetup(name) {
     const old = setups.find(s => s.name.toLowerCase() === name.toLowerCase());
     const settings = Object.fromEntries(SETUP_KEYS.map(k => [k, saved()[k]])), id = old ? old.id : String(Date.now());
@@ -100,6 +117,20 @@ export function installRecovery(root, { saved, tune, put, live }) {
     return true;
   }
 
+  /* ---- what is different, in words */
+  const tab = () => root.querySelector('[data-fb-dock-tab][aria-selected="true"]')?.dataset.fbDockTab;
+  const onTab = id => changesFrom(saved(), start()).filter(row => row.keys.some(k => tabOf(k) === id))
+    .map(row => ({ ...row, keys: row.keys.filter(k => tabOf(k) === id) }));
+  const counted = (n, key) => n + ' ' + settingName(key).toLowerCase() + (n === 1 ? '' : 's');
+  const word = (key, value, other) => valueName(key, value, other) ?? controlWords(root, key, value);
+  // ["F", "E♭"]: how it was, and how it is now. A row that stands for many settings only says how many.
+  function beforeAfter(row, now, base) {
+    const [key] = row.keys;
+    if (row.keys.every(k => ['loop', 'from', 'to'].includes(k))) return [base, now].map(s => s.loop === false ? 'Off' : 'bars ' + s.from + '–' + s.to);
+    if (row.keys.length > 1) return ['', row.keys.length + ' settings'];
+    return [word(key, base[key], now[key]), word(key, now[key], base[key])];
+  }
+
   /* ---- drawing */
   function button(which) {
     const label = history[which + 'Label'](), word = which === 'undo' ? 'Undo' : 'Redo';
@@ -109,9 +140,54 @@ export function installRecovery(root, { saved, tune, put, live }) {
       node.title = label ? word + ': ' + label : 'Nothing to ' + which;
     }
   }
+  // Above the music, only while the tune is not in its original form.
+  function strip() {
+    const { rows, work, changed } = fromOriginal(saved(), tune().raw, tune().bars), bar = el('[data-changed-bar]');
+    const names = [...rows.map(r => r.name), ...Object.keys(work).map(k => settingName(k) + 's')], more = names.length - 2;
+    if (!changed && bar.contains(root.ownerDocument.activeElement)) el('[data-fb-undo]').focus();
+    bar.hidden = !changed;
+    el('[data-changed-text]').textContent = changed ? 'Changed from the original: ' + names.slice(0, 2).join(', ') + (more > 0 ? ' and ' + more + ' more' : '') : '';
+  }
+  // How many settings are changed on each tab, and the button that resets only the open one.
+  function counts() {
+    for (const node of root.querySelectorAll('[data-fb-dock-tab]')) {
+      const id = node.dataset.fbDockTab, n = id === 'start' ? 0 : onTab(id).length, count = node.querySelector('[data-tab-count]');
+      count.hidden = !n;
+      count.replaceChildren(...(n ? [String(n), make('span', { className: 'fb-sr', textContent: ' changed' })] : []));
+      if (id !== tab()) continue;
+      const reset = el('[data-reset-scope="tab"]');
+      reset.hidden = !n;
+      reset.textContent = n ? 'Reset ' + TABS[id] + ' (' + n + ')' : '';
+      el('[data-fb-sections]').hidden = !n && el('[data-section-list]').hidden;
+    }
+  }
+  function changeRow(row, now, base) {
+    const [was, is] = beforeAfter(row, now, base), entry = GUIDE.find(e => row.keys.includes(e.key));
+    const name = entry ? make('button', { type: 'button', className: 'fb-link', textContent: row.name, title: 'Go to this setting' }) : make('strong', { textContent: row.name });
+    if (entry) name.dataset.findGo = entry.id;
+    const back = make('button', { type: 'button', className: 'fb-btn', textContent: 'Put back' });
+    back.dataset.changeKeys = row.keys.join(' ');
+    back.dataset.label = row.label;
+    back.setAttribute('aria-label', 'Put back: ' + row.label);
+    return make('li', {}, make('span', {}, name, ' ', ...(was ? [make('del', { textContent: was }), ' ', make('span', { textContent: '→', ariaHidden: 'true' }), ' '] : []), make('ins', { textContent: is })), back);
+  }
+  function workRow(key, n) {
+    const row = make('li', {}, make('span', {}, make('strong', { textContent: counted(n, key) })));
+    if (key === 'chordEdits' || key === 'pitchEdits') {
+      const back = make('button', { type: 'button', className: 'fb-btn', textContent: 'Take back' });
+      back.dataset.takeBack = key;
+      back.setAttribute('aria-label', 'Take back ' + counted(n, key));
+      row.append(back);
+    } else row.append(make('small', { textContent: 'Kept by every reset' }));
+    return row;
+  }
   function render() {
     button('undo'); button('redo');
-    if (!tune() || pane.hidden || el('[data-fb-dock]').hidden) return;
+    if (!tune()) return;
+    strip();
+    if (el('[data-fb-dock]').hidden) return;
+    counts();
+    if (pane.hidden) return;
     const now = saved(), state = presetState(now, setups);
     const all = [...Object.entries(PRESETS).map(([id, p]) => ({ id, ...p })), ...setups.map(s => ({ id: 'my:' + s.id, label: s.name, about: 'Your saved settings.', mine: s.id }))];
     const focus = pane.contains(root.ownerDocument.activeElement) ? root.ownerDocument.activeElement.dataset : {};
@@ -132,13 +208,12 @@ export function installRecovery(root, { saved, tune, put, live }) {
     }));
     const changes = changesFrom(now, start());
     el('[data-changes-count]').textContent = changes.length ? changes.length + (changes.length === 1 ? ' change' : ' changes') : 'No changes';
-    el('[data-changes-tip]').textContent = changes.length ? 'Different from the starting settings. Press one to put it back.' : 'Everything is at its starting settings.';
-    el('[data-changes]').replaceChildren(...changes.map(c => {
-      const chip = make('button', { type: 'button' }, c.label, make('span', { textContent: ' ×', ariaHidden: 'true' }));
-      chip.dataset.changeKeys = c.keys.join(' ');
-      chip.setAttribute('aria-label', 'Put back: ' + c.label);
-      return make('li', {}, chip);
-    }));
+    const base = start(), work = WORK.map(key => [key, countWork(workFor(now, tune().raw.id, [key]))]).filter(([, n]) => n);
+    const group = (title, rows) => rows.length ? [make('h3', { textContent: title }), make('ul', { className: 'fb-changed' }, ...rows)] : [];
+    const row = c => changeRow(c, now, base), music = c => c.keys.every(isMusic);
+    el('[data-changes-tip]').textContent = changes.length || work.length ? 'Each line shows how it was, then how it is now.' : 'Everything is as the tune came.';
+    el('[data-changes]').replaceChildren(...group('The music', changes.filter(music).map(row)), ...group('The page and the sound', changes.filter(c => !music(c)).map(row)),
+      ...group('Your own work on this tune', work.map(([key, n]) => workRow(key, n))));
     el('[data-points-none]').hidden = points.length > 0;
     el('[data-points]').replaceChildren(...points.map(p => {
       const back = make('button', { type: 'button' }, make('strong', { textContent: p.label }), ' ', make('small', { textContent: p.title + ' · ' + ago(p.at) }));
@@ -148,7 +223,8 @@ export function installRecovery(root, { saved, tune, put, live }) {
     // Redrawing replaced the button that was pressed, so hand focus to its successor.
     if (focus.preset) [...pane.querySelectorAll('[data-preset]')].find(b => b.dataset.preset === focus.preset)?.focus();
     else if (focus.point) [...pane.querySelectorAll('[data-point]')].find(b => b.dataset.point === focus.point)?.focus();
-    else if (focus.changeKeys) (el('[data-changes] button') || el('[data-reset-scope="settings"]')).focus();
+    else if (focus.changeKeys) (el('[data-change-keys]') || el('[data-reset-scope="settings"]')).focus();
+    else if (focus.takeBack) (el('[data-take-back]') || el('[data-reset-scope="tune"]')).focus();
   }
 
   /* ---- wiring */
@@ -159,8 +235,10 @@ export function installRecovery(root, { saved, tune, put, live }) {
     else if (hit('[data-fb-redo]')) step('redo');
     else if ((node = hit('[data-preset]'))) usePreset(node.dataset.preset);
     else if ((node = hit('[data-reset-scope]'))) actions[node.dataset.resetScope]();
+    else if (hit('[data-changed-see]')) root.dispatchEvent(new root.ownerDocument.defaultView.CustomEvent('fakebook:tools', { detail: { tab: 'start' } }));
+    else if ((node = hit('[data-take-back]'))) takeBack(node.dataset.takeBack);
     else if ((node = hit('[data-change-keys]'))) {
-      const base = start(), label = node.firstChild.textContent;
+      const base = start(), label = node.dataset.label;
       change(Object.fromEntries(node.dataset.changeKeys.split(' ').map(k => [k, base[k]])), label);
       say('Put back: ' + label);
     } else if ((node = hit('[data-point]'))) {

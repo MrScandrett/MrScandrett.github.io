@@ -24,12 +24,13 @@
 
   // ── CSS ─────────────────────────────────────────────────────────
   var css = `
+  /* Colours are the header's own glass tokens, so search follows the theme the way Settings does. */
   #cp-overlay {
     display: none;
     position: fixed;
     inset: 0;
     z-index: 99999;
-    background: rgba(0,0,0,0.55);
+    background: rgba(8, 12, 22, 0.5);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     align-items: flex-start;
@@ -46,13 +47,19 @@
     to   { opacity: 1; }
   }
   #cp-modal {
+    --cp-bg: var(--glass-solid, #f6f8fc);
+    --cp-ink: var(--glass-ink, #17233a);
+    --cp-muted: var(--glass-muted, #344054);
+    --cp-line: var(--glass-border, rgba(52, 64, 84, 0.3));
+    --cp-accent: var(--accent, #0066cc);
     width: 100%;
     max-width: 600px;
     max-height: 70vh;
-    background: rgba(18, 18, 28, 0.96);
-    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--cp-bg);
+    color: var(--cp-ink);
+    border: 1px solid var(--cp-line);
     border-radius: 16px;
-    box-shadow: 0 32px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.4);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -60,90 +67,100 @@
     animation: cpSlideIn 0.18s cubic-bezier(0.34,1.2,0.64,1);
     margin: 0 1rem;
   }
+  /* The glass navy is the same in every dark theme; this one is the theme's own. */
+  html[data-lighting="night"] #cp-modal { --cp-bg: var(--surface-elevated, var(--glass-solid, #101827)); }
   @keyframes cpSlideIn {
     from { transform: translateY(-12px) scale(0.97); opacity: 0; }
     to   { transform: translateY(0) scale(1); opacity: 1; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    #cp-overlay.cp-open, #cp-modal { animation: none; }
+  }
   #cp-input-wrap {
     display: flex;
     align-items: center;
-    padding: 0 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    gap: 0.6rem;
+    padding: 0 0.5rem 0 1rem;
+    border-bottom: 1px solid var(--cp-line);
+    gap: 0.5rem;
     flex-shrink: 0;
   }
   #cp-search-icon {
-    color: rgba(255,255,255,0.4);
-    font-size: 1rem;
+    color: var(--cp-muted);
     flex-shrink: 0;
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
   }
   #cp-input {
     flex: 1;
+    min-width: 0;
     background: transparent;
     border: none;
-    outline: none;
-    color: #f0f4ff;
-    font-size: 1.05rem;
+    outline: none !important;
+    box-shadow: none;
+    color: var(--cp-ink);
+    font-size: max(16px, 1.05rem);
     font-family: inherit;
     padding: 1rem 0;
-    caret-color: #007aff;
+    caret-color: var(--cp-accent);
   }
   #cp-input::placeholder {
-    color: rgba(255,255,255,0.3);
+    color: var(--cp-muted);
+    opacity: 0.85;
   }
-  #cp-clear {
+  #cp-clear, #cp-close {
     background: none;
     border: none;
     cursor: pointer;
-    color: rgba(255,255,255,0.35);
-    font-size: 1.1rem;
+    color: var(--cp-muted);
+    font: inherit;
     line-height: 1;
-    padding: 4px 6px;
-    border-radius: 6px;
-    display: none;
-    transition: color 0.15s, background 0.15s;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
   }
-  #cp-clear:hover {
-    color: rgba(255,255,255,0.7);
-    background: rgba(255,255,255,0.08);
+  #cp-clear { display: none; font-size: 1.1rem; }
+  #cp-close { padding: 0 0.6rem; font-size: 0.9rem; font-weight: 700; color: var(--cp-accent); }
+  #cp-clear:hover, #cp-close:hover {
+    background: color-mix(in srgb, var(--cp-ink) 9%, transparent);
   }
   #cp-results {
     overflow-y: auto;
+    overscroll-behavior: contain;
     flex: 1;
+    min-height: 0;
     padding: 0.4rem 0;
     scroll-behavior: smooth;
   }
-  #cp-results::-webkit-scrollbar { width: 4px; }
-  #cp-results::-webkit-scrollbar-track { background: transparent; }
-  #cp-results::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
   .cp-group-label {
     font-size: 0.67rem;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.35);
+    color: var(--cp-muted);
     padding: 0.65rem 1rem 0.25rem;
   }
   .cp-group-label:first-child {
     padding-top: 0.35rem;
   }
-  .cp-item {
+  #cp-results .cp-item {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    min-height: 48px;
+    box-sizing: border-box;
     padding: 0.6rem 1rem;
     cursor: pointer;
-    border-radius: 0;
-    transition: background 0.1s;
     text-decoration: none;
-    color: inherit;
+    color: var(--cp-ink);
   }
-  .cp-item:hover,
-  .cp-item.cp-active {
-    background: rgba(255,255,255,0.07);
+  #cp-results .cp-item:hover {
+    background: color-mix(in srgb, var(--cp-ink) 7%, transparent);
   }
-  .cp-item.cp-active {
-    background: rgba(0, 122, 255, 0.18);
+  #cp-results .cp-item.cp-active {
+    background: color-mix(in srgb, var(--cp-accent) 16%, transparent);
+    box-shadow: inset 3px 0 0 var(--cp-accent);
   }
   .cp-item-icon {
     font-size: 1.1rem;
@@ -160,72 +177,76 @@
   }
   .cp-item-title {
     font-size: 0.92rem;
-    font-weight: 500;
-    color: #eef2ff;
-    white-space: nowrap;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--cp-ink);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
   .cp-item-title mark {
     background: transparent;
-    color: #60a5fa;
-    font-weight: 700;
+    color: inherit;
+    text-decoration: underline 2px var(--cp-accent);
+    text-underline-offset: 3px;
   }
   .cp-item-desc {
     font-size: 0.75rem;
-    color: rgba(255,255,255,0.42);
+    color: var(--cp-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     margin-top: 0.05rem;
   }
   .cp-item-arrow {
-    color: rgba(255,255,255,0.2);
+    color: var(--cp-muted);
     font-size: 0.85rem;
     flex-shrink: 0;
-    transition: color 0.1s;
-  }
-  .cp-item.cp-active .cp-item-arrow {
-    color: rgba(255,255,255,0.55);
   }
   #cp-empty {
     padding: 2.5rem 1rem;
     text-align: center;
-    color: rgba(255,255,255,0.3);
+    color: var(--cp-muted);
     font-size: 0.9rem;
   }
   #cp-footer {
     flex-shrink: 0;
-    border-top: 1px solid rgba(255,255,255,0.07);
+    border-top: 1px solid var(--cp-line);
     padding: 0.5rem 1rem;
     display: flex;
     gap: 1.2rem;
     align-items: center;
   }
-  .cp-hint {
+  .cp-hint, #cp-trigger-hint {
     font-size: 0.7rem;
-    color: rgba(255,255,255,0.28);
+    color: var(--cp-muted);
+  }
+  .cp-hint {
     display: flex;
     align-items: center;
     gap: 0.3rem;
   }
   .cp-hint kbd {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
+    background: color-mix(in srgb, var(--cp-ink) 8%, transparent);
+    border: 1px solid var(--cp-line);
     border-radius: 4px;
     padding: 1px 5px;
     font-family: inherit;
     font-size: 0.68rem;
   }
-  #cp-trigger-hint {
-    margin-left: auto;
-    font-size: 0.69rem;
-    color: rgba(255,255,255,0.18);
+  #cp-trigger-hint { margin-left: auto; }
+  /* Touch screens: keyboard hints mean nothing there, and the box must fit the space the on-screen
+     keyboard leaves (--cp-vh is the visual viewport's height, kept by fitViewport). */
+  @media (hover: none) and (pointer: coarse) {
+    #cp-footer { display: none; }
   }
-  @media (max-width: 480px) {
-    #cp-modal { max-height: 85vh; }
-    #cp-input { font-size: 0.95rem; }
-    #cp-footer { gap: 0.7rem; }
+  @media (max-width: 680px), (max-height: 500px) {
+    #cp-overlay { padding-top: max(0.6rem, env(safe-area-inset-top)); }
+    #cp-modal {
+      margin: 0 max(0.6rem, env(safe-area-inset-right)) 0 max(0.6rem, env(safe-area-inset-left));
+      max-height: calc(var(--cp-vh, 100dvh) - 1.2rem - env(safe-area-inset-top));
+    }
     .cp-hint:not(:first-child):not(:last-child) { display: none; }
   }
   `;
@@ -241,13 +262,14 @@
   overlay.id = 'cp-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Command Palette');
+  overlay.setAttribute('aria-label', 'Search ClassroomOS');
   overlay.innerHTML = `
     <div id="cp-modal">
       <div id="cp-input-wrap">
-        <span id="cp-search-icon" aria-hidden="true">⌕</span>
-        <input id="cp-input" type="text" placeholder="Search lessons, topics, pages…" autocomplete="off" spellcheck="false" aria-label="Search lessons, topics, and pages" />
-        <button id="cp-clear" aria-label="Clear search">✕</button>
+        <svg id="cp-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        <input id="cp-input" type="text" placeholder="Search lessons and pages" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="cp-results" aria-label="Search lessons, topics, and pages" />
+        <button type="button" id="cp-clear" aria-label="Clear search">✕</button>
+        <button type="button" id="cp-close" aria-label="Close search">Close</button>
       </div>
       <div id="cp-results" role="listbox" aria-label="Search results"></div>
       <div id="cp-footer">
@@ -263,6 +285,14 @@
   var inputEl   = document.getElementById('cp-input');
   var clearBtn  = document.getElementById('cp-clear');
   var resultsEl = document.getElementById('cp-results');
+  var closeBtn  = document.getElementById('cp-close');
+  var opener = null;
+
+  // The part of the page the on-screen keyboard leaves visible.
+  function fitViewport() {
+    var vv = window.visualViewport;
+    if (vv) overlay.style.setProperty('--cp-vh', Math.round(vv.height) + 'px');
+  }
 
   // ── Load Index ──────────────────────────────────────────────────
   function loadIndex() {
@@ -282,10 +312,16 @@
 
   // ── Open / Close ────────────────────────────────────────────────
   function open() {
+    if (isOpen) return;
     isOpen = true;
+    opener = document.activeElement;
+    fitViewport();
     overlay.classList.add('cp-open');
-    loadIndex();
-    setTimeout(function () { inputEl.focus(); }, 30);
+    // Focus inside the tap itself: Safari on iPhone and iPad shows the keyboard only then,
+    // never from a timer.
+    inputEl.focus({ preventScroll: true });
+    if (loaded && index.length) renderDefaults(); else loadIndex();
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitViewport);
     document.body.style.overflow = 'hidden';
   }
 
@@ -294,8 +330,12 @@
     overlay.classList.remove('cp-open');
     inputEl.value = '';
     clearBtn.style.display = 'none';
-    activeIdx = -1;
+    clearActive();
     document.body.style.overflow = '';
+    if (window.visualViewport) window.visualViewport.removeEventListener('resize', fitViewport);
+    if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    else inputEl.blur();
+    opener = null;
   }
 
   window.ClassroomOSCommandPalette = {
@@ -359,6 +399,11 @@
     var pages = index.filter(function (i) { return i.category === 'Pages'; });
     var recent = index.filter(function (i) { return i.category !== 'Pages'; }).slice(0, 8);
     var html = '';
+    var opened = recentLessons();
+    if (opened.length) {
+      html += '<div class="cp-group-label">Pick up where you left off</div>';
+      opened.forEach(function (item) { html += renderItem(item, ''); });
+    }
     if (pages.length) {
       html += '<div class="cp-group-label">Pages</div>';
       pages.forEach(function (item) { html += renderItem(item, ''); });
@@ -368,14 +413,25 @@
       recent.forEach(function (item) { html += renderItem(item, ''); });
     }
     resultsEl.innerHTML = html || '<div id="cp-empty">No results.</div>';
-    activeIdx = -1;
+    clearActive();
     bindItemClicks();
+  }
+
+  // The last few lessons this browser opened (My Stuff keeps the list; nothing is sent anywhere).
+  function recentLessons() {
+    var memory = window.ClassroomOSMemory;
+    if (!memory) return [];
+    var snap = memory.snapshot();
+    if (snap.paused) return [];
+    return snap.lessons.map(function (l) {
+      return index.filter(function (item) { return item.url === l.id; })[0];
+    }).filter(Boolean).slice(0, 3);
   }
 
   function renderResults(items, q) {
     if (!items.length) {
-      resultsEl.innerHTML = '<div id="cp-empty">No results for "' + escHtml(q) + '"</div>';
-      activeIdx = -1;
+      resultsEl.innerHTML = '<div id="cp-empty">Nothing found for "' + escHtml(q) + '". Try one word, like "volcano".</div>';
+      clearActive();
       return;
     }
 
@@ -385,8 +441,9 @@
     items.forEach(function (item) { html += renderItem(item, q); });
 
     resultsEl.innerHTML = html;
-    activeIdx = -1;
+    resultsEl.scrollTop = 0;
     bindItemClicks();
+    setActive(0);   // Return opens the best match; a phone has no arrow keys to pick one
   }
 
   function renderItem(item, q) {
@@ -403,7 +460,8 @@
 
   function bindItemClicks() {
     var items = resultsEl.querySelectorAll('.cp-item');
-    filtered = Array.prototype.map.call(items, function (el) {
+    filtered = Array.prototype.map.call(items, function (el, i) {
+      el.id = 'cp-item-' + i;
       return { url: el.getAttribute('data-url') };
     });
   }
@@ -413,13 +471,20 @@
     return resultsEl.querySelectorAll('.cp-item');
   }
 
+  function clearActive() {
+    activeIdx = -1;
+    inputEl.removeAttribute('aria-activedescendant');
+  }
+
   function setActive(idx) {
     var items = getItems();
     if (!items.length) return;
     activeIdx = Math.max(0, Math.min(idx, items.length - 1));
     items.forEach(function (el, i) {
       el.classList.toggle('cp-active', i === activeIdx);
+      el.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false');
     });
+    inputEl.setAttribute('aria-activedescendant', items[activeIdx].id);
     items[activeIdx].scrollIntoView({ block: 'nearest' });
   }
 
@@ -443,7 +508,18 @@
     if (key === 'Escape') { e.preventDefault(); close(); }
     else if (key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
     else if (key === 'ArrowUp')   { e.preventDefault(); setActive(activeIdx === -1 ? getItems().length - 1 : activeIdx - 1); }
-    else if (key === 'Enter')     { e.preventDefault(); navigateActive(); }
+    else if (key === 'Enter') {
+      if (e.isComposing || e.target === clearBtn || e.target === closeBtn) return;
+      e.preventDefault();
+      navigateActive();
+    }
+    else if (key === 'Tab') {
+      // Keep Tab inside the dialog: field, clear, close.
+      var stops = [inputEl, clearBtn, closeBtn].filter(function (el) { return el.offsetParent; });
+      var at = stops.indexOf(document.activeElement);
+      e.preventDefault();
+      stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+    }
   });
 
   inputEl.addEventListener('input', function () {
@@ -459,8 +535,10 @@
     renderDefaults();
   });
 
-  // Close on overlay click (outside modal)
-  overlay.addEventListener('mousedown', function (e) {
+  closeBtn.addEventListener('click', close);
+
+  // Close on a press outside the box
+  overlay.addEventListener('click', function (e) {
     if (e.target === overlay) close();
   });
 

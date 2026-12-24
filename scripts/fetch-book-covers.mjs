@@ -14,6 +14,7 @@
 // pattern) are skipped, like books with no cover at all: the page draws a
 // typeset cover for those itself.
 // Covers already on disk are kept; pass --refresh to fetch them all again.
+// Covers we chose by hand (OWN) are never fetched over.
 //
 //   npm run build:covers            (or: node scripts/fetch-book-covers.mjs --refresh)
 import fs from "node:fs/promises";
@@ -37,6 +38,8 @@ const run = promisify(execFile);
 
 // Gutenberg "covers" that are really a pale pattern or an inline illustration.
 const SKIP = new Set(["The Canterbury Puzzles", "Among the Pond People"]);
+// Hand-picked: Alice is the 1865 first-edition binding from Wikimedia Commons. Kept even with --refresh.
+const OWN = new Set(["https://www.gutenberg.org/ebooks/11"]);
 const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
 async function get(url) {
@@ -111,7 +114,7 @@ for (const book of books) {
   const name = slug(book.title) + ".webp";
   const file = path.join(OUT_DIR, name);
   const old = previous[book.href];
-  if (!REFRESH && old && (await fs.stat(path.join(root, old.src)).catch(() => null))) {
+  if ((!REFRESH || OWN.has(book.href)) && old && (await fs.stat(path.join(root, old.src)).catch(() => null))) {
     covers[book.href] = old;
     continue;
   }
