@@ -12,7 +12,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
 
 const base = process.env.SKIN_QA_URL || 'http://127.0.0.1:8080';
 const arg = name => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1];

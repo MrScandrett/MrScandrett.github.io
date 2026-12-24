@@ -9,12 +9,12 @@
 //
 // Serves the folder itself (default dist/, what GitHub Pages deploys; run `npm run build:dist` first).
 //
-//   node scripts/audit-perf.mjs                     the sample pages below
-//   node scripts/audit-perf.mjs --all               every lesson (ranks the sims worth fixing first)
-//   node scripts/audit-perf.mjs --match=cymatics    only pages whose path contains the text
-//   node scripts/audit-perf.mjs --list=pages.txt    only the pages listed (one path per line)
-//   node scripts/audit-perf.mjs --save-baseline     write docs/perf-baseline.json
-//   node scripts/audit-perf.mjs --check             fail if a page's JS or requests grew past the baseline
+//   node scripts/audit/audit-perf.mjs                     the sample pages below
+//   node scripts/audit/audit-perf.mjs --all               every lesson (ranks the sims worth fixing first)
+//   node scripts/audit/audit-perf.mjs --match=cymatics    only pages whose path contains the text
+//   node scripts/audit/audit-perf.mjs --list=pages.txt    only the pages listed (one path per line)
+//   node scripts/audit/audit-perf.mjs --save-baseline     write docs/perf-baseline.json
+//   node scripts/audit/audit-perf.mjs --check             fail if a page's JS or requests grew past the baseline
 //   --dir=DIR (default dist, or . when dist/ is missing)  --cpu=N (throttle, default 4)
 //   --window=MS (sampling window, default 3000)  --concurrency=N  --out=report.json
 //   --with-bg   keep the animated site background on (off by default so each page's
@@ -30,7 +30,7 @@ import http from "node:http";
 import path from "node:path";
 import process from "node:process";
 import { createRequire } from "node:module";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
 const require = createRequire(import.meta.url);
 let playwright;

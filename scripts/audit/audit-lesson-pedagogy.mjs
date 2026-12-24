@@ -23,19 +23,19 @@
  * lesson is a lesson to read, not a lesson that is proven wrong.
  *
  * Usage:
- *   node scripts/audit-lesson-pedagogy.mjs                 # summary to stdout
- *   node scripts/audit-lesson-pedagogy.mjs --report        # write reports/lesson-pedagogy-audit.{md,json}
- *   node scripts/audit-lesson-pedagogy.mjs --render        # read each page's live DOM text in Chromium (slower, most accurate)
- *   node scripts/audit-lesson-pedagogy.mjs --extract DIR   # dump each lesson's readable text to DIR (for review)
- *   node scripts/audit-lesson-pedagogy.mjs --only physics  # limit to URLs containing "physics"
- *   node scripts/audit-lesson-pedagogy.mjs --strict        # exit 1 if any unaddressed high-severity myth
+ *   node scripts/audit/audit-lesson-pedagogy.mjs                 # summary to stdout
+ *   node scripts/audit/audit-lesson-pedagogy.mjs --report        # write reports/lesson-pedagogy-audit.{md,json}
+ *   node scripts/audit/audit-lesson-pedagogy.mjs --render        # read each page's live DOM text in Chromium (slower, most accurate)
+ *   node scripts/audit/audit-lesson-pedagogy.mjs --extract DIR   # dump each lesson's readable text to DIR (for review)
+ *   node scripts/audit/audit-lesson-pedagogy.mjs --only physics  # limit to URLs containing "physics"
+ *   node scripts/audit/audit-lesson-pedagogy.mjs --strict        # exit 1 if any unaddressed high-severity myth
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name) => {
@@ -438,7 +438,7 @@ function pick(l) {
 async function renderAll(lessons) {
   const http = await import("node:http");
   const { chromium } = await import("playwright");
-  const { findChromium } = await import("../lib/find-chromium.mjs");
+  const { findChromium } = await import("../../lib/find-chromium.mjs");
   const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".wasm": "application/wasm" };
   const server = http.createServer((req, res) => {
     const p = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));

@@ -1,15 +1,15 @@
 // Opens every live lesson in the 360° page sphere and reports the ones that don't draw well.
 // Needs a local server:  node serve-local.js
-//   node scripts/audit-page-sphere.mjs                      every live lesson (+ home page)
-//   node scripts/audit-page-sphere.mjs --match=chemistry    only paths containing "chemistry"
-//   node scripts/audit-page-sphere.mjs --limit=20           first 20 pages
+//   node scripts/audit/audit-page-sphere.mjs                      every live lesson (+ home page)
+//   node scripts/audit/audit-page-sphere.mjs --match=chemistry    only paths containing "chemistry"
+//   node scripts/audit/audit-page-sphere.mjs --limit=20           first 20 pages
 //   --base=http://localhost:8080   --out=tmp/sphere-audit/report.json
 // Per page: screens drawn, blank screens, pages cut short (more than 15 screens), page
 // errors, and how long the draw took. Exit code 1 if any page failed to draw at all.
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
 import { fileURLToPath } from 'node:url';
 
 const arg = (name, fallback) => {
@@ -21,7 +21,7 @@ const match = arg('match', '');
 const limit = Number(arg('limit', 0));
 const out = arg('out', 'tmp/sphere-audit/report.json');
 
-const root = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..');
+const root = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../..');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/lessons.json'), 'utf8'));
 let pages = ['index.html', ...(Array.isArray(catalog) ? catalog : catalog.lessons || [])
   .filter(l => l.status === 'live' && l.url).map(l => l.url)];

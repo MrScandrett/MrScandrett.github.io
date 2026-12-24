@@ -15,16 +15,16 @@
 //
 // Needs a running dev server (`node serve-local.js`, default http://localhost:8080).
 //
-//   node scripts/audit-iphone.mjs                      every lesson, portrait + landscape
-//   node scripts/audit-iphone.mjs --match=physics      only lessons whose path contains "physics"
-//   node scripts/audit-iphone.mjs --orient=landscape   one orientation
+//   node scripts/audit/audit-iphone.mjs                      every lesson, portrait + landscape
+//   node scripts/audit/audit-iphone.mjs --match=physics      only lessons whose path contains "physics"
+//   node scripts/audit/audit-iphone.mjs --orient=landscape   one orientation
 //   --engine=chromium|webkit  --base=URL  --concurrency=N  --out=report.json  --shots=DIR (screenshot every page)
 
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { createRequire } from "node:module";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
 const require = createRequire(import.meta.url);
 const playwright = require("playwright");

@@ -59,7 +59,7 @@ Counts of CSS values are raw, so near-duplicates such as `8px` and `.5rem` count
 ## Phase 0: Measure it, so it stays fixed
 
 - [x] Land the uncommitted work on `iphone-hub-fixes-and-fake-book`. It touches the same shared CSS as phases 1 to 3.
-- [x] Add `scripts/audit-consistency.mjs`: per page, the default-blue links, button looks, text sizes, share of text under 12px,
+- [x] Add `scripts/audit/audit-consistency.mjs`: per page, the default-blue links, button looks, text sizes, share of text under 12px,
       controls under 24px, position of the title, and position of the header menu.
 - [x] Save `docs/consistency-baseline.json`, with a quick version that finishes in about a minute.
 - [x] Teach `audit:density` to report "sim first" pages separately. Today it mixes them with pages that have an oversized opening.

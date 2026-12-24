@@ -12,11 +12,11 @@
 //
 // Needs a running dev server (`node serve-local.js`, default http://localhost:8080).
 //
-//   node scripts/audit-night-mode.mjs                      all lessons, theme "night"
-//   node scripts/audit-night-mode.mjs --theme=lavalamp     any dark theme id (night, lavalamp, mandelbrot, vaporwave, bark)
-//   node scripts/audit-night-mode.mjs --match=bible        only lessons whose path contains "bible"
-//   node scripts/audit-night-mode.mjs --save-baseline      write data/night-audit-baseline.json
-//   node scripts/audit-night-mode.mjs --check              fail if a lesson is worse than the baseline
+//   node scripts/audit/audit-night-mode.mjs                      all lessons, theme "night"
+//   node scripts/audit/audit-night-mode.mjs --theme=lavalamp     any dark theme id (night, lavalamp, mandelbrot, vaporwave, bark)
+//   node scripts/audit/audit-night-mode.mjs --match=bible        only lessons whose path contains "bible"
+//   node scripts/audit/audit-night-mode.mjs --save-baseline      write data/night-audit-baseline.json
+//   node scripts/audit/audit-night-mode.mjs --check              fail if a lesson is worse than the baseline
 //   --base=URL  --root=DIR  --concurrency=N  --out=report.json  --keep-lighting (do not force the theme)
 //   --page-timeout=MS (default 45000: a lesson that takes longer is reported as failed, not waited on)
 
@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { createRequire } from "node:module";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
 const require = createRequire(import.meta.url);
 let playwright;

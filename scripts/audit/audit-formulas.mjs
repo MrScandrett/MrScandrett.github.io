@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Formula readiness audit: is every formula the explainer upgrades right, and does it look right?
 //
-//   node scripts/audit-formulas.mjs [--match=<path fragment>] [--width=1280] [--phone]
+//   node scripts/audit/audit-formulas.mjs [--match=<path fragment>] [--width=1280] [--phone]
 //                                   [--out=report.json] [--base=http://localhost:8080]
 //                                   [--check] [--save-baseline] [--verbose]
 //
@@ -33,7 +33,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findChromium } from '../lib/find-chromium.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v = 'true'] = a.replace(/^--/, '').split('=');
@@ -41,7 +41,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 }));
 const base = (args.base || 'http://localhost:8080').replace(/\/$/, '');
 const width = Number(args.width || 1280);
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BASELINE = path.join(root, 'docs/formula-audit-baseline.json');
 
 // ── which pages ────────────────────────────────────────────────────────────

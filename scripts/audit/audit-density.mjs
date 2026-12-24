@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Measures how much space each lesson's opening spends before the lesson starts.
 //
-//   node scripts/audit-density.mjs [--match=<path fragment>] [--width=1440] [--height=900]
+//   node scripts/audit/audit-density.mjs [--match=<path fragment>] [--width=1440] [--height=900]
 //                                  [--out=report.json] [--base=http://localhost:8080]
 //
 // Needs `node serve-local.js`. For each page it reports the hero (the box that holds the
@@ -13,8 +13,8 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
-import { findChromium } from '../lib/find-chromium.mjs';
-import { measureOpening } from '../lib/consistency-rules.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
+import { measureOpening } from '../../lib/consistency-rules.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const [k, v = 'true'] = a.replace(/^--/, '').split('=');
@@ -24,7 +24,7 @@ const base = args.base || 'http://localhost:8080';
 const width = Number(args.width || 1440);
 const height = Number(args.height || 900);
 import { fileURLToPath } from 'node:url';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -1,18 +1,18 @@
 // Every composer selection, checked in the real composer page: every instrument version, screen size, theme and skin, and playback.
-//   node scripts/audit-composers.mjs                       every sweep in Chromium (long; run one at a time while working)
-//   node scripts/audit-composers.mjs --sweep=parts         every selection in all nine instrument versions
-//   node scripts/audit-composers.mjs --sweep=sizes         every selection, notation and tablature, from a 320px phone to 4K, panels open
-//   node scripts/audit-composers.mjs --sweep=looks         every composer in every theme and every skin: contrast and layout
-//   node scripts/audit-composers.mjs --sweep=play          every selection plays, moves and stops
+//   node scripts/audit/audit-composers.mjs                       every sweep in Chromium (long; run one at a time while working)
+//   node scripts/audit/audit-composers.mjs --sweep=parts         every selection in all nine instrument versions
+//   node scripts/audit/audit-composers.mjs --sweep=sizes         every selection, notation and tablature, from a 320px phone to 4K, panels open
+//   node scripts/audit/audit-composers.mjs --sweep=looks         every composer in every theme and every skin: contrast and layout
+//   node scripts/audit/audit-composers.mjs --sweep=play          every selection plays, moves and stops
 // Options: --browser=webkit  --match=bach (composer or piece)  --jobs=3  --root=dist  --out=report.json
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, webkit, firefox } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
-import { serveStatic } from '../lib/static-server.mjs';
-import { SIZES, measureLayout } from '../lib/layout-rules.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
+import { serveStatic } from '../../lib/static-server.mjs';
+import { SIZES, measureLayout } from '../../lib/layout-rules.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '..');
+const REPO = path.resolve(import.meta.dirname, '../..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.join('=') || true]; }));
 const engine = args.browser || 'chromium', jobs = Number(args.jobs) || 3, sweeps = args.sweep ? String(args.sweep).split(',') : ['parts', 'sizes', 'looks', 'play'];
 const MODES = ['original', 'piano', 'melody', 'violin', 'alto', 'tenor', 'guitar', 'guitar-solo', 'bass'];

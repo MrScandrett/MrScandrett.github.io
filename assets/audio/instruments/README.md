@@ -35,7 +35,7 @@ resampled from sparse roots; notes more than seven semitones from a root use
 the synthesized fallback rather than extreme transposition.
 
 Peak normalization leaves the recordings of one instrument up to 16 dB apart in perceived
-loudness. `scripts/measure-instrument-loudness.mjs` (run by the build script) writes each
+loudness. `scripts/audit/measure-instrument-loudness.mjs` (run by the build script) writes each
 root's EBU R128 loudness into `manifest.json` (`lufs` for the attack, `loopLufs` for the
 sustain loop, `level` for their blend, `bank.level` for the mean). `music-sampler.js` evens
 each root toward its bank's level and holds up sustains whose loop fades (trumpet, horn).
@@ -59,7 +59,7 @@ with velocity shaping applied during playback. Users can select lightweight synt
 
 ## Tuning
 
-Every root was measured against its label with `python3 scripts/measure-sample-tuning.py` (ffmpeg + numpy;
+Every root was measured against its label with `python3 scripts/audit/measure-sample-tuning.py` (ffmpeg + numpy;
 2026-11-19). Upstream `clarinet/Fs6.mp3` sounds F6 (−98 cents), so it is stored as `clarinet/89.mp3`; as F♯6 it
 put every clarinet note from D♯6 to A6 a semitone flat in orchestral tuttis. Roots 8 or more cents off their
 label (harp, xylophone, one trumpet, pluck and two violin roots) carry a `cents` field that `music-sampler.js`

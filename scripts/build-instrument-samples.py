@@ -95,7 +95,7 @@ def build(job):
     return name,{'midi':pitch,'file':name+'/'+str(pitch)+'.mp3','bytes':dest.stat().st_size,'sha256':hashlib.sha256(dest.read_bytes()).hexdigest(),'source':url,'license':license}
 with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
     for name,entry in pool.map(build,jobs): manifest['banks'][name]['roots'].append(entry)
-# Measured tuning (scripts/measure-sample-tuning.py, 2026-11-19). Upstream labels that are wrong
+# Measured tuning (scripts/audit/measure-sample-tuning.py, 2026-11-19). Upstream labels that are wrong
 # are relabelled; recordings 8+ cents off their label carry 'cents', which music-sampler.js cancels
 # with detune. Piano is left alone: its upper-octave stretch tuning is deliberate.
 RELABEL={('clarinet',90):89}  # tonejs-instruments clarinet/Fs6.mp3 sounds F6 (-98 cents)

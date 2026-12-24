@@ -27,7 +27,7 @@
 //   rings     — approximate dates on screen drawn as rings (c. 627 BC) rather than solid dots
 //   listCols  — List view: distinct x positions where item text starts (1 = lined up)
 //
-// Usage: node scripts/audit-timeline-visual.mjs [--case=hopper,ages] [--size=desktop,phone]
+// Usage: node scripts/audit/audit-timeline-visual.mjs [--case=hopper,ages] [--size=desktop,phone]
 //        [--theme=day,night] [--out=tmp/dir] [--save-baseline]
 // Report: tmp/timeline-audit/report.json and one PNG per case. Pass --save-baseline to
 // record docs/timeline-audit-baseline.json, which later runs are compared against.
@@ -37,9 +37,9 @@ import http from "node:http";
 import path from "node:path";
 import process from "node:process";
 import { chromium } from "playwright";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(import.meta.dirname, "../..");
 const argValue = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split("=")[1];
 const pick = (name, all) => {
   const wanted = argValue(name)?.split(",");

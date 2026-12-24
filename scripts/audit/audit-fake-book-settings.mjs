@@ -7,8 +7,8 @@
    it takes to get back to the original arrangement from the music. */
 import { writeFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
-import { GUIDE } from '../src/fake-book/settings-guide.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
+import { GUIDE } from '../../src/fake-book/settings-guide.mjs';
 
 const arg = name => process.argv.find(a => a.startsWith('--' + name + '='))?.split('=')[1];
 const flag = name => process.argv.includes('--' + name);

@@ -18,7 +18,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const run = promisify(execFile);
-const dir = new URL('../assets/audio/instruments/', import.meta.url);
+const dir = new URL('../../assets/audio/instruments/', import.meta.url);
 const manifestUrl = new URL('manifest.json', dir);
 const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'));
 

@@ -1,16 +1,16 @@
 // Measures the score engine's engraving: what overlaps what, in every score, at phone, desktop and page widths.
 // No browser needed. Every glyph, stem, beam, curve and label becomes a stack of thin horizontal slices, so a
 // flat's narrow top doesn't count as touching the note above it.
-//   node scripts/audit-engraving.mjs [--match=chopin] [--show=head/head] [--names] [--check] [--save-baseline]
+//   node scripts/audit/audit-engraving.mjs [--match=chopin] [--show=head/head] [--names] [--check] [--save-baseline]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const require = createRequire(import.meta.url);
-require('../assets/js/music-notation.js');
-require('../assets/js/score-engine.js');
+require('../../assets/js/music-notation.js');
+require('../../assets/js/score-engine.js');
 const E = globalThis.ScoreEngine, M = globalThis.MusicNotation;
-const BASELINE = new URL('../docs/engraving-baseline.json', import.meta.url);
+const BASELINE = new URL('../../docs/engraving-baseline.json', import.meta.url);
 export const VIEWS = { phone: [360, true, false, true], desktop: [1085, true, false, true], page: [1400, false, false, 'page'] };
 
 const ROW = 0.2;                       // slice height, in staff spaces
@@ -156,7 +156,7 @@ export function audit(scores, { match = '', views = Object.keys(VIEWS), names = 
   return { totals, byScore, detail, fit };
 }
 
-const readScores = () => JSON.parse(readFileSync(new URL('../data/score-library.json', import.meta.url))).scores;
+const readScores = () => JSON.parse(readFileSync(new URL('../../data/score-library.json', import.meta.url))).scores;
 // One worker per view and half of the scores.
 if (!isMainThread && workerData?.engravingAudit) {
   const { view, half, match, names } = workerData, all = readScores();

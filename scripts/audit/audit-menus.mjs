@@ -4,7 +4,7 @@
 //   off-screen   the open panel pokes past a screen edge by more than 4px and can't be scrolled to
 //   stuck        Escape and a click elsewhere both leave it open
 //
-//   node scripts/audit-menus.mjs [--quick] [--every=4] [--match=fake-book,forge] [--concurrency=6] [--out=tmp/menu-audit.json] [--check]
+//   node scripts/audit/audit-menus.mjs [--quick] [--every=4] [--match=fake-book,forge] [--concurrency=6] [--out=tmp/menu-audit.json] [--check]
 //
 // A "floating" panel is one that is position:absolute/fixed (or a popover) and was hidden before the press.
 // --every=4 takes one page in four: the whole site takes over an hour.
@@ -13,11 +13,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { findChromium } from "../lib/find-chromium.mjs";
-import { QUICK_PAGES, SITE_SKIP } from "../lib/layout-rules.mjs";
-import { serveStatic } from "../lib/static-server.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
+import { QUICK_PAGES, SITE_SKIP } from "../../lib/layout-rules.mjs";
+import { serveStatic } from "../../lib/static-server.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(import.meta.dirname, "../..");
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const flag = (n) => process.argv.includes(`--${n}`);
 const SIZES = [

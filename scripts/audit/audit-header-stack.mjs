@@ -12,7 +12,7 @@
 // 65px on desktop, and anything else usually means a stylesheet is bleeding onto it (a bare
 // `header {}` / `nav {}` rule in a lesson, or a theme rule that outranks the phone compaction).
 //
-// Usage: node scripts/audit-header-stack.mjs [--only=music,bible] [--phone-max=70] [--desktop-max=80]
+// Usage: node scripts/audit/audit-header-stack.mjs [--only=music,bible] [--phone-max=70] [--desktop-max=80]
 //                                            [--json=tmp/header-audit.json] [--port=8123]
 // Needs Playwright (devDependency) and a Chromium build (lib/find-chromium.mjs finds it).
 
@@ -20,9 +20,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => {
   const [k, v = "true"] = a.slice(2).split("=");
   return [k, v];

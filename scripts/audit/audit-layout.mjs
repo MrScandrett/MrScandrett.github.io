@@ -11,13 +11,13 @@
 //
 // Browser zoom is tested as the smaller window it really is: 200% on a 1366×768 Chromebook is 683×384.
 //
-//   node scripts/audit-layout.mjs                       every public page, every size
-//   node scripts/audit-layout.mjs --quick               the representative pages and sizes the deploy check uses
-//   node scripts/audit-layout.mjs --match=music/theory  only paths containing this (comma-separated for several)
-//   node scripts/audit-layout.mjs --list=pages.txt      only the pages in this file, one path per line
-//   node scripts/audit-layout.mjs --sizes=phone,chromebook     only sizes whose name starts with one of these
-//   node scripts/audit-layout.mjs --theme=night --skin=blocky  in another look
-//   node scripts/audit-layout.mjs --text=150            with text enlarged to 150% (root font size)
+//   node scripts/audit/audit-layout.mjs                       every public page, every size
+//   node scripts/audit/audit-layout.mjs --quick               the representative pages and sizes the deploy check uses
+//   node scripts/audit/audit-layout.mjs --match=music/theory  only paths containing this (comma-separated for several)
+//   node scripts/audit/audit-layout.mjs --list=pages.txt      only the pages in this file, one path per line
+//   node scripts/audit/audit-layout.mjs --sizes=phone,chromebook     only sizes whose name starts with one of these
+//   node scripts/audit/audit-layout.mjs --theme=night --skin=blocky  in another look
+//   node scripts/audit/audit-layout.mjs --text=150            with text enlarged to 150% (root font size)
 //   --save-baseline / --check   docs/layout-baseline.json, a ratchet: a page may improve, never get worse
 //   --root=dist  --concurrency=6  --out=tmp/layout-audit.json  --shots=DIR (screenshot every size with a finding)
 //
@@ -26,11 +26,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { findChromium } from "../lib/find-chromium.mjs";
-import { SIZES, QUICK_PAGES, QUICK_SIZES, SITE_SKIP, measureLayout, compareToBaseline } from "../lib/layout-rules.mjs";
-import { serveStatic } from "../lib/static-server.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
+import { SIZES, QUICK_PAGES, QUICK_SIZES, SITE_SKIP, measureLayout, compareToBaseline } from "../../lib/layout-rules.mjs";
+import { serveStatic } from "../../lib/static-server.mjs";
 
-const REPO = path.resolve(import.meta.dirname, "..");
+const REPO = path.resolve(import.meta.dirname, "../..");
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => {
   const at = a.indexOf("=");
   return at < 0 ? [a.slice(2), true] : [a.slice(2, at), a.slice(at + 1)];

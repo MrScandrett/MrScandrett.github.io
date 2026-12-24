@@ -3,9 +3,9 @@
 // It measures what check:layout can't: unstyled links, how many button styles and text sizes a page uses, small print,
 // choices that look wrong, second site menus, and titles that start below the first screen.
 //
-//   node scripts/audit-consistency.mjs                   every public page (about four minutes), plus the CSS counts
-//   node scripts/audit-consistency.mjs --quick           a representative set, about 40 seconds
-//   node scripts/audit-consistency.mjs --match=cosmology only paths containing this (comma-separated for several)
+//   node scripts/audit/audit-consistency.mjs                   every public page (about four minutes), plus the CSS counts
+//   node scripts/audit/audit-consistency.mjs --quick           a representative set, about 40 seconds
+//   node scripts/audit/audit-consistency.mjs --match=cosmology only paths containing this (comma-separated for several)
 //   --check           fail if a page is worse than docs/consistency-baseline.json, a ratchet: pages may improve, never get worse
 //   --save-baseline   full run only, measured twice (about ten minutes, on an idle computer). With --match, only those pages are updated.
 //   --top=15  --concurrency=8  --out=tmp/consistency-audit.json
@@ -16,12 +16,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { findChromium } from "../lib/find-chromium.mjs";
-import { QUICK_PAGES, SITE_SKIP } from "../lib/layout-rules.mjs";
-import { EXTRA_QUICK, MEASURES, RATCHET, compareConsistency, countCss, installConsistency, median } from "../lib/consistency-rules.mjs";
-import { serveStatic } from "../lib/static-server.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
+import { QUICK_PAGES, SITE_SKIP } from "../../lib/layout-rules.mjs";
+import { EXTRA_QUICK, MEASURES, RATCHET, compareConsistency, countCss, installConsistency, median } from "../../lib/consistency-rules.mjs";
+import { serveStatic } from "../../lib/static-server.mjs";
 
-const REPO = path.resolve(import.meta.dirname, "..");
+const REPO = path.resolve(import.meta.dirname, "../..");
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => {
   const at = a.indexOf("=");
   return at < 0 ? [a.slice(2), true] : [a.slice(2, at), a.slice(at + 1)];

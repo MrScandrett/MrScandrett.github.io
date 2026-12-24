@@ -2,9 +2,9 @@
 // Measures how the Fake Book draws its lead sheets: what touches what, how far a chord name or a word has slid
 // from its note, how evenly the lines are filled, and how each tune prints. Real browser, real fonts, every tune.
 //
-//   node scripts/audit-lead-sheets.mjs                       every tune on a phone, a tablet, a laptop, a projector and paper
-//   node scripts/audit-lead-sheets.mjs --match=greensleeves --views=phone,print --show=chord/chord
-//   node scripts/audit-lead-sheets.mjs --set='{"measureShapes":true}'     with some settings changed
+//   node scripts/audit/audit-lead-sheets.mjs                       every tune on a phone, a tablet, a laptop, a projector and paper
+//   node scripts/audit/audit-lead-sheets.mjs --match=greensleeves --views=phone,print --show=chord/chord
+//   node scripts/audit/audit-lead-sheets.mjs --set='{"measureShapes":true}'     with some settings changed
 //   --check / --save-baseline   docs/lead-sheet-baseline.json, a ratchet: a number may fall, never rise
 //   --out=FILE  every finding   --shots=DIR  a picture of each tune in --match
 //
@@ -13,10 +13,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
-import { serveStatic } from '../lib/static-server.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
+import { serveStatic } from '../../lib/static-server.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '..'), BASELINE = path.join(REPO, 'docs/lead-sheet-baseline.json');
+const REPO = path.resolve(import.meta.dirname, '../..'), BASELINE = path.join(REPO, 'docs/lead-sheet-baseline.json');
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), true] : [a.slice(2, i), a.slice(i + 1)]; }));
 const VIEWS = { phone: [390, 844], tablet: [820, 1180], laptop: [1366, 768], projector: [1920, 1080], print: [694, 915] };
 const views = args.views ? String(args.views).split(',') : Object.keys(VIEWS);

@@ -11,7 +11,7 @@
 //
 //   shrink — something wider than the paper, so Chrome shrinks every page to fit
 //
-// Usage: node scripts/audit-print-layout.mjs [--lesson=a,b] [--jobs=4] [--keep-pdf]
+// Usage: node scripts/audit/audit-print-layout.mjs [--lesson=a,b] [--jobs=4] [--keep-pdf]
 //        [--theme=night] [--ink=save] [--out=tmp/dir]
 // Report: tmp/print-layout-audit/report.json (+ summary on stdout)
 
@@ -22,10 +22,10 @@ import process from "node:process";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { chromium } from "playwright";
-import { findChromium } from "../lib/find-chromium.mjs";
+import { findChromium } from "../../lib/find-chromium.mjs";
 
 const run = promisify(execFile);
-const ROOT = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT = path.resolve(ROOT, process.argv.find((value) => value.startsWith("--out="))?.split("=")[1] || "tmp/print-layout-audit");
 const argValue = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split("=")[1];
 const keepPdf = process.argv.includes("--keep-pdf");

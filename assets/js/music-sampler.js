@@ -111,7 +111,7 @@
     filter.frequency.setValueAtTime(Math.min(c.sampleRate*.45,cutoff),t);
     const level=Number.isFinite(+settings.level) ? Math.max(0,Math.min(1,+settings.level)) : 1;
     // Peak-normalized recordings differ by up to 16 dB in loudness within one instrument.
-    // Even each root out toward its bank's mean (manifest level, scripts/measure-instrument-loudness.mjs).
+    // Even each root out toward its bank's mean (manifest level, scripts/audit/measure-instrument-loudness.mjs).
     const trimDb=bank.level!=null && entry.level!=null ? Math.max(-8,Math.min(8,(bank.level-entry.level)*.85)) : 0;
     const peak=.7*Math.pow(touch,1.35)*level*Math.pow(10,trimDb/20);
     // A recording whose loop is quieter than its attack (trumpet ~5 dB) is held up toward the
