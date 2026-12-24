@@ -1693,7 +1693,22 @@
        (bottom: 9rem pushed it up over the telemetry readouts). */
     @media (max-width: 959px) {
       .cam-director-hud { bottom: auto; left: auto; transform: none; }
+      /* Volcano first, then its cameras and play controls, then the readings: on a phone the readings used to push it off the screen. */
+      .vol-workspace > :is(.volcano-outer, .conduit-outer) { order: -4; }
+      .vol-workspace > .cam-director-hud { order: -3; }
+      .vol-workspace > .tl-overlay { order: -2; margin-top: 0; }
+      .vol-workspace > .vol-telemetry-hud { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); box-sizing: border-box; max-width: none; }
+      .telem-card { min-width: 0; }
+      .telem-hazard-card { grid-column: 1 / -1; }
+      /* Two rows of buttons need a gentler corner than one, and the labels leave room for the full-screen button. */
+      .cam-director-hud { border-radius: 18px; }
+      .vol-overlay { right: 3.75rem; align-items: flex-start; }
+      .vol-badge { border-radius: 16px; }
+      /* This bar wraps to four rows here; stuck to the top it covered a quarter of the screen. */
+      .vs-topbar { position: static; }
     }
+    /* The theme's disabled style is a light panel, which glared on this page. */
+    @media screen { html[data-theme] body .type-tab:disabled { background: rgba(255, 190, 140, 0.05); border-color: rgba(255, 170, 110, 0.32); color: #c9ab95; } }
   </style>
 </head>
 <body>
