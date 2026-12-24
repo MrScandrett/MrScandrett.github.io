@@ -36,6 +36,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `formula-explainer.md` | Formula explainer: clickable formulas and their lab |
 | `smart-blackboard.md` | AI Smart Blackboard: the ⇧W dock: math parsing, handwriting, commands |
 | `multiplayer.md` | Same-WiFi multiplayer: the `lan-play` layer, turn-based rooms, Brick Rally |
+| `robot-car.md` | ELEGOO robot car: the Robot Car Pilot lesson, its links and bridge |
 
 ## The one rule that matters: `apps/` is generated output
 
@@ -127,15 +128,6 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
-
-## ELEGOO robot car (Robot Car Pilot lesson)
-
-`lessons/computer-science/robotics/robot-car-pilot.html` drives the class ELEGOO Smart Robot Car
-V4.0. `assets/js/elegoo-car.js` holds the JSON protocol (taken from ELEGOO's firmware), the
-Bluetooth/Wi-Fi/USB/simulator links, and `SimCar`, which obeys the same commands. Browsers
-can't open the car's raw TCP port, so Wi-Fi goes through `npm run robot-car`
-(`scripts/robot-car-bridge.mjs`, zero dependencies, `--mock` for no car). Tests:
-`npm run test:robot-car`.
 
 ## Verifying game/app changes
 
