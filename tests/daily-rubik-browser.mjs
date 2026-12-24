@@ -33,6 +33,7 @@ try {
   assert.equal((await saved(page)).moves.length, 12);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#home-puzzles').scrollIntoViewIfNeeded();
+  await page.locator('#dp-tab-rubik').click();
   await page.locator('.dp-rubik-stage').waitFor();
   assert.equal((await saved(page)).moves.length, 12);
   await page.getByRole('button', { name: 'Previous day', exact: true }).click();

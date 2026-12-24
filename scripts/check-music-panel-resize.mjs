@@ -3,6 +3,8 @@ import {chromium} from 'playwright';
 import {findChromium} from '../lib/find-chromium.mjs';
 const b=await chromium.launch({executablePath:findChromium(['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'])});
 const p=await b.newPage({viewport:{width:1440,height:1000}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+// Studio mode asks for real full screen, and a full-screen window can't be resized: use the in-page version.
+await p.addInitScript(()=>{Element.prototype.requestFullscreen=()=>Promise.reject(new Error('off for this check'));});
 await p.goto(`${process.env.LAB_URL || 'http://127.0.0.1:8080'}/music-lab.html`);
 const handle=p.locator('[data-resize="tracks"]');await handle.scrollIntoViewIfNeeded();await handle.focus();
 const before=await p.locator('.daw-scroll').evaluate(e=>e.clientHeight);await p.keyboard.press('ArrowUp');await p.waitForTimeout(300);const after=await p.locator('.daw-scroll').evaluate(e=>e.clientHeight);console.log({before,after});

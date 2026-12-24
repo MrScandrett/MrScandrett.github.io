@@ -3,7 +3,15 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const base = process.env.WEB_BLOCKS_URL || 'http://localhost:8094';
-const slugs = ['web-design-pathway', 'web-first-site', 'web-html', 'web-css', 'web-javascript', 'web-accessibility-debugging', 'web-project-studio', 'web-flash-history', 'web-creative-lab', 'web-publish', 'webxr-gallery', 'build-your-student-page'];
+// Lessons live in module folders now; most of these are in web-design/.
+const FOLDER = { 'build-your-student-page': 'computer-science/foundations', 'webxr-gallery': 'computer-science/graphics-and-games' };
+// Most lessons open the lab by themselves now; press the button only where it is still showing.
+const openLab = (page) => page.evaluate(() => {
+  const button = document.querySelector('[data-wb-open]');
+  if (button && !button.hidden && !button.disabled) button.click();
+});
+const lesson = (slug) => `${base}/lessons/${FOLDER[slug] || 'web-design'}/${slug}.html`;
+const slugs = ['web-design-pathway', 'web-html', 'web-css', 'web-javascript', 'web-accessibility-debugging', 'web-project-studio', 'web-flash-history', 'web-creative-lab', 'web-publish', 'webxr-gallery', 'build-your-student-page'];
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -15,8 +23,8 @@ const slugs = ['web-design-pathway', 'web-first-site', 'web-html', 'web-css', 'w
     const preview = page.frameLocator('[data-wb-preview]');
     const settle = async () => { await page.waitForTimeout(350); await page.waitForFunction(() => /Preview updated|JavaScript needs a repair/.test(document.querySelector('[data-wb-render-status]').textContent)); };
     const open = async slug => {
-      await page.goto(`${base}/lessons/${slug}.html`);
-      await page.locator('[data-wb-open]').click();
+      await page.goto(lesson(slug));
+      await openLab(page);
       await page.locator('[data-wb-app]').waitFor(); await settle();
       assert.equal(await page.locator('[data-wb-start-status]').textContent(), '', `startup: ${slug}`);
     };
@@ -69,7 +77,7 @@ const slugs = ['web-design-pathway', 'web-first-site', 'web-html', 'web-css', 'w
     const blocksDownload = await event; const blocksPath = await blocksDownload.path();
     const saved = JSON.parse(await fs.readFile(blocksPath, 'utf8'));
     assert.equal(saved.title, 'Saved workshop project');
-    await page.reload(); await page.locator('[data-wb-open]').click(); await settle();
+    await page.reload(); await openLab(page); await settle();
     assert.equal(await page.locator('[data-wb-title]').inputValue(), saved.title);
     assert.equal(await preview.locator('#extra').count(), 1);
     event = page.waitForEvent('download'); await page.locator('[data-wb-download]').click();

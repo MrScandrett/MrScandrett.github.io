@@ -5,6 +5,8 @@ import { findChromium } from '../lib/find-chromium.mjs';
 const browser = await chromium.launch({ executablePath: findChromium(['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH']) });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  // Studio mode asks for real full screen, and a full-screen window can't be resized: use the in-page version.
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('off for this check')); });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${process.env.LAB_URL || 'http://127.0.0.1:8080'}/music-lab.html`);
   await page.locator('[data-view="channels"]').click();

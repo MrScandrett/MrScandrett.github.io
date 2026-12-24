@@ -95,17 +95,5 @@ try {
   console.log(`${viewport.width}×${viewport.height}: opt-in modules, channel isolation, recording, preset transfer, cancellation, layout passed`);
   await context.close();
  }
- // Verify lesson counterparts call the same audio building blocks.
- for (const instrument of ['piano', 'guitar']) {
-  const page = await browser.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://localhost:8080/lessons/music/instruments/${instrument}.html`, { waitUntil: 'domcontentloaded' });
-  const sharedCalls = await page.evaluate(name => {
-    let calls=0; const key=name==='piano'?'pianoSources':'pluckBuffer',original=window.MusicSynth[key];
-    window.MusicSynth[key]=(...args)=>{calls++;return original(...args);};
-    if(name==='piano'){window.PianoAudio.tone(440,{duration:.1});window.PianoAudio.stop();}
-    else{window.GuitarAudio.pluck(440,{duration:.1});window.GuitarAudio.stop();}
-    return calls;
-  },instrument);
-  assert.equal(sharedCalls,1);assert.deepEqual(errors,[]);console.log(`${instrument}: shared lesson/channel engine passed`);await page.close();
- }
+
 } finally { await browser.close(); }

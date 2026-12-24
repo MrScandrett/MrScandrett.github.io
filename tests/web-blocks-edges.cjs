@@ -1,13 +1,21 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.env.WEB_BLOCKS_URL || 'http://localhost:8094';
+// Lessons live in module folders now; most of these are in web-design/.
+const FOLDER = { 'build-your-student-page': 'computer-science/foundations', 'webxr-gallery': 'computer-science/graphics-and-games' };
+// Most lessons open the lab by themselves now; press the button only where it is still showing.
+const openLab = (page) => page.evaluate(() => {
+  const button = document.querySelector('[data-wb-open]');
+  if (button && !button.hidden && !button.disabled) button.click();
+});
+const lesson = (slug) => `${base}/lessons/${FOLDER[slug] || 'web-design'}/${slug}.html`;
 (async () => {
  const browser = await chromium.launch();
  try {
   const page = await browser.newPage({ viewport: {width:1440,height:1000} });
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
-  await page.goto(`${base}/lessons/web-first-site.html`);
-  await page.locator('[data-wb-open]').click();
+  await page.goto(lesson('web-html'));
+  await openLab(page);
   await page.waitForFunction(()=>document.querySelector('[data-wb-render-status]')?.textContent.includes('Preview updated'));
   const preview=page.frameLocator('[data-wb-preview]');
   const id=await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).find(b=>b.type==='wb_property'&&b.getFieldValue('NAME')==='background').id);
@@ -29,8 +37,8 @@ const base = process.env.WEB_BLOCKS_URL || 'http://localhost:8094';
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).length),before+1,'real toolbox drag adds block');
   console.log('PASS: real mouse drag creates a Blockly block');
 
-  await page.goto(`${base}/lessons/build-your-student-page.html`);
-  await page.locator('[data-wb-open]').click();
+  await page.goto(lesson('build-your-student-page'));
+  await openLab(page);
   await page.waitForFunction(()=>document.querySelector('[data-wb-render-status]')?.textContent.includes('Preview updated'));
   await page.setViewportSize({width:375,height:900});
   await page.locator('[data-wb-preview-jump]').click();
@@ -43,7 +51,7 @@ const base = process.env.WEB_BLOCKS_URL || 'http://localhost:8094';
 
   const blocked=await browser.newContext();
   await blocked.addInitScript(()=>{Object.defineProperty(Storage.prototype,'getItem',{value(){throw new Error('Storage disabled')}});Object.defineProperty(Storage.prototype,'setItem',{value(){throw new Error('Storage disabled')}})});
-  const p=await blocked.newPage();await p.goto(`${base}/lessons/web-first-site.html`);await p.locator('[data-wb-open]').click();
+  const p=await blocked.newPage();await p.goto(lesson('web-html'));await openLab(p);
   await p.waitForFunction(()=>document.querySelector('[data-wb-render-status]')?.textContent.includes('Preview updated'));
   assert.match(await p.locator('[data-wb-storage]').textContent(),/not been overwritten|unavailable/);
   assert.equal(await p.frameLocator('[data-wb-preview]').locator('h1').count(),1);

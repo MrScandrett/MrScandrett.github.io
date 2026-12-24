@@ -129,7 +129,7 @@ try {
     await page.waitForFunction(() => !!document.querySelector('#home-puzzles [role="tablist"]'));
     for (const [selector, src] of [['.home-widget--apod', 'apod.js'], ['.home-widget--science-news', 'science-news.js'], ['.home-widget--wotd', 'index-wotd.js'], ['#lotd-widget', 'index-lotd.js'], ['#classroom-timer', 'index-timer.js']]) {
       await page.locator(selector).scrollIntoViewIfNeeded();
-      await page.waitForFunction(src => [...document.scripts].some(script => script.src.endsWith('/' + src)), src);
+      await page.waitForFunction(src => [...document.scripts].some(script => script.src.split('?')[0].endsWith('/' + src)), src);
     }
     await page.waitForFunction(() => window.homeReady.includes('classroom-timer'));
     await page.locator('#timer-start').click();

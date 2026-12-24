@@ -70,7 +70,7 @@ try{
  const reopened=await read();assert.deepEqual(reopened.doc,project.doc);
  await page.reload();await page.locator('.piv-frame-thumb').first().waitFor();assert.deepEqual((await read()).doc,project.doc);
  for(const width of [390,320]){
-   await page.setViewportSize({width,height:844});await page.locator('#piv-btn-import-drawing').click();await upload();
+   await page.setViewportSize({width,height:844});const add=page.locator('#piv-btn-import-drawing');if(!await add.isVisible())await page.locator('[data-piv-tab="scene"]').click();await add.click();await upload();
    assert.ok(await page.locator('.piv-cutout-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Dialog fits phone width');
    await page.locator('[data-action=whole]').click();await page.locator('[data-source]').focus();await page.keyboard.press('Enter');await page.keyboard.press('Shift+ArrowRight');await page.keyboard.press('Enter');
    await page.locator('[data-action=add]').click();assert.equal(await page.locator('[data-parts] li').count(),1);

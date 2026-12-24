@@ -42,7 +42,8 @@ try {
     const initial = await page.locator('#raindrop .se-finger-number[aria-label]').count();
     await page.locator('#raindrop .se-fingering-reach select').selectOption('7');
     await page.waitForFunction(() => document.querySelector('#mozart .se-fingering-reach select').value === '7');
-    assert.ok(await page.locator('#raindrop .se-finger-number[aria-label]').count() >= initial);
+    // The score is drawn again for the new hand size; wait for it.
+    await page.waitForFunction(n => document.querySelectorAll('#raindrop .se-finger-number[aria-label]').length >= n, initial);
     await page.locator('#mozart .se-settings').evaluate(d => { d.open = true; });
     await page.locator('#mozart .se-print-score-button').click();
     assert.ok(await page.locator('.se-print-score-pages').count(), 'Print failed: ' + errors.join('; '));

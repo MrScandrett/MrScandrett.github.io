@@ -58,7 +58,8 @@ try {
   // 2. A click on a same-site link navigates inside the sphere and redraws it.
   const link = await page.evaluate(() => {
     const doc = document.querySelector('iframe').contentDocument;
-    const r = doc.querySelector('.site-nav a[href="steam-lessons.html"], nav a[href="steam-lessons.html"]').getBoundingClientRect();
+    // The header folds its links when space is short, so take the first link that is showing.
+    const r = [...doc.querySelectorAll('a[href="steam-lessons.html"]')].map(a => a.getBoundingClientRect()).find(box => box.width > 0);
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
   await page.evaluate(p => window.ClassroomOSPageSphere.clickPage(p.x, p.y), link);

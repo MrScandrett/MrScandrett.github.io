@@ -15,7 +15,8 @@ const paths = [
   'lessons/physics/waves-and-sound/do-atoms-make-music.html'
 ];
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+  const { findChromium } = await import('../lib/find-chromium.mjs');
+  const browser = await chromium.launch({executablePath:findChromium(['PLAYWRIGHT_EXECUTABLE_PATH']),headless:true,args:['--no-sandbox']});
   try {
     const page = await browser.newPage({viewport:{width:1440,height:1000}, reducedMotion:'reduce'});
     page.setDefaultTimeout(10000);

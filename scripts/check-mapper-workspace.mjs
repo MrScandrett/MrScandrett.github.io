@@ -6,7 +6,7 @@ import { installWorkspace } from '../assets/js/lessons/projection-mapper/workspa
 const html = readFileSync(new URL('../lessons/technical-elements/stagecraft/projection-mapping.html', import.meta.url), 'utf8');
 const { window } = new JSDOM(html, { url: 'https://localhost/' });
 Object.assign(globalThis, {
-  document: window.document, Option: window.Option, localStorage: window.localStorage,
+  document: window.document, Event: window.Event, CustomEvent: window.CustomEvent, Option: window.Option, localStorage: window.localStorage,
   ResizeObserver: class { observe() {} }, requestAnimationFrame: fn => fn()
 });
 const get = selector => document.querySelector(selector);

@@ -64,6 +64,7 @@ async function open(device) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/index.html`, { waitUntil: 'load' });
   await page.evaluate(() => document.querySelector('#home-puzzles').scrollIntoView());
+  await page.locator('#dp-tab-crossword').click();
   await page.waitForSelector('#home-puzzles .dp-xgrid .dp-xcell', { state: 'attached', timeout: 20000 });
   await page.evaluate(() => document.querySelector('#home-puzzles .creation-app-fullscreen').click());
   await page.waitForTimeout(500);

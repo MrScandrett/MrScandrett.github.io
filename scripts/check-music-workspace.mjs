@@ -14,7 +14,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('.daw-audio-health')?.dataset.health==='ready');
   assert.match(await health.locator('[data-health-summary]').textContent(),/Audio is ready/);
   assert.match(await health.locator('.daw-health-facts').textContent(),/Output rate.*Hz.*Recorder.*Ready/s);
-  assert.match(await health.locator('.daw-note').textContent(),/does not upload/);
+  assert.match(await health.locator('.daw-note', { hasText: 'does not upload' }).textContent(),/does not upload/);
   await page.screenshot({path:`/tmp/music-health-${viewport.width}.png`});
   await health.locator('summary').click();
   const outputText=await health.locator('.daw-health-facts').textContent();const outputRate=outputText.includes('48,000 Hz')?48000:44100;const sourceRate=outputRate===48000?44100:48000;

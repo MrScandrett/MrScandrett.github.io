@@ -14,7 +14,10 @@ async function mount(saved) {
   const dom = new JSDOM(html, { url: 'http://localhost/' });
   globalThis.window = dom.window;
   globalThis.document = window.document;
+  globalThis.Event = window.Event;
+  globalThis.CustomEvent = window.CustomEvent;
   window.Element.prototype.scrollIntoView = () => {};
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   if (saved) window.localStorage.setItem(draftKey, saved);
   await import('../assets/js/lessons/schematic-studio-ui.js?mount=' + Boolean(saved));
 }
