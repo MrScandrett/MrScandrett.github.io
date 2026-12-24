@@ -16,6 +16,8 @@ test('the lessons already moved out stay out', () => {
   ]) assert.ok(!(file in current), `${file} has a big inline <script> again`);
 });
 
+test('no lesson has one left, so the baseline stays empty', () => assert.deepEqual(measure(), {}));
+
 test('the ratchet catches growth and newcomers', () => {
   const baseline = { 'lessons/a.html': 400 };
   assert.equal(check({ 'lessons/a.html': 400 }, baseline).problems.length, 0);

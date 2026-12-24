@@ -127,13 +127,13 @@ are named nowhere at all, so nobody can tell which still work.
 
 ## Phase 6: Move the last long inline scripts out
 
-31 lessons still have an inline script over 300 lines (12,918 lines in all). The plastics lesson, in the current uncommitted
-work, has new files of the kind this produces.
+31 lessons had an inline script over 300 lines (12,918 lines in all). None do now.
 
-- [ ] One lesson per commit, longest first: linear-equations-slope (645), cad-camera-controls (630), riemann-hypothesis (594),
-      james-clerk-maxwell (541), structural-geology-modeler (528).
-- [ ] Screenshot before and after and compare. Put the maths in its own file with a test.
-- [ ] Lower the baseline each time with `npm run check:inline-scripts -- --save-baseline`.
+- [x] One lesson per commit. The code is unchanged; it is in `assets/js/lessons/<lesson>.js` (or `.mjs`).
+- [x] Every page opened before and after, with its sliders and buttons used, and compared by picture, text and errors.
+- [x] Maths in its own tested file for three: `titration-math.js`, `pendulum-math.js`, `resistor-code.js`. The others can follow
+      whenever someone works on that lesson.
+- [x] The baseline is empty, so any new inline script over 300 lines fails the check.
 
 **Done when:** the baseline is empty. Any number done is progress; the check stops it growing back.
 
