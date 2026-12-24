@@ -150,21 +150,7 @@
   }
 
   function computeExactPeriod(energy) {
-    const length = getLength();
-    const gravity = Math.max(getGravity(), 0.01);
-    const mass = getMass();
-    const T0 = 2 * Math.PI * Math.sqrt(length / gravity);
-    // Effective amplitude theta_max from current mechanical energy: E = m*g*L*(1 - cos(theta_max))
-    const cosThetaMax = Math.max(-0.999, Math.min(1, 1 - energy.total / Math.max(mass * gravity * length, 1e-6)));
-    const cosHalf = Math.sqrt(Math.max(1e-6, 0.5 * (1 + cosThetaMax)));
-    // Arithmetic-Geometric Mean (AGM) for exact complete elliptic integral K(sin(theta_max/2))
-    let a = 1, b = cosHalf;
-    for (let i = 0; i < 4; i++) {
-      const nextA = 0.5 * (a + b);
-      b = Math.sqrt(a * b);
-      a = nextA;
-    }
-    return T0 / a;
+    return PendulumMath.period(getLength(), getGravity(), getMass(), energy.total);
   }
 
   function updateEnergyHud(energy) {
