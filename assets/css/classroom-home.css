@@ -3184,6 +3184,12 @@ body :where(h1, h2, h3, h4, h5, h6, p, a, button, input, select, textarea, label
   font-family: var(--font-sans) !important;
 }
 
+/* Links with no style of their own take the theme's accent instead of the browser's blue. No specificity, so any rule a
+   page writes wins. Visited links look the same on purpose: contrast-guard.js can't read a visited colour, so it
+   couldn't fix a bad one. */
+:where(a:any-link) { color: var(--link, var(--accent-strong, var(--accent))); text-underline-offset: 0.16em; }
+:where(a:any-link:hover) { text-decoration-thickness: 2px; }
+
 /* Lesson reading text: paragraphs, lists, quotes, captions, table cells, hints and callouts are set in
    --font-read, and the bold, links and glossary words inside them follow. Headings (table ones too), labels, buttons and
    menus keep the interface font. This changes the variable, not font-family, so every font rule on the site agrees. A

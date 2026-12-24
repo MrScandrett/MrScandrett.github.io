@@ -998,7 +998,7 @@ html[data-theme="sakura"] #hero-canvas,
 }
 
 a {
-  color: var(--blue);
+  color: var(--link, var(--accent-strong, var(--accent)));
   text-underline-offset: 0.18em;
 }
 
@@ -1245,15 +1245,34 @@ select:focus {
   outline-offset: 1px;
 }
 
+/* Four kinds of button:
+     <button>, .button         ordinary: outlined (.button makes a link look like one; .secondary is the old name)
+     .button-primary           the main action: solid accent, one per area
+     .button-quiet             text only, for the least important action
+     [aria-pressed] / [role=tab][aria-selected]   a choice: solid only while it is on
+   Hover, focus and disabled come with them; the selected and focus rings are in components/theme-surfaces.css.
+   The choice and disabled rules have the weight of a bare `button`, so a button's own class always wins. */
 button,
 .button {
-  border: 1px solid var(--accent-hover);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, var(--accent), var(--accent-hover));
-  color: var(--accent-contrast);
+  background: var(--surface-1);
+  color: var(--text-body);
   padding: 0.58rem 0.76rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.button-primary,
+button:where([aria-pressed="true"], [role="tab"][aria-selected="true"]) {
+  border-color: var(--accent-hover);
+  background: linear-gradient(180deg, var(--accent), var(--accent-hover));
+  color: var(--accent-contrast);
+}
+
+button:where(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .button {
@@ -1268,6 +1287,12 @@ button.secondary,
   background: var(--surface-1);
   border-color: var(--border-subtle);
   color: var(--text-body);
+}
+
+.button-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent-strong, var(--accent));
 }
 
 button:hover,
