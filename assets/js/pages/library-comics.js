@@ -1055,7 +1055,7 @@
       '<a class="lc-spot-open-all" href="comics-reader.html">Open comics reader</a></header>' +
     '<div class="lc-controls">' +
       '<div class="lc-search">' +
-        '<span class="lc-search-icon" aria-hidden="true">⌕</span>' +
+        '<span class="lc-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" style="display:block" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg></span>' +
         '<input id="lcSearchInput" type="search" placeholder="Search comics by title, creator or topic…" autocomplete="off" aria-label="Search comics" />' +
         '<button type="button" class="lc-search-clear" aria-label="Clear comics search" hidden>×</button>' +
         '<kbd class="lc-search-kbd" aria-hidden="true">/</kbd>' +

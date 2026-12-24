@@ -389,7 +389,7 @@ function searchAllApps() {
   elements.instruction.textContent = "Search every folder within your access and grade choices.";
   elements.folderTitle.textContent = "Search results";
   elements.folderDescription.textContent = "Try an app name or something you want to make.";
-  elements.folderSymbol.textContent = "⌕";
+  elements.folderSymbol.innerHTML = '<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>';
   state.query = elements.search.value.trim().toLowerCase();
   elements.clearSearch.hidden = !state.query;
   elements.dock.hidden = true;
