@@ -68,7 +68,9 @@ try {
   for (const [name, options] of [['phone', devices['iPhone SE']], ['tablet', devices['iPad Mini']]]) {
     const { context, page } = await open(options);
     await page.locator('#home-puzzles .creation-app-fullscreen').click();
-    assert.ok(await page.locator('.dp-rubik-controls').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight), `${name}: cube controls visible with the cube`);
+    // The full-screen layout takes a moment to settle.
+    await page.waitForFunction(() => document.querySelector('.dp-rubik-controls').getBoundingClientRect().bottom <= innerHeight, null, { timeout: 5000 })
+      .catch(() => assert.fail(`${name}: cube controls visible with the cube`));
     await page.locator('.dp-rubik-side a').scrollIntoViewIfNeeded();
     assert.equal(await page.locator('.dp-rubik-side a').isVisible(), true);
     const fits = await page.evaluate(() => {

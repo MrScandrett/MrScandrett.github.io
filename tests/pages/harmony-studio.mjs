@@ -88,12 +88,14 @@ try {
   const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, '2');
   const grip = phone.locator('#cp-loop .cp-grip').first();
   await grip.scrollIntoViewIfNeeded();
+  await phone.waitForTimeout(500);  // let the page stop scrolling before measuring
   const g = await grip.boundingBox(), third = await phone.locator('#cp-loop li').nth(2).boundingBox();
   const touch = await phone.context().newCDPSession(phone), x = g.x + g.width / 2, y = g.y + g.height / 2;
   const send = (kind, px, py) => touch.send('Input.dispatchTouchEvent', { type: kind, touchPoints: kind === 'touchEnd' ? [] : [{ x: px, y: py }] });
   await send('touchStart', x, y);
   for (let i = 1; i <= 8; i++) await send('touchMove', x + (third.x + third.width / 2 - x) * i / 8, y + (third.y + third.height / 2 - y) * i / 8);
   await send('touchEnd');
+  await phone.waitForTimeout(200);
   assert.equal(await names(phone), 'G Am C F', 'touch drag');
   await phone.context().close();
 

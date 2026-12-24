@@ -10,6 +10,7 @@ for(const viewport of [{width:3840,height:2160},{width:1366,height:768},{width:3
  await p.goto(`${SITE}/`);await p.locator('#hometab-sandbox').click();await p.locator('#pdraw-canvas').waitFor({state:'visible'});
  // Exercise in-browser expansion on narrow screens, native fullscreen otherwise.
  if(viewport.width<500) await p.evaluate(()=>{document.querySelector('#tabpanel-sandbox').requestFullscreen=()=>Promise.reject(new Error('test fallback'))});
+ await p.waitForTimeout(700); // the canvas takes its final size after the first frames
  const aspect=await p.locator('#pdraw-canvas').evaluate(c=>c.clientWidth/c.clientHeight);
  await p.locator('#tabpanel-sandbox > .creation-app-toolbar .creation-app-fullscreen:not(.sandbox-tools-toggle)').click();await p.waitForTimeout(300);
  for(const mode of ['draw','phys','rider','powder']){
