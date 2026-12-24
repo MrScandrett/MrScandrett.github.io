@@ -42,11 +42,13 @@ a deploy. Most of a fix already exists, uncommitted, in the worktree `.claude/wo
 2026-12-16): unused models, thumbnails and videos deleted, nine large PNGs turned into WebP, four oversized photos and
 *The Great Wave* re-encoded.
 
-- [ ] Re-check each deletion against today's main; the worktree is a week old.
-- [ ] Bring the changes over in two commits: re-encoded images with their references, then deletions.
-- [ ] Look at the Jim Henson, Walt Disney and Hokusai lessons, then rebuild and record the new size here.
+- [x] Re-check each deletion against today's main; the worktree is a week old.
+- [x] Bring the changes over in two commits: re-encoded images with their references, then deletions.
+- [x] Look at the Jim Henson, Walt Disney and Hokusai lessons, then rebuild and record the new size here.
 
 **Done when:** `check:dist` passes with at least 20 MiB to spare. If it falls short, `.github/media-offload.md` has more options.
+
+**Result (2026-12-23):** 572.2 MiB down to 530.7 MiB, which leaves 45.3 MiB. Same pixel sizes throughout.
 
 ## Phase 2: Branches and local clutter
 
