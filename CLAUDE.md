@@ -811,7 +811,10 @@ The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) a
   2 to 1 and 150 is 3 to 1; it moves only straight beats, never tuplets or /8 meters.
 - `toNotes(pattern)` is for other tools: Music Lab opens `music-lab.html#g1=…`, the same code homework links use, through it. The Fake Book's drums aren't on the engine yet.
 - Links made before splits existed must keep opening the same; `encodeGroove` / `decodeGroove` in groove-sheet-core.js add `split`, `swing` and `feel` only when they are needed.
-- Tests: `node --test tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
+- **One groove, many ways** (`#groove-families`, in Beats): printable pages that also play. `groove-families-data.js` has 8 famous grooves × 8 versions, `drum-drills-data.js` 16 exercise
+  pages × 12, numbered straight through; `groove-families.js` draws and prints both. A page's `keep` is its "Stays the same" as data, and the tests hold every bar to it. Name a recording in
+  `from` only when the credit is certain. Exercises are our own: never copy a method book's. Every page must print on one sheet (`fitStaves()` narrows tall staves), so print all of them after a change.
+- Tests: `node --test tests/groove-families.test.mjs tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
   (it also measures when each note is played).
 
 ## Sheet Music Trainer: the PreK–12 learning path
