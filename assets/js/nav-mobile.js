@@ -599,7 +599,7 @@
 
   // Give every page the same compact laptop brand while retaining its full name.
   var sharedBrand = header.querySelector('.brand');
-  if (sharedBrand && sharedBrand.textContent.trim() === "Mr. Scandrett's ClassroomOS" && !sharedBrand.querySelector('span')) {
+  if (sharedBrand && sharedBrand.textContent.trim().replace("\u2019", "'") === "Mr. Scandrett's ClassroomOS" && !sharedBrand.querySelector('span')) {
     sharedBrand.setAttribute('aria-label', sharedBrand.textContent.trim());
     sharedBrand.textContent = '';
     var prefix = document.createElement('span');

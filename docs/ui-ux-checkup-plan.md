@@ -84,11 +84,12 @@ Counts of CSS values are raw, so near-duplicates such as `8px` and `.5rem` count
 
 The biggest gain for the least code, and the riskiest, because it reaches every page.
 
-- [ ] Give links inside `main` a base colour, hover and visited style from the theme tokens. This should clear most of the 46 lessons.
-- [ ] Stop `main.css` painting every bare `button` solid blue. List the pages that load it first, since some rely on it.
-- [ ] Define four button kinds (main action, ordinary, quiet, on/off choice) with every state: hover, pressed, selected, focused, disabled.
-- [ ] Move the main pages and the shared lesson parts to them. Lessons follow when they're next edited, not all at once.
-- [ ] Put the header menu in the same place on every page.
+- [x] Give links inside `main` a base colour, hover and visited style from the theme tokens. This should clear most of the 46 lessons.
+- [x] Stop `main.css` painting every bare `button` solid blue. List the pages that load it first, since some rely on it.
+- [x] Define four button kinds (main action, ordinary, quiet, on/off choice) with every state: hover, pressed, selected, focused, disabled.
+- [ ] Move the main pages and the shared lesson parts to them. (Done where buttons had no style of their own; the library reader, Bible,
+      video and comics pages still have their own button classes.) Lessons follow when they're next edited, not all at once.
+- [x] Put the header menu in the same place on every page.
 
 **Done when:** no lesson has default-blue links, "Lessons" has one x position per screen size, and `check:button-themes`,
 `check:skin-switching` and `a11y` pass.
