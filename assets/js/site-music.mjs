@@ -90,7 +90,33 @@ if (host) {
   launcher.textContent = '♫ Music';
   launcher.setAttribute('aria-label', 'Open website music player');
   launcher.addEventListener('click', event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); open(); } });
-  if (!document.getElementById('mPlayBtn')) document.body.append(launcher);
+  if (!document.getElementById('mPlayBtn')) { document.body.append(launcher); stepAside(launcher); }
+}
+
+// The floating button hides while it sits on something you can press. The header's Music button is still there, so
+// a page without one keeps the floating button.
+function stepAside(launcher) {
+  const controls = 'a[href], button, input, select, textarea, summary, [role=button], [role=tab], [role=slider]';
+  let timer = 0;
+  const look = () => {
+    timer = 0;
+    const box = launcher.getBoundingClientRect();
+    if (!box.width || !document.querySelector('.nav-music-btn')) { launcher.classList.remove('is-aside'); return; }
+    let covers = false;
+    for (let x = 0; x <= 4 && !covers; x++) for (let y = 0; y <= 2 && !covers; y++) {
+      covers = document.elementsFromPoint(box.left + 2 + (box.width - 4) * x / 4, box.top + 2 + (box.height - 4) * y / 2)
+        .some(el => { const control = el.closest(controls); return control && control !== launcher; });
+    }
+    launcher.classList.toggle('is-aside', covers && document.activeElement !== launcher);
+  };
+  const soon = () => { timer ||= setTimeout(look, 150); };
+  addEventListener('scroll', soon, { passive: true, capture: true });
+  addEventListener('resize', soon, { passive: true });
+  addEventListener('load', soon);
+  document.addEventListener('click', soon, true);
+  document.addEventListener('toggle', soon, true);
+  soon();
+  setTimeout(soon, 2500); // sims and panels that build themselves
 }
 
 // Make the same library reachable from each existing lesson player without duplicating metadata.
