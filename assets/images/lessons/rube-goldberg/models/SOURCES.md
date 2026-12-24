@@ -12,6 +12,6 @@ not redistributed in this repository.
 | `bell.png` | Bell | Poly by Google | CC BY | https://poly.pizza/m/efbZhPRsTuD |
 
 `ramp.png`, `platform.png`, `domino.png`, and `fan.png` are original ClassroomOS
-models created and rendered with `scripts/render-rube-kit.py`. Their materials,
+models created and rendered with `scripts/bake/render-rube-kit.py`. Their materials,
 camera, lighting, and framing follow `ART-DIRECTION.md` so they share a visual
 language with the credited Poly Pizza models.

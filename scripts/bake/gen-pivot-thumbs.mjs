@@ -7,7 +7,7 @@
  * the normal build never touches them — run this after adding or replacing a
  * .piv whose showcase card is pinned that way:
  *
- *   node scripts/gen-pivot-thumbs.mjs
+ *   node scripts/bake/gen-pivot-thumbs.mjs
  *
  * Pivot uploads with no pinned override don't need this; build-showcase.js
  * already generates their card from the animation.
@@ -21,10 +21,10 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const pivEngine = require("../lib/piv-engine.js");
-const { buildPivotFrameThumbSvg } = require("../lib/piv-thumb.js");
+const pivEngine = require("../../lib/piv-engine.js");
+const { buildPivotFrameThumbSvg } = require("../../lib/piv-thumb.js");
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDENT_PROJECTS_DIR = path.join(ROOT, "student-projects");
 const THUMBS_DIR = path.join(ROOT, "assets", "thumbs", "showcase");
 const OVERRIDES_PATH = path.join(ROOT, "data", "manifest-overrides.json");

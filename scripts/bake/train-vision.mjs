@@ -1,4 +1,4 @@
-// Reproduce the classroom model with node scripts/train-vision.mjs
+// Reproduce the classroom model with node scripts/bake/train-vision.mjs
 import {writeFileSync} from 'node:fs';
 let seed=733;
 const random=()=> (seed=seed*16807%2147483647)/2147483647;

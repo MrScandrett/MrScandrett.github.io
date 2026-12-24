@@ -1,7 +1,7 @@
 """Render original low-poly Rube Goldberg parts in the shared model style.
 
 Usage:
-  blender --background --python scripts/render-rube-kit.py -- ramp output.png
+  blender --background --python scripts/bake/render-rube-kit.py -- ramp output.png
 """
 
 import math

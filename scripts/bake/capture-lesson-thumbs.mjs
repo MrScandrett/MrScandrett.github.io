@@ -1,6 +1,6 @@
 // Give every STEAM Lessons catalog tile a real thumbnail: screenshot the lesson's
 // opening view and register it in steam-lessons.html's LOCAL_LESSON_THUMBS map.
-// Usage: node scripts/capture-lesson-thumbs.mjs [baseUrl] [--dry-run] [lesson-url ...]
+// Usage: node scripts/bake/capture-lesson-thumbs.mjs [baseUrl] [--dry-run] [lesson-url ...]
 // A tile counts as having a thumbnail if it's already in the map or its tile class
 // sets a url() background in the catalog CSS. Tiles in DRAWN_ART are left alone
 // because their CSS draws real art without an image.
@@ -13,7 +13,7 @@ import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), "../..");
 const CATALOG = path.join(ROOT, "steam-lessons.html");
 const CATALOG_CSS = path.join(ROOT, "assets/css/pages/steam-lessons.css");
 const OUT = path.join(ROOT, "assets/thumbs/lessons");

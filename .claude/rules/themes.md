@@ -9,7 +9,7 @@ paths:
   - "assets/css/contrast-overrides.css"
   - "scripts/**/*theme*"
   - "scripts/**/*night*"
-  - "scripts/bake-day-sky.mjs"
+  - "scripts/bake/bake-day-sky.mjs"
   - "data/night-audit-baseline.json"
   - "tests/pages/*theme*"
 ---
@@ -68,7 +68,7 @@ visitor's pinned skin (`classroomos-skin`) survives theme changes; "Match theme"
   `:not([data-skin-motion="still"])`; fonts self-hosted. Reading text keeps a readable font: pixel and
   handwriting faces go on headings and buttons only, never lesson body text.
 - Day's scene (`daylight()` in `canvas-bg.js`) composites `day-sky.webp`: clouds and a valley ray-marched by
-  `node scripts/bake-day-sky.mjs` (needs a GPU, about 4 minutes; change the art there, not in the canvas code).
+  `node scripts/bake/bake-day-sky.mjs` (needs a GPU, about 4 minutes; change the art there, not in the canvas code).
   `dayVeil()` hazes the column where page text starts so muted text and links keep 4.5:1; it rests at 12 fps.
   Night (`starlight()`) is the same scene after dark: `nightArt()` tints a copy of the day atlas, then `moon()` and `villages()`
   light it, so a change to Day's land or clouds reaches Night on its own.

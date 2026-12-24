@@ -19,7 +19,7 @@ Requirements:
     pip install huggingface_hub h5py numpy Pillow
 
 Usage (run from the repo root):
-    python scripts/extract-the-well.py
+    python scripts/bake/extract-the-well.py
 
 Output:
     assets/data/rayleigh-benard.png   (512×256 grayscale)

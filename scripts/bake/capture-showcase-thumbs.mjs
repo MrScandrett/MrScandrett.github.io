@@ -1,5 +1,5 @@
 // Screenshot every showcase app so each card shows the real project, not a stand-in.
-// Usage: node scripts/capture-showcase-thumbs.mjs <baseUrl> [slug ...]
+// Usage: node scripts/bake/capture-showcase-thumbs.mjs <baseUrl> [slug ...]
 // Writes assets/thumbs/showcase/shots/<slug>.webp (960x600).
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -8,7 +8,7 @@ import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), "../..");
 const OUT = path.join(ROOT, "assets/thumbs/showcase/shots");
 const [base = "http://localhost:8080", ...only] = process.argv.slice(2);
 

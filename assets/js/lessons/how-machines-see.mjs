@@ -54,7 +54,7 @@ const buffer = document.createElement('canvas');
 buffer.width = buffer.height = 24;
 const ctx = buffer.getContext('2d', { willReadFrequently: true });
 
-// Channel-major storage matches scripts/train-vision.mjs. Keep raw, relu, and pool for inspection.
+// Channel-major storage matches scripts/bake/train-vision.mjs. Keep raw, relu, and pool for inspection.
 function block(values, size, w, count, mask) {
   const n = size - 2;
   const side = n >> 1;

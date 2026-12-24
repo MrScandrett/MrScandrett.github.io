@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { findChromium } from '../lib/find-chromium.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
 import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const output=process.env.VOLCANO_SHOTS || '/tmp/volcano-cutaway-shots';

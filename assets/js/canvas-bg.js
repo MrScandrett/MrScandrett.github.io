@@ -2350,7 +2350,7 @@
   }
 
   // A summer afternoon above a valley. Clouds and land are ray-marched once by
-  // scripts/bake-day-sky.mjs; here they only drift. The sun sits high on the right in both.
+  // scripts/bake/bake-day-sky.mjs; here they only drift. The sun sits high on the right in both.
   var dayArt, dayFade = 0;
   // Per cloud: atlas cell, start, height in the sky (0 zenith, 1 skyline), width, speed.
   // Like a real cloud street they shrink, crowd together and slow toward the skyline.

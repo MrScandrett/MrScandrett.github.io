@@ -1,7 +1,7 @@
 """Render a supplied GLB/OBJ as a transparent, classroom-ready simulator sprite.
 
 Usage:
-  blender --background --python scripts/render-rube-asset.py -- input.glb output.png
+  blender --background --python scripts/bake/render-rube-asset.py -- input.glb output.png
 """
 
 import math

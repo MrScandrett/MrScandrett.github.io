@@ -1,4 +1,4 @@
-// Run from the repo root with node scripts/bake-theme-material.mjs.
+// Run from the repo root with node scripts/bake/bake-theme-material.mjs.
 // Periodic material fields keep the relief and its lighting continuous at tile edges.
 import sharp from 'sharp';
 

@@ -1,10 +1,10 @@
-// node scripts/bake-day-sky.mjs [out.webp]: the Day theme's landscape and clouds, in one transparent atlas.
+// node scripts/bake/bake-day-sky.mjs [out.webp]: the Day theme's landscape and clouds, in one transparent atlas.
 // Ray-marched offline in Chromium's WebGL2, so canvas-bg.js only composites finished pictures.
 // Atlas 2048 × 1904: a 2048 × 560 valley, then 2 × 3 cells of 1024 × 448 (five cumulus, one cirrus).
 // The sun is high on the right in every picture, matching the sun daylight() paints.
 import { chromium } from 'playwright';
 import sharp from 'sharp';
-import { findChromium } from '../lib/find-chromium.mjs';
+import { findChromium } from '../../lib/find-chromium.mjs';
 
 const out = process.argv[2] || 'assets/images/theme-patterns/day-sky.webp';
 const W = 2048, LAND = 560, CELL_W = 1024, CELL_H = 448, H = LAND + CELL_H * 3;
