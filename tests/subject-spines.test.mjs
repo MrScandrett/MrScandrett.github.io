@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { buildSpines } from '../scripts/build-subject-spines.mjs';
+import { buildSpines } from '../scripts/build/build-subject-spines.mjs';
 
 const html = fs.readFileSync('steam-lessons.html', 'utf8');
 const data = JSON.parse(fs.readFileSync('data/subject-spines.json', 'utf8'));
@@ -12,7 +12,7 @@ const sandbox = {};
 vm.runInNewContext(fs.readFileSync('assets/js/subject-spine.js', 'utf8'), { window: sandbox, globalThis: sandbox });
 const { locate } = sandbox.ClassroomOSSpine;
 
-test('data/subject-spines.json matches the shelves (run node scripts/build-subject-spines.mjs)', () => {
+test('data/subject-spines.json matches the shelves (run node scripts/build/build-subject-spines.mjs)', () => {
   assert.equal(JSON.stringify(data), JSON.stringify(buildSpines(html)));
 });
 

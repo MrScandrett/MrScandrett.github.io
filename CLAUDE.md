@@ -136,7 +136,7 @@ The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, 
 `npm run a11y:update-baseline` (a full run against `npx serve . --listen 8080`) and check the diff only shrinks.
 
 **Generated files are synced by a pre-commit hook.** `.githooks/pre-commit` runs `npm run sync:generated`
-(`scripts/sync-generated.mjs`: lesson catalog → compendium → outline → module glossaries → recent updates) and
+(`scripts/build/sync-generated.mjs`: lesson catalog → compendium → outline → module glossaries → recent updates) and
 adds what changed to the commit, so a lesson and its generated files land together. `npm install` turns it on
 (`git config core.hooksPath .githooks`). No hook (a fresh clone, a tool that commits with `--no-verify`)?
 Run `npm run sync:generated` before committing. A new lesson gets today's first-added date while it is still

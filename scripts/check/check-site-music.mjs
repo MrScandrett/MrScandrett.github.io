@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { findChromium } from '../../lib/find-chromium.mjs';
-import { collectRecordings } from '../build-recording-library.mjs';
+import { collectRecordings } from '../build/build-recording-library.mjs';
 
 const base = process.env.SITE_URL || 'http://127.0.0.1:5501';
 const library = JSON.parse(await readFile(new URL('../../data/recording-library.json', import.meta.url), 'utf8'));

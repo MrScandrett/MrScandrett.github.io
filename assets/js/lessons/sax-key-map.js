@@ -1,7 +1,7 @@
 /* sax-key-map.js — the labelled key map in the saxophone lesson's key guide.
    The Fake Book's flat key drawing (fake-book-sax.js geometry) enlarged, each key named.
    svg(pressed, highlight): pressed = key ids drawn solid; highlight = one id ringed in orange.
-   Also used by scripts/build-sax-key-map.mjs to write the static key-map.svg. */
+   Also used by scripts/build/build-sax-key-map.mjs to write the static key-map.svg. */
 (function (root) {
   'use strict';
   var FB = root.FakeBookSax || (typeof require === 'function' ? require('./fake-book-sax.js') : null);

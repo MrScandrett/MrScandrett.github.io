@@ -1,6 +1,6 @@
 // Classroom defaults for every Blockly editor on the site.
 //
-// Bundled into assets/vendor/blockly.min.js (scripts/blockly-browser-entry.js), so
+// Bundled into assets/vendor/blockly.min.js (scripts/build/blockly-browser-entry.js), so
 // every block IDE gets them without loading anything else: the web blocks
 // workbench and Web Studio, the game tutorials, From Scratch, Godot, the NXT lab,
 // Robot Car Studio and Arduino Studio. Blockly's own defaults (12px field text,

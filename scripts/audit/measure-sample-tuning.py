@@ -2,7 +2,7 @@
 """Measure how far each bundled instrument sample sounds from its manifest root, in cents.
 Usage: python3 scripts/audit/measure-sample-tuning.py [assets/audio/instruments]   (needs ffmpeg and numpy)
 Prints measured-minus-declared cents per root, after any recorded "cents" correction.
-Copy offsets of 8 cents or more into CENTS in scripts/build-instrument-samples.py (not piano:
+Copy offsets of 8 cents or more into CENTS in scripts/build/build-instrument-samples.py (not piano:
 its upper-octave stretch tuning is deliberate). "?" means no stable pitch (timpani, top xylophone).
 """
 import json, subprocess, sys, numpy as np

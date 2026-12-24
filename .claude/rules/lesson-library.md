@@ -8,7 +8,7 @@ paths:
   - "assets/js/subject-spine.js"
   - "assets/js/search-rank.js"
   - "assets/js/command-palette.js"
-  - "scripts/build-subject-spines.mjs"
+  - "scripts/build/build-subject-spines.mjs"
   - "tests/steam-lessons-shelves.test.mjs"
 ---
 
@@ -32,7 +32,7 @@ chapter bar and a "find in this subject" box.
   (`K-2`, `3-5`, `6-8`, `9-12`), `lessonType` is one of `lab`/`lesson`/`reading`/`project`/`biography`/`pathway`
   (each maps to one shelf badge), and every live lesson has at least one listed `learningPaths` title. A new path
   goes in the vocabulary first. `node --test tests/lesson-catalog-vocabulary.test.mjs` enforces it.
-- **Subject spines:** the shelf order *is* each subject's teaching order. `scripts/build-subject-spines.mjs` (run by
+- **Subject spines:** the shelf order *is* each subject's teaching order. `scripts/build/build-subject-spines.mjs` (run by
   `sync:generated`) writes it to `data/subject-spines.json`, and `assets/js/subject-spine.js` (page-modules, idle)
   adds a "where this lesson fits" bar at the end of every lesson: previous / next lesson, the chapter, the whole spine.
   Reorder tiles to reorder it; never edit the JSON. Mathematics is skipped (its own `math-pathway-nav.js`); a page

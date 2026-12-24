@@ -1,8 +1,8 @@
 ---
 paths:
-  - "scripts/build-dist.mjs"
+  - "scripts/build/build-dist.mjs"
   - "scripts/**/audit-perf*"
-  - "scripts/sw-template.js"
+  - "scripts/build/sw-template.js"
   - "scripts/check/check-inline-scripts.mjs"
   - "assets/js/sim-kit*"
   - "assets/js/page-modules.js"
@@ -26,7 +26,7 @@ paths:
   (≤1920 px) and points `<img src>`/`data-full` at it; lazy-loads every `<img>` after a page's first two;
   splits `score-library.json` into `data/scores/<id>.json` (serve-local.js serves the same URLs);
   meshopt-compresses the models in `MESHOPT_MODELS` (only add one whose viewer has a meshopt decoder);
-  and writes `sw.js`, a content-hashed asset cache for repeat visits (`scripts/sw-template.js`; production
+  and writes `sw.js`, a content-hashed asset cache for repeat visits (`scripts/build/sw-template.js`; production
   only, `?sw=on` on localhost).
 - `npm run audit:perf` serves `dist/` with a 4× CPU throttle and reports LCP, blocking time, bytes, and
   main-thread/rAF cost before and after scrolling every sim off-screen. `--all` ranks every lesson;

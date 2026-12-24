@@ -367,7 +367,7 @@
     orbitRocks(seconds);
   }
 
-  // Detailed fern plates are built offline by scripts/build-naturalist.mjs.
+  // Detailed fern plates are built offline by scripts/build/build-naturalist.mjs.
   var herbariumArt = [];
   function fernPlate(index) {
     if (!herbariumArt[index]) {

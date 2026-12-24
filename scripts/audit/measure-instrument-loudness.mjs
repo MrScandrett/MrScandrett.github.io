@@ -11,7 +11,7 @@
 //   level      what a note sounds like on average: lufs, or the mean of lufs and loopLufs
 //   bank.level mean of its roots' level (the target each root is evened toward)
 //
-// Run after scripts/build-instrument-samples.py (which calls it).
+// Run after scripts/build/build-instrument-samples.py (which calls it).
 import { readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';

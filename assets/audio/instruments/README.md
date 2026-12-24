@@ -21,7 +21,7 @@ eviction. Active voices retain their buffers until released.
 
 `manifest.json` records each original file URL, pinned revision, root pitch,
 license, file size and SHA-256. `sources.json` locks the upstream revisions.
-Rebuild with `python3 scripts/build-instrument-samples.py` (requires ffmpeg).
+Rebuild with `python3 scripts/build/build-instrument-samples.py` (requires ffmpeg).
 
 ## Processing and limits
 
@@ -64,5 +64,5 @@ Every root was measured against its label with `python3 scripts/audit/measure-sa
 put every clarinet note from D♯6 to A6 a semitone flat in orchestral tuttis. Roots 8 or more cents off their
 label (harp, xylophone, one trumpet, pluck and two violin roots) carry a `cents` field that `music-sampler.js`
 cancels with `detune`. Piano is left alone: its upper-octave stretch tuning is deliberate. Both corrections live in
-`RELABEL` and `CENTS` in `scripts/build-instrument-samples.py`, so a rebuild keeps them, and
+`RELABEL` and `CENTS` in `scripts/build/build-instrument-samples.py`, so a rebuild keeps them, and
 `npm run check:instrument-samples` now renders every root and fails on a wrong label.

@@ -29,14 +29,14 @@ copy):
   turbulence; don't paste another `hashN`/`fbm` stack into a lesson
   (`tests/sim-kit-noise.test.mjs` pins its output).
 - `assets/vendor/three-bundle.min.js` (rebuild with `npm run build:three`, source in
-  `scripts/three-bundle-entry.js`) — the single pinned Three.js build (matches the
-  `three` devDependency used by `scripts/build-breadboard-model.mjs`), plus
+  `scripts/build/three-bundle-entry.js`) — the single pinned Three.js build (matches the
+  `three` devDependency used by `scripts/build/build-breadboard-model.mjs`), plus
   `OrbitControls`/`OBJLoader`/`GLTFLoader`/`DRACOLoader`. Pair with
   `assets/js/sim-kit-three.mjs`'s `createScene(canvas, { THREE, ... })` for
   renderer/camera/resize setup. See `lessons/3d-design/cad-and-printing/cad-camera-controls.html` for a worked
   example.
 - `assets/vendor/matter-bundle.min.js` (rebuild with `npm run build:matter`, source
-  in `scripts/matter-bundle-entry.js`) — a pinned Matter.js build (`Engine`,
+  in `scripts/build/matter-bundle-entry.js`) — a pinned Matter.js build (`Engine`,
   `Bodies`, `Body`, `Composite`, `World`) for sims that need real 2D rigid-body
   collision instead of independently-moving points. See `assets/js/cymatics/cymatics-lab.mjs`
   (`separateGrains`, the Cymatics lesson's sand) for a worked example.
@@ -71,6 +71,6 @@ Earth geography should use `assets/js/earth-engine.js` and the shared datasets,
 not hand-drawn continent polygons or procedural land masks. See
 `docs/earth-engine.md` for local script loading, projections, globe coordinates,
 NASA textures, disputed-boundary treatment, and dated Pangaea reconstructions.
-Rebuild static map assets with `scripts/build-geography.mjs`; keep source dates,
+Rebuild static map assets with `scripts/build/build-geography.mjs`; keep source dates,
 credits, scale limits, and model ages visible. Historical map reproductions are
 primary-source artifacts and should retain their original geography.

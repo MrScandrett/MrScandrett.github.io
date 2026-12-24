@@ -20,7 +20,7 @@ source with Lanczos to the sizes above and save as WebP (quality ≈ 78–82).
 
 The Cosmos / Orbit background uses the Milky Way panorama above and shaded
 orthographic projections of Saturn, Earth, Jupiter, Mars and the Moon. Rebuild
-the orbit-*.webp derivatives with `node scripts/build-cosmos.mjs`. The cloud
+the orbit-*.webp derivatives with `node scripts/build/build-cosmos.mjs`. The cloud
 and ring layers are composited into the projections. Solar System Scope and
 ESO / S. Brunier materials are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

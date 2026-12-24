@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { collectEntries, renderHomepageEntries, renderFilters, renderSpotlight, replaceRegion, archivePage, validDate } from '../scripts/build-recent-updates.mjs';
+import { collectEntries, renderHomepageEntries, renderFilters, renderSpotlight, replaceRegion, archivePage, validDate } from '../scripts/build/build-recent-updates.mjs';
 
 test('generated homepage and archive match current sources and cached first-added dates', async () => {
   const entries = await collectEntries({ check: true }); // also validates every date, target, and thumbnail

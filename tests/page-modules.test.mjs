@@ -126,7 +126,7 @@ test('hosts load helpers through the table, not their own script tags', () => {
 });
 
 test('build-dist inlines the table into both script hosts', () => {
-  const build = fs.readFileSync('scripts/build-dist.mjs', 'utf8');
+  const build = fs.readFileSync('scripts/build/build-dist.mjs', 'utf8');
   assert.match(build, /await inlinePageModules\(\);\s*\n\s*await minifyJsFiles\(\);/);
   for (const host of ['lesson-print-button.js', 'nav-mobile.js']) assert.ok(build.includes(`assets/js/${host}`));
 });

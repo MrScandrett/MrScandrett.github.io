@@ -59,9 +59,9 @@ has a local demonstration total, not payment or order processing.
 - `web-blocks-starters.mjs`: starter content and page-to-project mapping.
 - `web-blocks-workbench.mjs`: Blockly integration, inspector, persistence and preview.
 - `assets/css/lessons/web-blocks.css`: scoped workbench layout and controls.
-- `scripts/blockly-browser-entry.js`: the shared existing Blockly build. It now
+- `scripts/build/blockly-browser-entry.js`: the shared existing Blockly build. It now
   includes English messages required by Blockly 13's accessibility labels.
-- `scripts/copy-blockly-media.mjs`: vendors the needed UI media from the pinned
+- `scripts/build/copy-blockly-media.mjs`: vendors the needed UI media from the pinned
   npm dependency. `npm run build:blockly` rebuilds both the bundle and media.
 
 The animation block generates standalone, time-based canvas code with reduced
@@ -76,7 +76,7 @@ node tests/web-blocks-model.test.mjs
 npm run test:pages -- web-blocks
 npm run check:integrity
 npm run check:themes
-node scripts/sync-lessons.mjs
+node scripts/build/sync-lessons.mjs
 ```
 
 The browser suite covers editing and structural changes, events, persistence,

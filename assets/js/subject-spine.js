@@ -1,7 +1,7 @@
 /* Subject spine: "where this lesson fits" at the end of every lesson.
  *
  * data/subject-spines.json (generated from the shelf order in steam-lessons.html by
- * scripts/build-subject-spines.mjs) lists each subject's chapters in teaching order. This
+ * scripts/build/build-subject-spines.mjs) lists each subject's chapters in teaching order. This
  * finds the current lesson in it and adds a bar after the lesson: the subject and chapter,
  * the previous and next lesson (crossing into the next chapter when this one ends), and a
  * drawer with the whole spine, with lessons this browser has opened ticked (visitor memory,
