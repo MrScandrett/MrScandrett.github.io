@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const UA = 'ClassroomOS-BibleLessons/1.0 (https://mrscandrett.github.io; educational static site; contact@mrscandrett.github.io)';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

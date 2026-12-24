@@ -6,7 +6,7 @@ All images are from NASA Visible Earth / NASA Earth Observatory — public domai
 Attribution: NASA Earth Observatory / NASA Goddard Space Flight Center
 
 Run once from the repo root:
-    python3 scripts/download-earth-textures.py
+    python3 scripts/fetch/download-earth-textures.py
 
 Requires: Python 3 (stdlib only). Pillow optional — used only to resize Black Marble.
 """
@@ -16,7 +16,7 @@ import sys
 import urllib.request
 import shutil
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'textures', 'earth')
+OUT = os.path.join(os.path.dirname(__file__), '../..', 'assets', 'textures', 'earth')
 os.makedirs(OUT, exist_ok=True)
 
 TEXTURES = [

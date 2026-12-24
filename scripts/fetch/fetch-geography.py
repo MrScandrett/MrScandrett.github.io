@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch pinned source geography into a cache; build-geography.mjs creates assets.
 
-Usage: python3 scripts/fetch-geography.py /tmp/classroom-geography
+Usage: python3 scripts/fetch/fetch-geography.py /tmp/classroom-geography
 """
 import concurrent.futures
 import json

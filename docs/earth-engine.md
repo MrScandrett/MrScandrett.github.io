@@ -97,7 +97,7 @@ underlying model. Do not cross-fade shapes and label the blend as an exact age.
 ## Rebuild and verify
 
 ```sh
-python3 scripts/fetch-geography.py /tmp/classroom-geography
+python3 scripts/fetch/fetch-geography.py /tmp/classroom-geography
 node scripts/build-geography.mjs /tmp/classroom-geography
 node scripts/build-bible-world-map.mjs
 node scripts/build-earth-model.mjs

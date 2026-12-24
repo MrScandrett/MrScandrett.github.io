@@ -3,7 +3,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
 const OURMANNA_URL = "https://beta.ourmanna.com/api/v1/get?format=json&order=daily";
-const OUTPUT_PATH  = new URL("../assets/data/votd.json", import.meta.url);
+const OUTPUT_PATH  = new URL("../../assets/data/votd.json", import.meta.url);
 
 async function main() {
   const res = await fetch(OURMANNA_URL, {
@@ -28,7 +28,7 @@ async function main() {
     deeplink:    "https://www.bible.com/verse-of-the-day",
   };
 
-  await mkdir(new URL("../assets/data/", import.meta.url), { recursive: true });
+  await mkdir(new URL("../../assets/data/", import.meta.url), { recursive: true });
   await writeFile(OUTPUT_PATH, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   process.stdout.write(`Wrote ${OUTPUT_PATH.pathname} — ${payload.reference}\n`);
 }

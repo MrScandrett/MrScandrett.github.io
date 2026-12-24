@@ -16,7 +16,7 @@
 // Covers already on disk are kept; pass --refresh to fetch them all again.
 // Covers we chose by hand (OWN) are never fetched over.
 //
-//   npm run build:covers            (or: node scripts/fetch-book-covers.mjs --refresh)
+//   npm run build:covers            (or: node scripts/fetch/fetch-book-covers.mjs --refresh)
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
@@ -25,9 +25,9 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
-import { gutenbergIdFromUrl } from "../assets/js/book-sources.mjs";
+import { gutenbergIdFromUrl } from "../../assets/js/book-sources.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT_DIR = path.join(root, "assets/images/covers");
 const OUT_JSON = path.join(root, "data/book-covers.json");
 const REFRESH = process.argv.includes("--refresh");
@@ -137,7 +137,7 @@ for (const book of books) {
 }
 
 await fs.writeFile(OUT_JSON, JSON.stringify({
-  note: "Written by scripts/fetch-book-covers.mjs. Cover thumbnails for the library's cover view, keyed by each book's link.",
+  note: "Written by scripts/fetch/fetch-book-covers.mjs. Cover thumbnails for the library's cover view, keyed by each book's link.",
   covers,
 }, null, 1) + "\n");
 console.log(`${Object.keys(covers).length} of ${books.length} books have a cover.`);

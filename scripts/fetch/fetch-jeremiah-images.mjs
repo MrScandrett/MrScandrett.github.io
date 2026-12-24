@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_DIR = path.join(root, 'assets/images/lessons/jeremiah');
 const UA = 'ClassroomOS-JeremiahLesson/1.0 (https://mrscandrett.github.io; educational static site)';
 
