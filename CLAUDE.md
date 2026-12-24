@@ -230,7 +230,18 @@ write a big hero size as `min(<your size>, 2.75rem, 1.25rem + 4.5vw)` so it also
 phones. Hero padding stays at or under 2.5rem top and bottom, hero `min-height` under 26rem,
 ledes at or under 1.2rem, and one short lede beats three paragraphs. `npm run audit:density`
 (needs `node serve-local.js`; `--width=390 --height=844` for phones, `--match=` for a subset)
-reports each lesson's hero height and title size and lists the tallest openings.
+reports each lesson's hero height and title size and lists the tallest openings; pages with a sim before the title
+are listed apart.
+
+## Consistency check
+
+`npm run check:consistency` (about 20 seconds, starts its own server) measures what the layout check can't: browser-blue links, how many button
+styles and text sizes a page uses, text under 12px, small mouse targets, choices that all look chosen, second site menus and titles below
+the first screen. `docs/consistency-baseline.json` is a ratchet per page; a page with no entry gets the `fresh` limits in
+`lib/consistency-rules.mjs`. Not run on deploy yet. `npm run audit:consistency` measures every page (`--match=<path>` for some, about 4 minutes for
+all) and prints the CSS counts. After a deliberate improvement, `-- --save-baseline` (with `--match=` for only those pages) and check the diff
+only shrinks. Tests: `node --test tests/consistency-rules.test.mjs`, and `tests/browser/consistency.test.mjs` for the measuring itself.
+Plan it serves: `docs/ui-ux-checkup-plan.md`.
 
 ## Lesson rule: every photo must open in the lightbox
 

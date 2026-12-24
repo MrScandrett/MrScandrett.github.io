@@ -25,6 +25,16 @@ students see. This plan is the opposite: it changes only what they see.
 | Empty space | Maglev Train's title card is 832px tall and mostly blank, because it stretches to match its neighbour. |
 | Long pages | Learning Paths is 19 screens on desktop and 28 on a phone. |
 
+**Measured on all 662 pages in phase 0** (`npm run audit:consistency`), which replaces the sampled figures above:
+
+- 290 pages, all lessons, have browser-blue links.
+- A typical page has 12 button looks and 16 text sizes. The most are 49 looks (Writing Evolution) and 30 sizes (Genesis, Exodus, Isaiah).
+- "Lessons" sits in 27 different places in the header. 577 pages agree on x = 331.
+- One page has a second site menu: Quantum Physics. World Quantum Day only forwards to it.
+- One page has a choice that never shows: Practice Room. The home page and Climate Simulator are listed too, but only until their styles load.
+- All 55 pages whose title starts below the first screen on a desktop have a sim above it, so none is just an oversized opening.
+- Updates is 112 screens long.
+
 Counts of CSS values are raw, so near-duplicates such as `8px` and `.5rem` count separately.
 
 ## Rules for every phase
@@ -48,18 +58,18 @@ Counts of CSS values are raw, so near-duplicates such as `8px` and `.5rem` count
 
 ## Phase 0: Measure it, so it stays fixed
 
-- [ ] Land the uncommitted work on `iphone-hub-fixes-and-fake-book`. It touches the same shared CSS as phases 1 to 3.
-- [ ] Add `scripts/audit-consistency.mjs`: per page, the default-blue links, button looks, text sizes, share of text under 12px,
+- [x] Land the uncommitted work on `iphone-hub-fixes-and-fake-book`. It touches the same shared CSS as phases 1 to 3.
+- [x] Add `scripts/audit-consistency.mjs`: per page, the default-blue links, button looks, text sizes, share of text under 12px,
       controls under 24px, position of the title, and position of the header menu.
-- [ ] Save `docs/consistency-baseline.json`, with a quick version that finishes in about a minute.
-- [ ] Teach `audit:density` to report "sim first" pages separately. Today it mixes them with pages that have an oversized opening.
+- [x] Save `docs/consistency-baseline.json`, with a quick version that finishes in about a minute.
+- [x] Teach `audit:density` to report "sim first" pages separately. Today it mixes them with pages that have an oversized opening.
 
 **Done when:** every number in the table above can be reproduced for all lessons with one command.
 
 ## Phase 1: Fix what looks broken
 
 - [ ] Practice Room: make the chosen practice type the only one that looks chosen.
-- [ ] World Quantum Day: remove the second site menu. Search for other lessons with one.
+- [ ] Quantum Physics: remove the second site menu.
 - [ ] Maglev Train: stop the title card stretching.
 - [ ] Practice Room: space out the worksheet link, "Session length" and the daily goal, which touch their neighbours.
 - [ ] Squishy Science Lab on phones: Full screen covers the end of the title.
