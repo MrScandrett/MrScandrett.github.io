@@ -1,10 +1,10 @@
-// Fake Book settings: the guide to every control, settings search, Simple view and Explain.
+// Fake Book settings: the guide to every control, settings search, the three levels, the goal tabs and Explain.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { GUIDE, TABS, cleanGuide, findSettings, inSimple } from '../src/fake-book/settings-guide.mjs';
-import { DEFAULTS } from '../src/fake-book/settings.mjs';
+import { GUIDE, LEVELS, TABS, cleanGuide, findSettings, inLevel, tabOf } from '../src/fake-book/settings-guide.mjs';
+import { CONTROLS, DEFAULTS, TUNE, changesFrom } from '../src/fake-book/settings.mjs';
 
 const data = JSON.parse(readFileSync('data/fake-book.json', 'utf8'));
 const ids = (q, more) => findSettings(q, { more }).map(e => e.id);
@@ -32,13 +32,30 @@ test('search: plain words, music words, questions and typos all land on the righ
   assert.deepEqual(ids('bossa nova', e => e.id === 'style' ? ['Bossa nova'] : [])[0], 'style', 'words on the choices count');
 });
 
-test('what the page remembers: newcomers start simple, everyone else keeps the full panel', () => {
-  assert.deepEqual(cleanGuide(null, true), { view: 'simple', explain: true });
-  assert.deepEqual(cleanGuide(null, false), { view: 'all', explain: false });
-  assert.deepEqual(cleanGuide({ view: 'gone', explain: 'x' }, false), { view: 'all', explain: false });
-  assert.deepEqual(cleanGuide({ view: 'all', explain: false }, true), { view: 'all', explain: false });
-  const ninths = GUIDE.find(e => e.id === 'theoryNinths');
-  assert.equal(inSimple(ninths, new Set()), false); assert.equal(inSimple(ninths, new Set(['theoryNinths'])), true);
+test('what the page remembers: newcomers start in Essentials, everyone else keeps the full panel', () => {
+  assert.deepEqual(cleanGuide(null, true), { level: 1, explain: true });
+  assert.deepEqual(cleanGuide(null, false), { level: 3, explain: false });
+  assert.deepEqual(cleanGuide({ level: 9, explain: 'x' }, false), { level: 3, explain: false });
+  assert.deepEqual(cleanGuide({ level: 2, explain: false }, true), { level: 2, explain: false });
+  assert.deepEqual([cleanGuide({ view: 'simple' }, false).level, cleanGuide({ view: 'all' }, true).level], [1, 3], 'the two old views carry over');
+});
+
+test('levels: the everyday settings are Essentials, theory comes later, and anything in use always shows', () => {
+  const at = (...ids) => ids.map(id => GUIDE.find(e => e.id === id).level);
+  assert.deepEqual(at('player', 'key', 'names', 'name-style', 'fingers', 'lyrics'), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(at('piano-voicing', 'triad-inv', 'rhythm', 'articulation', 'players-in', 'theoryNinths'), [2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(at('reharm', 'theoryBorrow', 'theoryTritone', 'singerF4', 'low-bass'), [3, 3, 3, 3, 3]);
+  for (const tab of Object.keys(TABS)) if (tab !== 'top') assert.ok(GUIDE.some(e => e.tab === tab && e.level === 1), tab + ' has something at every level');
+  for (const e of GUIDE) assert.ok(LEVELS[e.level], e.id);
+  const tritone = GUIDE.find(e => e.id === 'theoryTritone');
+  assert.equal(inLevel(tritone, 2, new Set()), false); assert.equal(inLevel(tritone, 1, new Set(['theoryTritone'])), true); assert.equal(inLevel(tritone, 3, new Set()), true);
+});
+
+test('every setting that can be listed as changed belongs to a tab', () => {
+  for (const key of [...CONTROLS, ...TUNE]) {
+    const other = typeof DEFAULTS[key] === 'number' ? DEFAULTS[key] + 1 : 'x';
+    if (changesFrom({ [key]: other }, { [key]: DEFAULTS[key] }).length) assert.ok(TABS[tabOf(key)], key + ' has no tab: add it to settings-guide.mjs');
+  }
 });
 
 /* ================================================================ on the page */
@@ -83,44 +100,70 @@ test('page: the guide covers every control in Settings, and every entry is reall
     if (e.box) covered.add(n.closest(e.box));
   }
   const missing = [...p.d.querySelectorAll('[data-fb-pane] :is(input, select, textarea, button, summary)')].filter(c => {
-    if (c.closest('.fb-choices, .fb-theory-row, [data-changes], [data-points], [data-fb-changes]')) return false;
+    if (c.closest('.fb-choices, .fb-theory-row, [data-changes], [data-points], [data-fb-changes], [data-find-go]')) return false;
     for (let n = c; n; n = n.parentElement) if (covered.has(n)) return false;
     return !c.closest('details')?.querySelector('summary') || !c.matches('.fb-notation-help summary');
   });
   assert.deepEqual(missing.map(c => c.outerHTML.slice(0, 120)), [], 'add these to settings-guide.mjs');
 });
 
-test('page: a newcomer starts in Simple; nothing they change is ever tucked away', async t => {
+test('page: a newcomer starts in Essentials; nothing they change is ever tucked away', async t => {
   const p = await page(t);
-  await p.tab('harmony');
+  const more = level => p.$('[data-view="' + level + '"] [data-guide-more]').textContent;
+  const before = JSON.stringify(p.opts);
+  await p.tab('arrange');
+  assert.equal(p.away('[data-fb-melody]'), false); assert.equal(p.away('[data-fb-theory="theorySevenths"]'), true); assert.equal(p.away('.fb-theory'), true, 'a group with nothing left goes too');
+  assert.deepEqual([more(2), more(3)], ['+7', '+15']);
+  await p.press('[data-view="2"]');
   assert.equal(p.away('[data-fb-theory="theorySevenths"]'), false); assert.equal(p.away('[data-fb-theory="theoryTritone"]'), true);
-  assert.equal(p.$('[data-guide-more]').textContent, '+9');
+  assert.deepEqual([more(2), more(3)], ['', '+8']);
+  assert.equal(JSON.stringify(p.opts), before, 'a level changes what you see, never the music');
+  await p.press('[data-view="1"]');
+  await p.tab('practice'); assert.equal(p.away('[data-fb-from]'), false); assert.equal(p.away('#fbPane-practice [data-fb-speedup]'), true);
   await p.tab('band');
-  assert.equal(p.away('[data-fb-space="roomMix"]'), true); assert.equal(p.away('[data-fb-style]'), false); assert.equal(p.away('[data-fb-from]'), false);
+  assert.equal(p.away('[data-fb-space="roomMix"]'), true); assert.equal(p.away('[data-fb-style]'), false);
   assert.equal(p.away('[data-singer-knob="singerJitter"]'), true); assert.equal(p.away('[data-singer-voice]'), false);
   assert.equal(p.away('#fbPulseTip'), true, 'a note goes with its controls');
   await p.tab('start');
   await p.press('[data-preset="advanced"]');
-  await p.tab('harmony');
-  assert.equal(p.away('[data-fb-theory="theoryTritone"]'), false, 'in use, so it shows'); assert.equal(p.away('[data-fb-theory="theoryWalk"]'), false);
+  await p.tab('arrange');
+  assert.equal(p.away('[data-fb-theory="theoryTritone"]'), false, 'in use, so it shows'); assert.equal(p.away('[data-fb-theory="theoryWalk"]'), true);
   await p.set('[data-fb-theory="theoryTritone"]', false);
   assert.equal(p.away('[data-fb-theory="theoryTritone"]'), false, 'never vanishes under your finger');
-  await p.tab('band'); await p.tab('harmony');
+  await p.tab('band'); await p.tab('arrange');
   assert.equal(p.away('[data-fb-theory="theoryTritone"]'), true, 'tidied when the tab opens again');
-  await p.press('[data-view="all"]');
-  assert.equal(p.d.querySelectorAll('[data-view-hidden]').length, 0); assert.equal(p.$('[data-guide-more]').textContent, '');
-  assert.equal(p.stored('fakebook:guide:v1').view, 'all');
+  await p.press('[data-view="3"]');
+  assert.equal(p.d.querySelectorAll('[data-view-hidden]').length, 0); assert.deepEqual([more(2), more(3)], ['', '']);
+  assert.equal(p.stored('fakebook:guide:v1').level, 3);
 
   const first = await page(t);
   await first.set('[data-fb-names]', true);
   const again = await page(t, Object.fromEntries(['fakebook:v1', 'fakebook:guide:v1'].map(k => [k, first.stored(k)])));
-  await again.tab('harmony');
-  assert.equal(again.away('[data-fb-theory="theoryTritone"]'), true, 'still Simple on the second visit');
+  await again.tab('arrange');
+  assert.equal(again.away('[data-fb-theory="theoryTritone"]'), true, 'still Essentials on the second visit');
+});
+
+test('page: one press to each part of a tab, and Edit chords opens on the editor at any level', async t => {
+  const p = await page(t), parts = () => [...p.d.querySelectorAll('[data-section-go]')].map(b => b.textContent);
+  await p.tab('band');
+  assert.deepEqual(parts(), ['The band', 'Volume', 'Singer']);
+  await p.press('[data-view="3"]');
+  assert.deepEqual(parts(), ['The band', 'Volume', 'Singer', 'The room']);
+  await p.set('[data-fb-names]', true); assert.equal(p.$('[data-section-list]').hidden, false, 'still there after the sheet redraws');
+  await p.press('[data-section-go="fbRoomHead"]'); assert.equal(p.d.activeElement, p.$('#fbRoomHead'));
+  await p.press('[data-view="1"]'); await p.press('[data-fb-tools-close]');
+  await p.press('[data-fb-edit-open]');
+  assert.equal(p.$('[data-fb-dock-tab][aria-selected="true"]').dataset.fbDockTab, 'arrange');
+  assert.equal(p.away('[data-fb-chord-editor]'), false); assert.equal(p.d.activeElement, p.$('[data-fb-edit-symbols]'));
+  assert.equal(p.$('[data-fb-edit-open]').getAttribute('aria-expanded'), 'true');
+  await p.press('[data-fb-edit-open]'); assert.equal(p.$('[data-fb-dock]').hidden, true);
+  const old = await page(t, { 'fakebook:dock:v1': { tab: 'harmony' } });
+  await old.press('[data-fb-tools]'); assert.equal(old.$('[data-fb-dock-tab][aria-selected="true"]').dataset.fbDockTab, 'arrange', 'a remembered old tab opens where it moved to');
 });
 
 test('page: Explain adds a sentence without changing any control’s name', async t => {
   const p = await page(t, { 'fakebook:v1': { tune: 'twinkle' } });
-  await p.tab('sheet');
+  await p.tab('part');
   const why = p.$('#fb-why-key'), key = p.$('[data-fb-key]');
   assert.equal(p.d.querySelectorAll('[data-view-hidden]').length, 0, 'someone with saved settings keeps the full panel');
   assert.equal(why.hidden, true);
@@ -138,7 +181,7 @@ test('page: search opens the tab, unfolds what is folded and lands on the contro
   await p.tab('sheet');
   await p.type('bossa');
   assert.equal(p.$('[data-find-go]').dataset.findGo, 'style');
-  assert.equal(p.$('[data-find-status]').textContent, '1 setting found');
+  assert.equal(p.$('[data-find-status]').textContent, '1 setting found'); assert.match(p.$('.fb-find-where').textContent, /Band › The band/);
   p.$('[data-find]').focus(); await p.key('Enter');
   assert.equal(on(), 'band'); assert.equal(p.$('[data-find]').value, ''); assert.equal(p.$('[data-find-results]').hidden, true);
   assert.ok(p.d.activeElement.closest('label').querySelector('[data-fb-style]'));
@@ -147,15 +190,15 @@ test('page: search opens the tab, unfolds what is folded and lands on the contro
   assert.ok(p.d.activeElement.closest('[data-fb-pane="sheet"]'), 'the one in Settings, not its twin above the music');
 
   await p.type('jitter'); await p.press('[data-find-go]');
-  assert.equal(p.$('#fbSingerControls').hidden, false); assert.equal(p.away('[data-singer-knob="singerJitter"]'), false, 'found from Simple view');
+  assert.equal(p.$('#fbSingerControls').hidden, false); assert.equal(p.away('[data-singer-knob="singerJitter"]'), false, 'found from Essentials');
   assert.equal(p.d.activeElement, p.$('[data-singer-knob="singerJitter"]'));
 
   await p.type('triad inversion'); await p.press('[data-find-go="triad-inv"]');
-  assert.equal(on(), 'chords'); assert.equal(p.$('[data-engine-sub="triads"]').hidden, false);
+  assert.equal(on(), 'explore'); assert.equal(p.$('[data-engine-sub="triads"]').hidden, false);
 
   await p.type('scales'); await p.press('[data-find-go="scales"]');
   assert.equal(p.away('.fb-engine-modes'), false, 'the tool switch comes with it');
-  assert.equal(p.d.activeElement.name, 'fb-scale-type', 'survives the Chords tab redrawing its choices');
+  assert.equal(p.d.activeElement.name, 'fb-scale-type', 'survives the Explore tab redrawing its choices');
 
   await p.type('duet partner');
   assert.match(p.$('[data-find-go="singerPartner"]').textContent, /works when Vocal group is Duet/);

@@ -1243,21 +1243,27 @@ MuseEncore is GPL-3.0, so copy ideas, never its source.
 
 ## Fake Book: settings, undo and presets
 
-`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Presets tab, the undo buttons and Ctrl+Z.
+`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Start tab, the undo buttons and Ctrl+Z.
 
 - **Undo needs no hook.** `save()` compares the settings with last time and records what moved, so a new control is undoable as soon as it is in `DEFAULTS` and
   calls `save()` or `refresh()`. Give it a name in `NAMES` (a test fails otherwise). If the page itself changes a setting, call `settingsHistory.absorb(key)`.
 - Say what a new setting is: `WORK` (made by the student: edits, fingerings, shapes), `TUNE` (only means something on its tune) or, by default, a control. Resets never
   touch `WORK`, except Restore original arrangement, which takes back this tune's chord and note edits. A restore point only adds work back, never deletes it.
 - Presets are plain settings in `PRESETS`; each one sets every key in `PRESET_KEYS`, so switching leaves nothing behind. Change settings from code through `putSettings(next)`.
+- `fromOriginal()` says how the tune differs from the way it came (key, chords, style; not tempo or view alone). It drives the strip above the music, the number on each tab and the
+  before → after list on Start, each line with its own **Put back**. **Reset this tab** covers only the settings `tabOf(key)` puts there. `valueName()` turns a value into words.
 - Tests: `node --test tests/fake-book-settings.test.mjs`. After editing `src/`, run `npm run build:engines`.
 
-**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its name, one plain
-sentence, the words someone might type, and `simple` if beginners need it. `guide-panel.mjs` draws settings search, the Simple / Everything switch and Explain from it.
+**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its tab, its name, one plain
+sentence and the words someone might type. `guide-panel.mjs` draws settings search, the three levels, the row of jumps and Explain from it. What was wrong before and why it is laid out this way: `docs/fake-book-ux-audit.md`.
 
+- Tabs are what a musician wants to do (`TABS`: Start, My part, Reading, Practice, Arrange, Band, Explore). Put a control where its goal is, once: a second copy needs a reason. `MOVED` in fake-book-layout.js maps old saved tabs.
 - A new control needs an entry there; `tests/fake-book-guide.test.mjs` fails until it has one. Give it `needs` if it only shows for some tunes or instruments.
-- Simple marks what is tucked away with `data-view-hidden`, never `hidden` (the page uses that itself), and always shows a setting the student has changed.
-- Someone with nothing saved starts in Simple with Explain on; anyone with saved settings keeps the full panel. The choice is in `fakebook:guide:v1`.
+- `ESSENTIAL` and `INTERMEDIATE` list ids; anything else is Advanced. A level changes what is on view, **never the music**, and always shows a setting the student has changed. It marks
+  what is away with `data-view-hidden`, never `hidden` (the page uses that itself). Someone with nothing saved starts in Essentials with Explain on (`fakebook:guide:v1`).
+- Each `.fb-panel > h2` in a tab gets a jump by itself; a smaller part gets one with `data-jump` (or `data-jump="Short name"`) and an id. That keeps long tabs one press deep.
+- A tall panel turns pages; a short one (phone, enlarged text, zoomed browser) scrolls. Style on `#fakebook.fb-scrolls` for that, and `fb-stacked` only for where the panel sits.
+- `npm run audit:fake-book-settings -- --check` (dev server running, about a minute; `--only=phone,desk` for part) fails if a setting takes more than 4 presses, the original more than 2, or anything is cut off, even at 200% text.
 
 ## Fake Book: chord accuracy
 
@@ -1305,7 +1311,7 @@ top, sitting above or rubbing against the melody, and the seam between choruses.
 
 ## Fake Book: reharmonization
 
-**Reharmonize the tune** (Harmony tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
+**Reharmonize the tune** (Arrange tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
 the changed bars, and `harmony-fit.mjs` holds the melody check it shares with the older harmony toggles in `reharm.mjs`.
 
 - `candidates()` is the only list of ideas. A new one is an `add()` or `link()` there, a name in `KIND`, a sentence in `whyChange()` and a hand-written case in the test.
@@ -1379,7 +1385,7 @@ chairs, room, then note lengths. `ensemble-space.mjs` (pure) keeps players out o
   its note. Anything new above or below the staff gets room the same way.
 - `setLine()` gives a whole line one spacing. `breakLines()` weighs every way to break the tune: phrases and sections start lines, and no bar is left alone if that can be helped. Phones get two bars a line at most.
 - `pulseOf(meter)` is the beat (a dotted quarter in 6/8). `decompose()` writes rhythms by it and `markBeams()` sets `pc.beam`, which every staff uses; never group beams by hand.
-- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither.
+- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither. Safari's `measureText` calls the whole width ink, so there it draws the sign and looks.
 - Print uses the same drawing. `buildPrintRoot()` picks the biggest size that adds no page; `fitLabels()` is only a safety net now.
 - `npm run audit:lead-sheets` draws every tune on phone, tablet, laptop, projector and paper and counts overlaps (about 80 s; `--match=`, `--views=`, `--show=head/sign`, `--shots=DIR`, and
   `--set='{"names":true}'` for other settings; `-- --check` compares with `docs/lead-sheet-baseline.json`). Tests: `node --test tests/fake-book-engraving.test.mjs`.

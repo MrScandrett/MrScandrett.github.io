@@ -1,5 +1,5 @@
 /* Fake Book settings: every default, what each setting belongs to, presets, and undo / restore points.
-   Pure (no DOM, no storage). index.mjs reads and writes `opts`; recovery-panel.mjs draws the Presets & undo tab.
+   Pure (no DOM, no storage). index.mjs reads and writes `opts`; recovery-panel.mjs draws the Start tab and undo.
 
    Three kinds of setting, and the rule for each:
    - WORK is what a student made (chord edits, note edits, fingerings, shapes). No reset touches it except
@@ -205,10 +205,38 @@ export function changesFrom(opts, base) {
   for (const key of Object.keys(base)) {
     if (UNSEEN.includes(key) || same(opts[key] ?? null, base[key] ?? null)) continue;
     const name = settingName(key), row = rows.get(name);
-    if (row) row.keys.push(key); else rows.set(name, { label: describe(key, opts[key]), keys: [key] });
+    if (row) row.keys.push(key); else rows.set(name, { name, label: describe(key, opts[key]), keys: [key] });
   }
   return [...rows.values()];
 }
+
+/* One value in words, for "Key: F → E♭". null means the page should use the control's own words for it.
+   other: the value beside it, so a volume change names only the players that moved. */
+const PERCENT = ['zoom', 'chordScale', 'lyricScale', 'tabSize', 'tabSpace', 'vSize'];
+const PLAYER_WORDS = { chords: 'chords', bass: 'bass', drums: 'drums' };
+export function valueName(key, value, other) {
+  if (value === null || value === undefined || value === 'auto') return 'Automatic';
+  if (typeof value === 'boolean') return value ? 'On' : 'Off';
+  if (LABELLED[key] && LABELLED[key][value]) return LABELLED[key][value].label;
+  if (key === 'key') return spelled(value);
+  if (key === 'tempo') return value + ' beats a minute';
+  if (PERCENT.includes(key)) return Math.round(value * 100) + '%';
+  if (key === 'sitOut') return value.length ? 'No ' + value.map(p => PLAYER_WORDS[p] || p).join(', no ') : 'Everyone';
+  if (key === 'vol') return Object.keys(value).filter(part => !other || value[part] !== other[part])
+    .map(part => ({ piano: 'chords' }[part] || part) + ' ' + value[part]).join(', ');
+  return null;
+}
+
+/* How this tune differs from its original: { rows, work, changed }. "Restore original arrangement" puts all of it back.
+   A new tempo, who plays, the view and the octave are part of ordinary practice, so on their own they don't count as changed. */
+const EVERYDAY = ['tempo', 'mode', 'sheetView', 'octave'];
+export function fromOriginal(opts, raw, bars) {
+  const { chordEdits, pitchEdits, ...first } = originalArrangement(opts, raw, bars);
+  const rows = changesFrom(opts, first), work = workFor(opts, raw.id, ['chordEdits', 'pitchEdits']);
+  return { rows, work, changed: countWork(work) > 0 || rows.some(row => row.keys.some(k => !EVERYDAY.includes(k))) };
+}
+// Settings that belong to the tune's arrangement; the rest change how the page looks and sounds.
+export const isMusic = key => [...HARMONY, ...TUNE, 'octave', 'melody', 'rhythm'].includes(key) && key !== 'from' && key !== 'to' && key !== 'sheetView';
 
 /* ================================================================ presets */
 const PRESET_KEYS = [...HARMONY, 'melody', 'rhythm', 'voicing', 'names', 'nameStyle', 'beatCounts', 'chordLabels', 'chordScale'];

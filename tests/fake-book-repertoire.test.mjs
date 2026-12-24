@@ -116,12 +116,6 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   get('[data-reading-contrast]').click();
   assert.ok(get('#fakebook.fb-contrast'));
   get('[data-reading-contrast]').click();
-  const size=get('[data-reading-size]'), initial=size.value;
-  for (const value of ['2',initial]) {
-    size.value=value;
-    size.dispatchEvent(new w.Event('change',{bubbles:true}));
-    assert.equal(get('[data-fb-sheet-size]').value,String(Math.round(value*100)));
-  }
   reading.open=textScore.open=false;
   w.eval(readFileSync('assets/js/lessons/fake-book-layout.js','utf8'));
   // Synthetic SVG measurements let the print pipeline run without a browser.
@@ -201,7 +195,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   desk('perform');
   assert.equal(get('#fakebook.rep-covered'),null);
   desk('arrange');
-  assert.equal(get('#fbTab-melody').getAttribute('aria-selected'),'true');
+  assert.equal(get('#fbTab-arrange').getAttribute('aria-selected'),'true');
   assert.ok(w.document.body.classList.contains('fb-dock-open'));
   assert.ok(w.document.documentElement.classList.contains('fb-settings-active'));
   assert.equal(get('[data-fb-sheet]'),sheet);
@@ -216,6 +210,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   assert.equal(w.document.querySelectorAll('#fbTools [role=tab]').length,7);
   const drawer=get('.fb-drawer-body');
   Object.defineProperties(drawer,{clientWidth:{value:360},scrollWidth:{value:1112}});
+  drawer.getBoundingClientRect=()=>({left:0,top:0,right:360,bottom:500,width:360,height:500});
   await new Promise(resolve=>w.requestAnimationFrame(resolve));
   get('[data-page-next]').click();
   assert.equal(drawer.scrollLeft,376);
@@ -223,7 +218,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   get('#fbTab-band').click();
   await new Promise(resolve=>w.requestAnimationFrame(resolve));
   assert.equal(drawer.scrollLeft,0);
-  get('#fbTab-melody').click();
+  get('#fbTab-arrange').click();
   await new Promise(resolve=>w.requestAnimationFrame(resolve));
   assert.equal(drawer.scrollLeft,376);
   const note=()=>get('.fb-note-hit');
@@ -242,16 +237,17 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   assert.equal(current().midi,originalPitch.midi);
   get('[data-note-step=done]').click();
   assert.ok(get('[data-note-tools]').hidden);
-  get('#fbTab-chords').click();
-  assert.equal(get('#fbPane-chords').hidden,false);
-  for(const part of ['[data-fb-edit-symbols]','[data-fb-chord-select]','[data-fb-keys]','[data-fb-voicing]','[data-fb-changes]'])
-    assert.ok(get('#fbPane-chords '+part),part+' is in the open Chords tab');
-  assert.equal(get('#fbPane-chords section[hidden]'),null);
+  get('#fbTab-explore').click();
+  assert.equal(get('#fbPane-explore').hidden,false);
+  for(const part of ['[data-fb-chord-select]','[data-fb-keys]','[data-fb-voicing]','[data-fb-changes]','#fbLinerHead'])
+    assert.ok(get('#fbPane-explore '+part),part+' is in the open Explore tab');
+  assert.equal(get('#fbPane-explore section[hidden]'),null);
   // Harmony: every setting is a card with its first real change in this tune.
-  get('#fbTab-harmony').click();
-  assert.equal(get('#fbPane-harmony').hidden,false);
-  assert.equal(w.document.querySelectorAll('#fbPane-harmony .fb-theory-row').length,12);
-  assert.equal(get('#fbPane-harmony :is(fieldset,.fb-theory-row)[hidden]'),null);
+  get('#fbTab-arrange').click();
+  assert.ok(get('#fbPane-arrange [data-fb-edit-symbols]'));
+  assert.equal(get('#fbPane-arrange').hidden,false);
+  assert.equal(w.document.querySelectorAll('#fbPane-arrange .fb-theory-row').length,12);
+  assert.equal(get('#fbPane-arrange :is(fieldset,.fb-theory-row)[hidden]'),null);
   const sevenths=get('[data-fb-theory=theorySevenths]');
   const card=sevenths.closest('.fb-theory-row');
   assert.match(card.querySelector('.fb-theory-live').textContent,/Bar \d+.*→/);
@@ -268,9 +264,9 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   await new Promise(resolve=>w.setTimeout(resolve,5));
   assert.equal(select.nextElementSibling.querySelector('[aria-pressed=true]').value,'thirds');
   choose('off');
-  get('#fbTab-melody').click();
-  assert.equal(w.document.querySelectorAll('#fbPane-melody [data-pic] svg').length,11);
-  get('#fbTab-melody').click();
+  get('#fbTab-arrange').click();
+  assert.equal(w.document.querySelectorAll('#fbPane-arrange [data-pic] svg').length,11);
+  get('#fbTab-arrange').click();
   const resize=async(width,height)=>{
     w.innerWidth=width;w.innerHeight=height;w.dispatchEvent(new w.Event('resize'));
     await new Promise(resolve=>w.requestAnimationFrame(resolve));
@@ -282,7 +278,7 @@ test('generated Fake Book player filters charts, fades support and preserves pre
     assert.equal(get('[data-fb-sheet]'),sheet);
   }
   assert.equal(divider.getAttribute('aria-valuenow'),'59');
-  get('#fbTab-chords').click();
+  get('#fbTab-arrange').click();
   const measure=get('[data-fb-edit-bar]');
   measure.value='2';
   measure.dispatchEvent(new w.Event('change',{bubbles:true}));

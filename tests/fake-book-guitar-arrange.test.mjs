@@ -170,7 +170,7 @@ test('page: solo guitar is on the tab, on the diagrams and in the sound', async 
 
 test('page: chord shapes by style, by place on the neck, with fingers you can hide', async t => {
   const p = await page(t, { measureShapes: true });
-  for (const sel of ['[data-fb-guitar-voice]', '[data-fb-tools-guitar-voice]']) assert.deepEqual([...p.d.querySelectorAll(sel + ' optgroup')].map(g => g.label), ['Easy changes', 'Learn the neck', 'Jazz chords']);
+  for (const sel of ['[data-fb-guitar-voice]']) assert.deepEqual([...p.d.querySelectorAll(sel + ' optgroup')].map(g => g.label), ['Easy changes', 'Learn the neck', 'Jazz chords']);
   await p.set('[data-fb-guitar-voice]', 'caged');
   assert.ok(p.shapes().every(s => /, [CAGED] shape, fingers/.test(s)), p.shapes().join(' | '));
   await p.set('[data-fb-guitar-area]', '5');

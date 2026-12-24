@@ -1,19 +1,34 @@
-/* Finding your way around the Fake Book settings: the search box, Simple / Everything, and Explain.
-   What each control is called and does is in settings-guide.mjs; this file only draws it.
+/* Finding your way around the Fake Book settings: the search box, the three levels, the parts of each tab, and Explain.
+   What each control is called and does, and its level, is in settings-guide.mjs; this file only draws it.
 
-   Simple view never removes anything: it marks what is tucked away with [data-view-hidden]. A setting the student has
+   A level never removes anything and never changes the music: it marks what is tucked away with [data-view-hidden]. A setting the student has
    changed always shows, and one that is changed while you look at it stays until you next open the tab. */
-import { GUIDE, TABS, cleanGuide, findSettings, inSimple } from './settings-guide.mjs';
+import { GUIDE, LEVELS, TABS, cleanGuide, findSettings, inLevel } from './settings-guide.mjs';
 import { changesFrom, startingPoint } from './settings.mjs';
 
 const STORE = 'fakebook:guide:v1', CONTROL = 'input, select, textarea, button, summary';
-const GROUPS = 'fieldset, .fb-grid, .fb-row, .fb-chips, .fb-set-open, .fb-more-grid, .fb-guitar-form-wrap, .fb-engine-subcontrols, .fb-theory-options, .fb-panel';
+const GROUPS = 'fieldset, .fb-grid, .fb-row, .fb-chips, .fb-set-open, .fb-more-grid, .fb-guitar-form-wrap, .fb-engine-subcontrols, .fb-theory-options, .fb-part, .fb-panel';
+
+// The name over a group of settings, without a count that follows it ("What you changed: 3 changes").
+const title = heading => (heading?.firstChild?.textContent || '').trim().replace(/:$/, '');
+
+/* A setting's value in the words of its own control: the option a menu shows, the name on a card. */
+export function controlWords(root, key, value) {
+  for (const entry of GUIDE.filter(e => e.key === key)) for (const node of root.querySelectorAll(entry.at)) {
+    if (node.matches('select')) {
+      const option = [...node.options].find(o => o.value === String(value));
+      if (option) return option.text.trim();
+    }
+    if (node.matches('input[type=range]')) return value + (node.max === '100' || node.max === '200' ? '%' : '');
+  }
+  return String(value);
+}
 
 export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
   const doc = root.ownerDocument, el = selector => root.querySelector(selector);
   const dock = el('[data-fb-dock]'), body = dock.querySelector('.fb-drawer-body'), field = el('[data-find]'), results = el('[data-find-results]');
   const singerPanel = el('#fbSingerControls'), found = new Set();
-  let state, parts, timer = 0, flashed = 0;
+  let state, parts, timer = 0, flashed = 0, used = new Set();
   try { state = cleanGuide(JSON.parse(localStorage.getItem(STORE)), newcomer); } catch { state = cleanGuide(null, newcomer); }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage unavailable */ } };
   const current = () => dock.querySelector('[data-fb-dock-tab][aria-selected="true"]')?.dataset.fbDockTab;
@@ -29,7 +44,7 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
     return parts;
   }
 
-  /* ---- Simple / Everything */
+  /* ---- levels */
   // Not on offer just now: the page hides it for this tune or instrument. A closed panel doesn't count.
   function unavailable(node) {
     if (node.disabled) return true;
@@ -42,10 +57,10 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
   function refresh(tidy) {
     timer = 0;
     if (!tune()) return;
-    const used = new Set(changesFrom(saved(), startingPoint(saved(), tune().raw, tune().bars)).flatMap(row => row.keys));
+    used = new Set(changesFrom(saved(), startingPoint(saved(), tune().raw, tune().bars)).flatMap(row => row.keys));
     const hide = new Set(), show = new Set(), away = new Set();
     for (const { entry, boxes } of locate()) {
-      const on = state.view === 'all' || inSimple(entry, used) || found.has(entry.id) || (!tidy && boxes.some(b => !b.closest('[data-view-hidden]')));
+      const on = inLevel(entry, state.level, used) || found.has(entry.id) || (!tidy && boxes.some(b => !b.closest('[data-view-hidden]')));
       if (!on) away.add(entry.id);
       for (const box of boxes) (on ? show : hide).add(box);
     }
@@ -67,16 +82,48 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
     }
     for (const node of body.querySelectorAll('[data-view-hidden]')) if (!hide.has(node)) node.removeAttribute('data-view-hidden');
     for (const node of hide) if (!node.hasAttribute('data-view-hidden')) node.setAttribute('data-view-hidden', '');
-    const more = locate().filter(p => p.entry.tab === current() && away.has(p.entry.id) && p.nodes.some(n => !unavailable(n))).length;
-    el('[data-guide-more]').textContent = more ? '+' + more : '';
-    for (const button of dock.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
+    const waiting = locate().filter(p => p.entry.tab === current() && away.has(p.entry.id) && p.nodes.some(n => !unavailable(n)));
+    for (const button of dock.querySelectorAll('[data-view]')) {
+      const level = Number(button.dataset.view), more = waiting.filter(p => p.entry.level <= level).length, count = button.querySelector('[data-guide-more]');
+      button.setAttribute('aria-pressed', String(level === state.level));
+      if (count) count.textContent = level > state.level && more ? '+' + more : '';
+    }
+    sections();
   }
-  function setView(view) {
-    state.view = view;
+  function setLevel(level) {
+    state.level = level;
     found.clear();
     keep();
     refresh(true);
-    say(view === 'simple' ? 'Showing the main settings, and any you have changed.' : 'Showing every setting.');
+    say(level === 3 ? 'Showing every setting.' : 'Showing the ' + LEVELS[level].toLowerCase() + ' settings, and any you have changed. The music stays the same.');
+  }
+
+  /* ---- the parts of this tab: one press to each heading, so nothing waits behind page turns */
+  function sections() {
+    const pane = el('[data-fb-pane="' + current() + '"]'), bar = el('[data-section-list]');
+    const heads = !pane ? [] : [...pane.querySelectorAll('.fb-panel > h2, [data-jump]')].filter(h => {
+      const away = h.closest('[data-view-hidden], [hidden]');                        // a folded or simpler view has fewer parts
+      return !away || away === pane || !pane.contains(away);
+    });
+    const key = heads.map(h => h.id).join();
+    if (bar.dataset.heads !== key) {
+      bar.dataset.heads = key;
+      bar.replaceChildren(...heads.map(h => {
+        const jump = doc.createElement('button');
+        jump.type = 'button';
+        jump.dataset.sectionGo = h.id;
+        jump.textContent = h.dataset.jump || title(h);
+        return jump;
+      }));
+    }
+    bar.hidden = heads.length < 2;
+    el('[data-fb-sections]').hidden = bar.hidden && el('[data-reset-scope="tab"]').hidden;
+  }
+  function jump(id) {
+    const head = el('#' + id);
+    head.tabIndex = -1;
+    head.focus({ preventScroll: true });                       // the wide layout turns to its page by itself
+    if (root.classList.contains('fb-scrolls')) head.scrollIntoView({ block: 'start' });
   }
 
   /* ---- Explain: one sentence in each label. Screen readers always get it; on screen it is a choice. */
@@ -136,7 +183,8 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
       add(go, 'strong', '', entry.name);
       if (value) add(go, 'span', 'fb-find-value', value);
       add(go, 'small', '', entry.what);
-      add(go, 'small', 'fb-find-where', (dock.contains(node) && top ? 'Here in Settings' : TABS[entry.tab]) + (singerPanel.contains(node) ? ' › Singer' : '') +
+      add(go, 'small', 'fb-find-where', (dock.contains(node) && top ? 'Here in Settings' : TABS[entry.tab]) + (top ? '' : ' › ' + title(node.closest('.fb-panel')?.querySelector('h2'))) +
+        (entry.key && used.has(entry.key) ? ' · changed' : '') +
         (off ? ' · works when ' + needs(entry, node) : ''));
       item.append(go);
       return item;
@@ -183,7 +231,7 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
       return;
     }
     say('');
-    // The Chords tab redraws its choices just after it opens; land once they are there.
+    // The Explore tab redraws its choices just after it opens; land once they are there.
     if (entry.tab === 'top') land(node, box); else setTimeout(() => land(node, box), 0);
   }
 
@@ -197,13 +245,18 @@ export function installGuide(root, { saved, tune, say, absorb, newcomer }) {
     else if (event.key === 'ArrowUp' && at >= 0) { event.preventDefault(); (list[at - 1] || field).focus(); }
   });
   dock.addEventListener('click', event => {
-    const view = event.target.closest('[data-view]'), result = event.target.closest('[data-find-go]');
-    if (view) setView(view.dataset.view);
+    const view = event.target.closest('[data-view]'), result = event.target.closest('[data-find-go]'), part = event.target.closest('[data-section-go]');
+    if (view) setLevel(Number(view.dataset.view));
+    else if (part) jump(part.dataset.sectionGo);
     else if (result) go(GUIDE.find(e => e.id === result.dataset.findGo));
     else if (event.target.closest('[data-guide-explain]')) { state.explain = !state.explain; keep(); showWhy(); }
   });
-  root.addEventListener('fakebook:tab', () => { stopFinding(); refresh(true); });
-  keep();                                                      // so a newcomer is still in Simple next time
+  root.addEventListener('fakebook:tab', event => {
+    if (event.detail.show) found.add(event.detail.show);       // opened for one thing, so that shows at any level
+    stopFinding();
+    refresh(true);
+  });
+  keep();                                                      // so a newcomer is still in Essentials next time
   explainAll();
   showWhy();
   return { changed() { if (!dock.hidden) timer ||= setTimeout(refresh, 0); } };
