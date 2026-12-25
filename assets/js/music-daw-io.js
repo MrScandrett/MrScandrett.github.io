@@ -46,7 +46,7 @@
     47: 'tomMid', 48: 'tomHi', 49: 'crash', 50: 'tomHi', 51: 'ride', 52: 'crash',
     53: 'ride', 55: 'crash', 57: 'crash', 59: 'ride'
   };
-  var DRUM_KEYS = { kick: 36, rim: 37, snare: 38, clap: 39, tomLo: 41, hat: 42, tomMid: 47, ohat: 46, tomHi: 48, crash: 49, ride: 51, perc: 56 };
+  var DRUM_KEYS = { kick: 36, rim: 37, snare: 38, clap: 39, tomLo: 41, hat: 42, tomMid: 47, ohat: 46, tomHi: 48, crash: 49, ride: 51, perc: 56, pedal: 44 };
   var DRUM_LABELS = {
     35: 'Kick 2', 36: 'Kick', 37: 'Rim', 38: 'Snare', 39: 'Clap', 40: 'Snare 2', 41: 'Low Tom',
     42: 'Closed Hat', 43: 'Low Tom 2', 44: 'Pedal Hat', 45: 'Mid Tom', 46: 'Open Hat', 47: 'Mid Tom 2',

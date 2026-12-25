@@ -42,7 +42,7 @@
 
     let placing = false;         // true while we put values in place ourselves, so nothing is recorded twice
     let kitBefore = '';
-    const studio = window.DrumStudio.mount($('[data-dw-sound]'), Object.keys(Core.LANE_NAMES), (lane, options) => Lab.audition(lane, 0.85, options), {
+    const studio = window.DrumStudio.mount($('[data-dw-sound]'), Object.keys(Core.LANE_NAMES).filter(lane => lane !== 'pedal'), (lane, options) => Lab.audition(lane, 0.85, options), {
       compact: true,
       onChange() {
         if (placing) return;

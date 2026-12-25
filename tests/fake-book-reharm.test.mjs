@@ -5,7 +5,7 @@ import { parseTune } from '../src/fake-book/melody.mjs';
 import { chordName, chordTones, chordLabelEm, nashvilleParts, parseChordBar, Q, shiftChord } from '../src/fake-book/chords.mjs';
 import { theoryChange, coveredBy } from '../src/fake-book/theory-guide.mjs';
 import { parseKey, keyPc, NAT } from '../src/fake-book/pitches.mjs';
-import { voiceChords, clearPianoSpacing, intervalVoice } from '../src/fake-book/voicing.mjs';
+import { voiceChords, clearPianoSpacing, intervalVoice, wantsFlatNine } from '../src/fake-book/voicing.mjs';
 import { harmonize, fits, beatUnit, HARMONY_FLAGS } from '../src/fake-book/reharm.mjs';
 
 const { tunes } = JSON.parse(readFileSync(new URL('../data/fake-book.json', import.meta.url), 'utf8'));
@@ -197,4 +197,15 @@ test('Nashville numbers raise the extension so its digits never run into the num
     Caug: '5+||', Fmmaj7: '1−|maj7|', 'C/E': '5||/7', 'Fm7/Eb': '1−|7|/♭7', 'Abmaj7#11': '♭3|maj7(♯11)|'
   };
   for (const [symbol, want] of Object.entries(expected)) assert.equal(show(symbol), want, symbol);
+});
+
+test('sevenths and ninths stay in the key', () => {
+  const song = (key, mode, chords, melody) => parseTune({ id: 'x', title: 'x', key, mode, meter: [4, 4], melody, chords });
+  const sevenths = t => harmonize(t, { theorySevenths: true }).map(chordName).join(' ');
+  assert.equal(sevenths(song('A', 'minor', 'Am | D | E | Am', 'A4w | A4w | B4w | A4w')).split(' ')[1], 'D7', 'major IV in minor');
+  assert.equal(sevenths(song('F', 'major', 'F | G | C | F', 'C5w | D5w | G4w | F4w')).split(' ')[1], 'G7', 'II in major');
+  const key = parseKey('C'), chord = name => parseChordBar(name, { M: 4 }, 1)[0];
+  assert.equal(wantsFlatNine(chord('E7'), chord('Am'), key), true, 'home to a minor chord');
+  assert.equal(wantsFlatNine(chord('G7'), chord('C'), key), false, 'home to a major chord');
+  assert.equal(wantsFlatNine(chord('E7'), chord('E7'), key), true, 'held: the ninth the key has');
 });

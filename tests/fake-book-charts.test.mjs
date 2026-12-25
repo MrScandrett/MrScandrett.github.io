@@ -11,7 +11,7 @@ runInNewContext(readFileSync('assets/js/lessons/scale-library.js','utf8'),{windo
 const scales=window.FakeBookScales;
 const C=parseKey('C');
 test('each library scale produces only in-scale tones in every key',()=>{
-  assert.equal(scales.length,34);
+  assert.equal(scales.length,52);
   for(const key of 'C Db D Eb E F F# Gb G Ab A Bb B C#'.split(' '))for(const scale of scales){
     const model=scaleModel(parseKey(key),scale.formula);
     for(const n of [3,4]){
