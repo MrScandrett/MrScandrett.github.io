@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds "Music Lab Studio.app"; with --install, also puts it in ~/Applications with an icon on the Desktop. The engine and all build output stay outside the repository.
+# Builds "Music Lab Studio.app"; with --install, also puts it in ~/Applications with an icon on the Desktop. With --share,
+# makes the zip for the website instead: for Intel and Apple silicon, with no folder names from this Mac inside. The engine and all build output stay outside the repository.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CACHE="${MUSIC_LAB_STUDIO_CACHE:-$HOME/Library/Caches/MusicLabStudio}"
@@ -15,14 +16,23 @@ if [ "$(git -C "$ENGINE" rev-parse HEAD)" != "$ENGINE_COMMIT" ]; then
   echo "The engine in $ENGINE is not the pinned v3.2.0 release." >&2; exit 1
 fi
 
-cmake -S "$HERE" -B "$CACHE/build" -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" \
+BUILD="$CACHE/build"; ARCHS="$(uname -m)"; FLAGS=""
+if [ "${1:-}" = "--share" ]; then BUILD="$CACHE/share/build"; ARCHS="arm64;x86_64"; FLAGS="-ffile-prefix-map=$HOME=."; ENGINE="$(cd -P "$ENGINE" && pwd)"; fi
+cmake -S "$HERE" -B "$BUILD" -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$ARCHS" \
+  -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_OBJC_FLAGS="$FLAGS" -DCMAKE_OBJCXX_FLAGS="$FLAGS" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DTRACKTION_DIR="$ENGINE"
-cmake --build "$CACHE/build" --target MusicLabStudio
-APP="$CACHE/build/MusicLabStudio_artefacts/Release/Music Lab Studio.app"
-# A local signature ties the microphone permission to this app. Sharing it with other Macs needs a Developer ID.
+cmake --build "$BUILD" --target MusicLabStudio
+APP="$BUILD/MusicLabStudio_artefacts/Release/Music Lab Studio.app"
+if [ "${1:-}" = "--share" ]; then strip -x "$APP/Contents/MacOS/Music Lab Studio"; fi
+# A local signature ties the microphone permission to this app. Without a Developer ID, other Macs ask before opening it.
 codesign --force --sign - --identifier org.classroomos.musiclabstudio "$APP"
 echo "Built: $APP"
+if [ "${1:-}" = "--share" ]; then
+  ZIP="$CACHE/share/Music-Lab-Studio-Mac.zip"; rm -f "$ZIP"
+  ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
+  echo "To share: $ZIP"
+fi
 
 if [ "${1:-}" = "--install" ]; then
   HOME_APP="$HOME/Applications/Music Lab Studio.app"; ICON="$HOME/Desktop/Music Lab Studio"
