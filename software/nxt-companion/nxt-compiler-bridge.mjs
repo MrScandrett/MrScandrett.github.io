@@ -7,8 +7,8 @@ import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {toNxc} from '../assets/js/nxt/nxc.mjs';
-import {projects,starterProgram} from '../assets/js/nxt/projects.mjs';
+import {toNxc} from '../../assets/js/nxt/nxc.mjs';
+import {projects,starterProgram} from '../../assets/js/nxt/projects.mjs';
 const exec=promisify(execFile);
 const compilerMessage=e=>e.code==='ENOENT'?'NBC/NXC compiler not found. Use the Windows companion download, or set NXT_NBC to the full path of nbc.exe.':String(e.stderr||e.stdout||e.message).slice(0,4000);
 export function compilerRunner(compiler){return (source,output)=>exec(compiler,[source,'-O='+output,'-v=128'],{cwd:path.dirname(source),timeout:15000,maxBuffer:128000,windowsHide:true});}

@@ -13,10 +13,10 @@
 // the lesson still loads after the laptop joins the car's network (no internet).
 //
 // Usage (no npm install needed; Node 18+):
-//   node scripts/robot-car-bridge.mjs                 car at 192.168.4.1
-//   node scripts/robot-car-bridge.mjs --car 10.0.0.57 car reflashed onto school Wi-Fi
-//   node scripts/robot-car-bridge.mjs --mock          no car: a simulated one answers
-//   node scripts/robot-car-bridge.mjs --lan           let other devices on this network use it
+//   node software/robot-car-bridge/robot-car-bridge.mjs                 car at 192.168.4.1
+//   node software/robot-car-bridge/robot-car-bridge.mjs --car 10.0.0.57 car reflashed onto school Wi-Fi
+//   node software/robot-car-bridge/robot-car-bridge.mjs --mock          no car: a simulated one answers
+//   node software/robot-car-bridge/robot-car-bridge.mjs --lan           let other devices on this network use it
 //   --port 8787   --allow-origin https://example.org
 //
 // Then open http://localhost:8787/ (or the lesson page on the class site).
@@ -30,7 +30,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(here, '..');
+const ROOT = path.resolve(here, '..', '..');
 const LESSON = '/lessons/computer-science/robotics/robot-car-pilot.html';
 
 export function parseArgs(argv) {
@@ -146,7 +146,7 @@ function tcpCar(host, port = 100) {
 // No car: the same simulator the lesson page uses answers the commands.
 function mockCar() {
   const require = createRequire(import.meta.url);
-  const { SimCar } = require('../assets/js/elegoo-car.js');
+  const { SimCar } = require('../../assets/js/elegoo-car.js');
   const car = new SimCar({ walls: [{ x: 150, y: 60, w: 30, h: 80 }] });
   const link = { onText: null, onClose: null, ready: Promise.resolve(), car };
   const tick = setInterval(() => car.step(0.05), 50);

@@ -5,13 +5,13 @@ import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const install = process.argv.includes('--install');
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const binDir = join(homedir(), '.local', 'bin');
 const appDir = join(homedir(), '.local', 'share', 'applications');
 const launcher = join(binDir, 'music-lab-vst-companion');
 const desktop = join(appDir, 'music-lab-vst-companion.desktop');
 const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
-const launcherText = `#!/bin/sh\nexec node ${shellQuote(join(repo, 'scripts', 'music-vst-bridge.mjs'))} "$@"\n`;
+const launcherText = `#!/bin/sh\nexec node ${shellQuote(join(repo, 'software', 'music-vst-companion', 'music-vst-bridge.mjs'))} "$@"\n`;
 const desktopText = `[Desktop Entry]\nType=Application\nName=Music Lab VST Companion\nComment=Open local VST3 plugins for ClassroomOS Music Lab\nExec=${launcher}\nTerminal=true\nCategories=AudioVideo;Audio;Education;\n`;
 
 if (!install) {

@@ -6,7 +6,7 @@ import {checkProgram,runProgram,evaluate,num,sensor,binary,DEFAULT_SENSORS,csv} 
 import {projects,starterProgram} from '../assets/js/nxt/projects.mjs';
 import {toNxc} from '../assets/js/nxt/nxc.mjs';
 import {Brick,pcmRso,checkRso} from '../assets/js/nxt/brick.mjs';
-import {createCompilerServer} from '../scripts/nxt-compiler-bridge.mjs';
+import {createCompilerServer} from '../software/nxt-companion/nxt-compiler-bridge.mjs';
 function io(overrides={}){const moves=[],samples=[],tones=[];return {moves,samples,tones,check(){},async read(){return 0;},async wait(){},async move(ports,degrees){moves.push({ports,degrees});},async tone(hz,ms){tones.push([hz,ms]);},async sound(){},sample(label,value){samples.push([label,value]);},async resetEncoder(){},async brake(){},...overrides};}
 test('all twelve project templates validate and export real NXC text',()=>{assert.equal(Object.keys(projects).length,12);for(const key of Object.keys(projects)){const p=checkProgram(starterProgram(key));assert.match(toNxc(p),/task main\(\)/);assert.match(toNxc(p),/task labWatchdog/);}});
 test('obstacle decisions, line following and math execute against sensor inputs',async()=>{
@@ -59,7 +59,7 @@ test('missing compiler is reported as unavailable rather than producing a fake e
  const r=await fetch('http://127.0.0.1:'+server.address().port+'/compile',{method:'POST',body:JSON.stringify(starterProgram('music'))});assert.equal(r.status,503);assert.match(await r.text(),/compiler not found/);
 });
 test('phone relay requires its private session link and relays only bounded direction/stop actions',async()=>{
- const {createPhoneRelay}=await import('../scripts/nxt-phone-remote.mjs');const relay=createPhoneRelay({token:'0123456789abcdef0123456789abcdef'});relay.server.listen(0,'127.0.0.1');await once(relay.server,'listening');const base='http://127.0.0.1:'+relay.server.address().port,query='?token='+relay.token;let reader;
+ const {createPhoneRelay}=await import('../software/nxt-companion/nxt-phone-remote.mjs');const relay=createPhoneRelay({token:'0123456789abcdef0123456789abcdef'});relay.server.listen(0,'127.0.0.1');await once(relay.server,'listening');const base='http://127.0.0.1:'+relay.server.address().port,query='?token='+relay.token;let reader;
  try{
   let r=await fetch(base+'/remote');assert.equal(r.status,403);
   r=await fetch(base+'/events'+query);reader=r.body.getReader();await reader.read();

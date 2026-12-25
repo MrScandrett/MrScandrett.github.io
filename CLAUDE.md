@@ -77,6 +77,11 @@ Two workflows in the Data Lab lesson are small-business apps on one engine, for 
 - Workbook formulas must work in Excel for Mac, Numbers and Google Sheets: no XLOOKUP, TEXTJOIN or ENCODEURL.
 - Tests: `node --test tests/visit-desk.test.mjs tests/visit-apps.test.mjs`.
 
+## Downloadable software
+
+`software/` holds every app and helper people run on their own computer, one folder each; its README lists them. It is never published. Finished downloads
+go on GitHub releases or in `downloads/`.
+
 ## Lesson folders and moving a lesson
 
 `lessons/<module>/` holds each module; big modules split into topic subfolders, and
@@ -1274,7 +1279,7 @@ game's lobbies never show in another's. Guests heartbeat every 3 s (the host dro
 V4.0. `assets/js/elegoo-car.js` holds the JSON protocol (taken from ELEGOO's firmware), the
 Bluetooth/Wi-Fi/USB/simulator links, and `SimCar`, which obeys the same commands. Browsers
 can't open the car's raw TCP port, so Wi-Fi goes through `npm run robot-car`
-(`scripts/robot-car-bridge.mjs`, zero dependencies, `--mock` for no car). Tests:
+(`software/robot-car-bridge/robot-car-bridge.mjs`, zero dependencies, `--mock` for no car). Tests:
 `npm run test:robot-car`.
 
 ## Verifying game/app changes

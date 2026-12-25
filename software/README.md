@@ -1,23 +1,25 @@
 # Software
 
 Apps people download and run on their own computer, one folder each. Nothing in here is published with the site
-(`EXCLUDE_DIRS` in `scripts/build-dist.mjs`); finished apps go on this repository's GitHub releases.
+(`EXCLUDE_DIRS` in `scripts/build-dist.mjs`). Finished Mac apps go on this repository's GitHub releases; the NXT zip is in `downloads/`.
 
 | App | For | Folder | Build | Download button |
 | --- | --- | --- | --- | --- |
 | Music Lab Studio | Mac | [`music-lab-studio/`](music-lab-studio/README.md) | `software/music-lab-studio/build.sh` | `music-lab.html` |
 | PCB Maker Studio | Mac (Windows next) | [`pcb-maker-studio/`](pcb-maker-studio/README.md) | `software/pcb-maker-studio/build.sh` | `lessons/engineering/arduino-and-electronics/pcb-maker.html` |
 
-Each app has its own README with its rules and tests. Both share code with the website, so they build only from inside this repository.
+Each app has its own README with its rules and tests. Both Mac apps share code with the website, so they build only from inside this repository.
 Music Lab Studio is under the AGPL (its `LICENSE`): the source goes with every release.
 
-## Not moved here yet
+## Helpers
 
-| Software | Where it is | What it is |
-| --- | --- | --- |
-| NXT Compiler (Windows) | `scripts/nxt-compiler-bridge.mjs`, `scripts/build-nxt-companion.mjs`, `scripts/nxt-windows/` | Compiles programs for the NXT Robot Lab; its zip is in `downloads/` |
-| Robot car bridge | `scripts/robot-car-bridge.mjs` | Connects the Robot Car Pilot lesson to the car over Wi-Fi |
-| Music Lab VST companion | `scripts/music-vst-bridge.mjs`, `scripts/install-music-vst-companion.mjs` | Opens VST3 plugins beside Music Lab in the browser |
+Small programs that connect a lesson to something a web page can't reach by itself. They run with Node.js.
+
+| Helper | For | Folder | Run it |
+| --- | --- | --- | --- |
+| NXT companion | NXT Robot Lab; Windows download | [`nxt-companion/`](nxt-companion/README.md) | `npm run nxt:compiler`, `npm run nxt:remote` |
+| Robot car bridge | Robot Car Pilot | [`robot-car-bridge/`](robot-car-bridge/README.md) | `npm run robot-car` |
+| Music Lab VST companion | Music Lab in the browser (Linux) | [`music-vst-companion/`](music-vst-companion/README.md) | `npm run music:vst-bridge` |
 
 ## Staying where they are
 

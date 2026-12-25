@@ -513,7 +513,7 @@
             <div class="ra-cols">
               <article><h3>Dead man's switch</h3><p>A drive command keeps the car moving until something replaces it. If the laptop crashes mid-drive, the car keeps going. So the page repeats the drive command every 250 ms while you hold a control. The bridge sends <code>{"N":100}</code> if a full second goes by with none. This is a software <span data-glossary="dead man's switch">dead man's switch</span>, like the pedal a train driver must keep pressed.</p></article>
               <article><h3>Heartbeat</h3><p>The ESP32 sends <code>{Heartbeat}</code> every second and expects one back. After about three missed beats it hangs up and stops the car. It also stops the car when no device is on its Wi-Fi. That's a <span data-glossary="heartbeat signal">heartbeat signal</span>: silence means trouble.</p></article>
-              <article><h3>Why a bridge?</h3><p>The car listens on raw TCP port 100. For security, web pages may only use HTTP, <span data-glossary="WebSocket">WebSockets</span>, WebRTC, and a few others, never raw sockets. The bridge is about 300 lines of Node: a WebSocket server on one side and a TCP client on the other. Read <code>scripts/robot-car-bridge.mjs</code>.</p></article>
+              <article><h3>Why a bridge?</h3><p>The car listens on raw TCP port 100. For security, web pages may only use HTTP, <span data-glossary="WebSocket">WebSockets</span>, WebRTC, and a few others, never raw sockets. The bridge is about 300 lines of Node: a WebSocket server on one side and a TCP client on the other. Read <code>software/robot-car-bridge/robot-car-bridge.mjs</code>.</p></article>
               <article><h3>Bandwidth</h3><p>9600 baud with 10 bits per byte is 960 bytes/s. A drive message is about 32 bytes, so four a second uses about 13% of the link. BLE modules accept 20 bytes per packet, so the page splits each message into two writes. The UNO waits for the closing <code>}</code>.</p></article>
               <article><h3>Left is right</h3><p>In the firmware, <code>N:4</code> calls its first value “L”. But it sends it to motor group A, which the driver code labels <em>Right</em>. Test it on blocks: send <code>{"N":4,"D1":200,"D2":0}</code> and see which wheels spin. Engineers trust tests over labels.</p></article>
               <article><h3>Reading pauses driving</h3><p>Asking for a line sensor value (<code>N:22</code>) switches the firmware into “programming mode”. That stops line-following and any drive command. The page reads line sensors only while parked. The ultrasonic read (<code>N:21</code>) doesn't have this problem. Could you fix it in <code>ApplicationFunctionSet_xxx0.cpp</code>?</p></article>
@@ -578,7 +578,7 @@
               <article style="--ra-accent:var(--ra-lime);"><h3>Wi-Fi</h3>
                 <ol>
                   <li>Turn the car on. Its camera board makes a Wi-Fi network named <code>ELEGOO-</code> plus a code.</li>
-                  <li>On a laptop with this repo and Node.js, run:<pre>node scripts/robot-car-bridge.mjs</pre></li>
+                  <li>On a laptop with this repo and Node.js, run:<pre>node software/robot-car-bridge/robot-car-bridge.mjs</pre></li>
                   <li>Join the laptop to the car's Wi-Fi. (The laptop loses internet. That's expected.)</li>
                   <li>Open <code>http://localhost:8787</code>. The bridge serves this page and connects by itself.</li>
                 </ol>
@@ -638,7 +638,7 @@
             <span class="ll-label">Teaching notes</span>
             <div class="ll-info"><strong>One car, whole class</strong>Everyone practices in the simulator while one team drives the real car. Rotate every 5 minutes. The simulator obeys the same commands, so skills transfer.</div>
             <div class="ll-info"><strong>Launch</strong>Play Human Robot Car with message cards. Then ask: what if the STOP card arrives late? That's latency.</div>
-            <div class="ll-info"><strong>Setup</strong>See “Setting up the real car” on the page. For Wi-Fi: <code>node scripts/robot-car-bridge.mjs</code> on a laptop on the car's network. Try <code>--mock</code> first.</div>
+            <div class="ll-info"><strong>Setup</strong>See “Setting up the real car” on the page. For Wi-Fi: <code>node software/robot-car-bridge/robot-car-bridge.mjs</code> on a laptop on the car's network. Try <code>--mock</code> first.</div>
             <div class="ll-info"><strong>Levels</strong>Explorer: drive, follow line, run the dance. Builder: read the log, program a square. Engineer: deep dive, bandwidth math, and the left/right label bug.</div>
             <div class="ll-info"><strong>Assessment</strong>Students write the JSON for “spin right at speed 120” and “how far is the wall?”, then predict the car's reply.</div>
             <div class="ll-info"><strong>Code studio</strong>Below the cockpit. Programs run on whatever the cockpit is connected to, capped at the Top speed slider and 2 minutes. Real-car runs need the spotter checkbox. “Arduino sketch” exports the same program for the UNO, but uploading it replaces the factory firmware until you reflash ELEGOO’s sketch.</div>

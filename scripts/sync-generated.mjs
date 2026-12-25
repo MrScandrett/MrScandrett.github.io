@@ -28,7 +28,7 @@ const CHECK = process.argv.includes('--check');
 const STEPS = [
   ['lesson engine bundles', 'scripts/build-lesson-engines.mjs'],
   ['visit desk apps (power-paws/, music-lessons/)', 'scripts/build-visit-apps.mjs'],
-  ['NXT Windows companion', 'scripts/build-nxt-companion.mjs'],
+  ['NXT Windows companion', 'software/nxt-companion/build-nxt-companion.mjs'],
   ['lesson catalog (search index, a11y list)', 'scripts/sync-lessons.mjs', '--fix'],
   ['lesson device needs', 'scripts/build-lesson-needs.mjs'],
   ['subject spines', 'scripts/build-subject-spines.mjs'],

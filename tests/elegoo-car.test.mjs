@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { createRequire } from 'node:module';
-import { startBridge, originAllowed, parseArgs } from '../scripts/robot-car-bridge.mjs';
+import { startBridge, originAllowed, parseArgs } from '../software/robot-car-bridge/robot-car-bridge.mjs';
 
 const require = createRequire(import.meta.url);
 const E = require('../assets/js/elegoo-car.js');
