@@ -535,7 +535,7 @@ int runWindowTest (const juce::StringArray& args)
             const juce::Point<float> a { pixel (16), 45 }, b { pixel (20), 45 };
             report ("timeline: right-click an empty part opens a menu", menuAt (keysLane, a));
             report ("timeline: right-click a clip opens a menu", menuAt (keysLane, { pixel (from + 0.5), 45 }));
-            report ("timeline: right-click the numbers opens a menu", menuAt (view, { 12 + pixel (16), 112 }));
+            report ("timeline: right-click the numbers opens a menu", menuAt (view, { 12 + pixel (16), 74 }));
 
             keysLane.mouseDown (event (keysLane, a, a, juce::ModifierKeys::leftButtonModifier));
             keysLane.mouseDrag (event (keysLane, b, a, juce::ModifierKeys::leftButtonModifier));
@@ -654,6 +654,293 @@ int runWindowTest (const juce::StringArray& args)
 }
 
 /** Real MIDI from another program (tests/midi-source.swift) into the window as a person would first meet it. */
+/** The device view, with a real synth, a real effect and an Ableton sound. */
+int runChainTest (const juce::StringArray& args)
+{
+    const juce::File song (option (args, "--song")), out (option (args, "--out")), effect (option (args, "--effect")), instrument (option (args, "--instrument"));
+    StudioLook look;
+    juce::LookAndFeel::setDefaultLookAndFeel (&look);
+    {
+        Session s ("Music Lab Studio Device Test", 256);
+        report ("chain: device", useDevice (s, option (args, "--device")).isEmpty());
+        MainView view (s);
+        view.openFile (song);
+        view.select (0);
+        wait (200);
+
+        const auto picture = [&] (const juce::String& name)
+        {
+            juce::FileOutputStream f (out.getChildFile (name + ".png"));
+            f.setPosition (0); f.truncate();
+            juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 2.0f), f);
+        };
+        auto* chain = findChild<DeviceView> (view, [] (auto&) { return true; });
+        report ("chain: fills the space beside the channels", chain != nullptr && chain->getWidth() > 500, chain != nullptr ? juce::String (chain->getWidth()) : "missing");
+        if (chain == nullptr) return 0;
+        const auto card = [&] (const juce::String& name, int which = 0)
+        {
+            return findChild<juce::Component> (*chain, [&] (auto& c) { return c.getTitle() == name + " device" && which-- == 0; });
+        };
+        report ("chain: shows the built-in sound", card ("Built-in sound") != nullptr);
+        picture ("chain-1-built-in");
+
+        report ("chain: load synth", load (s, 0, instrument).wasOk());
+        const auto addEffect = [&] (int track)
+        {
+            bool done = false, ok = false;
+            s.loadPlugin (track, effect, [&] (juce::Result r) { ok = r.wasOk(); done = true; }, true);
+            for (int i = 0; i < 1300 && ! done; ++i) wait (50);
+            return ok;
+        };
+        report ("chain: load two effects", addEffect (0) && addEffect (0));
+        wait (200);
+        auto list = s.devices (0);
+        report ("chain: sound first, then the effects", list.size() == 3 && list[0].sound && ! list[1].sound && list[0].plugin != nullptr && list[2].plugin != nullptr && card (list[0].name) != nullptr && card (list[1].name, 1) != nullptr);
+        if (list.size() != 3) return 0;
+        const auto synth = list[0].name, fx = list[1].name;
+
+        // Turning a control, and taking it back
+        auto* first = card (synth);
+        const auto dialOf = [&] (juce::Component& c) { return findChild<juce::Slider> (c, [] (auto& d) { return d.isEnabled(); }); };
+        auto* dial = dialOf (*card (fx));
+        const auto valueOf = [&] (int device, const juce::String& name)
+        {
+            const auto now = s.devices (0);
+            for (auto* p : now[device].plugin->getAutomatableParameters()) if (p->getParameterName() == name) return p->getCurrentNormalisedValue();
+            return -1.0f;
+        };
+        const auto name = dial->getTitle();
+        const float was = valueOf (1, name), to = was > 0.5f ? 0.2f : 0.8f;
+        dial->setValue (to, juce::sendNotificationSync);
+        wait (200);
+        const float turned = valueOf (1, name);
+        report ("chain: a control changes the plugin", std::abs (turned - to) < 0.03f && std::abs (valueOf (2, name) - was) < 0.001f, name + " " + juce::String (was, 2) + " to " + juce::String (turned, 2));
+        s.undo(); wait (150);
+        const bool back = std::abs (valueOf (1, name) - was) < 0.01f;
+        s.redo(); wait (150);
+        report ("chain: undo and redo a control", back && std::abs (valueOf (1, name) - to) < 0.03f && std::abs ((float) dial->getValue() - to) < 0.03f);
+
+        // Every control is within reach
+        auto* find = findChild<juce::TextEditor> (*first, [] (auto&) { return true; });
+        report ("chain: Find is there for a big plugin", find != nullptr);
+        if (find != nullptr)
+        {
+            const auto before = dialOf (*first)->getTitle();
+            auto* next = findChild<juce::TextButton> (*first, [] (auto& b) { return b.getTitle() == "More controls"; });
+            next->triggerClick(); wait (150);
+            const auto after = dialOf (*first)->getTitle();
+            report ("chain: turning the page shows other controls", before != after, before + " / " + after);
+            find->setText ("cutoff", true); wait (150);
+            report ("chain: Find narrows them down", dialOf (*first) != nullptr && dialOf (*first)->getTitle().containsIgnoreCase ("cutoff"), dialOf (*first) != nullptr ? dialOf (*first)->getTitle() : "none");
+            find->setText ({}, true); wait (100);
+        }
+
+        // The sound in each device, while the clip plays
+        s.setPosition (3 * 0.5 * 2);
+        s.play();
+        float loud[3] {};
+        for (int i = 0; i < 20; ++i)
+        {
+            wait (50);
+            const auto now = s.devices (0);
+            for (int d = 0; d < 3; ++d)
+            {
+                std::array<float, 1024> x {};
+                if (now[d].tap != nullptr) now[d].tap->latest (x.data(), 1024);
+                for (float v : x) loud[d] = juce::jmax (loud[d], std::abs (v));
+            }
+        }
+        picture ("chain-2-playing");
+        s.stop();
+        report ("chain: every device shows its own sound", loud[0] > 0.001f && loud[1] > 0.001f && loud[2] > 0.001f && std::abs (loud[0] - loud[2]) > 1.0e-5f, juce::String (loud[0], 3) + ", " + juce::String (loud[1], 3) + ", " + juce::String (loud[2], 3));
+
+        // The mouse: switch the scope, fold, reorder, scroll, copy to another track
+        const auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        const auto left = juce::ModifierKeys::leftButtonModifier;
+        const auto event = [&] (juce::Component& c, juce::Point<float> p, juce::Point<float> began, int mods, int clicks = 1) { return juce::MouseEvent (source, p, mods, 1.0f, 0, 0, 0, 0, &c, &c, now, began, now, clicks, p != began); };
+        first->mouseDown (event (*first, { 100, 60 }, { 100, 60 }, left));
+        first->mouseUp (event (*first, { 100, 60 }, { 100, 60 }, left));
+        const int open = first->getWidth();
+        const juce::Point<float> bar { 80, 14 };
+        auto* folds = card (fx);
+        folds->mouseDoubleClick (event (*folds, bar, bar, left, 2));
+        report ("chain: double-click folds a device", folds->getWidth() < 60 && open > 250, juce::String (folds->getWidth()));
+        wait (100);
+        picture ("chain-3-folded");
+        folds->mouseDoubleClick (event (*folds, { 15, 40 }, { 15, 40 }, left, 2));
+
+        const auto drag = [&] (juce::Component& c, juce::Component& target, juce::Point<int> at, int mods)
+        {
+            const auto end = c.getLocalPoint (&target, at).toFloat();
+            c.mouseDown (event (c, bar, bar, mods));
+            c.mouseDrag (event (c, end, bar, mods));
+            wait (50);
+            picture ("chain-4-dragging");
+            c.mouseUp (event (c, end, bar, mods));
+            wait (400);
+        };
+        list = s.devices (0);
+        const auto a = list[1].id, b = list[2].id;
+        auto* second = card (fx, 1);
+        drag (*second, *card (fx), { 20, 14 }, left);
+        list = s.devices (0);
+        const auto& plugins = s.tracks[0]->track->pluginList;
+        report ("chain: drag changes the order, in the sound too", list[0].sound && list[1].id == b && list[2].id == a && plugins.indexOf (list[1].plugin) < plugins.indexOf (list[2].plugin) && plugins.indexOf (list[1].tap) == plugins.indexOf (list[1].plugin) + 1);
+        s.undo(); wait (300);
+        report ("chain: undo puts the order back", s.devices (0)[1].id == a);
+
+        auto* vocals = findChild<juce::Component> (view, [&] (auto& c) { return c.getTitle() == s.tracks[2]->json["name"].toString() + " channel"; });
+        const float kept = valueOf (1, name);
+        drag (*card (fx), *vocals, { 50, 200 }, left | juce::ModifierKeys::altModifier);
+        const auto theirs = s.devices (2);
+        float copied = -1;
+        if (theirs.size() == 1 && theirs[0].plugin != nullptr) for (auto* p : theirs[0].plugin->getAutomatableParameters()) if (p->getParameterName() == name) copied = p->getCurrentNormalisedValue();
+        report ("chain: Option-drag copies it with its settings", s.devices (0).size() == 3 && std::abs (copied - kept) < 0.01f, juce::String (copied, 2) + " and " + juce::String (kept, 2));
+        view.select (2); wait (150);
+        report ("chain: follows the chosen track", card (fx) != nullptr && card (synth) == nullptr);
+        view.select (0); wait (150);
+        auto* port = findChild<juce::Viewport> (*chain, [] (auto&) { return true; });
+        chain->reveal (s.devices (0)[2].id);
+        wait (100);
+        report ("chain: scrolls along to the last effect", port->getViewPositionX() > 0 && port->getViewArea().getRight() >= port->getViewedComponent()->getWidth() - 120, juce::String (port->getViewPositionX()));
+        picture ("chain-5-scrolled");
+        s.setSlotOn (0, s.devices (0)[0].id, false); wait (100);
+        report ("chain: a sound can be switched off", ! s.tracks[0]->plugin->isEnabled());
+        s.undo(); wait (100);
+        report ("chain: and back on by undo", s.tracks[0]->plugin->isEnabled());
+
+        // An Ableton sound has controls of its own, and the song keeps them.
+        s.ableton.findNow();
+        const auto presets = s.ableton.presets();
+        int pick = -1;
+        for (int i = 0; i < presets.size() && pick < 0; ++i) if (presets.getReference (i).name.containsIgnoreCase ("piano")) pick = i;
+        if (pick < 0 && ! presets.isEmpty()) pick = 0;
+        if (pick >= 0)
+        {
+            const auto p = presets[pick];
+            report ("chain: load Ableton sound", s.loadAbleton (0, p.library + "/" + p.path).wasOk(), p.name);
+            wait (200);
+            view.select (0);
+            chain->reveal (s.devices (0)[0].id);
+            auto* it = card (s.devices (0)[0].name);
+            const auto control = [&] (const juce::String& title) { return findChild<juce::Slider> (*it, [&] (auto& d) { return d.getTitle() == title; }); };
+            report ("chain: Ableton sound has controls", it != nullptr && control ("Brightness") != nullptr && control ("Level") != nullptr);
+            const auto level = [&] (const char* file)
+            {
+                s.exportWav (out.getChildFile (file));
+                juce::AudioFormatManager formats; formats.registerBasicFormats();
+                std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (out.getChildFile (file)));
+                juce::AudioBuffer<float> x (2, (int) (r->sampleRate));
+                r->read (&x, 0, x.getNumSamples(), (juce::int64) (3.05 * r->sampleRate), true, true);
+                float rough = 0;                // how much of the sound is treble
+                for (int i = 1; i < x.getNumSamples(); ++i) rough += juce::square (x.getSample (0, i) - x.getSample (0, i - 1));
+                return std::pair { x.getRMSLevel (0, 0, x.getNumSamples()), std::sqrt (rough / (float) x.getNumSamples()) };
+            };
+            s.setSolo (0, true);                // the reverb on the other track would hide the difference
+            const auto plain = level ("chain-plain.wav");
+            control ("Brightness")->setValue (0.3, juce::sendNotificationSync);
+            const auto dark = level ("chain-dark.wav");
+            control ("Level")->setValue (0.5, juce::sendNotificationSync);
+            const auto quiet = level ("chain-quiet.wav");
+            report ("chain: Brightness and Level are heard", dark.second < plain.second * 0.7f && quiet.first < dark.first * 0.5f, juce::String (plain.second, 5) + " to " + juce::String (dark.second, 5) + ", " + juce::String (dark.first, 4) + " to " + juce::String (quiet.first, 4));
+            wait (200);
+            picture ("chain-6-ableton");
+            const auto file = out.getChildFile ("chain.mlab.zip");
+            report ("chain: save", s.save (file).wasOk());
+            const float bright = s.tracks[0]->plugin->getAutomatableParameterByID ("bright")->getCurrentValue();
+            view.openFile (file); wait (500);
+            auto again = s.tracks[0]->plugin;
+            report ("chain: the song keeps the sound's controls", again != nullptr && std::abs (again->getAutomatableParameterByID ("bright")->getCurrentValue() - bright) < 1, juce::String (bright, 0) + " Hz");
+        }
+        {
+            juce::StringArray bare;
+            std::function<void (juce::Component&)> look = [&] (juce::Component& c)
+            {
+                if (c.getProperties().contains ("icon"))
+                {
+                    auto* tip = dynamic_cast<juce::TooltipClient*> (&c);
+                    auto* b = dynamic_cast<juce::Button*> (&c);
+                    juce::Image drawn (juce::Image::ARGB, 40, 40, true);
+                    { juce::Graphics g (drawn); icons::draw (g, c, { 0, 0, 40, 40 }, juce::Colours::white); }
+                    int ink = 0;
+                    for (int y = 0; y < 40; ++y) for (int x = 0; x < 40; ++x) if (drawn.getPixelAt (x, y).getAlpha() > 128) ++ink;
+                    if (tip == nullptr || tip->getTooltip().isEmpty() || (b != nullptr ? b->getButtonText() : c.getTitle()).isEmpty() || ink < 40) bare.add (c.getProperties()["icon"].toString());
+                }
+                for (auto* child : c.getChildren()) look (*child);
+            };
+            look (view);
+            report ("icons: every one is drawn, named and has a tip", bare.isEmpty(), bare.joinIntoString (", "));
+            juce::TextButton b;
+            b.setBounds (100, 100, 40, 40);
+            report ("icons: a tip needs the pointer on its button", Tips::isOn (b, { 120, 120 }) && ! Tips::isOn (b, { 400, 10 }));
+            const juce::Rectangle<int> window (0, 0, 1280, 856);
+            bool inside = true;
+            for (auto p : { juce::Point<int> (2, 2), { 1278, 10 }, { 1278, 850 }, { 5, 850 } }) inside = inside && window.contains (static_cast<StudioLook&> (juce::LookAndFeel::getDefaultLookAndFeel()).getTooltipBounds ("Loop: play the same part round and round (Command-L).", p, window));
+            report ("icons: tips stay inside the window", inside);
+        }
+        {
+            const auto names = view.getMenuBarNames();
+            const auto item = [&] (const juce::String& menu, const juce::String& words)
+            {
+                const auto m = view.getMenuForIndex (names.indexOf (menu), menu);
+                for (juce::PopupMenu::MenuItemIterator i (m, true); i.next();) if (i.getItem().text == words) return i.getItem();
+                return juce::PopupMenu::Item ("missing");
+            };
+            const auto run = [&] (const juce::String& menu, const juce::String& words) { const auto i = item (menu, words); if (i.action == nullptr || ! i.isEnabled) return false; i.action(); wait (250); return true; };
+            juce::StringArray faults, keys;
+            int count = 0;
+            const auto check = [&] (const juce::PopupMenu& m)
+            {
+                for (juce::PopupMenu::MenuItemIterator i (m, true); i.next();)
+                {
+                    auto& it = i.getItem();
+                    if (it.isSeparator || it.subMenu != nullptr) continue;
+                    ++count;
+                    if (it.action == nullptr) faults.add (it.text + " does nothing");
+                    if (it.commandManager != nullptr)
+                    {
+                        const auto k = it.commandManager->getKeyMappings()->getKeyPressesAssignedToCommand (it.itemID);
+                        if (k.isEmpty()) faults.add (it.text + " lost its shortcut");
+                        else if (! keys.addIfNotAlreadyThere (k[0].getTextDescription())) faults.add (it.text + " shares " + k[0].getTextDescription());
+                    }
+                }
+            };
+            for (auto& n : names) check (view.getMenuForIndex (names.indexOf (n), n));
+            check (view.appMenu());
+            report ("menus: every item works and has its own shortcut", faults.isEmpty() && count > 30, juce::String (count) + " items. " + keys.joinIntoString (", ") + faults.joinIntoString ("; "));
+            struct Told : juce::MenuBarModel::Listener { int times = 0; void menuBarItemsChanged (juce::MenuBarModel*) override { ++times; } void menuCommandInvoked (juce::MenuBarModel*, const juce::ApplicationCommandTarget::InvocationInfo&) override {} } told;
+            wait (300);
+            view.addListener (&told);
+            const auto tells = [&] (std::function<void()> change) { told.times = 0; change(); wait (300); return told.times > 0; };
+            wait (300);
+            const bool quiet = ! tells ([] {});
+            const bool all = tells ([&] { s.setMute (0, true); }) && tells ([&] { s.undo(); }) && tells ([&] { run ("View", "Mixer"); }) && tells ([&] { run ("View", "Mixer"); }) && tells ([&] { s.play(); }) && tells ([&] { s.stop(); });
+            view.removeListener (&told);
+            report ("menus: macOS is told when something changes, and only then", quiet && all);
+            const int before = s.tracks.size();
+            const bool added = run ("Track", "Add Audio Track") && s.tracks.size() == before + 1;
+            report ("menus: Track adds one, Edit undoes it", added && run ("Edit", "Undo") && s.tracks.size() == before);
+            view.select (0); wait (100);
+            const bool was = item ("Track", "Mute").isTicked;
+            const bool muted = run ("Track", "Mute") && item ("Track", "Mute").isTicked != was;
+            report ("menus: a tick follows the track", muted && run ("Track", "Mute") && item ("Track", "Mute").isTicked == was);
+            const bool shown = item ("View", "Mixer").isTicked;
+            report ("menus: View shows and hides the mixer", shown && run ("View", "Mixer") && ! item ("View", "Mixer").isTicked && run ("View", "Mixer") && item ("View", "Mixer").isTicked);
+            report ("menus: grey when there is nothing to act on", ! item ("Edit", "Split Clip at Playhead").isEnabled && ! item ("Edit", "Cut").isEnabled && ! item ("View", "Notes").isEnabled);
+            report ("menus: Transport plays and stops", run ("Transport", "Play (Space)") && s.isPlaying() && run ("Transport", "Stop (Space)") && ! s.isPlaying());
+            const auto mine = theme::saved();
+            report ("menus: Colors", run ("View", "Day") && juce::String (theme::now().name) == "Day" && item ("View", "Day").isTicked);
+            theme::use (mine); theme::remember();         // the person's own choice, not the test's
+        }
+        for (auto& t : { "Vaporwave", "Day", "Night" }) { theme::use (t); view.applyTheme(); wait (100); picture ("chain-" + juce::String (t)); }
+        view.setSize (960, 640); wait (100);
+        picture ("chain-7-small");
+    }
+    juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+    return 0;
+}
+
 int runMidiTest (const juce::StringArray& args)
 {
     StudioLook look;

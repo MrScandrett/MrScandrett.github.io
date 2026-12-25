@@ -497,7 +497,7 @@ struct MainView::Strip : juce::Component
                 {
                     owner.select (index);
                     if (add) owner.choosePlugin (index, true, *b);
-                    else owner.slotMenu (index, id).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
+                    else owner.devices.reveal (id), owner.slotMenu (index, id).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
                 };
             }
         }
@@ -577,7 +577,17 @@ MainView::MainView (Session& s) : session (s)
 
     time.setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 20.0f, juce::Font::bold));
     time.setJustificationType (juce::Justification::centred);
-    clickButton.setTooltip ("Metronome");
+    const std::tuple<juce::Button*, const char*, const char*> pictured[] {
+        { &newButton, "new", "New song" }, { &openButton, "open", "Open song (Command-O)" }, { &saveButton, "save", "Save song (Command-S)" },
+        { &exportButton, "export", "Export WAV: the whole song as one sound file" },
+        { &undoButton, "undo", "Undo (Command-Z)" }, { &redoButton, "redo", "Redo (Shift-Command-Z)" },
+        { &startButton, "start", "Back to the start (Return)" }, { &playButton, "play", "Play (Space)" }, { &recordButton, "record", "Record (R)" },
+        { &clickButton, "click", "Metronome: a click on every beat" }, { &loopButton, "loop", "" },
+        { &midiButton, "midi", "" }, { &audioButton, "audio", "Audio settings: speakers, inputs and delay" },
+        { &mixerButton, "mixer", "" }, { &notesButton, "notes", "" }, { &splitButton, "split", "" }, { &copyButton, "duplicate", "" }, { &deleteButton, "delete", "" },
+        { &zoomFit, "fit", "" } };
+    for (auto& [button, icon, tip] : pictured) { icons::put (*button, icon); button->setTooltip (tip); }
+    icons::put (themeBox, "theme");
     addAndMakeVisible (themeBox);
     themeBox.setTitle ("Theme");
     themeBox.setWantsKeyboardFocus (false);
@@ -606,6 +616,17 @@ MainView::MainView (Session& s) : session (s)
     snapBox.setSelectedId (2, juce::dontSendNotification);
     snapBox.setWantsKeyboardFocus (false);
 
+    addChildComponent (devices);
+    devices.onChoose = [this] (int row, bool asEffect, juce::Component& near) { choosePlugin (row, asEffect, near); };
+    devices.onTouch = [this] { grabKeyboardFocus(); };
+    devices.say = [this] (const juce::String& words) { say (words); };
+    devices.trackAt = [this] (juce::Point<int> screen)
+    {
+        for (int i = 0; i < rows.size(); ++i)
+            if ((view.getScreenBounds().contains (screen) && rows[i]->getScreenBounds().contains (screen))
+                || (mixerView.isVisible() && mixerView.getScreenBounds().contains (screen) && strips[i]->getScreenBounds().contains (screen))) return i;
+        return -1;
+    };
     addChildComponent (roll);
     roll.onClose = [this] { showNotes (false); };
     roll.onTouch = [this]
@@ -617,17 +638,17 @@ MainView::MainView (Session& s) : session (s)
         refreshButtons();
     };
     notesButton.onClick = [this] { showNotes (! rollOpen); };
-    notesButton.setTooltip ("Edit the chosen clip's notes. Double-clicking the clip does the same.");
+    notesButton.setTooltip ("Notes: edit the chosen clip. Double-clicking the clip does the same.");
     mixerButton.onClick = [this] { mixerOpen = rollOpen || ! mixerOpen; showNotes (false); };
-    mixerButton.setTooltip ("Show or hide the mixer");
+    mixerButton.setTooltip ("Mixer: show or hide it");
     undoButton.onClick = [this] { travel (false); };
     redoButton.onClick = [this] { travel (true); };
     splitButton.onClick = [this] { splitChosen(); };
-    splitButton.setTooltip ("Cut the chosen clip where the playhead is (Command-E)");
+    splitButton.setTooltip ("Split: cut the chosen clip where the playhead is (Command-E)");
     copyButton.onClick = [this] { duplicateChosen(); };
-    copyButton.setTooltip ("Copy the chosen clip right after itself (Command-D)");
+    copyButton.setTooltip ("Duplicate: copy the chosen clip right after itself (Command-D)");
     deleteButton.onClick = [this] { session.deleteClip (selected, chosenClip); };
-    deleteButton.setTooltip ("Delete the chosen clip (Delete)");
+    deleteButton.setTooltip ("Delete the chosen clip (Delete key)");
     zoomIn.onClick = [this] { zoomBy (1.5, laneWidth / 2); };
     zoomOut.onClick = [this] { zoomBy (1 / 1.5, laneWidth / 2); };
     zoomFit.onClick = [this] { zoom = 1; scrollTo (0); };
@@ -635,7 +656,7 @@ MainView::MainView (Session& s) : session (s)
     zoomIn.setTooltip ("Zoom in (pinch, or Command and scroll)"); zoomOut.setTooltip ("Zoom out"); zoomFit.setTooltip ("Show the whole song");
     newButton.onClick = [this] { chooseNew(); };
     loopButton.onClick = [this] { toggleLoop(); };
-    loopButton.setTooltip ("Play the same part round and round (Command-L). Drag across a track first to choose the part.");
+    loopButton.setTooltip ("Loop: play the same part round and round (Command-L). Drag across a track first to choose the part.");
     clickButton.onClick = [this] { session.setClick (! session.clickIsOn()); };
     addInstrument.onClick = [this] { select (session.addTrack (true)); };
     addAudio.onClick = [this] { select (session.addTrack (false)); };
@@ -652,7 +673,7 @@ MainView::MainView (Session& s) : session (s)
     exportButton.onClick = [this] { exportSong(); };
     audioButton.onClick = [this] { showAudioSettings(); };
     midiButton.onClick = [this] { showKeyboards(); };
-    midiButton.setTooltip ("Your MIDI keyboards. The light flashes when you play one.");
+    midiButton.setTooltip ("MIDI keyboards. The light flashes when you play one.");
     startButton.onClick = [this] { session.rewind(); };
     playButton.onClick = [this] { if (session.isPlaying()) session.stop(); else session.play(); };
     recordButton.onClick = [this] { toggleRecord(); };
@@ -735,17 +756,23 @@ void MainView::rebuild()
     showInput();
     refreshButtons();
     if (! busy) say ({});
+    devices.show (selected);
     resized();
 }
 
 void MainView::refreshButtons()
 {
+    menusOld = true;
     const bool playing = session.isPlaying(), recording = session.isRecording();
     playButton.setButtonText (playing ? "Stop" : "Play");
+    playButton.setTooltip (playing ? "Stop (Space)" : "Play (Space)");
+    icons::put (playButton, playing ? "stop" : "play");
+    recordButton.setTooltip (recording ? "Stop recording (R)" : "Record (R)");
+    icons::put (recordButton, recording ? "stop" : "record");
     playButton.setToggleState (playing && ! recording, juce::dontSendNotification);
     recordButton.setButtonText (recording ? "Stop recording" : "Record");
     recordButton.setColour (juce::TextButton::buttonColourId, recording ? theme::red.darker (0.15f) : tint (theme::now().raised));
-    recordButton.setColour (juce::TextButton::textColourOffId, recording ? juce::Colours::white : tint (theme::now().text));
+    recordButton.setColour (juce::TextButton::textColourOffId, recording ? juce::Colours::white : theme::red.interpolatedWith (tint (theme::now().text), 0.25f));
     loopButton.setToggleState (session.loop().on, juce::dontSendNotification);
     loopButton.setEnabled (! recording && ! busy);
     clickButton.setToggleState (session.clickIsOn(), juce::dontSendNotification);
@@ -753,6 +780,7 @@ void MainView::refreshButtons()
     inputBox.setVisible (! keysAreChosen());
     inputLabel.setText (keysAreChosen() ? "Keys play this track: A to L, Z and X change octave" : "Record from", juce::dontSendNotification);
     themeBox.setText (theme::now().name, juce::dontSendNotification);
+    themeBox.setTooltip ("Colors: " + themeBox.getText());
     playButton.setEnabled (! busy);
     recordButton.setEnabled (! busy);
     inputBox.setEnabled (! recording && ! busy);
@@ -780,9 +808,11 @@ void MainView::refreshButtons()
 /** A fader moved: the same channel's other fader follows. */
 void MainView::refreshControls()
 {
+    menusOld = true;
     for (auto* r : rows) { r->controls.refresh(); r->repaint (0, stripHeight, headWidth, rowHeight - stripHeight); }
     for (auto* s : strips) { s->controls.refresh(); s->repaint(); }
     if (master != nullptr) { master->controls.refresh(); master->repaint(); }
+    devices.show (selected);
 }
 
 double MainView::snap (double beats, const juce::ModifierKeys& mods) const
@@ -966,10 +996,12 @@ void MainView::showTimelineMenu (int row, double beat)
     menu.showMenuAsync ({});
 }
 
+void MainView::renameTrack (int row)    { if (juce::isPositiveAndBelow (row, rows.size())) rows[row]->name.showEditor(); }
+
 void MainView::showTrackMenu (int row)
 {
     juce::PopupMenu menu;
-    menu.addItem ("Rename", [this, row] { if (row < rows.size()) rows[row]->name.showEditor(); });
+    menu.addItem ("Rename", [this, row] { renameTrack (row); });
     menu.addItem ("Delete track", ! busy && ! session.isRecording(), false, [this, row] { session.removeTrack (row); say ("Track deleted. Undo brings it back."); });
     menu.showMenuAsync ({});
 }
@@ -1033,7 +1065,10 @@ void MainView::select (int row)
     session.setKeysTrack (row);
     showInput();
     refreshButtons();
+    devices.show (row);
     resized();
+    if (juce::isPositiveAndBelow (row, strips.size()))      // bring its channel into view
+        if (const int x = strips[row]->getX(), seen = mixerView.getViewPositionX(); x < seen || x + stripWidth > seen + mixerView.getWidth()) mixerView.setViewPosition (x < seen ? x : x + stripWidth - mixerView.getWidth(), 0);
     repaint();
 }
 
@@ -1056,6 +1091,7 @@ void MainView::applyTheme()
     for (auto* l : { &message, &inputLabel }) l->setColour (juce::Label::textColourId, tint (t.quiet));
     if (auto* w = getTopLevelComponent()) w->sendLookAndFeelChange();
     refreshButtons();
+    devices.show (selected);
     repaint();
 }
 
@@ -1298,6 +1334,12 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
             refreshButtons();
             say (r.wasOk() ? file.getFileNameWithoutExtension() + " is on the track." : file.getFileNameWithoutExtension() + ": " + r.getErrorMessage());
             if (r.failed() || row >= session.tracks.size()) return;
+            if (devices.isVisible())            // its controls are already in the chain
+            {
+                select (row);
+                if (const auto slots = session.slots (row); asEffect && ! slots.isEmpty()) devices.reveal (slots.getLast().id);
+                return;
+            }
             if (const auto slots = session.slots (row); (asEffect || ! session.tracks[row]->isInstrument()) && ! slots.isEmpty()) session.showSlot (row, slots.getLast().id);
             else session.showPlugin (row);
         }, asEffect);
@@ -1309,7 +1351,8 @@ bool MainView::keyStateChanged (bool)
 {
     static const juce::String keys ("awsedftgyhujkolp");
     const auto mods = juce::ModifierKeys::getCurrentModifiers();
-    const bool mayPlay = keysAreChosen() && ! busy && ! mods.isCommandDown() && ! mods.isCtrlDown() && ! mods.isAltDown();
+    const bool typing = dynamic_cast<juce::TextEditor*> (juce::Component::getCurrentlyFocusedComponent()) != nullptr;
+    const bool mayPlay = ! typing && keysAreChosen() && ! busy && ! mods.isCommandDown() && ! mods.isCtrlDown() && ! mods.isAltDown();
     const bool drums = keysAreChosen() && (session.tracks[selected]->json["instrument"] == "drums" || session.tracks[selected]->ableton.contains ("Drum"));
     bool used = false;
 
@@ -1440,6 +1483,10 @@ void MainView::mouseMove (const juce::MouseEvent& e)
 
 void MainView::timerCallback()
 {
+    const bool typing = dynamic_cast<juce::TextEditor*> (juce::Component::getCurrentlyFocusedComponent()) != nullptr;
+    if (std::exchange (wasTyping, typing) != typing) menusOld = true;
+    if (menusOld && ! juce::ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown()) { menusOld = false; menuItemsChanged(); }      // not on every step of a fader
+
     drawFrame();                        // screens that are asleep or hidden send no frames
     const double t = session.position();
     time.setText (placeName (clock.shown()), juce::dontSendNotification);
@@ -1458,6 +1505,7 @@ void MainView::timerCallback()
     session.masterLevels.update();
     for (auto* r : rows) r->repaint (r->meterArea());
     if (mixerView.isVisible()) { for (auto* s : strips) s->repaint (s->meterArea()); if (master != nullptr) master->repaint (master->meterArea()); }
+    devices.tick();
 
     if (session.isRecording()) for (auto* r : rows) r->repaint (r->getLocalBounds().withTrimmedLeft (headWidth));      // the take grows
 }
@@ -1525,26 +1573,34 @@ void MainView::paint (juce::Graphics& g)
 void MainView::resized()
 {
     auto r = getLocalBounds().reduced (12);
-    auto top = r.removeFromTop (32);
-    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton }) { b->setBounds (top.removeFromLeft (96)); top.removeFromLeft (6); }
-    for (auto* b : { &undoButton, &redoButton }) { b->setBounds (top.removeFromLeft (56)); top.removeFromLeft (6); }
-    audioButton.setBounds (top.removeFromRight (124));
-    top.removeFromRight (6);
-    midiButton.setBounds (top.removeFromRight (64));
-    midiLight = top.removeFromRight (20).withSizeKeepingCentre (10, 10);
-    top.removeFromRight (6);
-    themeBox.setBounds (top.removeFromRight (124));
-    r.removeFromTop (8);
+    auto top = r.removeFromTop (40);
+    const auto row = [&top] (std::initializer_list<juce::Component*> group, int wide)
+    {
+        for (auto* c : group) { c->setBounds (top.removeFromLeft (wide)); top.removeFromLeft (4); }
+        top.removeFromLeft (12);
+    };
+    row ({ &newButton, &openButton, &saveButton, &exportButton }, 38);
+    row ({ &undoButton, &redoButton }, 38);
+    row ({ &startButton, &playButton, &recordButton, &clickButton, &loopButton }, 44);
+    audioButton.setBounds (top.removeFromRight (38)); top.removeFromRight (4);
+    midiButton.setBounds (top.removeFromRight (38));
+    midiLight = top.removeFromRight (18).withSizeKeepingCentre (10, 10); top.removeFromRight (4);
+    themeBox.setBounds (top.removeFromRight (54)); top.removeFromRight (12);
 
-    auto bar = r.removeFromTop (38);
-    startButton.setBounds (bar.removeFromLeft (76)); bar.removeFromLeft (6);
-    playButton.setBounds (bar.removeFromLeft (76)); bar.removeFromLeft (6);
-    recordButton.setBounds (bar.removeFromLeft (124)); bar.removeFromLeft (6);
-    clickButton.setBounds (bar.removeFromLeft (60)); bar.removeFromLeft (6);
-    loopButton.setBounds (bar.removeFromLeft (60)); bar.removeFromLeft (10);
-    displayArea = bar.removeFromLeft (190);
+    // The input goes on the same line where there's room, and under it in a narrow window.
+    auto bar = top;
+    if (getWidth() < 1180)
+    {
+        displayArea = top.removeFromLeft (170);
+        r.removeFromTop (6);
+        bar = r.removeFromTop (32);
+    }
+    else
+    {
+        displayArea = bar.removeFromLeft (170);
+        bar.removeFromLeft (12);
+    }
     time.setBounds (displayArea);
-    bar.removeFromLeft (12);
 
     if (keysAreChosen() || ! inputBox.isVisible())
         inputLabel.setBounds (bar);
@@ -1566,12 +1622,18 @@ void MainView::resized()
     }
     const bool mixes = mixerOpen && ! rollOpen && getHeight() > mixerHeight + 300;       // a short window keeps room for the tracks
     mixerView.setVisible (mixes);
+    devices.setVisible (mixes);
     if (master != nullptr) master->setVisible (mixes);
     if (mixes)
     {
         auto desk = r.removeFromBottom (mixerHeight);
         if (master != nullptr) master->setBounds (desk.removeFromRight (stripWidth));
         desk.removeFromRight (6);
+        const int room = juce::jmax (2 * stripWidth, desk.getWidth() * 2 / 5);
+        auto channels = desk.removeFromLeft (juce::jmin (strips.size() * stripWidth, room));
+        desk.removeFromLeft (6);
+        devices.setBounds (desk);
+        desk = channels;
         mixerView.setBounds (desk);
         const int high = desk.getHeight() - (strips.size() * stripWidth > desk.getWidth() ? mixerView.getScrollBarThickness() : 0);
         stripsHolder.setSize (strips.size() * stripWidth, high);
@@ -1581,9 +1643,9 @@ void MainView::resized()
 
     auto tools = r.removeFromBottom (44);
     r.removeFromBottom (6);
-    message.setBounds (tools.withTrimmedLeft (422));
-    tools = tools.removeFromLeft (416).withSizeKeepingCentre (416, 28);
-    for (auto* b : { &mixerButton, &notesButton, &splitButton, &copyButton, &deleteButton }) { b->setBounds (tools.removeFromLeft (b == &copyButton ? 92 : 74)); tools.removeFromLeft (6); }
+    message.setBounds (tools.withTrimmedLeft (244));
+    tools = tools.withSizeKeepingCentre (tools.getWidth(), 34);
+    for (auto* b : { &mixerButton, &notesButton, &splitButton, &copyButton, &deleteButton }) { b->setBounds (tools.removeFromLeft (42)); tools.removeFromLeft (b == &notesButton ? 16 : 4); }
 
     rulerArea = r.removeFromTop (26);
     auto corner = rulerArea.withWidth (headWidth).reduced (4, 2);

@@ -20,7 +20,8 @@ node native/music-lab-studio/tests/selftest.mjs
 
 Makes a song with the website's own code, runs the app without a window and measures the audio it writes. Add
 `--effect X.vst3`, `--instrument Y.vst3`, or `--device "Pro Tools Audio Bridge 16"` (any device whose outputs feed
-its own inputs) to test plugins and recording.
+its own inputs) to test plugins and recording. Add `--chain` with all three to test the device view by itself; give it a
+different device from any test running beside it.
 
 ## How it is put together
 
@@ -39,6 +40,11 @@ Rules worth keeping:
 
 - The engine is rebuilt from `project.json`, never the other way round. Every edit calls `checkpoint()`, changes the JSON, then updates
   the track. Undo compares track and plugin ids: the same ones are updated in place, otherwise the song is built again.
+- `Icons`: the toolbar pictures and `Tips`, the hover tips. A button keeps its words (VoiceOver and the tests use them); `icons::put()` changes only the drawing, and each one needs a tip.
+- `MenuBar.cpp`: the menus at the top of the screen, part of `MainView`. An item presses the same button or key, so a new button needs an item there and nothing else.
+- `DeviceView`: the selected track's sound and effects beside the mixer, one card each. A card asks `Session::devices()` for its plugin every time; never keep that pointer, since undo can close the song's engine.
+- `Tap`: passes sound through untouched and keeps the last moment of it, one after every device, so each card draws its own output. `orderInserts()` is the one place that lays out sound, taps and effects.
+- Turning a control goes through `holdControl` / `turnControl` / `controlDone`, which makes one small undo step (a control and its old value) instead of a copy of the song.
 - The first plugin entry of an instrument track is its sound; other entries are inserts, played in the order they are listed.
 - macOS announces MIDI keyboards (`plugs` in `Session`). The engine's own scan switches itself off when macOS is slow, so don't rely on it.
   Its device list is rebuilt on every change, so the keys track is connected again each time.

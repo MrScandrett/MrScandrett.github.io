@@ -7,6 +7,7 @@ int runSelfTest (const juce::StringArray& args);
 
 /** Presses the window's real buttons off-screen and saves pictures of it. */
 int runWindowTest (const juce::StringArray& args);
+int runChainTest (const juce::StringArray& args);
 
 /** Real MIDI from another program, before and after the window opens. */
 int runMidiTest (const juce::StringArray& args);

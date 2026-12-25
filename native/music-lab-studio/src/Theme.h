@@ -31,4 +31,8 @@ struct StudioLook : juce::LookAndFeel_V4
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float, float, juce::Slider&) override;
     int getSliderThumbRadius (juce::Slider&) override    { return 8; }
     juce::Font getTextButtonFont (juce::TextButton&, int height) override;
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool over, bool down) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    juce::Rectangle<int> getTooltipBounds (const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
+    void drawTooltip (juce::Graphics&, const juce::String&, int w, int h) override;
 };

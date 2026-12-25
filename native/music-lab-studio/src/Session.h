@@ -1,6 +1,7 @@
 #pragma once
 #include "SongFile.h"
 #include "AbletonLibrary.h"
+#include "Tap.h"
 #include <deque>
 
 /** Runs a render while the window stays alive; plugins may need the message thread. */
@@ -22,6 +23,7 @@ struct StudioBehaviour : te::EngineBehaviour
 
     bool autoInitialiseDeviceManager() override     { return false; }
     bool canScanPluginsOutOfProcess() override      { return true; }
+    te::EditLimits getEditLimits() override         { auto l = te::EngineBehaviour::getEditLimits(); l.maxPluginsOnTrack = 128; return l; }     // half of them are taps
 };
 
 /** How loud a channel is right now, falling back slowly so the eye can follow it. */
@@ -63,8 +65,9 @@ public:
         te::Plugin::Ptr plugin;          // an instrument track's sound: a VST3 or an Ableton one
         juce::String soundId;            // that sound's id in the song's pluginChain
         juce::String ableton;            // the preset, when it is an Ableton sound
-        struct Insert { juce::String id; te::Plugin::Ptr plugin; };
+        struct Insert { juce::String id; te::Plugin::Ptr plugin, tap; };
         std::vector<Insert> inserts;     // effects, in the order the sound goes through them
+        te::Plugin::Ptr soundTap;        // after the sound; every effect has its own
         Levels levels;
         te::Plugin::Ptr standIn;         // macOS's General MIDI synth, for sounds that only exist on the website
         Input input;                     // where an audio track records from; channel -1 until one is chosen
@@ -179,6 +182,19 @@ public:
     void moveSlot (int trackIndex, const juce::String& id, int by);
     void removeSlot (int trackIndex, const juce::String& id);
 
+    /** A track's whole path as the device view draws it: the sound first, then the effects.
+        The pointers are only good until the song next changes, so ask again rather than keeping them. */
+    struct Device { juce::String id, name; bool on = true, sound = false, standIn = false; te::Plugin* plugin = nullptr; Tap* tap = nullptr; };
+    juce::Array<Device> devices (int trackIndex) const;
+    /** Puts an effect at a place among the track's effects, counted from 0. */
+    void moveDevice (int trackIndex, const juce::String& id, int place);
+    /** Copies an effect with its settings to a place on any track; -1 for the end. Without keep it moves. */
+    juce::Result copyDevice (int trackIndex, const juce::String& id, int toTrack, int place, bool keep);
+    /** Turning a control: hold it once (that is the undo step), turn it as often as needed (0 to 1), then say it is done. */
+    void holdControl (int trackIndex, const juce::String& id, int parameter);
+    void turnControl (int trackIndex, const juce::String& id, int parameter, float amount);
+    void controlDone()                              { changed(); }
+
     juce::Result exportWav (const juce::File&);
 
     te::Engine& getEngine()                         { return engine; }
@@ -213,6 +229,8 @@ private:
     void place (Track&, te::Plugin::Ptr, bool isInstrument, juce::String id);
     void orderInserts (Track&);
     void takeOffSound (Track&);
+    te::AutomatableParameter::Ptr control (int trackIndex, const juce::String& id, int parameter) const;
+    static void order (juce::Array<juce::var>& chain, const juce::StringArray& effects, const juce::String& id, int place);
     void storePlugin (Track&, te::Plugin&, const juce::String& id, const juce::String& ableton);
     void storePlugins();
     std::deque<std::function<void()>> toRestore;    // one plugin check at a time

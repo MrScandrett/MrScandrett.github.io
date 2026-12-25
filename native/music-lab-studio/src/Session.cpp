@@ -58,6 +58,7 @@ Session::Session (const String& settingsName, int inputsToOpen)
 {
     engine.getPluginManager().setUsesSeparateProcessForScanning (true);
     engine.getPluginManager().createBuiltInType<SampleInstrument>();
+    engine.getPluginManager().createBuiltInType<Tap>();
     engine.getDeviceManager().initialise (inputsToOpen, 2);
     keyboardsOff.addLines (engine.getPropertyStorage().getPropertiesFile().getValue ("keyboardsOff"));
     engine.getDeviceManager().addChangeListener (this);
@@ -176,6 +177,7 @@ void Session::addTrack (const var& json)
 
     if (t->isInstrument())
         addStandIn (*t);
+    orderInserts (*t);
 
     addClips (*t);
 }
@@ -739,6 +741,40 @@ void Session::checkpoint (bool withPlugins)
     future.clear();
 }
 
+static String controlStep (const String& device, te::AutomatableParameter& p)
+{
+    auto* c = new juce::DynamicObject();
+    c->setProperty ("device", device);
+    c->setProperty ("parameter", p.paramID);
+    c->setProperty ("value", (double) p.getCurrentNormalisedValue());
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("control", var (c));
+    return juce::JSON::toString (var (o), true);
+}
+
+te::AutomatableParameter::Ptr Session::control (int index, const String& id, int parameter) const
+{
+    if (juce::isPositiveAndBelow (index, tracks.size()))
+        for (auto& d : devices (index))
+            if (d.id == id && d.plugin != nullptr && juce::isPositiveAndBelow (parameter, d.plugin->getNumAutomatableParameters())) return d.plugin->getAutomatableParameter (parameter);
+    return {};
+}
+
+void Session::holdControl (int index, const String& id, int parameter)
+{
+    if (auto p = control (index, id, parameter))
+    {
+        past.add (controlStep (id, *p));
+        if (past.size() > 100) past.remove (0);
+        future.clear();
+    }
+}
+
+void Session::turnControl (int index, const String& id, int parameter, float amount)
+{
+    if (auto p = control (index, id, parameter)) { p->setNormalisedParameter (juce::jlimit (0.0f, 1.0f, amount), juce::sendNotificationSync); dirty = true; }
+}
+
 bool Session::travel (juce::StringArray& from, juce::StringArray& to)
 {
     if (isRecording() || edit->isRendering()) return false;
@@ -749,6 +785,22 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
 
     const auto there = juce::JSON::parse (from[from.size() - 1]);
     from.remove (from.size() - 1);
+
+    if (const auto turned = there["control"]; turned.isObject())        // one knob: put it back and leave everything else alone
+    {
+        for (int i = 0; i < tracks.size(); ++i)
+            for (auto& d : devices (i))
+                if (d.plugin != nullptr && d.id == turned["device"].toString())
+                    if (auto p = d.plugin->getAutomatableParameterByID (turned["parameter"].toString()))
+                    {
+                        to.add (controlStep (d.id, *p));
+                        p->setNormalisedParameter ((float) (double) turned["value"], juce::sendNotificationSync);
+                        dirty = true;
+                        changed();
+                        return true;
+                    }
+        return travel (from, to);       // its device is gone
+    }
     to.add (here);
 
     // The same tracks and plugins: change what is different and let everything keep sounding. Otherwise build the song again.
@@ -758,7 +810,10 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
         for (auto& t : *list.getArray())
         {
             s << t["id"].toString() << ":";
-            if (auto* chain = t["pluginChain"].getArray()) for (auto& p : *chain) s << p["id"].toString() << ",";
+            juce::StringArray ids;              // in any order: changing the order needs no reopening
+            if (auto* chain = t["pluginChain"].getArray()) for (auto& p : *chain) ids.add (p["id"].toString());
+            ids.sort (false);
+            s << ids.joinIntoString (",") << ";";
         }
         return s;
     };
@@ -770,24 +825,30 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
         {
             auto& t = *tracks[i];
             auto next = (*list.getArray())[i];
+            bool moved = false;
             const bool newClips = juce::JSON::toString (next["clips"]) != juce::JSON::toString (t.json["clips"]);
             auto* chain = t.json["pluginChain"].getArray();
             if (chain != nullptr)
             {
-                for (int n = 0; n < chain->size(); ++n)
+                juce::Array<var> ordered;
+                for (auto& was : *next["pluginChain"].getArray())
                 {
-                    const auto entry = chain->getReference (n), was = (*next["pluginChain"].getArray())[n];
+                    const auto entry = chain->getReference (entryIndex (*chain, was["id"].toString()));
+                    ordered.add (entry);
                     if (entry["state"]["host"] != hostMark) continue;
                     set (entry["state"], "bypass", was["state"]["bypass"]);
+                    if (t.plugin != nullptr && t.soundId == entry["id"].toString()) t.plugin->setEnabled (! (bool) was["state"]["bypass"]);
                     for (auto& insert : t.inserts) if (insert.id == entry["id"].toString()) insert.plugin->setEnabled (! (bool) was["state"]["bypass"]);
                 }
-                set (next, "pluginChain", t.json["pluginChain"]);       // the plugins' own settings stay as they are now
+                for (int n = 0; n < ordered.size(); ++n) if (ordered[n]["id"] != chain->getReference (n)["id"]) moved = true;
+                set (next, "pluginChain", ordered);         // the plugins' own settings stay as they are now
             }
             set (next, "armed", t.json["armed"]);
             t.json = next;
             t.track->setName (next["name"].toString());
             applyMix (t);
             if (newClips) addClips (t);
+            if (moved) { orderInserts (t); edit->restartPlayback(); }
         }
         set (song.project, "tracks", list);
         refreshNotes();
@@ -1323,7 +1384,13 @@ Result Session::loadAbleton (int index, const String& id)
     String entry;                   // when a song is being opened, the entry that names this sound
     if (t.plugin == nullptr)
         if (auto* chain = t.json["pluginChain"].getArray())
-            for (auto& p : *chain) if (p["state"]["host"] == hostMark && p["state"]["file"].toString() == id) entry = p["id"].toString();
+            for (auto& p : *chain) if (p["state"]["host"] == hostMark && p["state"]["file"].toString() == id)
+                {
+                    entry = p["id"].toString();
+                    plugin->setEnabled (! (bool) p["state"]["bypass"]);
+                    for (auto* c : plugin->getAutomatableParameters())
+                        if (const auto v = p["state"]["parameters"][juce::Identifier (c->paramID)]; v.isDouble() || v.isInt()) c->setParameter (c->getValueRange().clipValue ((float) (double) v), juce::dontSendNotification);
+                }
 
     if (entry.isEmpty()) checkpoint (true);
     takeOffSound (t);
@@ -1363,10 +1430,11 @@ void Session::place (Track& t, te::Plugin::Ptr plugin, bool isInstrument, String
         t.plugin = plugin;
         t.soundId = id;
         storePlugin (t, *plugin, id, t.ableton);
+        orderInserts (t);
     }
     else
     {
-        t.inserts.push_back ({ id, plugin });
+        t.inserts.push_back ({ id, plugin, nullptr });
         storePlugin (t, *plugin, id, {});
         orderInserts (t);
     }
@@ -1379,14 +1447,24 @@ void Session::place (Track& t, te::Plugin::Ptr plugin, bool isInstrument, String
 }
 
 /** Puts the effects after the sound and before the fader, in the song's order. */
+/** Lays the track's plugins out: the sound, then each effect, with a tap after every one. */
 void Session::orderInserts (Track& t)
 {
-    const auto& chain = *t.json["pluginChain"].getArray();
-    std::stable_sort (t.inserts.begin(), t.inserts.end(), [&] (auto& a, auto& b) { return entryIndex (chain, a.id) < entryIndex (chain, b.id); });
+    if (auto* chain = t.json["pluginChain"].getArray())
+        std::stable_sort (t.inserts.begin(), t.inserts.end(), [&] (auto& a, auto& b) { return entryIndex (*chain, a.id) < entryIndex (*chain, b.id); });
 
-    for (auto& i : t.inserts) i.plugin->removeFromParent();
-    int at = t.plugin != nullptr || t.standIn != nullptr ? 1 : 0;
-    for (auto& i : t.inserts) t.track->pluginList.insertPlugin (i.plugin, at++, nullptr);
+    const auto tapped = [&] (te::Plugin::Ptr& tap, int at)
+    {
+        if (tap == nullptr) tap = edit->getPluginCache().createNewPlugin (Tap::create());
+        if (tap != nullptr) t.track->pluginList.insertPlugin (tap, at, nullptr);
+    };
+
+    if (t.soundTap != nullptr) t.soundTap->removeFromParent();
+    for (auto& i : t.inserts) { i.plugin->removeFromParent(); if (i.tap != nullptr) i.tap->removeFromParent(); }
+
+    int at = 0;
+    if (t.plugin != nullptr || t.standIn != nullptr) { tapped (t.soundTap, 1); at = 2; }
+    for (auto& i : t.inserts) { t.track->pluginList.insertPlugin (i.plugin, at++, nullptr); tapped (i.tap, at++); }
 }
 
 void Session::removePlugin (int index)
@@ -1397,6 +1475,7 @@ void Session::removePlugin (int index)
     checkpoint (true);
     takeOffSound (t);
     addStandIn (t);
+    orderInserts (t);
     addClips (t);
     dirty = true;
     edit->restartPlayback();
@@ -1427,6 +1506,84 @@ juce::Array<Session::Slot> Session::slots (int index) const
     return list;
 }
 
+juce::Array<Session::Device> Session::devices (int index) const
+{
+    juce::Array<Device> list;
+    auto& t = *tracks[index];
+    if (t.plugin != nullptr)
+    {
+        String name;
+        if (auto* chain = t.json["pluginChain"].getArray()) if (const int at = entryIndex (*chain, t.soundId); at >= 0) name = chain->getReference (at)["name"].toString();
+        list.add ({ t.soundId, name.isEmpty() ? t.plugin->getName() : name, t.plugin->isEnabled(), true, false, t.plugin.get(), dynamic_cast<Tap*> (t.soundTap.get()) });
+    }
+    else if (t.isInstrument())
+        list.add ({ "sound of " + t.json["id"].toString(), "Built-in sound", true, true, true, t.standIn.get(), dynamic_cast<Tap*> (t.soundTap.get()) });
+
+    for (auto& s : slots (index))
+    {
+        Device d { s.id, s.name, s.on };
+        for (auto& i : t.inserts) if (i.id == s.id) { d.plugin = i.plugin.get(); d.tap = dynamic_cast<Tap*> (i.tap.get()); }
+        list.add (d);
+    }
+    return list;
+}
+
+void Session::order (juce::Array<var>& chain, const juce::StringArray& effects, const String& id, int place)
+{
+    int from = effects.indexOf (id);
+    place = juce::jlimit (0, effects.size() - 1, place);
+    auto now = effects;
+    for (const int step = place > from ? 1 : -1; from != place; from += step)
+    {
+        chain.swap (entryIndex (chain, id), entryIndex (chain, now[from + step]));
+        now.move (from, from + step);
+    }
+}
+
+void Session::moveDevice (int index, const String& id, int place)
+{
+    juce::StringArray ids;
+    for (auto& s : slots (index)) ids.add (s.id);
+    if (isRecording() || ! ids.contains (id) || ids.indexOf (id) == juce::jlimit (0, ids.size() - 1, place)) return;
+
+    checkpoint();
+    order (*tracks[index]->json["pluginChain"].getArray(), ids, id, place);
+    orderInserts (*tracks[index]);
+    dirty = true;
+    edit->restartPlayback();
+    changed();
+}
+
+Result Session::copyDevice (int index, const String& id, int toTrack, int place, bool keep)
+{
+    if (isRecording() || ! juce::isPositiveAndBelow (toTrack, tracks.size())) return Result::fail ("Stop recording first.");
+    te::ExternalPlugin* source = nullptr;
+    for (auto& i : tracks[index]->inserts) if (i.id == id) source = dynamic_cast<te::ExternalPlugin*> (i.plugin.get());
+    if (source == nullptr || source->getAudioPluginInstance() == nullptr) return Result::fail ("That effect isn't open on this Mac, so it can't be copied.");
+
+    checkpoint (true);
+    juce::MemoryBlock data;
+    source->getAudioPluginInstance()->getStateInformation (data);
+    auto& to = *tracks[toTrack];
+    if (auto r = attach (to, source->desc, { {}, data.toBase64Encoding(), 0, ! source->isEnabled() }); r.failed()) return r;
+
+    if (place >= 0)
+    {
+        juce::StringArray ids;
+        for (auto& s : slots (toTrack)) ids.add (s.id);
+        order (*to.json["pluginChain"].getArray(), ids, ids[ids.size() - 1], place);
+        orderInserts (to);
+        edit->restartPlayback();
+    }
+    if (! keep)
+    {
+        removeSlot (index, id);
+        past.remove (past.size() - 1);      // moving is one step, not two
+    }
+    changed();
+    return Result::ok();
+}
+
 void Session::showSlot (int index, const String& id)
 {
     for (auto& i : tracks[index]->inserts) if (i.id == id) i.plugin->showWindowExplicitly();
@@ -1442,6 +1599,7 @@ void Session::setSlotOn (int index, const String& id, bool on)
     checkpoint();
     set (chain->getReference (at)["state"], "bypass", ! on);
     for (auto& i : t.inserts) if (i.id == id) i.plugin->setEnabled (on);
+    if (t.soundId == id && t.plugin != nullptr) t.plugin->setEnabled (on);
     dirty = true;
     changed();
 }
@@ -1474,6 +1632,7 @@ void Session::removeSlot (int index, const String& id)
         {
             t.inserts[i].plugin->windowState->closeWindowExplicitly();
             t.inserts[i].plugin->removeFromParent();
+            if (t.inserts[i].tap != nullptr) t.inserts[i].tap->removeFromParent();
             t.inserts.erase (t.inserts.begin() + (long) i);
             break;
         }
@@ -1510,6 +1669,7 @@ void Session::storePlugin (Track& t, te::Plugin& plugin, const String& id, const
         // Only the preset's name: the recordings belong to Ableton and stay in its library.
         state->setProperty ("kind", "ableton");
         state->setProperty ("file", preset);
+        for (auto* c : plugin.getAutomatableParameters()) state->getProperty ("parameters").getDynamicObject()->setProperty (c->paramID, (double) c->getCurrentValue());
         p->setProperty ("pluginId", "ableton:" + preset);
         p->setProperty ("name", File::createFileWithoutCheckingPath (preset).getFileNameWithoutExtension());
         p->setProperty ("vendor", "Ableton");

@@ -26,6 +26,9 @@ recordings. A song always opens in both. The look stays Music Lab's: its themes,
 | Computer keys and MIDI keyboards, recording them, a list of keyboards with lights | Built | 1 |
 | Arming several tracks at once, each with its own input | Built | 2 |
 | Volume, pan, meters, several insert plugins per track | Built | 4 |
+| Device view: each device's controls and live sound, fold, reorder, copy between tracks | Built | 4 |
+| Icon toolbar and Mac menu bar | Built | 4 |
+| Device racks: parallel chains inside one device, macro knobs | Planned | 4 |
 | Open, save, export a mix | Built | 1 |
 | Loop: choose a part, drag its ends, repeat a clip | Built | 2 |
 | Count-in, punch, takes, hearing yourself | Planned | 2 |

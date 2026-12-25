@@ -2,8 +2,23 @@
 
 const char* SampleInstrument::xmlTypeName = "musicLabSamples";
 
-SampleInstrument::SampleInstrument (te::PluginCreationInfo info) : Plugin (info) {}
-SampleInstrument::~SampleInstrument()                                         { notifyListenersOfDeletion(); }
+SampleInstrument::SampleInstrument (te::PluginCreationInfo info) : Plugin (info)
+{
+    const auto add = [this] (int which, const char* id, const char* name, juce::NormalisableRange<float> range, float usual, std::function<juce::String (float)> words)
+    {
+        auto& c = controls[(size_t) which];
+        c.value.referTo (state, id, nullptr, usual);
+        c.parameter = addParam (id, name, range, std::move (words), [] (const juce::String& s) { return s.getFloatValue(); });
+        c.parameter->attachToCurrentValue (c.value);
+    };
+    const auto seconds = [] (float v) { return v < 0.0005f ? juce::String ("0 ms") : v < 1 ? juce::String (juce::roundToInt (v * 1000)) + " ms" : juce::String (v, 2) + " s"; };
+    add (tune, "tune", "Tune", { -24, 24, 1 }, 0, [] (float v) { return (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)) + " st"; });
+    add (attack, "attack", "Attack", { 0, 3, 0, 0.35f }, 0, [seconds] (float v) { return "+" + seconds (v); });
+    add (release, "release", "Release", { 0, 6, 0, 0.35f }, 0, [seconds] (float v) { return "+" + seconds (v); });
+    add (bright, "bright", "Brightness", { 80, 20000, 0, 0.25f }, 20000, [] (float v) { return v >= 19990 ? juce::String ("Open") : v < 1000 ? juce::String (juce::roundToInt (v)) + " Hz" : juce::String (v / 1000, 1) + " kHz"; });
+    add (level, "level", "Level", { -36, 12 }, 0, [] (float v) { return juce::String (v, 1) + " dB"; });
+}
+SampleInstrument::~SampleInstrument()                                         { notifyListenersOfDeletion(); for (auto& c : controls) c.parameter->detachFromCurrentValue(); }
 void SampleInstrument::initialise (const te::PluginInitialisationInfo&)       { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; }
 void SampleInstrument::deinitialise()                                         { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; }
 
@@ -114,6 +129,7 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
     if (count <= 0) return;
     auto* l = out.getWritePointer (0, start);
     auto* r = out.getNumChannels() > 1 ? out.getWritePointer (1, start) : nullptr;
+    const double turn = std::pow (2.0, amount (tune) / 12.0), slower = amount (attack), longer = amount (release);
 
     for (auto& v : voices)
     {
@@ -121,10 +137,10 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
         auto& z = v.sound->zone;
         const float* in[] = { v.sound->audio->getReadPointer (0), v.sound->audio->getReadPointer (1) };
         const int last = v.sound->audio->getNumSamples() - 1;
-        const float up = (float) (1.0 / juce::jmax (1.0, z.attack * sampleRate));
+        const float up = (float) (1.0 / juce::jmax (1.0, (z.attack + slower) * sampleRate));
         const float fall = z.decay > 0 ? (float) std::exp (-5.0 / (z.decay * sampleRate)) : 0.0f, held_ = (float) z.sustain;
-        const float away = (float) std::exp (-7.0 / juce::jmax (64.0, z.release * sampleRate));
-        const double ending = juce::jmax (32.0, 0.003 * sampleRate) * v.step;       // a short fade where the recording stops
+        const float away = (float) std::exp (-7.0 / juce::jmax (64.0, (z.release + longer) * sampleRate));
+        const double ending = juce::jmax (32.0, 0.003 * sampleRate) * v.step * turn;       // a short fade where the recording stops
 
         for (int i = 0; i < count; ++i)
         {
@@ -161,9 +177,36 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
             const float loud = v.level * edge;
             if (r != nullptr)   { l[i] += s[0] * v.left * loud; r[i] += s[1] * v.right * loud; }
             else                l[i] += 0.5f * (s[0] * v.left + s[1] * v.right) * loud;
-            v.at += v.step;
+            v.at += v.step * turn;
         }
     }
+}
+
+/** Brightness and level, over everything the instrument plays. */
+void SampleInstrument::finish (juce::AudioBuffer<float>& out, int start, int count)
+{
+    const float target = juce::Decibels::decibelsToGain (amount (level)), hz = amount (bright);
+    const bool open = hz >= 19990;
+    const float g = (float) std::tan (juce::MathConstants<double>::pi * juce::jmin ((double) hz, sampleRate * 0.45) / sampleRate), k = 1.414f, h = 1 / (1 + g * (g + k));
+    if (open) for (int ch : { 0, 1 }) low1[ch] = low2[ch] = 0;
+    if (open && gain == 1.0f && target == 1.0f) return;
+
+    for (int ch = 0; ch < juce::jmin (2, out.getNumChannels()); ++ch)
+    {
+        auto* x = out.getWritePointer (ch, start);
+        for (int i = 0; i < count; ++i)
+        {
+            if (! open)
+            {
+                const float high = (x[i] - (g + k) * low1[ch] - low2[ch]) * h, band = g * high + low1[ch], low = g * band + low2[ch];
+                low1[ch] = g * high + band;
+                low2[ch] = g * band + low;
+                x[i] = low;
+            }
+            x[i] *= gain + (target - gain) * (float) i / (float) count;
+        }
+    }
+    gain = target;
 }
 
 void SampleInstrument::applyToBuffer (const te::PluginRenderContext& fc)
@@ -198,4 +241,5 @@ void SampleInstrument::applyToBuffer (const te::PluginRenderContext& fc)
         }
     }
     render (*fc.destBuffer, fc.bufferStartSample + done, fc.bufferNumSamples - done);
+    finish (*fc.destBuffer, fc.bufferStartSample, fc.bufferNumSamples);
 }

@@ -59,6 +59,13 @@ private:
         juce::uint32 age = 0;
     };
 
+    enum { tune, attack, release, bright, level, controlCount };
+    struct Control { juce::CachedValue<float> value; te::AutomatableParameter::Ptr parameter; };
+    std::array<Control, controlCount> controls;     // on top of what the sound itself asks for
+    float amount (int which) const                  { return controls[(size_t) which].parameter->getCurrentValue(); }
+    void finish (juce::AudioBuffer<float>&, int start, int count);
+    float low1[2] {}, low2[2] {}, gain = 1;
+
     void noteOn (int key, float velocity);
     void noteOff (int key);
     void render (juce::AudioBuffer<float>&, int start, int count);

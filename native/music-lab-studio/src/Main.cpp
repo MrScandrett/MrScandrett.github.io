@@ -19,6 +19,12 @@ public:
             return;
         }
 
+        if (getCommandLineParameterArray().contains ("--chaintest"))
+        {
+            juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runChainTest (getCommandLineParameterArray())); quit(); });
+            return;
+        }
+
         if (getCommandLineParameterArray().contains ("--uitest"))
         {
             juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runWindowTest (getCommandLineParameterArray())); quit(); });
@@ -72,7 +78,10 @@ private:
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
             main().grabKeyboardFocus();
+            const auto extra = main().appMenu();
+            juce::MenuBarModel::setMacMainMenu (&main(), &extra);
         }
+        ~Window() override                   { juce::MenuBarModel::setMacMainMenu (nullptr); }
 
         MainView& main()                     { return *dynamic_cast<MainView*> (getContentComponent()); }
         void closeButtonPressed() override   { getInstance()->systemRequestedQuit(); }

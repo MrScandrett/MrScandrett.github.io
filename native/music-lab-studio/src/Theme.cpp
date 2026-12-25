@@ -1,4 +1,5 @@
 #include "Theme.h"
+#include "Icons.h"
 
 static int chosen = 0;
 
@@ -74,10 +75,51 @@ void StudioLook::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, 
     g.fillRoundedRectangle (r, 2.0f);
     g.setColour (juce::Colour (theme::now().line));
     g.drawRoundedRectangle (r, 2.0f, 1.0f);
+    icons::draw (g, box, r.withTrimmedRight (14), box.findColour (juce::ComboBox::textColourId).withAlpha (box.isEnabled() ? 1.0f : 0.4f));
     juce::Path p;
     p.addTriangle ((float) w - 18, (float) h / 2 - 3, (float) w - 8, (float) h / 2 - 3, (float) w - 13, (float) h / 2 + 3);
     g.setColour (box.findColour (juce::ComboBox::textColourId).withAlpha (box.isEnabled() ? 1.0f : 0.4f));
     g.fillPath (p);
+}
+
+void StudioLook::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
+{
+    LookAndFeel_V4::positionComboBoxText (box, label);
+    if (box.getProperties().contains ("icon")) label.setBounds (0, 0, 0, 0);      // the icon stands in for the words
+}
+
+void StudioLook::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool over, bool down)
+{
+    const auto ink = b.findColour (b.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId);
+    if (! icons::draw (g, b, b.getLocalBounds().toFloat(), ink.withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.45f)))
+        LookAndFeel_V4::drawButtonText (g, b, over, down);
+}
+
+static juce::TextLayout tipText (const juce::String& words)
+{
+    juce::AttributedString s;
+    s.setJustification (juce::Justification::centredLeft);
+    s.append (words, juce::FontOptions (13.0f), juce::Colour (theme::now().text));
+    juce::TextLayout l;
+    l.createLayoutWithBalancedLineLengths (s, 300.0f);
+    return l;
+}
+
+juce::Rectangle<int> StudioLook::getTooltipBounds (const juce::String& words, juce::Point<int> pointer, juce::Rectangle<int> parent)
+{
+    const auto l = tipText (words);
+    const int w = juce::roundToInt (std::ceil (l.getWidth())) + 18, h = juce::roundToInt (std::ceil (l.getHeight())) + 12;
+    const bool above = pointer.y + 22 + h > parent.getBottom();
+    return juce::Rectangle<int> (pointer.x - 12, above ? pointer.y - h - 8 : pointer.y + 22, w, h).constrainedWithin (parent);
+}
+
+void StudioLook::drawTooltip (juce::Graphics& g, const juce::String& words, int w, int h)
+{
+    const auto& t = theme::now();
+    g.fillAll (juce::Colour (t.panel));
+    g.setColour (juce::Colour (t.quiet));
+    g.drawRect (0, 0, w, h);
+    tipText (words).draw (g, juce::Rectangle<int> (w, h).reduced (9, 6).toFloat());
 }
 
 juce::Font StudioLook::getTextButtonFont (juce::TextButton&, int height)
@@ -115,7 +157,7 @@ void StudioLook::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h
     g.fillEllipse (box.reduced (3));
     juce::Path ring, turn;
     ring.addCentredArc (box.getCentreX(), box.getCentreY(), size / 2, size / 2, 0, -reach, reach, true);
-    turn.addCentredArc (box.getCentreX(), box.getCentreY(), size / 2, size / 2, 0, 0, angle, true);
+    turn.addCentredArc (box.getCentreX(), box.getCentreY(), size / 2, size / 2, 0, s.getProperties()["fromLeft"] ? -reach : 0.0f, angle, true);
     g.setColour (juce::Colour (t.line));
     g.strokePath (ring, juce::PathStrokeType (2.0f));
     g.setColour (juce::Colour (t.accent).withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.6f));

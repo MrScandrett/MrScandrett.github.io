@@ -1,9 +1,11 @@
 #pragma once
 #include "Session.h"
 #include "PianoRoll.h"
+#include "DeviceView.h"
+#include "Icons.h"
 
 /** The whole window: file buttons, transport, input picker, and one row per track. */
-class MainView : public juce::Component, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
+class MainView : public juce::Component, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
 {
 public:
     explicit MainView (Session&);
@@ -24,13 +26,21 @@ public:
     void select (int row);
     void applyTheme();
 
+    // The menus at the top of the screen (MenuBar.cpp)
+    juce::StringArray getMenuBarNames() override;
+    juce::PopupMenu getMenuForIndex (int, const juce::String& name) override;
+    void menuItemSelected (int, int) override {}        // each item carries its own action
+    juce::PopupMenu appMenu();
+
 private:
     struct Scale;
     struct Controls;
     struct Switches;
     struct Row;
     struct Strip;
+    struct MenuMaker;
     Session& session;
+    juce::ApplicationCommandManager commands;       // only so macOS can show the menus' shortcuts
     juce::TextButton newButton { "New song" }, openButton { "Open song" }, saveButton { "Save song" }, exportButton { "Export WAV" }, audioButton { "Audio settings" };
     juce::TextButton midiButton { "MIDI" }, undoButton { "Undo" }, redoButton { "Redo" };
     juce::TextButton mixerButton { "Mixer" }, notesButton { "Notes" }, splitButton { "Split" }, copyButton { "Duplicate" }, deleteButton { "Delete" };
@@ -46,6 +56,7 @@ private:
     juce::Component stripsHolder;
     juce::OwnedArray<Strip> strips;
     std::unique_ptr<Strip> master;
+    DeviceView devices { session };     // between the channels and the master
     juce::ScrollBar across { false };
     std::map<juce::String, std::unique_ptr<te::SmartThumbnail>> waveforms;
     double zoom = 1, viewStart = 0;     // 1 shows the whole song; seconds at the left edge
@@ -69,7 +80,7 @@ private:
     int loopEdge = 0;                   // -1 or 1 while an end of the loop is dragged along the ruler
     juce::Array<Session::Input> inputs;
     std::unique_ptr<juce::FileChooser> chooser;
-    juce::TooltipWindow tooltips { this };
+    Tips tooltips { this };
     juce::Rectangle<int> meterArea;
     float level = -100.0f;
     int selected = -1;
@@ -99,6 +110,9 @@ private:
     void showNotes (bool);
     bool choseNotes() const;
     void showTrackMenu (int row);
+    void renameTrack (int row);
+    void showShortcuts();
+    bool menusOld = true, wasTyping = false;    // macOS keeps a copy of the menus, so timerCallback() tells it when they change
     void splitChosen();
     void duplicateChosen();
     void travel (bool forward);

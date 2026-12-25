@@ -55,7 +55,22 @@ function lag(a, b, rate) {
   return best;
 }
 
-const run = await launch('--selftest');
+const chainOnly = args.includes('--chain');       // the device view by itself, so it can run beside the other groups
+const run = await launch(chainOnly ? '--chaintest' : '--selftest');
+if (chainOnly) {
+  let bad = 0;
+  for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) { const s = JSON.parse(line); if (!s.ok) bad++; console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${s.step}${s.detail ? ` (${s.detail})` : ''}`); }
+  if (run.error) { bad++; console.log(`FAIL app finished (${run.error.signal || run.error.code} ${run.stderr.slice(-600)})`); }
+  const file = path.join(out, 'chain.mlab.zip');
+  if (existsSync(file)) {
+    const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
+    const kept = back.tracks[0].pluginChain.find(p => p.state.kind === 'ableton')?.state.parameters, ok = kept?.bright < 20000 && kept.level < 0;
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} website keeps the sound's controls (${JSON.stringify(kept)})`);
+  }
+  console.log(`\n${bad ? bad + ' failed' : 'All passed'}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
 if (option('--device') && option('--effect')) { const w = await launch('--uitest'); run.stdout += w.stdout; run.error ||= w.error; run.stderr += w.stderr; }
 if (option('--device')) {
   // A pretend keyboard run as its own program, so notes arrive the way a real one sends them.
