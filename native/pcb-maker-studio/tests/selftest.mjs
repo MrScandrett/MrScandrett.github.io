@@ -38,7 +38,7 @@ const model = path.join(out, 'case.stl');
 await writeFile(model, stl);
 
 const report = await new Promise((resolve) => {
-  execFile(path.join(app, 'Contents/MacOS/PCB Maker Studio'), ['--selftest', board, model, out], { timeout: 50_000 }, (error, stdout, stderr) => {
+  execFile(path.join(app, 'Contents/MacOS/PCB Maker Studio'), { timeout: 50_000, env: { ...process.env, PCB_SELFTEST: [board, model, out].join('\n') } }, (error, stdout, stderr) => {
     try { resolve(JSON.parse(stdout.trim().split('\n').at(-1))); } catch { resolve({ error: String(error || stderr) }); }
   });
 });

@@ -1,20 +1,20 @@
 import AppKit
 import WebKit
 
-/// `--selftest <board file> <3D model> <folder>`: opens the board in a real window, edits it, imports the model, exports everything,
+/// `PCB_SELFTEST` in the environment, holding a board file, a 3D model and a folder on a line each (as arguments, macOS would also open them): opens the board in a real window, edits it, imports the model, exports everything,
 /// saves, and leaves the results and pictures in the folder. tests/selftest.mjs compares them with the lesson's own code.
 enum SelfTest {
-    private static let words = CommandLine.arguments
+    private static let words = ProcessInfo.processInfo.environment["PCB_SELFTEST"]?.components(separatedBy: "\n") ?? []
     /// Set while a damaged file is being tested: gets the reason instead of a message box.
     static var refused: ((String) -> Void)?
-    static var wanted: Bool { words.contains("--selftest") }
+    static var wanted: Bool { !words.isEmpty }
 
     static func run() {
-        guard let i = words.firstIndex(of: "--selftest"), words.count > i + 3 else { finish(["error": "Needs a board, a model and a folder."]) }
-        let folder = URL(fileURLWithPath: words[i + 3], isDirectory: true)
+        guard words.count == 3 else { finish(["error": "Needs a board, a model and a folder."]) }
+        let folder = URL(fileURLWithPath: words[2], isDirectory: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { finish(["error": "Took longer than 40 seconds."]) }
         Task { @MainActor in
-            do { finish(try await steps(board: URL(fileURLWithPath: words[i + 1]), model: URL(fileURLWithPath: words[i + 2]), folder: folder)) }
+            do { finish(try await steps(board: URL(fileURLWithPath: words[0]), model: URL(fileURLWithPath: words[1]), folder: folder)) }
             catch { finish(["error": "\(error)"]) }
         }
     }
