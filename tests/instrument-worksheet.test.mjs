@@ -181,3 +181,17 @@ test('blank worksheets keep pitch and rhythm answers off the student copy', () =
   assert.match(W.grooveSvg(rows, { writeRow, answers: true }), /iws-answer/);
   assert.match(W.grooveSvg(rows), />1</);
 });
+
+test('drums: the worksheet is the one place to make a printout', () => {
+  const G = require('../assets/js/lessons/groove-sheet-core.js');
+  const code = G.hashFor({ meter: '6/8', tempo: 90, swing: 0, tracks: { hat: 'x-x-x-x-x-x-', snare: '------x-----' } }).slice(1);
+  const items = [{ t: 'drill', set: 'fills', n: 1 }, { t: 'beat', name: 'My beat', code }];
+  assert.deepEqual(W.decodeSheet(W.encodeSheet({ items })).items, items, 'lesson patterns and built beats survive the link');
+  assert.equal(G.parseHash('#' + items[1].code).meter, '6/8');
+  assert.equal(W.cleanItem({ t: 'drill', set: 'constructor', n: 0 }), null);
+  assert.equal(W.cleanItem({ t: 'beat', code: 'g1="><img src=x>' }), null);
+
+  const page = readFileSync(new URL('lessons/music/instruments/drums.html', root), 'utf8');
+  assert.doesNotMatch(page, /practice list|drPrintPractice/i);
+  assert.equal((page.match(/practice-room\.html#teacher=drums/g) || []).length, 1, 'one link to the daily planner, which the worksheet takes in');
+});
