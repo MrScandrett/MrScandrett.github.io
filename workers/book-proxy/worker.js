@@ -15,6 +15,7 @@ import { matchSource } from "../../assets/js/book-sources.mjs";
 
 const ALLOWED_ORIGINS = [
   /^https:\/\/mrscandrett\.github\.io$/,
+  /^https:\/\/mrscandrett\.fun$/,
   /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/,
 ];
 const MAX_BYTES = 80 * 1024 * 1024;

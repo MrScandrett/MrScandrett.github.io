@@ -24,7 +24,7 @@ export async function testCompiler(compile,{all=false}={}){
  if(all){const n=value=>({kind:'number',value}),div=(left,right)=>({kind:'binary',op:'/',left,right});await compileProgram({...tone,steps:[{type:'tone',frequency:div(div(n(1760),n(2)),n(2)),ms:n(100)}]},compile);console.log('Compiled nested arithmetic fixture.');}
  if(all)for(const key of Object.keys(projects)){try{await compileProgram(starterProgram(key),compile);console.log('Compiled starter: '+key);}catch(e){throw Error(key+': '+e.message);}}
 }
-export function createCompilerServer({compiler=process.env.NXT_NBC||'nbc',origins=['http://127.0.0.1:8080','http://localhost:8080','https://mrscandrett.github.io'],compile=compilerRunner(compiler)}={}){
+export function createCompilerServer({compiler=process.env.NXT_NBC||'nbc',origins=['http://127.0.0.1:8080','http://localhost:8080','https://mrscandrett.github.io','https://mrscandrett.fun'],compile=compilerRunner(compiler)}={}){
  let busy=false,health=null,healthPromise=null,checkedAt=0;
  async function checkHealth(){
   if(health&&Date.now()-checkedAt<(health.compilerReady?60000:2000))return health;
@@ -56,7 +56,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(process.argv.includes('--self-test')){
   try{await testCompiler(compilerRunner(compiler),{all:true});console.log('NXT compiler verified: tone and all 12 starter projects compile. No robot was connected or moved.');}catch(e){console.error(compilerMessage(e));process.exitCode=1;}
  }else{
-  const port=Number(process.env.NXT_COMPILER_PORT||8791);const origins=['http://127.0.0.1:8080','http://localhost:8080','https://mrscandrett.github.io',...(process.env.NXT_COMPILER_ORIGINS||'').split(',').filter(Boolean)];
+  const port=Number(process.env.NXT_COMPILER_PORT||8791);const origins=['http://127.0.0.1:8080','http://localhost:8080','https://mrscandrett.github.io','https://mrscandrett.fun',...(process.env.NXT_COMPILER_ORIGINS||'').split(',').filter(Boolean)];
   const server=createCompilerServer({compiler,origins});server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'Port 8791 is already in use. An existing companion may already be running.':e.message);process.exitCode=1;});server.listen(port,'127.0.0.1',()=>console.log(`NXT compiler companion: http://127.0.0.1:${port}. Leave this window open, then use Check compiler in the website. No robot connection or firmware changes are performed.`));
  }
 }

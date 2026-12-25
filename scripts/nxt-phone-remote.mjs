@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const actions=new Set(['forward','backward','left','right','stop']);
-export function createPhoneRelay({token=randomBytes(18).toString('hex'),allowedHosts=['127.0.0.1','localhost'],origins=['https://mrscandrett.github.io','http://127.0.0.1:8080','http://localhost:8080']}={}){
+export function createPhoneRelay({token=randomBytes(18).toString('hex'),allowedHosts=['127.0.0.1','localhost'],origins=['https://mrscandrett.github.io','https://mrscandrett.fun','http://127.0.0.1:8080','http://localhost:8080']}={}){
  const clients=new Set();let last=0;
  const server=http.createServer(async(req,res)=>{
   const hostname=String(req.headers.host||'').replace(/:\d+$/,'');if(!allowedHosts.includes(hostname)){res.writeHead(403);res.end('Host not allowed.');return;}

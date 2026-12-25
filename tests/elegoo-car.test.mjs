@@ -72,6 +72,8 @@ test('bridge origin rules', () => {
   const o = parseArgs(['--allow-origin', 'https://x.test']);
   assert.ok(originAllowed('http://localhost:8080', 'localhost:8787', o));
   assert.ok(originAllowed('https://mrscandrett.github.io', '', o));
+  assert.ok(originAllowed('https://mrscandrett.fun', '', o));
+  assert.ok(!originAllowed('https://mrscandrett.fun.example.com', '', o));
   assert.ok(originAllowed('https://x.test', '', o));
   assert.ok(!originAllowed('https://evil.example', '', o));
   assert.ok(!originAllowed('http://192.168.4.2:8787', '192.168.4.2:8787', o));

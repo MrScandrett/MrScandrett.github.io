@@ -55,7 +55,7 @@ export function originAllowed(origin, host, opts) {
   let u;
   try { u = new URL(origin); } catch { return false; }
   if (['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) return true;
-  if (origin === 'https://mrscandrett.github.io') return true;
+  if (origin === 'https://mrscandrett.github.io' || origin === 'https://mrscandrett.fun') return true;
   if (opts.origins.includes(origin)) return true;
   if (opts.lan && host && u.host === host) return true;
   return false;

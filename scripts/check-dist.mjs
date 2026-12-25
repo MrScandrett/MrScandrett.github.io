@@ -7,7 +7,7 @@ const DIST = path.join(ROOT, "dist");
 const REQUIRED = ["index.html", "404.html", "apps/manifest.json", "manifest.webmanifest", "robots.txt", "sitemap.xml", "sw.js"];
 const FORBIDDEN = [
   "node_modules", "portal", "src", "scripts", "output", "tests", "reports",
-  "generated_images", "docs",
+  "generated_images", "docs", "workers",
   "student-projects", "student-projects-review",
   "package.json", "package-lock.json", "build-showcase.js", "publish_to_pages.js",
   "serve-local.js", ".pa11yci.json", "AGENTS.md", "CLAUDE.md", "README.md",
