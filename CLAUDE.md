@@ -163,6 +163,9 @@ the deploy waits for it too: a page with more issues of a rule than `data/a11y-b
 The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, refresh it with
 `npm run a11y:update-baseline` (a full run against `npx serve . --listen 8080`) and check the diff only shrinks.
 
+**mrscandrett.fun** is the same `dist/` on Cloudflare (`workers/site/`, its README has the steps). The `cloudflare` job in deploy.yml publishes it only while
+the repository variable `CLOUDFLARE_PUBLISH` is `on`. Its verse of the day comes from the Worker, so `votd.json` must stay out of the service worker's list.
+
 **Generated files are synced by a pre-commit hook.** `.githooks/pre-commit` runs `npm run sync:generated`
 (`scripts/sync-generated.mjs`: lesson catalog → compendium → outline → module glossaries → recent updates) and
 adds what changed to the commit, so a lesson and its generated files land together. `npm install` turns it on

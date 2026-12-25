@@ -78,3 +78,58 @@ test("the config keeps .html addresses", () => {
   const config = readFileSync(new URL("../workers/site/wrangler.jsonc", import.meta.url), "utf8");
   assert.match(config, /"html_handling": "none"/);
 });
+
+const VERSE = "/assets/data/votd.json";
+async function verseWith(answer) {
+  const real = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url, options) => { asked.push([String(url), options]); return answer(); };
+  try {
+    const reply = await worker.fetch(new Request(`https://mrscandrett.fun${VERSE}`), {
+      ASSETS: { fetch: async () => new Response('{"reference":"published"}', { headers: { ETag: '"old"', "X-Robots-Tag": "noindex" } }) },
+    });
+    return { reply, body: await reply.json(), asked };
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+test("the verse of the day is today's, without publishing", async () => {
+  const { reply, body, asked } = await verseWith(() =>
+    Response.json({ verse: { details: { text: " Be kind. ", reference: "Ephesians 4:32", version: { abbreviation: "NIV" } } } }));
+  assert.equal(body.reference, "Ephesians 4:32 (NIV)");
+  assert.equal(body.text, "Be kind.");
+  assert.equal(reply.headers.get("ETag"), null, "the published file's tag must not label a newer verse");
+  assert.equal(reply.headers.get("X-Robots-Tag"), "noindex");
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0][1].cf.cacheTtlByStatus["200-299"], 3600);
+});
+
+test("the published verse is shown when Our Manna is down, slow or odd", async () => {
+  for (const answer of [
+    () => new Response("busy", { status: 503 }),
+    () => Response.json({ verse: {} }),
+    () => new Response("<html>"),
+    () => { throw new DOMException("slow", "TimeoutError"); },
+  ]) assert.equal((await verseWith(answer)).body.reference, "published");
+});
+
+test("the offline copy never holds the verse back", () => {
+  const build = readFileSync(new URL("../scripts/build-dist.mjs", import.meta.url), "utf8");
+  assert.match(build, /SW_ALWAYS_FRESH = new Set\(\["assets\/data\/votd\.json"\]\)/);
+  const config = readFileSync(new URL("../workers/site/wrangler.jsonc", import.meta.url), "utf8");
+  assert.ok(config.includes(`"${VERSE}"`));
+});
+
+test("automatic publishing stays off until it is switched on, and waits for every check", () => {
+  const flow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+  const job = flow.slice(flow.indexOf("\n  cloudflare:"));
+  assert.match(job, /vars\.CLOUDFLARE_PUBLISH == 'on' && github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main'/);
+  assert.match(job, /needs: \[build, quality, unit-tests, dist, a11y\]/);
+  // The key reaches two steps only, and no other job.
+  assert.equal(flow.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 2);
+  assert.equal(job.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 2);
+  // A publishing tool that holds the key must not change by itself.
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(scripts["publish:cloudflare"], /wrangler@\d+\.\d+\.\d+ /);
+});

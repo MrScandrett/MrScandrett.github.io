@@ -471,6 +471,8 @@ async function compressModels() {
 // dist/sw.js answers repeat requests for assets/ and data/ from its cache, keyed by content hash
 // (see scripts/sw-template.js). Runs last so the hashes are of the files as published.
 const SW_SKIP = /\.(html?|mp4|webm|mov|m4v|mp3|wav|ogg|m4a|flac|map)$/i;
+// Changes every day without a deploy on mrscandrett.fun (workers/site/worker.js).
+const SW_ALWAYS_FRESH = new Set(["assets/data/votd.json"]);
 const SW_MAX_BYTES = 15 * 1024 * 1024;
 
 async function writeServiceWorker() {
@@ -480,7 +482,7 @@ async function writeServiceWorker() {
   for (const dir of ["assets", "data"]) {
     for (const file of await walk(path.join(DIST, dir), "")) {
       const rel = path.relative(DIST, file).split(path.sep).join("/");
-      if (SW_SKIP.test(rel) || path.basename(rel).startsWith(".")) continue;
+      if (SW_SKIP.test(rel) || SW_ALWAYS_FRESH.has(rel) || path.basename(rel).startsWith(".")) continue;
       const bytes = await readFile(file);
       if (bytes.length > SW_MAX_BYTES) continue;
       const folder = rel.slice(0, rel.lastIndexOf("/") + 1);

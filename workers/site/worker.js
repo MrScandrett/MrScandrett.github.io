@@ -1,6 +1,9 @@
 // Serves dist/ on Cloudflare the way GitHub Pages does. Cloudflare answers every request that
 // names a real file by itself; this only runs for the rest: folder addresses, missing pages, and
-// audio and video (`run_worker_first` in wrangler.jsonc), which need partial answers.
+// audio and video, which need partial answers, and the verse of the day (`run_worker_first` in
+// wrangler.jsonc).
+
+import { todaysVerse } from "./verse.mjs";
 
 function assetRequest(request, pathname) {
   const url = new URL(request.url);
@@ -35,6 +38,29 @@ async function serveMedia(request, env) {
   return new Response(body.slice(start, end + 1), { status: 206, headers });
 }
 
+const VERSE = "/assets/data/votd.json";
+
+// Cloudflare remembers the answer for an hour, so Our Manna isn't asked for every visitor. If it is
+// slow or down, the verse from the last publish is shown.
+async function serveVerse(request, env) {
+  const published = await env.ASSETS.fetch(request);
+  let verse;
+  try {
+    verse = await todaysVerse({
+      signal: AbortSignal.timeout(2500),
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": 0 } },
+    });
+  } catch (error) {
+    console.warn(`Verse of the day: ${error.message}`);
+    return published;
+  }
+  const headers = new Headers(published.headers);
+  for (const name of ["ETag", "Content-Length", "Content-Encoding"]) headers.delete(name);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Cache-Control", "no-cache");
+  return new Response(request.method === "HEAD" ? null : JSON.stringify(verse), { headers });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -49,6 +75,8 @@ export default {
         headers: { Location: `https://mrscandrett.fun${url.pathname}${url.search}` },
       });
     }
+
+    if (url.pathname === VERSE) return serveVerse(request, env);
 
     if (MEDIA.test(url.pathname)) {
       const media = await serveMedia(request, env);
