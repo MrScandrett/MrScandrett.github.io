@@ -92,11 +92,14 @@ function streak() {
 }
 
 /* ── Small DOM helper ────────────────────────────────────────────── */
+const SVG_TAGS = new Set(["svg", "path", "line", "polyline", "polygon", "circle", "rect"]);
+
 function h(tag, attrs, ...children) {
-  const el = document.createElement(tag);
+  // SVG parts need the SVG namespace, or the browser never draws them.
+  const el = SVG_TAGS.has(tag) ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
+    if (k === "class") el.setAttribute("class", v);
     else if (k === "text") el.textContent = v;
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k === "style") el.setAttribute("style", v);

@@ -149,6 +149,14 @@
       return g;
     }
 
+    function closeHat(t) {                                     // pedal down chokes the open hat (both metal + noise)
+      if (!openHatChoke) return;
+      openHatChoke.gain.cancelScheduledValues(t);
+      openHatChoke.gain.setValueAtTime(1, t);
+      openHatChoke.gain.setTargetAtTime(0.0001, t, 0.008);
+      openHatChoke = null;
+    }
+
     var voices = {
       kick: function (t, v) {
         osc('sine', 170, 46, t, 0.085, 1.0 * v, 0.34);         // body: fast pitch drop
@@ -168,14 +176,14 @@
         noise(t, 'bandpass', 3200, 1.2, 0.2 * v, 0.03);
       },
       hat: function (t, v) {
-        if (openHatChoke) {                                    // pedal down chokes the open hat (both metal + noise)
-          openHatChoke.gain.cancelScheduledValues(t);
-          openHatChoke.gain.setValueAtTime(1, t);
-          openHatChoke.gain.setTargetAtTime(0.0001, t, 0.008);
-          openHatChoke = null;
-        }
+        closeHat(t);
         metal(t, 0.42 * v, 0.055, 7000, 10000);
         noise(t, 'highpass', 8000, 0.7, 0.16 * v, 0.04);
+      },
+      pedal: function (t, v) {                                 // closed with the foot: a short, darker "chick"
+        closeHat(t);
+        metal(t, 0.36 * v, 0.04, 4800, 7000);
+        noise(t, 'bandpass', 5200, 0.8, 0.2 * v, 0.03);
       },
       ohat: function (t, v) {
         var choke = ctx.createGain();
@@ -308,7 +316,7 @@
       var id = SAMPLES[opts.sample] ? opts.sample : 'kick';
       var t = Math.max(ctx.currentTime, when === undefined ? ctx.currentTime : when);
       if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume && !ctx.startRendering) ctx.resume();
-      if ((ALIASES[name] || name) === 'hat' && open) {
+      if (((ALIASES[name] || name) === 'hat' || name === 'pedal') && open) {
         open.gain.cancelScheduledValues(t);
         open.gain.setValueAtTime(1, t);
         open.gain.setTargetAtTime(.0001, t, .006);

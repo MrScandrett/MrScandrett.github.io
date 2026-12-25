@@ -19,7 +19,8 @@ var VOICING = {
   melodyTop: { label: 'Melody on top', term: 'voice leading', tip: 'Keep the tune as the highest note. Hold shared notes below it and move the remaining fingers by small steps. Play wider shapes with two hands. The bass part carries slash notes.', group: 'Solo piano with the tune' },
   block: { label: 'Block chords', tip: 'Locked hands: the right hand plays a full chord under every melody note, and the left hand doubles the tune an octave lower. Notes passing between chord tones get a diminished chord, and very quick notes stay as octaves.', group: 'Solo piano with the tune' },
   spread: { label: 'Two-hand ballad', tip: 'A piano on its own. The left hand holds the root with a 5th or 7th; the right hand plays the tune with the rest of the chord under it. The band’s bass player rests.', group: 'Solo piano with the tune' },
-  stride: { label: 'Stride', tip: 'A piano on its own. The left hand swings between a low bass note and a chord in the middle while the right hand plays the tune. The band’s bass player rests.', group: 'Solo piano with the tune' }
+  stride: { label: 'Stride', tip: 'A piano on its own. The left hand swings between a low bass note and a chord in the middle while the right hand plays the tune. The band’s bass player rests.', group: 'Solo piano with the tune' },
+  evans: { label: 'Bill Evans', term: 'rootless voicing', tip: 'In the manner of Bill Evans’s trio. The left hand plays rootless chords in the middle of the keyboard, moving by small steps, and the bass player has the roots. The right hand sings the tune with a note or two under it. Where a dominant leads home, a simple triad goes over its 3rd and 7th. Adds 6ths, 7ths and 9ths the symbols don’t show. Play the top note a little louder than the rest.', group: 'Solo piano with the tune' }
 };
 function rootPosition(c) {
   var pc = mod(NAT[c.root.l] + c.root.a, 12), base = 48 + pc;
@@ -237,7 +238,7 @@ export function pianoFollow(chords,events) {
    voice that far. They were set by measuring all 225 tunes (tests/fake-book-voice-leading.test.mjs holds the results). */
 var LED = ['smooth', 'common', 'shellSmooth', 'open', 'drop3', 'rootless', 'quartal'];
 // Whole piano parts built around the tune (piano-arrange.mjs). Asked only for chords, they play the smooth progression.
-var SOLO = ['melodyTop', 'block', 'spread', 'stride'];
+var SOLO = ['melodyTop', 'block', 'spread', 'stride', 'evans'];
 var COST = { unresolved: 5, blur: 3, above: .7, rub: 6, seam: .5 };
 // Notes that want to go somewhere: a 7th, a sus 4 and a flat 9th fall by step, and the 3rd of a V chord rises to the new
 // root. Each is { pc, to: [half steps] }, listed only when the next chord has the note it wants and not the note itself.
@@ -372,6 +373,14 @@ function describeVoicing(c, notes) {
 // Rebuild suggestions from the source progression on every refresh; never accumulate changes.
 // `accept(chord, was)` says whether a chord suits the melody above it (reharm.mjs passes its `fits`). A new root must suit
 // it, or the old chord stays; an added tone only has to leave the melody no worse off than before.
+// Which 9th a dominant takes. On its way to a minor chord, the flat one. On its way to a major chord, the plain one. Anywhere
+// else (E7 held for two bars, or E7 going to F in C) it takes whichever the key has.
+function wantsFlatNine(c, next, key) {
+  var root = mod(NAT[c.root.l] + c.root.a, 12), degree = mod(root - keyPc(key), 12);
+  if (next && mod(root - NAT[next.root.l] - next.root.a, 12) === 7) return Q[next.q].iv.indexOf(3) >= 0;
+  var scale = key.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], inKey = function (n) { return scale.indexOf(mod(degree + n, 12)) >= 0; };
+  return inKey(0) && !inKey(2) && inKey(1);
+}
 function permuteChords(chords, key, settings, accept = () => true) {
   var tonic = keyPc(key);
   var rootPc = function (c) { return mod(NAT[c.root.l] + c.root.a, 12); };
@@ -393,12 +402,16 @@ function permuteChords(chords, key, settings, accept = () => true) {
       if (c.q === '') {
         // V is dominant in both modes; a major bVII in minor also takes a minor seventh. A major home chord keeps
         // its own major seventh even before IV: I7 is a secondary dominant, which has its own setting.
-        var degree = mod(pc - tonic, 12);
+        // Any other major chord takes the seventh its key has. II, III and VI in major and IV in minor (D in A minor) only have
+        // the minor one: their major seventh would be a note from outside the key.
+        var degree = mod(pc - tonic, 12), scale = key.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
         var resolvesFifth = falls && ['', 'maj7', 'm', 'm7'].indexOf(next.q) >= 0 && (key.minor || degree !== 0);
-        addTone(degree === 7 || resolvesFifth || (key.minor && degree === 10) ? '7' : 'maj7');
+        var outside = degree !== 0 && scale.indexOf(mod(degree + 11, 12)) < 0;
+        addTone(degree === 7 || resolvesFifth || outside || (key.minor && degree === 10) ? '7' : 'maj7');
       }
       else if (c.q === 'm') addTone('m7');
-      else if (c.q === 'dim') addTone('m7b5');
+      // vii in major and ii in minor are half-diminished. The leading-tone chord in minor and passing chords are fully diminished.
+      else if (c.q === 'dim') addTone(mod(pc - tonic, 12) === (key.minor ? 2 : 11) ? 'm7b5' : 'dim7');
     }
     // A dominant falling a fifth may be replaced by a dominant a tritone away. The tune's opening home chord stays.
     if (settings.theoryTritone && falls && (c.q === '7' || c.q === '9') && !c.bass && !opensHome) {
@@ -406,8 +419,7 @@ function permuteChords(chords, key, settings, accept = () => true) {
       if (accept(sub)) c = sub;
     }
     if (settings.theoryNinths && c.q === '7') {
-      var minorTarget = next && (next.q === 'm' || next.q === 'm7') && mod(rootPc(c) - rootPc(next), 12) === 7;
-      addTone(minorTarget ? mapQuality('7b9') : '9');
+      addTone(wantsFlatNine(c, next, key) ? mapQuality('7b9') : '9');
     }
     // Split the preceding chord's time into ii–V, resolving at the next original onset. A home chord that opens the
     // tune keeps its first half, so the key is heard before anything leaves it. So does a chord the last ii–V leads
@@ -491,5 +503,5 @@ function intervalVoice(events, key, interval, chords = []) {
 
 export {
   voiceCandidates, voiceMotion, voiceMoves, averageMove, againstMelody, tendencies, transition, cheapest, COST, LED, SOLO, clearLowIntervals, clearPianoSpacing, VOICING,
-  rootPosition, rotate, voiceChords, describeVoicing, permuteChords, intervalVoice,
+  rootPosition, rotate, voiceChords, describeVoicing, permuteChords, wantsFlatNine, intervalVoice,
 };

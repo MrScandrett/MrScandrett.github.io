@@ -793,6 +793,9 @@ body.fb-standing .music-family { display: none; }
 .fb-plan-row label { display: grid; gap: .2rem; font-weight: 600; min-width: 0; }
 .fb-plan-row :is(select, input) { min-height: 2.25rem; max-width: 100%; padding: .25rem .5rem; border: 1.5px solid #d4c6a8; border-radius: 8px; background: #fffdf7; color: #1f1a14; font: inherit; font-weight: 400; }
 .fb-plan-row input[data-plan-name] { width: 7rem; }
+/* Ideas in this tab: what a famous player's style did, and where */
+.fb-ideas ul { display: grid; gap: .6rem; margin: 0 0 .7rem; padding: 0; list-style: none; max-width: 70ch; }
+.fb-ideas li span { opacity: .85; }
 .fb-plan-note { flex: 1 1 16rem; }
 .fb-plan-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: .4rem; margin: 0 0 .8rem; }
 .fb-plan-sec { display: grid; gap: .1rem; padding: .45rem .6rem; border: 1.5px solid #d4c6a8; border-radius: 8px; background: #fffdf7; color: #1f1a14; font: inherit; text-align: left; cursor: pointer; }
@@ -3534,7 +3537,7 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   html[data-lighting=night] #fakebook .fb-hand-key { fill:#f3d8ae; }
 }
 
-/* Settings laid out in the open: six picture tabs, button rows instead of menus, cards instead of fold-outs. */
+/* Settings laid out in the open: picture tabs, button rows instead of menus, cards instead of fold-outs. */
 @media screen {
   #fbTools, #fbTools :is(button,input,select,label,legend,p,h2,h3,li,small,strong,b,span,output,summary):not(.fb-dock-ico,svg *) {
     font-family:system-ui,-apple-system,sans-serif !important; letter-spacing:normal; text-transform:none;
@@ -3557,7 +3560,7 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   #fbTools .fb-drawer-body .fb-tip:empty { display:none; }
   #fbTools .fb-drawer-body [hidden] { display:none!important; }
 
-  #fakebook.fb-stacked #fbTools .fb-drawer-body { columns:auto; overflow:hidden auto; overscroll-behavior:contain; }
+  #fakebook.fb-scrolls #fbTools .fb-drawer-body { columns:auto; overflow:hidden auto; overscroll-behavior:contain; }
 
   /* A menu as a row of buttons. */
   #fbTools .fb-drawer-body label.fb-field { display:grid; gap:.22rem; align-items:start; align-content:start; justify-items:stretch; margin:0 0 .6rem; }
@@ -3779,7 +3782,7 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
     #fakebook .fb-sheet-bar .fb-keypick select {max-width:clamp(9rem,13vw,12rem)}
   }
   @media (pointer:coarse), (max-width:800px) {
-    #fakebook .fb-sheet-bar .fb-toggles .fb-symbol {flex-basis:44px; height:44px}
+    #fakebook .fb-sheet-bar .fb-toggles .fb-symbol {flex-basis:44px; width:44px; height:44px}
     #fakebook .fb-sheet-bar .fb-main-actions button {min-height:44px}
   }
 }
@@ -3826,10 +3829,17 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   #fbTools .fb-preset-delete { align-self:end; min-height:32px; padding:.2rem .4rem; border:0; background:none; color:var(--fb-ink); text-decoration:underline; cursor:pointer; }
   #fbTools .fb-setup-save { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .5rem; break-inside:avoid; }
   #fbTools .fb-setup-save input { flex:1 1 8rem; min-width:0; min-height:36px; padding:.25rem .5rem; border:1.5px solid var(--fb-line); border-radius:8px; background:var(--fb-paper); color:var(--fb-ink); }
-  #fbTools .fb-changed { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 .6rem; padding:0; list-style:none; }
-  #fbTools .fb-changed button { min-height:34px; padding:.2rem .6rem; border:1.5px solid var(--fb-line); border-radius:99px; background:var(--fb-paper); color:var(--fb-ink); cursor:pointer; }
+  /* One change to a line: its name, how it was, how it is now, and the way back. */
+  #fbTools .fb-resets { grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); }
+  #fbTools .fb-changed { display:grid; gap:0; margin:0 0 .5rem; padding:0; list-style:none; }
+  #fbTools .fb-changed li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.1rem .6rem; padding:.2rem 0; border-top:1px solid var(--fb-line); break-inside:avoid; }
+  #fbTools .fb-changed li > span { flex:1 1 9rem; min-width:0; overflow-wrap:anywhere; }
+  #fbTools .fb-changed :is(del,ins) { text-decoration:none; }
+  #fbTools .fb-changed ins { color:var(--fb-teal); font-weight:650; }
+  #fbTools .fb-changed .fb-link { font-weight:650; }
+  #fbTools .fb-changed .fb-btn { min-height:32px; padding:.15rem .7rem; box-shadow:none; }
   @media (pointer:coarse) {
-    #fbTools :is(.fb-changed button,.fb-preset-delete,.fb-setup-save input), #fakebook .fb-undo { min-height:44px; min-width:44px; }
+    #fbTools :is(.fb-changed .fb-btn,.fb-drawer-body .fb-link,.fb-preset-delete,.fb-setup-save input), #fakebook .fb-undo { min-height:44px; min-width:44px; }
   }
 }
 /* Seven tabs and the undo pair on a phone. */
@@ -3841,7 +3851,7 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
   #fakebook #fbTools .fb-dock-tab .fb-dock-lbl { font-size:.68rem; }
 }
 
-/* Finding a setting, Simple / Everything, and Explain. */
+/* Finding a setting, the three levels, and Explain. */
 [data-view-hidden] { display:none!important; }
 .fb-find-results, .fb-view-bar { display:none; }
 @media screen {
@@ -3901,3 +3911,80 @@ body.fb-focused #fbTools .fb-dock-tab:focus-visible { outline:2px solid var(--fb
     #fbTools .fb-view-bar :is(.fb-btn,.fb-choices button) { min-height:44px; }
   }
 }
+
+/* The parts of a tab, one press each; how many settings are changed on each tab; and the way back to the original. */
+.fb-sections, .fb-changed-bar[hidden] { display:none; }
+@media screen {
+  #fbTools .fb-sections:not([hidden]) { display:flex; flex:none; flex-wrap:wrap; align-items:center; gap:.35rem; margin:0 0 .45rem; }
+  #fbTools .fb-section-jumps:not([hidden]) { display:flex; flex:1 1 12rem; flex-wrap:wrap; gap:.35rem; min-width:0; }
+  #fbTools .fb-sections button {
+    min-height:32px; padding:.15rem .7rem; border:1.5px solid var(--fb-line); border-radius:99px; background:var(--fb-paper); color:var(--fb-ink);
+    box-shadow:none; font-size:.8rem; font-weight:600; line-height:1.3; cursor:pointer;
+  }
+  #fbTools .fb-sections [data-reset-scope] { border-color:var(--fb-teal); color:var(--fb-teal); }
+  #fbTools .fb-sections button:hover { border-color:var(--fb-teal); }
+  #fbTools .fb-sections button:focus-visible { outline:2px solid var(--fb-teal); outline-offset:1px; }
+  #fbTools.is-finding .fb-sections { display:none!important; }
+  #fbTools .fb-drawer-body :is(h2,h3,legend)[tabindex="-1"]:focus { outline:none; }
+  #fbTools .fb-drawer-body :is(h2,h3,legend)[tabindex="-1"]:focus-visible { outline:none; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:4px; }
+  #fakebook.fb-scrolls #fbTools .fb-drawer-body :is(h2,h3,legend) { scroll-margin-top:.4rem; }
+
+  #fbTools .fb-drawer-body :is(h2,h3) + .fb-tip { break-after:avoid; }
+
+  #fakebook #fbTools .fb-dock-tab { position:relative; }
+  #fbTools .fb-dock-count:not([hidden]) {
+    position:absolute; top:2px; right:3px; min-width:1.15rem; padding:0 .2rem; box-sizing:border-box; border-radius:99px;
+    background:var(--fb-teal); color:var(--fb-paper); font-size:.7rem; font-weight:700; line-height:1.15rem; text-align:center;
+  }
+  #fakebook #fbTools .fb-dock-tab[aria-selected=true] .fb-dock-count { background:var(--fb-paper); color:var(--fb-teal); }
+
+  #fbTools [data-fb-tools-close] { gap:.3em; }
+  #fbTools .fb-link { padding:.1rem 0; border:0; background:none; box-shadow:none; color:var(--fb-teal); font:inherit; font-weight:600; text-align:start; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  #fbTools .fb-link:focus-visible { outline:2px solid var(--fb-teal); outline-offset:2px; border-radius:3px; }
+
+  .fb-changed-bar:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .5rem; margin:.4rem 0 0; padding:.3rem .6rem; border:1px solid var(--fb-line); border-radius:8px; font:500 .88rem/1.35 system-ui,sans-serif; }
+  .fb-changed-bar > span { flex:1 1 13rem; min-width:0; overflow-wrap:anywhere; }
+  #fakebook .fb-changed-bar button { min-height:34px; padding:.2rem .7rem; box-shadow:none; font:600 .85rem system-ui,sans-serif; }
+
+  /* Safari tears a row of buttons across two pages unless the whole row is told to stay together. */
+  #fbTools .fb-drawer-body :is(.fb-choices,.fb-cards-pick,.fb-harmony-line,.fb-changed li,.fb-resets,.fb-more-grid,.fb-chord-editor,fieldset[data-family]) { break-inside:avoid; }
+  /* Safari also ignores "keep with what follows" and leaves headings alone at the foot of a page, so a section stays whole if it can. */
+  #fakebook:not(.fb-scrolls) #fbTools .fb-panel:not(.fb-theory,.fb-panel-wide,:has(.fb-singer)) { break-inside:avoid; }
+  /* Each part of the voice settings starts its own page, so a jump shows all of it. */
+  #fakebook:not(.fb-scrolls) #fbTools :is(.fb-part + .fb-part, .fb-panel:has(#fbSingerControls:not([hidden])), .fb-theory-options, .fb-liner) { break-before:column; }
+  #fakebook:not(.fb-scrolls) #fbTools :is(.fb-liner-cols,.fb-liner-foot) > div { break-inside:avoid; }
+
+  /* Enlarged text or a very narrow panel: the tabs take two or three rows, and long buttons wrap. */
+  @container settings (max-width:21rem) {
+    #fakebook #fbTools .fb-dock-rail { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    #fakebook #fbTools .fb-dock-tab { min-height:44px; }
+    #fbTools .fb-dock-ico { display:none; }
+    #fbTools :is(.fb-drawer-body,.fb-view-bar,.fb-sections,.fb-tools-head) button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+    #fbTools .fb-view-bar .fb-choices { flex-wrap:wrap; }
+  }
+  @container settings (max-width:21rem) {
+    /* With no picture above the word, the count sits beside it. A phone held sideways has room for one row of tabs. */
+    #fakebook #fbTools .fb-dock-tab:has(.fb-dock-count:not([hidden])) { padding-inline-end:1.45rem; }
+    #fakebook.fb-short #fbTools .fb-dock-rail { grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:max-content; overflow-x:auto; }
+    #fakebook.fb-short #fbTools .fb-dock-tab { padding-inline:.7rem; }
+    #fakebook.fb-short #fbTools .fb-dock-tab:has(.fb-dock-count:not([hidden])) { padding-inline-end:1.6rem; }
+  }
+  @container settings (max-width:15rem) {
+    #fakebook #fbTools .fb-dock-rail { grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:max-content; overflow-x:auto; }
+    #fakebook #fbTools .fb-dock-tab { padding-inline:.4rem; }
+    #fbTools .fb-close-word { display:none; }
+    html.fb-settings-active #fakebook #fbTools .fb-tools-head [data-fb-tools-close] { flex:0 0 auto; min-width:44px; width:auto; padding-inline:.45rem; }
+    #fbTools .fb-drawer-body .fb-chord-editor { grid-template-columns:minmax(0,1fr); }
+    #fbTools .fb-chord-editor > * { grid-column:1; }
+    #fbTools .fb-harmony-line { flex-wrap:wrap; }
+  }
+  @media (pointer:coarse) {
+    #fbTools .fb-sections button, #fakebook .fb-changed-bar button { min-height:44px; }
+    #fbTools .fb-link { min-height:44px; }
+  }
+  /* In a panel that scrolls, the parts are one row that scrolls sideways, so the settings start higher. */
+  #fakebook.fb-scrolls #fbTools .fb-section-jumps { flex:1 1 18rem; flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+  #fakebook.fb-scrolls #fbTools .fb-section-jumps button { flex:none; max-width:none; white-space:nowrap; }
+  @media (max-width:480px) { .fb-changed-bar > span { flex-basis:100%; } }
+}
+@media print { .fb-changed-bar { display:none!important; } }

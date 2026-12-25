@@ -143,3 +143,39 @@ test('junk splits are ignored', () => {
   for (const raw of [null, 7, { hands: 'x' }, { hands: [9, 'a', null] }, { feet: {} }]) assert.deepEqual(E.cleanSplits(raw, '4/4'), {});
   assert.deepEqual(E.cleanSplits({ hands: [3], feet: [4, 4, 4, 4] }, '4/4'), { hands: [3, 4, 4, 4] });
 });
+
+test('dynamics change how loud a note is, never when it comes', () => {
+  const p = { tracks: { snare: 'x---x---x---x---' } }, vel = d => E.events({ ...p, dynamics: d }).map(e => e.vel);
+  assert.deepEqual(E.events({ ...p, dynamics: '0=p' }).map(e => e.at), E.events(p).map(e => e.at));
+  const [soft, loud] = [vel('0=p')[0], vel('0=f')[0]];
+  assert.ok(soft < E.VEL.x && loud > E.VEL.x);
+  const grow = vel('0=p 0.5-3< 3=f');
+  assert.ok(grow.every((v, i) => !i || v > grow[i - 1]), String(grow));
+  assert.equal(grow[0], soft);
+  assert.ok(Math.abs(grow[3] - loud) < 1e-9);
+  assert.ok(vel('0=ff')[0] <= 1);
+  assert.equal(E.dynamicsOf({ dynamics: 'loud 3-1< 2=q' }), null, 'nonsense is ignored');
+});
+
+test('three even notes over two beats are one quarter-note triplet', () => {
+  const beats = E.layout({ splits: { hands: [3, 3, 3, 3] }, tracks: {} }).beats;
+  assert.equal(E.wideTriplet(beats[0], beats[1], 'hands', [0, 2], [1]).pieces.length, 3);
+  assert.equal(E.wideTriplet(beats[1], beats[2], 'hands', [0, 2], [1]), null, 'not across the middle of the bar');
+  assert.equal(E.wideTriplet(beats[0], beats[1], 'hands', [0, 1, 2], [1]), null);
+  assert.equal(E.wideTriplet(beats[3], undefined, 'hands', [0, 2], []), null);
+  const at = E.events({ splits: { hands: [3, 3] }, meter: '2/4', tracks: { snare: 'x-x-x-' } }).map(e => e.at * 3);
+  at.forEach((t, i) => assert.ok(Math.abs(t - i * 2) < 1e-9));
+});
+
+test('held notes only while they still match the notes played', () => {
+  const p = { notes: '4. 8 r2', tracks: { snare: 'x-----x---------' } };
+  assert.deepEqual(E.heldNotes(p).pieces.map(q => [q.at, q.cells, q.dot, q.rest]), [[0, 6, true, false], [6, 2, false, false], [8, 8, false, true]]);
+  assert.equal(E.heldNotes({ ...p, tracks: { snare: 'x---x-x---------' } }), null, 'an edited bar');
+  assert.equal(E.heldNotes({ ...p, tracks: { ...p.tracks, hat: 'x' } }), null, 'two parts for the hands');
+  for (const bad of ['4. 8', '5 4', '16.', '']) assert.equal(E.heldNotes({ ...p, notes: bad }), null, bad);
+});
+
+test('the hi-hat foot belongs to the feet', () => {
+  assert.equal(E.groupOf('pedal'), 'feet');
+  assert.equal(E.layout({ splits: { feet: [3, 3, 3, 3] }, tracks: { pedal: 'x' } }).tracks.pedal.length, 12);
+});

@@ -8,7 +8,9 @@
  *   • meter    A list of beats. A beat is a quarter note (4 sixteenths) or a dotted quarter (6), so 7/8 is 4 + 4 + 6.
  *   • splits   How many equal parts each beat is cut into, for the hands and for the kick separately. Beats left out are
  *              in sixteenths, so every pattern written before splits existed means exactly what it did.
- *   • tracks   One character per part: '-' rest, 'x' hit, 'X' loud, 'g' quiet.
+ *   • tracks   One character per part: '-' rest, 'x' hit, 'X' loud, 'g' quiet. `kick` and `pedal` (hi-hat foot) are the feet.
+ *   • dynamics "0=p 0.5-3< 3=f": a sign on a beat (counted from 0 in quarter notes), or a hairpin between two. It changes loudness.
+ *   • notes    "4. 8 r4 2": the snare line spelled as held notes and rests, when their written length is the lesson.
  *
  * Three times are kept apart on purpose: `t` is where a note is WRITTEN, `at` is where swing puts it, and nudge() is the few
  * milliseconds a player leans ahead or behind. Changing how a beat feels never changes what is on the page.
@@ -32,7 +34,7 @@
   };
   var VEL = { X: 1, x: 0.74, g: 0.3 }, ART = { X: 'accent', x: 'normal', g: 'ghost' };
   var GROUPS = ['hands', 'feet'];
-  function groupOf(lane) { return lane === 'kick' ? 'feet' : 'hands'; }
+  function groupOf(lane) { return lane === 'kick' || lane === 'pedal' ? 'feet' : 'hands'; }
 
   /* ------------------------------------------------------------------- meter */
   function sizesOf(meter) {
@@ -128,11 +130,37 @@
     return swing && isStraight(b, 'hands') ? b.t + warp((tick - b.t) / b.ticks, swing, true) * b.ticks : tick;
   }
 
+  /* ---------------------------------------------------------------- dynamics */
+  var LEVELS = ['pp', 'p', 'mp', 'mf', 'f', 'ff'], GAIN = { pp: 0.3, p: 0.45, mp: 0.65, mf: 0.85, f: 1.1, ff: 1.35 };
+  /** The signs and hairpins of a pattern in order, or null. Anything unreadable is left out. */
+  function dynamicsOf(p) {
+    var marks = [], hairs = [];
+    String(p.dynamics || '').split(/\s+/).forEach(function (word) {
+      var m = /^(\d+(?:\.\d+)?)=(pp|p|mp|mf|f|ff)$/.exec(word), h = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)([<>])$/.exec(word);
+      if (m) marks.push({ at: +m[1], mark: m[2] });
+      else if (h && +h[2] > +h[1]) hairs.push({ from: +h[1], to: +h[2], up: h[3] === '<' });
+    });
+    return marks.length || hairs.length ? { marks: marks, hairs: hairs } : null;
+  }
+  /** How loud a beat is, against 1 for a page with no signs. A hairpin leads to the sign after it, or two steps if there is none. */
+  function loudness(dyn, beat) {
+    var level = 'mf', since = -1, out;
+    dyn.marks.forEach(function (m) { if (m.at <= beat && m.at >= since) { level = m.mark; since = m.at; } });
+    out = GAIN[level];
+    dyn.hairs.forEach(function (h) {
+      if (beat < h.from || h.from < since) return;
+      var next = dyn.marks.filter(function (m) { return m.at >= h.to; })[0], i = LEVELS.indexOf(level) + (h.up ? 2 : -2);
+      var goal = GAIN[next ? next.mark : LEVELS[Math.max(0, Math.min(5, i))]];
+      out = GAIN[level] + (goal - GAIN[level]) * Math.min(1, (beat - h.from) / (h.to - h.from));
+    });
+    return out;
+  }
+
   /* ------------------------------------------------------------------ events */
   /** Every hit in playing order. `at` is in pulses (what the tempo counts) from the start of the pattern. */
   function events(p, L) {
     L = L || layout(p);
-    var swing = swingOf(p), out = [];
+    var swing = swingOf(p), dyn = dynamicsOf(p), out = [];
     Object.keys(L.tracks).forEach(function (lane) {
       var g = groupOf(lane), s = L.tracks[lane];
       for (var i = 0; i < s.length; i++) {
@@ -140,6 +168,9 @@
         var stick = g === 'feet' ? 'F' : (p.sticking || '').charAt(i).toUpperCase();
         out.push({ t: L.cells[g][i].t, at: heardTick(L, swing, g, L.cells[g][i].t) / L.pulse, lane: lane, cell: i, beat: L.cells[g][i].beat,
           vel: VEL[s[i]], art: ART[s[i]], limb: /[RLF]/.test(stick) ? stick : null });
+        if (!dyn) continue;
+        var ev = out[out.length - 1];
+        ev.gain = loudness(dyn, ev.t / PPQ); ev.vel = Math.min(1, ev.vel * ev.gain);
       }
     });
     return out.sort(function (a, b) { return a.at - b.at; });
@@ -166,7 +197,7 @@
   function noise(seed) { var h = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; }
   function nudge(feel, ev, loop) {
     if (feel === 'back') return { ms: ev.lane === 'snare' ? 15 : 0, gain: 1 };
-    if (feel === 'push') return { ms: ev.lane === 'kick' ? 0 : -10, gain: 1 };
+    if (feel === 'push') return { ms: groupOf(ev.lane) === 'feet' ? 0 : -10, gain: 1 };
     if (feel !== 'human') return { ms: 0, gain: 1 };
     var seed = (loop || 0) * 7919 + ev.t * 31 + ev.lane.length * 101 + ev.lane.charCodeAt(0) * 13 + 1;
     return { ms: (noise(seed) * 2 - 1) * 7, gain: 1 + (noise(seed + 977) * 2 - 1) * 0.08 };
@@ -208,6 +239,38 @@
   }
   // Doubling a note's length takes one beam away: 1 cell, 2 cells, 4 cells …
   function beamsOf(w, cells) { return w.beams - Math.round(Math.log(cells) / Math.LN2); }
+
+  /** Three even notes over two beats, with the parts of each beat that are played: a quarter-note triplet, or null. It starts on
+      an odd beat, so it never hides the middle of the bar. */
+  function wideTriplet(a, b, group, hitsA, hitsB) {
+    var n = a[group];
+    if (!b || a.size !== 4 || b.size !== 4 || a.bar !== b.bar || a.inBar % 2 || n % 3 || b[group] !== n) return null;
+    if (hitsA.join() !== [0, 2 * n / 3].join() || hitsB.join() !== String(n / 3)) return null;
+    return { split: 3, beats: 2, tuplet: 3, pieces: [0, 1, 2].map(function (k) { return { at: k, cells: 1, beams: 0, dot: false, hit: k }; }) };
+  }
+
+  var CELLS = { 1: 16, 2: 8, 4: 4, 8: 2, 16: 1 }, BEAMS = { 1: 0, 2: 0, 4: 0, 8: 1, 16: 2 };
+  /** "4. 8 r4" as places on a sixteenth grid and the track that plays them, or null if a word isn't a note. */
+  function readNotes(text) {
+    var at = 0, track = '', pieces = [];
+    var ok = String(text || '').split(/\s+/).filter(Boolean).every(function (word) {
+      var m = /^(r?)(16|8|4|2|1)(\.?)$/.exec(word), cells = m && CELLS[m[2]] * (m[3] ? 1.5 : 1);
+      if (!m || cells % 1) return false;
+      pieces.push({ at: at, cells: cells, value: +m[2], beams: BEAMS[m[2]], dot: !!m[3], rest: !!m[1] });
+      track += (m[1] ? '-' : 'x') + '-'.repeat(cells - 1);
+      at += cells;
+      return true;
+    });
+    return ok && at ? { cells: at, track: track, pieces: pieces } : null;
+  }
+  /** The held notes of a pattern, but only while they still say what its tracks play: an edited bar is spelled the usual way. */
+  function heldNotes(p) {
+    var read = p.notes ? readNotes(p.notes) : null, tracks = p.tracks || {}, meter = p.meter || (p.beats || 4) + '/4';
+    if (!read || (p.splits && p.splits.hands) || sizesOf(meter).some(function (s) { return s !== 4; }) || read.cells !== cellCount(meter)) return null;
+    var others = Object.keys(tracks).some(function (l) { return groupOf(l) === 'hands' && l !== 'snare' && /[^-]/.test(tracks[l]); });
+    var snare = (tracks.snare || '').replace(/[^-]/g, 'x');
+    return !others && snare + '-'.repeat(Math.max(0, read.cells - snare.length)) === read.track ? read : null;
+  }
 
   /* ----------------------------------------------------------------- editing
      All return new objects and work on one bar. */
@@ -259,6 +322,7 @@
     groupOf: groupOf, sizesOf: sizesOf, pulseOf: pulseOf, isOdd: isOdd, cleanSplits: cleanSplits, cellCount: cellCount,
     layout: layout, indexAt: indexAt, swingOf: swingOf, longShare: longShare, heardTick: heardTick, writtenTick: writtenTick,
     events: events, clicks: clicks, between: between, nudge: nudge, toNotes: toNotes, spell: spell,
+    LEVELS: LEVELS, dynamicsOf: dynamicsOf, loudness: loudness, wideTriplet: wideTriplet, readNotes: readNotes, heldNotes: heldNotes,
     setHit: setHit, regrid: regrid, setSplit: setSplit, setMeter: setMeter
   };
 }));

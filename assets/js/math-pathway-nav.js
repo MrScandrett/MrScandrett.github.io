@@ -227,7 +227,7 @@
         offset += unit.steps;
       }
       if (selected < levels.length - 1) {
-        const proceed = node("button", "math-stage-proceed", levels[selected + 1].id === 6 ? "Explore extensions →" : "Next stage: " + levels[selected + 1].name + " →");
+        const proceed = node("button", "math-stage-proceed button-primary", levels[selected + 1].id === 6 ? "Explore extensions →" : "Next stage: " + levels[selected + 1].name + " →");
         proceed.type = "button";
         proceed.addEventListener("click", () => {
           selected++;

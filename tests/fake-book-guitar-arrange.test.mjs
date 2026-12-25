@@ -168,9 +168,24 @@ test('page: solo guitar is on the tab, on the diagrams and in the sound', async 
   assert.ok(p.heard().some(e => e.kind === 'bass') && !p.heard().some(e => e.guitar), 'and the band comes back');
 });
 
+test('page: the styles named after players say what they did, and leave the bass to the band', async t => {
+  const p = await page(t, { showTab: true, measureShapes: true }), box = p.d.querySelector('[data-fb-ideas]');
+  assert.equal(box.hidden, true, 'nothing to explain in a plain style');
+  for (const [style, name, takesChords] of [['wes', 'Wes', true], ['wesOctaves', 'Wes', false], ['wesArc', 'Wes', null], ['evans', 'Evans', true]]) {
+    await p.set('[data-fb-tab-style]', style);
+    const q = p.heard(), mel = q.filter(e => e.kind === 'mel');
+    assert.equal(mel.length, 6, style); assert.ok(mel.every(e => e.guitar), style + ': the tune is on the guitar');
+    assert.ok(q.some(e => e.kind === 'bass'), style + ': the band’s bass plays the roots');
+    if (takesChords !== null) assert.equal(q.some(e => e.kind === 'pno' && !e.guitar), !takesChords, style + ': who plays the chords');
+    assert.equal(box.hidden, false); assert.match(box.textContent, new RegExp(name)); assert.match(box.textContent, /not a transcription/);
+    assert.ok(box.querySelectorAll('li').length, style + ': at least one idea'); assert.ok(!/undefined|NaN/.test(box.textContent), box.textContent);
+  }
+  assert.match(box.textContent, /on piano, .* from the lowest string up/, 'the same chord on both instruments');
+});
+
 test('page: chord shapes by style, by place on the neck, with fingers you can hide', async t => {
   const p = await page(t, { measureShapes: true });
-  for (const sel of ['[data-fb-guitar-voice]', '[data-fb-tools-guitar-voice]']) assert.deepEqual([...p.d.querySelectorAll(sel + ' optgroup')].map(g => g.label), ['Easy changes', 'Learn the neck', 'Jazz chords']);
+  for (const sel of ['[data-fb-guitar-voice]']) assert.deepEqual([...p.d.querySelectorAll(sel + ' optgroup')].map(g => g.label), ['Easy changes', 'Learn the neck', 'Jazz chords']);
   await p.set('[data-fb-guitar-voice]', 'caged');
   assert.ok(p.shapes().every(s => /, [CAGED] shape, fingers/.test(s)), p.shapes().join(' | '));
   await p.set('[data-fb-guitar-area]', '5');

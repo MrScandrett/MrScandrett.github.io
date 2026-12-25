@@ -59,10 +59,13 @@
 
   var STORE = 'fakebook:dock:v1';
   var openTab = null;
-  var lastTab = 'sheet';
+  var lastTab = 'part';
+  // Tabs that were merged when Settings was regrouped by what a musician wants to do.
+  var MOVED = { melody: 'arrange', harmony: 'arrange', chords: 'explore', notes: 'explore' };
   try {
     var saved = JSON.parse(localStorage.getItem(STORE) || '{}');
-    if (tabs.some(function (tab) { return tab.dataset.fbDockTab === saved.tab; })) lastTab = saved.tab;
+    var savedTab = MOVED[saved.tab] || saved.tab;
+    if (tabs.some(function (tab) { return tab.dataset.fbDockTab === savedTab; })) lastTab = savedTab;
   } catch (e) { /* storage unavailable */ }
   var toolsButton = root.querySelector('[data-fb-tools]');
   var chordButton = root.querySelector('[data-fb-edit-open]');
@@ -86,7 +89,7 @@
   function openTools(tab, opener) {
     openedBy = opener;
     dock.hidden = false;
-    setTab(tab);
+    setTab(tab, opener === chordButton ? 'edit-chords' : '');
     if (opener === chordButton) root.querySelector('[data-fb-edit-symbols]').focus();
     else tabs.find(t=>t.dataset.fbDockTab===tab).focus({preventScroll:true});
   }
@@ -108,7 +111,7 @@
       root.querySelector('.fb-practice-controls').open = false;
       root.querySelector('[data-phrase]').open = mode === 'practice';
       root.querySelector('.fb-bar-actions').hidden = true;
-      if (mode === 'arrange') openTools('melody', button);
+      if (mode === 'arrange') openTools('arrange', button);
       else if (!dock.hidden) { closeTools(); button.focus({ preventScroll: true }); }
     });
   });
@@ -130,6 +133,7 @@
   const sizeButton=dock.querySelector('[data-fb-tools-size]');
   const drawerBody=drawer.querySelector('.fb-drawer-body');
   const viewBar=drawer.querySelector('[data-guide-bar]');
+  const sectionBar=drawer.querySelector('[data-fb-sections]');
   const positions=new Map();
   const splitKey='fakebook:split:v1';
   const shares={stack:35,side:54};
@@ -187,11 +191,13 @@
   const later=()=>{if(openTab)setTimeout(syncSegments,0);};
   root.addEventListener('change',later);
   root.addEventListener('click',later);
+  // Pages suit a tall panel. A short one (a phone, enlarged text, a zoomed-in browser) would need dozens of tiny pages, so it scrolls.
+  let scrolls=false;
+  const tooShort=height=>layout==='stack' || height<34*parseFloat(getComputedStyle(document.documentElement).fontSize);
   function pageTo(number){
     if(!openTab)return;
-    // A phone's half-height panel would need many tiny pages, so there it scrolls instead.
-    if(layout==='stack'){ drawerBody.scrollLeft=0; pager.hidden=true; return; }
-    const width=drawerBody.clientWidth;
+    if(scrolls){ drawerBody.scrollLeft=0; pager.hidden=true; return; }
+    const width=drawerBody.getBoundingClientRect().width;      // not clientWidth: rounding drifts a little on every page
     if(!width)return;
     const count=Math.max(1,Math.round((drawerBody.scrollWidth+16)/(width+16)));
     const current=Math.max(0,Math.min(number,count-1));
@@ -206,6 +212,7 @@
     if(pageFrame || !openTab)return;
     pageFrame=requestAnimationFrame(()=>{
       pageFrame=0;
+      if(tooShort(viewHeight())!==scrolls)placeDock();         // the text size changed while the panel was open
       pageTo(positions.get(openTab)||0);
     });
   }
@@ -244,17 +251,23 @@
     divider.setAttribute('aria-valuetext',percent+'% music');
     if(save)try{localStorage.setItem(splitKey,JSON.stringify(shares));}catch(e){}
   }
+  const viewHeight=()=>window.visualViewport?.scale===1 ? window.visualViewport.height : innerHeight;
   function placeDock(){
     if(!openTab)return;
     const viewport=window.visualViewport;
-    const size=viewport && viewport.scale===1 ? viewport.height : innerHeight;
+    const size=viewHeight();
     const top=viewport && viewport.scale===1 ? viewport.offsetTop : 0;
     root.style.setProperty('--fb-view-height',Math.round(size)+'px');
     root.style.setProperty('--fb-view-top',Math.round(top)+'px');
     layout=innerWidth<700 || (innerWidth<900 && innerHeight>innerWidth)?'stack':'side';
     root.classList.toggle('fb-stacked',layout==='stack');
-    // Simple / Everything stays put beside the pages; on a phone it follows the settings and scrolls with them.
-    if(viewBar.parentElement!==(layout==='stack'?drawerBody:drawer))layout==='stack'?drawerBody.append(viewBar):drawer.append(viewBar);
+    scrolls=tooShort(size);
+    root.classList.toggle('fb-scrolls',scrolls);
+    // The levels and the parts of a tab stay put beside the pages; in a panel that scrolls they scroll with the settings.
+    if(viewBar.parentElement!==(scrolls?drawerBody:drawer)){
+      if(scrolls){drawerBody.append(viewBar);drawerBody.prepend(sectionBar);}
+      else{drawer.append(viewBar);drawerBody.before(sectionBar);}
+    }
     root.classList.toggle('fb-short',size<540);
     root.classList.toggle('fb-keyboard',size<innerHeight-100);
     split(shares[layout]);
@@ -308,7 +321,8 @@
   function remember() {
     try { localStorage.setItem(STORE, JSON.stringify({ tab: lastTab })); } catch (e) { /* storage blocked */ }
   }
-  function setTab(id) {
+  // show: the one setting this was opened for, so it is on view whatever the level.
+  function setTab(id, show) {
     const entering=!openTab && !!id, leaving=!!openTab && !id;
     const host=workspace?.matches(':fullscreen, .creation-app-expanded')?workspace:scroller;
     if(entering){
@@ -336,11 +350,11 @@
     if(openTab){
       drawerBody.scrollTop=0;
       syncSegments();
-      root.dispatchEvent(new CustomEvent('fakebook:tab',{detail:{tab:openTab}}));
+      root.dispatchEvent(new CustomEvent('fakebook:tab',{detail:{tab:openTab,show:show}}));
       measurePages();
     }
     toolsButton.setAttribute('aria-expanded', String(!!openTab));
-    chordButton.setAttribute('aria-expanded', String(openTab === 'chords'));
+    chordButton.setAttribute('aria-expanded', String(openTab === 'arrange' && openedBy === chordButton));
     remember();
     placeDock();
   }

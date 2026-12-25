@@ -295,11 +295,15 @@
     }
   }
 
+  function viewWidth() {
+    return Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0) || 960;
+  }
+
   function resize() {
     if (!canvas) return;
     // Decorative at 42% opacity: 1.5x looks the same as 2x and paints 44% fewer pixels.
     var ratio = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1));
-    var cssW = window.innerWidth || document.documentElement.clientWidth || 960;
+    var cssW = viewWidth();
     var cssH = window.innerHeight || document.documentElement.clientHeight || 720;
     // Background-only resolution cap. Keep lesson and notation canvases untouched.
     if (cssW <= 600 || (cssW <= 1100 && navigator.maxTouchPoints > 0)) ratio = Math.min(ratio, 1);
@@ -3381,7 +3385,7 @@
 
     // Repaint on resize
     var resizeFrame = null;
-    window.addEventListener('resize', function () {
+    function onResize() {
       if (!canvas || resizeFrame !== null) return;
       resizeFrame = requestAnimationFrame(function () {
         resizeFrame = null;
@@ -3397,7 +3401,15 @@
           lavaBlobs.forEach(function (b) { b.x *= w / (b._width || w); b.y *= h / (b._height || h); b._width = w; b._height = h; });
         }
       });
-    }, { passive: true });
+    }
+    window.addEventListener('resize', onResize, { passive: true });
+    // An edge-to-edge page (viewport-fit=cover) on a sideways iPhone widens after the first paint
+    // without a resize event, which left a bare strip down the right side.
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (canvas && w && Math.abs(viewWidth() - w) > 1) onResize();
+      }).observe(document.documentElement);
+    }
 
     // Pause when tab is backgrounded (battery / CPU)
     document.addEventListener('visibilitychange', function () {

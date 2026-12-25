@@ -73,8 +73,10 @@
 /* violin, and single notes on the guitar and ukulele: notes where they really are on the string */
 .jam-neck .jam-board { display: block; height: clamp(16rem, 42vh, 25rem); touch-action: none; }
 .jam .jam-finger { position: absolute; }
+/* notes a half step apart are narrow on a phone: the press area is still a fingertip wide */
+.jam-finger::before { content: ''; position: absolute; z-index: 1; inset-block: 0; left: 50%; width: max(100%, 24px); transform: translateX(-50%); }
 .jam-finger strong, .jam-finger .jam-cap { position: absolute; left: var(--jam-at-x, 50%); transform: translate(-50%, -50%); }
-.jam .jam-finger strong { top: 50%; display: grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: .2rem; border-radius: 999px; background: #f4e3c3; color: #26170a; box-shadow: 0 2px 4px rgb(0 0 0 / .6); font-size: .95rem; }
+.jam .jam-finger strong { --dot: clamp(1.3rem, var(--jam-room, 2rem), var(--dot-max, 2rem)); top: 50%; display: grid; place-items: center; box-sizing: border-box; min-width: var(--dot); height: var(--dot); padding-inline: 0; border-radius: 999px; background: #f4e3c3; color: #26170a; box-shadow: 0 2px 4px rgb(0 0 0 / .6); font-size: clamp(.72rem, calc(var(--dot) * .475), .95rem); }
 .jam .jam-finger.is-tonic strong { background: #f2b632; }
 .jam .jam-finger.is-down strong { background: #fff; box-shadow: 0 0 0 4px #5aa9f0; transform: translate(-50%, -50%) scale(1.1); }
 .jam-finger .jam-cap { top: calc(50% + 1.55rem); border-color: transparent; background: rgb(0 0 0 / .72); color: #fff; line-height: 1; }
@@ -102,7 +104,8 @@
 .jam-kit { position: relative; width: min(100%, 52rem, 88vh); aspect-ratio: 2.1; }
 .jam .jam-drum { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; border-radius: 50%; transform: translate(-50%, -50%); color: #1c1c1c; }
 .jam-drum strong, .jam-drum .jam-cap { padding: .05rem .35rem; border-radius: 5px; background: #fffaf0; color: #1c1c1c; white-space: nowrap; }
-.jam .jam-drum strong { font-size: clamp(.68rem, 1.7cqi, .92rem); }
+/* on a small kit a two-word name takes two lines, so it stays on its own drum */
+.jam .jam-drum strong { box-sizing: border-box; min-width: min-content; max-width: 100%; white-space: normal; overflow-wrap: normal; text-align: center; font-size: clamp(.68rem, 1.7cqi, .92rem); }
 .jam-drum.is-kick { padding-top: 22%; justify-content: flex-start; }
 .jam-drum.is-button { border-radius: 12px; }
 .jam-drum:is(.is-cymbal, .is-hat) { justify-content: flex-end; }
@@ -117,12 +120,12 @@
   .jam-tine.is-outer { display: none; }
   .jam-tines .jam-board { grid-template-columns: repeat(11, minmax(0, 1fr)); }
   .jam .jam-cell strong { font-size: .9rem; }
-  .jam .jam-drum strong { font-size: .62rem; }
+  .jam .jam-drum strong { padding-inline: .2rem; font-size: .62rem; }
   .jam-kit { aspect-ratio: 1.75; }
   .jam-horn .jam-board { column-gap: .15rem; padding-inline: .3rem; }
   .jam .jam-readout { right: .4rem; left: .4rem; font-size: .82rem; text-align: center; }
   .jam-strip-note { border-radius: 9px; }
-  .jam .jam-finger strong { min-width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+  .jam .jam-finger strong { --dot-max: 1.55rem; font-size: clamp(.72rem, calc(var(--dot) * .52), .8rem); }
   .jam-tines .jam-board { gap: .2rem; padding-inline: .35rem; }
 }
 

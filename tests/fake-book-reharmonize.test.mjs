@@ -184,7 +184,7 @@ async function page(t, stored, tune = {}) {
 
 const song = { melody: 'G4w | A4w | A4w | G4w | C5w | A4w | G4w | C5w', chords: 'C | C | F | C | Am | F | G7 | C', pickup: 0 };
 const bar = (p, n) => p.chart().filter(x => x.startsWith('Bar ' + n + ':')).map(x => x.split(': ')[1]).join(' ');
-const harmony = async p => { p.d.querySelector('#fbTools').hidden = false; p.d.querySelector('#fbPane-harmony').hidden = false; await p.set('[data-fb-theory="theoryInterval"]', 'off'); };
+const harmony = async p => { p.d.querySelector('#fbTools').hidden = false; p.d.querySelector('#fbPane-arrange').hidden = false; await p.set('[data-fb-theory="theoryInterval"]', 'off'); };
 
 test('page: a level changes the sheet and the sound, and says why', async t => {
   const p = await page(t, {}, song), plain = p.chart(), before = p.queue();

@@ -34,6 +34,7 @@ html[data-skin]:not([data-skin="glass"]) {
 }
 /* Some pages redefine the font tokens on <body> (Liquid Woodland home); the skin's win there too. */
 html[data-skin]:not([data-skin="glass"]) body {
+  --font-read: var(--skin-font-body, "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   --font-sans: var(--skin-font-ui, "Classroom Chicago", "Chicago", "ChicagoFLF", "Charcoal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   --font-display: var(--skin-font-display, "IBM Plex Sans", "Classroom Chicago", "Chicago", "ChicagoFLF", "Charcoal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
 }
@@ -68,6 +69,11 @@ html[data-skin]:not([data-skin="glass"]) body [data-skin-surface="field"] {
 }
 html[data-skin]:not([data-skin="glass"]) body [data-skin-surface="control"]:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
+}
+/* Skins give every control one material, so the main action keeps an accent edge to stand out. */
+html[data-skin]:not([data-skin="glass"]) body .button-primary[data-skin-surface="control"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 @media (forced-colors: active) {
   html[data-skin]:not([data-skin="glass"]) body [data-skin-surface] {

@@ -223,6 +223,11 @@
       '.nav-search { position: relative; display: inline-flex; align-items: center; }' +
       '.nav-music { position: relative; display: inline-flex; align-items: center; margin-left: 0.35rem; }' +
       '.nav-music-btn { min-width: 2.25rem; min-height: 2.25rem; padding: 0.38rem !important; justify-content: center; }' +
+      /* In the open phone menu there is room for the word; in the header it is an icon. */
+      '.nav-music-text { display: none; }' +
+      'html body .site-header .site-nav.is-open :is(.nav-music-text, .nav-whiteboard-text) { display: inline; }' +
+      'html body .site-nav.is-open .nav-dd-trigger .nav-dd-caret { display: inline-flex; font-size: 1.15rem; }' +
+      'html body .site-nav.is-open :is(.nav-music-btn, .nav-whiteboard-btn) { min-height: 2.75rem !important; padding-inline: 1rem !important; gap: 0.55rem; font-size: 0.9rem; }' +
       '@media (max-width: 1280px) { .nav-wrap > .nav-music { order: 1; } }' +
       '.nav-search-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.75rem; padding: 0.18rem 0.55rem 0.18rem 0.5rem; border: 1px solid var(--control-border, color-mix(in srgb, var(--line, rgba(125,136,154,0.3)) 70%, rgba(255, 255, 255, 0.88))); border-radius: 999px; background: var(--surface-1, rgba(255, 255, 255, 0.65)); color: var(--nav-ink-strong, var(--text, #1d1d1f)); font: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease; }' +
       '.nav-search-btn:hover { border-color: color-mix(in srgb, var(--theme-accent, #007aff) 42%, rgba(255, 255, 255, 0.76)); background: var(--surface-2, rgba(255, 255, 255, 0.85)); transform: translateY(-1px); }' +
@@ -304,6 +309,11 @@
           'width: auto !important; max-height: none !important; border-radius: 22px !important;' +
         '}' +
       '}' +
+      /* After dark the day pill became light blue on light blue. */
+      'html[data-lighting="night"] body .site-header .nav-settings-status { background: color-mix(in srgb, var(--accent, #7ab8ff) 26%, transparent); color: var(--text, #f1f5f9); }' +
+      /* The open menu whitened the page behind it, which after dark made a grey slab in every dark theme. */
+      'html[data-lighting="night"] body .site-header .site-nav.is-open { background: var(--surface-elevated, var(--glass-solid, #101827)); }' +
+      'html[data-lighting="night"] body .site-header .site-nav.is-open a:not([aria-current="page"]):not(:hover) { background: color-mix(in srgb, var(--glass-ink, #f1f5f9) 9%, transparent); }' +
       '@media (max-width: 420px) {' +
         '.nav-settings-status { display: none !important; }' +
         '.nav-settings-panel { padding: 0.9rem !important; }' +
@@ -354,10 +364,18 @@
       /* Two rows of three settings tabs. */
       'html body .nav-settings-panel .nav-settings-tabs { display: flex; flex-wrap: wrap; border-radius: 16px; overflow: visible; }' +
       'html body .nav-settings-panel .nav-settings-tab { flex: 1 1 28%; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; padding-inline: 0.3rem; border-radius: 10px; }' +
+      /* The heading is one line, level with the close button, on every tab: the tabs stay put when you
+         switch, and the button never covers one. The theme readout sits under them. */
+      'html body .nav-settings-panel .nav-settings-head { display: flex; align-items: center; min-height: 2.5rem; margin: 0; padding-right: 3.25rem; }' +
+      'html body .nav-settings-panel .nav-settings-current { margin: 0 0 0.8rem; font-size: 1.05rem !important; line-height: 1.3; }' +
+      /* Filter pills keep their words whole and wrap to a second row when they must. */
+      'html body .nav-settings-panel .nav-theme-filter-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.65rem; }' +
+      'html body .nav-settings-panel .nav-theme-filter-pill { flex: 0 0 auto; min-height: 2.25rem; padding: 0.3rem 0.7rem; border-width: 1px; border-style: solid; border-radius: 999px; font: inherit; font-size: 0.76rem; font-weight: 600; white-space: nowrap; cursor: pointer; }' +
+      '@media (max-width: 350px) { html body .nav-settings-panel .nav-settings-tab { flex-basis: 40%; } }' +
       '.nav-settings-tab [data-memory-avatar]:empty { display: none; }' +
       '.nav-settings-tab .memory-avatar { width: 1.25rem; height: 1.25rem; box-shadow: 0 0 0 1.5px currentColor; }' +
-      /* The theme readout only matters on the appearance tabs; elsewhere the heading names the tab. */
-      '.nav-settings-panel[data-settings-tab="access"] .nav-settings-current, .nav-settings-panel[data-settings-tab="mine"] .nav-settings-current, .nav-settings-panel[data-settings-tab="editor"] .nav-settings-current { display: none; }' +
+      /* The theme readout belongs to the Theme tab; elsewhere the heading names the tab. */
+      '.nav-settings-panel:not([data-settings-tab="theme"]) .nav-settings-current { display: none; }' +
       'html body .nav-settings-panel .nav-skin-grid .nav-theme-chip { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; min-width: 0; padding: 0.75rem; }' +
       'html body .nav-settings-panel .nav-theme-label { min-width: 0; overflow-wrap: anywhere; }' +
       'html body .nav-settings-panel .nav-skin-grid .nav-theme-label small { display: block; line-height: 1.4; }' +
@@ -366,7 +384,7 @@
       '.nav-skin-sample-btn { padding: 0.08rem 0.4rem; border: 1.5px solid currentColor; border-radius: var(--s-control); font-size: 0.66rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }' +
       '.nav-skin-source { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.6rem; font-size: 0.78rem; opacity: 0.92; }' +
       '.nav-skin-follow { padding: 0.2rem 0.6rem; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }' +
-      '@media (max-width: 420px) { .nav-settings-pane .nav-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav-settings-pane .nav-canvas-grid, .nav-settings-pane .nav-skin-grid { grid-template-columns: 1fr; } }';
+      '@media (max-width: 420px) { .nav-settings-pane .nav-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav-settings-pane .nav-canvas-grid { grid-template-columns: 1fr; } .nav-settings-pane .nav-skin-grid { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); } }';
     document.head.appendChild(st);
   }
   injectSettingsTabStyles();
@@ -581,7 +599,7 @@
 
   // Give every page the same compact laptop brand while retaining its full name.
   var sharedBrand = header.querySelector('.brand');
-  if (sharedBrand && sharedBrand.textContent.trim() === "Mr. Scandrett's ClassroomOS" && !sharedBrand.querySelector('span')) {
+  if (sharedBrand && sharedBrand.textContent.trim().replace("\u2019", "'") === "Mr. Scandrett's ClassroomOS" && !sharedBrand.querySelector('span')) {
     sharedBrand.setAttribute('aria-label', sharedBrand.textContent.trim());
     sharedBrand.textContent = '';
     var prefix = document.createElement('span');
@@ -724,6 +742,7 @@
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' +
       '</svg>' +
+      '<span class="nav-music-text">Music player</span>' +
     '</button>';
   musicContainer.querySelector(".nav-music-btn").addEventListener("click", function () {
     if (window.SiteMusic && typeof window.SiteMusic.open === "function") {
@@ -982,6 +1001,14 @@
       }
     });
 
+    // On Auto, follow the device when it turns dark or light while the page is open (theme-lighting.js does the same).
+    if (window.matchMedia) {
+      var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+      var followSystem = function () { if (getMode() === "auto") sync(); };
+      if (systemDark.addEventListener) systemDark.addEventListener("change", followSystem);
+      else if (systemDark.addListener) systemDark.addListener(followSystem);
+    }
+
     window.ClassroomOSThemeLighting = {
       getPhase: getThemeFromDate,
       getTheme: getThemeFromDate,
@@ -1041,7 +1068,6 @@
         '<button type="button" class="nav-settings-close" aria-label="Close settings">&times;</button>' +
         '<div class="nav-settings-head">' +
           '<p class="nav-settings-eyebrow">Theme Controller</p>' +
-          '<p class="nav-settings-current" aria-live="polite"></p>' +
         "</div>" +
         '<div class="nav-settings-tabs" role="tablist" aria-label="Settings sections">' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-theme" data-tab="theme" aria-controls="' + panelId + '-pane-theme" aria-selected="true">Theme</button>' +
@@ -1051,6 +1077,7 @@
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-mine" data-tab="mine" aria-controls="' + panelId + '-pane-mine" aria-selected="false" tabindex="-1"><span data-memory-avatar aria-hidden="true"></span>My Stuff</button>' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-editor" data-tab="editor" aria-controls="' + panelId + '-pane-editor" aria-selected="false" tabindex="-1">Remix</button>' +
         '</div>' +
+        '<p class="nav-settings-current" aria-live="polite"></p>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="theme" id="' + panelId + '-pane-theme" aria-labelledby="' + panelId + '-tab-theme">' +
         '<div class="nav-settings-section">' +
           '<p class="nav-settings-eyebrow">Lighting</p>' +
@@ -2192,7 +2219,7 @@
       trigger.setAttribute("aria-haspopup", "true");
       trigger.setAttribute("aria-expanded", "false");
       trigger.setAttribute("aria-label", label + " menu");
-      trigger.innerHTML = '<span class="nav-dd-caret" aria-hidden="true">▾</span>';
+      trigger.innerHTML = '<span class="nav-dd-caret" aria-hidden="true"><svg viewBox="0 0 12 12" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></span>';
 
       var panel = buildPanel(config.items);
       li.appendChild(trigger);

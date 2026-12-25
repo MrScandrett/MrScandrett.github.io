@@ -493,7 +493,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .bb-main {
   width: min(100%, 64rem);
   margin: 0 auto;
-  padding: 1.5rem 1rem 6rem;
+  padding: 1.5rem max(1rem, env(safe-area-inset-right)) 6rem max(1rem, env(safe-area-inset-left));
+}
+/* This page draws edge to edge (viewport-fit=cover), so its header steps clear of the notch. */
+body.bible-page .site-header {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 .bb-main:focus { outline: none; }
 .bb-loading, .bb-error { color: var(--bb-muted); font-size: 1.05rem; padding: 2.5rem 0; text-align: center; }

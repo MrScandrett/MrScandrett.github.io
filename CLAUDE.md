@@ -230,7 +230,28 @@ write a big hero size as `min(<your size>, 2.75rem, 1.25rem + 4.5vw)` so it also
 phones. Hero padding stays at or under 2.5rem top and bottom, hero `min-height` under 26rem,
 ledes at or under 1.2rem, and one short lede beats three paragraphs. `npm run audit:density`
 (needs `node serve-local.js`; `--width=390 --height=844` for phones, `--match=` for a subset)
-reports each lesson's hero height and title size and lists the tallest openings.
+reports each lesson's hero height and title size and lists the tallest openings; pages with a sim before the title
+are listed apart.
+
+## Consistency check
+
+`npm run check:consistency` (about 40 seconds, starts its own server) measures what the layout check can't: browser-blue links, how many button
+styles and text sizes a page uses, text under 12px, small mouse targets, choices that all look chosen, second site menus and titles below
+the first screen. `docs/consistency-baseline.json` is a ratchet per page; a page with no entry gets the `fresh` limits in
+`lib/consistency-rules.mjs`. Not run on deploy yet. `npm run audit:consistency` measures every page (`--match=<path>` for some, about 4 minutes for
+all) and prints the CSS counts. After a deliberate improvement, `-- --save-baseline` (with `--match=` for only those pages) and check the diff
+only shrinks. Tests: `node --test tests/consistency-rules.test.mjs`, and `tests/browser/consistency.test.mjs` for the measuring itself.
+Plan it serves: `docs/ui-ux-checkup-plan.md`.
+
+## Links, buttons and the header row
+
+- **Links** with no style of their own get the theme's color: `--link` (`theme-surfaces.css`, 4.5:1 in every theme), used by a zero-weight rule in
+  `classroom-home.css`, so any rule a page writes wins. Don't write a blue; use `var(--link)`.
+- **Buttons** on pages that load `main.css`: a bare `<button>` or `.button` is ordinary (outlined), `.button-primary` the main action (one per area),
+  `.button-quiet` text only, and a choice is a button with `aria-pressed` or `role="tab"` + `aria-selected`, solid only while it is on.
+- **Header:** `components/header-row.css` gives the row one width, logo box and first link, so "Lessons" sits at the same x on every page. Pages may
+  recolor the header, never resize or move it. Start the nav with Home then Lessons, and keep `.site-header` outside any wrapper with a `max-width`.
+- `npm run check:button-themes` tests every skin and theme; `-- --skin=`, `--theme=` and `--width=` run part of it.
 
 ## Lesson rule: every photo must open in the lightbox
 
@@ -461,6 +482,17 @@ Don't paint light panels with `!important` inline styles from lesson JS; the gua
 and counts low-contrast text and bright panels, excluding the shared header. Use `--match=<path fragment>`,
 `--save-baseline` / `--check` (data/night-audit-baseline.json), and `--out=report.json` for per-element detail.
 Measure after settling: the guard throttles itself on heavy pages, so the default wait is 2.8s.
+
+## Lesson reading font
+
+Paragraphs, lists, quotes, captions, table cells, hints, callouts and the glossary words inside them are set in IBM Plex Sans (`--font-read`). Headings, labels, buttons and menus
+stay in Classroom Chicago (`--font-sans`). One rule in `classroom-home.css` ("Lesson reading text") does it by changing the variable, on pages that
+theme-registry.js marks `data-lesson-page`. Table headers (`th`) keep the interface font.
+
+- A block that picks its own `--font-sans` also sets `--font-read: var(--font-sans); --font-ui: var(--font-sans);`, or its paragraphs go back to Plex.
+- Captions that should follow their figure's own font: `<body data-caption-font="own">`.
+- Name callouts `…-callout`, `…-insight` or `…-hint`, or use a `<p>`, so they get the reading font without any CSS.
+- A skin changes it with `--skin-font-body` (Terminal and Underwater do). Tests: `node --test tests/lesson-reading-font.test.mjs`.
 
 ## Theme → Skin → Background
 
@@ -753,6 +785,14 @@ moves and stops. Run one sweep at a time, and only what you touched while workin
 a busy computer is usually the computer: run that piece again alone. A staff or voice that rests throughout can't be picked in the workspace, and every single-line part is moved by octaves
 into its instrument's written range (`tests/composer-every-part.test.mjs`). An arrangement that replaces the staves must drop `tune`, which names staves by number.
 
+## Music Lab Studio (Mac app)
+
+`native/music-lab-studio/` is the desktop companion to Music Lab (JUCE + Tracktion Engine, AGPL, not published with the site): it opens
+a `.mlab.zip`, records from an audio interface and runs VST3s. Its README has the build command and rules;
+`PLAN.md` maps every web feature to a phase, so a new Music Lab feature gets a row there. Its colors come from the web studio's `--daw-*` values.
+Songs must survive a round trip, so a change to `assets/js/music-daw-project.js` means running
+`node native/music-lab-studio/tests/selftest.mjs`, which builds its song with that file.
+
 ## Instrument lessons open with a sandbox
 
 The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
@@ -781,15 +821,25 @@ The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) a
 - The builder in `drums.js` gives `get()`, `put(changes)` and `onChange(label)`. `put()` never stops playback unless the meter changes.
 - The kit is shared with Music Lab (`classroomos.drumStudio.v1`), so the last choice made in either place wins. `DrumStudio` with `compact` is the sidebar's version.
 - A homework link (`#g1=`) loads over the student's own beat as one undo step.
+- **Worksheet** (`#worksheet`, `instrument-worksheet.js`) is the one place to make a drum printout. Every player's "+ Add to worksheet" and the builder's go there (`drill` = a lesson pattern
+  by set and number, `beat` = a built beat as its homework-link code, `technique` = one of the twelve techniques, whose
+  notation is in `drum-techniques-data.js` and drawings in `drum-technique-art.js`; `printOnly()` prints one by itself). Don't add another practice list or print sheet. The Homework sheet stays separate: it keeps one sheet per student.
 - **Rhythm engine** (`assets/js/rhythm-engine.js`, `RhythmEngine`, pure): the one place that knows where a hit falls. 5040 ticks to a quarter, so 3, 5, 6, 7 and 8 parts
   are whole numbers. A pattern is `{ meter, splits, tracks, swing, swingStrength, swingUnit, feel }`: `splits` is `{ hands: [4, 3, …], feet: […] }`, parts per beat, kept only
-  where it isn't sixteenths, and a track string has one character per part (the kick follows `feet`, everything else `hands`). Never turn a string index into time by hand:
+  where it isn't sixteenths, and a track string has one character per part (`kick` and `pedal`, the hi-hat foot, follow `feet`, everything else `hands`). Never turn a string index into time by hand:
   `layout()` gives the cells, `events()` what is played, `between()` what falls in a stretch of time, `setHit` / `setSplit` / `setMeter` / `regrid` the edits.
 - Three times are kept apart: written (`t`, what the staff draws), heard (`at`, with swing) and feel (`nudge()`, a few ms). Swing and feel never change the notation. Swing 100 is
   2 to 1 and 150 is 3 to 1; it moves only straight beats, never tuplets or /8 meters.
 - `toNotes(pattern)` is for other tools: Music Lab opens `music-lab.html#g1=…`, the same code homework links use, through it. The Fake Book's drums aren't on the engine yet.
 - Links made before splits existed must keep opening the same; `encodeGroove` / `decodeGroove` in groove-sheet-core.js add `split`, `swing` and `feel` only when they are needed.
-- Tests: `node --test tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
+  The `pedal` lane came later than the code, so it travels beside it as `foot=`; never add it to `LANES`.
+- What is written around the notes is optional and survives onto the homework sheet (`cleanMarks()`): `sticking` (hands), `footing` (two bass-drum pedals), `grace` + `graceStick`,
+  `buzz`, `dynamics` (`"0=p 0.6-3< 3=f"`, in beats from 0; it changes loudness, never time) and `notes` (`"4. 8 r2"`, for held notes and rests). `notes` is drawn only while it still matches the
+  snare track, so an edited bar falls back to plain spelling. Links don't carry these.
+- **One groove, many ways** (`#groove-families`, in Beats): printable pages that also play. `groove-families-data.js` has 8 famous grooves × 8 versions, `drum-drills-data.js` 27 exercise
+  pages × 12, numbered straight through (add pages at the end and put them on a shelf in `GROUPS`), and `drum-rudiments-data.js` the 40 standard rudiments; `groove-families.js` draws and prints all three. A page's `keep` is its "Stays the same" as data, and the tests hold every bar to it. Name a recording in
+  `from` only when the credit is certain. Exercises are our own: never copy a method book's. Every page must print on one sheet (`fitStaves()` narrows tall staves), so print all of them after a change.
+- Tests: `node --test tests/groove-families.test.mjs tests/rhythm-engine.test.mjs tests/drum-workspace.test.mjs tests/groove-sheet.test.mjs`, and `tests/browser/drum-workspace.test.mjs` for the real page
   (it also measures when each note is played).
 
 ## Sheet Music Trainer: the PreK–12 learning path
@@ -1243,21 +1293,27 @@ MuseEncore is GPL-3.0, so copy ideas, never its source.
 
 ## Fake Book: settings, undo and presets
 
-`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Presets tab, the undo buttons and Ctrl+Z.
+`src/fake-book/settings.mjs` (pure) holds every default (`DEFAULTS`) and all the rules; `recovery-panel.mjs` draws the Start tab, the undo buttons and Ctrl+Z.
 
 - **Undo needs no hook.** `save()` compares the settings with last time and records what moved, so a new control is undoable as soon as it is in `DEFAULTS` and
   calls `save()` or `refresh()`. Give it a name in `NAMES` (a test fails otherwise). If the page itself changes a setting, call `settingsHistory.absorb(key)`.
 - Say what a new setting is: `WORK` (made by the student: edits, fingerings, shapes), `TUNE` (only means something on its tune) or, by default, a control. Resets never
   touch `WORK`, except Restore original arrangement, which takes back this tune's chord and note edits. A restore point only adds work back, never deletes it.
 - Presets are plain settings in `PRESETS`; each one sets every key in `PRESET_KEYS`, so switching leaves nothing behind. Change settings from code through `putSettings(next)`.
+- `fromOriginal()` says how the tune differs from the way it came (key, chords, style; not tempo or view alone). It drives the strip above the music, the number on each tab and the
+  before → after list on Start, each line with its own **Put back**. **Reset this tab** covers only the settings `tabOf(key)` puts there. `valueName()` turns a value into words.
 - Tests: `node --test tests/fake-book-settings.test.mjs`. After editing `src/`, run `npm run build:engines`.
 
-**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its name, one plain
-sentence, the words someone might type, and `simple` if beginners need it. `guide-panel.mjs` draws settings search, the Simple / Everything switch and Explain from it.
+**Finding settings.** `src/fake-book/settings-guide.mjs` (pure) lists every control in Settings and the useful ones above the music: its tab, its name, one plain
+sentence and the words someone might type. `guide-panel.mjs` draws settings search, the three levels, the row of jumps and Explain from it. What was wrong before and why it is laid out this way: `docs/fake-book-ux-audit.md`.
 
+- Tabs are what a musician wants to do (`TABS`: Start, My part, Reading, Practice, Arrange, Band, Explore). Put a control where its goal is, once: a second copy needs a reason. `MOVED` in fake-book-layout.js maps old saved tabs.
 - A new control needs an entry there; `tests/fake-book-guide.test.mjs` fails until it has one. Give it `needs` if it only shows for some tunes or instruments.
-- Simple marks what is tucked away with `data-view-hidden`, never `hidden` (the page uses that itself), and always shows a setting the student has changed.
-- Someone with nothing saved starts in Simple with Explain on; anyone with saved settings keeps the full panel. The choice is in `fakebook:guide:v1`.
+- `ESSENTIAL` and `INTERMEDIATE` list ids; anything else is Advanced. A level changes what is on view, **never the music**, and always shows a setting the student has changed. It marks
+  what is away with `data-view-hidden`, never `hidden` (the page uses that itself). Someone with nothing saved starts in Essentials with Explain on (`fakebook:guide:v1`).
+- Each `.fb-panel > h2` in a tab gets a jump by itself; a smaller part gets one with `data-jump` (or `data-jump="Short name"`) and an id. That keeps long tabs one press deep.
+- A tall panel turns pages; a short one (phone, enlarged text, zoomed browser) scrolls. Style on `#fakebook.fb-scrolls` for that, and `fb-stacked` only for where the panel sits.
+- `npm run audit:fake-book-settings -- --check` (dev server running, about a minute; `--only=phone,desk` for part) fails if a setting takes more than 4 presses, the original more than 2, or anything is cut off, even at 200% text.
 
 ## Fake Book: chord accuracy
 
@@ -1282,6 +1338,9 @@ What is built and what is planned: `docs/harmony-lab-roadmap.md`. After editing,
 - A chord is `{ root, q, bass }`: its name. `tones()` is the full formula, `voicings.mjs` is what a player does with it (order, spacing, hands, what is left out and why).
   Never draw or play one as if it were the other.
 - Roman numerals count from the chosen scale's own steps (natural minor: VI, not ♭VI); Nashville numbers always from the major scale on the same home note.
+- **Chord reference** (`#reference`): `reference.mjs` (pure) has what each `CATALOG` type is, how it sounds and where it is used. A new entry needs all three (a test fails without them). Write
+  examples for a C root in `{braces}`; they move with the root. A claim like "`{D}` major over `{C7}`" is checked against the chord's formula.
+- **Two chords at once** (`#stacked`): `stacked.mjs` (pure) names a triad over a chord or a bass note, and builds chords in 4ths. It gives a single name only when the library has exactly those notes.
 - `progression.mjs` (pure): any chord, 1 to 8 beats, major or minor. Every edit returns a new object, which is all undo needs. Saved in `classroomos:chord-playground:v1`;
   `load()` must keep reading the old lists of scale degrees.
 - `sound.mjs` is the page's one player (`HarmonyDeck.sound`): starting anything stops the rest. The studio places chords on the audio clock ahead of time.
@@ -1305,7 +1364,7 @@ top, sitting above or rubbing against the melody, and the seam between choruses.
 
 ## Fake Book: reharmonization
 
-**Reharmonize the tune** (Harmony tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
+**Reharmonize the tune** (Arrange tab: Off, Gentle, Colorful, Bold) gives the whole tune new chords. `src/fake-book/reharm-plan.mjs` (pure) does the thinking, `reharm-panel.mjs` lists
 the changed bars, and `harmony-fit.mjs` holds the melody check it shares with the older harmony toggles in `reharm.mjs`.
 
 - `candidates()` is the only list of ideas. A new one is an `add()` or `link()` there, a name in `KIND`, a sentence in `whyChange()` and a hand-written case in the test.
@@ -1324,6 +1383,7 @@ the changed bars, and `harmony-fit.mjs` holds the melody check it shares with th
 - `colors()` alone decides on a note the symbol doesn't name: it must suit the chord, belong to the key, and not rub against a held melody note. Triads keep their root.
 - `arrangePiano()` returns `byNote` (drawn on the tune's stem), `inner` (its own right-hand rhythm, drawn as `view.voice2`), `left` (drawn as `view.bass`) and `attacks`
   (what plays). Playback, the live keyboard and hands-apart practice all read `attacks`, so sheet and sound can't disagree. `view.scoreBass` is the score's own bass line.
+- **Bill Evans** (`evans`) is a trio part: rootless left hand, and a triad over the 3rd and 7th where a dominant leads home. It isn't `solo`, so the band's bass plays the roots.
 - A `solo` part is its own bass, so the band's bass rests. Block chords double the tune, so that hand rests when the student plays the tune.
 - Each hand stays within an octave, the hands never cross, and nothing goes above the tune in its own hand. The tests check this on every tune, with a limit on chords
   missing a 3rd or 7th. They also read the .mid export's queue, which is the player's own schedule.
@@ -1341,7 +1401,12 @@ tune played over it with free fingers.
 - A planned grip keeps its fingers (`fingers`) and how long it rings (`hold`) only if the tab router left it alone; octave, pin and limit choices still win.
 - `view.guitarLine` is what the tab sounds like. **Play uses this tab** (`tabSound`) queues it as `guitar: true` events, and the band leaves out what the guitar covers (`OWN_CHORDS`, `OWN_BASS`).
   The .mid export doesn't go through `chordAttacks()`, so it can look right while playback is silent; test both.
-- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement).
+- `guitar-greats.mjs` writes the tab styles named after players: `wes`, `wesOctaves`, `wesArc` and `evans` (Bill Evans's piano chords on guitar). It runs on any tune: `jazzChords()` first
+  turns the chart's triads into four-note chords that fit the key (`enrich()` in piano-styles.mjs). Every event names its `idea`; `IDEAS` holds the sentence for it, and `ideasIn()` fills the
+  "ideas in this tab" list, so claim only what the tab really plays. To add a player: a name in `GREATS`, a tip in `styleTips`, a name in `PLAN_NAMES`, an option in the page and limits in the test.
+  They leave the roots out, so the band's bass keeps playing. These are techniques, not transcriptions; the page says so.
+- Tests: `node --test tests/fake-book-guitar-arrange.test.mjs` (method-book fingerings, every library chord in every style, every solo arrangement) and
+  `tests/fake-book-guitar-greats.test.mjs` (textbook shapes, every tune in every player's style).
 
 ## Fake Book: instrument arrangements
 
@@ -1379,7 +1444,7 @@ chairs, room, then note lengths. `ensemble-space.mjs` (pure) keeps players out o
   its note. Anything new above or below the staff gets room the same way.
 - `setLine()` gives a whole line one spacing. `breakLines()` weighs every way to break the tune: phrases and sections start lines, and no bar is left alone if that can be helped. Phones get two bars a line at most.
 - `pulseOf(meter)` is the beat (a dotted quarter in 6/8). `decompose()` writes rhythms by it and `markBeams()` sets `pc.beam`, which every staff uses; never group beams by hand.
-- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither.
+- Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither. Safari's `measureText` calls the whole width ink, so there it draws the sign and looks.
 - Print uses the same drawing. `buildPrintRoot()` picks the biggest size that adds no page; `fitLabels()` is only a safety net now.
 - `npm run audit:lead-sheets` draws every tune on phone, tablet, laptop, projector and paper and counts overlaps (about 80 s; `--match=`, `--views=`, `--show=head/sign`, `--shots=DIR`, and
   `--set='{"names":true}'` for other settings; `-- --check` compares with `docs/lead-sheet-baseline.json`). Tests: `node --test tests/fake-book-engraving.test.mjs`.

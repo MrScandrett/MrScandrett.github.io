@@ -325,6 +325,8 @@
           b.style.left = left * 100 + '%'; b.style.width = (right - left) * 100 + '%';
           b.style.top = (geo.y(string, at[i]) - gap / 2) * 100 + '%'; b.style.height = gap * 100 + '%';
           b.style.setProperty('--jam-at-x', (at[i] - left) / (right - left) * 100 + '%');
+          // How far the nearest note on this string is: a dot no wider than that never covers its neighbour's name.
+          b.style.setProperty('--jam-room', Math.min(i ? at[i] - at[i - 1] : 1, i < at.length - 1 ? at[i + 1] - at[i] : 1) * 100 + 'cqi');
           el('strong', null, n.name, b);
           cap(letter, b);
         });
