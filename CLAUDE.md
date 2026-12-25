@@ -58,6 +58,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
 | `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
 | `music-lab-studio.md` | Music Lab Studio: the Mac app that opens Music Lab songs |
+| `pcb-maker-studio.md` | PCB Maker: the circuit board lesson, its 3D shells, and the Mac app that runs it |
 | `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
 | `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
 | `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |

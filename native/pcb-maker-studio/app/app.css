@@ -1,0 +1,45 @@
+/* The studio filling a desktop window. The look itself is the lesson's pcb-maker.css; this supplies what the website's theme did. */
+:root {
+  color-scheme: light;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --text-primary: #17212b;
+  --surface-elevated: #ffffff;
+  --accent: #2b6cb0;
+}
+[data-lighting="night"] {
+  color-scheme: dark;
+  --text-primary: #e8eef4;
+  --surface-elevated: #1b232c;
+  --accent: #6cb2f5;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: 400 1rem/1.4 var(--font-sans);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+input, textarea, .pcb-gerber-pre { -webkit-user-select: text; user-select: text; }
+button { font: inherit; }
+a { color: var(--pcb-blue); }
+main { height: 100%; }
+
+.pcb-studio.creation-app-expanded { height: 100%; }
+.pcb-studio { font-size: .8125rem; }
+.pcb-title-row h1, .pcb-draft { display: none; } /* the title bar says both */
+.pcb-preset-lbl select { min-width: 15rem; max-width: 20rem; }
+.pcb-grid { grid-template-columns: 220px minmax(0, 1fr) 310px; }
+
+/* The lesson stacks its columns on a narrow page. A window keeps them side by side. */
+@media (max-width: 1120px) {
+  .pcb-toolbar { flex-wrap: wrap; }
+  .pcb-coord-pill, #pcb-hud-size { display: none; }
+  .pcb-grid { grid-template-columns: 176px minmax(0, 1fr) 280px; }
+  .pcb-canvas-wrap { height: auto; }
+  .pcb-inspector { max-height: none; }
+  .pcb-palette-list { flex-direction: column; overflow: hidden auto; }
+  .pcb-pal-btn { min-width: 0; flex: none; }
+}
