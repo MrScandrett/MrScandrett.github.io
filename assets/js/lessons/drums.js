@@ -123,9 +123,15 @@
   function stemFrom(inst, y, up, scale) { return INST[inst].head === 'x' ? y + (up ? -1 : 1) * (X_H - 1.4) * (scale || 1) : y; }
 
   /* `value` is only given for held notes: 1 and 2 (whole, half) have open heads. */
-  function drawHead(g, x, y, inst, scale, value) {
+  /* `how` is another way of striking: 'cross' (X), 'rim' (a line through the note) or 'bell' (a diamond). */
+  function drawHead(g, x, y, inst, scale, value, how) {
     var def = INST[inst], s = scale || 1;
-    if (def.head === 'x') {
+    if (how === 'bell') {
+      svgEl('path', { d: 'M' + (x - 6.7) + ' ' + y + 'L' + x + ' ' + (y - 6.4) + 'L' + (x + 6.7) + ' ' + y + 'L' + x + ' ' + (y + 6.4) + 'Z', fill: INK, stroke: 'none' }, g);
+      return;
+    }
+    if (how === 'rim') svgEl('line', { x1: x - 11, x2: x + 11, y1: y + 9, y2: y - 9, stroke: INK, 'stroke-width': 1.7 }, g);
+    if (def.head === 'x' || how === 'cross') {
       // One solid shape whose corners line up with the outside of the stem, so the stem grows out of an arm.
       svgEl('path', { d: 'M' + X_HEAD.map(function (q) { return (x + q[0] * s).toFixed(2) + ' ' + (y + q[1] * s).toFixed(2); }).join('L') + 'Z', fill: INK, stroke: 'none' }, g);
       if (def.open) svgEl('circle', { cx: x, cy: y - 13, r: 3.6, fill: 'none', stroke: INK, 'stroke-width': 1.5 }, g);
@@ -260,7 +266,7 @@
             var y = e.ys[hi], ld = INST[h.inst].step;
             if (ld >= 10) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
             if (ld <= -2) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
-            drawHead(g, e.x, y, h.inst, 1, e.value);
+            drawHead(g, e.x, y, h.inst, 1, e.value, (p.heads || {})[h.inst]);
             if (h.ch === 'g') {
               svgEl('text', { x: e.x - 14, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = '(';
               svgEl('text', { x: e.x + 8.5, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = ')';
@@ -349,6 +355,25 @@
     drawEvents(1);
     drawEvents(2);
     if (dyn) drawDynamics();
+    // Words over single notes (Down, Tap, Bell), all on one line above the highest stem or accent.
+    if (p.words) {
+      var wordY = highest - 6;
+      Object.keys(p.words).forEach(function (c) {
+        var at = L.cells.hands[+c] && pos(L.cells.hands[+c].t);
+        if (at) svgEl('text', { x: at.x, y: wordY + at.row * ROWH, 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle', fill: INK }, g).textContent = p.words[c];
+      });
+      highest -= 20;
+    }
+    // A brush that never leaves the head: one wavy line over the whole bar.
+    if (p.sweep) {
+      for (var sr = 0; sr < rows; sr++) {
+        var wave = 'M' + left + ' ' + (sr * ROWH + 44);
+        for (var wx = left; wx + 24 <= left + barW - 24; wx += 24) wave += 'q6 -9 12 0t12 0';
+        svgEl('path', { d: wave, stroke: INK, 'stroke-width': 1.8, fill: 'none' }, g);
+        svgEl('text', { x: left, y: sr * ROWH + 30, 'font-size': 14, 'font-weight': 700, fill: INK }, g).textContent = p.sweep;
+      }
+      highest = Math.min(highest, 14);
+    }
 
     // letter row: which hand (or, for two pedals, which foot). R = orange, L = blue; lowercase letters under grace notes
     if (letters) {
@@ -576,9 +601,9 @@
     countLab.appendChild(countIn); htmlEl('span', null, 'Count-in', countLab);
     if (editable) countLab.remove();
     if (cfg.setKey) {
-      var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to practice list', bar);
+      var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to worksheet', bar);
       addBtn.type = 'button';
-      addBtn.addEventListener('click', function () { addPracticeItem(cfg.setKey, idx, addBtn); });
+      addBtn.addEventListener('click', function () { addToWorksheet({ t: 'drill', set: cfg.setKey, n: idx }, addBtn); });
     }
     var chipRow = htmlEl('div', 'dr-chip-row', null, root);
     var chips = htmlEl('div', 'dr-chips', null, chipRow);
@@ -818,6 +843,7 @@
       more.addEventListener('click', function () { self.put({ allDrums: !allDrums }); changed(); });
 
       var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', actions); sheetBtn.type = 'button';
+      var worksheetBtn = htmlEl('button', 'dr-mini', '+ Add to worksheet', actions); worksheetBtn.type = 'button';
       var sheetLink = htmlEl('a', 'dr-sheet-link', 'Open the homework sheet', actions); sheetLink.href = '#drSheet';
       // The same code a homework link carries, so triplets, meter and swing all go with it.
       var labLink = htmlEl('a', 'dr-sheet-link', 'Open in Music Lab ↗', actions);
@@ -1020,6 +1046,10 @@
         if (next.tempo !== undefined) { tempoIn.value = next.tempo; setTempo(+tempoIn.value); } else tempoText();
       };
 
+      worksheetBtn.addEventListener('click', function () {
+        if (!Object.keys(P.tracks).length) { flashButton(worksheetBtn, 'Add some hits first'); return; }
+        addToWorksheet({ t: 'beat', name: P.name || 'My beat', code: GC.hashFor({ meter: meter, splits: P.splits, tracks: P.tracks, tempo: tempo, swing: P.swing ? swingAmount : 0, swingUnit: P.swingUnit, feel: P.feel }).slice(1) }, worksheetBtn);
+      });
       sheetBtn.addEventListener('click', function () {
         var store = GC.createStore(window.localStorage);
         if (!Object.keys(P.tracks).length) { flashButton(sheetBtn, 'Add some hits first'); return; }
@@ -1549,20 +1579,7 @@
     });
     showRung(0);
   }
-  /* ---------------------------------------------------- practice list: pick patterns, print a sheet */
-  var SET_LABEL = { beats: 'Beat', rudiments: 'Rudiment', fills: 'Fill' };
-  var practiceList = [];
-  try {
-    var savedPractice = JSON.parse(localStorage.getItem('drPracticeList') || '[]');
-    if (Array.isArray(savedPractice)) practiceList = savedPractice;
-  } catch (e) { practiceList = []; }
-
-  function savePracticeList() {
-    try { localStorage.setItem('drPracticeList', JSON.stringify(practiceList)); } catch (e) { /* ignore */ }
-  }
-
-  function practiceItemKey(item) { return item.set + '|' + item.index; }
-
+  /* ---------------------------------------------------- ＋ Add to worksheet (instrument-worksheet.js prints it) */
   function flashButton(btn, msg) {
     if (!btn) return;
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
@@ -1573,92 +1590,13 @@
     if (live) live.textContent = msg;
   }
 
-  function addPracticeItem(set, index, btn) {
-    var item = { set: set, index: index };
-    var key = practiceItemKey(item);
-    var already = practiceList.some(function (p) { return practiceItemKey(p) === key; });
-    if (!already) { practiceList.push(item); savePracticeList(); renderPracticeListUI(); }
-    flashButton(btn, already ? 'Already in your list' : '✓ Added to practice list');
-  }
-
-  function removePracticeItem(i) { practiceList.splice(i, 1); savePracticeList(); renderPracticeListUI(); }
-
-  function renderPracticeListUI() {
-    var ui = document.getElementById('drPracticeListUI');
-    if (!ui) return;
-    ui.innerHTML = '';
-    practiceList.forEach(function (item, index) {
-      var pattern = SETS[item.set] && SETS[item.set][item.index];
-      if (!pattern) return;
-      var li = document.createElement('li');
-      li.className = 'dr-practice-item';
-      var info = document.createElement('div');
-      info.className = 'dr-practice-item-info';
-      info.innerHTML = '<span class="dr-practice-item-name">' + pattern.name + '</span><span class="dr-practice-item-sub">' + SET_LABEL[item.set] + ' · ' + (pattern.tempo || 100) + ' BPM</span>';
-      var removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'dr-practice-remove';
-      removeBtn.setAttribute('aria-label', 'Remove ' + pattern.name + ' from practice list');
-      removeBtn.textContent = '×';
-      removeBtn.addEventListener('click', function () { removePracticeItem(index); });
-      li.appendChild(info); li.appendChild(removeBtn);
-      ui.appendChild(li);
-    });
-    var clearBtn = document.getElementById('drClearPractice');
-    var printBtn = document.getElementById('drPrintPractice');
-    if (clearBtn) clearBtn.disabled = practiceList.length === 0;
-    if (printBtn) printBtn.disabled = practiceList.length === 0;
-    var emptyEl = document.getElementById('drPracticeEmpty');
-    if (emptyEl) emptyEl.hidden = practiceList.length > 0;
-    var tab = document.querySelector('.ll-tab[data-pane="pane-practice"]');
-    if (tab) tab.textContent = 'Practice list' + (practiceList.length ? ' (' + practiceList.length + ')' : '');
-  }
-
-  /* Re-render each listed pattern's notation into the print-only sheet with
-     the same renderStaff() used on the live page, so it always matches. */
-  function buildPracticeSheet() {
-    var sheet = document.getElementById('drPracticeSheetPrint');
+  function addToWorksheet(item, btn) {
+    var sheet = window.InstrumentWorksheet;
     if (!sheet) return;
-    sheet.innerHTML = '';
-    var head = document.createElement('div');
-    head.className = 'dr-sheet-head';
-    head.innerHTML = '<h1>Drum practice sheet</h1><p>' + practiceList.length + ' item' + (practiceList.length === 1 ? '' : 's') + ' — from Drum Lab</p>';
-    sheet.appendChild(head);
-    var grid = document.createElement('div');
-    grid.className = 'dr-sheet-grid';
-    practiceList.forEach(function (item) {
-      var pattern = SETS[item.set] && SETS[item.set][item.index];
-      if (!pattern) return;
-      var cell = document.createElement('div');
-      cell.className = 'dr-sheet-item';
-      var titleEl = document.createElement('h3');
-      titleEl.textContent = SET_LABEL[item.set] + ': ' + pattern.name;
-      var descEl = document.createElement('p');
-      descEl.textContent = pattern.desc || '';
-      var tempoEl = document.createElement('p');
-      tempoEl.textContent = 'Tempo: ' + (pattern.tempo || 100) + ' BPM' + (pattern.sticking ? ' · sticking shown under the notes' : '');
-      cell.appendChild(titleEl); cell.appendChild(descEl); cell.appendChild(tempoEl);
-      var boardHost = document.createElement('div');
-      var view = renderStaff(pattern);
-      boardHost.appendChild(view.svg);
-      cell.appendChild(boardHost);
-      grid.appendChild(cell);
+    var already = sheet.sheet.items.some(function (it) {
+      return it.t === item.t && (item.t === 'beat' ? it.code === item.code : it.set === item.set && it.n === item.n);
     });
-    sheet.appendChild(grid);
-  }
-
-  function initPractice() {
-    var clearBtn = document.getElementById('drClearPractice');
-    var printBtn = document.getElementById('drPrintPractice');
-    if (clearBtn) clearBtn.addEventListener('click', function () { practiceList = []; savePracticeList(); renderPracticeListUI(); });
-    if (printBtn) printBtn.addEventListener('click', function () {
-      if (!practiceList.length) return;
-      buildPracticeSheet();
-      document.body.classList.add('dr-printing-practice');
-      window.print();
-    });
-    window.addEventListener('afterprint', function () { document.body.classList.remove('dr-printing-practice'); });
-    renderPracticeListUI();
+    flashButton(btn, already ? 'Already on the worksheet' : sheet.add(item, btn) ? '✓ On the worksheet' : 'The worksheet is full');
   }
 
   /* ---------------------------------------------------------- kit explorer */
@@ -2049,11 +1987,11 @@
         createPlayer(root, { patterns: SETS[name], setKey: name !== 'values' ? name : null });
       }
     });
-    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initVolume(); initPractice(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
+    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initVolume(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
   }
 
   window.DrumLab = {
-    renderStaff: renderStaff, SETS: SETS, createPlayer: createPlayer, builder: null, audition: hitNow,
+    renderStaff: renderStaff, SETS: SETS, createPlayer: createPlayer, addToWorksheet: addToWorksheet, builder: null, audition: hitNow,
     setSounds: function (next) { sounds = next; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -12,6 +12,8 @@ paths:
   - "tests/rhythm-engine.test.mjs"
   - "tests/drum-workspace.test.mjs"
   - "tests/groove-*.test.mjs"
+  - "tests/drum-techniques.test.mjs"
+  - "tests/instrument-worksheet.test.mjs"
 ---
 
 # Instrument lessons and drums
@@ -44,6 +46,9 @@ The Drums lesson's workspace has four rooms (Learn, Practice, Compose, Studio) a
 - The builder in `drums.js` gives `get()`, `put(changes)` and `onChange(label)`. `put()` never stops playback unless the meter changes.
 - The kit is shared with Music Lab (`classroomos.drumStudio.v1`), so the last choice made in either place wins. `DrumStudio` with `compact` is the sidebar's version.
 - A homework link (`#g1=`) loads over the student's own beat as one undo step.
+- **Worksheet** (`#worksheet`, `instrument-worksheet.js`) is the one place to make a drum printout. Every player's "+ Add to worksheet" and the builder's go there (`drill` = a lesson pattern
+  by set and number, `beat` = a built beat as its homework-link code, `technique` = one of the twelve techniques, whose
+  notation is in `drum-techniques-data.js` and drawings in `drum-technique-art.js`; `printOnly()` prints one by itself). Don't add another practice list or print sheet. The Homework sheet stays separate: it keeps one sheet per student.
 - **Rhythm engine** (`assets/js/rhythm-engine.js`, `RhythmEngine`, pure): the one place that knows where a hit falls. 5040 ticks to a quarter, so 3, 5, 6, 7 and 8 parts
   are whole numbers. A pattern is `{ meter, splits, tracks, swing, swingStrength, swingUnit, feel }`: `splits` is `{ hands: [4, 3, …], feet: […] }`, parts per beat, kept only
   where it isn't sixteenths, and a track string has one character per part (`kick` and `pedal`, the hi-hat foot, follow `feet`, everything else `hands`). Never turn a string index into time by hand:
