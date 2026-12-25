@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PCB Maker Studio · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta
+    name="description"
+    content="Design custom 2-layer printed circuit boards (PCBs) for your own hardware startup: place real SMD and through-hole footprints, route 45° copper traces and vias, run live DRC checks, preview your board in 3D, estimate batch costs, and export fab-ready Gerber, Excellon drill, BOM, and pick-and-place files."
+  />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/main.css" />
+  <link rel="stylesheet" href="../../../assets/css/liquid-woodland.css" />
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/theme-lighting.js"></script>
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/pcb-maker.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary"><ul>
+          <li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li>
+        </ul></nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="pcb-page" data-glossary-root>
+          <section id="pcb-studio" class="pcb-studio creation-app" data-creation-app data-creation-fit aria-labelledby="pcb-studio-title">
+            <div class="pcb-head">
+              <div class="pcb-title-row">
+                <h1 id="pcb-studio-title">PCB Maker Studio</h1>
+                <label class="pcb-preset-lbl">
+                  <span class="pcb-sr-only">Choose startup board preset</span>
+                  <select id="pcb-preset" aria-label="Choose startup PCB preset"></select>
+                </label>
+                <output class="pcb-draft" id="pcb-draft" aria-live="polite">Local draft</output>
+              </div>
+              <div class="pcb-head-right">
+                <div class="pcb-head-actions" role="group" aria-label="Project file actions">
+                  <button type="button" class="pcb-tb-btn" id="pcb-open-json" title="Open saved PCB JSON file">Open</button>
+                  <button type="button" class="pcb-tb-btn" id="pcb-save-json" title="Save PCB project JSON file">Save</button>
+                  <button type="button" class="pcb-tb-btn" id="pcb-help" aria-haspopup="dialog" title="Keyboard shortcuts and tips">Shortcuts</button>
+                </div>
+                <a class="pcb-tb-btn pcb-mac-open" id="pcb-mac-open" data-web-only href="https://github.com/MrScandrett/MrScandrett.github.io/releases/download/pcb-maker-studio-v0.1.0/PCB-Maker-Studio-Mac.zip" aria-haspopup="dialog"><img src="../../../assets/images/lessons/pcb-maker/mac-app-icon.png" alt="" width="18" height="18" /> Get the Mac app</a>
+                <a class="pcb-read-link" data-web-only href="#pcb-overview">Read the lesson ↓</a>
+              </div>
+            </div>
+
+            <div id="pcb-studio-primary" class="pcb-primary" data-creation-primary>
+              <div class="pcb-toolbar" role="toolbar" aria-label="PCB drafting tools">
+                <div class="pcb-cluster" role="group" aria-label="Drafting tools">
+                  <span class="pcb-cluster-lbl" aria-hidden="true">Tools</span>
+                  <div class="pcb-seg">
+                    <button type="button" class="pcb-tb-btn is-active" data-pcb-tool="select" aria-pressed="true" title="Select and move parts (V)">Select <kbd>V</kbd></button>
+                    <button type="button" class="pcb-tb-btn" data-pcb-tool="route" aria-pressed="false" title="Route copper trace (X)">Route <kbd>X</kbd></button>
+                    <button type="button" class="pcb-tb-btn" data-pcb-tool="via" aria-pressed="false" title="Place plated via (U)">Via <kbd>U</kbd></button>
+                    <button type="button" class="pcb-tb-btn" data-pcb-tool="text" aria-pressed="false" title="Place silkscreen label">Text</button>
+                    <button type="button" class="pcb-tb-btn" data-pcb-tool="measure" aria-pressed="false" title="Measure distance in mm (M)">Ruler <kbd>M</kbd></button>
+                  </div>
+                </div>
+
+                <span class="pcb-divider" aria-hidden="true"></span>
+
+                <div class="pcb-cluster" role="group" aria-label="Copper layer and routing style">
+                  <span class="pcb-cluster-lbl" aria-hidden="true">Copper</span>
+                  <div class="pcb-seg">
+                    <button type="button" class="pcb-tb-btn is-active" data-pcb-layer="F.Cu" aria-pressed="true" title="Top Copper Layer (F.Cu)"><span class="pcb-layer-dot is-top" aria-hidden="true"></span>F.Cu</button>
+                    <button type="button" class="pcb-tb-btn" data-pcb-layer="B.Cu" aria-pressed="false" title="Bottom Copper Layer (B.Cu)"><span class="pcb-layer-dot is-bot" aria-hidden="true"></span>B.Cu</button>
+                  </div>
+                  <select id="pcb-trace-width" aria-label="Trace width in millimeters" title="Trace width"></select>
+                  <button type="button" class="pcb-tb-btn" id="pcb-bend-mode" title="Cycle trace corner bend style (45°, 90°, Free)">45°</button>
+                </div>
+
+                <span class="pcb-divider" aria-hidden="true"></span>
+
+                <div class="pcb-cluster" role="group" aria-label="Board overlays and history">
+                  <button type="button" class="pcb-tb-btn" id="pcb-pour-btn" aria-pressed="true" title="Toggle bottom GND copper plane">GND Pour</button>
+                  <button type="button" class="pcb-tb-btn" id="pcb-flip" aria-pressed="false" title="Flip between Top and Bottom board view">Top view</button>
+                  <div class="pcb-seg">
+                    <button type="button" class="pcb-tb-btn" id="pcb-undo" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">↶ Undo</button>
+                    <button type="button" class="pcb-tb-btn" id="pcb-redo" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">↷ Redo</button>
+                  </div>
+                  <button type="button" class="pcb-tb-btn is-subtle-danger" id="pcb-clear-traces" title="Clear all copper traces and vias to re-route">Unroute</button>
+                </div>
+              </div>
+
+              <div class="pcb-grid">
+                <aside class="pcb-palette" aria-label="Component footprint library">
+                  <div class="pcb-palette-head">
+                    <label class="pcb-sr-only" for="pcb-search">Search footprints</label>
+                    <input type="search" id="pcb-search" aria-label="Search footprints" placeholder="Find footprint…" />
+                    <label class="pcb-sr-only" for="pcb-cat">Filter by category</label>
+                    <select id="pcb-cat" aria-label="Footprint category"></select>
+                  </div>
+                  <div class="pcb-palette-list" id="pcb-palette-list" role="group" aria-label="Footprints to place"></div>
+                </aside>
+
+                <div class="pcb-stage-col">
+                  <div class="pcb-viewbar">
+                    <div class="pcb-hud" role="group" aria-label="Board status indicators">
+                      <span class="pcb-pill" id="pcb-hud-size" title="Board dimensions">72×46 mm</span>
+                      <button type="button" class="pcb-pill is-ok pcb-pill-btn" id="pcb-rats-badge" title="Inspect nets and unrouted airwires">✓ Routed</button>
+                      <button type="button" class="pcb-pill is-ok pcb-pill-btn" id="pcb-drc-badge" title="Open Design Rule Check panel">✓ DRC PASS</button>
+                      <span class="pcb-pill pcb-coord-pill" id="pcb-hud-coord" aria-label="Cursor coordinates">0.0, 0.0 mm</span>
+                    </div>
+                    <div class="pcb-zoom" role="group" aria-label="View mode and zoom">
+                      <div class="pcb-seg" role="group" aria-label="2D or 3D view">
+                        <button type="button" class="pcb-tb-btn is-active" data-pcb-view="2d" aria-pressed="true">2D</button>
+                        <button type="button" class="pcb-tb-btn" data-pcb-view="3d" aria-pressed="false">3D</button>
+                      </div>
+                      <span class="pcb-divider" aria-hidden="true"></span>
+                      <div class="pcb-seg" role="group" aria-label="Zoom controls">
+                        <button type="button" class="pcb-tb-btn" id="pcb-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+                        <output id="pcb-scale" aria-label="Zoom level">100%</output>
+                        <button type="button" class="pcb-tb-btn" id="pcb-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+                      </div>
+                      <button type="button" class="pcb-tb-btn" id="pcb-fit" title="Fit board to view">Fit</button>
+                    </div>
+                  </div>
+
+                  <div class="pcb-canvas-wrap">
+                    <div class="pcb-mode-banner" id="pcb-mode-banner" role="status" aria-live="polite" hidden>
+                      <span id="pcb-mode-text"></span>
+                      <div class="pcb-mode-actions" id="pcb-mode-actions"></div>
+                    </div>
+                    <div id="pcb-stage-2d">
+                      <svg id="pcb-svg" tabindex="0" viewBox="-6 -6 84 58" role="application" aria-label="Interactive 2-layer PCB layout canvas. Use V for Select, X for Route, U for Via, arrow keys to nudge selected items, R to rotate, Delete to remove, Escape to cancel."></svg>
+                    </div>
+                    <div id="pcb-stage-3d" hidden>
+                      <canvas id="pcb-3d-canvas" aria-label="Interactive 3D printed circuit board preview"></canvas>
+                      <div class="pcb-3d-bar">
+                        <div class="pcb-3d-btns" role="group" aria-label="3D camera angles">
+                          <button type="button" data-pcb-cam="iso">Iso</button>
+                          <button type="button" data-pcb-cam="top">Top</button>
+                          <button type="button" data-pcb-cam="bottom">Bottom</button>
+                          <button type="button" data-pcb-cam="side">Side</button>
+                          <button type="button" id="pcb-3d-shell">+ Shell</button>
+                        </div>
+                        <div class="pcb-3d-toggles">
+                          <label><input type="checkbox" id="pcb-3d-spin" checked /> Auto-spin</label>
+                          <label><input type="checkbox" id="pcb-3d-power" checked /> Power LEDs</label>
+                          <label><input type="checkbox" id="pcb-3d-cut" /> Cut open</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="pcb-status" id="pcb-status" role="status" aria-live="polite" aria-atomic="true">Select: drag parts to move, click pads to highlight nets, arrow keys nudge, R rotates.</p>
+                </div>
+
+                <aside class="pcb-inspector" aria-label="PCB Inspector">
+                  <div class="pcb-insp-tabs" role="tablist" aria-label="Inspector panels">
+                    <button type="button" class="pcb-insp-tab" role="tab" id="pcb-tab-board" aria-controls="pcb-panel-board" aria-selected="true" data-pcb-tab="board">Board</button>
+                    <button type="button" class="pcb-insp-tab" role="tab" id="pcb-tab-inspect" aria-controls="pcb-panel-inspect" aria-selected="false" tabindex="-1" data-pcb-tab="inspect">Inspect</button>
+                    <button type="button" class="pcb-insp-tab" role="tab" id="pcb-tab-drc" aria-controls="pcb-panel-drc" aria-selected="false" tabindex="-1" data-pcb-tab="drc">DRC</button>
+                    <button type="button" class="pcb-insp-tab" role="tab" id="pcb-tab-mfg" aria-controls="pcb-panel-mfg" aria-selected="false" tabindex="-1" data-pcb-tab="mfg">Export</button>
+                    <button type="button" class="pcb-insp-tab" role="tab" id="pcb-tab-shell" aria-controls="pcb-panel-shell" aria-selected="false" tabindex="-1" data-pcb-tab="shell">Shell</button>
+                  </div>
+                  <div class="pcb-insp-body">
+                    <div id="pcb-panel-board" role="tabpanel" aria-labelledby="pcb-tab-board"></div>
+                    <div id="pcb-panel-inspect" role="tabpanel" aria-labelledby="pcb-tab-inspect" hidden></div>
+                    <div id="pcb-panel-drc" role="tabpanel" aria-labelledby="pcb-tab-drc" hidden></div>
+                    <div id="pcb-panel-mfg" role="tabpanel" aria-labelledby="pcb-tab-mfg" hidden></div>
+                    <div id="pcb-panel-shell" role="tabpanel" aria-labelledby="pcb-tab-shell" hidden></div>
+                  </div>
+                  <input type="file" id="pcb-file-input" accept=".json,application/json" aria-label="Open PCB JSON file" hidden />
+                  <input type="file" id="pcb-shell-input" accept=".stl,.obj,.3mf" aria-label="Import a 3D model for the outer shell" multiple hidden />
+                </aside>
+              </div>
+            </div>
+
+            <dialog id="pcb-keys-dialog" aria-labelledby="pcb-keys-title">
+              <h2 id="pcb-keys-title">PCB Studio Keyboard Shortcuts</h2>
+              <dl class="pcb-shortcut-list">
+                <div><dt><kbd>V</kbd> / <kbd>X</kbd> / <kbd>U</kbd> / <kbd>M</kbd></dt><dd>Select, Route trace, Place via, Ruler measure</dd></div>
+                <div><dt><kbd>R</kbd></dt><dd>Rotate selected part or placement preview 90°</dd></div>
+                <div><dt><kbd>Arrows</kbd> (<kbd>Shift</kbd>+Arrow)</dt><dd>Nudge selected item by 1× (or 5×) grid step</dd></div>
+                <div><dt><kbd>Tab</kbd> (while routing)</dt><dd>Flip 45° / 90° corner bend direction</dd></div>
+                <div><dt><kbd>Delete</kbd> / <kbd>Backspace</kbd></dt><dd>Remove selected part, trace, via, or label</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Finish trace or cancel active placement/tool</dd></div>
+                <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch inspector tabs (Board, Inspect, DRC, Export, Shell)</dd></div>
+                <div><dt><kbd>Ctrl/⌘</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></dt><dd>Undo / Redo</dd></div>
+              </dl>
+              <p class="pcb-muted">Use Left/Right arrow keys when focused on an inspector tab to move between tabs. Scroll wheel or pinch zooms; drag blank space to pan.</p>
+              <form method="dialog"><button class="pcb-btn is-primary" type="submit">Close</button></form>
+            </dialog>
+          </section>
+
+          <dialog class="pcb-mac" id="pcb-mac-dialog" aria-labelledby="pcb-mac-title">
+            <div class="pcb-mac-top">
+              <img src="../../../assets/images/lessons/pcb-maker/mac-app-icon.png" alt="" width="64" height="64" />
+              <div>
+                <h2 id="pcb-mac-title">PCB Maker Studio for Mac</h2>
+                <p>The same studio in its own window. It works without the internet and saves each board as a file, and boards open in both places.</p>
+              </div>
+            </div>
+            <p class="pcb-mac-warn" id="pcb-mac-warn" hidden>This doesn't look like a Mac. The app won't run here, but the studio on this page does.</p>
+            <a class="pcb-btn is-primary pcb-mac-get" href="https://github.com/MrScandrett/MrScandrett.github.io/releases/download/pcb-maker-studio-v0.1.0/PCB-Maker-Studio-Mac.zip">Download the app</a>
+            <p class="pcb-muted">Version 0.1, an early version. Under 1 MB. Needs macOS 13 or later.</p>
+            <h3>The first time you open it</h3>
+            <ol>
+              <li>Double-click the download to unzip it, then drag <strong>PCB Maker Studio</strong> into <strong>Applications</strong>.</li>
+              <li>Open it. Your Mac will say it can't check the app, because it isn't from the App Store. Press <strong>Done</strong>, not Move to Trash.</li>
+              <li>Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>. Scroll down and press <strong>Open Anyway</strong>.</li>
+            </ol>
+            <p class="pcb-muted">You only do this once. A Mac managed by a school or a parent may not allow it, so ask them first.</p>
+            <p class="pcb-muted">To move the board on this page to the app, press <strong>Save</strong> here, then <strong>Open</strong> there.</p>
+            <form method="dialog"><button class="pcb-btn" type="submit">Close</button></form>
+          </dialog>
+
+          <nav class="ll-breadcrumb" aria-label="Breadcrumb">
+            <a href="../../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+            <a href="../../../steam-lessons.html#module-engineering">Engineering</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+            <span class="ll-crumb-current" aria-current="page">PCB Maker Studio</span>
+          </nav>
+
+          <section class="pcb-hero" id="pcb-overview" aria-labelledby="pcb-hero-heading">
+            <div>
+              <p class="pcb-kicker">Engineering · Electronics · Custom Hardware Design</p>
+              <h2 id="pcb-hero-heading">From Breadboard to Real Custom PCB</h2>
+              <p>A solderless breadboard proves your idea works. A <strong>printed circuit board (PCB)</strong> turns it into a product you can actually ship—smaller, tougher, repeatable, and ready to drop into a 3D-printed enclosure for your hardware startup. Use the studio above to lay out components, route copper on two layers, pass Design Rule Checks (DRC), inspect a live 3D render, and download manufacturing-ready Gerber files.</p>
+              <ul class="pcb-meta" aria-label="Lesson details">
+                <li>Grades 7–12 &amp; Founders</li>
+                <li>2–3 class periods</li>
+                <li>2D CAD + 3D Render</li>
+                <li>Real Gerber/BOM Export</li>
+              </ul>
+            </div>
+            <div>
+              <p class="pcb-kicker">Built-in Startup Starters</p>
+              <p>Try switching the <strong>Board</strong> preset in the toolbar:</p>
+              <ul>
+                <li><strong>Smart Plant Sensor:</strong> ESP32-WROOM Wi-Fi node with USB-C &amp; I2C header</li>
+                <li><strong>LED Startup Badge:</strong> Simple through-hole keychain board</li>
+                <li><strong>Mini Synth Macro Pad:</strong> 4-key RP2040 pocket instrument</li>
+                <li><strong>USB-C 3.3V Power Module:</strong> Heavy 2 oz copper bench supply</li>
+                <li><strong>Challenge: Route the Blink Board:</strong> Follow yellow airwires to clear DRC!</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-stackup" aria-labelledby="pcb-stackup-heading">
+            <h2 id="pcb-stackup-heading">Anatomy of a 2-Layer PCB Stackup</h2>
+            <p>A standard custom circuit board from a fab house is only <strong>1.6 mm thick</strong>—about as thick as a credit card and a half—yet it is a precision sandwich of five functional layers. Click each layer to see what it does.</p>
+            <div class="pcb-stack-wrap">
+              <div class="pcb-stack-layers" role="group" aria-label="PCB stackup layers">
+                <button type="button" class="pcb-stack-btn l-silk is-active" data-stack-layer="silk" aria-pressed="true"><span>Silkscreen (F.SilkS)</span><span>0.015 mm</span></button>
+                <button type="button" class="pcb-stack-btn l-mask" data-stack-layer="mask" aria-pressed="false"><span>Solder Mask (F.Mask)</span><span>0.025 mm</span></button>
+                <button type="button" class="pcb-stack-btn l-fcu" data-stack-layer="fcu" aria-pressed="false"><span>Top Copper (F.Cu)</span><span>0.035 mm</span></button>
+                <button type="button" class="pcb-stack-btn l-core" data-stack-layer="core" aria-pressed="false"><span>FR-4 Fiberglass Core</span><span>1.50 mm</span></button>
+                <button type="button" class="pcb-stack-btn l-bcu" data-stack-layer="bcu" aria-pressed="false"><span>Bottom Copper (B.Cu)</span><span>0.035 mm</span></button>
+              </div>
+              <div class="pcb-stack-info" id="pcb-stack-info" aria-live="polite">
+                <h3>Silkscreen (F.SilkS / B.SilkS) · 0.015 mm</h3>
+                <p>White (or black) epoxy ink printing component designators (R1, U1), pin-1 dots, polarity stripes, board name, and revision number so assemblers and debuggers know what goes where.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-real-world" aria-labelledby="pcb-gallery-heading">
+            <h2 id="pcb-gallery-heading">Real Production PCBs Up Close</h2>
+            <p>Notice how every board below combines solder mask color, shiny plated pads, white silkscreen labels, mounting holes, and neat component placement. Click any photograph to enlarge it for class discussion.</p>
+            <div class="pcb-gallery">
+              <figure class="pcb-photo" data-zoomable data-lightbox-group="pcb-gallery">
+                <img src="../../../assets/images/lessons/arduino-board-anatomy/uno-r3.webp" alt="Overhead photograph of an Arduino UNO R3 printed circuit board" loading="lazy" decoding="async" />
+                <figcaption>
+                  <strong>Through-hole &amp; SMD hybrid board (UNO R3)</strong>
+                  Easy-to-solder pin headers line the edges while compact SMD resistors and chips save board area in the middle.
+                  <span class="pcb-credit">Photo: MakeMagazinDE · Wikimedia Commons · CC BY-SA 4.0</span>
+                </figcaption>
+              </figure>
+              <figure class="pcb-photo" data-zoomable data-lightbox-group="pcb-gallery">
+                <img src="../../../assets/images/lessons/arduino-board-anatomy/nano-every.webp" alt="Overhead photograph of an Arduino Nano Every compact PCB" loading="lazy" decoding="async" />
+                <figcaption>
+                  <strong>Tight SMD packing (Nano Every)</strong>
+                  When your startup product has to fit in a pocket, surface-mount 0402/0805 parts and fine copper traces shrink the whole board down to a thumbnail.
+                  <span class="pcb-credit">Photo: Enirstad · Wikimedia Commons · CC BY-SA 4.0</span>
+                </figcaption>
+              </figure>
+              <figure class="pcb-photo" data-zoomable data-lightbox-group="pcb-gallery">
+                <img src="../../../assets/images/lessons/arduino-board-anatomy/uno-r4-wifi.webp" alt="Overhead photograph of an Arduino UNO R4 WiFi PCB showing an ESP32 RF module" loading="lazy" decoding="async" />
+                <figcaption>
+                  <strong>RF modules &amp; antenna keep-outs (UNO R4 WiFi)</strong>
+                  Notice the shielded Wi-Fi module along the edge—real products keep copper pours away from the antenna zone so wireless range stays strong.
+                  <span class="pcb-credit">Photo: Lomrjyo · Wikimedia Commons · CC BY-SA 4.0</span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-startup-flow" aria-labelledby="pcb-flow-heading">
+            <h2 id="pcb-flow-heading">How a Hardware Startup Ships a Board</h2>
+            <p>Going from a messy desk prototype to 1,000 customer units follows a predictable six-step pipeline. Open the <strong>Export</strong> tab in PCB Maker Studio to watch your estimated per-unit price drop dramatically as order volume climbs.</p>
+            <div class="pcb-pipeline">
+              <div class="pcb-step"><b>Step 1</b><h3>Idea &amp; Spec</h3><p>Lock board size, power source (USB-C, LiPo, AA), connectors, and enclosure mounting holes first.</p></div>
+              <div class="pcb-step"><b>Step 2</b><h3>Schematic</h3><p>Verify every electrical connection and resistor/capacitor value before placing a single millimeter of copper.</p></div>
+              <div class="pcb-step"><b>Step 3</b><h3>PCB Layout</h3><p>Place connectors at edges, decoupling caps close to chips, then route short 45° traces over a solid GND plane.</p></div>
+              <div class="pcb-step"><b>Step 4</b><h3>DRC &amp; Gerbers</h3><p>Fix shorts, clearances, and unrouted airwires until DRC reads <strong>PASS</strong>. Export Gerbers, drill file, BOM &amp; centroid CSV.</p></div>
+              <div class="pcb-step"><b>Step 5</b><h3>Proto Run (5 pcs)</h3><p>Order 5 bare or assembled boards (~$10–$35 total). Test power rails before plugging in expensive chips!</p></div>
+              <div class="pcb-step"><b>Step 6</b><h3>Pilot &amp; Scale</h3><p>Fix bugs in Rev 1.1, then run 100–1,000 boards with automated pick-and-place SMT assembly to cut unit cost in half.</p></div>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-trace-calc" aria-labelledby="pcb-calc-heading">
+            <h2 id="pcb-calc-heading">Copper Width &amp; Current (IPC-2221 Rule of Thumb)</h2>
+            <p>Copper traces are thin ribbons of metal—too narrow for high current, and they act like a tiny heater (and drop voltage). Standard signal traces are <strong>0.20–0.30 mm</strong> wide; power rails (+5V, VBAT, motor drivers) usually need <strong>0.60–1.50 mm</strong> or heavier <strong>2 oz copper</strong>.</p>
+            <div class="pcb-lesson-calc">
+              <label>Current (Amps)<input type="number" id="lc-amps" min="0.1" max="15" step="0.1" value="1.0" /></label>
+              <label>Copper Weight<select id="lc-oz"><option value="1">1 oz (35 µm)</option><option value="2">2 oz (70 µm)</option></select></label>
+              <label>Allowed Temp Rise (°C)<input type="number" id="lc-rise" min="5" max="40" step="5" value="10" /></label>
+              <p class="pcb-calc-out" id="lc-out" aria-live="polite">Recommended: ≥ 0.4 mm</p>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-rules" aria-labelledby="pcb-rules-heading">
+            <h2 id="pcb-rules-heading">Five Golden Rules for First-Time PCB Designers</h2>
+            <div class="pcb-rules-grid">
+              <div class="pcb-rule-card"><h3>1. Use 45° corners</h3><p>Avoid sharp acute bends (&lt; 90°). Smooth 45° miters prevent etchant pooling ("acid traps") during manufacturing and look clean like pro boards.</p></div>
+              <div class="pcb-rule-card"><h3>2. Put decoupling caps close</h3><p>Every chip gets a 100 nF ceramic capacitor right next to its VCC and GND pins to absorb tiny power spikes when logic gates switch.</p></div>
+              <div class="pcb-rule-card"><h3>3. Pour a bottom GND plane</h3><p>Instead of snaking thin GND wires everywhere, turn the bottom layer into one wide copper sheet connected with vias. It reduces noise and makes routing way easier.</p></div>
+              <div class="pcb-rule-card"><h3>4. Check board edge &amp; mounting</h3><p>USB-C ports go flush on the edge so cables actually plug in! Add M3 corner holes early so your board fits neatly inside a 3D-printed case.</p></div>
+              <div class="pcb-rule-card"><h3>5. Always label your board</h3><p>Print the product name, revision (<code>v1.0</code>), pin labels (<code>+5V GND SDA SCL</code>), and LED polarity on silkscreen. Future you will thank present you at 10 PM.</p></div>
+            </div>
+          </section>
+
+          <section class="pcb-card" id="pcb-shell-guide" aria-labelledby="pcb-shell-heading">
+            <h2 id="pcb-shell-heading">Give Your Board a Shell</h2>
+            <p>A product is a board <em>and</em> the case around it, and the two are designed together. Open the <strong>Shell</strong> tab in the studio and import a case you drew in Forge, Workbench, Tinkercad or Blender (STL, OBJ or 3MF). It appears around your board in 3D.</p>
+            <ul>
+              <li><strong>Leave a gap.</strong> Printers and saws are not perfect, so give the board 1 to 2 mm of air on every side.</li>
+              <li><strong>Mind the tall parts.</strong> The lid has to clear the highest connector or capacitor, not just the board.</li>
+              <li><strong>Line up the openings.</strong> If the check says a wall runs into <code>J1</code>, that connector needs a hole there, or a new spot on the board.</li>
+              <li><strong>Cut it open.</strong> Turn on <strong>Cut open</strong> in the 3D view to look inside the case from the front.</li>
+            </ul>
+          </section>
+
+          <section class="pcb-card" id="pcb-files-guide" aria-labelledby="pcb-files-heading">
+            <h2 id="pcb-files-heading">What's Inside Your Exported Manufacturing ZIP?</h2>
+            <ul>
+              <li><strong><code>F_Cu.gtl</code> / <code>B_Cu.gbl</code>:</strong> Exact copper trace and pad artwork for the top and bottom layers (RS-274X Gerber format).</li>
+              <li><strong><code>F_Mask.gts</code> / <code>B_Mask.gbs</code>:</strong> Openings where solder mask is left off so pads stay exposed for soldering.</li>
+              <li><strong><code>F_SilkS.gto</code>:</strong> White silkscreen outlines and labels printed on top of the board.</li>
+              <li><strong><code>Edge_Cuts.gm1</code>:</strong> CNC router cut path defining your board's exact width, height, and rounded corners.</li>
+              <li><strong><code>PTH.drl</code>:</strong> Excellon drill coordinate table listing every hole size (vias, through-hole pins, and M3 mounts).</li>
+              <li><strong><code>BOM.csv</code> &amp; <code>PickAndPlace.csv</code>:</strong> Part list + X/Y/rotation coordinates used by automated assembly machines to place SMD parts.</li>
+            </ul>
+          </section>
+
+          <section class="pcb-card" id="pcb-quiz" aria-labelledby="pcb-quiz-heading">
+            <h2 id="pcb-quiz-heading">Knowledge Check</h2>
+            <div class="pcb-question" data-answer="b" data-explanation="A via is a tiny copper-plated drill hole that electrically connects traces on F.Cu (top) to B.Cu (bottom) or inner layers.">
+              <p>1. What job does a <em>via</em> perform on a 2-layer PCB?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">Holds an M3 standoff screw into the enclosure</button>
+                <button type="button" class="pcb-option" data-choice="b">Connects a copper trace electrically between the top and bottom layers</button>
+                <button type="button" class="pcb-option" data-choice="c">Prevents solder bridges between neighboring pins</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-question" data-answer="c" data-explanation="Solder mask is the colored insulating coating (green, black, blue, purple, etc.) with openings only over the pads you need to solder.">
+              <p>2. Why are PCBs coated in green, black, or blue solder mask?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">To conduct extra ground current around the edges</button>
+                <button type="button" class="pcb-option" data-choice="b">To replace the FR-4 fiberglass core</button>
+                <button type="button" class="pcb-option" data-choice="c">To protect copper from oxidation and prevent accidental solder bridges</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-question" data-answer="a" data-explanation="Yellow ratsnest airwires show which pads belong to the same net but are not yet connected by copper.">
+              <p>3. In PCB layout software, what does a yellow dashed ratsnest airwire tell you?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">Two pads share a net and still need to be connected with copper</button>
+                <button type="button" class="pcb-option" data-choice="b">A trace is too wide for the current</button>
+                <button type="button" class="pcb-option" data-choice="c">A silkscreen label is overlapping a mounting hole</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-question" data-answer="b" data-explanation="High-current power traces need extra cross-sectional copper area (wider trace or 2 oz copper) to avoid overheating and voltage drop.">
+              <p>4. Which trace should be widest on a USB-C powered IoT board?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">The I2C sensor clock line (SCL)</button>
+                <button type="button" class="pcb-option" data-choice="b">The main +5V / +3.3V power rail</button>
+                <button type="button" class="pcb-option" data-choice="c">The reset button signal line</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-question" data-answer="c" data-explanation="Gerber (.gtl/.gbl/.gts/.gto/.gm1) + Excellon drill (.drl) files are the universal CADCAM package factories read to fabricate bare PCBs.">
+              <p>5. Which file bundle do you upload to a fab house to manufacture your bare PCB?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">A single screenshot PNG of your layout</button>
+                <button type="button" class="pcb-option" data-choice="b">An Arduino .ino sketch file</button>
+                <button type="button" class="pcb-option" data-choice="c">Gerber layer files plus the Excellon drill (.drl) file in a ZIP</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-question" data-answer="a" data-explanation="Setup charges, stencil fabrication, and bulk component pricing spread across more boards, drastically lowering the cost per unit at 100 or 1,000 units.">
+              <p>6. Why does a startup's per-board cost drop sharply between 5 prototypes and 1,000 production units?</p>
+              <div class="pcb-options" role="group">
+                <button type="button" class="pcb-option" data-choice="a">Fixed setup/tooling costs spread across more units and parts get volume discounts</button>
+                <button type="button" class="pcb-option" data-choice="b">Production boards skip the FR-4 fiberglass core</button>
+                <button type="button" class="pcb-option" data-choice="c">Larger orders do not require solder mask or copper traces</button>
+              </div>
+              <div class="pcb-q-feedback" aria-live="polite"></div>
+            </div>
+            <div class="pcb-quiz-footer">
+              <p id="pcb-quiz-score" aria-live="polite">0 of 6 answered</p>
+              <button type="button" class="pcb-btn" id="pcb-quiz-reset">Reset quiz</button>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head">
+          <div class="ll-tabs">
+            <button class="ll-tab" aria-selected="true" data-pane="pcb-outline">Outline</button>
+            <button class="ll-tab" aria-selected="false" data-pane="pcb-notes">Notes</button>
+          </div>
+          <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
+        </div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="pcb-outline">
+            <span class="ll-label">This lesson covers</span>
+            <div class="ll-info"><strong>PCB Maker Studio</strong>Place footprints, route F.Cu &amp; B.Cu traces, drop vias, run live DRC, view in 3D, and export real Gerbers.</div>
+            <div class="ll-info"><strong>2-Layer Stackup</strong>Silkscreen, solder mask, copper foil, FR-4 core, and bottom ground plane.</div>
+            <div class="ll-info"><strong>Real Production Boards</strong>Photos of hybrid, compact SMD, and RF Wi-Fi boards.</div>
+            <div class="ll-info"><strong>Startup Hardware Pipeline</strong>Idea → Schematic → Layout → DRC → Proto 5 pcs → Scale 1,000 pcs.</div>
+            <div class="ll-info"><strong>IPC-2221 &amp; Golden Rules</strong>Trace width vs. current, 45° corners, decoupling caps, and mounting holes.</div>
+            <div class="ll-info"><strong>Manufacturing Export Guide</strong>What every Gerber, Excellon, BOM, and Pick-and-Place file does.</div>
+          </div>
+          <div class="ll-pane" id="pcb-notes">
+            <div class="ll-info"><strong>Shortcuts</strong><kbd>V</kbd> Select · <kbd>X</kbd> Route (<kbd>Tab</kbd> flips bend) · <kbd>U</kbd> Via · <kbd>M</kbd> Ruler · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete.</div>
+            <div class="ll-info"><strong>Try the Challenge!</strong>Pick <em>Challenge: Route the Blink Board</em> from the Board menu and eliminate all 6 yellow airwires.</div>
+            <div class="ll-info"><strong>ENIG vs HASL</strong>ENIG coats pads in thin gold—flattest surface for fine SMD parts and looks awesome on startup demos.</div>
+            <div class="ll-info"><strong>Antenna Keep-Out</strong>Never pour solid copper underneath the gold Wi-Fi meander antenna on an ESP32 module.</div>
+            <div class="ll-info"><strong>Open Source Tools</strong>Once you master this studio, your next step is <strong>KiCad</strong> (free, industry-standard PCB CAD)!</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/lesson-content.js"></script>
+  <script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/electronics-glossary.json"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/electricity-path.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script type="module" src="../../../assets/js/lessons/pcb-maker-ui.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+</body>
+</html>
