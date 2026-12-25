@@ -1,0 +1,61 @@
+/* Gabriel's Horn (lessons/mathematics/advanced-and-calculus/gabriels-horn.html) */
+.ll-viewport { --ll-accent: #b45309; --ll-tab-active: #b45309; }
+.gh-page { --gh-vol: #1d64c8; --gh-area: #b8480b; padding-bottom: 3rem; }
+html[data-lighting="night"] .gh-page { --gh-vol: #7db4ff; --gh-area: #ff9d5c; }
+
+.gh-hero { padding: 0.6rem 0 1.2rem; text-align: center; }
+.gh-hero h1 { max-width: none; margin: 0 auto; font-size: min(2.6rem, 1.25rem + 4.5vw); }
+.gh-lede { max-width: 62ch; margin: 0.6rem auto 0; font-size: 1.05rem; line-height: 1.6; }
+
+.gh-card { margin: 0 0 1.1rem; padding: 1.2rem clamp(0.9rem, 3vw, 1.5rem); border: 1px solid var(--line, #d2d2d7); border-radius: var(--radius, 18px); background: var(--surface-elevated, #fff); }
+.gh-card h2 { margin: 0 0 0.5rem; font-size: 1.3rem; }
+.gh-card h3 { margin: 1.1rem 0 0.35rem; font-size: 1.05rem; }
+.gh-card p, .gh-card li { max-width: 72ch; line-height: 1.6; }
+.gh-card > p { margin: 0 0 0.7rem; }
+.gh-vol { color: var(--gh-vol); }
+.gh-area { color: var(--gh-area); }
+
+.gh-stage { margin: 0.8rem 0; }
+.gh-view { position: relative; height: clamp(260px, 46vh, 420px); border-radius: 14px; overflow: hidden; background: #0c1424; color: #eef3fb; }
+.gh-view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.gh-hud { position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.6rem; margin: 0; padding: 0.35rem 0.65rem; width: fit-content; max-width: calc(100% - 1.4rem); border-radius: 8px; background: #0c1424d9; color: #eef3fb; font-size: 0.88rem; line-height: 1.4; pointer-events: none; }
+.gh-stage figcaption, .gh-plot figcaption { margin-top: 0.45rem; font-size: 0.88rem; line-height: 1.5; }
+.gh-plot { margin: 0.8rem 0; }
+.gh-plot-box { height: 250px; border: 1px solid var(--line, #d2d2d7); border-radius: 12px; overflow: hidden; }
+.gh-plot-box canvas { display: block; }
+
+.gh-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin: 0.6rem 0; }
+.gh-btn { min-height: 40px; padding: 0.4rem 0.85rem; border: 1px solid var(--line, #c7ccd4); border-radius: 999px; background: transparent; color: var(--text, #1d1d1f); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.gh-btn:hover { border-color: currentColor; }
+.gh-btn[aria-pressed="true"] { background: var(--text, #1d1d1f); border-color: var(--text, #1d1d1f); color: var(--bg, #fff); }
+.gh-slider { display: grid; gap: 0.25rem; margin: 0.7rem 0; font-weight: 600; }
+.gh-slider input { width: 100%; min-height: 32px; accent-color: var(--gh-area); }
+
+.gh-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 0.6rem; margin: 0.7rem 0; }
+.gh-read div { padding: 0.55rem 0.75rem; border: 1px solid var(--line, #d2d2d7); border-radius: 10px; font-size: 0.85rem; }
+.gh-read strong { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.gh-note { padding: 0.75rem 0.95rem; border-left: 4px solid var(--gh-area); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--gh-area) 9%, transparent); }
+
+.gh-bar { position: relative; height: 34px; margin: 0.5rem 0 0.3rem; border: 1px solid var(--line, #c7ccd4); border-radius: 8px; overflow: hidden; }
+.gh-bar span { display: block; height: 100%; width: 0; background: var(--gh-area); }
+
+.gh-steps { padding-left: 1.3rem; }
+.gh-steps li { margin: 0.45rem 0; }
+.gh-math { font-size: 1.08rem; }
+.gh-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1.2rem; }
+
+.gh-q { margin: 0; padding: 0.8rem 0; border: 0; border-top: 1px solid var(--line, #d2d2d7); }
+.gh-q legend { float: left; width: 100%; margin-bottom: 0.4rem; padding: 0; font-weight: 600; line-height: 1.5; }
+.gh-q .gh-row { clear: both; margin: 0; }
+.gh-q output { display: block; margin-top: 0.45rem; line-height: 1.5; }
+
+@media (prefers-reduced-motion: no-preference) { .gh-bar span { transition: width 0.4s ease; } }
+@media print {
+  .gh-row:not(.gh-q .gh-row), .gh-slider:not(:has(textarea)), .gh-hud { display: none; }
+  .gh-view, .gh-plot-box { height: auto; }
+  .gh-view canvas, .gh-plot-box canvas { width: 100% !important; height: auto !important; }
+  .gh-view canvas { max-height: 210px; object-fit: cover; }
+  .gh-card { padding: 0.8rem 1.1rem; margin-bottom: 0.7rem; }
+  .gh-read { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+}
+.gh-slider textarea { width: 100%; box-sizing: border-box; padding: 0.6rem 0.7rem; border: 1px solid var(--line, #c7ccd4); border-radius: 10px; background: var(--surface-elevated, #fff); color: var(--text, #1d1d1f); font: inherit; font-weight: 400; line-height: 1.5; }

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gabriel's Horn: Fill It, But Never Paint It · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Stretch a 3D horn that holds a finite amount of paint but has an endless wall. Watch the volume level off while the area keeps climbing, then find out why it isn't a contradiction." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/gabriels-horn.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="gh-page">
+        <section class="hero gh-hero">
+          <p class="eyebrow">Mathematics · Calculus and infinity</p>
+          <h1>Gabriel's Horn</h1>
+          <p class="gh-lede">Here is a horn you could fill with just over three cubic units of paint. But if you tried to paint its wall, you would never finish. How can both be true?</p>
+        </section>
+
+        <section class="gh-card" id="stretch-lab">
+          <h2>Lab 1 · Stretch the horn</h2>
+          <p>Draw the curve <i>y</i> = 1/<i>x</i>, starting at <i>x</i> = 1, and spin it around the <i>x</i>-axis. The real horn goes on forever. Ours stops wherever you choose. <strong>Before you move the slider, predict:</strong> which will grow more, the <span class="gh-vol">volume</span> inside or the <span class="gh-area">area</span> of the wall?</p>
+
+          <figure class="gh-stage" data-present>
+            <div class="gh-view" data-night-keep data-skin-keep>
+              <canvas id="gh-canvas" role="img" aria-label="3D model of Gabriel's Horn, wide at the mouth and narrowing forever. The numbers below describe it."></canvas>
+              <p class="gh-hud" id="gh-hud">Building the horn…</p>
+            </div>
+            <figcaption>Two units across at the mouth. Ten times farther along, it is ten times narrower.</figcaption>
+          </figure>
+
+          <label class="gh-slider"><span>The horn ends at <i>x</i> = <span id="gh-b">4</span></span>
+            <input id="gh-length" type="range" min="0.05" max="3" step="0.01" value="0.602" /></label>
+          <div class="gh-row"><button type="button" class="gh-btn" id="gh-stretch">▶ Stretch it</button>
+            <span class="gh-row" id="gh-view" role="group" aria-label="Where to look from">
+              <button type="button" class="gh-btn" value="mouth" aria-pressed="true">From the mouth</button>
+              <button type="button" class="gh-btn" value="tip" aria-pressed="false">Fly to the tip</button>
+            </span></div>
+          <div class="gh-row" id="gh-look" role="group" aria-label="What to show">
+            <button type="button" class="gh-btn" value="wall" aria-pressed="true">Wall</button>
+            <button type="button" class="gh-btn" value="paint" aria-pressed="false">Cut open, full of paint</button>
+            <button type="button" class="gh-btn" value="discs" aria-pressed="false">Sliced into discs</button>
+          </div>
+
+          <div class="gh-read">
+            <div>Volume inside<strong class="gh-vol" id="gh-v">2.356</strong></div>
+            <div>Share of the endless horn's volume<strong class="gh-vol" id="gh-full">75.0%</strong></div>
+            <div>Area of the wall<strong class="gh-area" id="gh-a">9.42</strong></div>
+            <div>Radius at the tip<strong id="gh-r">0.25</strong></div>
+          </div>
+          <figure class="gh-plot"><div class="gh-plot-box"><canvas id="gh-race" role="img" aria-label="Graph of volume and wall area against length. Volume levels off just above 3. Area climbs in a steady line."></canvas></div>
+            <figcaption>Each gridline across is ten times longer. The volume flattens out below π ≈ 3.14. The area adds the same amount, about 14.5, every time the horn gets ten times longer, so it passes any number you name.</figcaption></figure>
+        </section>
+
+        <section class="gh-card" id="coat-lab">
+          <h2>Lab 2 · So why isn't it a contradiction?</h2>
+          <p>If the horn is full of paint, isn't the inside of the wall already painted? Yes! The trick is in the word “coat”. Volume and area measure different things, and an area alone doesn't tell you how much paint you need. You also need to know <strong>how thick</strong> the paint is. Try a coat on each side.</p>
+          <div class="gh-row" id="gh-side" role="group" aria-label="Which side to paint">
+            <button type="button" class="gh-btn" value="in" aria-pressed="true">Paint the inside</button>
+            <button type="button" class="gh-btn" value="out" aria-pressed="false">Paint the outside</button>
+          </div>
+          <figure class="gh-plot"><div class="gh-plot-box"><canvas id="gh-coat" role="img" aria-label="Side view of the horn cut in half, showing a coat of paint along its wall."></canvas></div>
+            <figcaption>The horn cut in half and seen from the side. The orange lines are the wall and the blue is paint. The numbers are positions along <i>x</i>.</figcaption></figure>
+          <label class="gh-slider"><span>Coat thickness: <span id="gh-t">0.20</span></span>
+            <input id="gh-thick" type="range" min="0.05" max="0.6" step="0.01" value="0.2" /></label>
+          <div class="gh-read">
+            <div>Paint used by <i>x</i> = 1,000<strong id="gh-coat-1"></strong></div>
+            <div>Paint used by <i>x</i> = 1,000,000<strong id="gh-coat-2"></strong></div>
+            <div>Paint for the endless horn<strong id="gh-coat-3"></strong></div>
+          </div>
+          <p class="gh-note" id="gh-coat-say" aria-live="polite"></p>
+          <p>So “you can fill it but never paint it” is only true for a coat with the same thickness everywhere. If the paint may get thinner as it goes, a finite amount covers the whole endless wall. Real paint can't do that, because it is made of molecules.</p>
+        </section>
+
+        <section class="gh-card" id="far-lab">
+          <h2>Lab 3 · A horn as long as the universe</h2>
+          <p>“Infinite area” sounds as if it should get huge quickly. Suppose one unit is one meter, so the mouth is two meters wide. How much wall would these horns have?</p>
+          <div class="gh-row" id="gh-places" role="group" aria-label="How far the horn reaches">
+            <button type="button" class="gh-btn" value="10" aria-pressed="true">Across a classroom</button>
+            <button type="button" class="gh-btn" value="3.844e8" aria-pressed="false">To the Moon</button>
+            <button type="button" class="gh-btn" value="1.496e11" aria-pressed="false">To the Sun</button>
+            <button type="button" class="gh-btn" value="4.02e16" aria-pressed="false">To the nearest star after the Sun</button>
+            <button type="button" class="gh-btn" value="8.8e26" aria-pressed="false">Across the observable universe</button>
+          </div>
+          <div class="gh-bar" aria-hidden="true"><span id="gh-bar"></span></div>
+          <p id="gh-far-say" aria-live="polite"></p>
+          <div class="gh-read">
+            <div>Wall area<strong class="gh-area" id="gh-far-a"></strong></div>
+            <div>Volume<strong class="gh-vol" id="gh-far-v"></strong></div>
+          </div>
+          <p>Even a horn that crosses everything we can see has less wall than one basketball court (437 m²). To cover the court it would have to be about 1,500 times longer still. Infinity isn't a very big number that the horn reaches. It means there is <strong>no limit</strong>, however slowly you get there.</p>
+        </section>
+
+        <section class="gh-card" id="why">
+          <h2>The calculus, step by step</h2>
+          <div class="gh-two">
+            <div>
+              <h3 class="gh-vol">Volume: add up discs</h3>
+              <ol class="gh-steps">
+                <li>At position <i>x</i> the horn's radius is 1/<i>x</i>, so a slice is a disc of area π(1/<i>x</i>)² = π/<i>x</i>².</li>
+                <li>Add the discs from 1 to <i>b</i>: <span class="gh-math">∫<sub>1</sub><sup><i>b</i></sup> π/<i>x</i>² d<i>x</i> = π(1 − 1/<i>b</i>)</span>.</li>
+                <li>As <i>b</i> grows, 1/<i>b</i> shrinks to 0. The volume closes in on exactly <strong>π</strong>.</li>
+              </ol>
+            </div>
+            <div>
+              <h3 class="gh-area">Area: add up rings</h3>
+              <ol class="gh-steps">
+                <li>A thin ring of wall has circumference 2π/<i>x</i>. The wall slants, so its width is a little more than d<i>x</i>.</li>
+                <li>Pretend it doesn't slant. Then we get <em>less</em> than the true area: <span class="gh-math">∫<sub>1</sub><sup><i>b</i></sup> 2π/<i>x</i> d<i>x</i> = 2π ln <i>b</i></span>.</li>
+                <li>ln <i>b</i> has no limit. The true area is even bigger, so it has <strong>no limit</strong> either.</li>
+              </ol>
+            </div>
+          </div>
+          <p>It all comes down to 1/<i>x</i>² against 1/<i>x</i>. Both shrink towards zero, but only the first shrinks fast enough for its total to settle. New to integrals? Start with <a href="area-under-a-curve.html">Area Under a Curve</a>.</p>
+        </section>
+
+        <section class="gh-card" id="power-lab">
+          <h2>Lab 4 · Change the curve</h2>
+          <p>Is 1/<i>x</i> special? Spin <i>y</i> = 1/<i>x</i><sup><i>p</i></sup> instead and hunt for the values of <i>p</i> that still give a paradox: finite volume, endless wall.</p>
+          <label class="gh-slider"><span>Power <i>p</i> = <span id="gh-p">1.00</span></span>
+            <input id="gh-power-slider" type="range" min="0.3" max="1.6" step="0.05" value="1" /></label>
+          <figure class="gh-plot"><div class="gh-plot-box"><canvas id="gh-power" role="img" aria-label="Graph of volume and wall area against length for the power you chose."></canvas></div>
+            <figcaption>A line that flattens out has a limit. A line that keeps rising doesn't. Close to the edge it is hard to tell by eye, which is why we need the proof.</figcaption></figure>
+          <div class="gh-read">
+            <div>Volume of the endless horn<strong class="gh-vol" id="gh-p-v"></strong></div>
+            <div>Area of the endless wall<strong class="gh-area" id="gh-p-a"></strong></div>
+          </div>
+          <p class="gh-note" id="gh-p-say" aria-live="polite"></p>
+          <details><summary>What is the rule?</summary>
+            <p>The volume adds up 1/<i>x</i><sup>2<i>p</i></sup>, which settles when 2<i>p</i> is more than 1. The area behaves like 1/<i>x</i><sup><i>p</i></sup>, which settles only when <i>p</i> is more than 1. So every power above ½, up to and including 1, makes a paradox horn. Our horn is the steepest one.</p></details>
+        </section>
+
+        <section class="gh-card" id="story">
+          <h2>Who found it?</h2>
+          <p>Evangelista Torricelli, who also made the first mercury barometer, worked it out in 1641 and published it in 1644. That was decades before Newton and Leibniz published calculus, so he compared thin slices of the solid with shapes he already knew. People were astonished that something endlessly long could have an ordinary, finite volume, and philosophers argued about whether it made sense at all.</p>
+          <p>It is also called <strong>Torricelli's trumpet</strong>. The name Gabriel's Horn came later, from the angel Gabriel, who is often pictured blowing a trumpet that joins the finite and the infinite.</p>
+        </section>
+
+        <section class="gh-card" id="check">
+          <h2>Check yourself</h2>
+          <fieldset class="gh-q"><legend>1. The horn ends at x = 5. What share of the endless horn's volume does it hold?</legend>
+            <div class="gh-row">
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="That is 1/5, the share still missing beyond x = 5.">20%</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="The volume is π(1 − 1/b). Put b = 5 into it: what is 1 − 1/5?">50%</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-right data-say="1 − 1/5 = 4/5. Most of the volume is near the mouth.">80%</button>
+            </div><output></output></fieldset>
+          <fieldset class="gh-q"><legend>2. A horn gets ten times longer, from 1,000 to 10,000. Its wall area…</legend>
+            <div class="gh-row">
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="The new part is ten times longer but far narrower, so the area grows much more slowly than that.">gets ten times bigger</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-right data-say="2π ln b goes up by 2π ln 10 ≈ 14.5 forevery ten times longer, wherever you start.">goes up by about 14.5</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="It grows slowly, but it never stops. That is what makes it infinite.">hardly changes, because it is near its limit</button>
+            </div><output></output></fieldset>
+          <fieldset class="gh-q"><legend>3. Why can a finite amount of paint touch the whole inside wall?</legend>
+            <div class="gh-row">
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="The inside and outside have the same endless area. The wall in our horn has no thickness.">The inside is smaller than the outside</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-right data-say="The horn squeezes the paint thinner and thinner, towards zero.">The layer gets thinner as the horn narrows</button>
+              <button type="button" class="gh-btn" aria-pressed="false" data-say="It really does touch all of it, in the world of perfect math. Real paint would get stuck.">It can't. It stops part of the way along</button>
+            </div><output></output></fieldset>
+          <label class="gh-slider"><span>In your own words: why is this not a contradiction?</span><textarea rows="4" aria-label="Your explanation"></textarea></label>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script type="module" src="../../../assets/js/lessons/gabriels-horn.mjs"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>
