@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import esbuild from "esbuild";
 import { createHash } from "node:crypto";
 import { minify as minifyHtml } from "html-minifier-terser";
+import { APPS as VISIT_APPS } from "./build-visit-apps.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, "dist");
@@ -363,7 +364,9 @@ function rewriteImages(html, file) {
 }
 
 async function minifyHtmlFiles() {
-  const htmlFiles = await walk(DIST, ".html");
+  // The visit desk apps are finished single files; minifying their script a second time breaks it.
+  const finished = new Set(VISIT_APPS.map((app) => path.join(DIST, app.id, "index.html")));
+  const htmlFiles = (await walk(DIST, ".html")).filter((file) => !finished.has(file));
   let before = 0;
   let after = 0;
   const failed = [];

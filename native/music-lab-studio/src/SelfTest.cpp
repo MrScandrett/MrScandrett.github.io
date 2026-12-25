@@ -1,52 +1,7 @@
 #include "SelfTest.h"
+#include "TestTools.h"
 #include "MainView.h"
 #include <iostream>
-
-static juce::String option (const juce::StringArray& args, const juce::String& name)
-{
-    const int i = args.indexOf (name);
-    return i >= 0 ? args[i + 1] : juce::String();
-}
-
-static void wait (int ms)    { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
-
-static void report (const juce::String& step, bool ok, const juce::String& detail = {})
-{
-    auto* o = new juce::DynamicObject();
-    o->setProperty ("step", step);
-    o->setProperty ("ok", ok);
-    o->setProperty ("detail", detail);
-    std::cout << juce::JSON::toString (juce::var (o), true) << std::endl;
-}
-
-static juce::Result load (Session& s, int track, const juce::File& f)
-{
-    auto result = juce::Result::fail ("no answer");
-    bool answered = false;
-    s.loadPlugin (track, f, [&] (juce::Result r) { result = r; answered = true; });
-    for (int i = 0; i < 1300 && ! answered; ++i) wait (50);
-    return result;
-}
-
-static juce::AudioPluginInstance* instanceOn (Session& s, int track)
-{
-    auto* e = dynamic_cast<te::ExternalPlugin*> (s.tracks[track]->firstPlugin().get());
-    return e != nullptr ? e->getAudioPluginInstance() : nullptr;
-}
-
-static juce::String useDevice (Session& s, const juce::String& device)
-{
-    auto& devices = s.getEngine().getDeviceManager().deviceManager;
-    auto setup = devices.getAudioDeviceSetup();
-    setup.inputDeviceName = setup.outputDeviceName = device;
-    setup.useDefaultInputChannels = setup.useDefaultOutputChannels = false;
-    setup.inputChannels.setRange (0, 256, true);
-    setup.outputChannels.clear();
-    setup.outputChannels.setRange (0, 2, true);
-    const auto error = devices.setAudioDeviceSetup (setup, true);
-    wait (1000);
-    return error;
-}
 
 int runSelfTest (const juce::StringArray& args)
 {
@@ -266,18 +221,6 @@ int runSelfTest (const juce::StringArray& args)
     r = s.exportWav (out.getChildFile ("reopened.wav"));
     report ("export reopened", r.wasOk(), r.getErrorMessage());
     return 0;
-}
-
-//==============================================================================
-template <typename Type>
-static Type* findChild (juce::Component& parent, std::function<bool (Type&)> matches)
-{
-    for (auto* c : parent.getChildren())
-    {
-        if (auto* t = dynamic_cast<Type*> (c); t != nullptr && t->isVisible() && matches (*t)) return t;
-        if (auto* deeper = findChild<Type> (*c, matches)) return deeper;
-    }
-    return nullptr;
 }
 
 int runWindowTest (const juce::StringArray& args)
@@ -895,7 +838,7 @@ int runChainTest (const juce::StringArray& args)
                 for (juce::PopupMenu::MenuItemIterator i (m, true); i.next();)
                 {
                     auto& it = i.getItem();
-                    if (it.isSeparator || it.subMenu != nullptr) continue;
+                    if (it.isSeparator || it.isSectionHeader || it.subMenu != nullptr) continue;
                     ++count;
                     if (it.action == nullptr) faults.add (it.text + " does nothing");
                     if (it.commandManager != nullptr)

@@ -1,4 +1,5 @@
 #include "PianoRoll.h"
+#include "Notation.h"
 
 static constexpr int rowHeight = 13, toolHeight = 34, rulerHeight = 18, laneHeight = 62;
 static constexpr double shortest = 1.0 / 32;
@@ -16,7 +17,7 @@ static juce::String drumName (int pitch)
 
 PianoRoll::PianoRoll (Session& s) : session (s)
 {
-    for (juce::Component* c : { (juce::Component*) &gridBox, (juce::Component*) &quantize, (juce::Component*) &zoomOut, (juce::Component*) &zoomIn, (juce::Component*) &fit, (juce::Component*) &done, (juce::Component*) &across, (juce::Component*) &down })
+    for (juce::Component* c : { (juce::Component*) &gridBox, (juce::Component*) &quantize, (juce::Component*) &zoomOut, (juce::Component*) &zoomIn, (juce::Component*) &fit, (juce::Component*) &done, (juce::Component*) &scoreButton, (juce::Component*) &across, (juce::Component*) &down })
     {
         addAndMakeVisible (c);
         c->setWantsKeyboardFocus (false);
@@ -34,6 +35,8 @@ PianoRoll::PianoRoll (Session& s) : session (s)
     zoomIn.setTitle ("Zoom in on notes"); zoomOut.setTitle ("Zoom out of notes"); fit.setTitle ("Show the whole clip");
     done.setTooltip ("Back to the mixer");
     done.onClick = [this] { if (onClose) onClose(); };
+    scoreButton.setTooltip ("Read and edit these notes as sheet music, in its own window");
+    scoreButton.onClick = [this] { if (onScore) onScore(); };
     for (auto* b : { &across, &down }) { b->setAutoHide (false); b->addListener (this); }
     head.ruler = rulerHeight + 4;       // the handle needs a little more height than the numbers
     head.toX = [this] (double seconds)
@@ -223,7 +226,8 @@ void PianoRoll::resized()
 {
     auto r = getLocalBounds();
     auto tools = r.removeFromTop (toolHeight).reduced (6, 4);
-    done.setBounds (tools.removeFromRight (64)); tools.removeFromRight (10);
+    done.setBounds (tools.removeFromRight (64)); tools.removeFromRight (6);
+    scoreButton.setBounds (tools.removeFromRight (100)); tools.removeFromRight (10);
     fit.setBounds (tools.removeFromRight (40)); tools.removeFromRight (3);
     zoomIn.setBounds (tools.removeFromRight (26)); tools.removeFromRight (3);
     zoomOut.setBounds (tools.removeFromRight (26)); tools.removeFromRight (10);
@@ -393,6 +397,7 @@ void PianoRoll::mouseDoubleClick (const juce::MouseEvent& e)
     for (auto& n : notes) n.chosen = false;
     Note n;
     n.pitch = pitchAt (e.position.y);
+    if (const auto key = notation::Key::of (session.song.project); key.snap && ! isDrums() && ! e.mods.isAltDown()) n.pitch = key.nearest (n.pitch);
     n.start = start;
     n.length = juce::jmin (lastLength > 0 ? lastLength : s > 0 ? s : 0.25, clipLength - start);
     n.chosen = true;

@@ -1,9 +1,12 @@
 #include "SongFile.h"
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 
 static constexpr int newestVersion = 3;      // music-daw-project.js VERSION
 
 SongFile::SongFile()     { makeNew(); }
-SongFile::~SongFile()    { folder.deleteRecursively(); }
+SongFile::~SongFile()    { letGo(); }
 
 double SongFile::number (const juce::var& object, const char* key, double fallback)
 {
@@ -17,16 +20,169 @@ juce::String SongFile::newId()
     return juce::Uuid().toString().substring (0, 8);
 }
 
+//==============================================================================
+static constexpr const char* lockName = "open", * keptName = "autosave.json";
+
+SongFile::Lock::~Lock()    { if (handle >= 0) ::close (handle); }
+
+std::unique_ptr<SongFile::Lock> SongFile::Lock::take (const juce::File& f)
+{
+    auto l = std::make_unique<Lock>();
+    l->handle = ::open (f.getChildFile (lockName).getFullPathName().toRawUTF8(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (l->handle < 0 || ::flock (l->handle, LOCK_EX | LOCK_NB) != 0) return {};
+    return l;
+}
+
+void SongFile::letGo()
+{
+    if (folder != juce::File()) folder.deleteRecursively();
+    lock.reset();
+}
+
+static juce::File openSongs()
+{
+    return SongFile::home != juce::File() ? SongFile::home
+         : juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Application Support/Music Lab Studio/Open songs");
+}
+
 void SongFile::clear()
 {
-    if (folder != juce::File())
-        folder.deleteRecursively();
-
-    folder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                 .getChildFile ("Application Support/Music Lab Studio/Open songs").getChildFile (juce::Uuid().toString());
+    letGo();
+    folder = openSongs().getChildFile (juce::Uuid().toString());
     folder.createDirectory();
     recordingsFolder().createDirectory();
+    lock = Lock::take (folder);
     files.clear();
+    kept = 0;
+}
+
+juce::Result SongFile::keep (const juce::var& running)
+{
+    auto* o = new juce::DynamicObject();
+    const juce::var all (o);
+    auto* where = new juce::DynamicObject();
+    for (auto& [id, file] : files) where->setProperty (id, file.getRelativePathFrom (folder));
+    o->setProperty ("song", project);
+    o->setProperty ("files", juce::var (where));
+    o->setProperty ("running", running);
+
+    const auto text = juce::JSON::toString (all, true);
+    const auto now = text.hashCode64();
+    if (now == kept) return juce::Result::ok();
+
+    // Written beside the last one and swapped in, so there is always a whole one.
+    juce::TemporaryFile temp (folder.getChildFile (keptName));
+    {
+        juce::FileOutputStream out (temp.getFile());
+        if (out.failedToOpen() || ! out.writeText (text, false, false, nullptr) || (out.flush(), out.getStatus().failed()))
+            return juce::Result::fail ("Autosave couldn't write. This Mac may be out of room: save the song somewhere else.");
+    }
+    if (! temp.overwriteTargetFileWithTemporary()) return juce::Result::fail ("Autosave couldn't write to its folder. Save the song to be safe.");
+    kept = now;
+    return juce::Result::ok();
+}
+
+void SongFile::forget()
+{
+    folder.getChildFile (keptName).deleteFile();
+    kept = 0;
+}
+
+juce::Array<SongFile::Unsaved> SongFile::unsaved()
+{
+    juce::Array<Unsaved> list;
+    for (auto& f : openSongs().findChildFiles (juce::File::findDirectories, false))
+    {
+        // Versions before autosave made no lock, so whether theirs are in use can't be known: leave them alone.
+        if (! f.getChildFile (lockName).existsAsFile()) continue;
+        const auto mine = Lock::take (f);
+        if (mine == nullptr) continue;
+
+        const auto file = f.getChildFile (keptName);
+        const auto song = juce::JSON::parse (file)["song"];
+        if (song["tracks"].isArray()) list.add ({ f, song["name"].toString(), file.getLastModificationTime() });
+        else if (! file.existsAsFile()) f.deleteRecursively();      // saved, or never changed
+    }
+    std::sort (list.begin(), list.end(), [] (auto& a, auto& b) { return a.when > b.when; });
+    return list;
+}
+
+void SongFile::discard (const juce::File& f)
+{
+    if (f.isAChildOf (openSongs()))
+        if (const auto mine = Lock::take (f)) f.deleteRecursively();
+}
+
+juce::Result SongFile::recover (const juce::File& f, juce::var& running)
+{
+    const auto all = juce::JSON::parse (f.getChildFile (keptName));
+    auto mine = Lock::take (f);
+    if (mine == nullptr) return juce::Result::fail ("That song is open in another window of Music Lab Studio.");
+    if (! f.isAChildOf (openSongs()) || ! all["song"]["tracks"].isArray()) return juce::Result::fail ("The autosaved song can't be read. Its recordings are still in " + f.getFullPathName() + ".");
+
+    letGo();
+    folder = f;
+    lock = std::move (mine);
+    recordingsFolder().createDirectory();
+    files.clear();
+    kept = 0;
+    project = all["song"];
+    if (auto* where = all["files"].getDynamicObject())
+        for (auto& p : where->getProperties())
+            if (const auto file = folder.getChildFile (p.value.toString()); file.isAChildOf (folder) && file.existsAsFile())
+            {
+                repairWav (file);
+                files[p.name.toString()] = file;
+            }
+    running = all["running"];
+    return juce::Result::ok();
+}
+
+bool SongFile::repairWav (const juce::File& file)
+{
+    juce::int64 riff = 0, data = 0, junk = 0;
+    int frame = 0;
+    const auto size = file.getSize();
+    {
+        juce::FileInputStream in (file);
+        if (in.failedToOpen() || size < 44) return false;
+        const auto word = [&] { char c[4] {}; in.read (c, 4); return juce::String (c, 4); };
+        const auto kind = word();
+        in.readInt();
+        if ((kind != "RIFF" && kind != "RF64") || word() != "WAVE") return false;
+        while (in.getPosition() + 8 <= size)
+        {
+            const auto at = in.getPosition();
+            const auto name = word();
+            const auto length = (juce::int64) (juce::uint32) in.readInt();
+            if ((name == "JUNK" || name == "ds64") && length >= 28) junk = at;      // room kept for the size of a file past 4 GB
+            if (name == "fmt ") { in.skipNextBytes (12); frame = in.readShort(); }
+            if (name == "data") { data = at; riff = length; break; }
+            in.setPosition (at + 8 + length + (length & 1));
+        }
+    }
+    if (data == 0 || frame <= 0) return false;
+    const auto sound = (size - data - 8) / frame * frame;
+    if (riff == sound) return true;         // `riff` is what the file says it holds
+
+    juce::FileOutputStream out (file);      // opens at the end and leaves what is there
+    if (out.failedToOpen()) return false;
+    const auto put = [&] (juce::int64 at, const char* name, juce::uint32 length) { out.setPosition (at); if (name != nullptr) out.write (name, 4); else out.setPosition (at + 4); out.writeInt ((int) length); };
+    if (size <= 0xffffffffLL)
+    {
+        put (0, nullptr, (juce::uint32) (data + sound));
+        put (data, nullptr, (juce::uint32) sound);
+    }
+    else
+    {
+        if (junk == 0) return false;
+        put (0, "RF64", 0xffffffffu);
+        out.setPosition (junk); out.write ("ds64", 4); out.setPosition (junk + 8);
+        out.writeInt64 (data + sound); out.writeInt64 (sound); out.writeInt64 (sound / frame); out.writeInt (0);
+        put (data, nullptr, 0xffffffffu);
+    }
+    out.flush();
+    return out.getStatus().wasOk();
 }
 
 static juce::var makeTrack (bool instrument, const juce::String& name, const juce::String& sound, int colour, double volume = 0.8, double pan = 0)

@@ -97,6 +97,11 @@ for (const relativePath of FORBIDDEN) {
   if (await exists(relativePath)) leaked.push(relativePath);
 }
 // A private page is missing from dist, so a link to it is a dead end for visitors.
+// The visit desk apps must ship exactly as built: a second minifier once broke their script.
+for (const app of ["power-paws", "music-lessons"]) {
+  const [built, shipped] = await Promise.all([app, path.join(DIST, app)].map((dir) => readFile(path.join(dir, "index.html"), "utf8")));
+  if (built !== shipped) { console.error(`dist/${app}/index.html differs from ${app}/index.html`); process.exitCode = 1; }
+}
 const homeLinksPrivate = (await readFile(path.join(DIST, "index.html"), "utf8")).includes('href="OSeditor.html');
 const bytes = await directorySize(DIST);
 const sizeMiB = bytes / 1024 / 1024;

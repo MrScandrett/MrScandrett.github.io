@@ -213,7 +213,7 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
     void paint (juce::Graphics& g) override
     {
         const auto& t = theme::now();
-        const auto colour = juce::Colour::fromString ("ff" + owner.session.tracks[owner.track]->json["color"].toString().trimCharactersAtStart ("#"));
+        const auto colour = juce::Colour::fromString ("ff" + owner.session.at (owner.track).json["color"].toString().trimCharactersAtStart ("#"));
         const auto box = body();
         g.setColour (tint (t.panel));
         g.fillRect (box);
@@ -390,7 +390,7 @@ DeviceView::DeviceView (Session& s) : session (s)
     holder.addAndMakeVisible (add);
     add.setWantsKeyboardFocus (false);
     add.setTooltip ("Add an effect to the end of the chain");
-    add.onClick = [this] { if (onChoose && track >= 0) onChoose (track, true, add); };
+    add.onClick = [this] { if (onChoose && session.has (track)) onChoose (track, true, add); };
 }
 
 DeviceView::~DeviceView() = default;
@@ -398,11 +398,11 @@ DeviceView::~DeviceView() = default;
 void DeviceView::show (int index)
 {
     const bool other = index != track;
-    track = juce::isPositiveAndBelow (index, session.tracks.size()) ? index : -1;
+    track = session.has (index) ? index : -1;
     locked = session.isRecording();
-    add.setVisible (track >= 0);
+    add.setVisible (session.has (track));
     add.setEnabled (! locked);
-    const auto devices = track >= 0 ? session.devices (track) : juce::Array<Session::Device>();
+    const auto devices = session.has (track) ? session.devices (track) : juce::Array<Session::Device>();
 
     // Cards stay while their device does, so nothing is deleted under the mouse.
     for (int i = cards.size(); --i >= 0;)
@@ -436,8 +436,8 @@ void DeviceView::paint (juce::Graphics& g)
 {
     const auto& t = theme::now();
     g.fillAll (tint (t.rowB));
-    if (track < 0 || track >= session.tracks.size()) return;
-    const auto& json = session.tracks[track]->json;
+    if (! session.has (track)) return;
+    const auto& json = session.at (track).json;
     const auto bar = getLocalBounds().removeFromLeft (24);
     g.setColour (juce::Colour::fromString ("ff" + json["color"].toString().trimCharactersAtStart ("#")));
     g.fillRect (bar);
@@ -449,7 +449,7 @@ void DeviceView::paint (juce::Graphics& g)
 
 void DeviceView::tick()
 {
-    if (! isVisible() || track < 0 || track >= session.tracks.size()) return;
+    if (! isVisible() || ! session.has (track)) return;
     static int turn = 0;
     const bool read = ++turn % 4 == 0;
     for (auto* c : cards)
@@ -517,7 +517,8 @@ void DeviceView::showMenu (const juce::String& id)
         menu.addItem ("Duplicate", may && real, false, [this, id, at] { session.copyDevice (track, id, track, at + 1, true); });
         for (int i = 0; i < session.tracks.size(); ++i)
             if (i != track) copies.addItem (session.tracks[i]->json["name"].toString(), [this, id, i] { session.copyDevice (track, id, i, -1, true); });
-        menu.addSubMenu ("Copy to", copies, may && real && session.tracks.size() > 1);
+        if (track != Session::masterIndex) copies.addItem ("Master", [this, id] { session.copyDevice (track, id, Session::masterIndex, -1, true); });
+        menu.addSubMenu ("Copy to", copies, may && real && copies.getNumItems() > 0);
         menu.addSeparator();
         menu.addItem ("Remove", may, false, [this, id] { session.removeSlot (track, id); });
     }

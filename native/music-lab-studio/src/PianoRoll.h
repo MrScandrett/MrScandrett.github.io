@@ -27,7 +27,7 @@ public:
     juce::Rectangle<int> velocityLane() const    { return lane; }
     juce::Point<int> placeOf (double beat, int pitch) const;
 
-    std::function<void()> onTouch, onClose;
+    std::function<void()> onTouch, onClose, onScore;
     Playhead head { session };
     void showPlayhead (double seconds)           { head.show (seconds); }
 
@@ -59,7 +59,7 @@ private:
     juce::Rectangle<int> ruler, keyArea, grid, lane;
     juce::ScrollBar across { false }, down { true };
     juce::ComboBox gridBox;
-    juce::TextButton quantize { "Quantize" }, zoomOut { "-" }, zoomIn { "+" }, fit { "Fit" }, done { "Done" };
+    juce::TextButton quantize { "Quantize" }, zoomOut { "-" }, zoomIn { "+" }, fit { "Fit" }, done { "Done" }, scoreButton { "Sheet music" };
 
     bool read();
     void commit();

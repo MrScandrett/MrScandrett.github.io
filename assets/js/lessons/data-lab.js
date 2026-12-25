@@ -1,5 +1,6 @@
 (() => {
   const el = id => document.getElementById(id);
+  const here = document.currentScript?.src;
   // Each record holds a label, editable count, rate in cents and lookup key.
   const workflows = [
     {
@@ -228,9 +229,56 @@
     render();
   }
 
+  // Business workspaces are whole apps with their own screens, fetched when they are opened.
+  // Both run on one engine, visit-desk.mjs; each is its own preset with its own saved records.
+  const workspaces = { 'power-paws':'Pet care · Power Paws Mobile Dog Gym', 'music-lessons':'Music · Traveling Music Lessons' };
+  let leave = null, opening = 0;
+  Object.entries(workspaces).forEach(([id,title]) => el('workflow').add(new Option(title,id)));
+  function address(id) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set('template',id);
+    else url.searchParams.delete('template');
+    if (url.href !== location.href) history.replaceState(history.state,'',url);
+  }
+  const styles = () => styles.done ??= new Promise((ok,fail) => {
+    const css = Object.assign(document.createElement('link'), {rel:'stylesheet', href:new URL('../../css/lessons/visit-desk.css',here).href});
+    css.onload = ok;
+    css.onerror = () => { css.remove(); styles.done = null; fail(); };
+    document.head.append(css);
+  });
+  async function openWorkspace(id) {
+    const host = el('visitDesk'), turn = ++opening;
+    closeTip();
+    leave?.();
+    leave = null;
+    el('inventory').dataset.workspace = id;
+    host.dataset.business = id;
+    host.hidden = false;
+    host.textContent = 'Opening…';
+    address(id);
+    try {
+      const [desk,preset] = await Promise.all([import(new URL('visit-desk.mjs',here).href), import(new URL(`${id}.mjs`,here).href), styles()]);
+      if (turn === opening) leave = desk.mount(host,preset.default);
+    } catch {
+      if (turn === opening) host.textContent = 'This workspace could not load. Check your connection, then choose it again.';
+    }
+  }
+  function closeWorkspace() {
+    if (!el('inventory').dataset.workspace) return;
+    opening++;
+    leave?.();
+    leave = null;
+    delete el('inventory').dataset.workspace;
+    el('visitDesk').hidden = true;
+    address();
+  }
+
   el('workflow').onchange = () => {
+    // Leaving a workspace: the controls below still hold the last worksheet, so keep its draft too.
     drafts.set(scenario, {rows,formula,sql,fields:el('fields').value,filter:el('filter').value,
       limit:el('limitQty').value,join:el('join').checked});
+    if (workspaces[el('workflow').value]) { openWorkspace(el('workflow').value); return; }
+    closeWorkspace();
     loadWorkflow();
   };
   el('robotics').onclick = () => {
@@ -259,6 +307,11 @@
     link.click();
   };
   loadWorkflow();
+  const asked = new URLSearchParams(location.search).get('template');
+  if (Object.hasOwn(workspaces,asked)) {
+    el('workflow').value = asked;
+    openWorkspace(asked);
+  }
 })();
 
 (() => {

@@ -3,6 +3,7 @@
 #include "PianoRoll.h"
 #include "DeviceView.h"
 #include "Icons.h"
+#include "ScoreView.h"
 
 /** The whole window: file buttons, transport, input picker, and one row per track. */
 class MainView : public juce::Component, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
@@ -25,6 +26,8 @@ public:
     void whenSafe (std::function<void()>);
     void select (int row);
     void applyTheme();
+    /** Offers the newest song that was never saved because the app stopped. Quiet when there is none, unless asked for. */
+    void offerRecovery (bool askedFor = false);
 
     // The menus at the top of the screen (MenuBar.cpp)
     juce::StringArray getMenuBarNames() override;
@@ -43,10 +46,10 @@ private:
     juce::ApplicationCommandManager commands;       // only so macOS can show the menus' shortcuts
     juce::TextButton newButton { "New song" }, openButton { "Open song" }, saveButton { "Save song" }, exportButton { "Export WAV" }, audioButton { "Audio settings" };
     juce::TextButton midiButton { "MIDI" }, undoButton { "Undo" }, redoButton { "Redo" };
-    juce::TextButton mixerButton { "Mixer" }, notesButton { "Notes" }, splitButton { "Split" }, copyButton { "Duplicate" }, deleteButton { "Delete" };
+    juce::TextButton mixerButton { "Mixer" }, consoleButton { "Console" }, notesButton { "Notes" }, scoreButton { "Sheet music" }, settingsButton, splitButton { "Split" }, copyButton { "Duplicate" }, deleteButton { "Delete" };
     juce::TextButton zoomOut { "-" }, zoomIn { "+" }, zoomFit { "Fit" };
     juce::TextButton startButton { "To start" }, playButton { "Play" }, recordButton { "Record" }, clickButton { "Click" }, loopButton { "Loop" };
-    juce::TextButton addInstrument { "+ Instrument" }, addAudio { "+ Audio" };
+    juce::TextButton addInstrument { "+ Instrument" }, addAudio { "+ Audio" }, addBusButton { "+ Bus" }, addChannel { "+ Channel" };
     juce::Label time, message, inputLabel { {}, "Record from" };
     juce::ComboBox inputBox, themeBox, snapBox;
     juce::Viewport view;
@@ -67,6 +70,8 @@ private:
     double drawnAt = -1, drawnScale = 0;
     std::unique_ptr<juce::VBlankAttachment> frames;
     bool mixerOpen = true, onRuler = false;
+    bool consoleOpen = false;           // the channels take the whole window, and the timeline waits
+    std::unique_ptr<ScoreWindow> score;
     PianoRoll roll { session };
     bool rollOpen = false;              // in the mixer's place
 
@@ -108,6 +113,15 @@ private:
     void newNotesClip (int row, double start, double length);
     void toggleLoop();
     void showNotes (bool);
+    void showConsole (bool);
+    void showScore();
+    void showSettings();
+    /** Where a channel goes, and printing it. */
+    juce::PopupMenu outputMenu (int row);
+    void showInputMenu (int row, juce::Component& near);
+    void printChannel (int row);
+    void addTrackOf (int kind);         // 0 instrument, 1 audio, 2 bus
+    void working (std::function<juce::Result()>, const juce::String& doing, const juce::String& done);
     bool choseNotes() const;
     void showTrackMenu (int row);
     void renameTrack (int row);
@@ -128,6 +142,7 @@ private:
     te::SmartThumbnail* waveform (const juce::File&);
     void chooseNew();
     bool keysAreChosen() const;
+    void reveal (int row);
     void showInput();
     void timerCallback() override;
     void changeListenerCallback (juce::ChangeBroadcaster*) override;

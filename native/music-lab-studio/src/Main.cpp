@@ -13,29 +13,16 @@ public:
         if (te::PluginManager::startChildProcessPluginScan (commandLine))
             return;
 
-        if (getCommandLineParameterArray().contains ("--selftest"))
-        {
-            juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runSelfTest (getCommandLineParameterArray())); quit(); });
-            return;
-        }
-
-        if (getCommandLineParameterArray().contains ("--chaintest"))
-        {
-            juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runChainTest (getCommandLineParameterArray())); quit(); });
-            return;
-        }
-
-        if (getCommandLineParameterArray().contains ("--uitest"))
-        {
-            juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runWindowTest (getCommandLineParameterArray())); quit(); });
-            return;
-        }
-
-        if (getCommandLineParameterArray().contains ("--miditest"))
-        {
-            juce::MessageManager::callAsync ([this] { setApplicationReturnValue (runMidiTest (getCommandLineParameterArray())); quit(); });
-            return;
-        }
+        const auto words = getCommandLineParameterArray();
+        const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest },
+                                                                                   { "--uitest", runWindowTest }, { "--miditest", runMidiTest }, { "--taketest", runTakeTest } };
+        for (auto& [name, run] : tests)
+            if (words.contains (name))
+            {
+                if (const int at = words.indexOf ("--out"); at >= 0) SongFile::home = juce::File (words[at + 1]).getChildFile ("Open songs");      // never the user's own unsaved songs
+                juce::MessageManager::callAsync ([this, words, go = run] { setApplicationReturnValue (go (words)); quit(); });
+                return;
+            }
 
         theme::use (theme::saved());
         look.apply();
@@ -44,6 +31,7 @@ public:
         session = std::make_unique<Session> ("Music Lab Studio", 0);
         window = std::make_unique<Window> (*session);
         anotherInstanceStarted (commandLine);
+        window->main().offerRecovery();
     }
 
     void anotherInstanceStarted (const juce::String& commandLine) override

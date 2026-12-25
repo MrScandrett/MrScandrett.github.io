@@ -2,6 +2,7 @@
 #include "SongFile.h"
 #include "AbletonLibrary.h"
 #include "Tap.h"
+#include "ChannelStrip.h"
 #include <deque>
 
 /** Runs a render while the window stays alive; plugins may need the message thread. */
@@ -56,17 +57,34 @@ private:
 class Session : private te::TransportControl::Listener, private juce::ChangeListener
 {
 public:
-    struct Input { int channel = -1; bool stereo = false; juce::String name; };
+    /** A socket on the interface, or another channel of the song (its track id in `from`), which records what that channel puts out. */
+    struct Input { int channel = -1; bool stereo = false; juce::String name, from; bool chosen() const { return channel >= 0 || from.isNotEmpty(); } };
+
+    /** Stands for the master wherever a track's index is asked for: its effects work like any channel's. */
+    static constexpr int masterIndex = -2;
+
+    /** A take while it is being played. Times are seconds in the song. */
+    struct LiveNote { int pitch = 60; double start = 0, end = 0; float velocity = 0; bool held = true; };
+    struct Live
+    {
+        bool on = false, midi = false;
+        double start = 0;
+        std::vector<LiveNote> notes;
+        te::RecordingThumbnailManager::Thumbnail::Ptr wave;      // grows with every block that is recorded
+        double length() const    { return wave != nullptr ? wave->thumb->getTotalLength() : 0; }
+    };
 
     struct Track
     {
         juce::var json;
-        te::AudioTrack::Ptr track;
+        te::AudioTrack::Ptr track;       // none for the master
         te::Plugin::Ptr plugin;          // an instrument track's sound: a VST3 or an Ableton one
         juce::String soundId;            // that sound's id in the song's pluginChain
         juce::String ableton;            // the preset, when it is an Ableton sound
         struct Insert { juce::String id; te::Plugin::Ptr plugin, tap; };
         std::vector<Insert> inserts;     // effects, in the order the sound goes through them
+        te::Plugin::Ptr strip;           // trim and EQ, between the sound and the effects
+        Live live;
         te::Plugin::Ptr soundTap;        // after the sound; every effect has its own
         Levels levels;
         te::Plugin::Ptr standIn;         // macOS's General MIDI synth, for sounds that only exist on the website
@@ -82,6 +100,11 @@ public:
 
     juce::Result open (const juce::File&);
     juce::Result save (const juce::File&);
+    /** Brings back a song from SongFile::unsaved(), with the take that was running when the app stopped. */
+    juce::Result recover (const juce::File& unsavedFolder);
+    /** Runs by itself every few seconds while something isn't saved. onProblem hears about a full disk. */
+    juce::Result autosave();
+    std::function<void (const juce::String&)> onProblem;
     /** A song that is ready to play: "Band", "Beat", "Singer-songwriter", "Podcast", or anything else for the default. */
     void makeNew (const juce::String& starter = {});
     int addTrack (bool instrument);
@@ -97,6 +120,36 @@ public:
     void setMasterVolume (double gain);
     double masterVolume() const                     { return SongFile::number (song.project, "masterVolume", 0.85); }
     Levels masterLevels;                            // before the master fader
+    int masterInserts() const                       { return (int) masterTrack.inserts.size(); }     // the ones that are loaded
+    /** A track, or the master for masterIndex. */
+    Track& at (int index)                           { return index == masterIndex ? masterTrack : *tracks[index]; }
+    const Track& at (int index) const               { return index == masterIndex ? masterTrack : *tracks[index]; }
+    bool has (int index) const                      { return index == masterIndex || juce::isPositiveAndBelow (index, tracks.size()); }
+
+    /** The channel's trim and EQ, by the website's names ("trim", "lo", "loF", "phase", "hpf", "eqOn"...). Call checkpoint() first. */
+    void setStrip (int trackIndex, const char* key, const juce::var& value);
+
+    /** Where a channel's sound goes: the index of another audio track, or masterIndex. */
+    int output (int trackIndex) const;
+    /** Whether it may go there: only into an audio track, and never round in a circle. */
+    bool canFeed (int from, int to) const;
+    void setOutput (int trackIndex, int to);
+    /** An audio track to send other channels to. */
+    int addBus();
+    /** Writes what a channel puts out, effects, fader and all, as a clip on a new track, and mutes the channel so it isn't heard twice.
+        For the master it is the whole mix, and the new track is the muted one. */
+    juce::Result print (int trackIndex);
+
+    // The session's own settings, in the song where the website keeps them.
+    void setTempo (double bpm);
+    void setSig (int beats, int unit);
+    void setKey (int root, const juce::String& scale, bool snap);
+    int beatsInBar() const                          { return juce::jlimit (1, 32, juce::roundToInt (sigPart (0))); }
+    int beatUnit() const                            { return juce::jlimit (1, 32, juce::roundToInt (sigPart (1))); }
+    double barLength() const                        { return beatsInBar() * 4.0 / beatUnit(); }       // in beats (quarter notes)
+
+    /** Call often while recording: brings every track's `live` up to date. */
+    void followTakes();
 
     /** Remembers the song as it is now, so the next change can be undone. withPlugins also keeps every plugin's settings. */
     void checkpoint (bool withPlugins = false);
@@ -125,6 +178,8 @@ public:
 
     /** Replaces a clip's notes, as one undo step. */
     bool setNotes (int trackIndex, const juce::String& id, const juce::Array<juce::var>&);
+    /** The same, with the clip's sheet-music marks (dynamics, hairpins, slurs). */
+    bool setScore (int trackIndex, const juce::String& id, const juce::Array<juce::var>&, const juce::var& score, double length);
     void muteClip (int trackIndex, const juce::String& id, bool);
     void deleteClip (int trackIndex, const juce::String& id);
     /** Adds a copy and returns its id, or nothing when the clip doesn't suit the track. */
@@ -162,6 +217,8 @@ public:
     void setPosition (double seconds);
 
     juce::Array<Input> inputs();
+    /** The channels this track could record from. */
+    juce::Array<Input> channelInputs (int trackIndex) const;
     juce::Result record (int trackIndex, const Input&);
     float inputLevelDb();
     void watchInput (const Input&);
@@ -215,6 +272,17 @@ private:
     std::atomic<int> checksRunning { 0 };
     std::shared_ptr<bool> alive = std::make_shared<bool> (true);
 
+    Track masterTrack;
+    double sigPart (int i) const                    { const auto v = song.project["sig"]; return v.size() == 2 && (double) v[i] > 0 ? (double) v[i] : 4.0; }
+    te::PluginList& pluginsOf (Track& t) const      { return t.track != nullptr ? t.track->pluginList : edit->getMasterPluginList(); }
+    juce::Array<Track*> allTracks();                // the master last
+    Track* findTrack (const juce::String& id);
+    int indexOf (const Track*) const;
+    int trackWithId (const juce::String& id) const;
+    void applyRouting();
+    void applyTime();
+    bool adoptChain (Track&, const juce::var& next);        // whether anything changed places
+    juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master);
     void build();
     void closeEdit();
     void addTrack (const juce::var&);
@@ -262,6 +330,18 @@ private:
         std::atomic<double> at { 0 };
     };
     juce::OwnedArray<Watch> watches;
+
+    struct Ticker : juce::Timer { std::function<void()> tick; void timerCallback() override { tick(); } };
+    Ticker ticker;
+    void tick();
+    double nextAutosave = 0;
+    bool autosaveFailed = false;
+    std::map<juce::String, juce::var> settings;     // each plugin's, from the last time it could be asked
+    void lookOften (bool);
+    juce::var runningTakes();
+    /** A finished take, written into the song: notes in beats from the song's start, or a sound file. */
+    void addNotesTake (Track&, juce::Array<juce::var> notes);
+    void addWaveTake (Track&, const juce::File&, double startSeconds, double offsetSeconds, double lengthSeconds);
     juce::StringArray knownInputs, keyboardsOff;
     juce::MidiDeviceListConnection plugs;
     void changeListenerCallback (juce::ChangeBroadcaster*) override;

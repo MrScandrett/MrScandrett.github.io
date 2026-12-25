@@ -218,3 +218,16 @@ test('Qu-7 scene safes survive the shared Music Lab project round trip', () => {
   assert.equal(restored.tracks[0].volume, .31);
   assert.equal(restored.mixSnapshots[0].tracks[song.tracks[0].id].volume, .8);
 });
+
+test('a song from the Mac app keeps its master effects and sheet music marks', () => {
+  const song = Project.create();
+  assert.equal('masterPluginChain' in Project.migrate(JSON.parse(Project.stringify(song))), false);
+  song.masterPluginChain = [{ id: 'fx', name: 'Limiter', format: 'native', state: { host: 'music-lab-studio', data: 'abc' } }];
+  song.tracks[0].clips.push({ id: 'c', type: 'midi', name: 'Tune', start: 0, length: 4, score: { dynamics: [{ at: 0, mark: 'p' }] }, notes: [{ pitch: 60, start: 0, duration: 0.5, velocity: 0.5, written: 1, marks: ['staccato'] }] });
+  const back = Project.migrate(JSON.parse(Project.stringify(song)));
+  assert.equal(back.masterPluginChain.length, 1);
+  assert.equal(back.masterPluginChain[0].state.data, 'abc');
+  assert.deepEqual(back.tracks[0].clips[0].score, { dynamics: [{ at: 0, mark: 'p' }] });
+  assert.deepEqual(back.tracks[0].clips[0].notes[0].marks, ['staccato']);
+  assert.equal(back.tracks[0].clips[0].notes[0].written, 1);
+});

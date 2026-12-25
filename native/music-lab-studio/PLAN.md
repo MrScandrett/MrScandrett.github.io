@@ -31,20 +31,26 @@ recordings. A song always opens in both. The look stays Music Lab's: its themes,
 | Device racks: parallel chains inside one device, macro knobs | Planned | 4 |
 | Open, save, export a mix | Built | 1 |
 | Loop: choose a part, drag its ends, repeat a clip | Built | 2 |
+| Waves and notes drawn while they are recorded | Built, app only | 2 |
 | Count-in, punch, takes, hearing yourself | Planned | 2 |
-| Autosave and recovery | Planned | 2 |
+| Autosave and recovery | Done: kept every few seconds, running takes included; offered back after a crash | 2 |
 | 25 instruments: the synths, sampled and orchestral sounds, drum kit | Planned: same names and settings, so songs sound alike | 3 |
 | 14 processors (1176, LA-2A, 670, Pultec, 1073, tape, echo, reverbs...) | Planned: same controls, matched to the page's output | 4 |
-| Channel strip, four-band EQ and faceplates, two returns | Planned | 4 |
-| Patch bay | Planned: same cords and rules | 4 |
+| Channel strip (trim, phase, low cut) and four-band EQ | Built, matched to the page's filters | 4 |
+| EQ faceplates, two returns | Planned | 4 |
+| Master channel with its own effects | Built (the page keeps them, but can't play them) | 4 |
+| Console: tall channels and no timeline | Built, app only | 4 |
+| Patch bay | Channel into channel built (Out on each strip, + Bus); the other cords planned | 4 |
 | Move, trim, split, duplicate, copy and paste, mute, snap, zoom, waveforms, undo | Built | 5 |
 | Fades, crossfades, stretch, clip volume, markers, choosing several clips | Planned | 5 |
 | Import audio and MIDI by dragging | Planned | 5 |
 | Piano roll: pitch, time, length, velocity, quantize | Built | 6 |
-| Notation and note list | Planned | 6 |
+| Sheet music: write and edit notes, dynamics, articulations, slurs, with a theory check | Built, app only (the page keeps the marks) | 6 |
+| Note list | Planned | 6 |
 | Step sequencer, drum pads, loop library | Planned | 6 |
 | Volume and pan automation | Planned, for plugins too | 7 |
-| Loudness, stems, loop export, MIDI export, bounce | Planned | 7 |
+| Loudness, stems, loop export, MIDI export | Planned | 7 |
+| Print (bounce) a channel, a bus or the mix to a track | Built | 7 |
 | Learning tools and lesson links on a channel | Planned: open the matching lesson | 7 |
 | Share link | Stays on the web; save the song and open it there | - |
 

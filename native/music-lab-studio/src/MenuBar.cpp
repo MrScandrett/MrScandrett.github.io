@@ -63,6 +63,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.press (openButton, "Open Song...", key ('o'));
         m.line();
         m.press (saveButton, "Save Song...", key ('s'));
+        m.add ("Recover Unsaved Song...", [this] { offerRecovery (true); }, free);
         m.press (exportButton, "Export WAV...", key ('e', cmd | shift));
     }
     else if (name == "Edit")
@@ -82,7 +83,9 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     else if (name == "View")
     {
         m.press (mixerButton, "Mixer", {}, true);
+        m.press (consoleButton, "Console", key ('c', cmd | shift), true);
         m.press (notesButton, "Notes", {}, true);
+        m.press (scoreButton, "Sheet Music", key ('n', cmd | shift), true);
         m.line();
         m.press (zoomIn, "Zoom In", key ('='));
         m.press (zoomOut, "Zoom Out", key ('-'));
@@ -97,15 +100,22 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     {
         m.press (addInstrument, "Add Instrument Track");
         m.press (addAudio, "Add Audio Track");
+        m.press (addBusButton, "Add Bus");
+        m.press (settingsButton, "Tempo, Time and Key...");
         m.line();
         const auto json = here ? session.tracks[selected]->json : juce::var();
         const int row = selected;
         m.add ("Choose a Sound...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, false, mixerButton); }, free && here && session.tracks[row]->isInstrument());
         m.add ("Add an Effect...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, true, mixerButton); }, free && here);
+        m.add ("Add an Effect to the Master...", [this] { select (Session::masterIndex); choosePlugin (Session::masterIndex, true, mixerButton); }, free);
         m.line();
         m.add ("Arm for Recording", [this, row] { session.setArmed (row, ! session.tracks[row]->isArmed()); }, free && here, json["armed"]);
         m.add ("Mute", [this, row, on = (bool) json["mute"]] { session.setMute (row, ! on); }, free && here, json["mute"]);
         m.add ("Solo", [this, row, on = (bool) json["solo"]] { session.setSolo (row, ! on); }, free && here, json["solo"]);
+        m.line();
+        if (free && here) m.menu.addSubMenu ("Output", outputMenu (row));
+        m.add ("Print to a New Track", [this, row] { printChannel (row); }, free && here);
+        m.add ("Print the Mix to a New Track", [this] { printChannel (Session::masterIndex); }, free);
         m.line();
         m.add ("Rename...", [this, row] { renameTrack (row); }, free && here);
         m.add ("Delete Track", [this, row] { session.removeTrack (row); say ("Track deleted. Undo brings it back."); }, free && here);
@@ -152,7 +162,7 @@ void MainView::showShortcuts()
     juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Keyboard shortcuts",
         "Space: play or stop\nReturn: back to the start\nR: record\nLeft and Right: move the playhead, by a bar with Shift\nCommand-L: loop\n\n"
         "Command-E: split a clip\nCommand-D: duplicate\nCommand-X, C, V: cut, copy, paste\nDelete: delete\nCommand-Z: undo, with Shift to redo\n\n"
-        "Command-plus and minus: zoom\nCommand-N, O, S: new, open, save\n\n"
+        "Command-plus and minus: zoom\nShift-Command-C: console\nShift-Command-N: sheet music\nCommand-N, O, S: new, open, save\n\n"
         "On an instrument track, A to L play notes like a piano, and Z and X change octave.\n"
         "In the piano roll, arrows move the chosen notes, and Command-A chooses all.", "OK", this);
 }
