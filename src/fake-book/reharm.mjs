@@ -1,6 +1,6 @@
 import { EPS, mod, keyPc } from "./pitches.mjs";
 import { chordTones } from "./chords.mjs";
-import { permuteChords } from "./voicing.mjs";
+import { permuteChords, wantsFlatNine } from "./voicing.mjs";
 import { pcOf, isMinor, isDominant, isMajor, sameRoot, melodyUnder, beatUnit, clashes, fits, recolor, rootAbove, build } from "./harmony-fit.mjs";
 import { planReharm } from "./reharm-plan.mjs";
 
@@ -74,7 +74,7 @@ function color(chords, t, events, settings) {
         if (onRoot || !inKey(11)) { if (inKey(9) && !(mod(pc - tonic, 12) === 7)) now = tryQ(c, '6/9'); }
         else now = tryQ(c, 'maj9', '6/9');
       } else if ((c.q === 'm' || c.q === 'm7') && inKey(10)) now = inKey(2) ? tryQ(c, 'm9', 'm7') : tryQ(c, 'm7');
-      else if (c.q === '7' || c.q === '9') now = falls && isMinor(next.q) ? tryQ(c, '7b9') : tryQ(c, '13', '9');
+      else if (c.q === '7' || c.q === '9') now = wantsFlatNine(c, next, t.key) ? tryQ(c, '7b9') : tryQ(c, '13', '9');
     }
     if (settings.theoryFlatNine && ['7', '9', '13'].includes(now.q) && (falls || mod(pc - tonic, 12) === 7)) {
       now = tryQ(now, now.q === '13' ? '13b9' : '7b9');

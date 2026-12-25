@@ -838,7 +838,8 @@
   /* Western scales with the same steps. Modes come first; Locrian has none (its ♭5 moves Pa). */
   var MK_WEST = [
     [65, 'Lydian'], [29, 'Ionian (major)'], [28, 'Mixolydian'], [22, 'Dorian'], [20, 'Aeolian (natural minor)'], [8, 'Phrygian'],
-    [21, 'Harmonic minor'], [23, 'Melodic minor (rising)'], [14, 'Phrygian dominant'], [64, 'Lydian dominant'], [15, 'Double harmonic'], [57, 'Hungarian minor']
+    [21, 'Harmonic minor'], [23, 'Melodic minor (rising)'], [14, 'Phrygian dominant'], [64, 'Lydian dominant'], [15, 'Double harmonic'], [57, 'Hungarian minor'],
+    [9, 'Neapolitan minor'], [11, 'Neapolitan major'], [48, 'Enigmatic minor'], [51, 'Composite II'], [70, 'Hungarian major']
   ];
   function melakarta(n) {
     var k = n - 1, half = k < 36 ? 0 : 1, rg = Math.floor((k % 36) / 6), dn = k % 6;

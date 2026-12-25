@@ -25,6 +25,7 @@ import { violinGuide, violinBoard, explain, fingerText } from './violin-guide.mj
 import { voiceMap, positionCues, tabMetrics } from './tab-display.mjs';
 import { planHands, suggestHand } from './left-hand.mjs';
 import { styleTips } from './tab-styles.mjs';
+import { GREATS, ideasIn, jazzChords } from './guitar-greats.mjs';
 import { holdGrip } from './guitar-hand.mjs';
 import { profileOf, rangeOf, fitPhrases, movedCount, placeTune, easiestKey, LEVELS } from './instruments.mjs';
 import { CHARTS, planFingers, drawFingering } from './fingerings.mjs';
@@ -405,7 +406,7 @@ import {
       ? pianoFollow(view.concertChords,cOut) : null;
     // Block chords, two-hand ballad and stride: a part for each hand, on two staves.
     if (opts.voicing!=='melodyTop' && SOLO.includes(opts.voicing) && opts.posInst==='piano' && opts.instr==='concert' && opts.sheetView==='lead' && !scoreTiming() && view.concertChords.length)
-      view.pianoLine = arrangePiano(opts.voicing,view.concertChords,cOut,t);
+      view.pianoLine = arrangePiano(opts.voicing,view.concertChords,cOut,t,concertKey);
     if (view.pianoLine) view.voicings = view.pianoLine.voicings; else planVoicings();
     // Chord melody: each grip carries the tune's note on top (the note sounding where the chord starts, else the
     // chord's first melody note), and the planner keeps those grips moving smoothly.
@@ -593,6 +594,8 @@ import {
       var chords = view.concertChords.map(function (c) {
         return { start: c.start, dur: c.dur, rootPC: mod(NAT[c.root.l] + c.root.a, 12), bassPC: c.bass ? mod(NAT[c.bass.l] + c.bass.a, 12) : null, type: chordTypeOf(c) };
       });
+      if (tabSections().some(function (s) { return GREATS.includes(s.style || tabStyle()); }))
+        jazzChords(view.concertChords, view.concertKey, view.concert).forEach(function (j, i) { chords[i].jazz = j; });
       var lines = tabLines();
       // The bass: the score's bass line, else (when asked for) each chord's root on the low strings.
       var bass = lines.bass.length ? lines.bass : chords.map(function (c) {
@@ -617,7 +620,7 @@ import {
   }
   function gripArea() { return opts.guitarArea === 'auto' || opts.guitarArea == null ? 'auto' : Number(opts.guitarArea); }
   // Solo guitar on the sheet: the chord diagrams show the grips the tab plays.
-  function soloTab() { return !!(view && view.tabInfo && view.tabInfo.source === 'arrangement' && tabStyle() === 'solo'); }
+  function soloTab() { return !!(view && view.tabInfo && view.tabInfo.source === 'arrangement' && ['solo', 'wes', 'wesArc', 'evans'].includes(tabStyle())); }
   function followSolo() {
     view.concertChords.forEach(function (c, ci) {
       var e = view.tab.find(function (x) { return near(x.start, c.start); });
@@ -626,7 +629,7 @@ import {
       e.f.forEach(function (sf) { frets[6 - sf[0]] = sf[1]; });
       var hand = holdGrip(frets);
       if (hand && e.fingers) hand = Object.assign({}, hand, { fingers: frets.map(function (f, s) { return f === null ? null : f ? e.fingers[6 - s] : 0; }) });
-      view.guitarGrips[ci] = { frets: frets, notes: window.FakeBookGuitarVoice.pitches(frets), hand: hand, source: 'solo' };
+      view.guitarGrips[ci] = { frets: frets, notes: window.FakeBookGuitarVoice.pitches(frets), hand: hand, source: 'solo', style: tabStyle() };
     });
   }
   // What the worked-out tab sounds like: each string's note with how long it rings, and which band parts it replaces.
@@ -646,13 +649,15 @@ import {
       }).sort(function (a, b) { return a.midi - b.midi; });
       var top = notes[notes.length - 1], tuneNote = m && top && mod(top.midi - m.p.midi, 12) === 0 ? top : null;
       if (tuneNote) tuneNote.end = Math.min(tuneNote.end, e.start + m.dur);
-      out.unshift({ start: e.start, tune: tuneNote, under: notes.filter(function (n) { return n !== tuneNote; }), style: styleAt(e.start) });
+      // A solo built in stages changes texture inside one style: the band keeps playing chords until the guitar takes them over.
+      var stage = (view.tabOnsets[i] || {}).stage;
+      out.unshift({ start: e.start, tune: tuneNote, under: notes.filter(function (n) { return n !== tuneNote; }), style: stage === 'single' ? 'melody' : stage === 'octaves' ? 'wesOctaves' : stage ? 'wes' : styleAt(e.start) });
     }
     return out;
   }
   // Play uses the tab: only a tab worked out from the lead sheet, and only while it is on the sheet.
   function tabSounds() { return !!(opts.tabSound && view && view.guitarLine && tabOn() && opts.sheetView === 'lead' && !scoreTiming()); }
-  var OWN_CHORDS = ['solo', 'chord', 'triads', 'jazz', 'fingerstyle', 'classical', 'travis'], OWN_BASS = ['solo', 'chord', 'bass', 'lower', 'fingerstyle', 'classical', 'travis'];
+  var OWN_CHORDS = ['solo', 'chord', 'triads', 'jazz', 'fingerstyle', 'classical', 'travis', 'wes', 'evans'], OWN_BASS = ['solo', 'chord', 'bass', 'lower', 'fingerstyle', 'classical', 'travis'];
   // The score's two lines at concert pitch, with the bar each note is in: what an arrangement works from.
   function tabLines() {
     var note = function (start, midi, dur) { return { start: start, midi: midi, dur: dur, bar: barAtTime(start).bar }; };
@@ -677,8 +682,35 @@ import {
   /* ---- Plan the arrangement: the tune cut into sections, each with its own way of being played.
      tab-arrange.mjs owns the plan and does the arranging; this only draws it. ---- */
   var PLAN_NAMES = { melody: 'Melody', bass: 'Melody + bass', lower: 'Bass line only', chord: 'Melody + bass + inner notes', solo: 'Solo guitar', doubles: 'Double stops', triads: 'Triads',
-    fingerstyle: 'Fingerstyle', classical: 'Classical', jazz: 'Jazz', travis: 'Travis picking' };
+    fingerstyle: 'Fingerstyle', classical: 'Classical', jazz: 'Jazz', travis: 'Travis picking',
+    wes: 'Wes: block chords', wesOctaves: 'Wes: octaves', wesArc: 'Wes: whole solo', evans: 'Bill Evans on guitar' };
   var planAt = 0, planTune = null, planSize = 4;
+  // "What's happening here": the ideas a style named after a player really used in this tune, and the bars to look in.
+  function renderIdeas() {
+    var box = el('[data-fb-ideas]'), style = tabStyle(), on = tabOn() && opts.sheetView === 'lead' && view && view.tabInfo && view.tabInfo.source === 'arrangement' && GREATS.includes(style);
+    if (!box) return;
+    box.hidden = !on;
+    if (!on) return;
+    var esc = MN.escape, evans = style === 'evans', found = ideasIn(style, view.tabOnsets);
+    var spell = function (c, notes) { return notes.map(function (m) { return noteName(chordPitch(c, m)); }).join(' '); };
+    // The first chord with all four notes, side by side as a pianist holds it, then in the order the guitar has them.
+    var example = '';
+    if (evans) view.tab.some(function (e, i) {
+      var c = view.tabOnsets[i].idea === 'rootless' && e.f.length === 4 && chordAt(view.concertChords, e.start);
+      if (!c) return false;
+      var low = e.f.map(function (sf) { return view.tabTuning[sf[0] - 1] + sf[1] - 12; }).sort(function (a, b) { return a - b; });
+      if (low.some(function (m) { return mod(m, 12) === mod(NAT[c.root.l] + c.root.a, 12); })) return false;   // the tune itself is on the root here
+      var close = [low[0]].concat(low.slice(1).map(function (m) { return low[0] + mod(m - low[0], 12); })).sort(function (a, b) { return a - b; });
+      example = ' ' + chordName(c) + ' in bar ' + barAtTime(e.start).bar + ': ' + spell(c, close) + ' on piano, ' + spell(c, low) + ' from the lowest string up.';
+      return true;
+    });
+    el('[data-ideas-title]').textContent = evans ? 'Bill Evans’s ideas in this tab' : 'Wes Montgomery’s ideas in this tab';
+    el('[data-ideas-body]').innerHTML = '<ul>' + found.map(function (x) {
+      var bars = Array.from(new Set(x.starts.map(function (s) { return barAtTime(s).bar; }))), some = bars.slice(0, 6);
+      var whereIs = function (list) { var n = list.filter(Boolean); return [n.length < list.length ? 'Pickup' : '', n.length ? (n.length === 1 ? 'bar ' : 'bars ') + n.join(', ') : ''].filter(Boolean).join(', ').replace(/^b/, 'B'); };
+      return '<li><b>' + esc(x.name) + '</b> <span>' + whereIs(some) + (bars.length > 6 ? ' and more' : '') + '</span><br>' + esc(x.why + (x.idea === 'rootless' ? example : '')) + '</li>';
+    }).join('') + '</ul><p>This applies his techniques to the tune. It is not a transcription of a recording.</p>';
+  }
   function planLabel(s) { return s.name + ' · ' + PLAN_NAMES[s.style || tabStyle()]; }
   function planBars(s) { return s.from === s.to ? 'Bar ' + s.from : 'Bars ' + s.from + '–' + s.to; }
   function renderPlan() {
@@ -4663,10 +4695,10 @@ import {
     var guitarNote = el('[data-fb-guitar-voice-note]');
     guitarNote.hidden = opts.posInst !== 'guitar' || !guitarAuto();
     var missed = melodyTopOn() && view && view.guitarGrips ? view.guitarGrips.filter(function (g) { return g && g.melodyMissed; }).length : 0;
-    guitarNote.textContent = soloTab() && opts.posInst === 'guitar' ? 'These are the grips the solo guitar tab plays. Hold each one while the tune moves on the thinner strings.' :
+    guitarNote.textContent = soloTab() && opts.posInst === 'guitar' ? (tabStyle() === 'solo' ? 'These are the grips the solo guitar tab plays. Hold each one while the tune moves on the thinner strings.' : 'These are the grips the tab plays, one for each chord. They can add notes the chord symbol does not name, such as a 9th or 13th.') :
       (melodyTopOn() ? 'Chord melody: each grip puts the tune\'s note on its highest string (sometimes an octave down so it fits), with the chord\'s 3rd and 7th underneath. Play the top string louder so the tune sings. ' + (missed ? missed + (missed === 1 ? ' chord has' : ' chords have') + ' no playable grip under its melody note, so ' + (missed === 1 ? 'it shows' : 'they show') + ' a plain grip: try another chord there (press the chord name). ' : '') :
         opts.guitarVoice === 'tab' ? 'Each diagram shows the frets the tab plays under that chord. Chords the tab never grips get a suggested shape. ' : GRIP_STYLES[opts.guitarVoice] ? GRIP_STYLES[opts.guitarVoice] + ' ' : '') +
-      'Every shape was checked against a real hand: four fingers, and no stretch wider than a hand can make. They are planned across the whole tune so that each change is easy. To play tune and chords together, show Tab and choose Solo guitar as its style.';
+      'Every shape was checked against a real hand: four fingers, and no stretch wider than a hand can make. They are planned across the whole tune so that each change is easy. To play tune and chords together, show Tab and choose Solo guitar, or a famous player, as its style.';
     el('[data-fb-notation-voicing]').value = opts.voicing;
     el('[data-fb-notation-voicing]').closest('label').hidden = opts.posInst !== 'piano';
     root.querySelectorAll('input[name="fb-melody"], input[name="fb-rhythm"]').forEach(function (i) {
@@ -4809,6 +4841,7 @@ import {
     }
     syncTabRow();
     renderPlan();
+    renderIdeas();
     var reach = el('[data-fb-reach]');
     reach.hidden = posBox.hidden || !view || !view.tabOnsets || !view.tabOnsets.length;
     el('[data-fb-display]').hidden = reach.hidden;
@@ -5282,7 +5315,7 @@ import {
       var grip = gripFor(ci == null ? chordSel : ci);
       if (!grip) return null;
       // A grip lifted from the imported tab is what the tab plays; leave it alone.
-      if (grip.source === 'solo') return { frets: grip.frets, formName: 'solo', hand: grip.hand };
+      if (grip.source === 'solo') return { frets: grip.frets, formName: 'solo', style: grip.style, hand: grip.hand };
       // CAGED and drop shapes are taught as they are: another bass note would make a different shape.
       if (['caged', 'drop2', 'drop3'].indexOf(opts.guitarVoice) >= 0 && !melodyTopOn()) return { frets: grip.frets, formName: opts.guitarVoice, hand: grip.hand, form: grip.form, rootless: grip.rootless };
       return { frets: grip.source === 'tab' ? grip.frets : withLowBass(grip.frets, rootPC, bassPCOf(c), false), formName: opts.guitarVoice };
@@ -5461,7 +5494,7 @@ import {
   function guitarFormLabel(rootPC, c, ci) {
     var shape = guitarShapeFor(rootPC, chordTypeOf(c), ci);
     if (shape && shape.picked) return ' · your pick';
-    if (shape && shape.formName === 'solo') return ' · solo guitar';
+    if (shape && shape.formName === 'solo') return ' · ' + (GREATS.includes(shape.style) ? PLAN_NAMES[shape.style] : 'solo guitar');
     if (shape && shape.form) return ' · ' + shape.form + ' shape';
     if (shape && shape.rootless) return ' · ' + el('[data-fb-guitar-voice] option:checked').textContent + ', no root';
     return shape && shape.formName ? ' · ' + (opts.guitarVoice && opts.guitarVoice !== 'manual' ? el('[data-fb-guitar-voice] option:checked').textContent :
@@ -7278,7 +7311,7 @@ import {
       else if (t.matches('[data-fb-tab-pos]')) { setTabPosition(t.value); }
       else if (t.matches('[data-fb-tab-style]')) {
         opts.tabStyle = t.value;
-        if (t.value === 'solo') opts.tabSound = true;           // a solo arrangement is there to be heard
+        if (t.value === 'solo' || GREATS.includes(t.value)) opts.tabSound = true;           // a solo arrangement is there to be heard
         refresh(); syncControls(); respin();
       }
       else if (t.matches('[data-fb-tab-sound]')) { opts.tabSound = t.checked; save(); respin(); }

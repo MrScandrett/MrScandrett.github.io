@@ -10,7 +10,7 @@
   // The drum sounds chosen in the workspace settings: sounds.options(lane) once drum-workspace.js has set them up.
   var sounds = null;
   // The beat builder always plays the chosen kit. The exercises do too, once it is something other than the plain studio kit.
-  function soundOf(inst, always) { return sounds && (always || sounds.changed()) ? sounds.options(inst) : undefined; }
+  function soundOf(inst, always) { return sounds && (always || sounds.changed()) ? sounds.options(inst === 'pedal' ? 'hat' : inst) : undefined; }
 
   function ensureAudio() {
     var AK = window.AudioKit;
@@ -89,9 +89,10 @@
     tomMid: { label: 'Mid tom',       short: 'Mid tom',  step: 6,  head: 'o' },
     snare:  { label: 'Snare drum',    short: 'Snare',    step: 5,  head: 'o' },
     tomLo:  { label: 'Floor tom',     short: 'Floor tom', step: 3, head: 'o' },
-    kick:   { label: 'Bass drum (kick)', short: 'Kick',  step: 1,  head: 'o', voice: 2 }
+    kick:   { label: 'Bass drum (kick)', short: 'Kick',  step: 1,  head: 'o', voice: 2 },
+    pedal:  { label: 'Hi-hat (foot)', short: 'Hat foot',  step: -1, head: 'x', voice: 2 }
   };
-  var ORDER = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
+  var ORDER = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick', 'pedal'];
   var R = window.RhythmEngine, VEL = R.VEL;
 
   /* -------------------------------------------------------------- SVG utils */
@@ -112,15 +113,30 @@
 
   var INK = '#1b1410';
 
-  function drawHead(g, x, y, inst, scale, ghost) {
+  var STEM_X = 5.9, X_W = 6.7, X_H = 5.7;                           // stem's middle; half the width and height of an X head
+  var X_HEAD = (function () {
+    var cutX = 1.9, cutY = 1.6, slope = X_H / X_W, top = X_H - (X_W - cutX) * slope, side = X_W - (X_H - cutY) / slope;
+    return [[-X_W, -X_H], [cutX - X_W, -X_H], [0, -top], [X_W - cutX, -X_H], [X_W, -X_H], [X_W, cutY - X_H], [side, 0], [X_W, X_H - cutY], [X_W, X_H],
+      [X_W - cutX, X_H], [0, top], [cutX - X_W, X_H], [-X_W, X_H], [-X_W, X_H - cutY], [-side, 0], [-X_W, cutY - X_H]];
+  })();
+  /* Where a stem starts on a head: the middle of a round one's side, or the corner of an X. */
+  function stemFrom(inst, y, up, scale) { return INST[inst].head === 'x' ? y + (up ? -1 : 1) * (X_H - 1.4) * (scale || 1) : y; }
+
+  /* `value` is only given for held notes: 1 and 2 (whole, half) have open heads. */
+  /* `how` is another way of striking: 'cross' (X), 'rim' (a line through the note) or 'bell' (a diamond). */
+  function drawHead(g, x, y, inst, scale, value, how) {
     var def = INST[inst], s = scale || 1;
-    if (def.head === 'x') {
-      var d = 5.2 * s;
-      svgEl('path', { d: 'M' + (x - d) + ' ' + (y - d) + 'L' + (x + d) + ' ' + (y + d) + 'M' + (x - d) + ' ' + (y + d) + 'L' + (x + d) + ' ' + (y - d),
-        stroke: INK, 'stroke-width': 2.2 * s, fill: 'none', 'stroke-linecap': 'round' }, g);
+    if (how === 'bell') {
+      svgEl('path', { d: 'M' + (x - 6.7) + ' ' + y + 'L' + x + ' ' + (y - 6.4) + 'L' + (x + 6.7) + ' ' + y + 'L' + x + ' ' + (y + 6.4) + 'Z', fill: INK, stroke: 'none' }, g);
+      return;
+    }
+    if (how === 'rim') svgEl('line', { x1: x - 11, x2: x + 11, y1: y + 9, y2: y - 9, stroke: INK, 'stroke-width': 1.7 }, g);
+    if (def.head === 'x' || how === 'cross') {
+      // One solid shape whose corners line up with the outside of the stem, so the stem grows out of an arm.
+      svgEl('path', { d: 'M' + X_HEAD.map(function (q) { return (x + q[0] * s).toFixed(2) + ' ' + (y + q[1] * s).toFixed(2); }).join('L') + 'Z', fill: INK, stroke: 'none' }, g);
       if (def.open) svgEl('circle', { cx: x, cy: y - 13, r: 3.6, fill: 'none', stroke: INK, 'stroke-width': 1.5 }, g);
     } else {
-      g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph('quarter', x - 7 * s, y, 12 * s));
+      g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph(value === 1 ? 'whole' : value === 2 ? 'half' : 'quarter', x - (value === 1 ? 10 : 7) * s, y, 12 * s));
     }
   }
 
@@ -137,14 +153,22 @@
   function renderStaff(p, opts) {
     opts = opts || {};
     var L = R.layout(p), swing = R.swingOf(p), rows = L.bars;            // one bar per line keeps the notation large and readable
-    var left = 78, beatX = [], barW = 30;
+    // Small notes need room: after the barline when they open a bar, and between close notes when there are two of them.
+    var lead = 0, cell = STEP;
+    Object.keys(p.grace || {}).forEach(function (c) {
+      var at = L.cells.hands[+c];
+      if (!at) return;
+      if (at.t % (L.ticks / L.bars) === 0) lead = Math.max(lead, 11 * p.grace[c]);
+      if (p.grace[c] > 1 && /[xXg]/.test((L.tracks.snare || '')[c - 1] || '')) cell = STEP + 14;
+    });
+    var left = 78, beatX = [], barW = 30 + lead;
     for (var i = 0; i < L.perBar; i++) {
       beatX.push(barW - 10);
-      barW += L.beats.reduce(function (w, b) { return b.inBar === i ? Math.max(w, b.size * STEP, Math.max(b.hands, b.feet) * 30) : w; }, 0);
+      barW += L.beats.reduce(function (w, b) { return b.inBar === i ? Math.max(w, b.size * cell, Math.max(b.hands, b.feet) * cell) : w; }, 0);
     }
     beatX.push(barW - 10);
     var width = left - 4 + barW + 10;
-    var written = { hands: [], feet: [] };
+    var written = { hands: [], feet: [] }, held = R.heldNotes(p), dyn = R.dynamicsOf(p);
     L.beats.forEach(function (b) {
       R.GROUPS.forEach(function (g) {
         var hits = [];
@@ -153,11 +177,27 @@
           ORDER.forEach(function (inst) { var ch = (L.tracks[inst] || '')[b.first[g] + k]; if (R.groupOf(inst) === g && VEL[ch]) heads.push({ inst: inst, ch: ch }); });
           if (heads.length) hits.push({ k: k, cell: b.first[g] + k, heads: heads });
         }
-        written[g].push(Object.assign(R.spell(b.size, b[g], hits.map(function (h) { return h.k; })), { hits: hits }));
+        // Held notes are spelled across the whole bar; each beat draws the ones that start in it, and may start none.
+        var how = held && g === 'hands' ? heldBeat(held, b) : R.spell(b.size, b[g], hits.map(function (h) { return h.k; }));
+        written[g].push(Object.assign(how, { hits: hits }));
+      });
+    });
+    R.GROUPS.forEach(function (g) {
+      L.beats.forEach(function (b, i) {
+        var a = written[g][i], c = written[g][i + 1], parts = function (w) { return w.hits.map(function (h) { return h.k; }); };
+        var wide = c && !held && R.wideTriplet(b, L.beats[i + 1], g, parts(a), parts(c));
+        if (!wide) return;
+        written[g][i] = Object.assign(wide, { hits: a.hits.concat(c.hits) });
+        written[g][i + 1] = { skip: true, hits: [] };
       });
     });
     // A bracket under the kick needs its own line above the sticking and the count.
-    var low = written.feet.some(function (w) { return w.tuplet; }) ? 18 : 0, ROWH = ROW + low, highest = 38;
+    // The hi-hat foot's stems hang lower, and dynamics go between the feet and the letters.
+    // Rests move up a line when the feet play too, so none lands on a bass-drum note. Hands with nothing at all to play need no rests.
+    var played = function (g) { return written[g].some(function (w) { return w.hits.length; }); };
+    var restUp = played('feet') ? 36 : 24, feetOnly = played('feet') && !played('hands');
+    var signs = (written.feet.some(function (w) { return w.tuplet; }) ? 18 : 0) + (/[^-]/.test(L.tracks.pedal || '') ? 14 : 0);
+    var low = signs + (dyn ? 24 : 0), ROWH = ROW + low, highest = 38, letters = p.sticking || p.footing;
     var svg = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + (rows * ROWH), 'class': 'dr-staff', role: 'img',
       'aria-label': 'Drum notation: ' + (p.name || 'pattern') + ', ' + L.bars + (L.bars === 1 ? ' bar' : ' bars') + ' of ' + L.meter });
     if (width > 834) svg.style.setProperty('--dr-wide', width + 'px');    // wider than a bar of 12/8: scroll it rather than shrink it
@@ -198,19 +238,20 @@
       var up = voice === 1, group = up ? 'hands' : 'feet';
       L.beats.forEach(function (b, bi) {
         var w = written[group][bi], row = b.bar, wide = beatX[b.inBar + 1] - beatX[b.inBar], x0 = pos(b.t).x;
-        var px = function (at) { return x0 + at / w.split * wide; };
-        if (!w.hits.length) {
-          if (!up) return;
-          restGlyph(g, RESTS[0], x0 + 8, yb(row) - 24);
-          if (b.size === 6) svgEl('circle', { cx: x0 + 21, cy: yb(row) - 27, r: 1.9, fill: INK }, g);
+        if (w.skip) return;
+        var px = function (at) { return w.beats ? pos(b.t + at / w.split * w.beats * b.ticks).x : x0 + at / w.split * wide; };
+        if (!w.hits.length && !w.held) {
+          if (!up || feetOnly) return;
+          restGlyph(g, RESTS[0], x0 + 8, yb(row) - restUp);
+          if (b.size === 6) svgEl('circle', { cx: x0 + 21, cy: yb(row) - restUp - 3, r: 1.9, fill: INK }, g);
           return;
         }
         // The kick's silences are left out, as drum music usually does, except inside a bracket, where they are needed to count it.
-        w.pieces.forEach(function (n) { if (n.rest && (up || w.tuplet)) restGlyph(g, RESTS[n.beams], px(n.at), yb(row) - (up ? 24 : 6)); });
+        w.pieces.forEach(function (n) { if (n.rest && (up || w.tuplet)) drawRest(n, px(n.at), row, up); });
 
         var evs = w.pieces.filter(function (n) { return !n.rest; }).map(function (n) {
           var hit = w.hits[n.hit], ys = hit.heads.map(function (h) { return yOf(h.inst, row); }), x = px(n.at);
-          return { x: x, ys: ys, heads: hit.heads, cell: hit.cell, beams: n.beams, dot: n.dot, sx: up ? x + 5.9 : x - 5.9,
+          return { x: x, ys: ys, heads: hit.heads, cell: hit.cell, beams: n.beams, dot: n.dot, value: n.value, sx: up ? x + STEM_X : x - STEM_X,
             tip: up ? Math.min.apply(null, ys) - 32 : Math.max.apply(null, ys) + 32 };
         });
         // Notes with beams join their neighbours; a quarter note breaks the group.
@@ -225,18 +266,20 @@
             var y = e.ys[hi], ld = INST[h.inst].step;
             if (ld >= 10) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
             if (ld <= -2) svgEl('line', { x1: e.x - 10, x2: e.x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
-            drawHead(g, e.x, y, h.inst, 1);
+            drawHead(g, e.x, y, h.inst, 1, e.value, (p.heads || {})[h.inst]);
             if (h.ch === 'g') {
               svgEl('text', { x: e.x - 14, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = '(';
               svgEl('text', { x: e.x + 8.5, y: y + 5, 'font-size': 15, 'font-weight': 700, fill: INK }, g).textContent = ')';
             }
           });
-          var yStart = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys);
+          var yFar = up ? Math.max.apply(null, e.ys) : Math.min.apply(null, e.ys), yStart = stemFrom(e.heads[e.ys.indexOf(yFar)].inst, yFar, up);
           e.tipY = grouped ? e.run.ext : e.tip;
-          svgEl('line', { x1: e.sx, x2: e.sx, y1: yStart, y2: e.tipY, stroke: INK, 'stroke-width': 1.6 }, g);
+          if (e.value !== 1) svgEl('line', { x1: e.sx, x2: e.sx, y1: yStart, y2: e.tipY, stroke: INK, 'stroke-width': 1.6 }, g);
+          if (p.buzz && up) svgEl('path', { d: 'M' + (e.sx - 4.5) + ' ' + (yStart - 18) + 'h9l-9 8h9', stroke: INK, 'stroke-width': 1.8, fill: 'none', 'stroke-linejoin': 'round' }, g);
           e.accent = e.heads.some(function (h) { return h.ch === 'X'; });
           if (e.accent) {
             var ay = up ? e.tipY - 10 : e.tipY + 10;
+            if (up) highest = Math.min(highest, ay - 8 - row * ROWH);
             svgEl('path', { d: 'M' + (e.x - 6) + ' ' + (ay - 4.5) + 'L' + (e.x + 6) + ' ' + ay + 'L' + (e.x - 6) + ' ' + (ay + 4.5), stroke: INK, 'stroke-width': 1.6, fill: 'none', 'stroke-linejoin': 'round' }, g);
           }
           if (e.dot) svgEl('circle', { cx: e.x + 12, cy: e.ys[0] + (INST[e.heads[0].inst].step % 2 === 0 ? -3 : 0), r: 1.9, fill: INK }, g);
@@ -246,7 +289,7 @@
           var gr = p.grace && p.grace[e.cell];
           if (gr && up) {
             for (var j = 0; j < gr; j++) {
-              var gx = e.x - (gr - j) * 11 - 6, gyy = e.ys[0];
+              var gx = e.x - (gr - j) * 11 - 6, gyy = e.ys[Math.max(0, e.heads.map(function (h) { return h.inst; }).indexOf('snare'))];
               svgEl('ellipse', { cx: gx, cy: gyy, rx: 4.2, ry: 3, fill: INK, transform: 'rotate(-18 ' + gx + ' ' + gyy + ')' }, g);
               svgEl('line', { x1: gx + 3.8, x2: gx + 3.8, y1: gyy, y2: gyy - 20, stroke: INK, 'stroke-width': 1.2 }, g);
               if (j === 0) svgEl('line', { x1: gx, x2: gx + 8, y1: gyy - 17, y2: gyy - 8, stroke: INK, 'stroke-width': 1.2 }, g);
@@ -269,9 +312,36 @@
         if (w.tuplet) drawTuplet(evs, w, up, px, row);
       });
     }
+    function heldBeat(all, b) {
+      var from = b.t * 4 / R.PPQ, n = 0;
+      return { split: 4, tuplet: 0, held: true, pieces: all.pieces.filter(function (q) { return q.at >= from && q.at < from + 4; }).map(function (q) {
+        return Object.assign({}, q, { at: q.at - from, hit: q.rest ? undefined : n++ });
+      }) };
+    }
+    /* A whole rest hangs from the fourth line in the middle of the bar; a half rest sits on the middle line. */
+    function drawRest(n, x, row, up) {
+      var mid = yb(row) - (!up ? 6 : n.value === 1 || n.value === 2 ? 24 : restUp), kind = n.value === 1 ? 'restWhole' : n.value === 2 ? 'restHalf' : RESTS[n.beams];
+      if (n.value === 1) x = left - 4 + barW / 2;
+      restGlyph(g, kind, x, n.value === 1 ? mid - SP : mid);
+      if (n.dot) svgEl('circle', { cx: x + 13, cy: mid - 5, r: 1.9, fill: INK }, g);
+    }
+    /* Dynamics under the staff. A hairpin makes room for the signs at its ends. */
+    function drawDynamics() {
+      var names = { p: 'dynamicPiano', m: 'dynamicMezzo', f: 'dynamicForte' }, wide = { p: 15, m: 21, f: 12 };
+      var place = function (at) { var t = Math.min(at * R.PPQ, L.ticks - 1), q = pos(t); return { x: q.x, y: yb(q.row) + 44 + signs }; };
+      dyn.marks.forEach(function (m) {
+        var q = place(m.at), x = q.x - 8;
+        m.mark.split('').forEach(function (ch) { g.insertAdjacentHTML('beforeend', window.MusicNotation.glyph(names[ch], x, q.y, 12)); x += wide[ch]; });
+      });
+      dyn.hairs.forEach(function (h) {
+        var a = place(h.from), b = place(h.to), x1 = a.x - 4, x2 = b.x - 18, y = a.y - 5, open = 6;
+        svgEl('path', { d: h.up ? 'M' + x2 + ' ' + (y - open) + 'L' + x1 + ' ' + y + 'L' + x2 + ' ' + (y + open) : 'M' + x1 + ' ' + (y - open) + 'L' + x2 + ' ' + y + 'L' + x1 + ' ' + (y + open),
+          stroke: INK, 'stroke-width': 1.5, fill: 'none', 'stroke-linejoin': 'round' }, g);
+      });
+    }
     /* The number of a triplet or other tuplet. One beam already shows the group; with a rest or a flag in it, a bracket does. */
     function drawTuplet(evs, w, up, px, row) {
-      var accent = evs.some(function (e) { return e.accent; }) ? 11 : 0;
+      var accent = evs.some(function (e) { return e.accent; }) ? 13 : 0;
       var tip = (up ? Math.min : Math.max).apply(null, evs.map(function (e) { return e.tipY; }));
       var y = up ? tip - 8 - accent : tip + 19 + accent;
       var first = px(0) - 3, last = Math.max(evs[evs.length - 1].x, px(w.pieces[w.pieces.length - 1].at)) + 7, mid = (first + last) / 2;
@@ -284,14 +354,36 @@
     }
     drawEvents(1);
     drawEvents(2);
+    if (dyn) drawDynamics();
+    // Words over single notes (Down, Tap, Bell), all on one line above the highest stem or accent.
+    if (p.words) {
+      var wordY = highest - 6;
+      Object.keys(p.words).forEach(function (c) {
+        var at = L.cells.hands[+c] && pos(L.cells.hands[+c].t);
+        if (at) svgEl('text', { x: at.x, y: wordY + at.row * ROWH, 'font-size': 14, 'font-weight': 700, 'text-anchor': 'middle', fill: INK }, g).textContent = p.words[c];
+      });
+      highest -= 20;
+    }
+    // A brush that never leaves the head: one wavy line over the whole bar.
+    if (p.sweep) {
+      for (var sr = 0; sr < rows; sr++) {
+        var wave = 'M' + left + ' ' + (sr * ROWH + 44);
+        for (var wx = left; wx + 24 <= left + barW - 24; wx += 24) wave += 'q6 -9 12 0t12 0';
+        svgEl('path', { d: wave, stroke: INK, 'stroke-width': 1.8, fill: 'none' }, g);
+        svgEl('text', { x: left, y: sr * ROWH + 30, 'font-size': 14, 'font-weight': 700, fill: INK }, g).textContent = p.sweep;
+      }
+      highest = Math.min(highest, 14);
+    }
 
-    // sticking row: R = orange, L = blue; lowercase letters under grace notes
-    if (p.sticking) {
-      for (var sk = 0; sk < p.sticking.length; sk++) {
-        var ch = p.sticking[sk];
+    // letter row: which hand (or, for two pedals, which foot). R = orange, L = blue; lowercase letters under grace notes
+    if (letters) {
+      var under = L.cells[p.sticking ? 'hands' : 'feet'];
+      if (!p.sticking) svgEl('text', { x: left - 12, y: yb(0) + 50 + low, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'end', fill: '#5b4b3d' }, g).textContent = 'Feet';
+      for (var sk = 0; sk < letters.length; sk++) {
+        var ch = letters[sk];
         if (ch === '-' || ch === ' ') continue;
-        if (!L.cells.hands[sk]) break;
-        var sp = pos(L.cells.hands[sk].t);
+        if (!under[sk]) break;
+        var sp = pos(under[sk].t);
         svgEl('text', { x: sp.x, y: yb(sp.row) + 50 + low, 'font-size': 16, 'font-weight': 700, 'text-anchor': 'middle',
           fill: ch === 'R' ? '#b4410a' : '#1f5f99' }, g).textContent = ch;
       }
@@ -312,7 +404,7 @@
       var lab = counts.labels[cs];
       if (lab === null) continue;
       var strong = counts.isBeat[cs], cp = pos(L.cols[cs].t), tight = L.beats[L.cols[cs].beat].hands > 5 && L.beats[L.cols[cs].beat].size === 4;
-      countEls[cs] = svgEl('text', { x: cp.x, y: yb(cp.row) + (p.sticking ? 82 : 66) + low, 'font-size': strong ? 17 : tight ? 11 : 14, 'font-weight': strong ? 700 : 500,
+      countEls[cs] = svgEl('text', { x: cp.x, y: yb(cp.row) + (letters ? 82 : 66) + low, 'font-size': strong ? 17 : tight ? 11 : 14, 'font-weight': strong ? 700 : 500,
         'text-anchor': 'middle', 'class': 'dr-count-lab', fill: '#5b4b3d' }, g);
       countEls[cs].textContent = lab;
     }
@@ -329,7 +421,7 @@
       head.setAttribute('opacity', 0.85);
     }
     if (opts.crop) {                                   // print cards: trim the empty margins above and below the staff
-      var top0 = swing ? 0 : Math.max(0, highest), bot0 = (rows - 1) * ROWH + (p.sticking ? 222 : 204) + low;   // count labels sit at yb + 66 (+16 under sticking)
+      var top0 = swing ? 0 : Math.max(0, highest), bot0 = (rows - 1) * ROWH + (letters ? 222 : 204) + low;   // count labels sit at yb + 66 (+16 under sticking)
       svg.setAttribute('viewBox', '0 ' + top0 + ' ' + width + ' ' + (bot0 - top0));
       head.remove();
     }
@@ -359,7 +451,21 @@
     { name: 'Sixteenth-note triplets', desc: 'Six equal notes in one beat, marked with a 6. Count “1 trip let & trip let”.', tempo: 52, tracks: { snare: 'XxxxxxXxxxxxXxxxxxXxxxxx' }, splits: { hands: [6, 6, 6, 6] },
       tip: 'Two fast triplets fit in every beat, one starting on the number and one on the “&”.' },
     { name: 'Shuffle, written out', desc: 'The first and last notes of each triplet, with the middle one left silent: long–short, long–short.', tempo: 88, tracks: { ride: 'x-xx-xx-xx-x' }, splits: { hands: [3, 3, 3, 3] },
-      tip: 'This is exactly what a shuffle sounds like. Most drum music writes plain eighth notes and adds the word “swing” because it is easier to read.' }
+      tip: 'This is exactly what a shuffle sounds like. Most drum music writes plain eighth notes and adds the word “swing” because it is easier to read.' },
+    { name: 'Thirty-second notes', desc: 'Eight notes in one beat, with three beams: twice as fast as sixteenths. Beat 4 has them here.', tempo: 56, tracks: { snare: 'x---x-x-xxxxxxxxxxxx', kick: 'x---x---x---x---' }, splits: { hands: [4, 4, 4, 8] }, sticking: 'R---R-R-RLRLRLRLRLRL',
+      tip: 'Count the sixteenths (1 e & a) and play two notes on each. The dots in the count line are the notes in between.' },
+    { name: 'Quarter-note triplets', desc: 'Three even notes stretched over two beats. A 3 with a bracket shows the group.', tempo: 76, tracks: { snare: 'x-x-x-x-x-x-', kick: 'x---x---x---x---' }, splits: { hands: [3, 3, 3, 3] },
+      tip: 'Count eighth-note triplets, “1 trip let 2 trip let”, and play every other one: 1, let, trip.' },
+    { name: 'Dotted quarter + eighth', desc: 'The dotted quarter lasts a beat and a half. The eighth note after it lands on the “&”.', tempo: 80, tracks: { snare: 'x-----x-x-----x-', kick: 'x---x---x---x---' }, notes: '4. 8 4. 8',
+      tip: 'A quarter note is two eighths long. The dot adds half of that, so it is three eighths: 1 & 2.' },
+    { name: 'Half notes and a dotted half', desc: 'A drum sound is short, but a long note still tells you how long to wait before the next one.', tempo: 88, tracks: { snare: 'x-----------x---', kick: 'x---x---x---x---' }, notes: '2. 4',
+      tip: 'A half note lasts two beats. With a dot it lasts three. Keep counting through it.' },
+    { name: 'Half rest', desc: 'A half rest is two beats of silence. It sits on the middle line like a hat.', tempo: 80, tracks: { snare: 'x---x-----------', kick: 'x---x---x---x---' }, notes: '4 4 r2',
+      tip: 'A whole rest looks alike but hangs down from the line above, and lasts the whole bar.' },
+    { name: 'Sixteenth rests', desc: 'The first quarter of each beat is silent. Your hand starts on the “e”.', tempo: 60, tracks: { snare: '-xxx-xxx-xxx-xxx', kick: 'x---x---x---x---' }, notes: 'r16 16 16 16 r16 16 16 16 r16 16 16 16 r16 16 16 16',
+      tip: 'An eighth rest has one hook and a sixteenth rest has two, just as the notes have one or two beams.' },
+    { name: 'Soft to loud', desc: 'Start at p (soft), follow the opening wedge, and arrive at f (loud).', tempo: 76, tracks: { snare: 'xxxxxxxxxxxxxxxx' }, sticking: 'RLRLRLRLRLRLRLRL', dynamics: '0=p 0.6-3< 3=f',
+      tip: 'The wedge is a crescendo. Raise the sticks a little with every note instead of jumping to loud.' }
   ];
 
   SETS.beats = [
@@ -484,7 +590,7 @@
     var tempoIn = document.createElement('input');
     tempoIn.type = 'range'; tempoIn.min = 50; tempoIn.max = 180; tempoIn.value = tempo;
     tempoWrap.appendChild(tempoIn);
-    root.getWeeklyPattern = function () { return { title: P.name || 'My groove', instruction: P.desc || P.tip || 'Count aloud, tap one part, then combine the parts.', tracks: JSON.parse(JSON.stringify(P.tracks)), tempo: Number(tempoIn.value), count: P.count || 'auto', sticking: P.sticking || '', grace: P.grace || {}, graceStick: P.graceStick || {}, splits: P.splits || {}, swing: P.swing, swingStrength: P.swingStrength, swingUnit: P.swingUnit, meter: P.meter, source: root.closest('section')?.id || 'build' }; };
+    root.getWeeklyPattern = function () { return { title: P.name || 'My groove', instruction: P.desc || P.tip || 'Count aloud, tap one part, then combine the parts.', tracks: JSON.parse(JSON.stringify(P.tracks)), tempo: Number(tempoIn.value), count: P.count || 'auto', sticking: P.sticking || '', grace: P.grace || {}, graceStick: P.graceStick || {}, splits: P.splits || {}, dynamics: P.dynamics, notes: P.notes, swing: P.swing, swingStrength: P.swingStrength, swingUnit: P.swingUnit, meter: P.meter, source: root.closest('section')?.id || 'build' }; };
     var tempoOut = htmlEl('output', 'dr-tempo-out', '', tempoWrap);
     var clickLab = htmlEl('label', 'dr-check', null, bar);
     var clickIn = document.createElement('input'); clickIn.type = 'checkbox';
@@ -495,9 +601,9 @@
     countLab.appendChild(countIn); htmlEl('span', null, 'Count-in', countLab);
     if (editable) countLab.remove();
     if (cfg.setKey) {
-      var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to practice list', bar);
+      var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to worksheet', bar);
       addBtn.type = 'button';
-      addBtn.addEventListener('click', function () { addPracticeItem(cfg.setKey, idx, addBtn); });
+      addBtn.addEventListener('click', function () { addToWorksheet({ t: 'drill', set: cfg.setKey, n: idx }, addBtn); });
     }
     var chipRow = htmlEl('div', 'dr-chip-row', null, root);
     var chips = htmlEl('div', 'dr-chips', null, chipRow);
@@ -538,9 +644,10 @@
       view.length = view.L.ticks / view.L.pulse;
       view.clicks = R.clicks(view.L);
       view.hits = R.events(P, view.L).sort(function (a, b) { return a.at - b.at || ORDER.indexOf(a.lane) - ORDER.indexOf(b.lane); });
+      if (P.buzz) view.hits.forEach(function (e) { e.buzz = e.lane === 'snare'; });
       var graced = {};
       view.hits.forEach(function (e) {
-        if (!P.grace || !P.grace[e.cell] || e.lane === 'kick' || graced[e.cell]) return;
+        if (!P.grace || !P.grace[e.cell] || R.groupOf(e.lane) === 'feet' || graced[e.cell]) return;
         graced[e.cell] = true; e.grace = P.grace[e.cell];
       });
     }
@@ -568,7 +675,8 @@
 
     function strike(ev, t, loop) {
       var lean = R.nudge(P.feel, ev, loop);
-      for (var j = 0; j < (ev.grace || 0); j++) kit.hit('snare', t - (ev.grace - j) * 0.036, 0.32 * volume);
+      for (var j = 0; j < (ev.grace || 0); j++) kit.hit('snare', t - (ev.grace - j) * 0.036, 0.32 * (ev.gain || 1) * volume);
+      for (var z = 1; ev.buzz && z < 6; z++) kit.hit('snare', t + z * 0.026, ev.vel * (0.55 - z * 0.08) * volume);   // the stick bouncing on the head
       kit.hit(ev.lane, t + lean.ms / 1000, ev.vel * lean.gain * volume, editable || cfg.sounds ? soundOf(ev.lane, editable) : undefined);
       queue.push({ t: t, hits: ev.grace && ev.lane !== 'snare' ? [ev.lane, 'snare'] : [ev.lane] });
     }
@@ -666,7 +774,7 @@
        The page plays and draws one beat; drum-workspace.js owns the settings, undo, presets and saving.
        They meet at self.get() / self.put(changes) and self.onChange(label). */
     if (editable) {
-      var LANES = ['crash', 'ride', 'hat', 'ohat', 'snare', 'tomHi', 'tomMid', 'tomLo', 'kick'];
+      var LANES = ['crash', 'ride', 'hat', 'ohat', 'snare', 'tomHi', 'tomMid', 'tomLo', 'kick', 'pedal'];
       var GC = window.GrooveSheetCore, BASIC = ['hat', 'snare', 'kick'];
       var HOW = desc.textContent || P.desc, EMPTY_TIP = 'The bar is empty, so every beat shows a rest. Add some hits!';
       var GRID_TIP = 'Watch the notation change as you add hits. Kick sits in the bottom space, snare in the middle space, hi-hat above the staff.';
@@ -735,6 +843,7 @@
       more.addEventListener('click', function () { self.put({ allDrums: !allDrums }); changed(); });
 
       var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', actions); sheetBtn.type = 'button';
+      var worksheetBtn = htmlEl('button', 'dr-mini', '+ Add to worksheet', actions); worksheetBtn.type = 'button';
       var sheetLink = htmlEl('a', 'dr-sheet-link', 'Open the homework sheet', actions); sheetLink.href = '#drSheet';
       // The same code a homework link carries, so triplets, meter and swing all go with it.
       var labLink = htmlEl('a', 'dr-sheet-link', 'Open in Music Lab ↗', actions);
@@ -937,6 +1046,10 @@
         if (next.tempo !== undefined) { tempoIn.value = next.tempo; setTempo(+tempoIn.value); } else tempoText();
       };
 
+      worksheetBtn.addEventListener('click', function () {
+        if (!Object.keys(P.tracks).length) { flashButton(worksheetBtn, 'Add some hits first'); return; }
+        addToWorksheet({ t: 'beat', name: P.name || 'My beat', code: GC.hashFor({ meter: meter, splits: P.splits, tracks: P.tracks, tempo: tempo, swing: P.swing ? swingAmount : 0, swingUnit: P.swingUnit, feel: P.feel }).slice(1) }, worksheetBtn);
+      });
       sheetBtn.addEventListener('click', function () {
         var store = GC.createStore(window.localStorage);
         if (!Object.keys(P.tracks).length) { flashButton(sheetBtn, 'Add some hits first'); return; }
@@ -1466,20 +1579,7 @@
     });
     showRung(0);
   }
-  /* ---------------------------------------------------- practice list: pick patterns, print a sheet */
-  var SET_LABEL = { beats: 'Beat', rudiments: 'Rudiment', fills: 'Fill' };
-  var practiceList = [];
-  try {
-    var savedPractice = JSON.parse(localStorage.getItem('drPracticeList') || '[]');
-    if (Array.isArray(savedPractice)) practiceList = savedPractice;
-  } catch (e) { practiceList = []; }
-
-  function savePracticeList() {
-    try { localStorage.setItem('drPracticeList', JSON.stringify(practiceList)); } catch (e) { /* ignore */ }
-  }
-
-  function practiceItemKey(item) { return item.set + '|' + item.index; }
-
+  /* ---------------------------------------------------- ＋ Add to worksheet (instrument-worksheet.js prints it) */
   function flashButton(btn, msg) {
     if (!btn) return;
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
@@ -1490,92 +1590,13 @@
     if (live) live.textContent = msg;
   }
 
-  function addPracticeItem(set, index, btn) {
-    var item = { set: set, index: index };
-    var key = practiceItemKey(item);
-    var already = practiceList.some(function (p) { return practiceItemKey(p) === key; });
-    if (!already) { practiceList.push(item); savePracticeList(); renderPracticeListUI(); }
-    flashButton(btn, already ? 'Already in your list' : '✓ Added to practice list');
-  }
-
-  function removePracticeItem(i) { practiceList.splice(i, 1); savePracticeList(); renderPracticeListUI(); }
-
-  function renderPracticeListUI() {
-    var ui = document.getElementById('drPracticeListUI');
-    if (!ui) return;
-    ui.innerHTML = '';
-    practiceList.forEach(function (item, index) {
-      var pattern = SETS[item.set] && SETS[item.set][item.index];
-      if (!pattern) return;
-      var li = document.createElement('li');
-      li.className = 'dr-practice-item';
-      var info = document.createElement('div');
-      info.className = 'dr-practice-item-info';
-      info.innerHTML = '<span class="dr-practice-item-name">' + pattern.name + '</span><span class="dr-practice-item-sub">' + SET_LABEL[item.set] + ' · ' + (pattern.tempo || 100) + ' BPM</span>';
-      var removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'dr-practice-remove';
-      removeBtn.setAttribute('aria-label', 'Remove ' + pattern.name + ' from practice list');
-      removeBtn.textContent = '×';
-      removeBtn.addEventListener('click', function () { removePracticeItem(index); });
-      li.appendChild(info); li.appendChild(removeBtn);
-      ui.appendChild(li);
-    });
-    var clearBtn = document.getElementById('drClearPractice');
-    var printBtn = document.getElementById('drPrintPractice');
-    if (clearBtn) clearBtn.disabled = practiceList.length === 0;
-    if (printBtn) printBtn.disabled = practiceList.length === 0;
-    var emptyEl = document.getElementById('drPracticeEmpty');
-    if (emptyEl) emptyEl.hidden = practiceList.length > 0;
-    var tab = document.querySelector('.ll-tab[data-pane="pane-practice"]');
-    if (tab) tab.textContent = 'Practice list' + (practiceList.length ? ' (' + practiceList.length + ')' : '');
-  }
-
-  /* Re-render each listed pattern's notation into the print-only sheet with
-     the same renderStaff() used on the live page, so it always matches. */
-  function buildPracticeSheet() {
-    var sheet = document.getElementById('drPracticeSheetPrint');
+  function addToWorksheet(item, btn) {
+    var sheet = window.InstrumentWorksheet;
     if (!sheet) return;
-    sheet.innerHTML = '';
-    var head = document.createElement('div');
-    head.className = 'dr-sheet-head';
-    head.innerHTML = '<h1>Drum practice sheet</h1><p>' + practiceList.length + ' item' + (practiceList.length === 1 ? '' : 's') + ' — from Drum Lab</p>';
-    sheet.appendChild(head);
-    var grid = document.createElement('div');
-    grid.className = 'dr-sheet-grid';
-    practiceList.forEach(function (item) {
-      var pattern = SETS[item.set] && SETS[item.set][item.index];
-      if (!pattern) return;
-      var cell = document.createElement('div');
-      cell.className = 'dr-sheet-item';
-      var titleEl = document.createElement('h3');
-      titleEl.textContent = SET_LABEL[item.set] + ': ' + pattern.name;
-      var descEl = document.createElement('p');
-      descEl.textContent = pattern.desc || '';
-      var tempoEl = document.createElement('p');
-      tempoEl.textContent = 'Tempo: ' + (pattern.tempo || 100) + ' BPM' + (pattern.sticking ? ' · sticking shown under the notes' : '');
-      cell.appendChild(titleEl); cell.appendChild(descEl); cell.appendChild(tempoEl);
-      var boardHost = document.createElement('div');
-      var view = renderStaff(pattern);
-      boardHost.appendChild(view.svg);
-      cell.appendChild(boardHost);
-      grid.appendChild(cell);
+    var already = sheet.sheet.items.some(function (it) {
+      return it.t === item.t && (item.t === 'beat' ? it.code === item.code : it.set === item.set && it.n === item.n);
     });
-    sheet.appendChild(grid);
-  }
-
-  function initPractice() {
-    var clearBtn = document.getElementById('drClearPractice');
-    var printBtn = document.getElementById('drPrintPractice');
-    if (clearBtn) clearBtn.addEventListener('click', function () { practiceList = []; savePracticeList(); renderPracticeListUI(); });
-    if (printBtn) printBtn.addEventListener('click', function () {
-      if (!practiceList.length) return;
-      buildPracticeSheet();
-      document.body.classList.add('dr-printing-practice');
-      window.print();
-    });
-    window.addEventListener('afterprint', function () { document.body.classList.remove('dr-printing-practice'); });
-    renderPracticeListUI();
+    flashButton(btn, already ? 'Already on the worksheet' : sheet.add(item, btn) ? '✓ On the worksheet' : 'The worksheet is full');
   }
 
   /* ---------------------------------------------------------- kit explorer */
@@ -1832,8 +1853,8 @@
   function initKey() {
     var host = document.getElementById('drKey');
     if (!host) return;
-    var order = ['crash', 'ride', 'hat', 'ohat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
-    var pitchNames = { crash: 'ledger line A', ride: 'top line F', hat: 'above the staff', ohat: 'above the staff', tomHi: 'top space', tomMid: 'fourth line', snare: 'third space', tomLo: 'second space', kick: 'first space' };
+    var order = ['crash', 'ride', 'hat', 'ohat', 'pedal', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
+    var pitchNames = { crash: 'ledger line A', ride: 'top line F', hat: 'above the staff', ohat: 'above the staff', tomHi: 'top space', tomMid: 'fourth line', snare: 'third space', tomLo: 'second space', kick: 'first space', pedal: 'below the staff' };
     var guide = htmlEl('div', 'dr-key-guide', null, host);
     var legend = htmlEl('div', 'dr-key-legend', null, guide);
     legend.innerHTML = '<span><b class="dr-head-x">×</b> Cymbals use X heads</span><span><b class="dr-head-o">●</b> Drums use round heads</span>';
@@ -1841,11 +1862,11 @@
     readout.setAttribute('aria-live', 'polite');
     var colW = 104, width = 60 + order.length * colW, top = 118, yb = top + 48;
     var svg = svgEl('svg', { viewBox: '0 0 ' + width + ' 278', 'class': 'dr-staff dr-key', role: 'group', 'aria-label': 'Drum notation placement key. Activate any symbol to hear its instrument.' }, host);
-    svgEl('rect', { x: 18, y: 8, width: 422, height: 258, rx: 12, fill: '#fff3e8' }, svg);
-    svgEl('rect', { x: 446, y: 8, width: width - 464, height: 258, rx: 12, fill: '#f5efe5' }, svg);
-    var cymbalFamily = svgEl('text', { x: 229, y: 28, 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'text-anchor': 'middle', fill: '#9c3b0b' }, svg);
+    svgEl('rect', { x: 18, y: 8, width: 526, height: 258, rx: 12, fill: '#fff3e8' }, svg);
+    svgEl('rect', { x: 550, y: 8, width: width - 568, height: 258, rx: 12, fill: '#f5efe5' }, svg);
+    var cymbalFamily = svgEl('text', { x: 281, y: 28, 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'text-anchor': 'middle', fill: '#9c3b0b' }, svg);
     cymbalFamily.textContent = 'CYMBALS · X HEADS';
-    var drumFamily = svgEl('text', { x: (446 + width - 18) / 2, y: 28, 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'text-anchor': 'middle', fill: '#4b3c32' }, svg);
+    var drumFamily = svgEl('text', { x: (550 + width - 18) / 2, y: 28, 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'text-anchor': 'middle', fill: '#4b3c32' }, svg);
     drumFamily.textContent = 'DRUMS · ROUND HEADS';
     drawMiniStaff(svg, width, top);
     order.forEach(function (inst, i) {
@@ -1856,7 +1877,7 @@
       if (INST[inst].step >= 10) svgEl('line', { x1: x - 10, x2: x + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, g);
       drawHead(g, x, y, inst, 1.15);
       var kickDown = INST[inst].voice === 2;
-      svgEl('line', { x1: kickDown ? x - 6.8 : x + 6.8, x2: kickDown ? x - 6.8 : x + 6.8, y1: y, y2: kickDown ? y + 34 : y - 34, stroke: INK, 'stroke-width': 1.8 }, g);
+      svgEl('line', { x1: kickDown ? x - 6.8 : x + 6.8, x2: kickDown ? x - 6.8 : x + 6.8, y1: stemFrom(inst, y, !kickDown, 1.15), y2: kickDown ? y + 34 : y - 34, stroke: INK, 'stroke-width': 1.8 }, g);
       var lines = INST[inst].label.replace(' (', '|(').split('|');
       var name = svgEl('text', { x: x, y: 54, 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'middle', fill: INK }, g);
       name.textContent = lines[0];
@@ -1879,7 +1900,7 @@
     var host = document.getElementById('drCard'), choices = document.getElementById('drCardChoices'), fb = document.getElementById('drCardFeedback');
     var scoreEl = document.getElementById('drCardScore'), nextBtn = document.getElementById('drCardNext');
     if (!host || !choices || !fb) return;
-    var pool = ['crash', 'ride', 'hat', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
+    var pool = ['crash', 'ride', 'hat', 'pedal', 'tomHi', 'tomMid', 'snare', 'tomLo', 'kick'];
     var cur = null, answered = false, right = 0, total = 0;
     function draw() {
       host.innerHTML = '';
@@ -1890,7 +1911,7 @@
       if (INST[cur].step >= 10) svgEl('line', { x1: 150 - 10, x2: 150 + 10, y1: y, y2: y, stroke: INK, 'stroke-width': 1.3 }, svg);
       var g = svgEl('g', {}, svg); drawHead(g, 150, y, cur, 1);
       var down = INST[cur].voice === 2;
-      svgEl('line', { x1: down ? 144.1 : 155.9, x2: down ? 144.1 : 155.9, y1: y, y2: down ? y + 32 : y - 32, stroke: INK, 'stroke-width': 1.6 }, svg);
+      svgEl('line', { x1: down ? 144.1 : 155.9, x2: down ? 144.1 : 155.9, y1: stemFrom(cur, y, !down), y2: down ? y + 32 : y - 32, stroke: INK, 'stroke-width': 1.6 }, svg);
     }
     function pick() {
       var next; do { next = pool[Math.floor(Math.random() * pool.length)]; } while (next === cur);
@@ -1966,11 +1987,11 @@
         createPlayer(root, { patterns: SETS[name], setKey: name !== 'values' ? name : null });
       }
     });
-    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initVolume(); initPractice(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
+    initKit(); initAnatomy(); initTuning(); initKey(); initFlashcards(); initQuiz(); initMeterTrainer(); initVolume(); initPerformance(); initFunkLadder(); initChapters(); openLinkedGroove();
   }
 
   window.DrumLab = {
-    renderStaff: renderStaff, SETS: SETS, createPlayer: createPlayer, builder: null, audition: hitNow,
+    renderStaff: renderStaff, SETS: SETS, createPlayer: createPlayer, addToWorksheet: addToWorksheet, builder: null, audition: hitNow,
     setSounds: function (next) { sounds = next; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

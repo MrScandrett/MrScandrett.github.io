@@ -7,11 +7,11 @@ The code is `src/harmony/`; the rules for changing it are in `CLAUDE.md`.
 | --- | --- | --- |
 | 1. Navigation and levels | Done | Beginner, Intermediate, Advanced and Expert show more of one page. |
 | 2. Harmonic accuracy | Done | One engine for names, spelling, numerals and Nashville numbers, checked against textbook formulas. |
-| 3. Chord encyclopedia | Part | Every chord type can be typed, picked, spelled and heard. No browsable reference with songs and typical uses. |
+| 3. Chord encyclopedia | Done | A searchable reference: what each of the library's chord types is, how it sounds, where it is used, and which chords are one note away. Few songs are named. |
 | 4. Synchronized pictures | Part | Notation, seven instruments, the harmony map and the voice picture follow the studio. No scrolling score. |
 | 5. Voicings | Part | Up to nine named piano voicings per chord. No voicings by instrument group, no melody clearance, no ensemble roles. |
 | 6. Progression studio | Done | Any chord, slash basses, 1 to 8 beats, major and minor, drag, undo, five voicing styles, Fake Book hand-off. |
-| 7. Advanced harmony | Part | Secondary dominants, borrowed chords and the tritone substitute are in the palette. No negative harmony, Coltrane changes or upper-structure lessons. |
+| 7. Advanced harmony | Part | Secondary dominants, borrowed chords and the tritone substitute are in the palette. Polychords, triad substitutes and chords in 4ths have their own section. No negative harmony or Coltrane changes. |
 | 8. Ear training | Not started | The Sheet Music Trainer's Ear room already names chords and cadences; link to it before building another. |
 | 9. Analysis of real music | Not started | `src/score-engine/architecture.mjs` finds keys and chords in the composer scores. |
 | 10. Composition and arranging | Not started | |
