@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 595 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 596 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -282,7 +282,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 132 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 133 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -299,46 +299,47 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **ENG-06** — Resistor Color Code Guide
 - **ENG-07** — Capacitors & RC Time
 - **ENG-08** — Electronic Schematics
-- **ENG-09** — Breadboard Basics
-- **ENG-10** — Multimeter Lab
-- **ENG-11** — Soldering
-- **ENG-12** — From Transistor to Logic Gate
-- **ENG-13** — Arduino: The Robot Brain
-- **ENG-14** — Arduino Board Anatomy Lab
-- **ENG-15** — Arduino Programming: Variables, Functions & Libraries
-- **ENG-16** — Inputs: Beyond the Button
-- **ENG-17** — Outputs: Beyond the LED
-- **ENG-18** — Sensor Modules Kit
-- **ENG-19** — Sensor to Webpage
-- **ENG-20** — The Internet of Things — _also indexed in The Internet_
-- **ENG-21** — Electronics Capstone: Design, Build, Prove
+- **ENG-09** — PCB Maker Studio
+- **ENG-10** — Breadboard Basics
+- **ENG-11** — Multimeter Lab
+- **ENG-12** — Soldering
+- **ENG-13** — From Transistor to Logic Gate
+- **ENG-14** — Arduino: The Robot Brain
+- **ENG-15** — Arduino Board Anatomy Lab
+- **ENG-16** — Arduino Programming: Variables, Functions & Libraries
+- **ENG-17** — Inputs: Beyond the Button
+- **ENG-18** — Outputs: Beyond the LED
+- **ENG-19** — Sensor Modules Kit
+- **ENG-20** — Sensor to Webpage
+- **ENG-21** — The Internet of Things — _also indexed in The Internet_
+- **ENG-22** — Electronics Capstone: Design, Build, Prove
 
 ### Mechanisms, Feedback & Control
 
-- **ENG-22** — Friction and Efficiency: Where the Work Goes
-- **ENG-23** — Mechanisms and Gear Systems
-- **ENG-24** — Mechanical Drives: How Motors Move Things
-- **ENG-25** — Hydra-Matic: The Gearbox That Shifted Itself
-- **ENG-26** — PID Control & Feedback Loops
-- **ENG-27** — Maglev Train Engineering
-- **ENG-28** — Air Traffic Control: Reading the Sky
-- **ENG-29** — Engineering Design Process Studio
+- **ENG-23** — Friction and Efficiency: Where the Work Goes
+- **ENG-24** — Mechanisms and Gear Systems
+- **ENG-25** — Mechanical Drives: How Motors Move Things
+- **ENG-26** — Hydra-Matic: The Gearbox That Shifted Itself
+- **ENG-27** — PID Control & Feedback Loops
+- **ENG-28** — Maglev Train Engineering
+- **ENG-29** — Air Traffic Control: Reading the Sky
+- **ENG-30** — Engineering Design Process Studio
 
 ### Structural Design Projects
 
-- **ENG-30** — Bridge Engineering: Bridge Over Troubled Water
-- **ENG-31** — Engineering an Immersive Sphere
-- **ENG-32** — Biomimicry: Engineering Nature's Genius
+- **ENG-31** — Bridge Engineering: Bridge Over Troubled Water
+- **ENG-32** — Engineering an Immersive Sphere
+- **ENG-33** — Biomimicry: Engineering Nature's Genius
 
 ### People Who Changed Engineering
 
-- **ENG-33** — Emily Roebling
-- **ENG-34** — Gustave Eiffel
-- **ENG-35** — Henry Ford — _also indexed in Design, Materials & Fabrication_
-- **ENG-36** — James Watt and the Steam Engine
-- **ENG-37** — Rube Goldberg Machine Lab
-- **ENG-38** — Siege Engines: Physics You Can Launch
-- **ENG-39** — Hedy Lamarr — _also indexed in The Internet_
+- **ENG-34** — Emily Roebling
+- **ENG-35** — Gustave Eiffel
+- **ENG-36** — Henry Ford — _also indexed in Design, Materials & Fabrication_
+- **ENG-37** — James Watt and the Steam Engine
+- **ENG-38** — Rube Goldberg Machine Lab
+- **ENG-39** — Siege Engines: Physics You Can Launch
+- **ENG-40** — Hedy Lamarr — _also indexed in The Internet_
 
 ## Design, Materials & Fabrication (FAB)
 
