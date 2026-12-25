@@ -9,6 +9,7 @@
    Sections with the same name are the same music, so they share every setting. */
 import { arrangeTab, styleTips } from './tab-styles.mjs';
 import { arrangeSolo, soloShift } from './guitar-solo.mjs';
+import { GREATS, arcOf, arrangeEvans, arrangeWes, greatShift } from './guitar-greats.mjs';
 
 export const LOW = 52, HIGH = 88;               // open low E, and the 12th fret of the high e
 export const PLAN_STYLES = ['', 'melody', 'bass', 'lower', 'chord', ...Object.keys(styleTips)];
@@ -139,7 +140,7 @@ export function placeBass(bass, leadAt, fits, want = 'auto', { low = LOW, shifts
 }
 
 /* melody: [{ start, midi, bar }], bass: the same (the score's bass line, or chord roots),
-   chords: [{ start, dur, rootPC, bassPC, type }], sections: cleanPlan() output or one whole-tune section,
+   chords: [{ start, dur, rootPC, bassPC, type, jazz }] (`jazz` from jazzChords(), for the styles named after players), sections: cleanPlan() output or one whole-tune section,
    barStart(bar) → beat, fits(a, b) → playable together.
    Returns onsets for FakeBookTab.plan(), each tagged with its section's style and position. */
 export function arrangeOnsets({ melody, bass, chords, sections, style, position, meter, barStart, fits }) {
@@ -162,12 +163,12 @@ export function arrangeOnsets({ melody, bass, chords, sections, style, position,
     const score = out * 10 + lost * 5 + Math.abs(mean - 69) * 0.1;
     if (score < best) { best = score; auto = k; }
   }
-  const all = [], tuneShift = soloShift(melody), [top, unit] = meter, M = top * 4 / unit;
+  const all = [], tuneShift = soloShift(melody), upShift = greatShift(melody), [top, unit] = meter, M = top * 4 / unit;
   const pulse = unit === 8 && top % 3 === 0 && top >= 6 ? 1.5 : M >= 4 ? M / 2 : 1;            // the next strong beat after a chord
   sections.forEach((s, i) => {
     const kind = s.style || style, pos = s.pos === 'auto' ? position : s.pos;
     const inside = n => sectionOf(n.bar) === s;
-    const shift = s.mel === 'pitch' ? 12 : s.mel === 'low' ? 0 : kind === 'solo' ? tuneShift : auto;
+    const shift = s.mel === 'pitch' ? 12 : s.mel === 'low' ? 0 : kind === 'solo' ? tuneShift : GREATS.includes(kind) ? upShift : auto;
     const lead = kind === 'lower' ? [] : melody.filter(inside).map(n => ({ start: n.start, dur: n.dur, mel: n.midi + shift }));
     const from = i ? barStart(s.from) : -Infinity, to = i + 1 < sections.length ? barStart(s.to + 1) : Infinity;
     const local = chords.filter(c => c.start < to - EPS && c.start + c.dur > from + EPS).map(c => {
@@ -175,10 +176,15 @@ export function arrangeOnsets({ melody, bass, chords, sections, style, position,
       return { ...c, start, dur: Math.min(c.start + c.dur, to) - start };
     });
     let onsets;
-    if (kind === 'solo') {
+    if (kind === 'solo' || kind === 'evans') {
       const bars = [];
       for (let b = s.from; b <= s.to; b++) bars.push(barStart(b));
-      onsets = arrangeSolo({ melody: lead, chords: local, bars, position: pos, pulse });
+      onsets = (kind === 'solo' ? arrangeSolo : arrangeEvans)({ melody: lead, chords: local, bars, position: pos, pulse });
+    } else if (GREATS.includes(kind)) {
+      const arc = arcOf(s.from, s.to), starts = [];
+      for (let b = s.from + 1; b <= s.to; b++) starts.push(barStart(b));
+      const stage = kind === 'wes' ? () => 'chords' : kind === 'wesOctaves' ? () => 'octaves' : t => arc(s.from + starts.filter(b => b <= t + EPS).length);
+      onsets = arrangeWes({ melody: lead, chords: local, beat: pulse === 1.5 ? 1.5 : 1, position: pos, stage });
     } else if (Object.hasOwn(styleTips, kind)) onsets = arrangeTab(kind, lead, local, pos, meter);
     else {
       const at = new Map();

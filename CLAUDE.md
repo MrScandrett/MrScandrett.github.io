@@ -57,6 +57,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
 | `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
 | `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
+| `music-lab-studio.md` | Music Lab Studio: the Mac app that opens Music Lab songs |
 | `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
 | `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
 | `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |

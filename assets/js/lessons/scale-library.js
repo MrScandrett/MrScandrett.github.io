@@ -34,7 +34,9 @@
       ['Minor pentatonic','1 b3 4 5 b7','b3','Leave out 2 and ♭6 from natural minor. Bend or slide toward ♭3, then answer with a leap from 5 to ♭7.'],
       ['Major blues','1 2 b3 3 5 6','b3','Pass through ♭3 between 2 and 3. Try delaying 3 until the downbeat. A singer can shade pitches between these piano keys.'],
       ['Minor blues','1 b3 4 b5 5 b7','b5','Insert ♭5 into minor pentatonic. Play 4–♭5–5 quickly, then linger on ♭5 to hear the change in tension.'],
-      ['Suspended pentatonic','1 2 4 5 b7','4','Without a third the melody leaves major or minor open. Sustain 4, then supply a third with your voice.']
+      ['Suspended pentatonic','1 2 4 5 b7','4','Without a third the melody leaves major or minor open. Sustain 4, then supply a third with your voice.'],
+      ['Kumoi','1 2 b3 5 6','b3','Lower the third of major pentatonic and change nothing else. The minor third and natural sixth are a tritone apart, so play them together, then let them settle to 2 and 5.','Books disagree on this name. Some give kumoi as 1 ♭2 4 5 ♭6, a Japanese koto tuning.'],
+      ['Hirojoshi','1 2 b3 5 b6','b6','Two half steps, 2–♭3 and 5–♭6, sit beside wide leaps of four semitones. Sing ♭6 down to 5, then leap from 5 down to ♭3.','Also written hirajoshi, a koto tuning. Other books list 1 3 ♯4 5 7 or 1 ♭2 4 ♭5 ♭7: the same tuning counted from a different home note.']
     ],
     'Symmetric': [
       ['Whole tone','1 2 3 #4 #5 b7','#4','Every step is equal. Start a whole step higher and you get the same pitches. Alternate the two augmented triads hiding in the scale.'],
@@ -46,7 +48,27 @@
     'More seven-note scales': [
       ['Harmonic major','1 2 3 4 5 b6 7','b6','Lower 6 in major. The chord on 4 becomes minor. Resolve ♭6 down to 5 while 4 falls to 3.'],
       ['Double harmonic major','1 b2 3 4 5 b6 7','b2','Match the lower four notes with 5–♭6–7–8. Each group encloses a three-semitone leap between two half steps.'],
-      ['Hungarian minor','1 2 b3 #4 5 b6 7','#4','Raise 4 in harmonic minor. Approach 5 from ♯4 below and ♭6 above, then compare the two wide leaps in the scale.']
+      ['Hungarian minor','1 2 b3 #4 5 b6 7','#4','Raise 4 in harmonic minor. Approach 5 from ♯4 below and ♭6 above, then compare the two wide leaps in the scale.'],
+      ['Hungarian major','1 #2 3 #4 5 6 b7','#2','Play a dominant seventh chord on home, then slide ♯2 up to 3 and ♯4 up to 5. Add ♭2 and you have the diminished half–whole scale.','♯2 sounds the same as ♭3. It is written ♯2 because the scale also has a natural 3.'],
+      ['Neapolitan minor','1 b2 b3 4 5 b6 7','b2','Lower 2 in harmonic minor. Play the major chord on ♭2, called the Neapolitan chord, then return to the minor home chord.','Swap 7 for ♭7 and you have Phrygian.'],
+      ['Neapolitan major','1 b2 b3 4 5 6 7','6','From ♭2 up to 7 every step is a whole step. Only the two steps touching home are half steps.','The home chord is still minor. “Major” refers to the natural 6, compared with ♭6 in Neapolitan minor.'],
+      ['Enigmatic minor','1 b2 b3 #4 5 #6 7','#6','Climb the last four notes, ♯6–7–8–♭9: three half steps in a row. Compare them with the two three-semitone leaps lower down.','♯6 sounds the same as ♭7. It is written ♯6 because the scale also has a natural 7. This is a rare name, so check the formula in your own book.'],
+      ['Enigmatic','1 b2 3 #4 #5 #6 7','#5','After the leap from ♭2 to 3, climb in whole steps to ♯6, then in half steps to home. There is no perfect fourth or fifth to lean on.','Verdi used this “scala enigmatica” in his Ave Maria (1889). This is the rising form. Coming down, he used a natural 4.'],
+      ['Composite II','1 b2 3 #4 5 b6 7','#4','Half steps surround both 1 and 5. Play 7–♭2–1, then ♯4–♭6–5, and hear each pair close in on its target.','This is double harmonic major with a raised 4. North Indian music knows the same notes as the Purvi thaat.'],
+      ['Ionian ♭5','1 2 3 4 b5 6 7','b5','Lower only the fifth of major. The home chord becomes 1–3–♭5, so home itself sounds unsettled. Leap from ♭5 to 6 and continue up.','Written ♭5, not ♯4, because the scale already has a natural 4.'],
+      ['Locrian ♮7','1 b2 b3 4 b5 b6 7','7','Raise the seventh of Locrian. The new leap from ♭6 to 7 pulls hard toward home, but the home chord is still diminished.','♮ means the seventh is raised back to where major has it.'],
+      ['Persian','1 b2 3 4 b5 b6 7','b5','Play 3–4–♭5, two half steps in a row, then answer with 7–8–♭9, two more. Wide leaps separate the clusters.','This is a Western textbook name. Persian classical music uses modes called dastgah, with some pitches that fall between piano keys.']
+    ],
+    'Six-note scales': [
+      ['Pelog (six-note form)','1 b2 b3 5 b6 b7','b2','Settle 1–♭2–♭3, then leap four semitones to 5 and settle again on 5–♭6–♭7. The missing 4 leaves the gap you hear.','This is only a piano approximation, and books differ. Many list five notes, 1 ♭2 ♭3 5 ♭6. Real pelog is a seven-pitch gamelan tuning that varies from one gamelan to the next.'],
+      ['Dominant sus','1 2 4 5 6 b7','4','Leave the third out of Mixolydian. Hold 1 in the bass and play the major chord on ♭7 (♭7, 2, 4) above it: a ninth suspended chord.','“Sus” is short for suspended: 4 takes the place of 3.']
+    ],
+    'Bebop & eight-note scales': [
+      ['Bebop dominant','1 2 3 4 5 6 b7 7','7','Come down from the octave in steady eighth notes. The beats land on 1, ♭7, 5 and 3, the notes of a dominant seventh chord. The natural 7 slips by between beats.','Mixolydian with a natural 7 added as a passing note.'],
+      ['Bebop Dorian','1 2 b3 3 4 5 6 b7','3','Come down from the octave in steady eighth notes. The beats land on 1, 6, 4 and ♭3, which spell the dominant seventh chord on 4. Keep the natural 3 between beats.','Dorian with a natural 3 added. Some books add a natural 7 instead.'],
+      ['Bebop major','1 2 3 4 5 #5 6 7','#5','Climb in steady eighth notes. The beats land on 1, 3, 5 and 6, a major sixth chord. The ♯5 falls between beats and leads up to 6.','Major with a passing note between 5 and 6. Coming down, it is often written ♭6.'],
+      ['Bebop Locrian ♮2','1 2 b3 4 b5 5 b6 b7','5','Play the half-diminished seventh chord 1–♭3–♭5–♭7, then walk ♭5–5–♭6. The natural 5 passes quickly between its neighbors.','Locrian ♮2 with a natural 5 added. The added note is not standardized, so check it against your own book.'],
+      ['Eight-tone Spanish','1 b2 #2 3 4 b5 b6 b7','3','Walk up ♭2–♯2–3–4–♭5 and hear the minor and major thirds side by side. Then fall 3–♭2–1.','The minor third is written ♯2 so that 3 can keep its own letter. Some books use a natural 5 in place of ♭5.']
     ]
   };
   window.FakeBookScales = Object.entries(families).flatMap(([family, rows]) =>
@@ -65,8 +87,9 @@
   ];
   const $ = id => desk.querySelector('#sl' + id);
   const scales = Object.entries(families).flatMap(([family, rows]) =>
-    rows.map(([name, formula, color, tip]) => ({ family, name, degrees: formula.split(' '), color, tip })));
-  const roots = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+    rows.map(([name, formula, color, tip, note]) => ({ family, name, degrees: formula.split(' '), color, tip, note })));
+  const PLAIN_ROOTS = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const roots = [...PLAIN_ROOTS];
   const natural = [0,2,4,5,7,9,11];
   const letters = 'CDEFGAB';
   const stepWord = s => ({ 1: 'H', 2: 'W', 3: 'm3', 4: 'M3' }[s] || String(s));
@@ -78,7 +101,8 @@
   const TRIAD_QUAL = { '4,7': ['major', ''], '3,7': ['minor', 'm'], '3,6': ['dim', '°'], '4,8': ['aug', '+'] };
   const SEVENTH_SUF = {
     '4,7,11': 'maj7', '4,7,10': '7', '3,7,10': 'm7', '3,6,10': 'ø7',
-    '3,6,9': '°7', '3,7,11': 'mMaj7', '4,8,11': 'maj7♯5', '4,8,10': '7♯5'
+    '3,6,9': '°7', '3,7,11': 'mMaj7', '4,8,11': 'maj7♯5', '4,8,10': '7♯5',
+    '4,6,11': 'maj7♭5', '4,6,10': '7♭5', '3,6,11': '°maj7'
   };
   const SOUND_OPTIONS = [
     ['piano', 'Piano'], ['harp', 'Harp'], ['organ', 'Organ'],
@@ -279,6 +303,11 @@
     songPicker.selectedIndex = tunes.indexOf(tune) + 1;
     const root = $('Root').selectedIndex;
     const { degrees, color, tip } = scale;
+    // A link can open on E♯ or A♯, where some scales would need a triple sharp. Use the plain name there.
+    if (degrees.some(d => /♯♯♯|♭♭♭/.test(spell(root, d)))) {
+      roots[root] = PLAIN_ROOTS[root];
+      $('Root').options[root].text = roots[root];
+    }
     const notes = degrees.map(offset);
     const names = degrees.map(d => spell(root, d));
     const steps = notes.map((n, i) => (notes[i + 1] ?? 12) - n);
@@ -323,10 +352,13 @@
       const degreeChords = notes.map((n, i) => {
         const triad = [n, stack[i + 2], stack[i + 4]];
         const seventh = [n, stack[i + 2], stack[i + 4], stack[i + 6]];
-        const tInfo = TRIAD_QUAL[[triad[1] - n, triad[2] - n]] || ['other', ''];
+        // Rarer scales stack into shapes with no standard chord name. Show their intervals instead.
+        const shape = '1 ' + [[triad[1] - n, 4, '3'], [triad[2] - n, 7, '5']].map(([semis, plain, d]) =>
+          pretty((semis < plain ? 'b' : '#').repeat(Math.abs(semis - plain)) + d)).join(' ');
+        const tInfo = TRIAD_QUAL[[triad[1] - n, triad[2] - n]] || [shape, ''];
         const sKey = `${seventh[1] - n},${seventh[2] - n},${seventh[3] - n}`;
-        const sSuf = SEVENTH_SUF[sKey] || tInfo[1];
-        const romanBase = (tInfo[0] === 'minor' || tInfo[0] === 'dim') ? MODE_ROMAN[i].toLowerCase() : MODE_ROMAN[i];
+        const sSuf = SEVENTH_SUF[sKey] || ' stack';
+        const romanBase = triad[1] - n < 4 ? MODE_ROMAN[i].toLowerCase() : MODE_ROMAN[i];
         const roman = romanBase + (tInfo[0] === 'dim' ? '°' : tInfo[0] === 'aug' ? '+' : '');
         return { i, n, triad, seventh, tInfo, sSuf, roman };
       });
@@ -451,6 +483,7 @@
             <h3>Listen for ${pretty(color)} · ${names[ci]}</h3>
             <p>${changes}${added.length ? 'Add ' + added.join(', ') + '.' : ''}</p>
             <p>${tip}</p>
+            ${scale.note ? `<p class="sl-spelling"><strong>About the name and spelling:</strong> ${scale.note}</p>` : ''}
             <p class="sl-steps-summary"><strong>Steps in semitones:</strong> ${steps.join(' + ')} = 12</p>
             ${mode < 7 ? `<p class="sl-cross-links"><a href="chords-and-extended-harmony.html${route}">${H.scale(parent, mode)[0]}${H.sevenths[mode]} in Chord Library →</a> · <a href="circle-of-fifths.html${route}#fifths-circle">Circle of Fifths →</a></p>` : ''}
           </div>

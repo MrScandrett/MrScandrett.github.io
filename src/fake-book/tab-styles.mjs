@@ -7,7 +7,11 @@ export const styleTips = {
   fingerstyle: 'Play the bass with your thumb and answer on the offbeats with your fingers.',
   classical: 'Roll from bass to treble and let the strings ring under the tune.',
   jazz: 'Emphasize thirds and sevenths. Listen for the sixth or ninth on longer chords.',
-  travis: 'Alternate bass notes with your thumb and pick the offbeats with your fingers.'
+  travis: 'Alternate bass notes with your thumb and pick the offbeats with your fingers.',
+  wes: 'Wes Montgomery’s chord solos: a drop 2 chord under each note, brushed with the side of the thumb. Down on the beat, up off it. Adds 6ths, 7ths and 9ths, and leaves the roots to the bass.',
+  wesOctaves: 'Wes Montgomery’s octaves: brush three strings with the thumb while the first finger mutes the middle one. Slide between notes that are close together.',
+  wesArc: 'How Wes Montgomery built a solo: single notes, then octaves, then block chords.',
+  evans: 'Bill Evans’s piano chords moved to the guitar. Let the tune sing a little louder than the chord. Adds 6ths, 7ths and 9ths, and leaves the roots to the bass.'
 };
 
 const mod = n => (n % 12 + 12) % 12;

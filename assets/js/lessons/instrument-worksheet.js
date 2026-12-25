@@ -88,11 +88,12 @@
     const redo = () => travel(future, past);
     function add(item, from) {
       const clean = W.cleanItem(item);
-      if (!clean) return;
-      if (sheet.items.length >= W.LIMIT) { toast('A worksheet holds ' + W.LIMIT + ' items. Print this one, then start another.'); return; }
+      if (!clean) return false;
+      if (sheet.items.length >= W.LIMIT) { toast('A worksheet holds ' + W.LIMIT + ' items. Print this one, then start another.'); return false; }
       change(() => sheet.items.push(clean));
       toast('Added “' + titleOf(clean) + '” · ' + sheet.items.length + ' on the worksheet', { undo: true, open: true });
       if (from) { from.classList.add('is-added'); setTimeout(() => from.classList.remove('is-added'), 1200); }
+      return true;
     }
     function removeAt(i) {
       const it = sheet.items[i];
@@ -202,6 +203,29 @@
         hb.addEventListener('click', () => add({ t: 'hanon', n: +hn.value, key: hk.value }, hb));
       }
     }
+    // The Drums lesson's own beats, rudiments and fills, engraved the way the lesson shows them.
+    const Lab = inst === 'drums' ? window.DrumLab : null;
+    const DRILLS = [['beats', 'Beats'], ['rudiments', 'Rudiments'], ['fills', 'Fills']];
+    const drillOf = it => (Lab && Lab.SETS[it.set] && Lab.SETS[it.set][it.n]) || null;
+    const TECHS = Lab && window.DrumTechniques ? window.DrumTechniques.TECHNIQUES : [];
+    const beatOf = it => (Lab && window.GrooveSheetCore ? window.GrooveSheetCore.parseHash('#' + it.code) : null);
+    if (Lab) {
+      const g = group('From this lesson', 'In drum notation, as the lesson shows it. Every player on the page also has a ＋ Add to worksheet button, and so does Build a beat.');
+      const row = el('div', 'iws-row', null, g);
+      const wrap = el('label', 'iws-field is-wide', null, row);
+      el('span', null, 'Pattern', wrap);
+      const sel = el('select', null, null, wrap);
+      DRILLS.forEach(([set, label]) => {
+        const og = el('optgroup', null, null, sel);
+        og.label = label;
+        Lab.SETS[set].forEach((p, n) => og.append(new Option(p.name, set + ':' + n)));
+      });
+      const tg = el('optgroup', null, null, sel);
+      tg.label = 'Techniques';
+      TECHS.forEach((t, i) => tg.append(new Option(t.title, 'technique:' + (i + 1))));
+      const b = button('iws-add is-small', '＋ Pattern', row);
+      b.addEventListener('click', () => { const [set, n] = sel.value.split(':'); add(set === 'technique' ? { t: set, n: +n } : { t: 'drill', set, n: +n }, b); });
+    }
     if (inst === 'drums') {
       const g = group('Grooves & rudiments', 'Drum grids print with the counts on top.');
       const r1 = el('div', 'iws-row', null, g);
@@ -273,7 +297,7 @@
     el('span', null, 'Title', titleField);
     const titleIn = el('input', null, null, titleField);
     titleIn.maxLength = 80;
-    titleIn.placeholder = S.instrumentName + ' practice sheet';
+    titleIn.placeholder = S.instrumentName + ' worksheet';
     let titleSnap = null;
     titleIn.addEventListener('focus', () => { titleSnap = snap(); });
     titleIn.addEventListener('input', () => {
@@ -364,6 +388,9 @@
         case 'hanon': return 'Hanon No. ' + (it.n || 1) + (H ? ' in ' + H.keyById(it.key || 'C').label : '');
         case 'groove': return (W.GROOVES.find(g => g.id === it.id) || W.GROOVES[0]).name;
         case 'rudiment': return (W.RUDIMENTS.find(g => g.id === it.id) || W.RUDIMENTS[0]).name;
+        case 'drill': { const p = drillOf(it); return p ? p.name : 'Drum pattern'; }
+        case 'technique': return TECHS[it.n - 1] ? TECHS[it.n - 1].title : 'Technique';
+        case 'beat': return it.name || 'My beat';
         case 'count': return 'Count the rhythm';
         case 'station': { const s = S.stations.find(x => x.id === it.id); return s ? s.label : 'Station'; }
         case 'log': return 'Practice log';
@@ -376,9 +403,9 @@
     const shiftW = p => (P.written ? W.transposeOctaves(p, P.written / 12) : p);
     function hintP(parent, text) { el('p', 'iws-hint-p', text, parent); }
     function lines(parent, n) { const box = el('div', 'iws-lines', null, parent); for (let i = 0; i < n; i++) el('span', null, null, box); }
-    function tickRow(parent) {
+    function tickRow(parent, bpm) {
       const p = el('p', 'iws-ticks', null, parent);
-      p.innerHTML = 'Goal tempo <i class="iws-blank-in"></i> BPM · Tick a box each day you play it: <span>☐ ☐ ☐ ☐ ☐ ☐ ☐</span>';
+      p.innerHTML = 'Goal tempo ' + (bpm ? '<b>' + Number(bpm) + '</b>' : '<i class="iws-blank-in"></i>') + ' BPM · Tick a box each day you play it: <span>☐ ☐ ☐ ☐ ☐ ☐ ☐</span>';
     }
 
     function diagram(notes, parent, hideNames, chordRoot) {
@@ -401,6 +428,11 @@
         html('iws-fig', W.kalimbaSvg(up.filter(p => !p.a && W.KALIMBA.indexOf(p.midi) !== -1).map((p) => ({ midi: p.midi, label: degree(up.indexOf(p)), root: isRoot(p) })), { label: 'Kalimba tines' }), parent);
         if (off.length) hintP(parent, off.map(W.nameOf).join(', ') + ' are not on a C kalimba: retune a tine, or pick C, G or F to start.');
       }
+    }
+
+    function drumStaff(p, parent) {
+      el('div', 'iws-fig iws-drumstaff', null, parent).append(Lab.renderStaff(p, { crop: true }).svg);
+      tickRow(parent, p.tempo || 100);
     }
 
     const RENDER = {
@@ -498,6 +530,42 @@
         html('iws-fig', W.grooveSvg({ Sticking: r.sticking }, { label: r.name + ': ' + r.sticking, hideCounts: r.sticking.length !== 8 }), box);
         tickRow(box);
       },
+      drill(it, box) {
+        const p = drillOf(it);
+        if (!p) { hintP(box, 'This pattern is not in the lesson any more.'); return; }
+        if (p.desc) hintP(box, p.desc);
+        drumStaff(p, box);
+      },
+      // The article's own words (its first bold line, the Practice line and the check), then every exercise in notation.
+      technique(it, box) {
+        const t = TECHS[it.n - 1], from = document.getElementById('dr-technique-' + it.n);
+        if (!t || !from) { hintP(box, 'This technique is not in the lesson any more.'); return; }
+        const paras = [...from.children].filter(n => /^(P|UL)$/.test(n.tagName) && !n.matches('.dr-tech-key') && !/^Practice it:/.test(n.textContent.trim()));
+        paras.forEach(n => (n.tagName === 'UL' ? [...n.children] : [n]).forEach(q => { if (!/^Ready to move on/.test(q.textContent.trim())) hintP(box, q.textContent.replace(/\s+/g, ' ').trim()); }));
+        const art = window.DrumTechniqueArt && window.DrumTechniqueArt.ART[it.n];
+        if (art) {
+          const row = el('div', 'iws-art', null, box);
+          art.cards.forEach(c => {
+            const one = el('div', null, null, row);
+            html('iws-fig', c.svg, one);
+            el('p', 'iws-staff-label', c.title, one);
+          });
+        }
+        const pair = el('div', 'iws-techs', null, box);
+        t.patterns.forEach(p => {
+          const one = el('div', null, null, pair);
+          el('p', 'iws-staff-label', p.name, one);
+          el('div', 'iws-fig iws-drumstaff', null, one).append(Lab.renderStaff(p, { crop: true }).svg);
+        });
+        const ready = paras.find(n => /^Ready to move on/.test(n.textContent.trim()));
+        if (ready) hintP(box, ready.textContent.replace(/\s+/g, ' ').replace(/ Then try the .*| Work up through .*/, '').trim());
+        tickRow(box, t.patterns[0].tempo);
+      },
+      beat(it, box) {
+        const p = beatOf(it);
+        if (!p) { hintP(box, 'This beat could not be read.'); return; }
+        drumStaff(p, box);
+      },
       count(it, box) {
         hintP(box, 'Write the count (1, &, 2, &…) under every note. Then clap it while you count.');
         W.countQuiz(it.seed || 1, it.n || 4).forEach((cells, b) => {
@@ -580,7 +648,7 @@
       if (!sheet.items.length) {
         const empty = el('div', 'iws-empty iws-noprint', null, items);
         el('p', null, 'This worksheet is empty.', empty);
-        el('p', null, 'Add a scale, an exercise or a station from the left. Each station also has a ＋ button.', empty);
+        el('p', null, (pitched ? 'Add a scale, an exercise' : 'Add a pattern, a rhythm') + ' or a station from the controls. Each station also has a ＋ button.', empty);
       }
       sheet.items.forEach((it, i) => {
         const box = el('section', 'iws-item', null, items);
@@ -832,7 +900,7 @@
       toast('Cleared the worksheet', { undo: true });
     });
     let printRoot = null;
-    printBtn.addEventListener('click', () => {
+    function printPaper(solo) {
       if (!sheet.items.length) { toast('Add something to the worksheet first.'); return; }
       if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
       paginate();
@@ -841,13 +909,22 @@
       const copy = paper.cloneNode(true);
       copy.querySelectorAll('.iws-noprint, [hidden]').forEach(n => n.remove());
       copy.querySelectorAll('[contenteditable], [tabindex], [role="textbox"]').forEach(n => { n.removeAttribute('contenteditable'); n.removeAttribute('tabindex'); n.removeAttribute('role'); n.removeAttribute('aria-label'); });
+      if (solo) copy.querySelectorAll('.iws-item-num').forEach(n => n.remove());
       copy.removeAttribute('style');
       printRoot.append(copy);
       document.body.classList.add('iws-printing');
       const sizeRule=el('style',null,null,printRoot);
       sizeRule.textContent='@page iws-sheet {size:'+(paperSize?.value || 'letter')+' portrait;margin:.5in}';
       window.print();
-    });
+    }
+    printBtn.addEventListener('click', () => printPaper(false));
+    /* Print one item by itself, leaving the student's own worksheet as it was. */
+    function printOnly(item, title) {
+      const clean = W.cleanItem(item), kept = sheet;
+      if (!clean) return;
+      sheet = { title: title || '', answers: false, items: [clean] };
+      try { render(); printPaper(true); } finally { sheet = kept; render(); }
+    }
     window.addEventListener('afterprint', () => {
       if (!document.body.classList.contains('iws-printing')) return;
       document.body.classList.remove('iws-printing');
@@ -860,10 +937,17 @@
     S.registerView('worksheet', view);
     new MutationObserver(() => { if (!view.hidden) requestAnimationFrame(() => paginate()); }).observe(view, { attributes: true, attributeFilter: ['hidden'] });
     function fromHash() {
-      const m = /^#worksheet=([\w-]+)/.exec(location.hash);
+      const m = /^#worksheet(-add)?=([\w-]+)/.exec(location.hash);
       if (!m) return;
-      const got = W.decodeSheet(m[1]);
+      const got = W.decodeSheet(m[2]);
       if (!got) return;
+      if (m[1]) {                       // "Add to worksheet" in the Practice Room: keep what is already here
+        // Reloading or pressing Back must not add it twice.
+        history.replaceState(history.state, '', '#worksheet');
+        addMany(got.items);
+        S.show('worksheet');
+        return;
+      }
       if (sheet.items.length) past.push(snap());
       sheet = got;
       save();
@@ -901,7 +985,28 @@
         };
       }
     }
-    window.InstrumentWorksheet = { addMany, add, undo, redo, setMode, get sheet() { return sheet; }, render, paginate };
+    if (Lab) {
+      // One place to make a printout: the Practice Room's day-by-day planner is a link from here,
+      // and a list saved with the old "practice list" can be brought in.
+      const teacher = document.querySelector('.dr-shell .pr-entry a[href$="#teacher=drums"]');
+      if (teacher) {
+        teacher.textContent = 'Plan a daily assignment in Practice Room →';
+        controls.append(teacher);
+      }
+      const OLD = 'drPracticeList';
+      let previous;
+      try { previous = JSON.parse(localStorage.getItem(OLD)); } catch { /* ignore */ }
+      if (Array.isArray(previous)) previous = previous.map(p => p && { t: 'drill', set: p.set, n: p.index }).filter(p => p && drillOf(p));
+      if (previous && previous.length) {
+        const restore = button('iws-add', 'Bring in my old practice list (' + previous.length + ')', controls);
+        restore.onclick = () => {
+          if (!addMany(previous)) return;
+          restore.hidden = true;
+          try { localStorage.removeItem(OLD); } catch { /* ignore */ }
+        };
+      }
+    }
+    window.InstrumentWorksheet = { printOnly, addMany, add, undo, redo, setMode, get sheet() { return sheet; }, render, paginate };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

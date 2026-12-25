@@ -30,7 +30,7 @@
     click: 'Click track', countIn: 'Count-in', volume: 'Volume', size: 'Notation size', count: 'Count line',
     allDrums: 'Drums shown', sound: 'Drum sounds'
   };
-  var LANE_NAMES = { crash: 'Crash', ride: 'Ride', hat: 'Hi-hat', ohat: 'Open hat', snare: 'Snare', tomHi: 'High tom', tomMid: 'Mid tom', tomLo: 'Floor tom', kick: 'Kick' };
+  var LANE_NAMES = { crash: 'Crash', ride: 'Ride', hat: 'Hi-hat', ohat: 'Open hat', snare: 'Snare', tomHi: 'High tom', tomMid: 'Mid tom', tomLo: 'Floor tom', kick: 'Kick', pedal: 'Hi-hat foot' };
 
   function copy(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   // Key order never matters: a beat drawn snare-first is the same beat.

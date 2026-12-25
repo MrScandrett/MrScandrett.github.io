@@ -37,6 +37,20 @@ export function colors(c, { key, next, over = [] } = {}) {
   return out;
 }
 
+// The chord a jazz player hears behind a plain triad: a 7th or 6th from the key that doesn't rub against the tune. Bill Evans's
+// and Wes Montgomery's styles need four-note chords, and most folk tunes are written in triads. Anything richer is left alone.
+export function enrich(c, ctx = {}) {
+  if (!['', 'm', 'dim'].includes(c.q)) return c;
+  const { key, next, over = [] } = ctx, root = rootPc(c), tonic = key ? keyPc(key) : root, degree = mod(root - tonic, 12);
+  if (c.q === 'dim') return { ...c, q: degree === (key?.minor ? 2 : 11) ? 'm7b5' : 'dim7' };
+  const scale = (key?.minor ? MINOR : MAJOR), inKey = n => scale.includes(mod(degree + n, 12));
+  const clear = n => !over.some(e => e.p && Math.min(e.start + e.dur, c.start + c.dur) - Math.max(e.start, c.start) >= .5 - 1e-6 && [1, 11].includes(mod(e.p.midi - root - n, 12)));
+  const falls = next && mod(root - rootPc(next), 12) === 7, dominant = degree === 7 || (degree && !inKey(11)) || (falls && degree && isMinor(next));
+  const pick = c.q === 'm' ? [['m7', 10], ['m6', 9]] : dominant ? [['7', 10]] : [['maj7', 11], ['6', 9]];
+  const found = pick.find(([, n]) => inKey(n) && clear(n)) || (c.q === '' && dominant ? pick[0] : null);
+  return found ? { ...c, q: found[0] } : c;
+}
+
 // Rootless: four notes with the 3rd (form A) or the 7th (form B) on the bottom. The bass plays the root.
 // Triads have no 7th to stand on and would turn into other chords without their root, so they keep it.
 export function rootlessTones(c, ctx) {

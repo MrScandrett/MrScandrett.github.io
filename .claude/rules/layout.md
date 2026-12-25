@@ -6,6 +6,7 @@ paths:
   - "lib/consistency-rules.mjs"
   - "scripts/*layout*"
   - "scripts/*consistency*"
+  - "scripts/*button-themes*"
   - "docs/layout-baseline.json"
   - "docs/consistency-baseline.json"
 ---
@@ -50,3 +51,13 @@ the first screen. `docs/consistency-baseline.json` is a ratchet per page; a page
 all) and prints the CSS counts. After a deliberate improvement, `-- --save-baseline` (with `--match=` for only those pages) and check the diff
 only shrinks. Tests: `node --test tests/consistency-rules.test.mjs`, and `tests/browser/consistency.test.mjs` for the measuring itself.
 Plan it serves: `docs/ui-ux-checkup-plan.md`.
+
+## Links, buttons and the header row
+
+- **Links** with no style of their own get the theme's color: `--link` (`theme-surfaces.css`, 4.5:1 in every theme), used by a zero-weight rule in
+  `classroom-home.css`, so any rule a page writes wins. Don't write a blue; use `var(--link)`.
+- **Buttons** on pages that load `main.css`: a bare `<button>` or `.button` is ordinary (outlined), `.button-primary` the main action (one per area),
+  `.button-quiet` text only, and a choice is a button with `aria-pressed` or `role="tab"` + `aria-selected`, solid only while it is on.
+- **Header:** `components/header-row.css` gives the row one width, logo box and first link, so "Lessons" sits at the same x on every page. Pages may
+  recolor the header, never resize or move it. Start the nav with Home then Lessons, and keep `.site-header` outside any wrapper with a `max-width`.
+- `npm run check:button-themes` tests every skin and theme; `-- --skin=`, `--theme=` and `--width=` run part of it.

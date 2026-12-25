@@ -550,6 +550,9 @@
     hanon: { n: 'int', key: 'id', fingers: 'bool', tempo: 'int' },
     groove: { id: 'groove' },
     rudiment: { id: 'rudiment' },
+    drill: { set: ['beats', 'rudiments', 'fills'], n: 'int' },     // a pattern from the Drums lesson (DrumLab.SETS)
+    technique: { n: 'int' },                                       // one of the lesson's twelve techniques, from 1
+    beat: { code: 'groove-code', name: 'words' },                  // a beat from the builder, as its homework-link code
     count: { seed: 'int', n: 'int' },
     station: { id: 'id' },
     log: { minutes: 'int' },
@@ -573,10 +576,15 @@
       else if (rule === 'scale') { if (SCALE_BY_ID[v]) out[k] = v; }
       else if (rule === 'groove') { if (GROOVES.some(function (g) { return g.id === v; })) out[k] = v; }
       else if (rule === 'rudiment') { if (RUDIMENTS.some(function (g) { return g.id === v; })) out[k] = v; }
+      else if (rule === 'groove-code') { if (typeof v === 'string' && v.length <= 600 && /^g1=[\w-]+(?:&[a-z]+=[\w.\/-]+)*$/.test(v)) out[k] = v; }
+      else if (rule === 'words') { if (typeof v === 'string' && cleanText(v, 60)) out[k] = cleanText(v, 60); }
       else if (rule === 'id') { if (typeof v === 'string' && /^[\w-]{1,60}$/.test(v)) out[k] = v; }
       else if (rule === 'list') { if (Array.isArray(v)) out[k] = v.filter(function (s) { return typeof s === 'string' && /^[A-G][\w♯♭#]{0,4}$/u.test(s); }).slice(0, 16); }
     }
     if (out.t === 'chord' && !spellChord(out.key, out.quality, out.inv, PROFILES.piano)) return null;
+    if (out.t === 'drill' && !(out.set && 'n' in out)) return null;
+    if (out.t === 'beat' && !out.code) return null;
+    if (out.t === 'technique' && !out.n) return null;
     var edits = cleanEdits(raw);
     if (edits.hide) out.hide = edits.hide;
     if (edits.text) out.text = edits.text;
