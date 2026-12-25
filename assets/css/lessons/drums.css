@@ -350,7 +350,6 @@ body { font-family: "DM Sans", sans-serif; }
 .dr-fl-foot { margin: .1in 0 0; padding-top: .04in; border-top: 1px solid #999; color: var(--fl-soft); font-size: 7pt; }
 @media print {
   body.dr-printing-funk .ll-viewport,
-  body.dr-printing-funk #drPracticeSheetPrint,
   body.dr-printing-funk #drSheetPrint { display: none !important; }
   body.dr-printing-funk #drFunkPrint { display: block; }
 }
@@ -451,19 +450,16 @@ body { font-family: "DM Sans", sans-serif; }
 body.dr-large .dr-staff, body.dr-large .dr-key { zoom: 1.28; }
 body.dr-large .dr-cell { height: 44px; }
 
-/* ---------- practice list (side panel) ---------- */
-.dr-practice-list { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .4rem; }
-.dr-practice-item { display: flex; align-items: center; gap: .5rem; padding: .5rem .6rem; border-radius: 9px; background: rgba(36,26,18,.05); }
-.dr-practice-item-info { flex: 1 1 auto; min-width: 0; }
-.dr-practice-item-name { display: block; font-weight: 700; font-size: .84rem; color: var(--dr-accent-deep); }
-.dr-practice-item-sub { display: block; font-size: .72rem; color: var(--text-muted,#64748b); }
-.dr-practice-remove { flex: 0 0 auto; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(224,104,95,.15); color: #a5342b; font-weight: 800; cursor: pointer; line-height: 1; }
-.dr-practice-remove:hover, .dr-practice-remove:focus-visible { background: rgba(224,104,95,.3); outline: none; }
-.dr-practice-empty { display: none; margin-top: .8rem; }
-.dr-practice-list:empty + .dr-practice-empty { display: block; }
-.dr-practice-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-.dr-practice-actions .dr-mini { flex: 1 1 auto; font-size: .74rem; }
+#drLiveStatus { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* spoken only; this page has no main.css */
 .dr-add-practice { margin-left: auto; }
+.dr-tech-art { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .9rem; margin: 1rem 0 .4rem; }
+.dr-tech-art figure { margin: 0; max-width: 440px; }
+.dr-tech-art img { display: block; width: 100%; height: auto; border: 1px solid var(--dr-paper-line); border-radius: 12px; }
+.dr-tech-art figcaption { margin-top: .4rem; font-size: .9rem; line-height: 1.45; }
+.dr-tech-key { font-size: .85rem; }
+@media print { .dr-tech-art { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dr-tech-art figure { break-inside: avoid; } }
+.dr-tech-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .7rem 0 1.2rem; }
+#technique .dr-player { margin-top: 1rem; }
 
 /* ---------- panel guide/vocab copy (unstyled elsewhere, shared class names) ---------- */
 .panel-gap { margin-top: 1.2rem; }
@@ -474,25 +470,12 @@ body.dr-large .dr-cell { height: 44px; }
 .ll-pane-title { margin: 0 0 .5rem; font: 800 .78rem "DM Sans",sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--dr-accent-deep); }
 .ll-guide-list { margin: 0; padding-left: 1.1rem; font-size: .84rem; line-height: 1.6; color: var(--text-secondary,#465768); }
 
-/* ---------- printable practice sheet ---------- */
-#drPracticeSheetPrint { display: none; }
-#drPracticeSheetPrint .dr-sheet-head { margin-bottom: 1.2rem; }
-#drPracticeSheetPrint .dr-sheet-head h1 { margin: 0 0 .2rem; font-family: "Fraunces",serif; font-size: 1.6rem; }
-#drPracticeSheetPrint .dr-sheet-head p { margin: 0; color: #444; font-size: .8rem; }
-#drPracticeSheetPrint .dr-sheet-grid { display: grid; grid-template-columns: repeat(1,minmax(0,1fr)); gap: 1rem; }
-#drPracticeSheetPrint .dr-sheet-item { break-inside: avoid; padding: .8rem; border: 1px solid #ccc; border-radius: 10px; }
-#drPracticeSheetPrint .dr-sheet-item h3 { margin: 0 0 .2rem; font-family: "Fraunces",serif; font-size: 1.2rem; }
-#drPracticeSheetPrint .dr-sheet-item p { margin: .15rem 0; font-size: .74rem; color: #333; }
-#drPracticeSheetPrint .dr-staff { min-width: 0; width: 100%; }
-
 @media print {
   .dr-transport, .dr-chips, .dr-grid-tools, .hero-actions, .ll-lesson-steps, .ll-panel, .ll-open-btn { display: none !important; }
   .dr-chapter-toggle { border: 0; border-bottom: 2px solid #222; padding-inline: 0; }
   .dr-chapter-action { display: none; }
   .lesson-section.dr-chapter .section-content[hidden] { display: block !important; }
   .dr-staff-wrap, .dr-paper { overflow: visible; }
-  body.dr-printing-practice .ll-viewport { display: none !important; }
-  body.dr-printing-practice #drPracticeSheetPrint { display: block; }
 }
 
 /* Print: the paper width hits the 900px one-column rule; two columns keep the symbol and callout cards on one page. */
