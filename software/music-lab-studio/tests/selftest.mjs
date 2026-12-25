@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
  * then measures the audio it wrote. Needs a built app (../build.sh).
- *   node native/music-lab-studio/tests/selftest.mjs [--desk | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ *   node software/music-lab-studio/tests/selftest.mjs [--desk | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
  * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
 import { createRequire } from 'node:module';
 import { execFile, execFileSync, spawn } from 'node:child_process';

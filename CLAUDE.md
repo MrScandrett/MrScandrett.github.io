@@ -803,23 +803,23 @@ into its instrument's written range (`tests/composer-every-part.test.mjs`). An a
 ## PCB Maker Studio (lesson + Mac app)
 
 `lessons/engineering/arduino-and-electronics/pcb-maker.html`: `pcb-maker-engine.js` (pure: footprints, rules, Gerbers), `pcb-maker-shell.mjs`
-(pure: the 3D case), `pcb-maker-ui.js`, `pcb-maker-3d.mjs`. The Mac app in `native/pcb-maker-studio/` runs these same files; its README has the build
+(pure: the 3D case), `pcb-maker-ui.js`, `pcb-maker-3d.mjs`. The Mac app in `software/pcb-maker-studio/` runs these same files; its README has the build
 command, and Windows will share them too. So a new feature goes in the lesson, never in the app.
 
 - **Shell** tab: imports STL, OBJ or 3MF through `mesh-import.mjs`, kept as Workbench assets. `project.shells` holds only where each part sits, so undo and
   the browser draft stay small; models live in IndexedDB and in a saved file's `models`. Save with `projectFile()`, open with `openProjectFile()`.
 - `checkFit()` treats the board and parts as boxes. A new footprint needs a height in `PART_HEIGHTS` (a test fails without one).
 - `window.PcbHost` means the studio is in the app. Put `data-web-only` on anything in the studio's section that belongs only to the website.
-- Tests: `node --test tests/pcb-maker-*.test.mjs`; after a change to the studio also `native/pcb-maker-studio/build.sh` and
-  `node native/pcb-maker-studio/tests/selftest.mjs`.
+- Tests: `node --test tests/pcb-maker-*.test.mjs`; after a change to the studio also `software/pcb-maker-studio/build.sh` and
+  `node software/pcb-maker-studio/tests/selftest.mjs`.
 
 ## Music Lab Studio (Mac app)
 
-`native/music-lab-studio/` is the desktop companion to Music Lab (JUCE + Tracktion Engine, AGPL, not published with the site): it opens
+`software/music-lab-studio/` is the desktop companion to Music Lab (JUCE + Tracktion Engine, AGPL, not published with the site): it opens
 a `.mlab.zip`, records from an audio interface and runs VST3s. Its README has the build command and rules;
 `PLAN.md` maps every web feature to a phase, so a new Music Lab feature gets a row there. Its colors come from the web studio's `--daw-*` values.
 Songs must survive a round trip, so a change to `assets/js/music-daw-project.js` means running
-`node native/music-lab-studio/tests/selftest.mjs`, which builds its song with that file.
+`node software/music-lab-studio/tests/selftest.mjs`, which builds its song with that file.
 
 ## Instrument lessons open with a sandbox
 

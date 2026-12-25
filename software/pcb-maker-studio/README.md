@@ -6,7 +6,7 @@ The PCB Maker lesson's studio in a window of its own: works offline, saves each 
 ## Build and test
 
 ```bash
-native/pcb-maker-studio/build.sh
+software/pcb-maker-studio/build.sh
 ```
 
 `--install` also puts it in `~/Applications`. `--share` makes the zip behind **Get the Mac app** on the lesson page, for Intel and Apple
@@ -16,7 +16,7 @@ release, its number in `mac/Info.plist`, and the two links and the size line in 
 Needs Xcode and Node, and downloads nothing. The finished app lands in `~/Library/Caches/PCBMakerStudio`.
 
 ```bash
-node native/pcb-maker-studio/tests/selftest.mjs
+node software/pcb-maker-studio/tests/selftest.mjs
 ```
 
 Opens a board in the real app, works its menus, imports a case, exports everything, and compares each file with the lesson's own code.

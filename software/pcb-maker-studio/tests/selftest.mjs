@@ -1,7 +1,7 @@
 /**
  * Runs the built Mac app on a board made with the lesson's own code, and checks what it saves and exports against that same code.
  *
- *   native/pcb-maker-studio/build.sh && node native/pcb-maker-studio/tests/selftest.mjs [--app <path>] [--out <folder>]
+ *   software/pcb-maker-studio/build.sh && node software/pcb-maker-studio/tests/selftest.mjs [--app <path>] [--out <folder>]
  *
  * A window opens for a few seconds. Pictures of it stay in the folder it prints.
  */

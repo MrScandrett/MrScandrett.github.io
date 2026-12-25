@@ -6,7 +6,7 @@ Opens one Music Lab song, records MIDI keyboards and an audio interface, edits c
 ## Build and test
 
 ```bash
-native/music-lab-studio/build.sh
+software/music-lab-studio/build.sh
 ```
 
 Add `--install` to put it in `~/Applications` with an icon on the Desktop.
@@ -19,7 +19,7 @@ Needs Xcode, CMake and Ninja. The first build downloads Tracktion Engine v3.2.0 
 `~/Library/Caches/MusicLabStudio`, where the finished app also lands. Nothing built is stored in this repository.
 
 ```bash
-node native/music-lab-studio/tests/selftest.mjs
+node software/music-lab-studio/tests/selftest.mjs
 ```
 
 Makes a song with the website's own code, runs the app without a window and measures the audio it writes. Add
@@ -92,4 +92,4 @@ plugins, and hearing an audio input through plugins while recording. The app is 
 
 AGPL-3.0-or-later, because it is built on [JUCE](https://juce.com) (AGPLv3 or commercial) and
 [Tracktion Engine](https://github.com/Tracktion/tracktion_engine) (GPLv3 or commercial). This covers
-`native/music-lab-studio/` only.
+`software/music-lab-studio/` only.

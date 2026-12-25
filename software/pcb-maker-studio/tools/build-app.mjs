@@ -2,7 +2,7 @@
  * Gathers the app's page from the lesson: the studio section of pcb-maker.html, its stylesheet, and every script it imports. Nothing is
  * copied into this folder by hand, so the lesson and the app can't drift apart.
  *
- *   node native/pcb-maker-studio/tools/build-app.mjs <output folder>
+ *   node software/pcb-maker-studio/tools/build-app.mjs <output folder>
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
-const APP = 'native/pcb-maker-studio/app'; // files keep their places from the repository, so imports work in both
+const APP = 'software/pcb-maker-studio/app'; // files keep their places from the repository, so imports work in both
 const LESSON = 'lessons/engineering/arduino-and-electronics/pcb-maker.html';
 
 /** The studio's <section>, from its opening tag to the matching close. */

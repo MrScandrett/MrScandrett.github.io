@@ -105,7 +105,7 @@ function makeFootprintThumb(fp) {
 }
 
 /**
- * The desktop app (native/pcb-maker-studio) runs this same file and sets window.PcbHost first. It keeps the project in a real
+ * The desktop app (software/pcb-maker-studio) runs this same file and sets window.PcbHost first. It keeps the project in a real
  * file, so there is no browser draft, and exports go through its Save window. On the website this is null.
  */
 const host = window.PcbHost || null;

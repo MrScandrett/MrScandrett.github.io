@@ -22,7 +22,7 @@ const EXCLUDE_DIRS = new Set([
   "node_modules", ".git", ".github", "dist", "screenshots", "test-results",
   "tmp", ".claude", ".vscode", "student-projects", "student-projects-review",
   "portal", "src", "scripts", "output", "tests", "reports",
-  "generated_images", "docs", "native", "workers",
+  "generated_images", "docs", "software", "workers",
 ]);
 
 // The repository root also contains authoring tools and internal documentation.
