@@ -223,6 +223,24 @@ http
 
     const corsHeaders = corsHeadersFor(req.headers.origin);
 
+    // Only the public versioned API shares the Worker contract; local editor endpoints stay local.
+    const rawPath = (req.url || "/").split("?")[0];
+    if (rawPath === "/api" || rawPath === "/api/" || /^\/api\/v\d+(?:\/|$)/.test(rawPath)) {
+      (async () => {
+        const { serveApi } = await import("./workers/site/api.mjs");
+        const { publicCatalog, SOURCES } = await import("./assets/js/classroom-api/catalog.mjs");
+        const request = new Request("http://localhost" + req.url, { method: req.method });
+        const response = await serveApi(request, async kind =>
+          publicCatalog(kind, JSON.parse(await fs.promises.readFile(path.join(root, SOURCES[kind]), "utf8"))));
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      })().catch(() => {
+        if (!res.headersSent) res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ apiVersion: "v1", error: { code: "catalog_unavailable", message: "The public catalog is temporarily unavailable." } }));
+      });
+      return;
+    }
+
     if (req.method === "OPTIONS") {
       res.writeHead(204, corsHeaders);
       res.end();

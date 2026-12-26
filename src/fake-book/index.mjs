@@ -36,6 +36,7 @@ import { drawNeck } from './neck.mjs';
 import {GAP, captionMetrics, diagramScaleFor, fitRow, roomFor, placeRow} from './diagram-layout.mjs';
 import {beamLine, stemTip, textEm, springOf, setBar, setLine, breakLines} from './engrave.mjs';
 import {paginate, fitLabels, handoutHeader, installHandouts, printFooter} from './handouts.mjs';
+import {scorePages} from './score-print.mjs';
 import {installPhrase} from './phrase.mjs';
 import {collections, previewMarkup} from './library.mjs';
 import { DEFAULTS, cleanSettings } from './settings.mjs';
@@ -2338,6 +2339,7 @@ import {
   // then cuts it between systems into letter pages with a title block. Built-in tunes and imported
   // scores (iReal, MusicXML, extra bass / tab staves) all print through the same path.
   var PRINT_W = 1000;           // engraving width in SVG units
+  var SCORE_W = 1300;           // the same for an imported score's own engraving: staves about 6.5 mm tall on paper
   var PAPER_W = 694, PAPER_H = 915;   // letter minus lesson-print.css margins, in CSS px (a little slack)
   var PRINT_HEAD = 100, PRINT_RUN = 30, PRINT_FOOT = 40;
   var printRoot = null, printSerial = 0, openHandouts;
@@ -2474,14 +2476,13 @@ import {
     };
     try {
       if (opts.sheetView === 'arrangement' && tune.raw.score && tune.raw.score.musicxml) {
+        if (!sheetEl.querySelector('.fb-arrangement-pages svg')) return false;
+        // A phone's engraving has a bar or two on a line, which is dozens of pages on paper: engrave it again for paper.
+        if (sheetEl.clientWidth < SCORE_W) { sheetEl.style.width = SCORE_W + 'px'; sheetEl.style.maxWidth = 'none'; renderSheet(); }
         var arrSvgs = Array.prototype.slice.call(sheetEl.querySelectorAll('.fb-arrangement-pages svg'));
-        if (!arrSvgs.length) return false;
-        arrSvgs.forEach(function (arrSvg) {
-          var ac = arrSvg.cloneNode(true);
-          ac.removeAttribute('width'); ac.removeAttribute('height');
-          ac.setAttribute('focusable', 'false');
-          ac.setAttribute('preserveAspectRatio', 'xMinYMin meet');
-          clones.push(ac.outerHTML);
+        arrSvgs.forEach(function (arrSvg, i) {
+          scorePages(arrSvg, { width: PAPER_W, first: PAPER_H - (i ? PRINT_RUN : PRINT_HEAD + extra), next: PAPER_H - PRINT_RUN,
+            footer: i === arrSvgs.length - 1 ? PRINT_FOOT : 0 }).forEach(function (page) { clones.push(page.outerHTML); });
         });
       } else {
         engrave(tries[tries.length - 1]);
@@ -8380,7 +8381,8 @@ import {
     close.addEventListener('click', function () { n.hidden = true; });
     n.appendChild(close);
   }
-  function pageLink() { return location.href.split('#')[0]; }
+  // The Mac app (software/fake-book-studio) names the website's copy, which opens for anyone.
+  function pageLink() { return window.FakeBookHost ? window.FakeBookHost.page : location.href.split('#')[0]; }
   function deliverLink(link, about) {
     var copy = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(link) : Promise.reject(new Error('no clipboard'));
     copy.then(function () { shareNotice('Link copied. ' + about, 'success', link); },

@@ -219,7 +219,7 @@ async function init() {
     main.appendChild(fbContainer);
 
     import("../feedback.js").then((mod) => {
-      mod.renderFeedbackWidget(fbContainer, project.id, project.category);
+      mod.renderFeedbackWidget(fbContainer, project.id);
     });
 
     const side = document.createElement("aside");

@@ -1,10 +1,11 @@
 import { access, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SITE_ORIGIN } from "../tooling/site-origin.mjs";
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const DIST = path.join(ROOT, "dist");
-const REQUIRED = ["index.html", "404.html", "apps/manifest.json", "manifest.webmanifest", "robots.txt", "sitemap.xml", "sw.js"];
+const REQUIRED = ["index.html", "404.html", "apps/manifest.json", "data/lessons.json", "assets/js/classroom-api/catalog.mjs", "assets/js/classroom-api/client.mjs", "manifest.webmanifest", "robots.txt", "sitemap.xml", "sw.js", "move-in.html"];
 const FORBIDDEN = [
   "node_modules", "portal", "src", "scripts", "output", "tests", "reports",
   "generated_images", "docs", "workers",
@@ -64,7 +65,7 @@ async function oversizedThumbnails() {
   return oversized;
 }
 
-const SITEMAP_ORIGIN = "https://mrscandrett.github.io/";
+const SITEMAP_ORIGIN = SITE_ORIGIN + "/";
 
 async function checkSitemapTargets() {
   if (!(await exists("sitemap.xml"))) return { count: 0, missing: [] };
@@ -76,6 +77,7 @@ async function checkSitemapTargets() {
       .replaceAll("&gt;", ">")
   );
   const missingTargets = [];
+  if (!locs.length) missingTargets.push("sitemap.xml contains no URLs");
   for (const loc of locs) {
     if (!loc.startsWith(SITEMAP_ORIGIN)) {
       missingTargets.push(`${loc} (unexpected origin)`);
@@ -107,8 +109,11 @@ const bytes = await directorySize(DIST);
 const sizeMiB = bytes / 1024 / 1024;
 const oversizedThumbs = await oversizedThumbnails();
 const sitemap = await checkSitemapTargets();
+const robots = await readFile(path.join(DIST, "robots.txt"), "utf8").catch(() => "");
+const badRobots = !robots.split(/\r?\n/).includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`) || /^Disallow:\s*\/\s*$/mi.test(robots);
 
-if (missing.length || leaked.length || homeLinksPrivate || bytes > MAX_BYTES || oversizedThumbs.length || sitemap.missing.length) {
+if (missing.length || leaked.length || homeLinksPrivate || bytes > MAX_BYTES || oversizedThumbs.length || sitemap.missing.length || badRobots) {
+  if (badRobots) console.error("robots.txt must advertise the production sitemap and allow indexing.");
   if (homeLinksPrivate) console.error("dist/index.html links to OSeditor.html, which is not published.");
   if (missing.length) console.error(`Missing required public files: ${missing.join(", ")}`);
   if (leaked.length) console.error(`Private build/source paths leaked into dist: ${leaked.join(", ")}`);

@@ -251,7 +251,7 @@
     $('ink').value = contrast([0, 0, 0], bg) >= contrast([255, 255, 255], bg) ? '#000000' : '#ffffff'; renderContrast();
   });
   $('download').addEventListener('click', () => {
-    const text = ['Color Theory Lab', 'Current palette: ' + $('harmony').selectedOptions[0].textContent, ...palette.map(c => `${c.hex}: H ${c.h}°, S ${c.s}%, V ${c.v}%`), saved ? 'Saved comparison: ' + saved.colors.map(c => c.hex).join(', ') : 'No saved comparison.', 'Tested text/background: ' + $('ink').value + ' / ' + $('paper').value, 'Contrast: ' + $('ratio').textContent, $('contrast-result').textContent, '', 'My observations:', $('observation').value, '', 'https://mrscandrett.github.io/lessons/design/color-theory-lab.html'].join('\n');
+    const text = ['Color Theory Lab', 'Current palette: ' + $('harmony').selectedOptions[0].textContent, ...palette.map(c => `${c.hex}: H ${c.h}°, S ${c.s}%, V ${c.v}%`), saved ? 'Saved comparison: ' + saved.colors.map(c => c.hex).join(', ') : 'No saved comparison.', 'Tested text/background: ' + $('ink').value + ' / ' + $('paper').value, 'Contrast: ' + $('ratio').textContent, $('contrast-result').textContent, '', 'My observations:', $('observation').value, '', 'https://mrscandrett.fun/lessons/design/color-theory-lab.html'].join('\n');
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); const a = document.createElement('a'); a.href = url; a.download = 'color-lab-notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   renderLight(); renderPalette(); renderContrast();

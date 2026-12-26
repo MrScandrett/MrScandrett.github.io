@@ -883,8 +883,7 @@
 
     /* ------------------------------------------------------------- link, print, start over */
     function lessonUrl() {
-      const h = location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:';
-      return local ? 'https://mrscandrett.github.io' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1') : location.origin + location.pathname;
+      return 'https://mrscandrett.fun' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1');
     }
     function shareUrl() {
       return lessonUrl() + '#worksheet=' + W.encodeSheet(sheet);

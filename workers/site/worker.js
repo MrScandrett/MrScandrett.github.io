@@ -1,9 +1,13 @@
 // Serves dist/ on Cloudflare the way GitHub Pages does. Cloudflare answers every request that
 // names a real file by itself; this only runs for the rest: folder addresses, missing pages, and
 // audio and video, which need partial answers, and the verse of the day (`run_worker_first` in
-// wrangler.jsonc).
+// wrangler.jsonc), plus the versioned public catalog API.
 
+import { classLink } from "./class-links.mjs";
+import { publicAsset } from "./public-assets.mjs";
 import { todaysVerse } from "./verse.mjs";
+import { assetLoader, serveApi } from "./api.mjs";
+import { isApiPath } from "../../assets/js/classroom-api/catalog.mjs";
 
 function assetRequest(request, pathname) {
   const url = new URL(request.url);
@@ -61,45 +65,68 @@ async function serveVerse(request, env) {
   return new Response(request.method === "HEAD" ? null : JSON.stringify(verse), { headers });
 }
 
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  const reading = request.method === "GET" || request.method === "HEAD";
+
+  // The microphone, camera and offline copy only work over https.
+  if (reading && url.protocol === "http:" && url.hostname === "mrscandrett.fun") {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `https://mrscandrett.fun${url.pathname}${url.search}` },
+    });
+  }
+
+  if (isApiPath(url.pathname)) return serveApi(request, assetLoader(env.ASSETS, url.origin));
+  if (!reading) return new Response("Method not allowed\n", { status: 405, headers: { Allow: "GET, HEAD" } });
+
+  if (env.CLASS_LINKS && url.pathname.startsWith("/class/")) {
+    return classLink(request, env.CLASS_LINKS, assetLoader(env.ASSETS, url.origin));
+  }
+
+  if (url.pathname === VERSE) return serveVerse(request, env);
+
+  if (env.PUBLIC_FILES) {
+    const asset = await publicAsset(request, env, url.pathname);
+    if (asset) return asset;
+    if (env.PUBLIC_FILES[url.pathname] && !MEDIA.test(url.pathname)) {
+      const fallback = await env.ASSETS.fetch(request);
+      if (fallback.status !== 404) return fallback;
+    }
+  }
+
+  if (MEDIA.test(url.pathname)) {
+    const media = await serveMedia(request, env);
+    if (media.status !== 404) return media;
+  }
+
+  if (url.pathname.endsWith("/")) {
+    const index = await env.ASSETS.fetch(assetRequest(request, `${url.pathname}index.html`));
+    if (index.status !== 404) return index;
+  } else {
+    // /tutorial -> /tutorial/, so the page's relative links resolve.
+    const index = await env.ASSETS.fetch(
+      new Request(new URL(`${url.pathname}/index.html`, url.origin), { method: "HEAD" }),
+    );
+    if (index.ok) {
+      // Stay on this host: a path such as //elsewhere.example must not become a link off the site.
+      const target = `/${url.pathname.replace(/^\/+/, "")}/${url.search}`;
+      return new Response(null, { status: 301, headers: { Location: target } });
+    }
+  }
+
+  // 404.html also forwards lessons that have moved, so it has to be the page that is shown.
+  const lost = await env.ASSETS.fetch(new Request(new URL("/404.html", url.origin), { method: request.method }));
+  return new Response(lost.body, { status: 404, headers: lost.headers });
+}
+
 export default {
   async fetch(request, env) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return new Response("Method not allowed\n", { status: 405, headers: { Allow: "GET, HEAD" } });
-    }
-    const url = new URL(request.url);
-
-    // The microphone, camera and offline copy only work over https.
-    if (url.protocol === "http:" && url.hostname === "mrscandrett.fun") {
-      return new Response(null, {
-        status: 301,
-        headers: { Location: `https://mrscandrett.fun${url.pathname}${url.search}` },
-      });
-    }
-
-    if (url.pathname === VERSE) return serveVerse(request, env);
-
-    if (MEDIA.test(url.pathname)) {
-      const media = await serveMedia(request, env);
-      if (media.status !== 404) return media;
-    }
-
-    if (url.pathname.endsWith("/")) {
-      const index = await env.ASSETS.fetch(assetRequest(request, `${url.pathname}index.html`));
-      if (index.status !== 404) return index;
-    } else {
-      // /tutorial -> /tutorial/, so the page's relative links resolve.
-      const index = await env.ASSETS.fetch(
-        new Request(new URL(`${url.pathname}/index.html`, url.origin), { method: "HEAD" }),
-      );
-      if (index.ok) {
-        // Stay on this host: a path such as //elsewhere.example must not become a link off the site.
-        const target = `/${url.pathname.replace(/^\/+/, "")}/${url.search}`;
-        return new Response(null, { status: 301, headers: { Location: target } });
-      }
-    }
-
-    // 404.html also forwards lessons that have moved, so it has to be the page that is shown.
-    const lost = await env.ASSETS.fetch(new Request(new URL("/404.html", url.origin), { method: request.method }));
-    return new Response(lost.body, { status: 404, headers: lost.headers });
+    const response = await handleRequest(request, env);
+    // Static assets get this from staging's _headers. Apply it to the Worker paths too.
+    if (env.DEPLOYMENT_ENV !== "staging") return response;
+    const headers = new Headers(response.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 };

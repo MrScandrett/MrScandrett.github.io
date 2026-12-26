@@ -133,3 +133,58 @@ test("automatic publishing stays off until it is switched on, and waits for ever
   const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(scripts["publish:cloudflare"], /wrangler@\d+\.\d+\.\d+ /);
 });
+
+test("production and staging are isolated, and only staging blocks indexing", async () => {
+  const production = readFileSync(new URL("../workers/site/wrangler.jsonc", import.meta.url), "utf8");
+  const staging = readFileSync(new URL("../workers/site/wrangler.staging.jsonc", import.meta.url), "utf8");
+  const headers = readFileSync(new URL("../workers/site/_headers", import.meta.url), "utf8");
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(production, /"workers_dev": false/);
+  assert.match(production, /"pattern": "mrscandrett.fun"/);
+  assert.match(staging, /"name": "classroomos-site-staging"/);
+  assert.match(staging, /"routes": \[\]/);
+  assert.match(staging, /"directory": "..\/..\/output\/cloudflare-staging"/);
+  assert.match(staging, /"DEPLOYMENT_ENV": "staging"/);
+  assert.doesNotMatch(headers, /^\s*X-Robots-Tag:.*noindex/im);
+  assert.match(scripts["publish:cloudflare-staging"], /--staging.*--config workers\/site\/wrangler\.staging\.jsonc/);
+  assert.doesNotMatch(scripts["publish:cloudflare"], /--staging/);
+  for (const pathname of ["/", "/tutorial", "/missing.html", "/sound.mp3"]) {
+    const req = new Request("https://example-staging.workers.dev" + pathname);
+    assert.equal((await worker.fetch(req, { ...env, DEPLOYMENT_ENV: "staging" })).headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal((await worker.fetch(req, env)).headers.get("X-Robots-Tag"), null);
+  }
+});
+
+test("production discovery and homepage use the canonical origin, not the legacy address", async () => {
+  const { SITE_ORIGIN } = await import("../scripts/tooling/site-origin.mjs");
+  assert.equal(SITE_ORIGIN, "https://mrscandrett.fun");
+  const build = readFileSync(new URL("../scripts/build/build-dist.mjs", import.meta.url), "utf8");
+  const check = readFileSync(new URL("../scripts/check/check-dist.mjs", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(build, /import \{ SITE_ORIGIN \} from/);
+  assert.match(check, /import \{ SITE_ORIGIN \} from/);
+  assert.ok(home.includes(`<link rel="canonical" href="${SITE_ORIGIN}/"`));
+  assert.ok(home.includes(`<meta property="og:url" content="${SITE_ORIGIN}/"`));
+});
+
+test("live smoke check catches incorrect routes, indexing, and media handling", async () => {
+  const { checkCloudflareRoutes } = await import("../scripts/tooling/cloudflare-smoke.mjs");
+  const site = "https://mrscandrett.fun";
+  const media = { path: "sound.mp3", bytes: Buffer.from("0123") };
+  function mock({ staging = false, broken = false } = {}) {
+    return async (url, init) => {
+      const parsed = new URL(url);
+      assert.equal(init.redirect, "manual");
+      if (parsed.protocol === "http:" || parsed.hostname === "www.mrscandrett.fun") return new Response(null, { status: 301, headers: { Location: site + parsed.pathname + parsed.search } });
+      if (parsed.pathname === "/") return new Response(`<link rel="canonical" href="${site}/">`, { headers: staging || broken ? { "X-Robots-Tag": "noindex" } : {} });
+      if (parsed.pathname === "/tutorial") return new Response(null, { status: 301, headers: { Location: broken ? "//evil.example/" : "/tutorial/?check=1" } });
+      if (parsed.pathname === "/api/v1/health") return Response.json({ apiVersion: "v1", data: { status: "ok", access: "read-only" } }, { headers: { "Cache-Control": "no-store" } });
+      if (parsed.pathname === "/api/v1/lessons") return Response.json({ apiVersion: "v1", data: [{ id: "test", url: "lessons/test.html" }], meta: { total: 1, limit: 1 } });
+      if (parsed.pathname === "/sound.mp3") return new Response("0123", { status: broken ? 200 : 206, headers: { "Content-Range": "bytes 0-3/10" } });
+      return new Response("missing", { status: broken ? 200 : 404 });
+    };
+  }
+  assert.deepEqual(await checkCloudflareRoutes({ site, media, request: mock() }), []);
+  assert.deepEqual(await checkCloudflareRoutes({ site: "https://example-staging.workers.dev", staging: true, media, request: mock({ staging: true }) }), []);
+  assert.equal((await checkCloudflareRoutes({ site, media, request: mock({ broken: true }) })).length, 4);
+});

@@ -150,7 +150,7 @@ function replay(node, cls) {
 function mount(root, bank, doubleBank, chessBank) {
   const app = root.querySelector('[data-dp-app]');
   const store = loadStore();
-  const today = dayKey(new Date());
+  let today = dayKey(new Date());
   const progressKey = { crossword: 'cross', sudoku: 'sudoku', 'daily-double': 'double', chess: 'chess', sokoban: 'soko', rubik: 'rubik', geo: 'geo', artifact: 'artifact' };
   const validTabs = Object.keys(progressKey);
   const state = { key: today, tab: validTabs.includes(store.tab) ? store.tab : 'crossword' };
@@ -298,6 +298,15 @@ function mount(root, bank, doubleBank, chessBank) {
   nextBtn.addEventListener('click', () => goDay(shiftDayKey(state.key, 1)));
   todayBtn.addEventListener('click', () => goDay(today));
 
+  // A page left open overnight moves to the new day when someone comes back to it.
+  document.addEventListener('visibilitychange', () => {
+    const now = dayKey(new Date());
+    if (document.hidden || now === today) return;
+    const wasToday = state.key === today;
+    today = now;
+    if (wasToday) goDay(today); else refreshChrome();
+  });
+
   const setTab = (tab, focus) => {
     started = true; state.tab = tab; store.tab = tab; persist(); show();
     if (focus && tabButtons[tab]) tabButtons[tab].focus();
@@ -324,7 +333,7 @@ function mount(root, bank, doubleBank, chessBank) {
   let staged = false;
   document.addEventListener('creation-app-resize', () => {
     const now = root.matches(':fullscreen, .creation-app-expanded');
-    if (now && !staged) panel.querySelector('.dp-xinput, .dp-scell[tabindex="0"], .dp-dcell[tabindex="0"], .dp-chess-square, .dp-soko-board, .dp-rubik-stage, .dp-geo-step:not([hidden]) :is(.dp-geo-map:not([hidden]), .dp-geo-next, .dp-art-stage)')?.focus({ preventScroll: true });
+    if (now && !staged) panel.querySelector('.dp-xinput, .dp-scell[tabindex="0"], .dp-dcell[tabindex="0"], .dp-chess-square[tabindex="0"], .dp-soko-board, .dp-rubik-stage, .dp-geo-step:not([hidden]) :is(.dp-geo-map:not([hidden]), .dp-geo-next, .dp-art-stage)')?.focus({ preventScroll: true });
     staged = now;
   });
   root.addEventListener('keydown', (ev) => {
@@ -1021,10 +1030,10 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
   }
 
   function selectCell(c, r, opts = {}) {
+    if (view.lockingIn) return; // an answer is being scored; it belongs to the tile it was given on
     view.col = c;
     view.row = r;
     view.pendingWager = null;
-    view.lockingIn = false;
     paint();
     playSound('select');
     if (opts.openClue !== false) {
@@ -1178,7 +1187,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
       const tdCard = el('div', { class: 'dp-td-stage' },
         tdTopBar,
         el('div', { class: 'dp-td-banner', text: '⚡ TRIPLE DOUBLE to the power of π! ⚡' }),
-        el('div', { class: 'dp-td-formula', text: '(3 × 2)^π ≈ 279× Multiplier Bonus!' }),
+        el('div', { class: 'dp-td-formula', text: '(3 × 2)^π ≈ 278× Multiplier Bonus!' }),
         el('p', { text: 'You discovered a secret Triple Double tile! Place your wager before opening this STEAM clue:' }),
         wContainer,
         confirmBtn
@@ -1280,6 +1289,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
     playSound('final');
 
     setTimeout(() => {
+      if (!view.lockingIn) return; // restarted during the pause
       const c = view.col, r = view.row;
       const tile = dd.grid[c][r];
       const isCorrect = (optIdx === tile.correctIndex);
@@ -1321,6 +1331,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
 
     if (moves) {
       ev.preventDefault();
+      if (view.lockingIn) return;
       selectCell(moves[1], moves[0], { openClue: false });
       const node = cellNodes.get(`${moves[1]},${moves[0]}`);
       if (node) node.focus({ preventScroll: true });
@@ -1377,9 +1388,11 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
   }
   let selected = null;
   let hintSquare = null;
+  // The one square in the tab order (arrow keys move it). Starts on a white piece.
+  let cursor = game.board().flat().find((piece) => piece?.color === 'w').square;
   const turnEl = el('span', { class: 'dp-chess-turn' });
   const title = el('h4', { class: 'dp-chess-title' }, turnEl, el('span', { class: 'dp-chess-mate', text: `Mate in ${puzzle.mate}` }));
-  const instruction = el('p', { class: 'dp-chess-instruction', text: 'Select a white piece, then its destination. Find the checkmate.' });
+  const instruction = el('p', { class: 'dp-chess-instruction', text: puzzle.mate === 2 ? 'Select a white piece, then its destination. Black replies, then you give checkmate.' : 'Select a white piece, then its destination. Find the checkmate.' });
   const board = el('div', { class: 'dp-chess-board', role: 'grid', 'aria-label': `Chess board, white at the bottom. Mate in ${puzzle.mate}.` });
   const status = el('p', { class: 'dp-status dp-chess-status', role: 'status', 'aria-live': 'polite' });
   const movesPlayed = el('ol', { class: 'dp-chess-moves', 'aria-label': 'Moves played' });
@@ -1390,10 +1403,11 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
   const body = el('div', { class: 'dp-body dp-body--chess' },
     el('div', { class: 'dp-chess-main' }, el('div', { class: 'dp-chess-frame', 'data-skin-keep': '' }, board)),
     el('div', { class: 'dp-chess-side' }, title, instruction, status, movesPlayed, tools,
-      el('p', { class: 'dp-chess-note', text: 'Only legal moves are accepted. In a two-move puzzle, Black replies automatically after your first move.' })));
+      el('p', { class: 'dp-chess-note', text: `Only legal moves are accepted.${puzzle.mate === 2 ? ' Black replies automatically after your first move.' : ''} Arrow keys move around the board; Enter selects.` })));
   panel.replaceChildren(body);
 
   function paint() {
+    const hadFocus = board.contains(document.activeElement); // the squares are rebuilt below
     board.replaceChildren();
     const history = game.history({ verbose: true });
     const lastMove = history[history.length - 1];
@@ -1409,10 +1423,11 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
         const piece = game.get(square);
         const button = el('button', {
           type: 'button', role: 'gridcell',
-          class: `dp-chess-square ${((file.charCodeAt(0) - 97 + rank) % 2) ? 'is-light' : 'is-dark'}${piece ? ' has-piece' : ''}${square === selected ? ' is-selected' : ''}${legal.includes(square) ? ' is-target' : ''}${square === hintSquare ? ' is-hint' : ''}${lastMove && (square === lastMove.from || square === lastMove.to) ? ' is-last' : ''}${st.done && !st.gaveUp && piece?.type === 'k' && piece.color === 'b' ? ' is-mated' : ''}`,
+          class: `dp-chess-square ${((file.charCodeAt(0) - 97 + rank) % 2) ? 'is-dark' : 'is-light'}${piece ? ' has-piece' : ''}${square === selected ? ' is-selected' : ''}${legal.includes(square) ? ' is-target' : ''}${square === hintSquare ? ' is-hint' : ''}${lastMove && (square === lastMove.from || square === lastMove.to) ? ' is-last' : ''}${st.done && !st.gaveUp && piece?.type === 'k' && piece.color === 'b' ? ' is-mated' : ''}`,
           'aria-label': `${square}, ${piece ? `${piece.color === 'w' ? 'white' : 'black'} ${CHESS_NAMES[piece.type]}` : 'empty'}${legal.includes(square) ? ', legal destination' : ''}`,
           'aria-pressed': square === selected ? 'true' : 'false',
-          'data-square': square
+          'data-square': square,
+          tabindex: square === cursor ? '0' : '-1'
         }, chessPiece(piece),
         file === 'a' ? el('span', { 'aria-hidden': 'true', class: 'dp-chess-rank', text: String(rank) }) : null,
         rank === 1 ? el('span', { 'aria-hidden': 'true', class: 'dp-chess-file', text: file }) : null);
@@ -1420,6 +1435,7 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
         board.append(button);
       }
     }
+    if (hadFocus) focusCursor();
     hint.disabled = st.done;
     reveal.disabled = st.done;
     restart.hidden = !st.done && st.moves.length === 0;
@@ -1428,6 +1444,20 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
     else if (st.moves.length === 2) status.textContent = 'Black has replied. Find the final checkmating move.';
     else if (!status.textContent) status.textContent = 'White to move. Find the winning move.';
   }
+
+  function focusCursor() {
+    for (const node of board.children) node.tabIndex = node.dataset.square === cursor ? 0 : -1;
+    board.querySelector(`[data-square="${cursor}"]`).focus({ preventScroll: true });
+  }
+
+  board.addEventListener('keydown', (ev) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key];
+    if (!step || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    ev.preventDefault();
+    const file = 'abcdefgh'[Math.max(0, Math.min(7, cursor.charCodeAt(0) - 97 + step[0]))];
+    cursor = `${file}${Math.max(1, Math.min(8, Number(cursor[1]) + step[1]))}`;
+    focusCursor();
+  });
 
   function play(move) {
     const played = game.move(move);
@@ -1449,6 +1479,7 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
   }
 
   function choose(square) {
+    cursor = square;
     if (st.done || game.turn() !== 'w') return;
     const piece = game.get(square);
     if (piece?.color === 'w') {
@@ -1935,7 +1966,7 @@ function buildRubik(panel, pz, saved, persist, onChange) {
 // This script loads lazily, so it can be newer than the stylesheet the page already has (a deploy
 // inside the host's cache window, or an old service-worker entry). Keep this in step with
 // --dp-css-rev in daily-puzzles.css. Resolves once the sheet is current, or after a short wait.
-const CSS_REV = 6;
+const CSS_REV = 7;
 function ensureCurrentCss(root) {
   const have = parseInt(getComputedStyle(root).getPropertyValue('--dp-css-rev'), 10) || 0;
   if (have >= CSS_REV) return Promise.resolve();

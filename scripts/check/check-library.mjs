@@ -19,8 +19,8 @@ import { matchSource, viaFor, gutenbergIdFromUrl, gutenbergEpubUrl } from "../..
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const QUICK = process.argv.includes("--quick");
-const ORIGIN = "https://mrscandrett.github.io";
-const UA = "MrScandrett-ClassroomOS-library-check/1.0 (+https://mrscandrett.github.io/library.html)";
+const ORIGIN = "https://mrscandrett.fun";
+const UA = "MrScandrett-ClassroomOS-library-check/1.0 (+https://mrscandrett.fun/library.html)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const decode = (s) =>

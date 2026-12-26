@@ -11,7 +11,7 @@
   if (!host || !printRoot || !window.DrumLab) return;
   var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var LAB_PATH = 'lessons/music/instruments/drums.html';
-  var DEFAULT_SITE = 'https://mrscandrett.github.io';
+  var DEFAULT_SITE = 'https://mrscandrett.fun';
 
   function safeStorage() {
     try { var t = '__gs_probe'; window.localStorage.setItem(t, '1'); window.localStorage.removeItem(t); return window.localStorage; } catch (e) { return null; }
@@ -40,8 +40,7 @@
   function siteBase() {
     var typed = (store.state.siteUrl || '').trim();
     if (typed) return typed.replace(/\/+$/, '') + '/';
-    var h = window.location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || window.location.protocol === 'file:';
-    return local ? DEFAULT_SITE + '/' : window.location.origin + '/';
+    return DEFAULT_SITE + '/';
   }
   window.DrumLab.pageUrl = function () { return siteBase() + LAB_PATH; };      // groove-families.js puts it in its QR codes too
   function grooveUrl(p) { return window.DrumLab.pageUrl() + G.hashFor(p); }
@@ -207,7 +206,7 @@
     ui.site.value = store.state.siteUrl || '';
     var base = siteBase();
     ui.site.placeholder = base.replace(/\/$/, '');
-    ui.siteHint.textContent = 'Each QR code opens ' + base + LAB_PATH + ' with the groove in the address. Right now: ' + base.replace(/\/$/, '') + (store.state.siteUrl ? '' : ' (a guess; change it if your site lives elsewhere)') + '.';
+    ui.siteHint.textContent = 'Each QR code opens ' + base + LAB_PATH + ' with the groove in the address. Right now: ' + base.replace(/\/$/, '') + (store.state.siteUrl ? '' : ' (production default; change it if needed)') + '.';
     ui.print.disabled = ui.exportOne.disabled = !sheet.patterns.length;
     if (!store.persistent && !renderToolbar.warned) { renderToolbar.warned = true; say('This browser is blocking storage, so the sheet will be lost when you close the tab. Use Export to keep it.'); }
   }

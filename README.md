@@ -1,7 +1,8 @@
 # Mr. Scandrett's ClassroomOS
 
 A static STEAM learning platform, lesson library, application directory, and
-student showcase published from `main` with GitHub Pages.
+student showcase deployed at [mrscandrett.fun](https://mrscandrett.fun) with Cloudflare Workers.
+GitHub holds the source; see [deployment instructions](workers/site/README.md).
 
 ## Run locally
 

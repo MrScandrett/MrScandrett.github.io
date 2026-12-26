@@ -146,7 +146,7 @@ try {
   await page.fill('[data-ws-description]', 'A garden tended by robots.');
   await page.check('[data-ws-consent-info]');
   await page.check('[data-ws-consent-images]');
-  assert.equal(await page.locator('[data-ws-share-url]').textContent(), 'https://mrscandrett.github.io/apps/ada-robot-garden/');
+  assert.equal(await page.locator('[data-ws-share-url]').textContent(), 'https://mrscandrett.fun/apps/ada-robot-garden/');
   const [submission] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my submission file' }).click()]);
   assert.equal(submission.suggestedFilename(), 'ada-robot-garden.webstudio.json');
   const submitted = validateProject(JSON.parse(await fs.readFile(await submission.path(), 'utf8')));

@@ -1,150 +1,66 @@
-// Rating and Bug Submission System for Student Showcase
+// Rating and bug notes on a showcase project's page. They stay in the visitor's own browser: nothing is sent.
 const LOCAL_STORAGE_KEY = 'classroom_os_showcase_feedback';
+const YOU = 'You (Guest)';
 
-function getSeededFeedback(projectId, category) {
-  let hash = 0;
-  for (let i = 0; i < projectId.length; i++) {
-    hash = projectId.charCodeAt(i) + ((hash << 5) - hash);
+function readStore() {
+  try {
+    const store = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
+    return store && typeof store === 'object' && !Array.isArray(store) ? store : {};
+  } catch (e) {
+    console.error('Could not read from localStorage', e);
+    return {};
   }
-  hash = Math.abs(hash);
-
-  const studentNames = ["Ethan", "Chloe", "Liam", "Sophia", "Mason", "Ava", "Lucas", "Olivia", "Noah", "Emma", "Logan", "Mia"];
-  
-  const goodComments = [
-    "Awesome gameplay!",
-    "Great graphics and art!",
-    "Super smooth controls!",
-    "Very creative idea!",
-    "I could play this all day!",
-    "Love the theme and music!",
-    "Great work on this project!"
-  ];
-  
-  const bugComments = [
-    "Game gets stuck or frozen.",
-    "Controls are a bit unresponsive.",
-    "Objects clip through walls.",
-    "Needs clearer instructions.",
-    "Audio didn't load.",
-    "Minor graphics bug in level 1."
-  ];
-
-  const likesCount = (hash % 15) + 3; // 3 to 17 likes
-  const bugsCount = hash % 3; // 0 to 2 bugs
-  
-  const history = [];
-  
-  // Add some mock likes
-  const numComments = (hash % 2) + 1; // 1 to 2 initial comments
-  for (let i = 0; i < numComments; i++) {
-    const nameIndex = (hash + i) % studentNames.length;
-    const commentIndex = (hash * (i + 1)) % goodComments.length;
-    const daysAgo = (hash + i) % 15 + 1;
-    const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
-    history.push({
-      student: studentNames[nameIndex],
-      type: "like",
-      comment: goodComments[commentIndex],
-      timestamp: date
-    });
-  }
-  
-  // Maybe add a mock bug comment
-  if (bugsCount > 0 && (hash % 2 === 0)) {
-    const nameIndex = (hash + 10) % studentNames.length;
-    const commentIndex = (hash + 5) % bugComments.length;
-    const daysAgo = (hash % 10) + 1;
-    const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
-    history.push({
-      student: studentNames[nameIndex],
-      type: "bug",
-      comment: bugComments[commentIndex],
-      timestamp: date
-    });
-  }
-
-  history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-  return {
-    likes: likesCount,
-    bugs: bugsCount,
-    history: history
-  };
 }
 
-export function getFeedback(projectId, category) {
-  let store = {};
+/** Only what this visitor left. Older versions also saved made-up likes and comments; those are dropped. */
+function own(saved) {
+  const history = (Array.isArray(saved?.history) ? saved.history : []).filter((item) => item?.student === YOU);
+  const count = (type) => history.filter((item) => item.type === type).length;
+  return { likes: count('like'), bugs: count('bug'), history };
+}
+
+function writeStore(store) {
+  const kept = Object.entries(store).map(([id, saved]) => [id, own(saved)]).filter(([, saved]) => saved.history.length);
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (raw) store = JSON.parse(raw);
+    if (kept.length) localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(Object.fromEntries(kept)));
+    else localStorage.removeItem(LOCAL_STORAGE_KEY);
   } catch (e) {
-    console.error("Could not read from localStorage", e);
+    console.error('Could not write to localStorage', e);
   }
+}
 
-  if (!store[projectId]) {
-    store[projectId] = getSeededFeedback(projectId, category);
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(store));
-    } catch (e) {
-      console.error("Could not write to localStorage", e);
-    }
-  }
-
-  return store[projectId];
+export function getFeedback(projectId) {
+  const store = readStore();
+  if (Object.keys(store).length) writeStore(store);
+  return own(store[projectId]);
 }
 
 export function addFeedback(projectId, type, comment) {
-  let store = {};
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (raw) store = JSON.parse(raw);
-  } catch (e) {
-    console.error("Could not read from localStorage", e);
-  }
-
-  if (!store[projectId]) {
-    store[projectId] = getSeededFeedback(projectId, "");
-  }
-
-  if (type === "like") {
-    store[projectId].likes += 1;
-  } else if (type === "bug") {
-    store[projectId].bugs += 1;
-  }
-
-  store[projectId].history.unshift({
-    student: "You (Guest)",
-    type: type,
-    comment: comment,
-    timestamp: new Date().toISOString()
-  });
-
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(store));
-  } catch (e) {
-    console.error("Could not write to localStorage", e);
-  }
-
+  const store = readStore();
+  const { history } = own(store[projectId]);
+  store[projectId] = own({ history: [{ student: YOU, type, comment, timestamp: new Date().toISOString() }, ...history] });
+  writeStore(store);
   return store[projectId];
 }
 
-export function renderFeedbackWidget(container, projectId, category) {
+export function renderFeedbackWidget(container, projectId) {
   if (!container) return;
   
-  const data = getFeedback(projectId, category);
+  const data = getFeedback(projectId);
   
   container.innerHTML = `
     <div class="feedback-widget">
-      <h3 class="feedback-title">Rate & Feedback</h3>
+      <h3 class="feedback-title">Your feedback</h3>
+      <p>Saved only in this browser. To share it, tell the student or Mr. Scandrett.</p>
       
       <div class="feedback-stats">
         <div class="stat-pill like-pill">
           <span class="stat-icon">👍</span>
-          <span class="stat-count" id="fb-likes-count">${data.likes}</span> Cool Builds
+          <span class="stat-count" id="fb-likes-count">${data.likes}</span> Cool Build
         </div>
         <div class="stat-pill bug-pill">
           <span class="stat-icon">❌</span>
-          <span class="stat-count" id="fb-bugs-count">${data.bugs}</span> Bug Reports
+          <span class="stat-count" id="fb-bugs-count">${data.bugs}</span> Bugs
         </div>
       </div>
 
@@ -153,7 +69,7 @@ export function renderFeedbackWidget(container, projectId, category) {
           👍 Cool Build
         </button>
         <button type="button" class="fb-action-btn bug-btn" id="fb-bug-trigger">
-          ❌ Report Bug
+          ❌ Found a Bug
         </button>
       </div>
 
@@ -162,13 +78,13 @@ export function renderFeedbackWidget(container, projectId, category) {
         <h4 class="panel-heading" id="fb-panel-title">Choose Feedback</h4>
         <div class="comment-chips" id="fb-comment-chips"></div>
         <div class="panel-actions">
-          <button type="button" class="panel-btn submit-btn" id="fb-submit-comment" disabled>Submit</button>
+          <button type="button" class="panel-btn submit-btn" id="fb-submit-comment" disabled>Save</button>
           <button type="button" class="panel-btn cancel-btn" id="fb-cancel-comment">Cancel</button>
         </div>
       </div>
 
       <div class="feedback-history">
-        <h4>Recent Activity</h4>
+        <h4>What you’ve said</h4>
         <ul class="activity-list" id="fb-activity-list">
         </ul>
       </div>
@@ -211,7 +127,7 @@ export function renderFeedbackWidget(container, projectId, category) {
   function renderHistory(history) {
     activityList.innerHTML = '';
     if (history.length === 0) {
-      activityList.innerHTML = '<li class="activity-item" style="opacity: 0.6; text-align: center;">No feedback yet. Be the first!</li>';
+      activityList.innerHTML = '<li class="activity-item" style="opacity: 0.6; text-align: center;">Nothing yet.</li>';
       return;
     }
     history.forEach(item => {

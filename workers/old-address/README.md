@@ -21,7 +21,7 @@ browsers never share between addresses. Saved work is per browser: a student has
 `move-in.html` must be live on mrscandrett.fun **before** the switch.
 
 Also needed in the new repository, so links printed in the site keep working: the releases
-(`downloads-v1`, `music-lab-studio-v0.1.0`, `pcb-maker-studio-v0.1.0`) under the same tags and file names, and
+(`downloads-v1`, `music-lab-studio-v0.1.0`, `pcb-maker-studio-v0.1.0`, `fake-book-studio-v0.1.0`) under the same tags and file names, and
 Issues turned on for lesson feedback.
 
 Tests: `node --test tests/site-move.test.mjs`, and `tests/browser/site-move.test.mjs` for real moves.

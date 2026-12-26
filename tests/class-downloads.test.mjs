@@ -17,7 +17,7 @@ test('every download has its own id, and files and lessons on this site exist', 
 });
 
 test('the Mac apps link to the same release as their own pages', () => {
-  for (const [id, page] of [['music-lab-studio', 'music-lab.html'], ['pcb-maker-studio', 'lessons/engineering/arduino-and-electronics/pcb-maker.html']]) {
+  for (const [id, page] of [['music-lab-studio', 'music-lab.html'], ['fake-book-studio', 'lessons/music/theory/fake-book.html'], ['pcb-maker-studio', 'lessons/engineering/arduino-and-electronics/pcb-maker.html']]) {
     const item = items.find(i => i.id === id);
     assert.deepEqual(releases(read(page)), [item.url], `${id}: update the link here and on ${page} together`);
     assert.ok(item.url.includes(`-v${item.info.match(/version ([\d.]+)/)[1]}.`), `${id}: the version in its size line`);
@@ -26,6 +26,6 @@ test('the Mac apps link to the same release as their own pages', () => {
 
 test('software made here says how to open it the first time', () => {
   const made = items.filter(i => i.type === 'made');
-  assert.equal(made.length, 3);
+  assert.equal(made.length, 4);
   for (const item of made) assert.ok(item.steps.length >= 3 && item.lesson, item.id);
 });

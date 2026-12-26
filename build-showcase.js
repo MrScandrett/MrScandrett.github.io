@@ -892,7 +892,7 @@ async function processScratchProject(source, slug) {
     (function () {
       var localUrl = new URL("./project.sb3", window.location.href);
       var fileUrl = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(localUrl.hostname)
-        ? "https://mrscandrett.github.io" + localUrl.pathname
+        ? "https://mrscandrett.fun" + localUrl.pathname
         : localUrl.href;
       var embedUrl = "https://turbowarp.org/embed?autoplay&settings-button&project_url=" + encodeURIComponent(fileUrl);
       var editorUrl = "https://turbowarp.org/editor?project_url=" + encodeURIComponent(fileUrl);

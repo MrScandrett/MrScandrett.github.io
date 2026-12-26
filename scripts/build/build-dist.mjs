@@ -10,6 +10,7 @@ import esbuild from "esbuild";
 import { createHash } from "node:crypto";
 import { minify as minifyHtml } from "html-minifier-terser";
 import { APPS as VISIT_APPS } from "./build-visit-apps.mjs";
+import { SITE_ORIGIN } from "../tooling/site-origin.mjs";
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const DIST = path.join(ROOT, "dist");
@@ -73,14 +74,13 @@ async function copySite() {
   }
 }
 
-const SITE_ORIGIN = "https://mrscandrett.github.io";
 // Live public standalone pages (excludes 404.html, OSeditor.html, vr/page-sphere.html,
 // and meta-refresh/noindex redirects: browse.html, login.html, recipe-book.html, students.html).
 const PUBLIC_ROOT_PAGES = [
   "", "about.html", "ai-studio-galaxy.html", "applications.html", "bible.html",
   "class-downloads.html", "code-bridge.html", "comics-reader.html", "creative-portfolio.html",
-  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "music-lab.html",
-  "paths.html", "practice-room.html", "print-prep.html", "project.html",
+  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "music-lab.html", "my-work.html",
+  "paths.html", "practice-room.html", "print-prep.html", "privacy.html", "project.html",
   "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
   "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",
   "updates.html", "video-library.html", "vr.html", "vr/showcase-gallery.html",

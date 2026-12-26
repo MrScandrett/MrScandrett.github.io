@@ -6,9 +6,10 @@ Apps people download and run on their own computer, one folder each. Nothing in 
 | App | For | Folder | Build | Download button |
 | --- | --- | --- | --- | --- |
 | Music Lab Studio | Mac | [`music-lab-studio/`](music-lab-studio/README.md) | `software/music-lab-studio/build.sh` | `music-lab.html` |
+| Fake Book Studio | Mac | [`fake-book-studio/`](fake-book-studio/README.md) | `software/fake-book-studio/build.sh` | `lessons/music/theory/fake-book.html` |
 | PCB Maker Studio | Mac (Windows next) | [`pcb-maker-studio/`](pcb-maker-studio/README.md) | `software/pcb-maker-studio/build.sh` | `lessons/engineering/arduino-and-electronics/pcb-maker.html` |
 
-Each app has its own README with its rules and tests. Both Mac apps share code with the website, so they build only from inside this repository.
+Each app has its own README with its rules and tests. The Mac apps share code with the website, so they build only from inside this repository.
 Music Lab Studio is under the AGPL (its `LICENSE`): the source goes with every release.
 
 `class-downloads.html` lists all of them under **Made by Mr. Scandrett**. A new release changes its link there

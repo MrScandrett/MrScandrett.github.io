@@ -20,7 +20,7 @@ import { makeZip, dataUrlToBytes } from './zip.mjs';
 
 const $ = (name) => document.querySelector(`[data-ws-${name}]`);
 const LAST_KEY = 'classroomos-web-studio-last';
-const SITE = 'https://mrscandrett.github.io';
+const SITE = 'https://mrscandrett.fun';
 
 // ---------- storage: IndexedDB, with a clear message when it is unavailable ----------
 let dbPromise = null;

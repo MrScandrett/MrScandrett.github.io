@@ -1,7 +1,7 @@
 # Repo guide
 
-Static site for the STEAM Lab / Microschool showcase, published straight from
-`main` via GitHub Pages.
+Static-first site for the STEAM Lab / Microschool showcase. The primary deployment is
+`mrscandrett.fun` via Cloudflare Workers; GitHub holds the source.
 
 ## The one rule that matters: `apps/` is generated output
 
@@ -54,6 +54,8 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `home-calendar.md` | Home-page calendar: class days, computed holidays, curated events, closures |
 | `daily-puzzles.md` | Daily puzzles: crossword, sudoku, Daily Double, Sokoban, GeoGuess, Artifact Guesser |
 | `visitor-memory.md` | Visitor memory (My Stuff): hearts, saved answers, backup file, profile pictures |
+| `drive-sync.md` | Google Drive sync and My Work: the account, books, every tool's saved work, and the list a new tool must join |
+| `classroom-api.md` | Public ClassroomOS API: versioned routes, local parity, static fallback, privacy and release checks |
 | `vr.md` | VR: VR mode, the 360° page sphere, the VR Lab pages |
 | `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
 | `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
@@ -62,6 +64,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `pcb-maker-studio.md` | PCB Maker: the circuit board lesson, its 3D shells, and the Mac app that runs it |
 | `sheet-music-trainer.md` | Sheet Music Trainer: the PreK to 12 path and its rooms: rhythm, notation, bell, ear, sight-reading, instrument |
 | `fake-book.md` | Fake Book: settings, chords, voice leading, reharmonization, piano / guitar / instrument parts, the band, engraving |
+| `fake-book-studio.md` | Fake Book Studio: the Mac app that runs the Fake Book page |
 | `harmony.md` | Chords & Extended Harmony: the harmony engine behind the chords lesson and `HarmonyDeck` |
 | `sim-helpers.md` | Shared sim helpers: SimKit, vendored Three.js and Matter.js, plate physics, LiquidEngine, ArduinoArt, Earth maps |
 | `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
@@ -143,7 +146,7 @@ the deploy waits for it too: a page with more issues of a rule than `data/a11y-b
 The baseline is a ratchet. Fix the page, never raise the baseline; after fixes, refresh it with
 `npm run a11y:update-baseline` (a full run against `npx serve . --listen 8080`) and check the diff only shrinks.
 
-**mrscandrett.fun** is the same `dist/` on Cloudflare (`workers/site/`, its README has the steps). The `cloudflare` job in deploy.yml publishes it only while
+**mrscandrett.fun** is the primary Cloudflare deployment (`workers/site/`, its README has the steps). Use the isolated staging Worker before production releases; staging has no production route. The `cloudflare` job in deploy.yml publishes it only while
 the repository variable `CLOUDFLARE_PUBLISH` is `on`. Its verse of the day comes from the Worker, so `votd.json` must stay out of the service worker's list.
 
 **Generated files are synced by a pre-commit hook.** `.githooks/pre-commit` runs `npm run sync:generated`

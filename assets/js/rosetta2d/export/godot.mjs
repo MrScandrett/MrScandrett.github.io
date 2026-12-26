@@ -589,7 +589,7 @@ export function readme(settings, report, target) {
     report.warnings.length ? '' : null,
     ...report.warnings.map((w) => `- ${w}`),
     report.warnings.length ? '' : null,
-    'The Tool Rosetta (https://mrscandrett.github.io/lessons/computer-science/graphics-and-games/tool-rosetta.html) shows every Rosetta 2D idea in other engines.',
+    'The Tool Rosetta (https://mrscandrett.fun/lessons/computer-science/graphics-and-games/tool-rosetta.html) shows every Rosetta 2D idea in other engines.',
     ''
   ].filter((l) => l !== null).join('\n');
 }

@@ -40,6 +40,29 @@
       lesson: { kicker: "No Mac? Use it in your browser", title: "Music Lab", url: "music-lab.html" }
     },
     {
+      id: "fake-book-studio",
+      title: "Fake Book Studio",
+      description: "The whole Fake Book as a Mac app, with or without the internet. Play any tune with the band, print it, open MusicXML and Guitar Pro files, and plug in a MIDI keyboard.",
+      type: "made",
+      category: "Music",
+      priority: false,
+      tags: ["music", "fake book", "lead sheets", "chords", "play-along", "guitar pro", "musicxml", "midi", "app"],
+      platforms: ["Mac"],
+      icon: "FB",
+      image: "assets/images/lessons/fake-book/mac-app-icon.png",
+      actionLabel: "Download for Mac",
+      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/fake-book-studio-v0.1.0/Fake-Book-Studio-Mac.zip",
+      direct: true,
+      info: "Early version 0.1 · 23 MB · macOS 13.3 or later",
+      steps: [
+        "Unzip the download and drag Fake Book Studio into Applications.",
+        "Open it. Your Mac will say it can't check the app, because it isn't from the App Store. Press Done, not Move to Trash.",
+        "Open System Settings, then Privacy & Security. Scroll down and press Open Anyway.",
+        "You only do this once. If a school or a parent manages the Mac, ask them first."
+      ],
+      lesson: { kicker: "No Mac? Use it in your browser", title: "Fake Book", url: "lessons/music/theory/fake-book.html" }
+    },
+    {
       id: "pcb-maker-studio",
       title: "PCB Maker Studio",
       description: "Design a circuit board and its 3D case, with or without the internet. Each board is saved as a file that opens in the app and on the website.",

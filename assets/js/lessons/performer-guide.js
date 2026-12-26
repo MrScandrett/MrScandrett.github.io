@@ -18,7 +18,7 @@
   if (!host) return;
   var id = host.getAttribute('data-performer-guide');
   var KEY = 'classroomos:performer-guide:v1';
-  var DEFAULT_SITE = 'https://mrscandrett.github.io/';
+  var DEFAULT_SITE = 'https://mrscandrett.fun/';
   var script = document.currentScript;
   var root = script ? script.src.replace(/assets\/js\/lessons\/performer-guide\.js.*$/, '') : '../../../';
 
@@ -34,8 +34,7 @@
 
   // The QR code always points at the public site, even when printed from a local copy.
   function lessonUrl() {
-    var h = location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:';
-    var base = local ? DEFAULT_SITE : location.origin + '/';
+    var base = DEFAULT_SITE;
     return base + location.pathname.replace(/^\/+/, '') + '#performer-guide';
   }
 

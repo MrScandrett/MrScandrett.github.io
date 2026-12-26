@@ -9,7 +9,7 @@
   /* Stylesheet revision. daily-puzzles.mjs reads this and re-fetches the CSS if it is older than the
      script (a cached old sheet next to new JS left the Rubik's cube unstyled). Bump it with any
      change that new markup in daily-puzzles.mjs depends on. */
-  --dp-css-rev: 6;
+  --dp-css-rev: 7;
   --dp-ink: var(--text-main, #17233a);
   --dp-muted: var(--text-muted, #5b6b85);
   --dp-accent: var(--theme-accent, var(--accent, #0071e3));
@@ -1084,7 +1084,7 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
-#home-puzzles .dp-chess-square { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; }
+#home-puzzles .dp-chess-square { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; }
 .dp-chess-square.is-light { background: #f0e6cf; }
 .dp-chess-square.is-dark { background: #84a698; }
 .dp-chess-square:hover { filter: brightness(1.06); }
@@ -1345,6 +1345,9 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 .dp-soko-padbtn.is-r { grid-area: r; }
 @media (pointer: coarse) { .dp-soko-pad { display: grid; } }
 
+/* VR mode gives every button a 48px minimum width; in these fixed rows that pushes the last ones off the side. */
+#home-puzzles :is(.dp-key, .dp-padbtn) { min-width: 0; }
+
 /* ── small screens ──────────────────────────────────── */
 @media (max-width: 860px) {
   .dp-body--cross, .dp-body--sudoku, .dp-body--double, .dp-body--chess, .dp-body--soko { grid-template-columns: minmax(0, 1fr); }
@@ -1372,8 +1375,15 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
   .dp-dback-btn:hover { border-color: var(--dp-accent); }
 }
 
+@media (min-width: 521px) {
+  /* Eight games: two even rows of four instead of a ragged five and three. */
+  .dp-tabs { display: grid; grid-template-columns: repeat(4, auto); }
+}
 @media (max-width: 1100px) and (min-width: 521px) {
   .dp-tab-sub { display: none; }
+}
+@media (max-width: 380px) {
+  .dp-dbands-label { display: none; }
 }
 
 @media (max-width: 520px) {
@@ -1821,6 +1831,7 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
     grid-template-areas: "tabs nav exit" "panel panel panel";
     padding-block: max(0.3rem, env(safe-area-inset-top, 0px)) max(0.3rem, env(safe-area-inset-bottom, 0px));
   }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tabs { grid-template-columns: repeat(8, minmax(0, auto)); }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab { min-height: 2.4rem; padding: 0.2rem 0.4rem 0.2rem 0.2rem; gap: 0.3rem; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-icon { width: 1.8rem; height: 1.8rem; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-full,
@@ -1847,6 +1858,10 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dwrap .dp-tools .dp-btn { flex: 1 1 100%; min-height: 1.9rem; font-size: 0.78rem; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dwrap .dp-status { grid-area: status; margin: 0; font-size: 0.75rem; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dhead { padding: 0.15rem; margin-bottom: 0; }
+  /* The grades sit in the 11rem side column: all four have to fit it. */
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dbands { width: auto; margin: 0; gap: 0; }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dbands-label { display: none; }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dband { flex: 1 1 0; min-width: 0; padding-inline: 0.1rem; font-size: 0.78rem; white-space: nowrap; }
 }
 /* Phones have about 45px a tab: one row of icons, so the board keeps the height. The names stay
    for screen readers. */
@@ -1989,6 +2004,16 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
   .dp-rubik-stage { height: 195px; --rubik-scale: .85; }
 }
 @media (prefers-reduced-motion: reduce) { .dp-rubik-layer { transition: none; } }
+/* Full screen on a big display: the cube grows with the room, like the other boards. */
+@media (min-width: 861px) and (min-height: 850px) {
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-rubik-stage { --rubik-scale: 1.35; height: 365px; perspective: 945px; }
+}
+@media (min-width: 861px) and (min-height: 1000px) {
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-rubik-stage { --rubik-scale: 1.6; height: 430px; perspective: 1120px; }
+}
+@media (min-width: 1600px) and (min-height: 1300px) {
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-rubik-stage { --rubik-scale: 2.2; height: 595px; perspective: 1540px; }
+}
 
 /* Daily GeoGuess */
 .dp-geo {
@@ -2153,7 +2178,7 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
 .dp-art-credit { display: block; color: var(--dp-muted); font-size: 0.75rem; line-height: 1.4; }
 .dp-art-credit a { color: inherit; }
 
-#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-art-stage { --dp-art-h: clamp(14rem, calc(100cqh - 11rem), 34rem); }
+#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-art-stage { --dp-art-h: clamp(14rem, calc(100cqh - 15rem), 34rem); }
 
 @media (max-width: 520px) {
   .dp-art-stage { --dp-art-h: clamp(15rem, 78vw, 22rem); }

@@ -11,13 +11,14 @@ export const MEMORY_KEY = 'classroomos:memory:v1';
 
 // A file waiting ten minutes to be passed between tools, and permission to a file on this computer
 // (which a browser never lets another address use).
-export const SKIP_DBS = new Set(['classroomos-handoff', 'visit-desk']);
+export const SKIP_DBS = new Set(['classroomos-handoff', 'visit-desk', 'classroomos-drive']);
 // Only for browsers too old to list their databases.
 export const KNOWN_DBS = [
   'classroomos-music-lab-daw', 'classroomos-web-studio', 'classroomos-comic-studio', 'classroomos-creative-portfolio',
   'classroomos-asset-bench', 'classroomos-brick-rally-scan', 'classroomos-clay-drafts', 'classroomos-data-studio',
   'classroomos-game-studio', 'classroomos-layerlab', 'classroomos-office', 'classroomos-production-binder',
   'classroomos-reader', 'classroomos-show-cue-desk', 'fakebook-imports', 'fakebook-pdf',
+  'classroomos-workbench', 'classroomos-forge', 'classroomos-pcb-maker',
 ];
 
 const NAMES = [

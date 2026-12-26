@@ -58,7 +58,7 @@
       '    <h2>About Me</h2>',
       '    <p>I like 3D printing, astronomy, and my dog Mo.</p>',
       `    <figure data-zoomable>
-  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.github.io/assets/thumbs/dna.png" alt="Colorful DNA artwork">
+  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.fun/assets/thumbs/dna.png" alt="Colorful DNA artwork">
   <figcaption>Colorful DNA artwork</figcaption>
 </figure>`,
       '  </section>',
@@ -205,7 +205,7 @@
         '    <h2>Question and prediction</h2>',
         '    <p>I predicted the 12° fins would balance stability and drag.</p>',
         `    <figure data-zoomable>
-  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.github.io/assets/thumbs/dna.png" alt="Colorful science artwork used as a project placeholder">
+  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.fun/assets/thumbs/dna.png" alt="Colorful science artwork used as a project placeholder">
   <figcaption>Colorful science artwork used as a project placeholder</figcaption>
 </figure>`,
         '  </section>',
@@ -246,7 +246,7 @@
         '  <section class="card">',
         '    <h2>Maze Runner</h2>',
         `    <figure data-zoomable>
-  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.github.io/assets/thumbs/code-org-thumb.jpg" alt="A colorful computer-coding project thumbnail">
+  <img data-lightbox-group="build-your-student-page" src="https://mrscandrett.fun/assets/thumbs/code-org-thumb.jpg" alt="A colorful computer-coding project thumbnail">
   <figcaption>A colorful computer-coding project thumbnail</figcaption>
 </figure>`,
         '    <p>Reach the exit while learning how each switch changes the maze.</p>',
@@ -288,7 +288,7 @@
     {
       file: 'html', name: 'Picture + caption', note: 'Includes helpful alt text',
       fixed: 'figure, image, alt text, and caption pattern', change: 'the image address and descriptions',
-      snippet: ['<figure data-zoomable data-lightbox-group="build-your-student-page">', '  <img src="https://mrscandrett.github.io/assets/thumbs/dna.png" alt="Describe what matters in your picture">', '  <figcaption>Explain what the viewer should notice.</figcaption>', '</figure>'].join('\n'),
+      snippet: ['<figure data-zoomable data-lightbox-group="build-your-student-page">', '  <img src="https://mrscandrett.fun/assets/thumbs/dna.png" alt="Describe what matters in your picture">', '  <figcaption>Explain what the viewer should notice.</figcaption>', '</figure>'].join('\n'),
     },
     {
       file: 'html', name: 'Reveal controls', note: 'Pair with Reveal action',

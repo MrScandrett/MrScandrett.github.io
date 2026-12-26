@@ -9,7 +9,7 @@ window.rhythmHome = (() => {
         return (n.rest?code.toUpperCase():code)+(n.dot?'.':'')+(n.tieToNext?'~':'');
       }).join('');
     }).join('-');
-    return 'https://mrscandrett.github.io/lessons/music/theory/rhythm-values.html#practice1='+bpm+'-'+data;
+    return 'https://mrscandrett.fun/lessons/music/theory/rhythm-values.html#practice1='+bpm+'-'+data;
   }
   function decode(hash){
     if(!/^#practice1=\d{2,3}(-[0-3]([whqesWHQESt]\.?~?){1,16}){1,4}$/.test(hash))return;

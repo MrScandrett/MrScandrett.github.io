@@ -1624,6 +1624,16 @@
 
     root.appendChild(identityBlock(snap, function () { renderProfile(root); }));
 
+    var work = el('a', 'memory-work');
+    work.href = siteHref('my-work.html');
+    work.setAttribute('data-focus-key', 'my-work');
+    var workText = el('span', 'memory-work__text');
+    workText.append(el('strong', '', 'My Work'), el('small', '', 'Open what you’ve made and saved'));
+    var arrow = el('span', '', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    work.append(workText, arrow);
+    root.appendChild(work);
+
     // Re-rendering replaces every node; put keyboard focus back where it was. Picker
     // controls load asynchronously, so those are handed to restoreFocus() instead.
     function refocus() {
@@ -1950,6 +1960,21 @@
     importBackup: importBackup,
     sitePath: sitePath,
   };
+
+  /* Google Drive sync (assets/js/drive-sync/), only for someone who turned it on: save this page's
+     work, and tell My Work what is open so it doesn't replace something being edited. */
+  function driveOn() { try { return !!localStorage.getItem('classroomos:drive'); } catch (e) { return false; } }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'classroomos:drive:ping' || !e.newValue) return;
+    try { localStorage.setItem('classroomos:drive:pong', JSON.stringify([location.pathname, Math.random()])); } catch (err) { /* storage full */ }
+  });
+  function startDrive() {
+    import(new URL('assets/js/drive-sync/page.mjs', ROOT).href).then(function (m) { m.start(ROOT.pathname); }).catch(function () { /* offline */ });
+  }
+  if (driveOn()) {
+    if (document.readyState === 'complete') startDrive(); // this script is often added after the page has loaded
+    else window.addEventListener('load', startDrive, { once: true });
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

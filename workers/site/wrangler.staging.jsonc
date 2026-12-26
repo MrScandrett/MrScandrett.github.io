@@ -1,0 +1,18 @@
+// Independent, non-production Worker. No custom domain or production bindings.
+// Run npm run deploy:cloudflare-staging, then verify the URL printed by Wrangler.
+{
+  "name": "classroomos-site-staging",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "DEPLOYMENT_ENV": "staging" },
+  "assets": {
+    "directory": "../../output/cloudflare-staging",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*.mp3", "/*.mp4", "/*.wav", "/assets/data/votd.json", "/api", "/api/*"]
+  },
+  "routes": []
+}

@@ -12,7 +12,8 @@
 //
 // With no src or file, the page is the "Read your own book" shelf. Imported
 // EPUB, PDF and plain-text files are kept in this browser's IndexedDB (never
-// uploaded); plain text is turned into a small EPUB in memory so it gets the
+// uploaded, unless the reader turns on Google Drive sync, which copies them to
+// that person's own Drive: assets/js/drive-sync/); plain text is turned into a small EPUB in memory so it gets the
 // same chapters, search, bookmarks and read-aloud as any other book.
 //
 // EPUB chapters are re-built element by element from an allow-list (no scripts,
@@ -28,6 +29,8 @@
 import { BOOK_PROXY, matchSource, viaFor, gutenbergIdFromUrl, gutenbergEpubUrl } from "./book-sources.mjs";
 
 import { rememberReading } from "./reading-shelves.mjs";
+import { fileId, myFiles } from "./reader-files.mjs";
+import { GOOGLE_CLIENT_ID } from "./drive-sync/config.mjs";
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -78,6 +81,7 @@ const store = {
   set(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      if (/^reader:(pos|marks|annotations):local:/.test(key)) drive?.changed();
       if (key.startsWith("reader:pos:")) rememberReading(key.slice(11), {
         ...value, author: ui.author.textContent, label: viewer?.here?.().label || "",
       });
@@ -90,6 +94,21 @@ const store = {
     } catch { return null; }
   },
 };
+
+// Google Drive sync (drive-sync/sync.mjs). Null when the site has no Google client ID, or if it can't load.
+let drive = null;
+let stampPlace = (pos, opened, now) => ({ ...pos, at: now });
+let openPlace = null; // where this book opened
+let hasMoved = false;
+/** A saved place, with when the reader last really moved. Only their own books are synced. */
+function stamped(pos) {
+  const now = Date.now();
+  if (!POS_KEY.startsWith("reader:pos:local:") || !drive) return { ...pos, at: now };
+  if (hasMoved) return { ...pos, at: now, moved: now };
+  const place = stampPlace(pos, openPlace, now);
+  hasMoved = place.moved === now;
+  return place;
+}
 
 const isHttp = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -1009,6 +1028,8 @@ function showError(kind, detail, entry) {
       "This file isn’t on this device",
       "Books you open from your own files are kept only in the browser you opened them in, and it may have been removed or cleared. Open the file again to keep reading.",
     ],
+    "drive-signin": ["Sign in to get this book", "It may be in your Google Drive. Go back to My files, choose Reconnect, then open it again."],
+    "drive-failed": ["This book couldn’t be downloaded from your Drive", "The connection may have dropped, or the file was moved to the trash. Go back to My files and try again."],
   };
   const [title, text] = messages[kind] || messages.fetch;
   ui.errorTitle.textContent = title;
@@ -1495,7 +1516,7 @@ async function openEpub(bytes, source, entry) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const h = here();
-      store.set(POS_KEY, { i: h.i, b: h.b, f: h.f, p: Number(overall.toFixed(4)), title: ui.title.textContent, at: Date.now() });
+      store.set(POS_KEY, stamped({ i: h.i, b: h.b, f: h.f, p: Number(overall.toFixed(4)), title: ui.title.textContent }));
       syncMarkBtn();
     }, 300);
   }
@@ -1631,7 +1652,7 @@ async function openEpub(bytes, source, entry) {
   ui.chapterNav.hidden = spine.length < 2;
   if (speech) ui.listenBtn.hidden = false;
 
-  const saved = store.get(POS_KEY);
+  const saved = (openPlace = store.get(POS_KEY));
   if (saved && saved.i < spine.length) await show(saved.i, { block: saved.b ?? null, fraction: saved.f || 0 });
   else await show(0);
 }
@@ -1790,7 +1811,7 @@ async function openPdf(bytes, source, entry) {
     ui.chapterPos.textContent = `Page ${n} of ${pdf.numPages}`;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      store.set(POS_KEY, { page: n, p: Number(overall.toFixed(4)), title: ui.title.textContent, at: Date.now() });
+      store.set(POS_KEY, stamped({ page: n, p: Number(overall.toFixed(4)), title: ui.title.textContent }));
       syncMarkBtn();
     }, 300);
     tocLinks.forEach((a) => a.setAttribute("aria-current", String(Number(a.dataset.page) === activeTocPage(n))));
@@ -1952,7 +1973,7 @@ async function openPdf(bytes, source, entry) {
   addEventListener("scroll", () => { clearTimeout(textNoticeTimer); textNoticeTimer = setTimeout(() => checkText().catch(console.warn), 250); }, { passive: true });
   let textNoticeTimer = 0;
   checkText().catch(console.warn);
-  const saved = store.get(POS_KEY);
+  const saved = (openPlace = store.get(POS_KEY));
   requestAnimationFrame(() => {
     if (saved?.page > 1) goTo(saved.page);
     onScroll();
@@ -1960,47 +1981,6 @@ async function openPdf(bytes, source, entry) {
 }
 
 /* ── Your own files ───────────────────────────────────────────────── */
-
-// Imported books live in IndexedDB: "meta" (small, listed on the shelf) and
-// "blobs" (the file itself, read only when the book is opened).
-const myFiles = (() => {
-  let opening = null;
-  const db = () => (opening ||= new Promise((resolve, reject) => {
-    const req = indexedDB.open("classroomos-reader", 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore("meta", { keyPath: "id" });
-      req.result.createObjectStore("blobs");
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error("database blocked"));
-  }));
-  async function run(stores, mode, fn) {
-    const t = (await db()).transaction(stores, mode);
-    const req = fn(t);
-    return new Promise((resolve, reject) => {
-      t.oncomplete = () => resolve(req?.result);
-      t.onerror = t.onabort = () => reject(t.error || new Error("transaction failed"));
-    });
-  }
-  return {
-    list: () => run("meta", "readonly", (t) => t.objectStore("meta").getAll()),
-    meta: (id) => run("meta", "readonly", (t) => t.objectStore("meta").get(id)),
-    blob: (id) => run("blobs", "readonly", (t) => t.objectStore("blobs").get(id)),
-    save: (meta, blob) => run(["meta", "blobs"], "readwrite", (t) => {
-      if (blob) t.objectStore("blobs").put(blob, meta.id);
-      return t.objectStore("meta").put(meta);
-    }),
-    touch: async (id, changes) => {
-      const meta = await myFiles.meta(id);
-      if (meta) await run("meta", "readwrite", (t) => t.objectStore("meta").put({ ...meta, ...changes }));
-    },
-    remove: (id) => run(["meta", "blobs"], "readwrite", (t) => {
-      t.objectStore("blobs").delete(id);
-      return t.objectStore("meta").delete(id);
-    }),
-  };
-})();
 
 const FORMAT_NAMES = { epub: "EPUB", pdf: "PDF", txt: "Text" };
 const MIME = { epub: "application/epub+zip", pdf: "application/pdf", txt: "text/plain" };
@@ -2039,16 +2019,6 @@ document.addEventListener("drop", (e) => {
   ui.dropCover.hidden = true;
   importFile(e.dataTransfer.files[0]);
 });
-
-// The file's own bytes name it, so opening the same book again finds your place.
-async function fileId(bytes) {
-  try {
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-    return [...hash.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  }
-}
 
 function looksLikeText(bytes) {
   if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) return true; // UTF-16
@@ -2089,13 +2059,17 @@ async function importFile(file) {
     const now = Date.now();
     try {
       const old = await myFiles.meta(id);
-      await myFiles.save({
+      const meta = {
         id, kind, name: file.name, size: file.size,
         title: old?.title || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Untitled",
         author: old?.author || "",
         added: old?.added || now,
         opened: now,
-      }, old ? null : new Blob([bytes], { type: MIME[kind] }));
+        imported: now,
+        acct: drive?.state?.account || old?.acct,
+      };
+      await myFiles.save(meta, old ? null : new Blob([bytes], { type: MIME[kind] }));
+      if (!old) drive?.restore(meta);
     } catch (err) {
       // Private windows and locked-down browsers may refuse storage: read it for this visit only.
       console.warn("[reader] couldn’t save the file", err);
@@ -2132,18 +2106,37 @@ async function showShelf() {
   ui.author.textContent = "Your files";
   ui.loading.hidden = true;
   ui.shelf.hidden = false;
+  await listShelf();
+  if (drivePanel) {
+    sayWhere();
+    drivePanel.show();
+    if (drive.signedIn) drive.sync();
+  }
+}
+
+let drivePanel = null;
+let listing = 0;
+async function listShelf() {
+  const turn = ++listing;
   let list;
+  let away = [];
   try {
     list = await myFiles.list();
+    if (drive) away = await drive.elsewhere();
   } catch {
     ui.mineEmpty.textContent = "This browser isn’t letting the reader save files (a private window, perhaps). You can still open a file to read it now.";
     return;
   }
   list.sort((a, b) => (b.opened || 0) - (a.opened || 0));
+  if (turn !== listing) return; // a newer listing has started
+  const focused = ui.mineList.contains(document.activeElement) ? document.activeElement.dataset.key : "";
   ui.mineList.replaceChildren();
-  ui.mineEmpty.hidden = list.length > 0;
-  for (const f of list) {
-    const pos = store.get("reader:pos:local:" + f.id);
+  ui.mineEmpty.hidden = list.length + away.length > 0;
+  away.sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
+  for (const f of [...list, ...away]) {
+    const inDrive = !!drive?.has(f.id);
+    const cloudOnly = away.includes(f);
+    const pos = cloudOnly ? f.pos : store.get("reader:pos:local:" + f.id);
     const p = pos && typeof pos.p === "number" ? pos.p : 0;
     const li = document.createElement("li");
     const a = document.createElement("a");
@@ -2153,21 +2146,37 @@ async function showShelf() {
     title.textContent = f.title || f.name;
     const meta = document.createElement("span");
     const progress = p >= 0.99 ? "Finished" : p > 0.005 ? `${Math.max(1, Math.round(p * 100))}% read` : "Not started";
-    meta.textContent = [f.author, FORMAT_NAMES[f.kind], fmtSize(f.size), progress].filter(Boolean).join(" · ");
+    const place = cloudOnly ? "In your Drive, not downloaded" : inDrive ? "Also in your Drive" : "";
+    meta.textContent = [f.author, FORMAT_NAMES[f.kind], fmtSize(f.size), progress, place].filter(Boolean).join(" · ");
     const meter = document.createElement("span");
     meter.className = "rd-mine-meter";
     meter.setAttribute("aria-hidden", "true");
     meter.style.setProperty("--read", Math.min(1, p).toFixed(3));
     a.append(title, meta, meter);
+    a.dataset.key = "go:" + f.id;
+    if (cloudOnly) a.addEventListener("click", async (e) => {
+      if (drive.signedIn) return;
+      e.preventDefault(); // Google's window can only open from this click
+      if (await drive.connect()) location.assign(a.href);
+    });
     const del = document.createElement("button");
     del.type = "button";
     del.className = "rd-btn rd-mine-del";
-    del.setAttribute("aria-label", "Remove " + (f.title || f.name) + " from this device");
-    del.title = "Remove from this device";
+    const from = cloudOnly ? "your Google Drive" : "this device";
+    del.dataset.key = "del:" + f.id;
+    del.setAttribute("aria-label", `Remove ${f.title || f.name} from ${from}`);
+    del.title = `Remove from ${from}`;
     del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>';
     del.addEventListener("click", async () => {
-      if (!confirm(`Remove “${f.title || f.name}” from this device? Your place and bookmarks in it go too.`)) return;
+      if (cloudOnly) {
+        if (!confirm(`Move “${f.title || f.name}” to the trash in your Google Drive? Devices that already downloaded it keep their copy.`)) return;
+        if (!drive.signedIn && !(await drive.connect())) return;
+        toast(await drive.removeFromDrive(f.id) ? "Moved to your Drive’s trash" : "That book couldn’t be removed from Drive");
+        return listShelf();
+      }
+      if (!confirm(`Remove “${f.title || f.name}” from this device? ${inDrive ? "The book, your place and your notes stay in your Google Drive." : "Your place and bookmarks in it go too."}`)) return;
       try {
+        if (inDrive) await drive.remember(f.id);
         await myFiles.remove(f.id);
         try {
           localStorage.removeItem("reader:pos:local:" + f.id);
@@ -2178,12 +2187,69 @@ async function showShelf() {
       } catch {
         toast("That file couldn’t be removed");
       }
-      await showShelf();
+      await listShelf();
       (ui.mineList.querySelector("a") || ui.pick).focus();
     });
     li.append(a, del);
     ui.mineList.append(li);
   }
+  if (focused) [...ui.mineList.querySelectorAll("[data-key]")].find((n) => n.dataset.key === focused)?.focus();
+}
+
+/* ── Google Drive sync ────────────────────────────────────────────── */
+
+async function startDrive() {
+  if (!GOOGLE_CLIENT_ID) return;
+  try {
+    const [{ createSync }, { createPanel }, merge] = await Promise.all([
+      import("./drive-sync/sync.mjs"), import("./drive-sync/panel.mjs"), import("./drive-sync/merge.mjs"),
+    ]);
+    stampPlace = merge.stampPlace;
+    drive = createSync({
+      clientId: GOOGLE_CLIENT_ID, books: myFiles, fileId, onApplied: placesArrived,
+      onChange() {
+        drivePanel?.update();
+        sayWhere();
+        if (!ui.shelf.hidden && drive.status !== "working") listShelf();
+      },
+    });
+    drivePanel = createPanel($("rdDrive"), drive);
+  } catch (err) {
+    console.warn("[reader] Drive sync couldn’t load", err);
+    drive = null;
+    return;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") drive.flush();
+    else if (drive.signedIn) drive.sync();
+  });
+}
+
+function sayWhere() {
+  const on = !!drive?.state;
+  const strong = document.createElement("strong");
+  strong.textContent = on ? "Your books are on this device and in your own Google Drive." : "Your file stays on this device.";
+  $("rdPrivacy").replaceChildren(strong, on
+    ? " Books you add while sync is on are copied to your Drive. They are never uploaded to the site."
+    : " It is saved in this browser so you can come back to it, and it is never uploaded to the site.");
+}
+
+/** Another device's place or notes were saved here. Update the book if it is open. */
+let offeredAt = 0;
+function placesArrived(changes) {
+  const change = changes[POS_KEY.replace("reader:pos:local:", "")];
+  if (!change) return;
+  if (change.notes) {
+    marks = store.get(MARKS_KEY) || [];
+    annotations = store.get(ANNOTATIONS_KEY) || [];
+    if (viewer) { renderMarks(); syncMarkBtn(); renderAnnotations(); paintAnnotations(); }
+  }
+  if (!viewer || !change.place || change.place.moved === offeredAt) return;
+  offeredAt = change.place.moved;
+  $("rdAwayGo").onclick = () => { $("rdAway").hidden = true; hasMoved = true; viewer.go(change.place, { focus: true }); };
+  $("rdAwayStay").onclick = () => { $("rdAway").hidden = true; };
+  $("rdAwayText").textContent = `On another device you’re at ${Math.round((change.place.p || 0) * 100)}%.`;
+  $("rdAway").hidden = false;
 }
 
 async function openLocal(id) {
@@ -2191,11 +2257,29 @@ async function openLocal(id) {
   setLoading("Opening your file…", 0);
   let meta = null;
   let blob = null;
-  try {
-    [meta, blob] = await Promise.all([myFiles.meta(id), myFiles.blob(id)]);
-  } catch (err) {
-    console.warn("[reader] couldn’t read saved files", err);
+  const find = async () => {
+    try {
+      [meta, blob] = await Promise.all([myFiles.meta(id), myFiles.blob(id)]);
+    } catch (err) {
+      console.warn("[reader] couldn’t read saved files", err);
+    }
+  };
+  await find();
+  if (drive?.signedIn && meta && blob) await drive.pull(2500); // the newest place, if Drive answers quickly
+  else if (drive?.state && !blob) {
+    if (!drive.signedIn) return showError("drive-signin");
+    setLoading("Getting this book from your Google Drive…", 0.5);
+    if (!drive.has(id)) await drive.sync();
+    if (drive.has(id)) {
+      try {
+        await drive.download(id);
+      } catch (err) {
+        return showError("drive-failed", err);
+      }
+      await find();
+    }
   }
+  setBookKey("local:" + id); // read the marks again: Drive may have added some
   if (!meta || !blob) return showError("local-missing");
   fallbackHeading = { title: meta.title, author: meta.author };
   setHeading(meta.title, meta.author);
@@ -2327,7 +2411,7 @@ $("rdChapterSelect").addEventListener("change", (e) => { closeDrawer(); viewer?.
 function showCredit(source, entry) {
   ui.credit.replaceChildren();
   if (source.local) {
-    ui.credit.append(`Your file${source.name ? " · " + source.name : ""}. It stays in this browser and was never uploaded.`);
+    ui.credit.append(`Your file${source.name ? " · " + source.name : ""}. ${drive?.has(localId) ? "It is on this device and in your own Google Drive." : "It stays in this browser and was never uploaded."}`);
     ui.credit.hidden = false;
     return;
   }
@@ -2363,6 +2447,7 @@ async function openBookBytes(bytes, kind, source, entry) {
 }
 
 async function main() {
+  if (!src) await startDrive();
   if (localId) return openLocal(localId);
   if (!src) return showShelf();
   const catalog = await fetch("data/reader-library.json")

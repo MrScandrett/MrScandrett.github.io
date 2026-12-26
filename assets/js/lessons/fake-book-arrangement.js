@@ -65,6 +65,7 @@
         }
       });
     });
+    markSystems(state);
     if (profileScore) console.info('Fake Book engraving', {
       width: width, zoom: state.zoom, renderMs: renderEnd - renderStart, svgCleanupMs: performance.now() - renderEnd
     });
@@ -72,6 +73,23 @@
     state.renderedZoom = state.zoom;
     var label = host.querySelector('[data-arrangement-scale]');
     if (label) label.textContent = Math.round(state.zoom * 100) + '%';
+  }
+  // Which system each part of the drawing belongs to, so print can break pages between systems. The engraver
+  // draws a system's staves, then its braces, bar numbers and lines, then the next system.
+  function markSystems(state) {
+    var sheet = state.renderer.GraphicSheet, pages = sheet ? sheet.MusicPages : [];
+    state.pages.querySelectorAll('svg').forEach(function (svg, pageIndex) {
+      var starts = [], staves = 0, seen = 0, system = 0;
+      (pages[pageIndex] ? pages[pageIndex].MusicSystems : []).forEach(function (item) { starts.push(staves); staves += item.StaffLines.length; });
+      if (!staves || svg.querySelectorAll(':scope > .staffline').length !== staves) return;
+      Array.prototype.forEach.call(svg.children, function (node) {
+        if (node.classList.contains('staffline')) {
+          while (starts[system + 1] <= seen) system++;
+          seen++;
+        }
+        if (!/^(defs|style)$/i.test(node.tagName)) node.dataset.system = system;
+      });
+    });
   }
   window.FakeBookArrangement = {
     cancel: cancel,

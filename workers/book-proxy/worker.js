@@ -66,7 +66,7 @@ export default {
       upstream = await fetch(url.toString(), {
         method: request.method,
         redirect: "manual",
-        headers: { "User-Agent": "ClassroomOS-Reader-Proxy (+https://mrscandrett.github.io/reader.html)" },
+        headers: { "User-Agent": "ClassroomOS-Reader-Proxy (+https://mrscandrett.fun/reader.html)" },
         cf: { cacheEverything: true, cacheTtl: CACHE_SECONDS },
       });
       if (upstream.status < 300 || upstream.status >= 400) break;

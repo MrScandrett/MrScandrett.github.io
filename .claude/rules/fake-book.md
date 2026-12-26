@@ -165,6 +165,8 @@ chairs, room, then note lengths. `ensemble-space.mjs` (pure) keeps players out o
 - `pulseOf(meter)` is the beat (a dotted quarter in 6/8). `decompose()` writes rhythms by it and `markBeams()` sets `pc.beam`, which every staff uses; never group beams by hand.
 - Widths come from the letter tables in `engrave.mjs`. ♭ and ♯ in chord names are measured in the browser (`signFit()`), since the chord font has neither. Safari's `measureText` calls the whole width ink, so there it draws the sign and looks.
 - Print uses the same drawing. `buildPrintRoot()` picks the biggest size that adds no page; `fitLabels()` is only a safety net now.
+- An imported score's own engraving (**Original score**) prints through `src/fake-book/score-print.mjs`: `fake-book-arrangement.js` marks each part of the drawing with `data-system`, and a page
+  gets whole systems only, never a clip. Narrow screens are engraved again at `SCORE_W` first. Tests: `node --test tests/fake-book-score-print.test.mjs`, `npm run test:browser -- fake-book-print`.
 - `npm run audit:lead-sheets` draws every tune on phone, tablet, laptop, projector and paper and counts overlaps (about 80 s; `--match=`, `--views=`, `--show=head/sign`, `--shots=DIR`, and
   `--set='{"names":true}'` for other settings; `-- --check` compares with `docs/lead-sheet-baseline.json`). Tests: `node --test tests/fake-book-engraving.test.mjs`.
 

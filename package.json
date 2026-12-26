@@ -6,6 +6,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "class-links": "node scripts/tooling/class-links.mjs",
+    "preview:class-links": "npx --yes wrangler@4.177.0 dev --local --config workers/site/wrangler.d1-local.jsonc --persist-to output/phase5-local --port 8797 --ip 127.0.0.1",
     "audit:student-drive": "node scripts/audit/audit-student-drive.mjs",
     "import:student-drive": "node scripts/import-student-drive-projects.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
@@ -24,6 +26,9 @@
     "preview:cloudflare": "node scripts/build/prepare-cloudflare.mjs && npx --yes wrangler@4.177.0 dev --config workers/site/wrangler.jsonc --port 8799 --host localhost:8799",
     "publish:cloudflare": "node scripts/build/prepare-cloudflare.mjs && npx --yes wrangler@4.177.0 deploy --config workers/site/wrangler.jsonc",
     "check:cloudflare-live": "node scripts/check/check-cloudflare-live.mjs",
+    "publish:cloudflare-staging": "node scripts/build/prepare-cloudflare.mjs --staging && npx --yes wrangler@4.177.0 deploy --config workers/site/wrangler.staging.jsonc",
+    "check:cloudflare-staging": "node scripts/check/check-cloudflare-live.mjs --staging",
+    "deploy:cloudflare-staging": "npm run build:dist && npm run check:dist && npm run publish:cloudflare-staging",
     "deploy:cloudflare": "npm run build:dist && npm run check:dist && npm run publish:cloudflare && npm run check:cloudflare-live",
     "update:votd": "node scripts/fetch/update-votd.mjs",
     "check:applications": "node scripts/check/check-applications.mjs",

@@ -1,9 +1,9 @@
-// The Cloudflare copy of the class site, for mrscandrett.fun. See README.md.
+// The production Cloudflare deployment, for mrscandrett.fun. See README.md.
 {
   "name": "classroomos-site",
   "main": "worker.js",
   "compatibility_date": "2026-09-01",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "../../dist",
@@ -14,7 +14,7 @@
     "not_found_handling": "none",
     // Audio and video go through worker.js, which can send part of a file. So does the verse of
     // the day, which it looks up itself.
-    "run_worker_first": ["/*.mp3", "/*.mp4", "/*.wav", "/assets/data/votd.json"]
+    "run_worker_first": ["/*.mp3", "/*.mp4", "/*.wav", "/assets/data/votd.json", "/api", "/api/*"]
   },
   "routes": [{ "pattern": "mrscandrett.fun", "custom_domain": true }]
 }

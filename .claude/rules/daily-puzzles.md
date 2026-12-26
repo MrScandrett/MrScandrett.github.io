@@ -63,5 +63,7 @@ so all themes style it.
   Brandenburg Gate and an offensive poster in Italy in front of the class). Each entry is a `view` (`pano`, `at`, `heading`,
   `pitch`) and the page builds the embed URL; look all the way around a new pano before adding it. The file header says how to
   find one. Tests: `node --test tests/daily-geo.test.mjs` (fails on any non-official pano id).
+- `npm run test:pages -- puzzles-play` plays the page: chess colors (a1 is dark) and keyboard, Daily Double scoring, the overnight day change,
+  and grade buttons on phones. When emulating a phone, use a Playwright device profile: a Mac user agent with touch turns VR mode on, which resizes buttons.
 - Tests: `node --test tests/daily-puzzles.test.mjs` (unique sudoku solutions, crossword runs, daily double bank hygiene,
   deterministic boards, 2 triple doubles per day).

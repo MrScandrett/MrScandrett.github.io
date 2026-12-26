@@ -401,7 +401,7 @@ export function makeDailyDouble(key, bank, { rnd: customRnd, band: bandId = DEFA
         explanation: rawQuestion.explanation,
         isTripleDouble,
         bigIdea: band !== DEFAULT_GRADE_BAND && difficulty === 5,
-        tripleDoubleFormula: '(3 × 2)^π ≈ 279'
+        tripleDoubleFormula: '(3 × 2)^π ≈ 278'
       });
     }
     grid.push(colTiles);
