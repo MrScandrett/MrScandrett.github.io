@@ -76,12 +76,12 @@ artifact. Do not roll back the site using the staging config or vice versa.
 - `_headers` is the production header source. Preparing staging adds noindex to its own copy and writes
   a disallow-all robots file. Preparing production refuses an old-domain sitemap or noindex header.
 - The static artifact is checked against the 20,000-file and 25 MiB per-file free-plan limits.
-- The book proxy runs in a separate account. Verify its production-origin CORS grant on the actual
-  deployed proxy before relying on external books; redeploy that worker separately if needed.
+- The book proxy (`workers/book-proxy`) is a separate Worker in the same Cloudflare account. Redeploy it
+  separately when it changes.
 
 ## Automatic publishing
 
-The GitHub Actions Cloudflare job is deliberately gated on `CLOUDFLARE_PUBLISH=on` and requires all
+On since 26 December 2026. The GitHub Actions Cloudflare job is deliberately gated on `CLOUDFLARE_PUBLISH=on` and requires all
 build, quality, test, dist and accessibility checks to pass. It is independent of GitHub Pages and
 works even when the source repository is private.
 
