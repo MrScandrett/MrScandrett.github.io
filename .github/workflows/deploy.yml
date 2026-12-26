@@ -172,8 +172,10 @@ jobs:
       - name: Check performance budgets
         run: npm run audit:perf -- --check
 
+      # Skipped in a private repository: GitHub Pages is off there, and the site is bigger than the
+      # storage a free private repository gets.
       - name: Upload artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !github.event.repository.private
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -213,7 +215,7 @@ jobs:
       contents: read
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !github.event.repository.private
     needs: [build, quality, unit-tests, dist, a11y]
     runs-on: ubuntu-latest
     permissions:
@@ -231,3 +233,63 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # The same site at https://mrscandrett.fun (workers/site/README.md). Off until the repository variable
+  # CLOUDFLARE_PUBLISH is "on"; delete the variable to stop. It doesn't wait for GitHub Pages, and it
+  # builds its own dist/ so that it keeps working in a private repository.
+  cloudflare:
+    if: >-
+      vars.CLOUDFLARE_PUBLISH == 'on' && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
+    needs: [build, quality, unit-tests, dist, a11y]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check the Cloudflare key is saved
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Save CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets (workers/site/README.md)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install checks dependencies
+        run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
+
+      - name: Restore WebP cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/dist-webp
+          key: dist-webp-${{ hashFiles('**/*.png', '**/*.jpg', '**/*.jpeg', '!node_modules/**', '!dist/**') }}
+          restore-keys: dist-webp-
+
+      - name: Build minified dist/
+        run: npm run build:dist
+
+      - name: Verify public artifact boundary
+        run: npm run check:dist
+
+      # The only step that can use the key.
+      - name: Publish to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npm run publish:cloudflare
+
+      - name: Check that mrscandrett.fun serves this build
+        run: npm run check:cloudflare-live

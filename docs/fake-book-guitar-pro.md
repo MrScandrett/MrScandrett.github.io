@@ -26,7 +26,7 @@ the old original player and its workers.
 The full renderer, workers, font and soundfont are vendored by the existing
 `build:guitar-pro-reader` command and loaded only for original-score playback.
 Original player code is `assets/js/lessons/fake-book-gp-player.js`. Browser check:
-start `node serve-local.js`, then run `node scripts/check-fake-book-gp-player.mjs`
+start `node serve-local.js`, then run `node tests/pages/fake-book-gp-player.mjs`
 (with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if needed).
 
 ## Simplified lead-sheet conversion

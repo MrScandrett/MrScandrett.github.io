@@ -45,7 +45,7 @@ instrumental notes only.
 ## Verification
 
 - `npm run check:scores`
-- `COMPOSER_TEST_FILTER=duke-ellington node scripts/check-composer-studios.mjs`
+- `COMPOSER_TEST_FILTER=duke-ellington node scripts/check/check-composer-studios.mjs`
   with `node serve-local.js` running
 - `npm run check:integrity`
 - `npm run check:themes`

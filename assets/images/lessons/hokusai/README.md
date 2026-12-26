@@ -10,7 +10,7 @@ The lesson uses photographic reproductions of specific historical works rather t
 To rebuild, download the JPEGs in `sources.json` using the specified input filenames, then run:
 
 ```sh
-node scripts/build-hokusai-art.mjs /path/to/downloaded-jpegs
+node scripts/build/build-hokusai-art.mjs /path/to/downloaded-jpegs
 ```
 
 Web copies are resized and compressed, without recoloring, sharpening, invented marks, or generated paper texture. The full-resolution Great Wave lightbox copy is lossless. The drawing activity crossfades between independent original illustrations cropped from a page; it does not simulate historically registered drawing stages. Full source pages remain available in the classroom lightbox.

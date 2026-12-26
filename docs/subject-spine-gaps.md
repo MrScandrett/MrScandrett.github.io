@@ -1,6 +1,6 @@
 # Subject spines: gaps in Physics, Computer Science and Music
 
-Phase 2 of the site direction plan. Every subject shelf is now a spine: `scripts/build-subject-spines.mjs`
+Phase 2 of the site direction plan. Every subject shelf is now a spine: `scripts/build/build-subject-spines.mjs`
 reads the shelf order in `steam-lessons.html` into `data/subject-spines.json`, and `assets/js/subject-spine.js`
 puts a "where this lesson fits" bar at the end of each lesson (previous / next, the chapter, the whole spine,
 lessons opened in this browser). **The shelf order is the spine order**, so fixing a gap below means moving or

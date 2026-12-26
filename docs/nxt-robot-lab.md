@@ -35,7 +35,7 @@ No physical NXT or installed NBC/NXC compiler was available for development veri
 
 ## Windows distribution and diagnostics
 
-`npm run build:nxt-companion` bundles the bridge and its source-generation dependencies into `downloads/nxt-compiler-windows.zip`, with the launcher in `scripts/nxt-windows/`. The ZIP contains no redistributed Node/NBC binaries. The launcher obtains Node 24 from nodejs.org and checks its published SHA-256; the NBC 1.2.1 r4 archive and executable are pinned to checked SHA-256 values from the official SourceForge release. All portable files live beside the launcher under runtime/. School policies may require IT approval. Windows ARM is explicitly unsupported by the automatic setup.
+`npm run build:nxt-companion` bundles the bridge and its source-generation dependencies into `downloads/nxt-compiler-windows.zip`, with the launcher in `software/nxt-companion/windows/`. The ZIP contains no redistributed Node/NBC binaries. The launcher obtains Node 24 from nodejs.org and checks its published SHA-256; the NBC 1.2.1 r4 archive and executable are pinned to checked SHA-256 values from the official SourceForge release. All portable files live beside the launcher under runtime/. School policies may require IT approval. Windows ARM is explicitly unsupported by the automatic setup.
 
 `npm run check:nxt-companion` checks that the committed download matches source. The generated-files hook rebuilds it before relevant commits. `NXT Windows compiler` CI extracts that exact ZIP in a path containing spaces, exercises portable setup and runs real compilation on Windows.
 

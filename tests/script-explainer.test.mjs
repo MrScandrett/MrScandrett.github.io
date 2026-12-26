@@ -20,7 +20,8 @@ test('all workflows update totals, empty groups and row counts',()=>{
     $(s).value=v;
     $(s).dispatchEvent(new w.Event('input',{bubbles:true}));
   };
-  assert.equal($('#workflow').options.length,7);
+  // Seven worksheets, then the business workspaces, which are apps of their own (tests/visit-desk.test.mjs).
+  assert.deepEqual(Array.from($('#workflow').options,o=>o.value),['0','1','2','3','4','5','6','power-paws','music-lessons']);
   for (let i=0;i<7;i++) {
     $('#workflow').value=i;
     $('#workflow').onchange();

@@ -1,6 +1,6 @@
 (function () {
   // The lesson's data comes from data/ages-lesson.json through the generated #ages-data block
-  // (scripts/build-ages-timeline.mjs). Edit the data file, not this script.
+  // (scripts/build/build-ages-timeline.mjs). Edit the data file, not this script.
   var data = JSON.parse(document.getElementById("ages-data").textContent);
   var ages = data.ages;
   var eras = ages.filter(function (a) { return !a.bridge; });

@@ -10,7 +10,7 @@ hits Gutenberg once.
 
 Only URLs matching the rules in `assets/js/book-sources.mjs` are proxied. The
 reader uses the same rules, and redirects are re-checked on every hop. Only
-`https://mrscandrett.github.io` and localhost receive a CORS grant.
+`https://mrscandrett.github.io`, `https://mrscandrett.fun` and localhost receive a CORS grant.
 
 ## Deploy (one time, free plan is plenty)
 

@@ -235,6 +235,8 @@
       .map(e => ({from:e.from.slice(0,160),to:e.to.slice(0,160)}))
       .filter((e,i,all) => all.findIndex(p => p.from === e.from && p.to === e.to) === i);
     base.patchParameters = clone(object(source.patchParameters));
+    // The Mac app's effects on the master channel. Kept, not heard here.
+    if (Array.isArray(source.masterPluginChain)) base.masterPluginChain = source.masterPluginChain.map(normalizeExternalPlugin).filter(Boolean);
     base.punch = !!source.punch;
     base.exportNormalize = !!source.exportNormalize;
     base.mixSnapshots = (Array.isArray(source.mixSnapshots) ? source.mixSnapshots : []).slice(0, 6).map(m => ({

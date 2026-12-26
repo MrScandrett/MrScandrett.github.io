@@ -1,0 +1,247 @@
+#!/usr/bin/env node
+/* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
+ * then measures the audio it wrote. Needs a built app (../build.sh).
+ *   node software/music-lab-studio/tests/selftest.mjs [--desk | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
+import { createRequire } from 'node:module';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(import.meta.dirname, '../../..');
+const Project = require(path.join(root, 'assets/js/music-daw-project.js'));
+const IO = require(path.join(root, 'assets/js/music-daw-io.js'));
+const JSZip = require(path.join(root, 'node_modules/jszip'));
+const args = process.argv.slice(2), option = name => args.includes(name) ? args[args.indexOf(name) + 1] : '';
+const app = option('--app') || path.join(homedir(), 'Library/Caches/MusicLabStudio/build/MusicLabStudio_artefacts/Release/Music Lab Studio.app/Contents/MacOS/Music Lab Studio');
+const out = option('--out') || await mkdtemp(path.join(tmpdir(), 'music-lab-studio-'));
+
+// ── The song: 120 bpm. Two noise bursts in the audio file, played from 0.25 s in, at beat 2 (1 s).
+const RATE = 48000, burst = new Float32Array(RATE * 3);
+let seed = 7;
+const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741824 - 1;
+for (const at of [0.75, 2]) for (let i = 0; i < 4800; i++) burst[Math.round(at * RATE) + i] = noise() * 0.5;
+const song = Project.create();
+song.name = 'Self test'; song.bpm = 120;
+const [keys, drums, vocals] = song.tracks;
+const audio = (id, extra = {}) => ({ id, type: 'audio', name: id, bufferId: 'burst', start: 2, offset: 0.25, duration: 2.5, gain: 1, ...extra });
+vocals.clips.push(audio('plays'), audio('muted', { start: 0, muted: true }));
+vocals.volume = 1; vocals.effects.push({ type: 'eq', params: {}, bypass: false, wet: 1 });
+keys.clips.push({ id: 'k', type: 'midi', name: 'Keys', start: 6, length: 4, notes: [60, 64, 67].map(pitch => ({ pitch, start: 0, duration: 2, velocity: 0.9 })) });
+drums.clips.push({ id: 'd', type: 'midi', name: 'Beat', start: 12, length: 2, notes: [0, 1].map(start => ({ pitch: 36, start, duration: 0.25, velocity: 1 })) });
+const zip = new JSZip();
+zip.file('audio/burst.wav', IO.encodeWav([burst], RATE, 16));
+zip.file('project.json', JSON.stringify({ ...JSON.parse(Project.stringify(song)), audio: [{ id: 'burst', name: 'burst', file: 'audio/burst.wav' }] }));
+const songFile = path.join(out, 'song.mlab.zip');
+await writeFile(songFile, await zip.generateAsync({ type: 'nodebuffer' }));
+
+// ── Run it
+const launch = (mode, extra = []) => new Promise(resolve => {
+  const flags = [mode, '--song', songFile, '--out', out, '--audio-track', '2', '--midi-track', '0'];
+  for (const name of ['--effect', '--instrument', '--device', '--ableton']) if (option(name)) flags.push(name, option(name));
+  execFile(app, [...flags, ...extra], { timeout: 180000, maxBuffer: 1 << 26 }, (error, stdout, stderr) => resolve({ error, stdout, stderr }));
+});
+/** How many samples later the tone (1.4 to 1.7 s) is in `b` than in `a`: coarse search over a second each way, then sample by sample. */
+function lag(a, b, rate) {
+  const from = Math.round(1.4 * rate), to = Math.round(1.7 * rate);
+  const score = (d, step) => { let t = 0; for (let i = from; i < to; i += step) t += (a[i] || 0) * (b[i + d] || 0); return t; };
+  let best = 0, top = -Infinity;
+  for (let d = -rate; d <= rate; d += 4) { const v = score(d, 8); if (v > top) { top = v; best = d; } }
+  const near = best; top = -Infinity;
+  for (let d = near - 60; d <= near + 60; d++) { const v = score(d, 1); if (v > top) { top = v; best = d; } }
+  return best;
+}
+
+// ── The console, live takes and sheet music (--desk runs only this). What the app made is read back with the website's own code.
+/** Web Audio's own filters (https://www.w3.org/TR/webaudio/#filters-characteristics), as music-daw-eq.js and mixer.mjs set them. */
+function webCurve(v, hz, rate = 48000) {
+  const filter = (type, f, q, gain) => {
+    const w = 2 * Math.PI * f / rate, c = Math.cos(w), A = 10 ** (gain / 40), aq = Math.sin(w) / (2 * q), adb = Math.sin(w) / (2 * 10 ** (q / 20)), as = Math.sin(w) / 2 * Math.SQRT2, r = 2 * as * Math.sqrt(A);
+    const [b0, b1, b2, a0, a1, a2] = {
+      lowpass: () => [(1 - c) / 2, 1 - c, (1 - c) / 2, 1 + adb, -2 * c, 1 - adb], highpass: () => [(1 + c) / 2, -1 - c, (1 + c) / 2, 1 + adb, -2 * c, 1 - adb],
+      peaking: () => [1 + aq * A, -2 * c, 1 - aq * A, 1 + aq / A, -2 * c, 1 - aq / A],
+      lowshelf: () => [A * (A + 1 - (A - 1) * c + r), 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - r), A + 1 + (A - 1) * c + r, -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - r],
+      highshelf: () => [A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r), A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r],
+    }[type]();
+    const z = 2 * Math.PI * hz / rate, power = (x, y, w0) => (x + y * Math.cos(z) + w0 * Math.cos(2 * z)) ** 2 + (y * Math.sin(z) + w0 * Math.sin(2 * z)) ** 2;
+    return 10 * Math.log10(power(b0, b1, b2) / power(a0, a1, a2));
+  };
+  return filter('highpass', 80, 0.707) + filter('lowshelf', v.loF, 1, v.lo) + filter('peaking', v.midF, v.midQ, v.mid) + filter('peaking', v.upperF, v.upperQ, v.upper) + filter('highshelf', v.hiF, 1, v.hi)
+    + filter('lowpass', v.cutoff, 20 * Math.log10(v.resonance)) + filter('lowpass', v.cutoff, 20 * Math.log10(Math.SQRT1_2));
+}
+async function desk() {
+  const run = await launch('--desktest'), results = [];
+  const add = (step, ok, detail = '') => results.push({ step, ok, detail });
+  for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) {
+    const s = JSON.parse(line);
+    if (s.step === 'strip: curve') {
+      const v = { lo: 5, loF: 120, mid: -6, midF: 700, midQ: 1.4, upper: 4, upperF: 3200, upperQ: 0.8, hi: -3, hiF: 9000, cutoff: 7000, resonance: 1.3 }, app = s.detail.split(' ').map(Number);
+      const off = Math.max(...[40, 100, 300, 700, 2000, 5000, 12000].map((hz, i) => Math.abs(webCurve(v, hz) - app[i])));
+      add('strip: the EQ is the website\'s EQ', app.length === 7 && off < 0.05, `at most ${off.toFixed(4)} dB apart`);
+    } else add(s.step, s.ok, s.detail);
+  }
+  add('desk: app finished', !run.error, run.error ? `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` : '');
+  const file = path.join(out, 'desk.mlab.zip');
+  if (existsSync(file)) {
+    const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
+    const cable = p => p.patchConnections?.map(c => `${c.from}>${c.to}`).join(), scores = p => JSON.stringify(p.tracks[0].clips.map(c => [c.score, c.notes?.map(n => [n.marks, n.written, n.duration, n.velocity])]));
+    add('website keeps the routing', !!cable(data) && cable(back) === cable(data) && back.tracks[2].patchMain === false, cable(back));
+    add('website keeps the sheet music\'s marks', scores(back) === scores(data) && scores(back).includes('staccato') && scores(back).includes('cresc'));
+    add('website keeps key and channel EQ', back.key.root === data.key.root && back.key.scale === 'major' && back.tracks[2].strip.hi === 6);
+    if (option('--effect')) add('website keeps the master\'s effects', back.masterPluginChain?.length === 1 && back.masterPluginChain[0].state.data === data.masterPluginChain[0].state.data);
+  } else add('desk: saved song exists', false);
+  return results;
+}
+if (args.includes('--desk')) {
+  const results = await desk(), bad = results.filter(r => !r.ok).length;
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
+  console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
+
+// ── Safe recording (--takes runs only this): autosave, a real crash while recording, count-in, punch, takes, hearing yourself.
+const lines = run => run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l)).concat(run.error ? [{ step: 'takes: app finished', ok: false, detail: `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` }] : []);
+async function crash() {
+  const home = path.join(out, 'crash'), results = [];
+  await mkdir(home, { recursive: true });
+  const flags = ['--taketest', '--song', songFile, '--out', home, '--device', option('--device'), ...(option('--effect') ? ['--effect', option('--effect')] : [])];
+  const child = spawn(app, [...flags, '--crash']);
+  let said = '';
+  const recording = await new Promise(resolve => { child.stdout.on('data', d => { said += d; if (said.includes('"recording"')) resolve(said.includes('"ok": true') || said.includes('"ok":true')); }); child.on('exit', () => resolve(false)); setTimeout(() => resolve(false), 60000); });
+  const began = Date.now();
+  await new Promise(resolve => setTimeout(resolve, 9000));
+  const ran = (Date.now() - began) / 1000;
+  child.kill('SIGKILL');
+  await new Promise(resolve => child.exitCode !== null || child.signalCode ? resolve() : child.on('exit', resolve));
+  results.push({ step: 'recovery: the app was killed while recording', ok: recording && child.signalCode === 'SIGKILL', detail: said.trim().slice(-200) });
+  const back = await new Promise(resolve => execFile(app, [...flags, '--recover'], { timeout: 120000, maxBuffer: 1 << 26 }, (error, stdout, stderr) => resolve({ error, stdout, stderr })));
+  results.push(...lines(back));
+  const file = path.join(home, 'crash-take.json'), saved = path.join(home, 'recovered.mlab.zip');
+  if (existsSync(file)) {
+    const clip = JSON.parse(await readFile(file, 'utf8')), take = await wav('crash/crash-take.wav'), mix = await wav('crash/recovered.wav');
+    results.push({ step: 'recovery: almost nothing of the take is lost', ok: clip.duration > ran - 1, detail: `${clip.duration.toFixed(2)} s kept of about ${ran.toFixed(1)} s` });
+    // The burst at 2.75 s, away from the notes' loudest starts, found by its shape.
+    const off = lag(burstAlone(take.rate), take.ch[0], take.rate) / take.rate - clip.offset + clip.start * 0.5;
+    results.push({ step: 'recovery: the take lines up with the song', ok: !!mix && Math.abs(off) < 0.002, detail: `${(off * 1000).toFixed(2)} ms off` });
+  }
+  if (existsSync(saved)) {
+    const z = await JSZip.loadAsync(await readFile(saved)), data = JSON.parse(await z.file('project.json').async('string')), song = Project.migrate(data);
+    results.push({ step: 'recovery: the website opens the recovered song', ok: song.tracks.length === 4 && data.audio.length === 2 && data.audio.every(a => z.file(a.file)) });
+  }
+  return results;
+}
+/** The song's noise as it should sound from the start of the song: bursts at 1.5 and 2.75 s. */
+function burstAlone(rate) {
+  return Float32Array.from({ length: rate * 4 }, (_, i) => { const at = (i / rate - 0.75) * RATE, k = Math.floor(at), part = at - k; return i < rate ? 0 : (burst[k] || 0) * (1 - part) + (burst[k + 1] || 0) * part; });
+}
+async function takes() {
+  const jobs = [launch('--taketest', ['--part', 'keep']).then(lines)];
+  if (option('--device')) jobs.push(crash());
+  return (await Promise.all(jobs)).flat();
+}
+if (args.includes('--takes')) {
+  const results = await takes(), bad = results.filter(r => !r.ok).length;
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
+  console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
+
+const chainOnly = args.includes('--chain');       // the device view by itself, so it can run beside the other groups
+const run = await launch(chainOnly ? '--chaintest' : '--selftest');
+if (chainOnly) {
+  let bad = 0;
+  for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) { const s = JSON.parse(line); if (!s.ok) bad++; console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${s.step}${s.detail ? ` (${s.detail})` : ''}`); }
+  if (run.error) { bad++; console.log(`FAIL app finished (${run.error.signal || run.error.code} ${run.stderr.slice(-600)})`); }
+  const file = path.join(out, 'chain.mlab.zip');
+  if (existsSync(file)) {
+    const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
+    const kept = back.tracks[0].pluginChain.find(p => p.state.kind === 'ableton')?.state.parameters, ok = kept?.bright < 20000 && kept.level < 0;
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} website keeps the sound's controls (${JSON.stringify(kept)})`);
+  }
+  console.log(`\n${bad ? bad + ' failed' : 'All passed'}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
+const deskResults = [...await desk(), ...await takes()];
+if (option('--device') && option('--effect')) { const w = await launch('--uitest'); run.stdout += w.stdout; run.error ||= w.error; run.stderr += w.stderr; }
+if (option('--device')) {
+  // A pretend keyboard run as its own program, so notes arrive the way a real one sends them.
+  const keyboard = path.join(out, 'midi-source');
+  execFileSync('swiftc', ['-O', path.join(import.meta.dirname, 'midi-source.swift'), '-o', keyboard]);
+  const m = await launch('--miditest', ['--midi-source', keyboard]);
+  run.stdout += m.stdout; run.error ||= m.error; run.stderr += m.stderr;
+}
+let failures = 0;
+const check = (name, ok, detail = '') => { if (!ok) failures++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };
+for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) { const s = JSON.parse(line); check(s.step, s.ok, s.detail); }
+for (const r of deskResults) check(r.step, r.ok, r.detail);
+check('app finished', !run.error, run.error ? `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` : '');
+
+// ── Measure
+async function wav(name) {
+  const file = path.join(out, name);
+  if (!existsSync(file)) return null;
+  const b = await readFile(file);
+  let p = 12, fmt, data;
+  while (p + 8 <= b.length) { const id = b.toString('latin1', p, p + 4), n = b.readUInt32LE(p + 4); if (id === 'fmt ') fmt = p + 8; if (id === 'data') data = [p + 8, Math.min(n, b.length - p - 8)]; p += 8 + n + (n & 1); }
+  const channels = b.readUInt16LE(fmt + 2), rate = b.readUInt32LE(fmt + 4), bytes = b.readUInt16LE(fmt + 14) / 8;
+  const frames = Math.floor(data[1] / channels / bytes);
+  const read = q => bytes === 3 ? b.readIntLE(q, 3) / 8388608 : bytes === 2 ? b.readInt16LE(q) / 32768 : b.readFloatLE(q);
+  return { rate, ch: Array.from({ length: channels }, (_, c) => Float32Array.from({ length: frames }, (_, i) => read(data[0] + (i * channels + c) * bytes))) };
+}
+const rms = (x, a = 0, z = x.length) => { let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, z - a)); };
+const onset = (x, from = 0) => { for (let i = from; i < x.length; i++) if (Math.abs(x[i]) > 0.01) return i; return -1; };
+const difference = (a, b) => { const n = Math.min(a.length, b.length); let s = 0; for (let i = 0; i < n; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s / n) / (rms(a) || 1); };
+
+const dry = await wav('dry.wav');
+if (dry) {
+  const x = dry.ch[0], r = dry.rate, at = onset(x) / r;
+  check('burst lands at 1.500 s', Math.abs(at - 1.5) < 0.002, `${at.toFixed(4)} s`);
+  check('muted clip is silent', rms(x, 0, r) < 1e-5);
+  check('piano notes sound', rms(x, Math.round(3.75 * r), Math.round(4 * r)) > 1e-3);
+  check('drum hits sound', rms(x, 6 * r, Math.round(6.2 * r)) > 1e-3);
+}
+for (const name of option('--device') ? ['input-1', 'input-5', 'inputs-1-2'] : []) {
+  const take = await wav(`${name}.wav`), clip = existsSync(path.join(out, `${name}.json`)) && JSON.parse(await readFile(path.join(out, `${name}.json`), 'utf8'));
+  if (!take || !clip) { check(`${name} take`, false, 'missing'); continue; }
+  check(`${name} channels`, take.ch.length === (name.includes('-1-2') ? 2 : 1), String(take.ch.length));
+  if (name === 'input-5') { check('input-5 heard nothing', rms(take.ch[0]) < 1e-5, 'only inputs 1 and 2 carry sound'); continue; }
+  // Slide the take against the export to find where the test tone really is, so a faint noise can't pass for it.
+  const off = lag(dry.ch[0], take.ch[0], take.rate) / take.rate - clip.offset + clip.start * 0.5;
+  check(`${name} lines up with the song`, Math.abs(off) < 0.002, `${(off * 1000).toFixed(2)} ms off`);
+  const quiet = take.ch[0].slice(Math.round(0.1 * take.rate), Math.round(1.4 * take.rate)), peak = quiet.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  console.log(`info ${name} loudest sound before the tone: ${(20 * Math.log10(peak + 1e-9)).toFixed(1)} dB`);
+}
+// 3 to 5 s is the instrument track alone. (The Mac's own drum sounds, from 6 s, vary a little every time.)
+if (option('--ableton')) for (const [file, name] of [['ableton-again.wav', 'exporting twice gives the same sound'], ['reopened.wav', 'it sounds the same after reopening']]) {
+  const x = await wav('ableton.wav'), y = await wav(file), part = w => w.ch[0].slice(3 * w.rate, 5 * w.rate);
+  check(name, !!x && !!y && difference(part(x), part(y)) < 0.001, x && y ? difference(part(x), part(y)).toFixed(6) : 'missing');
+}
+if (option('--ableton')) { const x = await wav('ableton.wav'), r = x?.rate; check('Ableton sound plays the notes', !!x && rms(x.ch[0], Math.round(3.05 * r), 4 * r) > 1e-4, x ? rms(x.ch[0], Math.round(3.05 * r), 4 * r).toFixed(4) : 'missing'); }
+if (option('--effect')) { const wet = await wav('effect.wav'); check('effect changes the sound', !!wet && difference(dry.ch[0], wet.ch[0]) > 0.01, wet ? difference(dry.ch[0], wet.ch[0]).toFixed(3) : 'missing'); }
+if (option('--instrument')) { const x = await wav('instrument.wav'), r = x?.rate; check('instrument plays the notes', !!x && rms(x.ch[0], Math.round(3.05 * r), 4 * r) > 1e-4, x ? rms(x.ch[0], Math.round(3.05 * r), 4 * r).toFixed(4) : 'missing'); }
+
+// ── The website must still be able to open what the app saved, with nothing lost
+const saved = path.join(out, 'saved.mlab.zip');
+if (existsSync(saved)) {
+  const z = await JSZip.loadAsync(await readFile(saved)), data = JSON.parse(await z.file('project.json').async('string')), back = Project.migrate(data);
+  check('website opens the saved song', back.tracks[2].clips.length === 2 && back.tracks[0].clips[0].notes.length === 3);
+  check('website effects are kept', back.tracks[2].effects[0]?.type === 'eq');
+  check('every clip has its audio', data.tracks.flatMap(t => t.clips).filter(c => c.type === 'audio').every(c => z.file(data.audio.find(a => a.id === c.bufferId)?.file || '-')));
+  if (option('--effect')) check('website keeps the plugin', back.tracks[2].pluginChain.some(p => p.format === 'native' && p.state.host === 'music-lab-studio' && p.state.data));
+} else check('saved song exists', false);
+const edited = path.join(out, 'edited.mlab.zip');
+if (existsSync(edited)) {
+  const data = JSON.parse(await (await JSZip.loadAsync(await readFile(edited))).file('project.json').async('string')), back = Project.migrate(data);
+  const ours = track => track.pluginChain.filter(p => p.state.host === 'music-lab-studio').map(p => `${p.id} ${p.state.bypass}`).join();
+  check('website keeps both inserts, their order and which are off', ours(back.tracks[2]) === ours(data.tracks[2]) && ours(data.tracks[2]).split(',').length === 2, ours(back.tracks[2]));
+  check('website keeps the loop', back.loop.on && back.loop.start === 4 && back.loop.end === 8, JSON.stringify(back.loop));
+  check('website keeps the edited clips and the mix', back.tracks.every((t, i) => t.volume === data.tracks[i].volume && t.pan === data.tracks[i].pan
+    && t.clips.map(c => [c.start, c.offset, c.duration, c.length, ...(c.notes || []).map(n => `${n.pitch} ${n.start} ${n.duration} ${n.velocity}`)].join()).join('|') === data.tracks[i].clips.map(c => [c.start, c.offset, c.duration, c.length, ...(c.notes || []).map(n => `${n.pitch} ${n.start} ${n.duration} ${n.velocity}`)].join()).join('|')));
+}
+
+console.log(`\n${failures ? failures + ' failed' : 'All passed'}. Files: ${out}`);
+process.exitCode = failures ? 1 : 0;

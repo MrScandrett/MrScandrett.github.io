@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { createRequire } from 'node:module';
-import { startBridge, originAllowed, parseArgs } from '../scripts/robot-car-bridge.mjs';
+import { startBridge, originAllowed, parseArgs } from '../software/robot-car-bridge/robot-car-bridge.mjs';
 
 const require = createRequire(import.meta.url);
 const E = require('../assets/js/elegoo-car.js');
@@ -72,6 +72,8 @@ test('bridge origin rules', () => {
   const o = parseArgs(['--allow-origin', 'https://x.test']);
   assert.ok(originAllowed('http://localhost:8080', 'localhost:8787', o));
   assert.ok(originAllowed('https://mrscandrett.github.io', '', o));
+  assert.ok(originAllowed('https://mrscandrett.fun', '', o));
+  assert.ok(!originAllowed('https://mrscandrett.fun.example.com', '', o));
   assert.ok(originAllowed('https://x.test', '', o));
   assert.ok(!originAllowed('https://evil.example', '', o));
   assert.ok(!originAllowed('http://192.168.4.2:8787', '192.168.4.2:8787', o));

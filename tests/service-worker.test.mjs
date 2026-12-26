@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const TEMPLATE = fs.readFileSync(new URL('../scripts/sw-template.js', import.meta.url), 'utf8');
+const TEMPLATE = fs.readFileSync(new URL('../scripts/build/sw-template.js', import.meta.url), 'utf8');
 
 function createHarness({ manifest, deployHash = 'abcd1234', initialCaches = {}, fetchImpl }) {
   const stores = new Map();

@@ -1,7 +1,7 @@
 # 3D tools: what's next (hand-off note)
 
 Read this before touching import/export in the 3D design tools. The shared pieces are documented in
-CLAUDE.md under **Mesh import + Print Prep**; this file is the plan for what is left.
+`.claude/rules/3d-tools.md` under **Mesh import + Print Prep**; this file is the plan for what is left.
 
 ## Done (Nov 2026)
 

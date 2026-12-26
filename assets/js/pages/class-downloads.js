@@ -2,9 +2,11 @@
  * class-downloads.js — catalog + filters for class-downloads.html.
  *
  * To add a download: append an entry to classData. `type` decides the section
- * (starter / software / template / guide), `priority: true` puts it under
+ * (made / starter / software / template / guide), `priority: true` puts it under
  * "Start here", and `platforms` drives the device filter ("Web" matches every device).
  * Local files live in downloads/ and get their size from a HEAD request.
+ * `direct: true` is an outside link that is the file itself; `info` is its size line, `image` a real app icon,
+ * and `steps` the first-time setup, folded away on the card.
  * Every starter also names a `lesson` that shows how to turn it into a finished,
  * published project; the same link closes the pack's README-FIRST.md.
  */
@@ -12,6 +14,73 @@
   "use strict";
 
   const classData = [
+    // Made here. Source and build steps: software/README.md. A new release changes the url and `info` here and on the app's own page
+    // (tests/class-downloads.test.mjs fails when they disagree).
+    {
+      id: "music-lab-studio",
+      title: "Music Lab Studio",
+      description: "Music Lab as a Mac app. Records from an audio interface or a MIDI keyboard and opens your VST3 plugins. Songs open in the app and on the website.",
+      type: "made",
+      category: "Music",
+      priority: false,
+      tags: ["music", "recording", "daw", "midi", "vst3", "app"],
+      platforms: ["Mac"],
+      icon: "ML",
+      image: "assets/images/music-lab/studio-icon.png",
+      actionLabel: "Download for Mac",
+      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/music-lab-studio-v0.1.0/Music-Lab-Studio-Mac.zip",
+      direct: true,
+      info: "Early version 0.1 · 19 MB · macOS 12 or later",
+      steps: [
+        "Unzip the download and drag Music Lab Studio into Applications.",
+        "Open it. Your Mac will say it can't check the app, because it isn't from the App Store. Press Done, not Move to Trash.",
+        "Open System Settings, then Privacy & Security. Scroll down and press Open Anyway.",
+        "You only do this once. If a school or a parent manages the Mac, ask them first."
+      ],
+      lesson: { kicker: "No Mac? Use it in your browser", title: "Music Lab", url: "music-lab.html" }
+    },
+    {
+      id: "pcb-maker-studio",
+      title: "PCB Maker Studio",
+      description: "Design a circuit board and its 3D case, with or without the internet. Each board is saved as a file that opens in the app and on the website.",
+      type: "made",
+      category: "Electronics",
+      priority: false,
+      tags: ["pcb", "circuit board", "gerber", "3d case", "arduino", "app"],
+      platforms: ["Mac"],
+      icon: "PC",
+      image: "assets/images/lessons/pcb-maker/mac-app-icon.png",
+      actionLabel: "Download for Mac",
+      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/pcb-maker-studio-v0.1.0/PCB-Maker-Studio-Mac.zip",
+      direct: true,
+      info: "Early version 0.1 · Under 1 MB · macOS 13 or later",
+      steps: [
+        "Unzip the download and drag PCB Maker Studio into Applications.",
+        "Open it. Your Mac will say it can't check the app, because it isn't from the App Store. Press Done, not Move to Trash.",
+        "Open System Settings, then Privacy & Security. Scroll down and press Open Anyway.",
+        "You only do this once. If a school or a parent manages the Mac, ask them first."
+      ],
+      lesson: { kicker: "No Mac? Use it in your browser", title: "PCB Maker lesson", url: "lessons/engineering/arduino-and-electronics/pcb-maker.html" }
+    },
+    {
+      id: "nxt-compiler-windows",
+      title: "NXT Compiler",
+      description: "Turns programs from the NXT Robot Lab into files that run on a LEGO NXT brick by itself. You don't need it to drive the robot live from the website.",
+      type: "made",
+      category: "Robotics",
+      priority: false,
+      tags: ["lego", "nxt", "robot", "compiler", "nxc", "rxe"],
+      platforms: ["Windows"],
+      icon: "NX",
+      actionLabel: "Download for Windows",
+      url: "downloads/nxt-compiler-windows.zip",
+      steps: [
+        "Extract the whole ZIP. If its Properties window shows Unblock, use that first.",
+        "Open Start-NXT-Compiler.cmd. The first time, it needs the internet to fetch and test its tools.",
+        "Leave its window open, go to the NXT Robot Lab and press Check compiler."
+      ],
+      lesson: { kicker: "Use it with", title: "NXT Robot Lab", url: "lessons/computer-science/robotics/nxt-robot-lab.html" }
+    },
     {
       id: "project-starter-pack",
       title: "Project Development Starter Pack",
@@ -369,6 +438,7 @@
   ];
 
   var SECTIONS = [
+    { id: "made", title: "Made by Mr. Scandrett", blurb: "Our own free apps. Each one goes with a lesson or tool on this site.", types: ["made"] },
     { id: "starter", title: "Starter packs", blurb: "Unzip, open the folder, and start building. Guided packs include a README-FIRST tutorial, checkpoints, and challenges.", types: ["starter"] },
     { id: "software", title: "Software & tools", blurb: "Free programs we use in class. Links open the official download page.", types: ["software", "template"] },
     { id: "guide", title: "Guides", blurb: "Step-by-step walkthroughs you can follow at your own pace.", types: ["guide"] }
@@ -462,7 +532,15 @@
     if (item.priority) card.dataset.priority = "true";
 
     var head = el("div", "dl-card-head");
-    var icon = el("span", "dl-card-icon", item.icon);
+    var icon = el("span", "dl-card-icon", item.image ? undefined : item.icon);
+    if (item.image) {
+      var picture = el("img");
+      picture.src = item.image;
+      picture.alt = "";
+      picture.width = picture.height = 46;
+      icon.classList.add("dl-card-icon--app");
+      icon.appendChild(picture);
+    }
     icon.setAttribute("aria-hidden", "true");
     var heading = el("div", "dl-card-heading");
     var meta = el("p", "dl-card-meta", item.category);
@@ -488,17 +566,19 @@
     action.appendChild(el("span", "", item.actionLabel));
     if (isFile(item)) {
       action.setAttribute("download", "");
-    } else if (isExternal(item.url)) {
+    } else if (isExternal(item.url) && !item.direct) {
       action.target = "_blank";
       action.rel = "noreferrer noopener";
       action.appendChild(el("span", "dl-sr", " (opens in a new tab)"));
     }
-    var arrow = el("span", "dl-action-arrow", isFile(item) ? "↓" : "↗");
+    var arrow = el("span", "dl-action-arrow", isFile(item) || item.direct ? "↓" : "↗");
     arrow.setAttribute("aria-hidden", "true");
     action.appendChild(arrow);
 
     var info = el("span", "dl-card-info");
-    if (isFile(item)) {
+    if (item.info) {
+      info.textContent = item.info;
+    } else if (isFile(item)) {
       info.textContent = "ZIP";
       fillSize(item, info);
     } else if (isExternal(item.url)) {
@@ -522,10 +602,18 @@
     card.appendChild(platforms);
     card.appendChild(info);
     card.appendChild(foot);
+    if (item.steps) {
+      var setup = el("details", "dl-setup");
+      setup.appendChild(el("summary", "", "The first time you open it"));
+      var list = el("ol");
+      item.steps.forEach(function (step) { list.appendChild(el("li", "", step)); });
+      setup.appendChild(list);
+      card.appendChild(setup);
+    }
     if (item.lesson) {
       var lesson = el("a", "dl-lesson");
       lesson.href = item.lesson.url;
-      lesson.appendChild(el("span", "dl-lesson-kicker", "Make it real"));
+      lesson.appendChild(el("span", "dl-lesson-kicker", item.lesson.kicker || "Make it real"));
       lesson.appendChild(el("span", "dl-lesson-title", item.lesson.title));
       var lessonArrow = el("span", "dl-lesson-arrow", "→");
       lessonArrow.setAttribute("aria-hidden", "true");

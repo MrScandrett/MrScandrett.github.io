@@ -1,6 +1,6 @@
 // Single source of truth for which videos the ClassroomOS player may play.
 // Imported by the player (assets/js/video-player.mjs, the client-side gate), by
-// watch.html's "paste a link" box, and by scripts/check-videos.mjs. Same idea
+// watch.html's "paste a link" box, and by scripts/check/check-videos.mjs. Same idea
 // as book-sources.mjs: every rule is narrow, and anything that doesn't match
 // is refused rather than embedded.
 //

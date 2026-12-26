@@ -1,5 +1,5 @@
 /* Interactive Bible-lands map: click a realm to outline it and read a short "Bible wiki" entry.
-   Data comes from bible-world-map-data.js (built by scripts/build-bible-world-map.mjs). */
+   Data comes from bible-world-map-data.js (built by scripts/build/build-bible-world-map.mjs). */
 (function () {
   'use strict';
   var data = window.BIBLE_WORLD_MAP;

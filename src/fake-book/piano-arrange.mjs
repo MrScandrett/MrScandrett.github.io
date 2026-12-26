@@ -1,4 +1,4 @@
-// A tune for two hands (pure): block chords, two-hand ballad, stride and Bill Evans's trio style. See "Fake Book: piano arrangements" in CLAUDE.md.
+// A tune for two hands (pure): block chords, two-hand ballad, stride and Bill Evans's trio style. See "Fake Book: piano arrangements" in .claude/rules/fake-book.md.
 //
 // arrangePiano() returns what each hand does, in concert pitch, as MIDI numbers, lowest first:
 //   byNote   Map(tune event → notes played with it, the tune last): drawn as one chord on the tune's stem

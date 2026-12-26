@@ -1,7 +1,7 @@
 // Single source of truth for which remote book files the ClassroomOS Reader may
 // open. Imported by reader.html (client-side gate), by the Cloudflare Worker
 // proxy in workers/book-proxy/ (server-side gate, bundled by wrangler), and by
-// scripts/check-library.mjs. Keep every rule narrow: a path pattern that only
+// scripts/check/check-library.mjs. Keep every rule narrow: a path pattern that only
 // matches book files, never a whole host.
 //
 // `cors: true` means the host already sends Access-Control-Allow-Origin, so the

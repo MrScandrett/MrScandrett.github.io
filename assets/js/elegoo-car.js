@@ -9,7 +9,7 @@
 
    Transports, all ending at that same serial port:
      bluetooth  Web Bluetooth -> the BLE module on the shield (service FFE0, char FFE1)
-     wifi       browser -> WebSocket -> scripts/robot-car-bridge.mjs -> TCP 192.168.4.1:100
+     wifi       browser -> WebSocket -> software/robot-car-bridge/robot-car-bridge.mjs -> TCP 192.168.4.1:100
                 -> ESP32 camera board -> UNO (browsers can't open raw TCP sockets)
      usb        Web Serial over the USB cable (car on blocks, for testing)
      sim        an in-page car that runs the same commands (lessons with one car, many kids)

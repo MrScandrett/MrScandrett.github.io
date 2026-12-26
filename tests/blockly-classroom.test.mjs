@@ -32,7 +32,7 @@ test('classroom: false opts out untouched', () => {
 });
 
 test('the vendored Blockly bundle includes the classroom layer', async () => {
-  const entry = await readFile(new URL('../scripts/blockly-browser-entry.js', import.meta.url), 'utf8');
+  const entry = await readFile(new URL('../scripts/build/blockly-browser-entry.js', import.meta.url), 'utf8');
   assert.match(entry, /installClassroomBlockly\(/);
   const bundle = await readFile(new URL('../assets/vendor/blockly.min.js', import.meta.url), 'utf8');
   assert.match(bundle, /data-blockly-classroom/, 'run npm run build:blockly');

@@ -137,4 +137,4 @@ behavior is still covered by an original regression exercise.
 
 Three recording streams supported only by European term-expiration claims were
 removed from the Mozart and Tchaikovsky lessons. Regenerate the 39-track catalog
-with `node scripts/build-recording-library.mjs`.
+with `node scripts/build/build-recording-library.mjs`.
