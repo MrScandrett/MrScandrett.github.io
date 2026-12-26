@@ -29,9 +29,8 @@ don't count toward that; folder addresses, missing pages, audio and video do.
 1. **Copy, ready to publish.** Config, worker, tests, and the new address allowed by the book proxy
    and the robot car, NXT and VST bridges.
 2. **Go live.** Test copy at `classroomos-site.escandrett4.workers.dev`, then `mrscandrett.fun` with
-   `www` forwarding to it. Still to do: redeploy `workers/book-proxy`, or outside books won't open on the new address (it is in a
-   different Cloudflare account).
-3. **Automatic.** Built, switched off: the `cloudflare` job in `.github/workflows/deploy.yml`. See below.
+   `www` forwarding to it. The book proxy (`workers/book-proxy`) is in the same Cloudflare account.
+3. **Automatic.** On since 26 December 2026: the `cloudflare` job in `.github/workflows/deploy.yml`. See below.
 4. **Choose the main address.** Then change `SITE_ORIGIN` in `build-dist.mjs`, `SITEMAP_ORIGIN` in
    `check-dist.mjs`, canonical links and printed links, and remove `noindex`. Saved work (My Stuff,
    Fake Book, songs) doesn't follow to a new address: students move it with the My Stuff backup file,
