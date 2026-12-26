@@ -11,6 +11,9 @@ Apps people download and run on their own computer, one folder each. Nothing in 
 Each app has its own README with its rules and tests. Both Mac apps share code with the website, so they build only from inside this repository.
 Music Lab Studio is under the AGPL (its `LICENSE`): the source goes with every release.
 
+`class-downloads.html` lists all of them under **Made by Mr. Scandrett**. A new release changes its link there
+(`assets/js/pages/class-downloads.js`) and on the app's own page.
+
 ## Helpers
 
 Small programs that connect a lesson to something a web page can't reach by itself. They run with Node.js.

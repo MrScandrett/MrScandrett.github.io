@@ -13,7 +13,7 @@ Add `--install` to put it in `~/Applications` with an icon on the Desktop.
 
 `--share` makes the zip behind the **Download for Mac** button on `music-lab.html`. It lives on this repository's GitHub releases
 (`music-lab-studio-v<version>`), never in the site. A new version needs a new release with a source zip, and its number in the two
-links and the size line on that page. The app is under the AGPL (`LICENSE`), so the source goes with every release.
+links and the size line on that page, and in `assets/js/pages/class-downloads.js`. The app is under the AGPL (`LICENSE`), so the source goes with every release.
 
 Needs Xcode, CMake and Ninja. The first build downloads Tracktion Engine v3.2.0 with JUCE (about 250 MB) into
 `~/Library/Caches/MusicLabStudio`, where the finished app also lands. Nothing built is stored in this repository.

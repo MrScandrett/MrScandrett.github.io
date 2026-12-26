@@ -11,7 +11,8 @@ software/pcb-maker-studio/build.sh
 
 `--install` also puts it in `~/Applications`. `--share` makes the zip behind **Get the Mac app** on the lesson page, for Intel and Apple
 silicon. It goes on this repository's GitHub releases (`pcb-maker-studio-v<version>`), never in the site. A new version needs a new
-release, its number in `mac/Info.plist`, and the two links and the size line in the lesson's `#pcb-mac-dialog`.
+release, its number in `mac/Info.plist`, and the two links and the size line in the lesson's `#pcb-mac-dialog`,
+and its entry in `assets/js/pages/class-downloads.js`.
 
 Needs Xcode and Node, and downloads nothing. The finished app lands in `~/Library/Caches/PCBMakerStudio`.
 
