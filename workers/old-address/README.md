@@ -4,7 +4,7 @@ When the main repository goes private, its GitHub Pages site stops. A small publ
 `MrScandrett.github.io` takes over the address and holds what this builds:
 
 ```bash
-node scripts/build-old-address.mjs   # writes output/old-address/
+node scripts/build/build-old-address.mjs   # writes output/old-address/
 ```
 
 - `index.html` (also saved as `404.html`, so every old link gets it) offers **Move my work**, which opens

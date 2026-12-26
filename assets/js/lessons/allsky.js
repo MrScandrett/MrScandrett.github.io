@@ -7,7 +7,7 @@
  * stars, the Milky Way, the ecliptic and zodiac band, galaxies / nebulae / clusters, the Sun,
  * Moon and planets for today, and a set of "anomalies" such as black holes and pulsars.
  *
- * Data: assets/data/sky/allsky.json (built by scripts/build-allsky-data.mjs) and
+ * Data: assets/data/sky/allsky.json (built by scripts/build/build-allsky-data.mjs) and
  * assets/js/lessons/allsky-extras.js.
  */
 (function () {

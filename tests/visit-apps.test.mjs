@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { APPS, render } from '../scripts/build-visit-apps.mjs';
+import { APPS, render } from '../scripts/build/build-visit-apps.mjs';
 
 for (const app of APPS) test(`${app.id}/ is built from the current source`, async () => {
   const { files } = await render(app), read = f => fs.readFileSync(new URL(`../${app.id}/${f}`, import.meta.url));

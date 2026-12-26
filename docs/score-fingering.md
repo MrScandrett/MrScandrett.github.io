@@ -81,6 +81,6 @@ as well as conventional C-major patterns, leap context, spacing, teacher
 annotations, ties, ornaments, and mixed ensembles.
 
 With `node serve-local.js` running, execute
-`node tests/score-fingering-browser.mjs` for desktop/mobile Raindrop Prelude and Mozart
-screen/print checks. `node tests/score-chopin-browser.mjs` covers score reflow,
+`node tests/pages/score-fingering.mjs` for desktop/mobile Raindrop Prelude and Mozart
+screen/print checks. `node tests/pages/score-chopin.mjs` covers score reflow,
 full screen, fingering toggles and printing alongside Chopin's notation.

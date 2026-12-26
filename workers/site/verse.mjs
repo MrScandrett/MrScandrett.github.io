@@ -1,5 +1,5 @@
 // Today's verse from Our Manna (free, no key, NIV: https://ourmanna.com/api). One reader for both
-// sites: scripts/update-votd.mjs saves it into the repository for GitHub Pages, and worker.js asks
+// sites: scripts/fetch/update-votd.mjs saves it into the repository for GitHub Pages, and worker.js asks
 // for it directly, so mrscandrett.fun has a new verse each day without publishing anything.
 
 export const VERSE_URL = "https://beta.ourmanna.com/api/v1/get?format=json&order=daily";

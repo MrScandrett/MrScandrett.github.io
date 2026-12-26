@@ -115,7 +115,7 @@ test("the published verse is shown when Our Manna is down, slow or odd", async (
 });
 
 test("the offline copy never holds the verse back", () => {
-  const build = readFileSync(new URL("../scripts/build-dist.mjs", import.meta.url), "utf8");
+  const build = readFileSync(new URL("../scripts/build/build-dist.mjs", import.meta.url), "utf8");
   assert.match(build, /SW_ALWAYS_FRESH = new Set\(\["assets\/data\/votd\.json"\]\)/);
   const config = readFileSync(new URL("../workers/site/wrangler.jsonc", import.meta.url), "utf8");
   assert.ok(config.includes(`"${VERSE}"`));

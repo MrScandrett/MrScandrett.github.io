@@ -28,7 +28,7 @@ Install LilyPond (including `convert-ly`) and Python `mido`, then run from the r
 PYTHON_MIDI=/path/to/python-with-mido python3 scripts/score-import/sources/brahms-collection/import.py
 npm run check:scores
 node --test tests/composer-catalog.test.mjs tests/composer-arrangement.test.mjs
-COMPOSER_TEST_FILTER=brahms node scripts/check-composer-studios.mjs
+COMPOSER_TEST_FILTER=brahms node scripts/check/check-composer-studios.mjs
 ```
 
 The browser check expects `node serve-local.js` on port 8080. `import.py` rewrites

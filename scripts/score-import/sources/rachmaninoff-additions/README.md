@@ -28,7 +28,7 @@ With LilyPond/convert-ly on PATH and a Python environment with `mido`:
 PYTHON_MIDI=/path/to/python-with-mido python3 scripts/score-import/sources/rachmaninoff-additions/import.py
 npm run check:scores
 node --test tests/composer-catalog.test.mjs tests/composer-arrangement.test.mjs
-COMPOSER_TEST_FILTER=rachmaninoff node scripts/check-composer-studios.mjs
+COMPOSER_TEST_FILTER=rachmaninoff node scripts/check/check-composer-studios.mjs
 ```
 
 The browser audit expects the local server on port 8080. `metadata.json` supplies

@@ -943,7 +943,7 @@
   /* ── Profile picture ─────────────────────────────────────────────── */
 
   // Pictures come from data/avatars.json: lesson images, pre-cropped by
-  // scripts/build-avatars.mjs. Only the chosen id and its label are stored.
+  // scripts/build/build-avatars.mjs. Only the chosen id and its label are stored.
   function avatarSrc(id) { return siteHref('assets/images/avatars/' + id + '.webp'); }
 
   var catalogPromise = null;

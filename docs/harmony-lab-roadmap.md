@@ -1,7 +1,7 @@
 # Harmony lab roadmap
 
 The plan for `lessons/music/theory/chords-and-extended-harmony.html` as the site's harmony lab, and where it stands (December 2026).
-The code is `src/harmony/`; the rules for changing it are in `CLAUDE.md`.
+The code is `src/harmony/`; the rules for changing it are in `.claude/rules/harmony.md`.
 
 | Phase | Status | What is there, or missing |
 | --- | --- | --- |
@@ -17,6 +17,6 @@ The code is `src/harmony/`; the rules for changing it are in `CLAUDE.md`.
 | 10. Composition and arranging | Not started | |
 | 11. Curriculum and assessments | Not started | The chord worksheets are separate and still work. |
 | 12. Links to other tools | Part | Fake Book only. Music Lab and Composer Studio next. |
-| 13. Testing | Ongoing | See the tests listed in `CLAUDE.md`. |
+| 13. Testing | Ongoing | See the tests listed in `.claude/rules/harmony.md`. |
 
 Good next steps: phase 8 through the Ear room, then instrument voicings for phase 5 from the Fake Book's guitar and piano modules.

@@ -1,6 +1,6 @@
 // Rainward's greater-reserve model: region generation, money, land designations,
 // migration connectivity and saves. The live 95 × 60 m patch is covered by
-// scripts/check-rainward.mjs.
+// tests/pages/rainward.mjs.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'

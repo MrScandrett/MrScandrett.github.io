@@ -1,4 +1,4 @@
-// The page at the old address. Built into one self-contained file by scripts/build-old-address.mjs.
+// The page at the old address. Built into one self-contained file by scripts/build/build-old-address.mjs.
 import { APP, NEW_SITE, MOVED_KEY, samePage, hasHandle, request, openExisting, describeDatabases } from '../../assets/js/site-move/move-core.mjs';
 
 const $ = (id) => document.getElementById(id);

@@ -2,7 +2,7 @@
  *
  * Hover (or keyboard-focus) a portrait for a quick glimpse; click or tap for the full profile
  * with Gallup approval, deficit and debt, pros and cons, and world events during the term.
- * All numbers come from data/presidents.json, built by scripts/build-presidents-data.mjs.
+ * All numbers come from data/presidents.json, built by scripts/build/build-presidents-data.mjs.
  * Portraits are photographs and paintings from Wikimedia Commons, each credited in its profile
  * and shown through the shared photo lightbox (photo-lightbox.js) when pressed. */
 (function () {

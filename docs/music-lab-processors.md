@@ -20,4 +20,4 @@ Music Lab includes 14 Web Audio processors (7 built-in, 5 curated browser plugin
 
 Existing projects retain their saved controls; new controls use defaults. Live playback and WAV export use these same processor definitions.
 
-Run `npm run test:daw`, `node scripts/check-music-effects.mjs`, and `node scripts/check-music-hardware-vst.mjs` with the local server running. The browser audio checks render actual `OfflineAudioContext` output rather than inspecting node wiring alone.
+Run `npm run test:daw`, `node tests/pages/music-effects.mjs`, and `node tests/pages/music-hardware-vst.mjs` with the local server running. The browser audio checks render actual `OfflineAudioContext` output rather than inspecting node wiring alone.

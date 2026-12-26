@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check, measure, LIMIT } from '../scripts/check-inline-scripts.mjs';
+import { check, measure, LIMIT } from '../scripts/check/check-inline-scripts.mjs';
 
 test(`no lesson adds or grows an inline <script> over ${LIMIT} lines`, () => {
   const { problems } = check(measure());
@@ -15,6 +15,8 @@ test('the lessons already moved out stay out', () => {
     'lessons/cosmology/pale-blue-dot.html',
   ]) assert.ok(!(file in current), `${file} has a big inline <script> again`);
 });
+
+test('no lesson has one left, so the baseline stays empty', () => assert.deepEqual(measure(), {}));
 
 test('the ratchet catches growth and newcomers', () => {
   const baseline = { 'lessons/a.html': 400 };

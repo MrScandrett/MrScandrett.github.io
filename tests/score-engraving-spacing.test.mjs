@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { audit } from '../scripts/audit-engraving.mjs';
+import { audit } from '../scripts/audit/audit-engraving.mjs';
 import { breakLines } from '../src/score-engine/spacing.mjs';
 import { createSkyline, separation } from '../src/score-engine/skyline.mjs';
 const E = globalThis.ScoreEngine;

@@ -156,7 +156,7 @@
       quick: [[1, 'kV', 'V'], [1.5, 'V', 'mV'], [230, 'V', 'kV']]
     },
     data: {
-      label: 'Data', si: 'bit (b)', siSym: 'b', dim: 'Dimensionless (information)', baseUnits: 'bit',
+      label: 'Data', si: 'bit (b)', siSym: 'b', dim: 'Dimensionless (Bit)', baseUnits: 'bit',
       units: {
         b: { label: 'Bits (b)', sym: 'b', f: 1 }, B: { label: 'Bytes (B)', sym: 'B', f: 8 }, kB: { label: 'Kilobytes (kB, 10³)', sym: 'kB', f: 8e3 },
         MB: { label: 'Megabytes (MB, 10⁶)', sym: 'MB', f: 8e6 }, GB: { label: 'Gigabytes (GB, 10⁹)', sym: 'GB', f: 8e9 },
@@ -166,7 +166,7 @@
       quick: [[1, 'GB', 'MB'], [1, 'GiB', 'GB'], [1, 'TB', 'GiB'], [1, 'B', 'b']]
     },
     angle: {
-      label: 'Angle', si: 'radian (rad)', siSym: 'rad', dim: 'Dimensionless (m/m)', baseUnits: 'm·m⁻¹',
+      label: 'Angle', si: 'radian (rad)', siSym: 'rad', dim: 'Dimensionless (rad)', baseUnits: 'm·m⁻¹',
       units: {
         rad: { label: 'Radians (rad)', sym: 'rad', f: 1 }, deg: { label: 'Degrees (°)', sym: '°', f: Math.PI / 180 },
         arcmin: { label: 'Arcminutes (′)', sym: '′', f: Math.PI / 10800 }, arcsec: { label: 'Arcseconds (″)', sym: '″', f: Math.PI / 648000 },

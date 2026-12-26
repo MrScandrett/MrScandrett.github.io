@@ -74,7 +74,7 @@ when that image is unavailable. Procedural climate overlays must remain labeled
 as model output. Dispose of Three textures when disposing of a scene.
 
 `assets/models/earth.glb` follows this coordinate convention and uses the same
-NASA texture. Rebuild it with `node scripts/build-earth-model.mjs`. The Earth
+NASA texture. Rebuild it with `node scripts/build/build-earth-model.mjs`. The Earth
 explorer and Pale Blue Dot share this model. `LessonFigures` uses generated
 orthographic Earth and Britain assets from the same Natural Earth source.
 
@@ -97,10 +97,10 @@ underlying model. Do not cross-fade shapes and label the blend as an exact age.
 ## Rebuild and verify
 
 ```sh
-python3 scripts/fetch-geography.py /tmp/classroom-geography
-node scripts/build-geography.mjs /tmp/classroom-geography
-node scripts/build-bible-world-map.mjs
-node scripts/build-earth-model.mjs
+python3 scripts/fetch/fetch-geography.py /tmp/classroom-geography
+node scripts/build/build-geography.mjs /tmp/classroom-geography
+node scripts/build/build-bible-world-map.mjs
+node scripts/build/build-earth-model.mjs
 node --test tests/earth-engine.test.mjs
 ```
 

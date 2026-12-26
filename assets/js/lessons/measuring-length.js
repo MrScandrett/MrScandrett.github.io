@@ -1551,254 +1551,8 @@
 /* ── UNIT CONVERTER SCRIPT ─────────────────────── */
 (function () {
   // ── Universal converter ────────────────────────────────────
-  // Every category is a map of unit key → { label, f } where f is the
-  // factor to that category's SI unit. Temperature is affine, so it
-  // carries explicit to/from SI functions instead of a factor.
-  const CATEGORIES = {
-    length: {
-      label: 'Length', si: 'metre (m)', dim: '[L]¹',
-      units: {
-        nm:  { label: 'Nanometers (nm)',        f: 1e-9 },
-        um:  { label: 'Micrometers (µm)',       f: 1e-6 },
-        mm:  { label: 'Millimeters (mm)',       f: 0.001 },
-        cm:  { label: 'Centimeters (cm)',       f: 0.01 },
-        m:   { label: 'Meters (m)',             f: 1 },
-        km:  { label: 'Kilometers (km)',        f: 1000 },
-        in:  { label: 'Inches (in)',            f: 0.0254 },
-        ft:  { label: 'Feet (ft)',              f: 0.3048 },
-        yd:  { label: 'Yards (yd)',             f: 0.9144 },
-        fath:{ label: 'Fathoms',                f: 1.8288 },
-        fur: { label: 'Furlongs',               f: 201.168 },
-        mi:  { label: 'Miles (mi)',             f: 1609.344 },
-        nmi: { label: 'Nautical Miles (nmi)',   f: 1852 },
-        au:  { label: 'Astronomical Units (au)',f: 1.495978707e11 },
-        ly:  { label: 'Light-years (ly)',       f: 9.4607304725808e15 },
-        pc:  { label: 'Parsecs (pc)',           f: 3.0856775814913673e16 },
-      },
-      quick: [[1,'m','ft'], [1,'mi','km'], [1,'in','mm'], [1,'au','km'], [1,'ly','km']],
-    },
-    mass: {
-      label: 'Mass', si: 'kilogram (kg)', dim: '[M]¹',
-      units: {
-        ug:  { label: 'Micrograms (µg)',    f: 1e-9 },
-        mg:  { label: 'Milligrams (mg)',    f: 1e-6 },
-        g:   { label: 'Grams (g)',          f: 0.001 },
-        kg:  { label: 'Kilograms (kg)',     f: 1 },
-        t:   { label: 'Tonnes (t)',         f: 1000 },
-        ct:  { label: 'Carats (ct)',        f: 0.0002 },
-        oz:  { label: 'Ounces (oz)',        f: 0.028349523125 },
-        lb:  { label: 'Pounds (lb)',        f: 0.45359237 },
-        st:  { label: 'Stone (st)',         f: 6.35029318 },
-        ton: { label: 'US short tons',      f: 907.18474 },
-        u:   { label: 'Atomic mass units (u)', f: 1.66053906892e-27 },
-      },
-      quick: [[1,'kg','lb'], [1,'lb','g'], [1,'oz','g'], [1,'t','lb'], [1,'ct','mg']],
-    },
-    temperature: {
-      label: 'Temperature', si: 'kelvin (K)', affine: true, dim: '[Θ]¹',
-      units: {
-        K:  { label: 'Kelvin (K)',        to: v => v,                   from: v => v },
-        C:  { label: 'Celsius (°C)',      to: v => v + 273.15,          from: v => v - 273.15 },
-        F:  { label: 'Fahrenheit (°F)',   to: v => (v - 32) * 5/9 + 273.15, from: v => (v - 273.15) * 9/5 + 32 },
-        R:  { label: 'Rankine (°R)',      to: v => v * 5/9,             from: v => v * 9/5 },
-      },
-      quick: [[0,'C','F'], [100,'C','F'], [98.6,'F','C'], [0,'K','C'], [72,'F','C']],
-    },
-    area: {
-      label: 'Area', si: 'square metre (m²)', dim: '[L]²',
-      units: {
-        mm2: { label: 'Square millimeters (mm²)', f: 1e-6 },
-        cm2: { label: 'Square centimeters (cm²)', f: 1e-4 },
-        m2:  { label: 'Square meters (m²)',       f: 1 },
-        ha:  { label: 'Hectares (ha)',            f: 10000 },
-        km2: { label: 'Square kilometers (km²)',  f: 1e6 },
-        in2: { label: 'Square inches (in²)',      f: 0.00064516 },
-        ft2: { label: 'Square feet (ft²)',        f: 0.09290304 },
-        ac:  { label: 'Acres',                    f: 4046.8564224 },
-        mi2: { label: 'Square miles (mi²)',       f: 2589988.110336 },
-      },
-      quick: [[1,'m2','ft2'], [1,'ac','m2'], [1,'ha','ac'], [1,'km2','mi2']],
-    },
-    volume: {
-      label: 'Volume', si: 'cubic metre (m³)', dim: '[L]³',
-      units: {
-        ml:  { label: 'Milliliters (mL)',      f: 1e-6 },
-        l:   { label: 'Liters (L)',            f: 0.001 },
-        m3:  { label: 'Cubic meters (m³)',     f: 1 },
-        cm3: { label: 'Cubic centimeters (cm³)', f: 1e-6 },
-        ft3: { label: 'Cubic feet (ft³)',      f: 0.028316846592 },
-        tsp: { label: 'Teaspoons (US)',        f: 4.92892159375e-6 },
-        tbsp:{ label: 'Tablespoons (US)',      f: 1.478676478125e-5 },
-        floz:{ label: 'Fluid ounces (US)',     f: 2.95735295625e-5 },
-        cup: { label: 'Cups (US)',             f: 2.365882365e-4 },
-        pt:  { label: 'Pints (US)',            f: 4.73176473e-4 },
-        qt:  { label: 'Quarts (US)',           f: 9.46352946e-4 },
-        gal: { label: 'Gallons (US)',          f: 0.003785411784 },
-        bbl: { label: 'Oil barrels',           f: 0.158987294928 },
-      },
-      quick: [[1,'l','gal'], [1,'gal','l'], [1,'cup','ml'], [1,'m3','l'], [1,'floz','ml']],
-    },
-    speed: {
-      label: 'Speed', si: 'metre per second (m/s)', dim: '[L]¹[T]⁻¹',
-      units: {
-        mps:  { label: 'Meters per second (m/s)', f: 1 },
-        kph:  { label: 'Kilometers per hour (km/h)', f: 1/3.6 },
-        mph:  { label: 'Miles per hour (mph)',    f: 0.44704 },
-        kn:   { label: 'Knots (kn)',              f: 0.514444444 },
-        fps:  { label: 'Feet per second (ft/s)',  f: 0.3048 },
-        mach: { label: 'Mach (sea level, 20 °C)', f: 343 },
-        c:    { label: 'Speed of light (c)',      f: 299792458 },
-      },
-      quick: [[1,'mps','kph'], [60,'mph','kph'], [1,'kn','kph'], [1,'mach','mph'], [1,'c','kph']],
-    },
-    force: {
-      label: 'Force', si: 'newton (N)', dim: '[M]¹[L]¹[T]⁻²',
-      units: {
-        N:   { label: 'Newtons (N)',        f: 1 },
-        kN:  { label: 'Kilonewtons (kN)',   f: 1000 },
-        dyn: { label: 'Dynes (dyn)',        f: 1e-5 },
-        kgf: { label: 'Kilograms-force (kgf)', f: 9.80665 },
-        lbf: { label: 'Pounds-force (lbf)', f: 4.4482216152605 },
-      },
-      quick: [[1,'N','lbf'], [1,'lbf','N'], [1,'kgf','N'], [1,'kN','lbf']],
-    },
-    pressure: {
-      label: 'Pressure', si: 'pascal (Pa)', dim: '[M]¹[L]⁻¹[T]⁻²',
-      units: {
-        Pa:   { label: 'Pascals (Pa)',        f: 1 },
-        hPa:  { label: 'Hectopascals (hPa)',  f: 100 },
-        kPa:  { label: 'Kilopascals (kPa)',   f: 1000 },
-        MPa:  { label: 'Megapascals (MPa)',   f: 1e6 },
-        mbar: { label: 'Millibars (mbar)',    f: 100 },
-        bar:  { label: 'Bars (bar)',          f: 100000 },
-        atm:  { label: 'Atmospheres (atm)',   f: 101325 },
-        psi:  { label: 'Pounds per sq. inch (psi)', f: 6894.757293168 },
-        mmHg: { label: 'Millimeters of mercury (mmHg / torr)', f: 133.322387415 },
-        inHg: { label: 'Inches of mercury (inHg)', f: 3386.389 },
-        mH2O: { label: 'Meters of water',     f: 9806.65 },
-      },
-      quick: [[1,'atm','kPa'], [1,'bar','psi'], [32,'psi','kPa'], [760,'mmHg','atm'], [1,'atm','psi']],
-    },
-    energy: {
-      label: 'Energy', si: 'joule (J)', dim: '[M]¹[L]²[T]⁻²',
-      units: {
-        J:    { label: 'Joules (J)',            f: 1 },
-        kJ:   { label: 'Kilojoules (kJ)',       f: 1000 },
-        MJ:   { label: 'Megajoules (MJ)',       f: 1e6 },
-        cal:  { label: 'Calories, physics (cal)', f: 4.184 },
-        kcal: { label: 'Calories, food (kcal / Cal)', f: 4184 },
-        Wh:   { label: 'Watt-hours (Wh)',       f: 3600 },
-        kWh:  { label: 'Kilowatt-hours (kWh)',  f: 3.6e6 },
-        BTU:  { label: 'British thermal units (BTU)', f: 1055.05585262 },
-        eV:   { label: 'Electronvolts (eV)',    f: 1.602176634e-19 },
-        therm:{ label: 'Therms (US)',           f: 1.054804e8 },
-        tTNT: { label: 'Tons of TNT',           f: 4.184e9 },
-      },
-      quick: [[1,'kcal','kJ'], [1,'kWh','MJ'], [1,'BTU','J'], [2000,'kcal','kWh'], [1,'eV','J']],
-    },
-    power: {
-      label: 'Power', si: 'watt (W)', dim: '[M]¹[L]²[T]⁻³',
-      units: {
-        mW:   { label: 'Milliwatts (mW)',   f: 0.001 },
-        W:    { label: 'Watts (W)',         f: 1 },
-        kW:   { label: 'Kilowatts (kW)',    f: 1000 },
-        MW:   { label: 'Megawatts (MW)',    f: 1e6 },
-        GW:   { label: 'Gigawatts (GW)',    f: 1e9 },
-        hp:   { label: 'Horsepower (hp)',   f: 745.6998715822702 },
-        BTUh: { label: 'BTU per hour',      f: 0.29307107 },
-        cals: { label: 'Calories per second', f: 4.184 },
-      },
-      quick: [[1,'hp','kW'], [100,'W','hp'], [1,'MW','hp'], [12000,'BTUh','kW']],
-    },
-    frequency: {
-      label: 'Frequency', si: 'hertz (Hz)', dim: '[T]⁻¹',
-      units: {
-        Hz:  { label: 'Hertz (Hz)',       f: 1 },
-        kHz: { label: 'Kilohertz (kHz)',  f: 1000 },
-        MHz: { label: 'Megahertz (MHz)',  f: 1e6 },
-        GHz: { label: 'Gigahertz (GHz)',  f: 1e9 },
-        THz: { label: 'Terahertz (THz)',  f: 1e12 },
-        rpm: { label: 'Revolutions per minute (rpm)', f: 1/60 },
-        bpm: { label: 'Beats per minute (bpm)', f: 1/60 },
-      },
-      quick: [[1,'GHz','MHz'], [3000,'rpm','Hz'], [440,'Hz','rpm'], [1,'THz','GHz']],
-    },
-    charge: {
-      label: 'Charge', si: 'coulomb (C)', dim: '[I]¹[T]¹',
-      units: {
-        C:   { label: 'Coulombs (C)',      f: 1 },
-        mC:  { label: 'Millicoulombs (mC)',f: 0.001 },
-        uC:  { label: 'Microcoulombs (µC)',f: 1e-6 },
-        Ah:  { label: 'Ampere-hours (Ah)', f: 3600 },
-        mAh: { label: 'Milliampere-hours (mAh)', f: 3.6 },
-        e:   { label: 'Elementary charges (e)', f: 1.602176634e-19 },
-      },
-      quick: [[1,'Ah','C'], [5000,'mAh','C'], [1,'C','e']],
-    },
-    voltage: {
-      label: 'Voltage', si: 'volt (V)', dim: '[M]¹[L]²[T]⁻³[I]⁻¹',
-      units: {
-        uV: { label: 'Microvolts (µV)', f: 1e-6 },
-        mV: { label: 'Millivolts (mV)', f: 0.001 },
-        V:  { label: 'Volts (V)',       f: 1 },
-        kV: { label: 'Kilovolts (kV)',  f: 1000 },
-        MV: { label: 'Megavolts (MV)',  f: 1e6 },
-      },
-      quick: [[1,'kV','V'], [1.5,'V','mV'], [230,'V','kV']],
-    },
-    data: {
-      label: 'Data', si: 'bit (b)', dim: 'Dimensionless (Bit)',
-      units: {
-        b:   { label: 'Bits (b)',        f: 1 },
-        B:   { label: 'Bytes (B)',       f: 8 },
-        kB:  { label: 'Kilobytes (kB, 10³)', f: 8e3 },
-        MB:  { label: 'Megabytes (MB, 10⁶)', f: 8e6 },
-        GB:  { label: 'Gigabytes (GB, 10⁹)', f: 8e9 },
-        TB:  { label: 'Terabytes (TB, 10¹²)', f: 8e12 },
-        KiB: { label: 'Kibibytes (KiB, 2¹⁰)', f: 8 * 1024 },
-        MiB: { label: 'Mebibytes (MiB, 2²⁰)', f: 8 * 1048576 },
-        GiB: { label: 'Gibibytes (GiB, 2³⁰)', f: 8 * 1073741824 },
-      },
-      quick: [[1,'GB','MB'], [1,'GiB','GB'], [1,'TB','GiB'], [1,'B','b']],
-    },
-    angle: {
-      label: 'Angle', si: 'radian (rad)', dim: 'Dimensionless (rad)',
-      units: {
-        rad:    { label: 'Radians (rad)',    f: 1 },
-        deg:    { label: 'Degrees (°)',      f: Math.PI / 180 },
-        arcmin: { label: 'Arcminutes (′)',   f: Math.PI / 10800 },
-        arcsec: { label: 'Arcseconds (″)',   f: Math.PI / 648000 },
-        grad:   { label: 'Gradians (gon)',   f: Math.PI / 200 },
-        turn:   { label: 'Turns (full circles)', f: 2 * Math.PI },
-      },
-      quick: [[180,'deg','rad'], [1,'turn','deg'], [1,'deg','arcmin'], [1,'rad','deg']],
-    },
-    radiation: {
-      label: 'Radiation', si: 'sievert (Sv)', dim: '[L]²[T]⁻²',
-      units: {
-        Sv:  { label: 'Sieverts (Sv)',      f: 1 },
-        mSv: { label: 'Millisieverts (mSv)',f: 0.001 },
-        uSv: { label: 'Microsieverts (µSv)',f: 1e-6 },
-        rem: { label: 'Rem',                f: 0.01 },
-        mrem:{ label: 'Millirem',           f: 1e-5 },
-        Gy:  { label: 'Grays (Gy, ×1 for X-rays)', f: 1 },
-        mGy: { label: 'Milligrays (mGy)',   f: 0.001 },
-        rad: { label: 'Rads',               f: 0.01 },
-      },
-      quick: [[1,'mSv','uSv'], [1,'rem','mSv'], [100,'uSv','mrem']],
-    },
-    light: {
-      label: 'Light', si: 'lux (lx)', dim: '[L]⁻²[J]¹',
-      units: {
-        lx:  { label: 'Lux (lx)',              f: 1 },
-        klx: { label: 'Kilolux (klx)',         f: 1000 },
-        fc:  { label: 'Foot-candles (fc)',     f: 10.763910417 },
-        phot:{ label: 'Phots (ph)',            f: 10000 },
-        nox: { label: 'Nox',                   f: 0.001 },
-      },
-      quick: [[1,'fc','lx'], [500,'lx','fc'], [100000,'lx','klx']],
-    },
-  };
+  // Units, conversions and number format: measuring-length-core.js.
+  const { CATEGORIES, convertValue, formatNumber: fmt } = MeasuringLengthCore;
 
   const catRow   = document.getElementById('mu-conv-cats');
   const quickRow = document.getElementById('mu-conv-quick');
@@ -1811,24 +1565,6 @@
   if (!catRow || !fromUnit) return;
 
   let current = 'length';
-
-  function fmt(n) {
-    if (!isFinite(n)) return '—';
-    if (n === 0) return '0';
-    const a = Math.abs(n);
-    if (a >= 1e12 || a < 1e-6) return n.toExponential(4);
-    if (a >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 3 });
-    return parseFloat(n.toPrecision(6)).toString();
-  }
-
-  function toSI(cat, key, v) {
-    const u = cat.units[key];
-    return cat.affine ? u.to(v) : v * u.f;
-  }
-  function fromSI(cat, key, v) {
-    const u = cat.units[key];
-    return cat.affine ? u.from(v) : v / u.f;
-  }
 
   function fillSelects(catKey, fromKey, toKey) {
     const cat  = CATEGORIES[catKey];
@@ -1876,7 +1612,7 @@
       formula.textContent = 'Enter a number to convert.';
       return;
     }
-    const result = fromSI(cat, b, toSI(cat, a, v));
+    const result = convertValue(current, v, a, b).result;
     resVal.textContent = fmt(result);
     resLbl.textContent = cat.units[b].label;
 
@@ -1891,7 +1627,7 @@
         + `every scale here measures the same heat, only the zero point and the degree size change. `
         + `Absolute zero = 0 K = −273.15 °C = −459.67 °F.`;
     } else {
-      const one = fromSI(cat, b, toSI(cat, a, 1));
+      const one = convertValue(current, 1, a, b).result;
       formula.textContent =
         `1 ${shortLabel(cat, a)} = ${fmt(one)} ${shortLabel(cat, b)}   ·   `
         + `both are defined against the SI unit: the ${cat.si}.`;
@@ -2602,7 +2338,6 @@
       bar: document.getElementById('mu-p-bar'), psi: document.getElementById('mu-p-psi'),
       mmhg: document.getElementById('mu-p-mmhg'),
     };
-    const P0 = 101325;
 
     const PLACES = [
       [-1000, 'Deep ocean',    'Every 10 m of water adds another atmosphere. At 1 km down, the pressure is about 100× what you feel at the surface.'],
@@ -2616,10 +2351,7 @@
       [20000, 'Armstrong limit','Above about 19 km, water boils at body temperature. Past here you need a pressure suit, not just oxygen.'],
     ];
 
-    function pressureAt(h) {
-      if (h < 0) return P0 + 1025 * 9.80665 * (-h); // seawater density
-      return P0 * Math.exp(-h / 8000);
-    }
+    const pressureAt = MeasuringLengthCore.pressureAtAltitude;
 
     function nearest(h) {
       return PLACES.reduce((best, p) => Math.abs(p[0] - h) < Math.abs(best[0] - h) ? p : best, PLACES[0]);

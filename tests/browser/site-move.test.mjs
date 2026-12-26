@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { findChromium } from '../../lib/find-chromium.mjs';
-import { buildOldAddress } from '../../scripts/build-old-address.mjs';
+import { buildOldAddress } from '../../scripts/build/build-old-address.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const OLD = 'https://mrscandrett.github.io', NEW = 'https://mrscandrett.fun';

@@ -673,7 +673,7 @@ import { SCENES, registerScene } from "./scenes.mjs";
         });
 
         lab = {
-          // What the formula audit (scripts/audit-formulas.mjs) reads: the live model and its text.
+          // What the formula audit (scripts/audit/audit-formulas.mjs) reads: the live model and its text.
           info: function () {
             return { vars: vars, state: simState, f: calc.f, line: calc.line || null, work: calc.work || null,
               out: calc.out, scenes: sceneNames, result: resultEl.textContent, view: function () { return view; } };

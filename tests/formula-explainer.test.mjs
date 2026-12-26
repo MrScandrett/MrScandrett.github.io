@@ -900,7 +900,7 @@ test('Regression: preserved entries, ambiguous symbols, tricky syntax, and new i
 });
 
 test('Accuracy: every catalog lab gives an answer, its sliders move it, and its result line agrees with its maths', async (t) => {
-  const { agrees, readShownNumber } = await import('../scripts/audit-formulas.mjs');
+  const { agrees, readShownNumber } = await import('../scripts/audit/audit-formulas.mjs');
   const browser = await launchBrowser(t);
   if (!browser) return;
   try {
@@ -947,7 +947,7 @@ test('Accuracy: every catalog lab gives an answer, its sliders move it, and its 
 });
 
 test('Accuracy: worked arithmetic reads the way it is computed, and a stacked fraction never hides a product', async (t) => {
-  const { evalShown } = await import('../scripts/audit-formulas.mjs');
+  const { evalShown } = await import('../scripts/audit/audit-formulas.mjs');
   const browser = await launchBrowser(t);
   if (!browser) return;
   try {
@@ -1012,7 +1012,7 @@ test('Accuracy: worked arithmetic reads the way it is computed, and a stacked fr
 });
 
 test('Audit helpers read the arithmetic the way a student does', async () => {
-  const { evalShown, readShownNumber, agrees } = await import('../scripts/audit-formulas.mjs');
+  const { evalShown, readShownNumber, agrees } = await import('../scripts/audit/audit-formulas.mjs');
   assert.equal(evalShown('2 ÷ 3 × 4'), 8 / 3);
   assert.equal(evalShown('2 ÷ (3 × 4)'), 2 / 12);
   assert.equal(evalShown('−2²'), -4);

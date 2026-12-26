@@ -1,5 +1,7 @@
 # Media offload for GitHub Pages
 
+> **Update (2026-12-16):** `great-wave-full.webp` was re-encoded from lossless to WebP quality 94 (11.5 MB → 3.4 MB, same 3859 px). Batch 1 below now frees about 3.3 MiB, not 10.93 MiB, and the byte count and SHA-256 in step 2 describe the old lossless file.
+
 Start with Hokusai’s full-resolution *Great Wave*. Moving one file frees **10.93 MiB** across two lessons. The 2,400-pixel preview already serves the page and the printmaking activity locally. Only students opening the full-size image need the media host.
 
 ## Baseline
@@ -22,7 +24,7 @@ All three batches together would recover about **20.2 MiB**, bringing this build
 
 1. Use a school-controlled media hostname. Cloudflare R2 with a custom domain is a candidate. Confirm domain control, account ownership and district-network access before choosing it. Upload public lesson assets under immutable keys containing their content digest. Keep an inventory mapping each original path to its object key, byte count, MIME type, digest and existing attribution record. [R2 public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/)
 2. Start with the exact lossless WebP from the repo. It is **11,465,280 bytes**, with SHA-256 `d474d5333c871a0a890b091394080f4ffb76b01cd96524273b33b573b5c364f0`. Fetch the uploaded object from the classroom network and verify that digest and its `image/webp` content type. The JPEG hash in the Hokusai credits identifies a different file. For cross-origin browser reads, allow the Pages origin and the preview origin used for testing. For audio and video, verify a range GET returns 206 and the requested bytes. [R2 CORS configuration](https://developers.cloudflare.com/r2/buckets/cors/)
-3. In `scripts/build-dist.mjs`, rewrite the three matching `data-full` attributes in the published HTML by resolved asset path. Keep the existing source paths for local development. Update `assets/js/photo-lightbox.js` so a failed enlargement displays that figure’s local preview once. The service worker only caches same-origin assets. Test a blocked media host as well as a successful load.
+3. In `scripts/build/build-dist.mjs`, rewrite the three matching `data-full` attributes in the published HTML by resolved asset path. Keep the existing source paths for local development. Update `assets/js/photo-lightbox.js` so a failed enlargement displays that figure’s local preview once. The service worker only caches same-origin assets. Test a blocked media host as well as a successful load.
 4. Deploy the reference changes while retaining the old Pages copy for a release. Exercise the three figures from the built site, including keyboard navigation. Then omit the exact inventory entry from `dist/` before `writeServiceWorker()`. Verify the old path is absent from the artifact and its service-worker manifest, and that all three published references resolve to the verified object. Run `npm run check:dist`. Record the measured reduction against a build of the same revision. Previously bookmarked raw asset URLs need an explicit compatibility decision before removal.
 5. Roll back by restoring the Pages copy and local references in the same deployment. Retain the immutable object so already-open pages still work. Repeat for later batches only after their classroom checks pass.
 

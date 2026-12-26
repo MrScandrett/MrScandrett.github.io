@@ -25,8 +25,10 @@ for(const [path,word] of [
 ]) test(path,async()=>{
   const {w,$,token,source}=openLesson(path);
   if (path.endsWith('pygame-game-loop')) {
-    const html=read('lessons/'+path+'.html');
-    w.eval(html.slice(html.indexOf('  const CODE = ['),html.indexOf("  document.getElementById('copy-btn')")));
+    const code=read('assets/js/lessons/pygame-game-loop.js');
+    const start=code.indexOf('const CODE = ['),end=code.indexOf("document.getElementById('copy-btn')");
+    assert.ok(start>0&&end>start);
+    w.eval(code.slice(start,end));
   }
   const before=source();
   w.eval(bundle);

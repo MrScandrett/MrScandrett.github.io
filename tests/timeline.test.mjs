@@ -173,6 +173,6 @@ test('legacy semantic timeline lists are discoverable by the shared engine', () 
 });
 
 test("The Ages' Grand Timeline is built from data/ages-timeline.json and every link and date checks out", () => {
-  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build-ages-timeline.mjs', import.meta.url)), '--check'], { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build/build-ages-timeline.mjs', import.meta.url)), '--check'], { encoding: 'utf8' });
   assert.match(out, /up to date/);
 });

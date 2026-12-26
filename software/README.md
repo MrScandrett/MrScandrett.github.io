@@ -1,7 +1,7 @@
 # Software
 
 Apps people download and run on their own computer, one folder each. Nothing in here is published with the site
-(`EXCLUDE_DIRS` in `scripts/build-dist.mjs`). Finished Mac apps go on this repository's GitHub releases; the NXT zip is in `downloads/`.
+(`EXCLUDE_DIRS` in `scripts/build/build-dist.mjs`). Finished Mac apps go on this repository's GitHub releases; the NXT zip is in `downloads/`.
 
 | App | For | Folder | Build | Download button |
 | --- | --- | --- | --- | --- |

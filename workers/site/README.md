@@ -21,7 +21,7 @@ npm run deploy:cloudflare    # builds, checks, publishes, checks again (needs `n
 ```
 
 Tests: `node --test tests/cloudflare-site.test.mjs`. Free plan limits: 20,000 files, 25 MiB a file
-(`scripts/prepare-cloudflare.mjs` checks both), and 100,000 Worker requests a day. Ordinary files
+(`scripts/build/prepare-cloudflare.mjs` checks both), and 100,000 Worker requests a day. Ordinary files
 don't count toward that; folder addresses, missing pages, audio and video do.
 
 ## Phases

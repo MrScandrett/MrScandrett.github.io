@@ -6,7 +6,7 @@
  * mass meeting, the bridge pickets, the buy-back settlement. Body copy is original, written in
  * period style; no real person is quoted.
  *
- * Pictures are public-domain originals turned into ink layers by scripts/build-newsies-front-page.mjs
+ * Pictures are public-domain originals turned into ink layers by scripts/build/build-newsies-front-page.mjs
  * (halftone screens for photographs, linework for engravings). Credits: PAPER_CREDITS below.
  *
  * The page is drawn once into a cached layer whenever its words or pictures change; ambient
