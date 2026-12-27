@@ -94,7 +94,16 @@
     window.addEventListener('load', schedule);
     document.fonts?.ready.then(schedule);
     app.addEventListener('click', schedule);
-    schedule();
+    // Controls can appear or move without resizing the workspace. Sims rewrite
+    // their readouts constantly, so ignore text and look at most 4 times a second.
+    let timer;
+    new MutationObserver(records => {
+      if (timer || bar.classList.contains('needs-row') || records.every(r => bar.contains(r.target) ||
+          (r.type === 'childList' && ![...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1)))) return;
+      timer = setTimeout(() => { timer = null; schedule(); }, 250);
+    }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+    // Settle before the first paint, so the bar never flashes over a control.
+    check();
   }
   // Keep the editor DOM in place. Native hidden flags still belong to each tool.
   const layouts = [
