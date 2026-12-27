@@ -69,20 +69,32 @@
       if (app.matches(':fullscreen, .creation-app-expanded') || !app.clientWidth) return;
       if (width !== app.clientWidth) {
         width = app.clientWidth;
-        bar.classList.remove('needs-row');
+        bar.classList.remove('needs-row', 'is-compact', 'is-bare');
       }
-      if (bar.classList.contains('needs-row') || getComputedStyle(bar).position !== 'absolute') return;
+      if (bar.classList.contains('needs-row')) return;
+      if (getComputedStyle(bar).position !== 'absolute') {
+        bar.classList.remove('is-compact', 'is-bare');
+        return;
+      }
+      if (!collides()) return;
+      // Give up My Work's words, then the link (it is in the site menu and in full
+      // screen), before taking a row of its own, which pushes the work down.
+      for (const step of ['is-compact', 'is-bare', 'needs-row']) {
+        bar.classList.remove('is-compact', 'is-bare');
+        bar.classList.add(step);
+        if (step === 'needs-row' || !collides()) return;
+      }
+    }
+    function collides() {
       const boxes = [...bar.children].flatMap(el => [...el.getClientRects()]);
-      if (!boxes.length) return;
+      if (!boxes.length) return false;
       for (const el of app.querySelectorAll(focusable + ', summary, label, [role="button"], [role="tab"]')) {
         if (bar.contains(el) || getComputedStyle(el).visibility !== 'visible') continue;
         const r = el.getBoundingClientRect();
         if (r.width && r.height && boxes.some(b => r.left < b.right && r.right > b.left &&
-            r.top < b.bottom && r.bottom > b.top)) {
-          bar.classList.add('needs-row');
-          break;
-        }
+            r.top < b.bottom && r.bottom > b.top)) return true;
       }
+      return false;
     }
     function schedule() {
       frame ??= requestAnimationFrame(check);
@@ -236,7 +248,9 @@
   function mountFiles(app, bar) {
     const home = document.createElement('a');
     home.href = workHome.href;
-    home.textContent = 'My Work';
+    home.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M2 5h6l2 2h8v9H2z"/></svg><span>My Work</span>';
+    home.setAttribute('aria-label', 'My Work');
+    home.title = 'My Work';
     home.className = 'creation-files-link';
     if (!app.querySelector('[data-ws-projects], #cs-app, #cs-save, #wb-save, #forge-save, [data-command="svg"], #pe-studio') &&
         !app.classList.contains('music-lab-wrap')) {

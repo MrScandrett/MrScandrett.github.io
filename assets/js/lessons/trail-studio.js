@@ -12,7 +12,8 @@
   document.body.appendChild(studio);
   var key = 'classroomos-trail-studio-draft-v1';
   function setOpen(value) {
-    if (value) document.body.appendChild(studio);
+    // Moving the studio drops full screen, so leave it alone when it is already in place.
+    if (value) { if (studio.parentNode !== document.body) document.body.appendChild(studio); }
     else anchor.after(studio);
     studio.classList.toggle('studio-open', value);
     open.hidden = value;

@@ -11,7 +11,9 @@ const browser = await chromium.launch({ executablePath: findChromium(['PLAYWRIGH
 const failures = [];
 const targets = [...lessons.map(page => page.file), ...standalone];
 const match = process.env.CREATION_APPS_MATCH;
-const selected = match ? targets.filter(file => file.includes(match)) : targets;
+// CREATION_APPS_SHARD=1/3 runs a third of the pages, so three can run side by side.
+const [shard, shards] = (process.env.CREATION_APPS_SHARD || '1/1').split('/').map(Number);
+const selected = (match ? targets.filter(file => file.includes(match)) : targets).filter((_, i) => i % shards === shard - 1);
 if (!selected.length) failures.push(`No creation workspaces matched ${match}.`);
 try {
   for (const file of selected) {
@@ -41,7 +43,13 @@ try {
           window.scrollTo(0, 0);
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         });
-        const rect = await primary.boundingBox();
+        // A composer's score is a full printed page that scrolls. Its playback controls and the
+        // start of the music are what must fit.
+        const reading = page.locator('.se-workspace.se-reading').first();
+        const rect = await reading.count() ? await reading.evaluate(node => {
+          const bar = node.querySelector('.se-toolbar').getBoundingClientRect();
+          return { x: bar.x, y: bar.y, width: bar.width, height: node.querySelector('.se-paper').getBoundingClientRect().y + 200 - bar.y };
+        }) : await primary.boundingBox();
         if (!rect || rect.y < -1 || rect.y + rect.height > 721 ||
             rect.x < -1 || rect.x + rect.width > 1281) {
           throw new Error('Primary workspace must fit the first 1280 × 720 view.');
@@ -60,8 +68,15 @@ try {
         await page.setViewportSize({ width: 1280, height: 720 });
       }
       if (!(await button.isVisible())) {
-        const altFull = app.locator('.se-controls .se-full').first();
-        if (await altFull.isVisible()) button = altFull;
+        // Scores have their own button, and so does an instrument's opening sandbox.
+        for (const own of [app.locator('.se-controls .se-full').first(), page.locator('.jam .jam-btn', { hasText: /full screen/i }).first()])
+          if (await own.isVisible()) { button = own; break; }
+      }
+      // Trail Game Studio opens on its choice of journeys.
+      const journeys = page.locator('dialog.trail-atlas[open]');
+      if (await journeys.count()) {
+        await journeys.locator('button[data-preset]').first().click();
+        button = page.locator('#studio-fullscreen');
       }
       await button.click();
       await page.waitForFunction(() => document.fullscreenElement || document.querySelector('.creation-app-expanded'));

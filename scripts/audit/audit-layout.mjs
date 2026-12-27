@@ -101,7 +101,14 @@ async function auditPage(rel) {
       for (const size of set) {
         await page.setViewportSize({ width: size.width, height: size.height });
         await page.waitForTimeout(350);
-        const issues = await page.evaluate(measureLayout, { touch, laptop: !touch && size.height >= 700, width: size.width });
+        const measure = async () => {
+          // Two drawn frames: on a slow machine a 3D page can still owe the resize its first one.
+          await page.evaluate(() => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 4000))]));
+          return page.evaluate(measureLayout, { touch, laptop: !touch && size.height >= 700, width: size.width });
+        };
+        let issues = await measure();
+        // Look twice, so only what a visitor is left with counts, not a page still settling.
+        if (issues.length) { await page.waitForTimeout(700); issues = await measure(); }
         for (const issue of issues) found.push({ size: size.name, ...issue });
         if (args.shots && issues.length) {
           fs.mkdirSync(args.shots, { recursive: true });
