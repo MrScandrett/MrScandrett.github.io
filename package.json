@@ -25,6 +25,8 @@
     "check:dist": "node scripts/check/check-dist.mjs",
     "preview:cloudflare": "node scripts/build/prepare-cloudflare.mjs && npx --yes wrangler@4.177.0 dev --config workers/site/wrangler.jsonc --port 8799 --host localhost:8799",
     "publish:cloudflare": "node scripts/build/prepare-cloudflare.mjs && npx --yes wrangler@4.177.0 deploy --config workers/site/wrangler.jsonc",
+    "publish:desk": "npx --yes wrangler@4.177.0 deploy --keep-vars --config workers/class-links/wrangler.json && npx --yes wrangler@4.177.0 deploy --keep-vars --config workers/teacher/wrangler.remote.json",
+    "check:desk-live": "node scripts/check/check-desk-live.mjs",
     "check:cloudflare-live": "node scripts/check/check-cloudflare-live.mjs",
     "publish:cloudflare-staging": "node scripts/build/prepare-cloudflare.mjs --staging && npx --yes wrangler@4.177.0 deploy --config workers/site/wrangler.staging.jsonc",
     "check:cloudflare-staging": "node scripts/check/check-cloudflare-live.mjs --staging",

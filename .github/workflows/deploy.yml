@@ -293,3 +293,33 @@ jobs:
 
       - name: Check that mrscandrett.fun serves this build
         run: npm run check:cloudflare-live
+
+  # The Workers behind mrscandrett.fun/class/ and teacher.mrscandrett.fun each carry a copy of the lesson
+  # list, so they are published after every site release. Student links go first: the desk must never
+  # offer a lesson that a class link would leave out. Apart from `cloudflare`, so a problem here
+  # can't be mistaken for a problem with the site.
+  desk:
+    needs: [cloudflare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Publish class links and the teacher desk
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npm run publish:desk
+
+      - name: Check that class links answer and the desk still asks for sign-in
+        run: npm run check:desk-live

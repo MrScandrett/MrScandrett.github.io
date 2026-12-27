@@ -15,8 +15,9 @@ export async function classLink(request, db, load) {
   try {
     const row = await db.prepare(lookup).bind(slug, Math.floor(Date.now()/1000)).first();
     if (!row) return missing();
-    const ids = JSON.parse(row.lessons);
     const live = new Set((await load("lessons")).map(x => x.id));
+    // A lesson retired after the link was saved is left out; the rest of the class still opens.
+    const ids = JSON.parse(row.lessons).filter(id => live.has(id));
     if (!validateQueue(row.title, ids, live)) return missing();
     headers.Location = "/index.html?" + new URLSearchParams({ queue: ids.join(","), qtitle: row.title });
     return new Response(null, { status: 302, headers });

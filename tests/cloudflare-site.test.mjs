@@ -123,15 +123,23 @@ test("the offline copy never holds the verse back", () => {
 
 test("automatic publishing stays off until it is switched on, and waits for every check", () => {
   const flow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
-  const job = flow.slice(flow.indexOf("\n  cloudflare:"));
+  const job = flow.slice(flow.indexOf("\n  cloudflare:"), flow.indexOf("\n  desk:"));
+  const desk = flow.slice(flow.indexOf("\n  desk:"));
   assert.match(job, /vars\.CLOUDFLARE_PUBLISH == 'on' && github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main'/);
   assert.match(job, /needs: \[build, quality, unit-tests, dist, a11y\]/);
-  // The key reaches two steps only, and no other job.
-  assert.equal(flow.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 2);
+  // Class links and the desk follow a successful site release, so the same switch and checks cover them.
+  assert.match(desk, /^\n  desk:\n    needs: \[cloudflare\]\n/);
+  assert.doesNotMatch(desk, /\bif:/);
+  // The key reaches two steps here and the one that publishes the desk, and no other job.
+  assert.equal(flow.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 3);
+  assert.equal(desk.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 1);
   assert.equal(job.split("secrets.CLOUDFLARE_API_TOKEN").length - 1, 2);
   // A publishing tool that holds the key must not change by itself.
   const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(scripts["publish:cloudflare"], /wrangler@\d+\.\d+\.\d+ /);
+  assert.doesNotMatch(scripts["publish:desk"], /wrangler@(?!\d+\.\d+\.\d+ )/);
+  // Without --keep-vars a deploy drops settings made in Cloudflare, which could lock the owner out.
+  assert.equal(scripts["publish:desk"].split(" && ").every((step) => step.includes("--keep-vars")), true);
 });
 
 test("production and staging are isolated, and only staging blocks indexing", async () => {

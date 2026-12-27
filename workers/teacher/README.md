@@ -27,6 +27,18 @@ belong in this database. Opening an active link shares its title and ordered IDs
 Expiry stops future redirects. Original lesson URLs and copied queue URLs remain usable.
 Delete unused rows from the desk. There is no roster or student submission storage.
 
+## Publishing
+
+This Worker and workers/class-links each carry a copy of data/lessons.json. The `desk` job in deploy.yml
+publishes both after every site release, so new lessons reach the desk and class links together. By hand:
+`npm run publish:desk`, then `npm run check:desk-live`, which checks the sign-in redirect but can't sign in.
+Deploys keep the secrets and variables already set in Cloudflare. The GitHub key needs Workers Scripts
+Edit and Workers Routes Edit; if Cloudflare refuses the database binding, add D1 Read.
+
+A lesson that leaves the catalog is skipped in class links, and the desk marks the link. If a link has no
+lessons left, students see the unavailable message. When the sign-in ends, the desk keeps unsaved text on
+the page and offers sign-in in a new tab. Unsaved text is never written to browser storage.
+
 ## Assignment handoff
 
 Select an open class link, enter instructions, an optional response template and due date,

@@ -29,6 +29,13 @@ test("teacher links preserve order, escape title and ignore query overrides", as
   db.exec("UPDATE class_links SET published=0 WHERE slug='robots'");
   assert.equal((await ask("robots")).status,404);
 });
+test("a retired lesson is skipped, and the rest of the class still opens", async () => {
+  save.run("mixed","Mixed",JSON.stringify([ids[0],"retired-lesson",ids[1]]),1,null);
+  save.run("all-gone","Gone",'["retired-lesson"]',1,null);
+  const dest = new URL((await ask("mixed")).headers.get("location"),"https://mrscandrett.fun");
+  assert.equal(dest.searchParams.get("queue"),ids.join(","));
+  assert.equal((await ask("all-gone")).status,404);
+});
 test("expired, malformed, unknown and internal links fail closed", async () => {
   save.run("old","Old",JSON.stringify(ids),1,100);
   save.run("internal","Hidden",'["life-sciences/animalia/explorer"]',1,null);

@@ -3,11 +3,22 @@ const $=id=>document.getElementById(id);
 let rows=[], catalog=[], selected=[], current=null, dirty=false, busy=false;
 const byId=new Map();
 const note=text=>$("status").textContent=text;
+// When the sign-in ends, Access answers with a redirect to its own page. Following it would fail as a
+// vague network error, so stop there and offer a new tab: this page keeps everything typed so far.
+async function request(path,options={}){
+  let res;
+  try{res=await fetch(path,{...options,redirect:"manual"})}
+  catch{throw Error("Could not reach the desk. Check the connection and try again. Your changes are still here.")}
+  const value=res.ok||res.type==="opaqueredirect"?null:await res.json().catch(()=>null);
+  const ended=res.type==="opaqueredirect"||res.status===401||(res.status===403&&(!value||value.error==="Access denied"));
+  $("signin").hidden=!ended;
+  if(ended)throw Error("Your sign-in has ended. Use the link at the top, then try again.");
+  if(!res.ok)throw Error(value?.error||"The desk had a problem. Try again.");
+  return res;
+}
 async function api(path,data){
-  const res=await fetch(path,data?{method:"POST",headers:{"Content-Type":"application/json","X-Teacher":"1"},body:JSON.stringify(data)}:{});
-  const value=await res.json().catch(()=>null);
-  if(!res.ok||!value)throw Error(value?.error||"Refresh and sign in again.");
-  return value;
+  const res=await request(path,data?{method:"POST",headers:{"Content-Type":"application/json","X-Teacher":"1"},body:JSON.stringify(data)}:{});
+  return res.json();
 }
 function button(label,run,description){
   const b=document.createElement("button");
@@ -19,14 +30,36 @@ function state(r){
   const now=Date.now()/1000;
   return !r.published?"Draft":r.expires_at && r.expires_at<=now?"Closed":r.starts_at>now?"Scheduled":"Open";
 }
+// Lessons that have left the catalog since the link was saved. Students' links skip them.
+const missing=r=>JSON.parse(r.lessons).filter(id=>!byId.has(id)).length;
+const usable=r=>state(r)==="Open"&&missing(r)<JSON.parse(r.lessons).length;
+const words=text=>String(text).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu," ").trim();
+// Every word must match: anywhere in the title, or at the start of a word in the keywords, subject or grades.
+function find(){
+  const terms=words($("search").value).split(" ").filter(Boolean), subject=$("subject").value, grade=$("grade").value;
+  const titled=[], others=[];
+  for(const x of catalog){
+    if((subject&&x.primaryModule!==subject)||(grade&&!x.grades?.includes(grade)))continue;
+    const title=words(x.title), rest=" "+words([x.primaryModule,...(x.grades||[]),...(x.keywords||[])].join(" "));
+    if(terms.every(t=>title.includes(t)))titled.push(x);
+    else if(terms.every(t=>title.includes(t)||rest.includes(" "+t)))others.push(x);
+  }
+  return [...titled,...others];
+}
+function preview(x){
+  const a=document.createElement("a");
+  a.href="https://mrscandrett.fun/"+x.url;a.target="_blank";a.rel="noopener";
+  a.textContent="Preview";a.setAttribute("aria-label","Preview "+x.title+" in a new tab");
+  return a;
+}
 function library(){
-  const term=$("search").value.toLowerCase().trim(), subject=$("subject").value;
-  const found=catalog.filter(x=>(!subject||x.primaryModule===subject)&&x.title.toLowerCase().includes(term));
+  const found=find();
+  $("found").textContent=found.length+(found.length===1?" lesson":" lessons");
   $("results").replaceChildren(...found.map(x=>{
     const b=button("+ "+x.title,()=>{selected.push(x.id);changed();render()});
     b.disabled=selected.includes(x.id)||selected.length>=12;
-    const small=document.createElement("small");small.textContent=x.primaryModule+" · "+x.grades.join(", ");b.append(small);
-    return b;
+    const small=document.createElement("small");small.textContent=x.primaryModule+" · "+(x.grades||[]).join(", ");b.append(small);
+    const row=document.createElement("div");row.append(b,preview(x));return row;
   }));
   if(!found.length)$("results").textContent="No matching lessons.";
 }
@@ -59,24 +92,35 @@ function sidebar(){
   $("list").replaceChildren(...rows.map(r=>{
     const b=button(r.title,()=>edit(r));
     b.setAttribute("aria-current",String(r.slug===current?.slug));
-    const small=document.createElement("small");small.textContent=state(r)+" · /"+r.slug;b.append(small);return b;
+    const small=document.createElement("small");small.textContent=state(r)+" · /"+r.slug;b.append(small);
+    const gone=missing(r);
+    if(gone){
+      const warn=document.createElement("small");warn.className="warn";
+      warn.textContent=gone===JSON.parse(r.lessons).length?"⚠ No lessons left. Students can’t open it.":"⚠ "+gone+(gone===1?" lesson is":" lessons are")+" no longer available";
+      b.append(warn);
+    }
+    return b;
   }));
   if(!rows.length)$("list").textContent="No saved links yet.";
 }
 function edit(r,force=false){
-  if(busy||(!force&&dirty&&!confirm("Discard unsaved changes?")))return;
-  if(current?.slug!==r?.slug){
-    for(const id of ["task","starter","due"]) $(id).value="";
-    invalidateTask();
+  if(busy)return;
+  if(!force){
+    const changing=current?.slug!==r?.slug, lost=[dirty&&"class link changes",changing&&taskText()&&"assignment text"].filter(Boolean);
+    if(lost.length&&!confirm("Discard your unsaved "+lost.join(" and ")+"?"))return;
+    if(changing)for(const id of ["task","starter","due"]) $(id).value="";
   }
-  current=r;dirty=false;note("");
+  // Saving, duplicating or deleting keeps the assignment text, but its link names the old class.
+  if(current?.slug!==r?.slug)invalidateTask();
+  current=r;dirty=false;
+  note(r&&missing(r)?"Some lessons are no longer available, so students skip them. Remove them here and save.":"");
   $("heading").textContent=r?"Edit class link":"New class link";
   $("slug").value=r?.slug||"";$("slug").readOnly=!!r;$("title").value=r?.title||"";
   $("start").value=local(r?.starts_at);$("end").value=local(r?.expires_at);
   $("active").checked=!!r?.published;
   selected=r?JSON.parse(r.lessons):[];
   $("remove").disabled=$("duplicate").disabled=!r;
-  $("share").disabled=!r||state(r)!=="Open";sidebar();render();
+  $("share").disabled=!r||!usable(r);sidebar();render();
 }
 async function commit(data){
   if(busy)return;
@@ -94,8 +138,8 @@ $("editor").onsubmit=e=>{
   commit({action:"save",slug:$("slug").value,title:$("title").value,lessons:selected,
     starts_at:time("start"),expires_at:time("end"),published:$("active").checked,revision:current?.revision||0});
 };
-$("editor").oninput=e=>{if(!["search","subject"].includes(e.target.id))changed()};
-$("search").oninput=$("subject").onchange=library;
+$("editor").oninput=e=>{if(!["search","subject","grade"].includes(e.target.id))changed()};
+$("search").oninput=$("subject").onchange=$("grade").onchange=library;
 $("search").onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
 $("add").onclick=()=>edit(null);
 $("duplicate").onclick=()=>{
@@ -105,25 +149,29 @@ $("duplicate").onclick=()=>{
 };
 $("remove").onclick=()=>{if(current&&confirm("Delete /class/"+current.slug+"?"))commit({action:"delete",slug:current.slug,revision:current.revision})};
 $("share").onclick=async()=>{
-  const r=current;if(!r||dirty||state(r)!=="Open")return;
+  const r=current;if(!r||dirty||!usable(r))return;
   try{
-    const res=await fetch("/qr/"+r.slug);
-    if(!res.ok||res.headers.get("Content-Type")!=="image/svg+xml")throw Error();
+    const res=await request("/qr/"+r.slug);
+    if(res.headers.get("Content-Type")!=="image/svg+xml")throw Error("Could not load QR code. Refresh and try again.");
     const svg=await res.text();if(current!==r||dirty)return;
     $("code").innerHTML=svg;
     $("launch").textContent=$("launch").href="https://mrscandrett.fun/class/"+r.slug;
     $("caption").textContent=r.title;$("copy").textContent="Copy link";$("dialog").showModal();
-  }catch{note("Could not load QR code. Refresh and try again.")}
+  }catch(e){note(e.message)}
 };
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("launch").href);$("copy").textContent="Copied"}catch{$("copy").textContent="Select the link above to copy"}};
 $("close").onclick=()=>$("dialog").close();
-window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=""}};
-setInterval(()=>{sidebar();$("share").disabled=dirty||!current||state(current)!=="Open"},30000);
+const taskText=()=>["task","starter"].some(id=>$(id).value.trim());
+let feedbackDirty=false;
+window.onbeforeunload=e=>{if(dirty||feedbackDirty||taskText()){e.preventDefault();e.returnValue=""}};
+setInterval(()=>{sidebar();$("share").disabled=dirty||!current||!usable(current)},30000);
 $("editor").inert=true;$("add").disabled=true;
 Promise.all([api("/lessons"),api("/links")]).then(([lessons,links])=>{
   rows=links;catalog=lessons;catalog.forEach(x=>byId.set(x.id,x));
   $("subject").add(new Option("All subjects",""));
   [...new Set(catalog.map(x=>x.primaryModule))].sort().forEach(s=>$("subject").add(new Option(s,s)));
+  $("grade").add(new Option("All grades",""));
+  for(const g of ["K-2","3-5","6-8","9-12"])$("grade").add(new Option(g,g));
   edit(rows[0]||null);$("editor").inert=false;$("add").disabled=false;
 }).catch(e=>note(e.message));
 
@@ -133,11 +181,12 @@ function invalidateTask(){
   $("taskURL").value="";
   $("taskNote").textContent="";
 }
-for(const id of ["task","starter","due","editor"]) $(id).addEventListener("input",invalidateTask);
+for(const id of ["task","starter","due"]) $(id).addEventListener("input",invalidateTask);
+$("editor").addEventListener("input",e=>{if(!["search","subject","grade"].includes(e.target.id))invalidateTask()});
 $("makeTask").onclick=()=>{
   $("taskOutput").hidden=true;
   const instructions=$("task").value.trim();
-  if(!current || dirty || state(current)!=="Open" || !instructions){
+  if(!current || dirty || !usable(current) || !instructions){
     $("taskNote").textContent="Save and select an open class link and add instructions first.";
     return;
   }
@@ -159,8 +208,15 @@ function deskDownload(blob,name){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 }
+$("comments").oninput=()=>{feedbackDirty=!!$("comments").value.trim()};
 $("handin").onchange=async()=>{
   const file=$("handin").files[0];
+  if(feedbackDirty&&!confirm("Discard feedback you haven’t downloaded?")){
+    $("handin").value="";
+    $("reviewNote").textContent="Still reviewing the hand-in below. Download its feedback, then open the next one.";
+    return;
+  }
+  feedbackDirty=false;
   $("review").hidden=true;
   $("reviewNote").textContent="";
   if(!file)return;
@@ -186,6 +242,7 @@ $("handin").onchange=async()=>{
       if(!message){$("reviewNote").textContent="Add feedback before downloading.";return;}
       const result={kind:"class-feedback-v1",id:r.id,attempt:r.attempt,decision:$("decision").value,message};
       deskDownload(new Blob([JSON.stringify(result)],{type:"application/json"}),"Feedback-"+r.attempt.slice(0,8)+".json");
+      feedbackDirty=false;
       $("reviewNote").textContent="Return the downloaded file privately to this student.";
     };
     $("review").hidden=false;
