@@ -19,11 +19,16 @@ async function token(extra={}){
 }
 const owner=await token();
 const resources={html:"private",js:"private",lessons:[{id:"robot-motors"}],qr:url=>QR.toSvg(QR.encode(url,"M"))};
+// Workers' fetch throws on redirect:"error", which Node accepts. That once locked the owner out.
+async function keyServer(url,{redirect="follow"}={}){
+ if(!["follow","manual"].includes(redirect))throw new TypeError("Invalid redirect value");
+ return Response.json({keys:[{...jwk,kid:"test"}]});
+}
 function ask(path,jwt=owner,data,source=origin,bindings=env){
  const headers={"Cf-Access-Jwt-Assertion":jwt,"Origin":source,"X-Teacher":"1","Content-Type":"application/json"};
  const body=JSON.stringify(data);
  if(body)headers["Content-Length"]=String(Buffer.byteLength(body));
- return dashboard(new Request(origin+path,{headers,body,method:body?"POST":"GET"}),bindings,resources,async()=>Response.json({keys:[{...jwk,kid:"test"}]}));
+ return dashboard(new Request(origin+path,{headers,body,method:body?"POST":"GET"}),bindings,resources,keyServer);
 }
 test("all resources fail closed, including direct write requests",async()=>{
  for(const path of ["/","/app.js","/links","/lessons","/qr/test"])assert.equal((await ask(path,"")).status,403);

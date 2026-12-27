@@ -33,7 +33,7 @@ export async function authorized(req, env, get = fetch) {
         claims.iat > now + 30 || (claims.nbf !== undefined && !(Number.isFinite(claims.nbf) && claims.nbf <= now))) return deny();
     if (cached?.issuer !== issuer || cached.until <= now) {
       stage = "key-fetch";
-      const res = await get(issuer + "/cdn-cgi/access/certs", { redirect: "error", signal: AbortSignal.timeout(4000) });
+      const res = await get(issuer + "/cdn-cgi/access/certs", { redirect: "manual", signal: AbortSignal.timeout(4000) });
       if (!res.ok) return deny();
       cached = { issuer, until: now + 300, keys: (await res.json()).keys };
     }
