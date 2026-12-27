@@ -7,6 +7,7 @@ import { validateQueue } from "../workers/site/class-links.mjs";
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("workers/site/migrations/0001_class_links.sql", "utf8"));
+db.exec(readFileSync("workers/site/migrations/0002_schedule.sql", "utf8"));
 const save = db.prepare("INSERT INTO class_links(slug,title,lessons,published,expires_at) VALUES(?,?,?,?,?)");
 const ids = ["robot-movement","robot-sensors"];
 const live = new Set(ids);

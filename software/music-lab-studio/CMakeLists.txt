@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(MusicLabStudio VERSION 0.1.0 LANGUAGES C CXX OBJC OBJCXX)
+project(MusicLabStudio VERSION 0.2.0 LANGUAGES C CXX OBJC OBJCXX)
 
 # The engine lives outside the repository; build.sh fetches the pinned release and passes its path.
 set(TRACKTION_DIR "" CACHE PATH "Checkout of tracktion_engine v3.2.0, with its JUCE submodule")
@@ -40,5 +40,7 @@ target_link_libraries(MusicLabStudio PRIVATE
   tracktion::tracktion_graph
   juce::juce_audio_devices
   juce::juce_audio_processors
-  juce::juce_audio_utils)
+  juce::juce_audio_utils
+  "${UPDATER}" "-framework AppKit" "-framework CryptoKit" "-framework Security")
+target_link_directories(MusicLabStudio PRIVATE ${SWIFT_LIBS})
 target_compile_options(MusicLabStudio PRIVATE -fno-aligned-allocation)

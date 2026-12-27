@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>My Work · Mr. Scandrett's ClassroomOS</title>
   <meta name="description" content="Everything you've made and saved on ClassroomOS, and every studio, hub and student project, in one place." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
+  <meta name="theme-color" content="#0071e3" />
   <link rel="canonical" href="https://mrscandrett.fun/my-work.html" />
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
   <link rel="stylesheet" href="assets/css/main.css" />
@@ -33,30 +36,95 @@
   </header>
 
   <main id="main-content" class="my-work">
-    <div class="mw-top">
-      <h1>My Work</h1>
+    <div class="mw-hero">
+      <div class="mw-hello">
+        <p id="mw-greeting">Welcome back.</p>
+        <h1>My Work</h1>
+        <p id="mw-summary">Everything you make, all in one place.</p>
+        <div class="mw-actions">
+          <button type="button" class="button button-primary" id="mw-new" aria-haspopup="dialog">New Project</button>
+          <a class="button" href="creative-portfolio.html">My Portfolio</a>
+        </div>
+      </div>
+      <div class="mw-stage">
+        <div class="mw-fan" id="mw-fan" aria-hidden="true"></div>
+        <a class="mw-resume" id="mw-resume" hidden></a>
+      </div>
     </div>
+    <dialog id="mw-picker" aria-labelledby="mw-picker-title">
+      <div class="mw-heading">
+        <h2 id="mw-picker-title">New Project</h2>
+        <form method="dialog"><button class="button" autofocus>Close</button></form>
+      </div>
+      <p>Choose a studio, then start a new project there.</p>
+      <ul id="mw-studios"></ul>
+      <a href="#mw-all-title" id="mw-browse">Browse all tools</a>
+    </dialog>
 
-    <section class="mw-drive" id="mw-drive" aria-labelledby="mw-drive-title" hidden>
-      <h2 id="mw-drive-title">Google Drive sync</h2>
-      <p id="mw-drive-text"></p>
-      <ul id="mw-drive-points" hidden></ul>
-      <p class="mw-status" id="mw-status" role="status"></p>
-      <div class="mw-actions" id="mw-actions"></div>
-    </section>
-
+    <details class="mw-backup mw-tasks" id="mw-tasks" data-menu-stay>
+      <summary><span class="mw-icon" data-tint="1" aria-hidden="true">📝</span>Assignments <span class="mw-value" id="taskCount"></span></summary>
+      <p>Open a link from your teacher to begin. Drafts stay in this browser profile and are visible to others using it. Remove them when finished on shared computers.</p>
+      <div id="incoming"></div>
+      <label>Open feedback from your teacher <input id="feedbackFile" type="file" accept=".json"></label>
+      <p role="status" id="taskStatus"></p>
+      <div id="taskList"></div>
+    </details>
     <section aria-labelledby="mw-mine-title">
       <div class="mw-heading">
-        <h2 id="mw-mine-title">What you’ve saved</h2>
+        <h2 id="mw-mine-title">Continue Working</h2>
         <button type="button" class="button button-quiet" id="mw-refresh">Refresh</button>
       </div>
-      <p class="mw-empty" id="mw-empty">Looking…</p>
+      <p class="mw-empty" id="mw-empty" role="status">Checking for saved work…</p>
+      <ul class="mw-starters" id="mw-starters" aria-label="Studios to start in" hidden></ul>
+      <div id="mw-projects" hidden>
+        <div class="mw-heading">
+          <h3>My projects</h3>
+          <label>Show <select id="mw-folder">
+            <option value="active">Active projects</option>
+            <option value="recent">Recent edits</option>
+            <option value="favorite">Favorites</option>
+            <option value="archive">Archive</option>
+            <option value="trash">Trash</option>
+          </select></label>
+        </div>
+        <div class="mw-explorer" role="group" aria-label="Project filters and layout">
+          <input id="mw-query" type="search" aria-label="Search my projects" placeholder="Search my projects" />
+          <select id="mw-subject" aria-label="Subject"><option value="">All subjects</option></select>
+          <select id="mw-collection" aria-label="Folder"><option value="">All folders</option></select>
+          <select id="mw-order" aria-label="Sort projects">
+            <option value="pinned">Pinned first</option><option value="new">Newest first</option>
+            <option value="old">Oldest first</option><option value="name">Name A–Z</option>
+          </select>
+          <button type="button" class="button" id="mw-layout" aria-controls="mw-files">List view</button>
+          <button type="button" class="button" id="mw-reset">Reset filters</button>
+        </div>
+        <p id="mw-count" role="status" class="mw-caption"></p>
+        <ul class="mw-grid" id="mw-files"></ul>
+        <p class="mw-caption">Use Manage → Move to folder to create a folder. Folders, pins, favorites, archive and trash apply only to My Work in this browser. Trashed projects stay in their studio until you delete them there.</p>
+        <h3>Saved work by tool</h3>
+      </div>
+      <p id="mw-feedback" role="status"></p>
       <ul class="mw-grid" id="mw-mine"></ul>
     </section>
 
-    <section class="mw-backup" aria-labelledby="mw-backup-title">
-      <details data-menu-stay>
-        <summary id="mw-backup-title">Backup &amp; recovery</summary>
+    <section aria-labelledby="mw-care-title">
+      <h2 id="mw-care-title">Storage and backup</h2>
+      <div class="mw-group">
+        <div class="mw-row mw-storage">
+          <span class="mw-icon" data-tint="9" aria-hidden="true">💾</span>
+          <span id="mw-storage">Checking browser storage…</span>
+          <meter id="mw-meter" min="0" max="1" high=".85" optimum=".25" aria-label="Estimated browser storage used" hidden></meter>
+        </div>
+        <div class="mw-drive" id="mw-drive" role="group" aria-labelledby="mw-drive-title" hidden>
+          <span class="mw-icon" data-tint="3" aria-hidden="true">☁️</span>
+          <h3 id="mw-drive-title">Google Drive sync</h3>
+          <p id="mw-drive-text"></p>
+          <ul id="mw-drive-points" hidden></ul>
+          <p class="mw-status" id="mw-status" role="status"></p>
+          <div class="mw-actions" id="mw-actions"></div>
+        </div>
+        <details class="mw-backup" data-menu-stay>
+        <summary id="mw-backup-title"><span class="mw-icon" data-tint="4" aria-hidden="true">🗄️</span>Backup &amp; recovery</summary>
         <p>Move your saved projects between computers or keep a copy without signing in. A backup contains your actual work, so keep it somewhere private. Imported books are managed separately in the Reader.</p>
         <div class="mw-backup-controls">
           <label for="mw-backup-tool">Export</label>
@@ -78,11 +146,31 @@
             <button type="button" class="button" id="mw-backup-cancel">Cancel</button>
           </div>
         </div>
-      </details>
+        </details>
+        <details class="mw-backup mw-device" data-menu-stay>
+          <summary><span class="mw-icon" data-tint="0" aria-hidden="true">📶</span>Offline &amp; install <span class="mw-value" id="mw-network" role="status"></span></summary>
+          <p>Save My Work, Creative Portfolio and Web Studio (Draw and Code) on this device. Drive, Blocks and the full lesson directory need internet. Prepare again after site updates.</p>
+          <div class="mw-actions">
+            <button type="button" class="button" id="mw-prepare">Prepare offline</button>
+            <button type="button" class="button" id="mw-install" hidden>Install ClassroomOS</button>
+          </div>
+          <p id="mw-ready" role="status"></p>
+          <p id="mw-install-help">On iPhone or iPad, open Safari, tap Share and choose Add to Home Screen. On a computer, check the browser menu for Install. Open My Work in the installed app and prepare it there. Back up projects before switching browsers or devices.</p>
+        </details>
+        <details class="mw-backup" data-menu-stay>
+          <summary><span class="mw-icon" data-tint="8" aria-hidden="true">🔎</span>Find missing work</summary>
+          <ol>
+            <li>Use the same browser, profile and site where you saved. Check your original device before clearing any data.</li>
+            <li><button class="button" id="mw-rescan" type="button">Reset filters and refresh</button> Then check Archive and Trash under My projects. Choose Manage → Restore.</li>
+            <li>Open the original tool below. Some tools keep a single draft. For synced work, verify the account, close other editor tabs and sync again. Look for Earlier copies on the tool card.</li>
+            <li>Have a workspace backup? <button class="button" id="mw-recover" type="button">Review a backup</button> Only missing items can be added.</li>
+          </ol>
+        </details>
+      </div>
     </section>
 
     <section aria-labelledby="mw-all-title">
-      <h2 id="mw-all-title">Open something</h2>
+      <h2 id="mw-all-title" tabindex="-1">Explore everything</h2>
       <div class="mw-find" role="search">
         <input type="search" id="mw-search" autocomplete="off" enterkeyhint="go" aria-label="Search every tool, page and student project" placeholder="Search tools, pages and projects" />
         <p id="mw-found" role="status"></p>
@@ -95,6 +183,8 @@
 
   <script src="assets/js/nav-mobile.js"></script>
   <script src="assets/js/visitor-memory.js"></script>
+  <script type="module" src="assets/js/work-device.mjs"></script>
+  <script type="module" src="assets/js/assignments.mjs"></script>
   <script type="module" src="assets/js/drive-sync/hub.mjs"></script>
 </body>
 </html>

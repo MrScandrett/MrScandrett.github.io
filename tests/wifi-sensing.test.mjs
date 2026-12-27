@@ -128,3 +128,17 @@ test('CsiSynth.walkerProgress tracks walking progress and resets to null', () =>
   for (let i = 0; i < 25; i++) s.step();
   assert.equal(s.walkerProgress, null);
 });
+
+test('seat scan matches the room HUD and shows a dip and recovery', () => {
+  const room = W.makeRoom();
+  for (const band of ['2.4', '5']) {
+    const settings = { band, k: 1, chestMm: 5 };
+    const seats = W.seatScan(room, settings);
+    assert.deepEqual(seats.map(s => s.cm), [0, 2, 4, 6, 8, 10, 12]);
+    for (const seat of seats) {
+      assert.equal(seat.swing, W.roomPointMetrics(room, seat.pos, settings).ampSwingPct);
+    }
+    const dip = seats[band === '5' ? 2 : 4];
+    assert.ok(dip.swing < seats[0].swing && dip.swing < seats[6].swing);
+  }
+});

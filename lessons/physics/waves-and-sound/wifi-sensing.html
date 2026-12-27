@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Seeing Breath in Wi-Fi · Mr. Scandrett's ClassroomOS</title>
-  <meta name="description" content="Explore how chest motion can affect Wi-Fi Channel State Information, test a room model and signal-processing lab, and evaluate an experimental ESP32 recipe.">
+  <title>What is WiFi? · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Follow a message from your laptop to a router, test what still works without internet, then see how a breath can change a Wi-Fi signal.">
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css">
@@ -38,33 +38,141 @@
             <div class="ws-hero-grid">
               <div class="ws-hero-copy">
                 <p class="eyebrow">Physics · Waves &amp; Signals</p>
-                <h1>Seeing Breath in Wi-Fi</h1>
+                <h1>What is WiFi?</h1>
                 <ul class="ws-meta" aria-label="Lesson facts">
-                  <li>Grades 8–12</li><li>45 min (simulator)</li><li>Interference</li><li>Phase</li><li>Signal processing</li><li>ESP32 recipe</li>
+                  <li>Grades 8–12</li><li>45 min (simulator)</li><li>Radio waves</li><li>Networks</li><li>Breath lab</li>
                 </ul>
-                <p class="ws-lede">A Wi-Fi receiver estimates how radio waves arrived so it can decode packets. Chest motion can change that estimate in a small, repeating way. In this lesson you will model why, estimate a breathing rate from simulated data, and explore an experimental ESP32 setup.</p>
+                <p class="ws-lede"><strong>Wi-Fi uses radio waves to connect devices to a local network.</strong> So how can your laptop show full Wi-Fi bars when a website won’t load?</p>
                 <nav class="ws-jump" aria-label="Lesson parts">
-                  <a href="#claims"><b>1</b> Sort the claims</a>
-                  <a href="#physics"><b>2</b> The physics</a>
-                  <a href="#room-lab"><b>3</b> Room lab</a>
-                  <a href="#decode-lab"><b>4</b> Decode lab</a>
-                  <a href="#recipe"><b>5</b> Build it</a>
-                  <a href="#practice"><b>6</b> Practice</a>
+                  <a href="#basics"><b>1</b> Follow a message</a>
+                  <a href="#room-lab"><b>2</b> See a breath</a>
+                  <a href="#physics"><b>3</b> Wave physics</a>
+                  <a href="#decode-lab"><b>4</b> Decode a signal</a>
+                  <a href="#practice"><b>5</b> Practice</a>
+                  <a href="#recipe">Optional ESP32 build</a>
                 </nav>
               </div>
-              <div class="ws-hero-viz">
-                <div class="ws-hero-bar">
-                  <span class="ws-live-pill"><i class="ws-dot" aria-hidden="true"></i> LIVE WAVE MODEL</span>
-                  <a class="ws-hero-cta" href="#room-lab">Open Room lab ↓</a>
+              <div class="ws-predict" data-memory-ignore>
+                <strong>Try a network outage</strong>
+                <p>Switch off the internet link. Can you still print?</p>
+                <div class="ws-toggles">
+                  <label><input type="checkbox" id="ws-radio" checked> Laptop Wi-Fi</label>
+                  <label><input type="checkbox" id="ws-uplink" checked> Internet link</label>
                 </div>
-                <canvas id="ws-hero-canvas" role="img" aria-label="Live preview of Wi-Fi wavefronts reflecting off a breathing chest and modulating the received signal"></canvas>
+                <p id="ws-network" role="status"></p>
+                <small>Simulation only. The printer is on the same network. The laptop has no other connection.</small>
               </div>
             </div>
           </section>
 
+          <section class="ws-card" id="basics">
+            <h2>What happens when you tap a link?</h2>
+            <ol>
+              <li><strong>Your laptop sends a request.</strong> It breaks the message into small pieces called packets. Its antenna sends patterns of radio waves that carry the bits, or ones and zeros.</li>
+              <li><strong>A nearby access point listens.</strong> It turns those patterns back into data. At home, the access point and router usually share one box.</li>
+              <li><strong>The router forwards the packets.</strong> For a public website, they travel through your internet provider to a server. The reply travels back to your network and reaches your laptop by radio.</li>
+            </ol>
+            <div class="ws-q" data-answer="b" data-explain="The bars describe the nearby radio link. A local printer can still receive your work even if the router loses its connection to the internet.">
+              <p><strong>Full bars, no websites.</strong> You just printed a drawing over Wi-Fi. Which link could be down?</p>
+              <div class="ws-row"><button type="button" class="ws-btn ghost" data-v="a">Laptop to access point</button><button type="button" class="ws-btn ghost" data-v="b">Router to internet provider</button></div>
+              <span class="ws-fb" role="status"></span>
+            </div>
+            <h3>Can you see an invisible wave?</h3>
+            <p>Radio waves are a kind of light our eyes can’t see. Some reach the receiver directly. Others bounce off walls or people. Like ripples in water, the waves can reinforce or cancel each other. This is called <strong>interference</strong>.</p>
+            <p>Rest a hand on your chest and breathe normally. Feel that small movement? It changes the distance a reflected wave travels. Watch how the waves overlap in the model below.</p>
+              <div class="ws-hero-viz">
+                <div class="ws-hero-bar">
+                  <span class="ws-live-pill"><i class="ws-dot" aria-hidden="true"></i> WAVE MODEL</span>
+                  <a class="ws-hero-cta" href="#room-lab">Open Room lab ↓</a>
+                </div>
+                <canvas id="ws-hero-canvas" role="img" aria-label="Live preview of Wi-Fi wavefronts reflecting off a breathing chest and modulating the received signal"></canvas>
+              </div>
+            <p class="ws-note">The animation simulates a person breathing. It doesn’t measure your breath or use your Wi-Fi. For a different experiment, <a href="../../web-design/wifi-and-bluetooth.html">move walls and routers in the coverage lab</a>.</p>
+          </section>
+
+          <section class="ws-card" id="room-lab" style="--card-accent:#38bdf8;">
+            <h2>Room lab · Can Wi-Fi pick up a breath?</h2>
+            <p>The dashed gold line shows the simulated chest moving. The blue line shows the strength of one part of the Wi-Fi signal, called a subcarrier. Look for a repeating pattern in the blue line. <strong>Drag the person</strong> (or click the room and use the arrow keys). The controls are just below the graphs.</p>
+            <div class="ws-predict" data-memory-ignore>
+              <p><strong>Predict first.</strong> At 2.4 GHz the wavelength is about 12 cm. If you slide the seated person a few centimetres at a time, with their breathing unchanged, what happens to the size of the change in the received signal?</p>
+              <div class="ws-row"><button class="ws-btn ghost" data-pv="a" type="button">It stays about the same</button><button class="ws-btn ghost" data-pv="b" type="button">It grows steadily</button><button class="ws-btn ghost" data-pv="c" type="button">It can swing from strong to flat and back</button></div>
+              <span class="ws-fb" id="ws-predict-fb" role="status"></span>
+            </div>
+            <div class="ws-scan" data-memory-ignore>
+              <div class="ws-row">
+                <button class="ws-btn" id="ws-run-scan" type="button" aria-expanded="false" aria-controls="ws-results">Test 7 seats</button>
+                <span class="ws-note">Move the chair 2 cm at a time from its starting position.</span>
+              </div>
+              <div id="ws-results" hidden>
+                <p id="ws-conditions"></p>
+                <div id="ws-bars" role="group" aria-label="Choose a seat by distance and signal swing"></div>
+                <p id="ws-evidence" role="status"></p>
+                <p><strong>Explain it.</strong> Which two seats would you show someone who thinks a weak signal change means the person stopped breathing?</p>
+                <details><summary>Check your reasoning</summary>
+                  <p id="ws-explain"></p>
+                  <p>The chest moves the same distance each time. Moving the chair changes how the reflected wave lines up with other waves. Their sum can change very little even when the person breathes.</p>
+                </details>
+                <a href="#decode-lab">Next, estimate a breathing rate from a recording ↓</a>
+              </div>
+            </div>
+            <div class="ws-presets" role="group" aria-label="Guided room discoveries">
+              <button class="ws-btn" id="ws-preset-sweet" type="button">★ Sweet Spot</button>
+              <button class="ws-btn ghost" id="ws-preset-blind" type="button">◎ Blind Spot</button>
+              <button class="ws-btn ghost" id="ws-fresnel-btn" type="button" aria-pressed="true">Fresnel Zones</button>
+              <button class="ws-btn ghost" id="ws-preset-5g" type="button">Compare 5 GHz</button>
+              <button class="ws-btn ghost" id="ws-preset-esp" type="button" aria-pressed="false">Simulate ESP32 noise</button>
+            </div>
+            <p class="ws-status ws-discovery" id="ws-discovery" role="status">Drag the person or click a preset above to test how centimetre shifts alter the Wi-Fi wave.</p>
+            <div class="ws-stage"><canvas id="ws-room" class="ws-room" tabindex="0" role="application" aria-label="Simulated room with a router, a receiver and a seated person. Drag the person or use the arrow keys to move them."></canvas></div>
+            <div class="ws-hud" aria-label="Live room telemetry">
+              <div class="ws-hud-item"><span>Spot quality</span><strong class="ws-hud-badge" id="ws-hud-spot" data-spot="sweet">Sweet spot</strong></div>
+              <div class="ws-hud-item"><span>Path swing</span><strong id="ws-hud-dpath">–</strong></div>
+              <div class="ws-hud-item"><span>Phase swing</span><strong id="ws-hud-dphi">–</strong></div>
+              <div class="ws-hud-item"><span>CSI swing</span><strong id="ws-hud-swing">–</strong></div>
+              <div class="ws-hud-item"><span>Position</span><strong id="ws-hud-pos">–</strong></div>
+            </div>
+            <div class="ws-stage"><canvas id="ws-trace" role="img" aria-label="Live graph of the received signal amplitude following the breathing chest"></canvas></div>
+            <div class="ws-stage"><canvas id="ws-sub-bars" class="ws-sub-bars" role="img" aria-label="Live bar chart of all 52 Wi-Fi subcarriers rising and falling out of step as the person breathes. Click a bar to inspect that subcarrier."></canvas></div>
+            <div class="ws-controls" role="group" aria-label="Room lab controls">
+            <h3 class="ws-group">Radio</h3>
+            <div class="ws-ctl"><label for="ws-band">Band</label>
+              <select id="ws-band"><option value="2.4">2.4 GHz (ESP32 can do this)</option><option value="5">5 GHz (simulator only)</option></select></div>
+            <div class="ws-ctl"><label for="ws-sub">Subcarrier <span id="ws-sub-v"></span></label><input type="range" id="ws-sub" min="0" max="51" value="26"></div>
+            <h3 class="ws-group">Person</h3>
+            <div class="ws-ctl"><label for="ws-bpm">Breathing rate <span id="ws-bpm-v"></span></label><input type="range" id="ws-bpm" min="6" max="30" value="16"></div>
+            <div class="ws-ctl"><label for="ws-mm">Chest movement <span id="ws-mm-v"></span></label><input type="range" id="ws-mm" min="1" max="12" value="5"></div>
+            <div class="ws-ctl"><span class="ws-note">Position: <strong id="ws-pos"></strong></span>
+              <div class="ws-row"><button class="ws-btn ghost" id="ws-sit" type="button">Reset position</button><button class="ws-btn" id="ws-walk" type="button">Someone walks by</button></div></div>
+            <h3 class="ws-group">Signal</h3>
+            <div class="ws-ctl"><label for="ws-noise">Noise <span id="ws-noise-v"></span></label><input type="range" id="ws-noise" min="0" max="1" step="0.01" value="0.25"></div>
+            <div class="ws-ctl"><label for="ws-map">Sensitivity map</label>
+              <select id="ws-map"><option value="off">Off</option><option value="one">This subcarrier</option><option value="best">Best of 13 sampled subcarriers</option></select></div>
+            <div class="ws-toggles"><label><input type="checkbox" id="ws-true" checked> Show true chest position</label><label><input type="checkbox" id="ws-quant"> Whole-number readings, like a real ESP32</label><label><input type="checkbox" id="ws-drift"> Add slow drift (gain wander)</label></div>
+            <div class="ws-row"><button class="ws-btn ghost" id="ws-pause" type="button" aria-pressed="false">⏸ Pause</button></div>
+            </div>
+            <div class="ws-twin">
+              <div>
+                <h3>Try this, in order</h3>
+                <ol>
+                  <li><strong>Match.</strong> In this model, compare the blue amplitude with the known gold chest motion. Their shapes can match, invert, or diverge. Raise <em>Noise</em> until you cannot tell.</li>
+                  <li><strong>Move.</strong> Drag the person a few centimetres at a time. The wave gets bigger, smaller, even flips upside down. Nothing about the breathing changed.</li>
+                  <li><strong>Map it.</strong> Set <em>Sensitivity map</em> to "This subcarrier". Bright stripes are places where a breath is easy to see; dark stripes are <strong>blind spots</strong>. Compare the stripe spacing to the wavelength bar.</li>
+                  <li><strong>Compare.</strong> Switch the map to "Best of 13 sampled subcarriers". The model displays the strongest response among those 13 at each position. Each map rescales its own brightest point to the same color, so compare the pattern, not absolute brightness. Nearby subcarriers can differ because multipath is frequency selective, but all 52 occupy only about 16 MHz; they cannot remove every geometric blind spot.</li>
+                  <li><strong>Band.</strong> Switch to 5 GHz. The model's spatial pattern changes with wavelength. A larger phase rotation does not guarantee a larger measured amplitude.</li>
+                  <li><strong>Interrupt.</strong> Press <em>Someone walks by</em>. What happens to the trace?</li>
+                </ol>
+              </div>
+              <div class="ws-stage"><canvas id="ws-phasor" role="img" aria-label="Phasor diagram: a fixed grey arrow for the static paths, a blue arrow for the chest reflection with its tip wobbling, and the total"></canvas></div>
+            </div>
+            <figure class="ws-fig" data-zoomable data-lightbox-group="wifi">
+              <img src="../../../assets/images/lessons/wifi-sensing/phasor.svg" alt="The reflected chest phasor rotates. When it is nearly perpendicular to the fixed phasor its tip moves along the measured total and amplitude changes; when nearly parallel its tip moves mostly sideways and amplitude barely changes." loading="lazy">
+              <figcaption><strong>Why amplitude blind spots exist.</strong> Each path is a complex arrow. As the chest moves, its reflected arrow <em>rotates</em>; its tip moves at right angles to that arrow. When this movement points along the total, amplitude changes strongly. When it points across the total, amplitude barely changes. Even in an amplitude blind spot, phase may change; this lab only analyzes magnitude.</figcaption>
+            </figure>
+          </section>
+
           <section class="ws-card" id="claims" style="--card-accent:#f59e0b;">
             <h2>What the physics allows, and what it doesn't</h2>
-            <p>Before building anything, sort what Wi-Fi sensing can plausibly do from what needs more evidence. Each row is something you will test in the labs below.</p>
+            <p>Before building anything, sort what Wi-Fi sensing can plausibly do from what needs more evidence. Which claims could you test with the room model alone?</p>
             <table class="ws-claims">
               <thead><tr><th scope="col">Statement</th><th scope="col">Status</th><th scope="col">Why</th></tr></thead>
               <tbody>
@@ -137,69 +245,6 @@
               <div class="ws-row"><button class="ws-btn ghost" data-v="a">about half as big</button><button class="ws-btn ghost" data-v="b">about twice as big</button><button class="ws-btn ghost" data-v="c">exactly the same</button></div>
               <span class="ws-fb" role="status"></span>
             </div>
-          </section>
-
-          <section class="ws-card" id="room-lab" style="--card-accent:#38bdf8;">
-            <h2>Room lab: watch a breath move the signal</h2>
-            <p>This is a simulated 4 × 2.4 m corner of a room. The model samples 20 times a second and computes a simplified amplitude for each subcarrier. The blue line is its noisy output; the dashed gold line is the known chest motion. <strong>Drag the person</strong> (or click the room and use the arrow keys). The controls are just below the graphs.</p>
-            <div class="ws-predict" data-memory-ignore>
-              <p><strong>Predict first.</strong> The wavelength here is about 12 cm. If you slide the seated person a few centimetres at a time, with their breathing unchanged, what happens to the size of the breathing wave?</p>
-              <div class="ws-row"><button class="ws-btn ghost" data-pv="a" type="button">It stays about the same</button><button class="ws-btn ghost" data-pv="b" type="button">It grows steadily</button><button class="ws-btn ghost" data-pv="c" type="button">It can swing from strong to flat and back</button></div>
-              <span class="ws-fb" id="ws-predict-fb" role="status"></span>
-            </div>
-            <div class="ws-presets" role="group" aria-label="Guided room discoveries">
-              <button class="ws-btn" id="ws-preset-sweet" type="button">★ Sweet Spot</button>
-              <button class="ws-btn ghost" id="ws-preset-blind" type="button">◎ Blind Spot (few cm away)</button>
-              <button class="ws-btn ghost" id="ws-fresnel-btn" type="button" aria-pressed="true">Fresnel Zones</button>
-              <button class="ws-btn ghost" id="ws-preset-5g" type="button">Compare 5 GHz</button>
-              <button class="ws-btn ghost" id="ws-preset-esp" type="button" aria-pressed="false">Real ESP32 Noise</button>
-            </div>
-            <p class="ws-status ws-discovery" id="ws-discovery" role="status">Drag the person or click a preset above to test how centimetre shifts alter the Wi-Fi wave.</p>
-            <div class="ws-stage"><canvas id="ws-room" class="ws-room" tabindex="0" role="application" aria-label="Simulated room with a router, a receiver and a seated person. Drag the person or use the arrow keys to move them."></canvas></div>
-            <div class="ws-hud" aria-label="Live room telemetry">
-              <div class="ws-hud-item"><span>Spot quality</span><strong class="ws-hud-badge" id="ws-hud-spot" data-spot="sweet">Sweet spot</strong></div>
-              <div class="ws-hud-item"><span>Path swing</span><strong id="ws-hud-dpath">–</strong></div>
-              <div class="ws-hud-item"><span>Phase swing</span><strong id="ws-hud-dphi">–</strong></div>
-              <div class="ws-hud-item"><span>CSI swing</span><strong id="ws-hud-swing">–</strong></div>
-              <div class="ws-hud-item"><span>Position</span><strong id="ws-hud-pos">–</strong></div>
-            </div>
-            <div class="ws-stage"><canvas id="ws-trace" role="img" aria-label="Live graph of the received signal amplitude following the breathing chest"></canvas></div>
-            <div class="ws-stage"><canvas id="ws-sub-bars" class="ws-sub-bars" role="img" aria-label="Live bar chart of all 52 Wi-Fi subcarriers rising and falling out of step as the person breathes. Click a bar to inspect that subcarrier."></canvas></div>
-            <div class="ws-controls" role="group" aria-label="Room lab controls">
-            <h3 class="ws-group">Radio</h3>
-            <div class="ws-ctl"><label for="ws-band">Band</label>
-              <select id="ws-band"><option value="2.4">2.4 GHz (ESP32 can do this)</option><option value="5">5 GHz (simulator only)</option></select></div>
-            <div class="ws-ctl"><label for="ws-sub">Subcarrier <span id="ws-sub-v"></span></label><input type="range" id="ws-sub" min="0" max="51" value="26"></div>
-            <h3 class="ws-group">Person</h3>
-            <div class="ws-ctl"><label for="ws-bpm">Breathing rate <span id="ws-bpm-v"></span></label><input type="range" id="ws-bpm" min="6" max="30" value="16"></div>
-            <div class="ws-ctl"><label for="ws-mm">Chest movement <span id="ws-mm-v"></span></label><input type="range" id="ws-mm" min="1" max="12" value="5"></div>
-            <div class="ws-ctl"><span class="ws-note">Position: <strong id="ws-pos"></strong></span>
-              <div class="ws-row"><button class="ws-btn ghost" id="ws-sit" type="button">Reset position</button><button class="ws-btn" id="ws-walk" type="button">Someone walks by</button></div></div>
-            <h3 class="ws-group">Signal</h3>
-            <div class="ws-ctl"><label for="ws-noise">Noise <span id="ws-noise-v"></span></label><input type="range" id="ws-noise" min="0" max="1" step="0.01" value="0.25"></div>
-            <div class="ws-ctl"><label for="ws-map">Sensitivity map</label>
-              <select id="ws-map"><option value="off">Off</option><option value="one">This subcarrier</option><option value="best">Best of 13 sampled subcarriers</option></select></div>
-            <div class="ws-toggles"><label><input type="checkbox" id="ws-true" checked> Show true chest position</label><label><input type="checkbox" id="ws-quant"> Whole-number readings, like a real ESP32</label><label><input type="checkbox" id="ws-drift"> Add slow drift (gain wander)</label></div>
-            <div class="ws-row"><button class="ws-btn ghost" id="ws-pause" type="button" aria-pressed="false">⏸ Pause</button></div>
-            </div>
-            <div class="ws-twin">
-              <div>
-                <h3>Try this, in order</h3>
-                <ol>
-                  <li><strong>Match.</strong> In this model, compare the blue amplitude with the known gold chest motion. Their shapes can match, invert, or diverge. Raise <em>Noise</em> until you cannot tell.</li>
-                  <li><strong>Move.</strong> Drag the person a few centimetres at a time. The wave gets bigger, smaller, even flips upside down. Nothing about the breathing changed.</li>
-                  <li><strong>Map it.</strong> Set <em>Sensitivity map</em> to "This subcarrier". Bright stripes are places where a breath is easy to see; dark stripes are <strong>blind spots</strong>. Compare the stripe spacing to the wavelength bar.</li>
-                  <li><strong>Compare.</strong> Switch the map to "Best of 13 sampled subcarriers". The model displays the strongest response among those 13 at each position. Each map rescales its own brightest point to the same color, so compare the pattern, not absolute brightness. Nearby subcarriers can differ because multipath is frequency selective, but all 52 occupy only about 16 MHz; they cannot remove every geometric blind spot.</li>
-                  <li><strong>Band.</strong> Switch to 5 GHz. The model's spatial pattern changes with wavelength. A larger phase rotation does not guarantee a larger measured amplitude.</li>
-                  <li><strong>Interrupt.</strong> Press <em>Someone walks by</em>. What happens to the trace?</li>
-                </ol>
-              </div>
-              <div class="ws-stage"><canvas id="ws-phasor" role="img" aria-label="Phasor diagram: a fixed grey arrow for the static paths, a blue arrow for the chest reflection with its tip wobbling, and the total"></canvas></div>
-            </div>
-            <figure class="ws-fig" data-zoomable data-lightbox-group="wifi">
-              <img src="../../../assets/images/lessons/wifi-sensing/phasor.svg" alt="The reflected chest phasor rotates. When it is nearly perpendicular to the fixed phasor its tip moves along the measured total and amplitude changes; when nearly parallel its tip moves mostly sideways and amplitude barely changes." loading="lazy">
-              <figcaption><strong>Why amplitude blind spots exist.</strong> Each path is a complex arrow. As the chest moves, its reflected arrow <em>rotates</em>; its tip moves at right angles to that arrow. When this movement points along the total, amplitude changes strongly. When it points across the total, amplitude barely changes. Even in an amplitude blind spot, phase may change; this lab only analyzes magnitude.</figcaption>
-            </figure>
           </section>
 
           <section class="ws-card" id="decode-lab" style="--card-accent:#34d399;">
@@ -516,7 +561,8 @@ void loop() {
         </div>
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="ws-pane-guide">
-            <div class="ll-info"><strong>The idea</strong>Chest motion can change a reflected path. A 5 mm displacement changes its length by 0–10 mm depending on geometry; the measured channel is a sum of paths.</div>
+            <div class="ll-info"><strong>Wi-Fi basics</strong>Wi-Fi connects nearby devices by radio. Try turning off the simulated internet link while leaving Wi-Fi on.</div>
+            <div class="ll-info"><strong>The breath experiment</strong>Chest motion can change a reflected path. A 5 mm displacement changes its length by 0–10 mm depending on geometry; the measured channel is a sum of paths.</div>
             <div class="ll-info"><strong>CSI</strong>Channel State Information is a complex response for radio subcarriers. The sketch exports 52 amplitudes from a legacy training field, not path delay or CSI phase.</div>
             <div class="ll-info"><strong>Blind spots</strong>A reflected phasor rotates as the path changes. Amplitude responds most when its tip moves along the total phasor; geometry can also make the path change very small.</div>
             <div class="ll-info"><strong>The chain</strong>Even clock → band-pass 0.1–0.6 Hz → best six subcarriers → spectrum → peak × 60.</div>

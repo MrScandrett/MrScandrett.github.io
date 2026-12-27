@@ -8,6 +8,7 @@
  * device: layout by the editor's own size, full screen, touch gestures, menu-bar keys.
  */
 import { LayerDoc, makeCanvas, cloneCanvas, getPixels, alphaOf, canvasFromAlpha, newLayer, applyMask, BLEND_MODES } from './doc.mjs';
+import { WORKSPACES, groupsFor, menusFor } from './workspaces.mjs';
 import { TOOLS, TOOLBOX } from './tools.mjs';
 import { selectSubject, contentAwareFill, expandMask, featherMask, autoTone, alphaBounds, defaultParams, ADJUSTMENTS, blurMask } from './pixels.mjs';
 import { Drive, openFile, openAsCanvas, exportDoc, download, SAMPLES } from './io.mjs';
@@ -54,6 +55,8 @@ export class Studio {
     this.selCache = new WeakMap();
     this.uid = `lls${++Studio.count}`;
     this.sheetView = 'layers';
+    this.workspace = Object.hasOwn(WORKSPACES, this.opts.workspace) ? this.opts.workspace : 'Studio';
+    this.groups = groupsFor(this.workspace);
     this.build();
     this.drive.onChange(() => { if (this.panelTab === 'files') this.refreshPanels(); });
     this.openDoc(buildPoster(), { label: 'Open starter poster' });
@@ -70,9 +73,11 @@ export class Studio {
     r.setAttribute('data-memory-ignore', '');
     r.innerHTML = `
       <div class="lls-menubar" role="toolbar" aria-label="Layer Lab menus and actions">
-        <span class="lls-logo" aria-hidden="true">${icon('logo')}<b>Layer Lab</b></span>
+        <select class="lls-workspace" aria-label="Layer Lab workspace" title="Change workspace without closing your project">
+          ${Object.entries(WORKSPACES).map(([name, spec]) => `<option value="${name}" title="${spec.hint}">${name}</option>`).join('')}
+        </select>
         <button type="button" aria-haspopup="menu" aria-expanded="false" class="lls-mb lls-mb-all" data-menu="*" aria-label="Menus">${icon('menu')}<span>Menu</span></button>
-        ${Object.keys(this.menus()).map((m) => `<button type="button" aria-haspopup="menu" aria-expanded="false" class="lls-mb" data-menu="${m}">${m}</button>`).join('')}
+        ${Object.keys(this.allMenus()).map((m) => `<button type="button" aria-haspopup="menu" aria-expanded="false" class="lls-mb" data-menu="${m}">${m}</button>`).join('')}
         <span class="lls-spacer"></span>
         <button type="button" class="studio-toggle" data-dock="photo" aria-controls="${this.uid}-options" title="Show or hide active tool settings">Options</button>
         <button type="button" class="lls-icon-btn" data-cmd="undo" title="Undo (${mod}+Z)" aria-label="Undo">${icon('undo')}</button>
@@ -145,7 +150,36 @@ export class Studio {
     new ResizeObserver(() => { if (this.doc && this.isFitted()) this.fit(); else this.redraw(); }).observe(this.el.viewport);
     this.antsTimer = setInterval(() => { if (this.doc?.selection) { this.ants = (this.ants || 0) + 1; this.drawOverlay(); } }, 140);
     this.updateColors();
-    this.setTool('move');
+    const picker = r.querySelector('.lls-workspace');
+    picker.onchange = () => this.setWorkspace(picker.value);
+    this.setWorkspace(this.workspace, true);
+  }
+
+  setWorkspace(name, initial = false) {
+    if (!Object.hasOwn(WORKSPACES, name)) return;
+    this.workspace = name;
+    this.groups = groupsFor(name);
+    this.root.dataset.workspace = name;
+    this.root.querySelector('.lls-workspace').value = name;
+    if (!initial) this.setOpt('workspace', name, false);
+    const menus = this.menus();
+    for (const button of this.root.querySelectorAll('[data-menu]')) {
+      button.hidden = button.dataset.menu !== '*' && !menus[button.dataset.menu];
+    }
+    for (const button of this.el.toolbox.querySelectorAll('.lls-tool')) {
+      const group = this.groups.find(g => g[0] === button.dataset.group);
+      button.hidden = !group;
+      if (!group) continue;
+      const tool = group.includes(button.dataset.tool) ? button.dataset.tool : group[0];
+      button.dataset.tool = tool;
+      button.innerHTML = icon(tool) + (group.length > 1 ? '<i class="lls-more" aria-hidden="true"></i>' : '');
+    }
+    this.wheel.user = false;
+    if (!initial || !this.wheel.list().length) this.wheel.filter = 'all';
+    this.wheel.toggleSearch(false);
+    this.wheel.syncPill();
+    this.setTool(name === 'Draw' ? 'brush' : WORKSPACES[name].tools.includes(this.toolId) ? this.toolId : 'move');
+    if (!initial) this.toast(name + ' · ' + WORKSPACES[name].hint);
   }
 
   wireChrome() {
@@ -157,7 +191,7 @@ export class Studio {
       if (m) { this.openMenu(m.dataset.menu, m); return; }
       const t = e.target.closest('.lls-tool');
       if (t) {
-        const group = TOOLBOX.find((g) => g[0] === t.dataset.group);
+        const group = this.groups.find((g) => g[0] === t.dataset.group);
         if (t.dataset.tool === this.toolId && group.length > 1) this.setTool(group[(group.indexOf(this.toolId) + 1) % group.length]);
         else this.setTool(t.dataset.tool);
         return;
@@ -173,7 +207,7 @@ export class Studio {
       const t = e.target.closest('.lls-tool');
       if (!t) return;
       e.preventDefault();
-      const group = TOOLBOX.find((g) => g[0] === t.dataset.group);
+      const group = this.groups.find((g) => g[0] === t.dataset.group);
       if (group.length > 1) this.popup(t, group.map((id) => ({ label: TOOLS[id].label, shortcut: TOOLS[id].key, action: () => this.setTool(id) })));
     });
     this.el.ptabs.addEventListener('keydown', (e) => {
@@ -280,7 +314,7 @@ export class Studio {
       if (k === 'F') return this.run('maximize');
       if (e.key === '[' || e.key === ']') { this.setOpt('size', Math.max(1, Math.min(400, Math.round(this.opts.size * (e.key === ']' ? 1.2 : 1 / 1.2))))); this.drawOverlay(); return; }
       if (e.key === 'Escape') { if (this.panelsOverlay && this.panelsShown) this.run('togglePanels'); else if (this.maximized) this.run('maximize'); return; }
-      const group = TOOLBOX.find((g) => g.some((id) => TOOLS[id].key === k));
+      const group = this.groups.find((g) => g.some((id) => TOOLS[id].key === k));
       if (group) {
         e.preventDefault();
         const cur = group.indexOf(this.toolId);
@@ -294,9 +328,11 @@ export class Studio {
 
   setTool(id) {
     if (!TOOLS[id]) return;
+    if (!WORKSPACES[this.workspace].tools.includes(id)) this.setWorkspace('Studio');
     this.toolId = id;
     for (const b of this.el.toolbox.querySelectorAll('.lls-tool')) {
-      const group = TOOLBOX.find((g) => g[0] === b.dataset.group);
+      const group = this.groups.find((g) => g[0] === b.dataset.group);
+      if (!group) continue;
       const on = group.includes(id);
       if (on) { b.dataset.tool = id; b.innerHTML = icon(id) + (group.length > 1 ? '<i class="lls-more" aria-hidden="true"></i>' : ''); }
       const t = TOOLS[b.dataset.tool];
@@ -667,6 +703,10 @@ export class Studio {
       const canvas = d.writable(L, 'mask');
       return { kind: 'mask', L, canvas, ox: L.mask.x, oy: L.mask.y, writable: () => canvas };
     }
+    if (L.kind !== 'pixel' && ['Draw', 'Create'].includes(this.workspace)) {
+      this.toast('Keep this layer editable. Paint on a new layer above it.', { action: { label: 'New paint layer', run: () => this.run('newLayer') } });
+      return null;
+    }
     if (L.kind === 'adjust') { this.toast('Adjustment layers have no pixels. Click its mask thumbnail to paint where the adjustment shows.'); return null; }
     if (L.kind !== 'pixel') {
       this.toast(`"${L.name}" is a live ${L.kind} layer. Rasterize it to paint on it (it will stop being editable).`, { action: { label: 'Rasterize', run: () => this.run('rasterize') } });
@@ -776,7 +816,9 @@ export class Studio {
 
   /* ── commands ───────────────────────────────────────────────────────── */
 
-  menus() {
+  menus() { return menusFor(this.workspace, this.allMenus()); }
+
+  allMenus() {
     const S = (k) => k.replace('Mod', mod);
     return {
       File: [
@@ -799,6 +841,7 @@ export class Studio {
         ['Rotate canvas 90° clockwise', 'rotCanvas', '', 'cw'], ['Rotate canvas 90° counter-clockwise', 'rotCanvas', '', 'ccw'], ['Flip canvas horizontal', 'rotCanvas', '', 'fh'],
       ],
       Layer: [
+        ...['⭐', '🌈', '🚀', '🌻'].map(symbol => [`Add sticker ${symbol}`, 'sticker', '', symbol]),
         ['New Layer', 'newLayer', 'Alt+Shift+N'], ['New Adjustment Layer…', 'newAdjust'], ['Duplicate Layer / Layer via Copy', 'dup', S('Mod+J')], ['Delete Layer', 'deleteLayer'], '-',
         ['Add Mask (reveal all)', 'addMask'], ['Add Mask from Selection', 'maskFromSel'], ['Invert Mask', 'invertMask'], ['Apply Mask', 'applyMask'], ['Delete Mask', 'deleteMask'], '-',
         ['Remove Background ✦', 'removeBg'], ['Layer Effects…', 'fx'], ['Rasterize', 'rasterize'], '-',
@@ -960,6 +1003,18 @@ export class Studio {
   runDocCommand(cmd, arg) {
     const d = this.doc, W = d.width, H = d.height;
     switch (cmd) {
+      case 'sticker': {
+        const size = Math.max(1, Math.round(Math.min(W, H) / 4));
+        const canvas = makeCanvas(size, size);
+        const ctx = canvas.getContext('2d');
+        ctx.font = `${Math.max(1, Math.floor(size * 0.72))}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(arg, size / 2, size / 2);
+        d.add(newLayer('pixel', { name: 'Sticker ' + arg, canvas, x: Math.floor((W-size)/2), y: Math.floor((H-size)/2) }));
+        this.commit('Add sticker');
+        return this.setTool('move');
+      }
       case 'newLayer': {
         const n = d.layers.filter((l) => /^Layer \d+$/.test(l.name)).length + 1;
         d.addPixelLayer(`Layer ${n}`);

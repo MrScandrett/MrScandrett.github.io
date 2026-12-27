@@ -209,6 +209,74 @@
       }
     }
   }
+  const workHome = new URL('my-work.html', portfolioHome);
+  // Native controls retain their own confirmations, file pickers and export formats.
+  const fileActions = [
+    ['New', '[data-ws-new], #cs-new, #wb-new, [data-command="new"], .daw-menu [data-act="new"]'],
+    ['Open project file', '[data-ws-open-file], #cs-open, #wb-open, #forge-open, [data-command="open"], .daw-menu [data-act="open"]'],
+    ['Save a copy · Download', '[data-ws-save-file], #cs-save, #wb-save, #forge-save, [data-command="save"], .daw-menu [data-act="save"]'],
+    ['Export website · ZIP', '[data-ws-export]'],
+    ['Export picture · PNG', '#cs-export-png, [data-command="png"]'],
+    ['Export comic · PDF', '#cs-export-pdf'],
+    ['Export drawing · SVG', '[data-command="svg"]'],
+    ['Export model…', '#wb-mode-export, #forge-export-open'],
+    ['Export mix · WAV', '.daw-menu [data-act="export-mix"]'],
+    ['Export notes · MIDI', '.daw-menu [data-act="export-midi"]']
+  ];
+
+  function mountFiles(app, bar) {
+    const home = document.createElement('a');
+    home.href = workHome.href;
+    home.textContent = 'My Work';
+    home.className = 'creation-files-link';
+    if (!app.querySelector('[data-ws-projects], #cs-app, #cs-save, #wb-save, #forge-save, [data-command="svg"], #pe-studio') &&
+        !app.classList.contains('music-lab-wrap')) {
+      bar.append(home);
+      return;
+    }
+    const launch = document.createElement('button');
+    launch.type = 'button';
+    launch.className = 'creation-files-link';
+    launch.textContent = 'File';
+    launch.setAttribute('aria-haspopup', 'dialog');
+    const dialog = document.createElement('dialog');
+    dialog.className = 'creation-files';
+    dialog.setAttribute('aria-label', 'File');
+    bar.append(launch, dialog);
+    const action = (label, run, disabled = false) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.textContent = label;
+      item.disabled = disabled;
+      item.onclick = () => {
+        dialog.close();
+        run();
+      };
+      dialog.append(item);
+    };
+    launch.onclick = () => {
+      dialog.replaceChildren();
+      const heading = document.createElement('strong');
+      heading.textContent = 'File';
+      dialog.append(heading);
+      const commands = [];
+      app.dispatchEvent(new CustomEvent('creation:files', { detail: { add: (label, run, disabled) => commands.push([label, run, disabled]) } }));
+      for (const [label, selector] of fileActions) {
+        const target = app.querySelector(selector);
+        if (target) commands.push([label, () => target.click(), target.disabled]);
+      }
+      const order = ['New', 'Open', 'Save ·', 'Save As', 'Save a copy', 'Export'];
+      const rank = label => order.findIndex(prefix => label.startsWith(prefix));
+      commands.sort(([a], [b]) => rank(a) - rank(b));
+      for (const command of commands) action(...command);
+      dialog.append(home);
+      action('Close', () => {});
+      dialog.showModal();
+      dialog.querySelector('button:last-child').focus({preventScroll:true});
+      dialog.scrollTop = 0;
+    };
+  }
+
   document.querySelectorAll('[data-creation-app]').forEach((app, i) => {
     if (!app.id) app.id = `creation-workspace-${i + 1}`;
     const bar = document.createElement('div');
@@ -257,6 +325,7 @@
       button.focus({ preventScroll: true });
       sync();
     });
+    mountFiles(app, bar);
     bar.append(button);
     app.prepend(bar);
     protectControls(app, bar);
@@ -279,7 +348,7 @@
   window.screen.orientation?.addEventListener('change', rotate);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented) return;
-    if (event.key === 'Escape' && expanded) { event.preventDefault(); exitExpanded(); return; }
+    if (event.key === 'Escape' && expanded && !document.querySelector('dialog[open]')) { event.preventDefault(); exitExpanded(); return; }
     // Let individual editors keep their own shortcuts; F only applies to the shared
     // control or workspace itself, never text fields or a nested editor.
     const app = event.target.closest?.('[data-creation-app]');

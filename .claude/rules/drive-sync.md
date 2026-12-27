@@ -13,8 +13,11 @@ Optional. Someone signs in with Google and their books and saved work are kept i
 Drive. The site has no server, database or passwords for this. With `GOOGLE_CLIENT_ID` empty in `config.mjs`, sync is off:
 nothing mentions it and Google is never contacted. `my-work.html` still lists saved work and every studio, hub and project.
 
-- My Work's "Open something" shows one group at a time ("Start here" is the `TOOLS` list, the rest come from the homepage's
+- My Work's "Explore everything" shows one group at a time ("Start here" is the `TOOLS` list, the rest come from the homepage's
   folders and `apps/manifest.json`); search looks through every group. The open group is in the address (`#music`).
+- `app-icon.mjs` draws the rounded app icons and picks each tool's color (`OWN`; a new tool gets a steady color from its id until it is
+  listed there). Student projects show their manifest thumbnail. The hero's big card is the latest dated project on the shelf
+  (`drawResume` in `project-shelf.mjs`); with none, it fans out icons. Keep text off gradients: the contrast guard can't read them.
 - `google-drive.mjs`: sign-in and Drive calls. Permission is `drive.file`: only files this site made. The token lasts about
   an hour in `sessionStorage`, so it goes when the tab closes. It is bound to the verified account and browser connection; changing the account or signing out invalidates older tabs. Google's window can only open straight from a click.
 - `sync.mjs` + `merge.mjs`: the reader's own books. Newest *moved-to* place wins (`stampPlace`), bookmarks and highlights

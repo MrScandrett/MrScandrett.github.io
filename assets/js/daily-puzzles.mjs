@@ -10,6 +10,7 @@ import { Chess } from '../vendor/chess.min.mjs';
 import * as Soko from './daily-sokoban-core.mjs';
 import './lessons/rubiks-cube-solver.js';
 import { makeRubik, recoveryPlan } from './daily-rubik-core.mjs';
+import { bankCredit, isSolved, nextPuzzle, puzzleState, solvedCount } from './daily-progress.mjs';
 const Cube = globalThis.RubiksCube;
 
 const STORE_KEY = 'classroomos:puzzles:v1';
@@ -139,6 +140,36 @@ function celebrate(host) {
   requestAnimationFrame(frame);
 }
 
+// Where each puzzle leads next. The Daily Double and Artifact Guesser name their own lesson.
+const LESSONS = {
+  crossword: ['From Ox Head to A: How Writing Evolved', 'lessons/language-literature/writing-evolution.html'],
+  sudoku: ['20Q Mind Reader & Information Theory', 'lessons/computer-science/artificial-intelligence/twenty-questions-information-theory.html'],
+  chess: ['Chess Origins & How to Play', 'lessons/computer-science/algorithms-and-ai/chess-origins-how-to-play.html'],
+  sokoban: ['A* Pathfinding Agent', 'lessons/computer-science/algorithms-and-ai/pathfinding.html'],
+  rubik: ['The Math of the Rubik’s Cube', 'lessons/mathematics/advanced-and-calculus/rubiks-cube-math.html'],
+  geo: ['Continents, Oceans & Map Projections', 'lessons/earth-science/meet-the-continents.html']
+};
+
+// "Show the solution?" as a dialog inside the widget: a browser confirm() box would end full screen.
+// Resolves true only for "Show solution"; Escape and the other button keep playing.
+function askSolution(root, solved) {
+  return new Promise((resolve) => {
+    const keep = el('button', { type: 'button', class: 'dp-btn dp-btn--primary', text: 'Keep trying', autofocus: true });
+    const show = el('button', { type: 'button', class: 'dp-btn', text: 'Show solution' });
+    const box = el('dialog', { class: 'dp-ask', 'aria-labelledby': 'dp-ask-title', 'aria-describedby': 'dp-ask-text' },
+      el('h4', { id: 'dp-ask-title', text: 'Show the solution?' }),
+      el('p', { id: 'dp-ask-text', text: solved
+        ? 'You already solved this puzzle, so you keep your ✓.'
+        : 'This puzzle won’t count toward your streak unless you start it over and solve it yourself.' }),
+      el('div', { class: 'dp-ask-actions' }, show, keep));
+    keep.addEventListener('click', () => box.close());
+    show.addEventListener('click', () => box.close('show'));
+    box.addEventListener('close', () => { box.remove(); resolve(box.returnValue === 'show'); });
+    root.append(box);
+    box.showModal();
+  });
+}
+
 // Re-trigger a CSS animation class on a node (letter/digit pop, solve cascade).
 function replay(node, cls) {
   node.classList.remove(cls);
@@ -157,7 +188,8 @@ function mount(root, bank, doubleBank, chessBank) {
   const cache = new Map();
 
   const dayState = (key) => (store.days[key] ||= {});
-  const persist = () => saveStore(store);
+  // Every save also refreshes the marks and the finish card, so they follow each move.
+  const persist = () => { sync(); saveStore(store); };
 
   function puzzlesFor(key) {
     if (!cache.has(key)) {
@@ -175,17 +207,12 @@ function mount(root, bank, doubleBank, chessBank) {
     return cache.get(key);
   }
 
-  // The Daily Double counts as done when any grade band's board is cleared.
-  const slotsOf = (which) => (which === 'double' ? DOUBLE_SLOTS : [which]);
-  const isDone = (key, which) => slotsOf(which).some((slot) => !!(store.days[key] && store.days[key][slot] && store.days[key][slot].done));
-  // A day counts toward the streak when a puzzle was solved without "Reveal all".
-  const counts = (key, which) => slotsOf(which).some((slot) => {
-    const entry = store.days[key] && store.days[key][slot];
-    return !!(entry && entry.done && !entry.gaveUp);
-  });
   const ddBand = () => gradeBand(store.ddBand).id;
   const progressKeys = Object.values(progressKey);
-  const played = (key) => progressKeys.some((which) => counts(key, which));
+  // Give days saved before credit was kept theirs, before any game can replace its saved board.
+  for (const day of Object.values(store.days)) bankCredit(day, progressKeys);
+  // A day counts toward the streak when any puzzle was solved without its solution shown.
+  const played = (key) => progressKeys.some((which) => isSolved(store.days[key], which));
   function streak() {
     let n = 0, k = played(today) ? today : shiftDayKey(today, -1);
     while (played(k)) { n++; k = shiftDayKey(k, -1); }
@@ -198,12 +225,14 @@ function mount(root, bank, doubleBank, chessBank) {
   const nextBtn = el('button', { type: 'button', class: 'dp-daybtn', 'aria-label': 'Next day', text: '›' });
   const todayBtn = el('button', { type: 'button', class: 'dp-btn dp-btn--text', text: 'Today' });
   const streakEl = el('span', { class: 'dp-streak', hidden: true });
+  const countEl = el('span', { class: 'dp-count', hidden: true });
   const makeTab = (id, full, short, sub) => el('button', { type: 'button', role: 'tab', id: `dp-tab-${id}`, class: `dp-tab dp-tab--${id}`, 'aria-controls': 'dp-panel' },
     el('span', { class: 'dp-tab-icon' }, icon(id), el('i', { class: 'dp-tick', 'aria-hidden': 'true', text: '✓' })),
     el('span', { class: 'dp-tab-text' },
       el('span', { class: 'dp-tab-full', text: full }),
       el('span', { class: 'dp-tab-short', text: short }),
-      el('small', { class: 'dp-tab-sub', text: sub })));
+      el('small', { class: 'dp-tab-sub', text: sub }),
+      el('span', { class: 'dp-tab-state' })));
   const tabCross = makeTab('crossword', 'Mini Crossword', 'Mini', 'Word grid');
   const tabSudoku = makeTab('sudoku', 'Sudoku', 'Sudoku', '9 × 9');
   const tabDouble = makeTab('daily-double', 'Daily Double', 'Double', 'STEAM trivia');
@@ -211,20 +240,91 @@ function mount(root, bank, doubleBank, chessBank) {
   const tabSoko = makeTab('sokoban', 'Sokoban', 'Sokoban', 'Push the crates');
   const tabRubik = makeTab('rubik', 'Daily Rubik’s', 'Rubik’s', 'Twist & solve');
   const tabGeo = makeTab('geo', 'Daily GeoGuess', 'Geo', 'Find the place');
-  tabGeo.setAttribute('aria-label', 'Daily GeoGuess');
+  tabGeo.dataset.name = 'Daily GeoGuess';
   const tabArtifact = makeTab('artifact', 'Artifact Guesser', 'Artifact', 'Where & when?');
-  tabArtifact.setAttribute('aria-label', 'Daily Artifact Guesser');
+  tabArtifact.dataset.name = 'Daily Artifact Guesser';
   const tabButtons = { crossword: tabCross, sudoku: tabSudoku, 'daily-double': tabDouble, chess: tabChess, sokoban: tabSoko, rubik: tabRubik, geo: tabGeo, artifact: tabArtifact };
   const bar = el('div', { class: 'dp-bar' },
     el('div', { class: 'dp-tabs', role: 'tablist', 'aria-label': 'Puzzle' }, ...validTabs.map((id) => tabButtons[id])),
     el('div', { class: 'dp-nav', role: 'group', 'aria-label': 'Choose a day' },
-      el('div', { class: 'dp-daypick' }, prevBtn, dateLabel, nextBtn), todayBtn, streakEl));
+      el('div', { class: 'dp-daypick' }, prevBtn, dateLabel, nextBtn), todayBtn, countEl, streakEl));
   const panel = el('div', { class: 'dp-panel', id: 'dp-panel', role: 'tabpanel' });
-  app.replaceChildren(bar, panel);
+  const finishEl = el('section', { class: 'dp-finish', 'aria-label': 'Puzzle finished', hidden: true });
+  app.replaceChildren(bar, panel, finishEl);
 
   let teardown = () => {};
   // Collapsed until the student picks a puzzle: only the tab row shows.
   let started = false;
+
+  // ── finish card: the same one for every game ──
+  // Each game registers result(): null while it is being played, else { text, gaveUp, title, lesson }.
+  let result = null;
+  let dismissed = false;
+  let shownCard = '';
+  const kit = {
+    result(fn) { result = fn; sync(); },
+    askSolution: () => askSolution(root, isSolved(store.days[state.key], progressKey[state.tab])),
+    celebrate: () => celebrate(root)
+  };
+
+  function paintFinish() {
+    const now = started && result ? result() : null;
+    if (!now) dismissed = false; // a fresh finish brings the card back
+    const day = store.days[state.key];
+    const nextKey = now && nextPuzzle(day, progressKeys, progressKey[state.tab]);
+    const next = nextKey && validTabs.find((id) => progressKey[id] === nextKey);
+    const n = streak();
+    const lesson = now && (now.lesson || LESSONS[state.tab]);
+    const sign = now && !dismissed ? JSON.stringify([now, next, n, solvedCount(day, progressKeys), state.key, state.tab]) : '';
+    if (sign === shownCard) return;
+    shownCard = sign;
+    finishEl.hidden = !sign;
+    if (!sign) { finishEl.replaceChildren(); return; }
+    const name = tabButtons[state.tab].querySelector('.dp-tab-full').textContent;
+    const close = el('button', { type: 'button', class: 'dp-finish-close', 'aria-label': 'Close the result card', text: '×' });
+    close.addEventListener('click', () => {
+      dismissed = true; paintFinish();
+      tabButtons[state.tab].focus({ preventScroll: true });
+    });
+    const go = next && el('button', { type: 'button', class: 'dp-btn dp-btn--primary dp-finish-next', text: `Next: ${tabButtons[next].querySelector('.dp-tab-full').textContent} →` });
+    if (go) go.addEventListener('click', () => setTab(next, true));
+    const when = state.key === today ? 'today' : 'that day';
+    finishEl.replaceChildren(
+      el('span', { class: `dp-finish-icon dp-tab--${state.tab}` }, el('span', { class: 'dp-tab-icon' }, icon(state.tab))),
+      el('div', { class: 'dp-finish-text' },
+        el('strong', { class: 'dp-finish-title', text: now.gaveUp ? 'Solution shown' : now.title || 'Solved!' }),
+        el('span', { text: `${name} · ${now.text}` }),
+        el('span', { class: 'dp-finish-day', text: next
+          ? `${solvedCount(day, progressKeys)} of ${progressKeys.length} ${when}${n ? ` · 🔥 ${n}-day streak` : ''}`
+          : solvedCount(day, progressKeys) === progressKeys.length
+            ? `All ${progressKeys.length} solved ${when}!${n ? ` · 🔥 ${n}-day streak` : ''}${state.key === today ? ' · New puzzles tomorrow' : ''}`
+            : `${solvedCount(day, progressKeys)} of ${progressKeys.length} ${when}` })),
+      el('div', { class: 'dp-finish-actions' },
+        el('a', { class: 'dp-finish-lesson', href: lesson[1], text: `Lesson: ${lesson[0]}` }), go || null),
+      close);
+  }
+
+  // The marks on the tabs, the day's count and the streak.
+  function sync() {
+    const day = store.days[state.key];
+    if (day) bankCredit(day, progressKeys);
+    const n = streak();
+    streakEl.hidden = n === 0;
+    streakEl.textContent = `🔥 ${n}-day streak`;
+    const solved = solvedCount(day, progressKeys);
+    countEl.hidden = solved === 0;
+    countEl.textContent = `${solved} of ${progressKeys.length} ${state.key === today ? 'today' : 'solved'}`;
+    for (const id of validTabs) {
+      const tab = tabButtons[id];
+      const mark = puzzleState(day, progressKey[id]);
+      tab.classList.toggle('is-done', mark === 'solved');
+      tab.classList.toggle('is-started', mark === 'started');
+      const words = mark === 'solved' ? ', solved' : mark === 'started' ? ', in progress' : '';
+      tab.querySelector('.dp-tab-state').textContent = words;
+      if (tab.dataset.name) tab.setAttribute('aria-label', tab.dataset.name + words);
+    }
+    paintFinish();
+  }
 
   function refreshChrome() {
     const cur = started ? state.tab : '';
@@ -232,23 +332,21 @@ function mount(root, bank, doubleBank, chessBank) {
     prevBtn.disabled = state.key <= shiftDayKey(today, -BACK_DAYS);
     nextBtn.disabled = state.key >= today;
     todayBtn.hidden = state.key === today;
-    const n = streak();
-    streakEl.hidden = n === 0;
-    streakEl.textContent = `🔥 ${n}-day streak`;
     validTabs.forEach((id, index) => {
       const tab = tabButtons[id];
       tab.setAttribute('aria-selected', String(cur === id));
       tab.tabIndex = cur === id || (!started && index === 0) ? 0 : -1;
-      tab.classList.toggle('is-done', isDone(state.key, progressKey[id]));
     });
     panel.hidden = !started;
     root.classList.toggle('dp-collapsed', !started);
     if (started) panel.setAttribute('aria-labelledby', `dp-tab-${state.tab}`);
+    sync();
   }
 
   function show() {
     teardown();
     teardown = () => {};
+    result = null;
     refreshChrome();
     if (!started) { panel.replaceChildren(); return; }
     if (state.tab === 'geo') {
@@ -256,7 +354,7 @@ function mount(root, bank, doubleBank, chessBank) {
       const loading = el('p', { class: 'dp-status', role: 'status', text: 'Loading Daily GeoGuess…' });
       panel.replaceChildren(loading);
       import('./daily-geo.mjs').then(({ buildDailyGeo }) => {
-        if (loading.isConnected) buildDailyGeo(panel, key, dayState(key), persist, refreshChrome, el);
+        if (loading.isConnected) buildDailyGeo(panel, key, dayState(key), persist, refreshChrome, el, kit);
       }).catch(() => {
         if (loading.isConnected) loading.textContent = 'Daily GeoGuess is unavailable. Reload the page to try again.';
       });
@@ -269,7 +367,7 @@ function mount(root, bank, doubleBank, chessBank) {
       panel.replaceChildren(loading);
       import('./daily-artifact.mjs').then(async ({ loadArtifactBank, buildDailyArtifact }) => {
         const artifacts = await loadArtifactBank();
-        if (loading.isConnected) buildDailyArtifact(panel, key, artifacts, dayState(key), persist, refreshChrome, el);
+        if (loading.isConnected) buildDailyArtifact(panel, key, artifacts, dayState(key), persist, refreshChrome, el, kit);
       }).catch(() => {
         if (loading.isConnected) loading.textContent = 'The Artifact Guesser is unavailable. Reload the page to try again.';
       });
@@ -278,22 +376,24 @@ function mount(root, bank, doubleBank, chessBank) {
     }
     const p = puzzlesFor(state.key);
     teardown = state.tab === 'crossword'
-      ? buildCrossword(panel, p.cw, dayState(state.key), persist, refreshChrome)
+      ? buildCrossword(panel, p.cw, dayState(state.key), persist, refreshChrome, kit)
       : state.tab === 'sudoku'
-        ? buildSudoku(panel, p.su, dayState(state.key), persist, refreshChrome)
+        ? buildSudoku(panel, p.su, dayState(state.key), persist, refreshChrome, kit)
         : state.tab === 'daily-double'
           ? buildDailyDouble(panel, p.dd(ddBand()), dayState(state.key), persist, refreshChrome, {
+            kit,
             onBand: (band) => { store.ddBand = band; persist(); show(); }
           })
           : state.tab === 'chess'
-            ? buildChess(panel, p.ch, dayState(state.key), persist, refreshChrome)
+            ? buildChess(panel, p.ch, dayState(state.key), persist, refreshChrome, kit)
             : state.tab === 'sokoban'
-              ? buildSokoban(panel, p.sk, dayState(state.key), persist, refreshChrome)
-              : buildRubik(panel, p.rb, dayState(state.key), persist, refreshChrome);
+              ? buildSokoban(panel, p.sk, dayState(state.key), persist, refreshChrome, kit)
+              : buildRubik(panel, p.rb, dayState(state.key), persist, refreshChrome, kit);
     if (!reducedMotion()) replay(panel, 'is-enter');
   }
 
-  const goDay = (key) => { state.key = key; show(); };
+  // `result` belongs to the game on screen: drop it before the tab or day changes under it.
+  const goDay = (key) => { result = null; state.key = key; show(); };
   prevBtn.addEventListener('click', () => goDay(shiftDayKey(state.key, -1)));
   nextBtn.addEventListener('click', () => goDay(shiftDayKey(state.key, 1)));
   todayBtn.addEventListener('click', () => goDay(today));
@@ -308,7 +408,7 @@ function mount(root, bank, doubleBank, chessBank) {
   });
 
   const setTab = (tab, focus) => {
-    started = true; state.tab = tab; store.tab = tab; persist(); show();
+    result = null; started = true; state.tab = tab; store.tab = tab; persist(); show();
     if (focus && tabButtons[tab]) tabButtons[tab].focus();
   };
   for (const id of validTabs) tabButtons[id].addEventListener('click', () => setTab(id));
@@ -346,7 +446,7 @@ function mount(root, bank, doubleBank, chessBank) {
 }
 
 // ── crossword ────────────────────────────────────────────────────────────
-function buildCrossword(panel, cw, saved, persist, onChange) {
+function buildCrossword(panel, cw, saved, persist, onChange, kit) {
   const { width, height } = cw;
   const cellKey = (r, c) => r * width + c;
   const isLetter = (r, c) => r >= 0 && c >= 0 && r < height && c < width && cw.grid[r][c] !== '.';
@@ -568,8 +668,8 @@ function buildCrossword(panel, cw, saved, persist, onChange) {
     paint(); finishIfSolved(); say(`Revealed ${e.num} ${e.dir === 'across' ? 'Across' : 'Down'}: ${e.answer}.`);
   }
 
-  function revealAll() {
-    if (!window.confirm('Fill in every answer? Today’s puzzle won’t count toward your streak.')) return;
+  async function revealAll() {
+    if (st.done || !(await kit.askSolution()) || !gridEl.isConnected || st.done) return;
     st.gaveUp = true;
     reveal(Array.from(cells.keys(), (k) => [Math.floor(k / width), k % width]));
     paint(); finishIfSolved();
@@ -618,6 +718,7 @@ function buildCrossword(panel, cw, saved, persist, onChange) {
   paint();
   painted = true;
   if (st.done) say(st.gaveUp ? 'Every answer is filled in. Try tomorrow’s on your own!' : `🎉 Solved in ${fmtTime(st.secs)}! Every answer is right.`, st.gaveUp ? '' : 'good');
+  kit.result(() => st.done && { gaveUp: st.gaveUp, text: st.gaveUp ? '“Clear” starts it over' : fmtTime(st.secs) });
 
   let lastSave = 0;
   const tick = setInterval(() => {
@@ -630,7 +731,7 @@ function buildCrossword(panel, cw, saved, persist, onChange) {
 }
 
 // ── sudoku ───────────────────────────────────────────────────────────────
-function buildSudoku(panel, su, saved, persist, onChange) {
+function buildSudoku(panel, su, saved, persist, onChange, kit) {
   const st = saved.sudoku && Array.isArray(saved.sudoku.g) && saved.sudoku.g.length === 81
     ? saved.sudoku : (saved.sudoku = { g: new Array(81).fill(0), notes: {}, secs: 0, hints: 0, done: false });
   st.notes ||= {};
@@ -817,11 +918,12 @@ function buildSudoku(panel, su, saved, persist, onChange) {
   paint();
   painted = true;
   if (st.done) say(solvedMsg(), 'good');
+  kit.result(() => st.done && { text: `${fmtTime(st.secs)}${st.hints ? `, ${st.hints} hint${st.hints === 1 ? '' : 's'}` : ''}` });
   return () => { clearInterval(tick); persist(); };
 }
 
 // ── daily double ─────────────────────────────────────────────────────────
-function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) {
+function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand, kit }) {
   const slot = doubleSlot(dd.band);
   const st = saved[slot] && typeof saved[slot] === 'object' && saved[slot].answers
     ? saved[slot]
@@ -1101,26 +1203,6 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
   function paintConsole() {
     sideConsole.replaceChildren();
     const answeredCount = Object.keys(st.answers).length;
-    if (answeredCount === 25 && st.done) {
-      let correctN = 0;
-      for (const a of Object.values(st.answers)) if (a.correct) correctN++;
-      const viewBoardBtn = el('button', {
-        type: 'button',
-        class: 'dp-btn dp-btn--text dp-donly-small',
-        text: '▦ View Completed Board'
-      });
-      viewBoardBtn.addEventListener('click', () => { closeClue(); });
-
-      const grandCard = el('div', { class: 'dp-dcleared' },
-        el('div', { class: 'dp-dcleared-title', text: '🏆 BOARD CLEARED! 🏆' }),
-        el('p', { text: `Final Bank: $${st.score.toLocaleString()} · Time: ${fmtTime(st.secs)}` }),
-        el('p', { text: `Accuracy: ${correctN} of 25 answered correctly.` }),
-        el('p', { class: 'dp-hint-text', text: 'Come back tomorrow for a brand new set of STEAM lesson questions!' }),
-        viewBoardBtn
-      );
-      sideConsole.append(grandCard);
-    }
-
     const c = view.col, r = view.row;
     const tile = dd.grid[c][r];
     const k = `${c},${r}`;
@@ -1352,6 +1434,14 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
   });
 
   paint();
+  kit.result(() => {
+    if (!st.done) return null;
+    const answers = Object.entries(st.answers);
+    const right = answers.filter(([, a]) => a.correct).length;
+    const [c, r] = (answers.find(([, a]) => !a.correct) || answers[0])[0].split(','); // a missed clue is the one to read up on
+    const tile = dd.grid[c][r];
+    return { title: 'Board cleared!', text: `${right} of 25 right, $${st.score.toLocaleString()}, ${fmtTime(st.secs)}`, lesson: tile.lesson ? [tile.lessonTitle, tile.lesson] : ['STEAM Lessons', 'steam-lessons.html'] };
+  });
 
   let lastSave = 0;
   const tick = setInterval(() => {
@@ -1379,7 +1469,7 @@ function chessPiece(piece) {
   });
 }
 
-function buildChess(panel, puzzle, saved, persist, onChange) {
+function buildChess(panel, puzzle, saved, persist, onChange, kit) {
   const st = saved.chess && saved.chess.id === puzzle.id
     ? saved.chess : (saved.chess = { id: puzzle.id, moves: [], done: false, gaveUp: false });
   const game = new Chess(puzzle.fen);
@@ -1440,7 +1530,7 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
     reveal.disabled = st.done;
     restart.hidden = !st.done && st.moves.length === 0;
     status.dataset.tone = st.done && !st.gaveUp ? 'good' : '';
-    if (st.done) status.textContent = st.gaveUp ? 'Solution shown. Try another day for a fresh position.' : '🎉 Checkmate! Puzzle solved.';
+    if (st.done) status.textContent = st.gaveUp ? 'Solution shown. Try again to solve it yourself.' : '🎉 Checkmate! Puzzle solved.';
     else if (st.moves.length === 2) status.textContent = 'Black has replied. Find the final checkmating move.';
     else if (!status.textContent) status.textContent = 'White to move. Find the winning move.';
   }
@@ -1504,8 +1594,8 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
     status.textContent = `Look at the piece on ${hintSquare}.`;
     paint();
   });
-  reveal.addEventListener('click', () => {
-    if (st.done) return;
+  reveal.addEventListener('click', async () => {
+    if (st.done || !(await kit.askSolution()) || !board.isConnected || st.done) return;
     game.load(puzzle.fen);
     st.moves = [];
     st.gaveUp = true;
@@ -1528,6 +1618,7 @@ function buildChess(panel, puzzle, saved, persist, onChange) {
     paint();
   });
   paint();
+  kit.result(() => st.done && { gaveUp: st.gaveUp, text: st.gaveUp ? '“Try again” starts it over' : `mate in ${puzzle.mate}` });
   return () => persist();
 }
 
@@ -1539,7 +1630,7 @@ const SOKO_KEYS = {
 const SOKO_ARROWS = { l: '←', u: '↑', r: '→', d: '↓' };
 const SOKO_WORDS = { l: 'left', u: 'up', r: 'right', d: 'down' };
 
-function buildSokoban(panel, pz, saved, persist, onChange) {
+function buildSokoban(panel, pz, saved, persist, onChange, kit) {
   const { board } = pz;
   const total = pz.boxes.length;
   const st = saved.soko && saved.soko.id === pz.id
@@ -1553,6 +1644,7 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
   let timer = 0;          // queued walk / solution playback
   let queue = '';
   let playing = false;    // the par solution is being shown
+  let shown = false;      // the moves on the board are the par solution, not the student's
 
   const xy = (c) => [c % board.w, Math.floor(c / board.w)];
   const home = () => boxes.filter((b) => board.goal[b]).length;
@@ -1709,6 +1801,7 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
   function restart() {
     stopQueue();
     playing = false;
+    shown = false;
     st.moves = '';
     if (st.gaveUp) { st.gaveUp = false; st.done = false; }
     rebuild();
@@ -1769,7 +1862,7 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
     sayTo(status, `${at.player === player ? 'From where you stand' : 'Walk to the glowing square, then'} push that crate ${SOKO_WORDS[dir]}. ${left} push${left === 1 ? '' : 'es'} to go from here.`);
     paint();
   });
-  solveBtn.addEventListener('click', () => {
+  solveBtn.addEventListener('click', async () => {
     if (playing) { // skip to the end
       stopQueue();
       st.moves = pz.solution;
@@ -1778,8 +1871,10 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
       finish();
       return;
     }
+    if (!(await kit.askSolution()) || !boardEl.isConnected || playing) return;
     stopQueue();
     playing = true;
+    shown = true;
     if (!st.done) st.gaveUp = true; // a day already solved fairly keeps its credit
     st.moves = '';
     rebuild();
@@ -1794,11 +1889,15 @@ function buildSokoban(panel, pz, saved, persist, onChange) {
     sayTo(status, `Solved already. Best: ${st.best.pushes} pushes. Par is ${pz.par}.`);
   }
   paint();
+  kit.result(() => Soko.isSolved(board, boxes) && {
+    gaveUp: st.gaveUp || shown,
+    text: st.gaveUp || shown ? '“Restart” starts it over' : `${pushesOf(st.moves)} pushes, par ${pz.par}`
+  });
   return () => { stopQueue(); persist(); };
 }
 
 // ── Daily Rubik’s ────────────────────────────────────────────────────────
-function buildRubik(panel, pz, saved, persist, onChange) {
+function buildRubik(panel, pz, saved, persist, onChange, kit) {
   const validMove = (m) => typeof m === 'string' && /^[URFDLB]'?$/.test(m);
   const st = saved.rubik?.id === pz.id && Array.isArray(saved.rubik.moves) && saved.rubik.moves.every(validMove)
     ? saved.rubik : (saved.rubik = { id: pz.id, moves: [], done: false, gaveUp: false });
@@ -1838,13 +1937,15 @@ function buildRubik(panel, pz, saved, persist, onChange) {
     st.moves = []; st.gaveUp = false; st.done = false;
     fac = pz.facelets.slice(); plan = []; step = 0; algorithm.hidden = true; update();
   });
-  const solve = btn('Computer solve', () => {
+  // The first computer move is the start of the solution, so ask once per attempt.
+  const mayShow = async () => st.gaveUp || ((await kit.askSolution()) && !disposed && !busy && !playing && !Cube.isSolved(fac));
+  const solve = btn('Computer solve', async () => {
     if (playing) { stop(); update(); return; }
-    if (busy || Cube.isSolved(fac)) return;
+    if (busy || Cube.isSolved(fac) || !(await mayShow())) return;
     preparePlan(); playing = true; update(); advance();
   });
-  const next = btn('Next step', () => {
-    if (busy || playing || Cube.isSolved(fac)) return;
+  const next = btn('Next step', async () => {
+    if (busy || playing || Cube.isSolved(fac) || !(await mayShow())) return;
     if (!plan.length || step === plan.length) preparePlan();
     demonstrate();
   });
@@ -1957,6 +2058,10 @@ function buildRubik(panel, pz, saved, persist, onChange) {
   }
   function stop() { clearTimeout(timer); playing = false; }
   update();
+  kit.result(() => Cube.isSolved(fac) && {
+    gaveUp: st.gaveUp,
+    text: st.gaveUp ? '“Restart” starts it over' : `${st.moves.length} turn${st.moves.length === 1 ? '' : 's'}, target ${pz.target}`
+  });
   return () => {
     disposed = true; stop(); clearTimeout(turnTimer);
   };
@@ -1966,7 +2071,7 @@ function buildRubik(panel, pz, saved, persist, onChange) {
 // This script loads lazily, so it can be newer than the stylesheet the page already has (a deploy
 // inside the host's cache window, or an old service-worker entry). Keep this in step with
 // --dp-css-rev in daily-puzzles.css. Resolves once the sheet is current, or after a short wait.
-const CSS_REV = 7;
+const CSS_REV = 8;
 function ensureCurrentCss(root) {
   const have = parseInt(getComputedStyle(root).getPropertyValue('--dp-css-rev'), 10) || 0;
   if (have >= CSS_REV) return Promise.resolve();

@@ -156,6 +156,15 @@ export function roomPointMetrics(room, pos, { band = '2.4', k = 1, chestMm = 5 }
   return { f, wavelengthCm, deltaPathMm, deltaPhaseDeg, ampLo, ampHi, ampMid, ampSwingPct, spotClass };
 }
 
+/** Fixed transect from the reset seat toward the transmitter–receiver line. */
+export function seatScan(room, settings) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const cm = i * 2;
+    const pos = [1.9, (55 + cm) / 100];
+    return { cm, pos, swing: roomPointMetrics(room, pos, settings).ampSwingPct };
+  });
+}
+
 /** Find a nearby sweet spot or amplitude blind spot within `radius` metres of `pos`. */
 export function findSpotNear(room, pos, mode = 'sweet', { band = '2.4', k = 1, chestMm = 5, radius = 0.22, step = 0.008 } = {}) {
   const minX = 0.55, maxX = room.w - 0.35;

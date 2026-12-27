@@ -82,6 +82,9 @@
   style.rel = 'stylesheet'; style.href = new URL('assets/css/components/design3d-route.css', root).href;
   document.head.append(style);
   const workspaces = [
+    ['Model Studio · all tools', 'model-studio.html'],
+    ['Forge', 'forge.html'],
+    ['Print Prep', 'print-prep.html'],
     ['Marble carving', 'lessons/3d-design/sculpture/marble-sculpture.html'],
     ['Clay sculpture', 'lessons/3d-design/sculpture/clay-sculpture.html'],
     ['Pottery wheel', 'lessons/3d-design/sculpture/pottery.html'],

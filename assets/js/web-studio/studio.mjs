@@ -62,7 +62,7 @@ const indent = (text, pad = '  ') => text.split('\n').map((line) => (line ? pad 
 // ---------- state ----------
 let project = newProject();
 let storageOk = true;
-let saveTimer = 0;
+let saveTimer = 0, pendingWrites = 0;
 let previewTimer = 0;
 let currentFile = 'index.html';
 let lab = null;
@@ -79,16 +79,20 @@ function scheduleSave() {
 }
 async function saveNow() {
   clearTimeout(saveTimer);
+  saveTimer = 0;
+  pendingWrites++;
   try {
     await putProject(structuredClone(project));
     try { localStorage.setItem(LAST_KEY, project.id); } catch { /* the project itself is saved */ }
     storageOk = true;
     $('saved').textContent = `Saved in this browser at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
     refreshProjectList();
+    return true;
   } catch {
     storageOk = false;
     $('saved').textContent = 'This browser is not saving your work (private window or storage full). Use Save project file before you leave.';
-  }
+    return false;
+  } finally { pendingWrites--; }
 }
 
 async function refreshProjectList() {
@@ -473,22 +477,60 @@ $('submit-form').addEventListener('submit', (event) => {
 });
 
 // ---------- project menu ----------
+$('title').closest('[data-creation-app]').addEventListener('creation:files', ({ detail }) => {
+  detail.add('Save · This browser', () => {
+    draw.flush();
+    if (lab) project.blocks = lab.getState();
+    saveNow();
+  });
+  detail.add('Save As · New project', async () => {
+    const title = prompt('Name the new project', project.title.slice(0, 73) + ' (copy)')?.trim();
+    if (!title) return;
+    if (title.length > LIMITS.title) return status('Choose a title of 80 characters or fewer.');
+    draw.flush();
+    if (lab) project.blocks = lab.getState();
+    const original = project;
+    if (!await saveNow() || project !== original || saveTimer) return;
+    const copy = structuredClone(original);
+    copy.id = newProject().id;
+    copy.title = title;
+    copy.updated = new Date().toISOString();
+    delete copy.submission;
+    try {
+      await store('readwrite', s => s.add(copy));
+    } catch {
+      status('Could not save a copy. Your original is still open.');
+      return;
+    }
+    if (project !== original || saveTimer || pendingWrites) {
+      refreshProjectList();
+      return;
+    }
+    loadProject(copy, 'Saved a new copy. You are editing ' + title + '.');
+    try { localStorage.setItem(LAST_KEY, copy.id); } catch { /* optional */ }
+    const url = new URL(location.href);
+    url.searchParams.set('project', copy.id);
+    history.replaceState(history.state, '', url);
+  });
+});
+
 $('title').addEventListener('input', () => {
   project.title = $('title').value.slice(0, LIMITS.title) || 'My website';
   scheduleSave();
   fillShare();
 });
 $('projects').addEventListener('change', async () => {
-  await saveNow();
+  const selected = $('projects').value;
+  if (!await saveNow()) { $('projects').value = project.id; return; }
   const all = await listProjects().catch(() => []);
-  const found = all.find((p) => p.id === $('projects').value);
+  const found = all.find((p) => p.id === selected);
   if (found) {
     try { loadProject(validateProject(found)); }
     catch (error) { status(`That project could not be opened: ${error.message}`); }
   }
 });
 $('new').addEventListener('click', async () => {
-  await saveNow();
+  if (!await saveNow()) return;
   loadProject(newProject('My website'), 'New project. Give it a title, then start drawing.');
   await saveNow();
   showTab('draw');
@@ -507,7 +549,7 @@ $('file').addEventListener('change', async () => {
     if (file.size > 12_000_000) throw new Error('That file is too large to be a Web Studio project.');
     const opened = validateProject(JSON.parse(await file.text()));
     delete opened.submission;
-    await saveNow();
+    if (!await saveNow()) return;
     const all = await listProjects().catch(() => []);
     if (all.some((p) => p.id === opened.id) && !window.confirm(`“${opened.title}” is already in this browser. Replace the saved copy with the file?`)) {
       opened.id = newProject().id;
@@ -536,7 +578,7 @@ document.querySelectorAll('[data-ws-code-to-blocks]').forEach((button) => button
 $('export').addEventListener('click', exportZip);
 
 window.addEventListener('pagehide', () => { draw.flush(); if (lab) project.blocks = lab.getState(); saveNow(); });
-window.addEventListener('beforeunload', (event) => { if (!storageOk) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('beforeunload', (event) => { if (!storageOk || saveTimer || pendingWrites) { event.preventDefault(); event.returnValue = ''; } });
 
 // ---------- start ----------
 draw = createDrawEditor($('draw'), {
@@ -548,19 +590,25 @@ draw = createDrawEditor($('draw'), {
 });
 
 (async () => {
+  const requested = new URLSearchParams(location.search).get('project');
   let opened = null;
   try {
     const all = await listProjects();
     let last = null;
     try { last = localStorage.getItem(LAST_KEY); } catch { /* fall back to the newest */ }
     all.sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
-    const found = all.find((p) => p.id === last) || all[0];
+    const found = requested ? all.find((p) => p.id === requested)
+      : all.find((p) => p.id === last) || all[0];
     if (found) opened = validateProject(found);
   } catch {
     storageOk = false;
   }
   loadProject(opened || newProject(), opened ? `Welcome back to “${opened.title}”.` : 'A new project is ready. Name it, then draw your layout.');
-  if (!opened) await saveNow();
+  if (requested && !opened) status('Could not open that project. This is a blank, unsaved workspace.');
+  else if (!opened) await saveNow();
+  if (requested && opened) {
+    try { localStorage.setItem(LAST_KEY, opened.id); } catch { /* optional */ }
+  }
   if (!storageOk) $('saved').textContent = 'This browser is not saving your work (private window or storage blocked). Use Save project file before you leave.';
   const hash = location.hash.slice(1);
   showTab(tabs.some((tab) => tab.dataset.wsTab === hash) ? hash : 'draw');

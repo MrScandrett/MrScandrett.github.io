@@ -30,3 +30,10 @@ paths:
   `[data-creation-primary]` and opt in with `[data-creation-fit]` on the wrapper
   so `npm run check:creation-apps:browser` can check it on load. Apply the layout
   rule to standalone tools as well as lesson software when creating or updating them.
+
+## Tool pictures
+
+Every tool on the home page's Explore tab, and each My Work icon, has a 3D picture instead of an emoji. A new tool needs one: add a model
+to `scripts/build/model-studio-art/tools.js`, run `npm run build:model-studio-art -- <id>`, and use `assets/images/tools/<id>.webp` in its
+`.explore-tool-icon` (the `-turn.webp` beside it is what turns under the mouse) or in `PICTURES` in `assets/js/drive-sync/app-icon.mjs`.
+The panel behind it is made from the theme's `--accent` in CSS, so render on transparency and never bake in a background.

@@ -553,7 +553,52 @@ function drawPhasor() {
 
 /* ------------------------------------------------------------------ pointer and keyboard */
 
+const results = ui('ws-results');
+const scanButton = ui('ws-run-scan');
+const bars = ui('ws-bars');
+let scanKey = '';
+
+function refreshScan() {
+  if (results.hidden) return;
+  const settings = { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm };
+  const key = JSON.stringify(settings);
+  if (key !== scanKey) {
+    scanKey = key;
+    const seats = W.seatScan(room, settings);
+    const sorted = [...seats].sort((a, b) => a.swing - b.swing);
+    const low = sorted[0], high = sorted.at(-1);
+    ui('ws-conditions').textContent = `${settings.band} GHz · Subcarrier ${settings.k} · ${settings.chestMm} mm chest motion. Each bar shows the ideal signal change between the two ends of a breath, relative to the middle. The longest bar is the largest change in this run.`;
+    bars.replaceChildren(...seats.map(({ cm, pos, swing }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.y = pos[1];
+      const bar = document.createElement('span');
+      bar.style.setProperty('--swing', (100 * swing / high.swing) + '%');
+      button.append(cm + ' cm', bar, swing.toFixed(2) + '%');
+      button.addEventListener('click', () => {
+        setPos(...pos);
+        ui('ws-discovery').textContent = `Seat +${cm} cm selected. Watch the newest part of the blue trace as the next breaths arrive.`;
+      });
+      return button;
+    }));
+    ui('ws-evidence').textContent = 'Select a row to move the person in the room below. Compare the smallest and largest changes.';
+    ui('ws-explain').textContent = `Compare +${low.cm} cm (${low.swing.toFixed(2)}%) with +${high.cm} cm (${high.swing.toFixed(2)}%). The seats are only ${Math.abs(high.cm - low.cm)} cm apart.`;
+  }
+  for (const button of bars.children) {
+    button.setAttribute('aria-pressed', String(synth.pos[0] === 1.9 && synth.pos[1] === Number(button.dataset.y)));
+  }
+}
+
+scanButton.addEventListener('click', () => {
+  results.hidden = !results.hidden;
+  if (!results.hidden) ui('ws-predict-fb').textContent = '';
+  scanButton.setAttribute('aria-expanded', String(!results.hidden));
+  scanButton.textContent = results.hidden ? 'Test 7 seats' : 'Hide seat test';
+  refreshScan();
+});
+
 function updateHud() {
+  refreshScan();
   const m = W.roomPointMetrics(room, synth.pos, { band: synth.band, k: W.SUB_K[selIdx], chestMm: synth.breather.mm });
   const spotEl = ui('ws-hud-spot');
   if (spotEl) {
@@ -1103,6 +1148,19 @@ ui('ws-copy-fw')?.addEventListener('click', async (e) => {
   setTimeout(() => { btn.textContent = 'Copy code'; }, 2000);
 });
 
+const radio = ui('ws-radio');
+const uplink = ui('ws-uplink');
+function showNetwork() {
+  ui('ws-network').textContent = !radio.checked
+    ? 'Printer unreachable · Website unreachable. The laptop has no route to the router.'
+    : uplink.checked
+      ? 'Printer reachable · Website reachable. Both links are working.'
+      : 'Printer reachable · Website unreachable. Printing stays inside the local network.';
+}
+radio.addEventListener('change', showNetwork);
+uplink.addEventListener('change', showNetwork);
+showNetwork();
+
 $$('.ws-q').forEach((q) => {
   const fb = q.querySelector('.ws-fb');
   q.querySelectorAll('button[data-v]').forEach((b) => b.addEventListener('click', () => {
@@ -1114,12 +1172,10 @@ $$('.ws-q').forEach((q) => {
 
 const predictFb = ui('ws-predict-fb');
 $$('[data-pv]').forEach((b) => b.addEventListener('click', () => {
-  const ok = b.dataset.pv === 'c';
   $$('[data-pv]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  predictFb.textContent = ok
-    ? 'Yes. Centimetre moves change the reflected path by a good fraction of a 12 cm wavelength, so you pass through strong spots and blind spots. Now go and find them.'
-    : 'Test it: drag the person a few centimetres at a time and watch the blue wave. Then come back and see if you would change your answer.';
-  predictFb.className = 'ws-fb ' + (ok ? 'ok' : 'err');
+  predictFb.textContent = results.hidden
+    ? 'Now test all seven seats. Look for a change in direction as the chair moves.'
+    : 'Compare your prediction with the bars in order. Does the signal change keep growing, stay steady or rise and fall?';
 }));
 
 window.__wifiSensing = { synth, dec, W, roomFrames }; // for the browser check

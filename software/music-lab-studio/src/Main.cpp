@@ -32,6 +32,7 @@ public:
         window = std::make_unique<Window> (*session);
         anotherInstanceStarted (commandLine);
         window->main().offerRecovery();
+        classroomUpdaterStart();
     }
 
     void anotherInstanceStarted (const juce::String& commandLine) override

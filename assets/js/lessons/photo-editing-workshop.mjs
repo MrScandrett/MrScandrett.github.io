@@ -8,6 +8,15 @@ import { MISSIONS } from './layer-lab/missions.mjs';
 const host = document.getElementById('pe-studio');
 const studio = new Studio(host, { assetBase: '../../' });
 window.LayerLab = studio;
+host.closest('[data-creation-app]').addEventListener('creation:files', ({ detail }) => {
+  for (const [label, command] of [
+    ['New', 'new'], ['Open project file', 'open'], ['Open Workshop Drive', 'files'],
+    ['Save · Workshop Drive', 'save'], ['Export image…', 'export']
+  ]) detail.add(label, () => studio.run(command), !studio.doc && ['save', 'export'].includes(command));
+  detail.add('Download offline app (ZIP)', () => {
+    document.querySelector('a[download][href$="/layer-lab.zip"]').click();
+  });
+});
 
 /* ── "Try it" buttons: data-pe-try="sample:moon tool:wand cmd:subject ptab:info zoom:12" ── */
 document.addEventListener('click', async (e) => {

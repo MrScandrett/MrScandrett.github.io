@@ -11,7 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         book.showWindow(nil)
-        if SelfTest.wanted { SelfTest.run(book) } else { NSApp.activate(ignoringOtherApps: true) }
+        if SelfTest.wanted { return SelfTest.run(book) }
+        NSApp.activate(ignoringOtherApps: true)
+        AppUpdater.shared.start()
     }
 
     func application(_ sender: NSApplication, open urls: [URL]) { urls.filter(\.isFileURL).forEach(book.open) }
@@ -72,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let name = "Fake Book Studio"
         _ = menu(name) { m in
             add(m, "About \(name)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+            add(m, "Check for Updates…", #selector(AppUpdater.checkForUpdates), to: AppUpdater.shared)
             m.addItem(.separator())
             page(m, "Settings", "settings", ",")
             m.addItem(.separator())

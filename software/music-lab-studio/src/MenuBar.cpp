@@ -151,6 +151,7 @@ juce::PopupMenu MainView::appMenu()
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Music Lab Studio " + juce::JUCEApplication::getInstance()->getApplicationVersion(),
             "The desktop companion to Music Lab. Songs open in both.\n\nFree software under the AGPL. Built with JUCE and Tracktion Engine.", "OK", this);
     });
+    m.add ("Check for Updates...", [] { classroomUpdaterCheck(); });
     m.line();
     m.add ("Audio Settings...", [this] { if (audioButton.isEnabled()) audioButton.triggerClick(); }, true, false, juce::KeyPress (',', cmd, 0));
     m.add ("MIDI Keyboards...", [this] { midiButton.triggerClick(); });

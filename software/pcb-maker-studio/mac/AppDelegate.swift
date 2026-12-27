@@ -9,7 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillFinishLaunching(_ note: Notification) { NSApp.mainMenu = buildMenu() }
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        if SelfTest.wanted { SelfTest.run() } else { NSApp.activate(ignoringOtherApps: true) }
+        if SelfTest.wanted { return SelfTest.run() }
+        NSApp.activate(ignoringOtherApps: true)
+        AppUpdater.shared.start { self.quit(nil) }
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { !SelfTest.wanted }
@@ -103,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         _ = menu(name) { m in
             add(m, "About \(name)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+            add(m, "Check for Updates…", #selector(AppUpdater.checkForUpdates), to: AppUpdater.shared)
             m.addItem(.separator())
             add(m, "Hide \(name)", #selector(NSApplication.hide), "h")
             add(m, "Hide Others", #selector(NSApplication.hideOtherApplications), "h", [.command, .option])

@@ -43,8 +43,13 @@ try {
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal((await saved(page)).moves.length, 11);
   // Next step actually turns the cube and describes the algorithm.
+  // It asks first, once: the computer's moves give up the day's credit.
   await page.getByRole('button', { name: 'Next step', exact: true }).click();
-  await page.waitForFunction(() => !document.querySelector('.dp-rubik-layer'));
+  await page.getByRole('button', { name: 'Keep trying', exact: true }).click();
+  assert.equal((await saved(page)).gaveUp, false);
+  await page.getByRole('button', { name: 'Next step', exact: true }).click();
+  await page.getByRole('button', { name: 'Show solution', exact: true }).click();
+  await page.waitForFunction(() => !document.querySelector('.dp-rubik-layer') && document.querySelector('.dp-rubik-algorithm:not([hidden])'));
   assert.equal((await saved(page)).moves.length, 12);
   assert.equal((await saved(page)).gaveUp, true);
   assert.match(await page.locator('.dp-rubik-algorithm').innerText(), /Inverse-move algorithm/);

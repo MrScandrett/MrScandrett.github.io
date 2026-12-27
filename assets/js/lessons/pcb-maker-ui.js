@@ -1,3 +1,7 @@
+import { classroomFiles, shareCopy } from './pcb-maker-share.mjs';
+import { mountDC } from './pcb-maker-dc.mjs';
+import { checkPath, routeChecker, suggestRoute } from './pcb-maker-router.mjs';
+import { mountSheet } from './pcb-maker-schematic.mjs';
 /**
  * PCB Maker Studio UI Controller
  * Interactive 2-layer SVG PCB CAD editor with organized tool clusters,
@@ -9,6 +13,8 @@
 import { bindSheetPinch } from './sheet-pinch.mjs';
 import { openAssetStore } from '../workbench/asset-store.mjs';
 import {
+  BOARD_THICKNESS,
+  PART_HEIGHTS,
   MAX_SHELL_PARTS,
   SHELL_UNITS,
   addShells,
@@ -22,6 +28,7 @@ import {
 import {
   FOOTPRINTS,
   FOOTPRINT_CATEGORIES,
+  matchesFootprint,
   GRID_OPTIONS,
   PRESETS,
   PRESET_ORDER,
@@ -38,6 +45,7 @@ import {
   generateCentroidCSV,
   generateManufacturingFiles,
   getAllPads,
+  getPadWorldCoords,
   ipc2221MaxCurrent,
   ipc2221TraceCalc,
   parseProject,
@@ -153,6 +161,7 @@ function mountPcbStudio() {
   const draftEl = document.getElementById('pcb-draft');
   const presetSelect = document.getElementById('pcb-preset');
   const paletteList = document.getElementById('pcb-palette-list');
+  const mountFilter = document.getElementById('pcb-mount');
   const searchInput = document.getElementById('pcb-search');
   const catSelect = document.getElementById('pcb-cat');
   const scaleOut = document.getElementById('pcb-scale');
@@ -205,6 +214,7 @@ function mountPcbStudio() {
   let viewMode = '2d'; // 2d | 3d
   let selected = null; // { kind: 'comp'|'trace'|'via'|'text', id }
   let highlightNet = '';
+  let suggestion = null;
   let routePoints = [];
   let routeNet = '';
   let cursorMm = { x: project.board.width / 2, y: project.board.height / 2 };
@@ -219,6 +229,112 @@ function mountPcbStudio() {
   let mfgPreviewKey = '';
   let calcAmps = 1.0;
   let calcRise = 10;
+
+  const sheetStage = document.getElementById('pcb-sheet');
+  const dc = mountDC(sheetStage, () => project, el);
+  const sheet = mountSheet({
+    afterRender: dc.render,
+    stage: sheetStage, getBoard: () => project, beforeChange: pushUndo, refresh: refreshAll,
+    el, svgEl, status: setStatus,
+    select(part, net) {
+      selected = { kind: 'comp', id: part.id };
+      highlightNet = net;
+      render2D();
+      switchTab('inspect');
+    },
+  });
+
+  function addSheetPart(fp) {
+    if (!fp.pads.some(p => p.shape !== 'npth')) {
+      setStatus('Place mounting holes in 2D.');
+      return;
+    }
+    pushUndo();
+    const index = project.components.length;
+    const cols = Math.max(1, Math.floor(project.board.width / 10));
+    const part = {
+      id: nextId(project.components, 'c'), ref: nextRef(project.components, fp.type),
+      type: fp.type, value: fp.defaultValue, rot: 0, side: 'F',
+      x: 5 + (index % cols) * 10, y: 5 + (Math.floor(index / cols) * 10) % (project.board.height - 9),
+      padNets: Object.fromEntries(fp.pads.map(p => [p.n, ''])),
+    };
+    project.components.push(part);
+    selected = { kind: 'comp', id: part.id };
+    refreshAll();
+    sheet.reveal();
+    switchTab('inspect');
+    setStatus(part.ref + ' added with open pins. Adjust provisional placement in 2D before routing.');
+  }
+
+  const mapPanel = document.getElementById('pcb-map');
+  const mapToggle = document.getElementById('pcb-map-toggle');
+  const mapSearch = document.getElementById('pcb-map-search');
+  const mapList = document.getElementById('pcb-map-list');
+  const mapSummary = document.getElementById('pcb-map-summary');
+  const selectedPart = () => selected?.kind === 'comp' ? selected.id : null;
+  let mapSelection;
+  let mapNet;
+
+  // Keep the list intact during pointer moves and keyboard navigation.
+  function syncMap() {
+    if (mapPanel.hidden || (mapSelection === selectedPart() && mapNet === highlightNet)) return;
+    const reveal = mapSelection !== selectedPart() && !mapPanel.contains(document.activeElement);
+    mapSelection = selectedPart();
+    mapNet = highlightNet;
+    const net = drcResult.connectivity.nets.find(n => n.name === mapNet);
+    mapSummary.textContent = net
+      ? `${net.name} · ${net.padCount} pins · ${net.padCount < 2 ? 'Single pin' : net.routed ? 'Routed' : 'Needs routing'}`
+      : 'Select a pin to trace its net. Edit in Inspect.';
+    for (const button of mapList.querySelectorAll('button')) {
+      const part = button.hasAttribute('data-part');
+      const on = part ? button.dataset.part === mapSelection : Boolean(mapNet && button.dataset.net === mapNet);
+      button.setAttribute('aria-pressed', String(on));
+      if (reveal && part && on) mapList.scrollTop = button.offsetTop;
+    }
+  }
+
+  function renderMap() {
+    if (mapPanel.hidden) return;
+    const query = mapSearch.value.trim().toLowerCase();
+    const rows = document.createDocumentFragment();
+    for (const c of project.components) {
+      const pins = getPadWorldCoords(c).filter(p => p.shape !== 'npth');
+      const title = [c.ref, c.value || FOOTPRINTS[c.type]?.label, c.side === 'B' ? 'Back' : 'Front'].join(' · ');
+      const matches = [title, c.type, ...pins.map(p => `${p.padNum} ${p.name} ${p.net || 'unassigned'}`)];
+      if (!matches.join(' ').toLowerCase().includes(query)) continue;
+      const block = el('div', { className: 'pcb-map-part' });
+      function addRow(label, pin) {
+        const button = el('button', { type: 'button', ...(pin ? { 'data-net': pin.net } : { 'data-part': c.id }) }, label);
+        button.addEventListener('click', () => {
+          selected = { kind: 'comp', id: c.id };
+          highlightNet = pin?.net || '';
+          render2D();
+          switchTab('inspect');
+          if (viewMode === '3d') viewer3d?.markPart?.(c.id);
+          setStatus(`${c.ref} · ${c.x}, ${c.y} mm${pin ? ' · Pin ' + pin.padNum + ' · ' + (pin.net || 'Unassigned') : ''}`);
+        });
+        block.append(button);
+      }
+      addRow([title]);
+      for (const pin of pins) {
+        addRow([el('span', { textContent: `${pin.padNum} ${pin.name}` }), el('strong', { textContent: pin.net || 'Unassigned' })], pin);
+      }
+      rows.append(block);
+    }
+    mapList.replaceChildren(rows.childElementCount ? rows : 'No matching parts');
+    mapNet = null;
+    syncMap();
+  }
+
+  mapSearch.addEventListener('input', renderMap);
+  mapToggle.addEventListener('click', () => {
+    mapPanel.hidden = !mapPanel.hidden;
+    mapToggle.setAttribute('aria-expanded', String(!mapPanel.hidden));
+    mapPanel.parentElement.classList.toggle('with-map', !mapPanel.hidden);
+    renderMap();
+    if (viewMode === '2d') fitView();
+    else viewer3d?.resize();
+  });
 
   function setStatus(msg) {
     if (statusEl) statusEl.textContent = msg;
@@ -249,6 +365,7 @@ function mountPcbStudio() {
   }
 
   function fitView() {
+    if (viewMode === 'sheet') return sheet.fit();
     const pad = 6;
     const rect = svg.getBoundingClientRect();
     const aspect = rect.width > 10 && rect.height > 10 ? rect.width / rect.height : 1.55;
@@ -284,12 +401,59 @@ function mountPcbStudio() {
   }
 
   /** Keep contextual banner visible when placing, routing, or measuring. */
+  function previewWire(index, open = drcResult.connectivity.ratsnest) {
+    if (!open.length) return setStatus('No open connections. Choose the routing challenge to practice.');
+    const wire = open[index];
+    const power = drcResult.connectivity.nets.find(n => n.name === wire.net)?.isPower;
+    const width = power ? Math.max(traceWidth, project.rules.minPowerWidth) : traceWidth;
+    const route = suggestRoute(project, wire, activeLayer, width);
+    suggestion = { index, wire, route, open };
+    updateModeBanner();
+    render2D();
+    setStatus(route.error || 'Preview only. Accept to add copper, or press Escape to cancel.');
+  }
+
+  function refreshPreview() {
+    if (suggestion) previewWire(suggestion.index, suggestion.open);
+    else updateModeBanner();
+  }
+
+  document.getElementById('pcb-suggest').addEventListener('click', () => {
+    if (routePoints.length) return setStatus('Finish or cancel the current trace first.');
+    if (viewMode !== '2d') setViewMode('2d');
+    setTool('select');
+    const open = drcResult.connectivity.ratsnest;
+    previewWire(Math.max(0, open.findIndex(w => w.net === highlightNet)));
+  });
+
   function updateModeBanner() {
     if (!modeBanner || !modeText || !modeActions) return;
     modeActions.innerHTML = '';
     if (viewMode !== '2d') { modeBanner.hidden = true; return; }
 
-    if (tool === 'place' && pendingFootprint && FOOTPRINTS[pendingFootprint]) {
+    if (suggestion) {
+      const { wire, route, index, open } = suggestion;
+      const count = open.length;
+      modeText.textContent = `${index + 1}/${count} · ${wire.net} · ${wire.ref1} → ${wire.ref2} · ${route.error || activeLayer + ' · ' + route.width + ' mm' + (route.width > traceWidth ? ' (power)' : '')}`;
+      function action(label, click, cls = '') {
+        const button = el('button', { type: 'button', textContent: label, className: cls });
+        button.onclick = click;
+        modeActions.append(button);
+      }
+      if (!route.error) action('Accept', () => {
+        if (route !== suggestion?.route) return;
+        const issue = checkPath(routeChecker(project, route), route.points);
+        if (issue) return setStatus(issue);
+        pushUndo();
+        project.traces.push({ ...route, id: nextId(project.traces, 't') });
+        highlightNet = route.net;
+        refreshAll();
+        setStatus('Added ' + route.net + ' on ' + route.layer + '. Review DRC or undo.');
+      }, 'is-finish');
+      if (count > 1) action('Next', () => previewWire((index + 1) % count, open));
+      action('Cancel', () => setTool('select'));
+      modeBanner.hidden = false;
+    } else if (tool === 'place' && pendingFootprint && FOOTPRINTS[pendingFootprint]) {
       modeText.textContent = `Placing ${FOOTPRINTS[pendingFootprint].label} (${pendingRot}°) — click board · R rotate`;
       const rotB = el('button', { type: 'button', textContent: 'Rotate' });
       rotB.addEventListener('click', () => { pendingRot = (pendingRot + 90) % 360; updateModeBanner(); render2D(); });
@@ -325,6 +489,7 @@ function mountPcbStudio() {
   }
 
   function setTool(next, fpType = null) {
+    suggestion = null;
     tool = next;
     pendingFootprint = fpType;
     if (next !== 'place') pendingRot = 0;
@@ -365,13 +530,21 @@ function mountPcbStudio() {
   }
 
   function refreshAll() {
+    suggestion = null;
     drcResult = runDRC(project);
+    if (catSelect.value === 'On board') renderPalette();
+    sheet.render();
+    renderMap();
     saveDraft();
     updateHUD();
     updateModeBanner();
     render2D();
     renderInspector();
-    if (viewer3d && viewMode === '3d') viewer3d.update(project);
+    if (viewer3d && viewMode === '3d') {
+      viewer3d.update(project);
+      updateAssembly();
+      viewer3d.markPart?.(selectedPart());
+    }
   }
 
   function updateHUD() {
@@ -387,16 +560,17 @@ function mountPcbStudio() {
     if (drcBadge) {
       const e = drcResult.errors;
       const w = drcResult.warnings;
-      drcBadge.textContent = e > 0 ? `✕ ${e} err` : (w > 0 ? `⚠ ${w} warn` : '✓ DRC PASS');
+      drcBadge.textContent = e > 0 ? `✕ ${e} err` : (w > 0 ? `⚠ ${w} warn` : '✓ Layout DRC');
       drcBadge.classList.toggle('is-err', e > 0);
       drcBadge.classList.toggle('is-warn', e === 0 && w > 0);
       drcBadge.classList.toggle('is-ok', e === 0 && w === 0);
-      drcBadge.setAttribute('aria-label', e > 0 ? `DRC failed with ${e} errors. Activate to inspect.` : 'DRC passed. Activate to inspect.');
+      drcBadge.setAttribute('aria-label', e > 0 ? `DRC failed with ${e} errors. Activate to inspect.` : 'Layout checks passed. Open Export for manufacturing preflight.');
     }
   }
 
   /** Render the layered SVG PCB drafting canvas. */
   function render2D() {
+    syncMap();
     if (!svg) return;
     svg.innerHTML = '';
     const b = project.board;
@@ -544,6 +718,7 @@ function mountPcbStudio() {
         const padFill = isNet ? '#ffd166' : finish.padHex;
         const pg = svgEl('g', {
           'data-comp-id': p.compId, 'data-pad-num': p.padNum, 'data-pad-net': p.net || '',
+          'data-hole': String(p.shape === 'npth'), 'data-layer': p.smd ? (p.side === 'B' ? 'B.Cu' : 'F.Cu') : '',
           'data-pad-x': p.x, 'data-pad-y': p.y, class: 'pcb-pad',
         });
         pg.appendChild(svgEl('title', {}, `${p.ref}.${p.padNum} (${p.name}) · Net: ${p.net || 'unassigned'}`));
@@ -606,6 +781,15 @@ function mountPcbStudio() {
       drcG.appendChild(svgEl('circle', { cx: iss.x, cy: iss.y, r: 1.4, fill: 'rgba(255,77,79,0.18)', stroke: col, 'stroke-width': 0.24 }));
     }
     world.appendChild(drcG);
+
+    if (suggestion?.route.points) {
+      const { points, width } = suggestion.route;
+      world.appendChild(svgEl('polyline', {
+        class: 'pcb-route-preview', points: points.map(p => p.x + ',' + p.y).join(' '),
+        fill: 'none', stroke: '#65ffef', 'stroke-width': width, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round', 'stroke-dasharray': '1.2 .55', 'pointer-events': 'none',
+      }));
+    }
 
     // Active routing preview
     if (tool === 'route' && routePoints.length > 0) {
@@ -762,6 +946,21 @@ function mountPcbStudio() {
     if (!host || host.hidden) return;
     host.innerHTML = '';
 
+    if (!selected && viewMode === 'sheet') {
+      host.append(el('h4',{textContent:'Circuit parts'}),el('p',{className:'pcb-muted',textContent:'Select a part to edit its value or pin assignments.'}));
+      for (const c of project.components.filter(c=>c.type !== 'mount_m3')) {
+        const button = el('button',{type:'button',className:'pcb-part-row',textContent:c.ref + ' · ' + (c.value || c.type)});
+        button.onclick = () => {
+          selected = {kind:'comp',id:c.id};
+          const box = [...sheetStage.querySelectorAll('.pcb-symbol')].find(b=>b.dataset.id===c.id);
+          box?.firstChild.focus();
+          render2D();
+          renderInspectTab();
+        };
+        host.append(button);
+      }
+      return;
+    }
     if (!selected) {
       host.append(
         el('fieldset', { className: 'pcb-fieldset' }, [
@@ -802,6 +1001,7 @@ function mountPcbStudio() {
       dupBtn.addEventListener('click', () => {
         pushUndo();
         const copy = JSON.parse(JSON.stringify(c));
+        delete copy.sheet;
         copy.id = nextId(project.components, 'c');
         copy.ref = nextRef(project.components, c.type);
         copy.x = roundMm(Math.min(project.board.width - 4, c.x + 5));
@@ -987,6 +1187,7 @@ function mountPcbStudio() {
     const useBtn = el('button', { type: 'button', className: 'pcb-btn', textContent: `Apply ${cRes.recommendedMm} mm width` });
     useBtn.addEventListener('click', () => {
       traceWidth = cRes.recommendedMm;
+      refreshPreview();
       const ws = document.getElementById('pcb-trace-width');
       if (ws && !TRACE_WIDTH_OPTIONS.includes(traceWidth)) ws.appendChild(el('option', { value: String(traceWidth), textContent: `${traceWidth} mm` }));
       if (ws) ws.value = String(traceWidth);
@@ -1015,11 +1216,51 @@ function mountPcbStudio() {
     const fileKeys = Object.keys(pkg.files);
     if (!mfgPreviewKey || !pkg.files[mfgPreviewKey]) mfgPreviewKey = fileKeys[0];
 
-    const btnZip = el('button', { type: 'button', className: 'pcb-btn is-primary', textContent: 'Download Gerber + Drill ZIP' });
+    const review = pkg.review;
+    const tone = review.errors ? 'is-err' : review.warnings ? 'is-warn' : 'is-ok';
+    const summary = el('div', {className:'pcb-drc-summary '+tone, role:'status'}, [
+      el('strong',{textContent:review.errors ? 'Fix before fabrication' : 'Review artwork'}),
+      el('span',{textContent:review.errors+' errors · '+review.warnings+' warnings'}),
+    ]);
+    host.append(el('h4',{textContent:'Manufacturing preflight'}),summary,
+      el('p',{className:'pcb-muted',textContent:review.plated.length+' plated holes · '+review.mechanical.length+' unplated. Check artwork and tolerances with your fabricator.'}));
+    if (review.issues.length) {
+      const list = el('ul',{className:'pcb-issue-list pcb-preflight'});
+      for (const issue of review.issues) {
+        const item = el('li',{className:'is-'+issue.severity});
+        const label = issue.severity.toUpperCase()+' · '+issue.message;
+        if (Number.isFinite(issue.x)) {
+          const locate = el('button',{type:'button',textContent:label+(issue.wire?' Preview route →':' Locate →')});
+          locate.onclick = () => {
+            if (routePoints.length) return setStatus('Finish or cancel the current trace first.');
+            if (viewMode !== '2d') setViewMode('2d');
+            setTool('select');
+            highlightNet = issue.net || '';
+            if (issue.wire) {
+              fitView();
+              previewWire(review.open.indexOf(issue.wire),review.open);
+            } else {
+              view.x = (viewSide === 'B' ? project.board.width-issue.x : issue.x)-view.w/2;
+              view.y = issue.y-view.h/2;
+              applyViewBox();
+              render2D();
+              setStatus(issue.message);
+            }
+          };
+          item.append(locate);
+        } else item.append(el('p',{className:'pcb-muted',textContent:label}));
+        list.append(item);
+      }
+      host.append(list);
+    }
+    const report = el('button',{type:'button',className:'pcb-btn',textContent:'Save preflight report'});
+    report.onclick = () => downloadText(review.report,pkg.slug+'-Preflight.txt');
+    host.append(report);
+    const btnZip = el('button', { type: 'button', className: 'pcb-btn is-primary', textContent: review.errors ? 'Download draft ZIP · '+review.errors+' errors' : 'Download Gerber + Drill ZIP' });
     btnZip.addEventListener('click', () => {
       const zip = buildZipBytes(pkg.files);
       downloadBlob(new Blob([zip], { type: 'application/zip' }), `${pkg.slug}-gerbers.zip`);
-      setStatus(`Exported ${fileKeys.length} CAM files in ${pkg.slug}-gerbers.zip.`);
+      setStatus(`Exported ${fileKeys.length} files including preflight in ${pkg.slug}-gerbers.zip.`);
     });
     const btnBom = el('button', { type: 'button', className: 'pcb-btn', textContent: 'BOM CSV' });
     btnBom.addEventListener('click', () => downloadText(generateBOMCSV(project), `${pkg.slug}-BOM.csv`, 'text/csv'));
@@ -1184,9 +1425,20 @@ function mountPcbStudio() {
     const q = String(searchInput?.value || '').trim().toLowerCase();
     const cat = catSelect?.value || 'All';
     paletteList.innerHTML = '';
-    for (const fp of Object.values(FOOTPRINTS)) {
-      if (cat !== 'All' && fp.category !== cat) continue;
-      if (q && !`${fp.label} ${fp.category} ${fp.desc} ${fp.mount}`.toLowerCase().includes(q)) continue;
+    const used = new Set(project.components.map(c=>c.type));
+    const parts = Object.values(FOOTPRINTS).filter(fp=>matchesFootprint(fp,q,cat,mountFilter.value,used));
+    document.getElementById('pcb-count').textContent = parts.length+' of '+Object.keys(FOOTPRINTS).length+' footprints';
+    if (!parts.length) {
+      const reset = el('button',{type:'button',className:'pcb-btn',textContent:'No matches · Reset filters'});
+      reset.onclick = () => {
+        searchInput.value = '';
+        catSelect.value = mountFilter.value = 'All';
+        renderPalette();
+        searchInput.focus();
+      };
+      paletteList.append(reset);
+    }
+    for (const fp of parts) {
       const on = tool === 'place' && pendingFootprint === fp.type;
       const tagClass = fp.mount === 'SMD' ? 'is-smd' : (fp.mount === 'THT' ? 'is-tht' : 'is-mech');
       const btn = el('button', {
@@ -1206,6 +1458,7 @@ function mountPcbStudio() {
         ]),
       ]);
       btn.addEventListener('click', () => {
+        if (viewMode === 'sheet') return addSheetPart(fp);
         if (tool === 'place' && pendingFootprint === fp.type) setTool('select');
         else setTool('place', fp.type);
       });
@@ -1214,7 +1467,14 @@ function mountPcbStudio() {
   }
 
   async function setViewMode(mode) {
+    if (mode === 'sheet' && routePoints.length) {
+      setStatus('Finish or cancel the active trace before opening the schematic.');
+      return;
+    }
+    suggestion = null;
     viewMode = mode;
+    root.classList.toggle('is-sheet', mode === 'sheet');
+    sheetStage.hidden = mode !== 'sheet';
     root.querySelectorAll('[data-pcb-view]').forEach((b) => {
       const on = b.dataset.pcbView === mode;
       b.classList.toggle('is-active', on);
@@ -1223,6 +1483,14 @@ function mountPcbStudio() {
     if (stage2d) stage2d.hidden = mode !== '2d';
     if (stage3d) stage3d.hidden = mode !== '3d';
     updateModeBanner();
+    if (mode === 'sheet') {
+      setTool('select');
+      sheet.render();
+      sheet.fit();
+      switchTab('inspect');
+      setStatus('Matching labels share a net. Wire crossings alone do not connect. Use Inspect to rename a pin net.');
+      return;
+    }
     if (mode === '3d') {
       setStatus('Loading 3D hardware render… Drag to orbit, scroll to zoom.');
       if (!viewer3d) {
@@ -1236,8 +1504,11 @@ function mountPcbStudio() {
         viewer3d.update(project);
         viewer3d.resize();
       }
+      updateAssembly();
+      viewer3d.markPart?.(selectedPart());
       setStatus('3D Board Preview: drag to orbit, scroll to zoom, or use Iso / Top / Bottom / Side.');
     } else {
+      fitView();
       setStatus('2D Layout Editor ready.');
     }
   }
@@ -1251,6 +1522,8 @@ function mountPcbStudio() {
     }
     pts = pts.filter((p, i) => i === 0 || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 0.05);
     if (pts.length >= 2) {
+      const issue = checkPath(routeChecker(project, { layer: activeLayer, width: traceWidth, net: routeNet }), pts);
+      if (issue) return setStatus(issue + '. Adjust width or cancel and reroute.');
       pushUndo();
       project.traces.push({
         id: nextId(project.traces, 't'),
@@ -1282,6 +1555,7 @@ function mountPcbStudio() {
       svg.setPointerCapture(e.pointerId);
       return;
     }
+    if (suggestion) return;
     const raw = clientToMm(e.clientX, e.clientY);
     const pt = { x: roundMm(snapMm(raw.x, gridMm)), y: roundMm(snapMm(raw.y, gridMm)) };
     const padEl = e.target.closest('[data-pad-num]');
@@ -1348,6 +1622,10 @@ function mountPcbStudio() {
     }
 
     if (tool === 'route') {
+      if (padEl?.dataset.hole === 'true') return setStatus('Mounting holes cannot carry copper.');
+      if (padEl?.dataset.layer && padEl.dataset.layer !== activeLayer) return setStatus('Switch to ' + padEl.dataset.layer + ' for this pad.');
+      if (padEl && !padEl.dataset.padNet) return setStatus('Assign this pin a net in Schematic or Inspect first.');
+      if (padEl && routePoints.length && padEl.dataset.padNet !== routeNet) return setStatus('Choose a pad on the same net.');
       const targetPt = padEl
         ? { x: Number(padEl.dataset.padX), y: Number(padEl.dataset.padY) }
         : pt;
@@ -1359,6 +1637,8 @@ function mountPcbStudio() {
       } else {
         const last = routePoints[routePoints.length - 1];
         const seg = buildRoutedSegment(last, targetPt, bendMode, flipBend);
+        const issue = checkPath(routeChecker(project, { layer: activeLayer, width: traceWidth, net: routeNet }), seg);
+        if (issue) return setStatus(issue + '. Try a waypoint or Tab to flip the bend.');
         routePoints.push(...seg.slice(1));
         if (padEl && padEl.dataset.padNet === routeNet && routeNet) commitTrace(null);
       }
@@ -1504,25 +1784,30 @@ function mountPcbStudio() {
   drcBadge?.addEventListener('click', () => switchTab('drc', true));
   ratsBadge?.addEventListener('click', () => switchTab('drc', true));
 
-  for (const cat of FOOTPRINT_CATEGORIES) {
+  mountFilter.addEventListener('change',renderPalette);
+  for (const cat of [...FOOTPRINT_CATEGORIES,'On board','DC models']) {
     catSelect?.appendChild(el('option', { value: cat, textContent: cat }));
   }
   searchInput?.addEventListener('input', renderPalette);
   catSelect?.addEventListener('change', renderPalette);
 
   root.querySelectorAll('[data-pcb-tool]').forEach((btn) => {
-    btn.addEventListener('click', () => setTool(btn.dataset.pcbTool));
+    btn.addEventListener('click', () => {
+      if (viewMode === 'sheet') setViewMode('2d');
+      setTool(btn.dataset.pcbTool);
+    });
   });
 
   root.querySelectorAll('[data-pcb-layer]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (routePoints.length) return setStatus('Finish the trace before changing layers.');
       activeLayer = btn.dataset.pcbLayer;
       root.querySelectorAll('[data-pcb-layer]').forEach((b) => {
         const on = b.dataset.pcbLayer === activeLayer;
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', String(on));
       });
-      updateModeBanner();
+      refreshPreview();
       render2D();
       setStatus(`Active copper layer: ${activeLayer === 'F.Cu' ? 'Top (F.Cu)' : 'Bottom (B.Cu)'}.`);
     });
@@ -1536,7 +1821,7 @@ function mountPcbStudio() {
   if (widthSel) {
     for (const w of TRACE_WIDTH_OPTIONS) widthSel.appendChild(el('option', { value: String(w), textContent: `${w} mm` }));
     widthSel.value = String(traceWidth);
-    widthSel.addEventListener('change', () => { traceWidth = Number(widthSel.value); updateModeBanner(); });
+    widthSel.addEventListener('change', () => { traceWidth = Number(widthSel.value); refreshPreview(); });
   }
 
   const bendBtn = document.getElementById('pcb-bend-mode');
@@ -1594,10 +1879,12 @@ function mountPcbStudio() {
   });
 
   document.getElementById('pcb-zoom-in')?.addEventListener('click', () => {
+    if (viewMode === 'sheet') return sheet.zoomBy(1.25);
     const nw = view.w * 0.8; const nh = view.h * 0.8;
     view.x += (view.w - nw) / 2; view.y += (view.h - nh) / 2; view.w = nw; view.h = nh; applyViewBox();
   });
   document.getElementById('pcb-zoom-out')?.addEventListener('click', () => {
+    if (viewMode === 'sheet') return sheet.zoomBy(0.8);
     const nw = Math.min(280, view.w * 1.25); const nh = Math.min(220, view.h * 1.25);
     view.x += (view.w - nw) / 2; view.y += (view.h - nh) / 2; view.w = nw; view.h = nh; applyViewBox();
   });
@@ -1612,6 +1899,37 @@ function mountPcbStudio() {
     routeNet = '';
     refreshAll();
     fitView();
+  }
+
+  const shareDialog = document.getElementById('pcb-share-dialog');
+  const shareNote = document.getElementById('pcb-share-note');
+  const shareStatus = document.getElementById('pcb-share-status');
+  const shareNative = document.getElementById('pcb-share-native');
+  document.getElementById('pcb-share').onclick = () => {
+    shareStatus.textContent = project.board.title+' · '+project.components.length+' parts · '+(project.shells?.length || 0)+' shell pieces';
+    shareNative.hidden = Boolean(host || !navigator.share || !navigator.canShare);
+    shareDialog.showModal();
+  };
+  shareDialog.addEventListener('close', () => { shareNote.value = ''; });
+  for (const button of shareDialog.querySelectorAll('[data-share-format]')) {
+    button.onclick = async () => {
+      try {
+        const kind = button.dataset.shareFormat;
+        const copy = shareCopy(project,models);
+        const {slug,name,json} = copy;
+        if (kind === 'zip') {
+          const files = classroomFiles(project,models,shareNote.value,copy);
+          downloadBlob(new Blob([buildZipBytes(files)], {type:'application/zip'}),slug+'-classroom.zip');
+        } else if (kind === 'native') {
+          const files = [new File([json],name,{type:'application/json'})];
+          if (!navigator.canShare({files})) throw new Error('Your device cannot share this file directly. Save an editable copy instead.');
+          await navigator.share({files});
+        } else downloadText(json,name,'application/json');
+        shareDialog.close();
+      } catch (err) {
+        if (err.name !== 'AbortError') shareStatus.textContent = err.message;
+      }
+    };
   }
 
   document.getElementById('pcb-save-json')?.addEventListener('click', () => {
@@ -1639,6 +1957,40 @@ function mountPcbStudio() {
   root.querySelectorAll('[data-pcb-cam]').forEach((btn) => {
     btn.addEventListener('click', () => viewer3d?.setCamera(btn.dataset.pcbCam));
   });
+  const gapInput = document.getElementById('pcb-explode');
+  const hardwareInput = document.getElementById('pcb-hardware');
+  function updateAssembly() {
+    const gap = Number(gapInput.value);
+    const mounts = project.components.filter(c => c.type === 'mount_m3').length;
+    const below = Math.max(0, ...project.components.filter(c => c.side === 'B').map(c => PART_HEIGHTS[c.type] || 0));
+    const above = tallestPart(project);
+    const { width, height } = project.board;
+    hardwareInput.disabled = !mounts;
+    document.getElementById('pcb-stack-size').textContent =
+      `${width} × ${height} × ${BOARD_THICKNESS} mm PCB · ${mounts} mounts. Estimated part heights: ${above} mm above, ${below} mm below.`;
+    document.getElementById('pcb-gap').textContent = gap + ' mm';
+    viewer3d?.setAssembly?.(gap, Boolean(mounts && hardwareInput.checked));
+  }
+  gapInput.addEventListener('input', updateAssembly);
+  hardwareInput.addEventListener('change', updateAssembly);
+  document.getElementById('pcb-reassemble').addEventListener('click', () => {
+    gapInput.value = '0';
+    updateAssembly();
+    viewer3d?.setCamera('iso');
+  });
+  canvas3d.addEventListener('pcb-pick', e => {
+    const c = project.components.find(part => part.id === e.detail);
+    if (!c) return;
+    selected = { kind: 'comp', id: c.id };
+    highlightNet = '';
+    document.getElementById('pcb-3d-spin').checked = false;
+    viewer3d?.setAutoRotate(false);
+    viewer3d?.markPart?.(c.id);
+    render2D();
+    switchTab('inspect');
+    setStatus(`${c.ref} · ${c.value || c.type} · ${c.side === 'B' ? 'Bottom' : 'Top'} · X ${c.x}, Y ${c.y} mm · Estimated height ${PART_HEIGHTS[c.type]} mm`);
+  });
+
   document.getElementById('pcb-3d-spin')?.addEventListener('change', (e) => viewer3d?.setAutoRotate(e.target.checked));
   document.getElementById('pcb-3d-cut')?.addEventListener('change', (e) => viewer3d?.setCutaway(e.target.checked));
   document.getElementById('pcb-3d-shell')?.addEventListener('click', () => shellInput?.click());
@@ -1681,13 +2033,18 @@ function mountPcbStudio() {
 
   // Keyboard shortcuts (safe: ignores form fields, handles nudging & preview rotation)
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (shareDialog.open || e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       document.getElementById(e.shiftKey ? 'pcb-redo' : 'pcb-undo')?.click();
       return;
     }
+    if (viewMode === 'sheet') {
+      if (e.key === 'Escape') sheet.reset();
+      return;
+    }
     if (e.key === 'Escape') {
+      if (suggestion) { setTool('select'); return; }
       if (routePoints.length > 0) commitTrace(null);
       else if (tool !== 'select') setTool('select');
       else if (highlightNet) { highlightNet = ''; render2D(); renderDrcTab(); }

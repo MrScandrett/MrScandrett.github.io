@@ -21,6 +21,12 @@ function Get-VerifiedArchive([string[]]$Urls, [string]$Destination, [string]$Exp
   throw 'No download source returned the verified archive. The file was not executed. Check the internet connection or ask IT to allow the publisher downloads.'
 }
 Write-Host 'This companion uses portable tools inside its own folder. No Git, npm install, admin setup, USB driver change, or firmware update is performed.'
+try {
+  $have = '__VERSION__'
+  $list = (Invoke-RestMethod -UseBasicParsing -Uri 'https://mrscandrett.fun/downloads/app-updates.json' -TimeoutSec 5).payload | ConvertFrom-Json
+  $latest = $list.apps.'nxt-compiler-windows'
+  if ([version]$latest.version -gt [version]$have) { Write-Host "NXT Compiler $($latest.version) is available. You have $have. Get it at https://mrscandrett.fun/$($latest.page)" -ForegroundColor Yellow }
+} catch { } # offline, or run from the repository
 if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { throw 'This automatic package targets Windows x64. On Windows ARM, ask IT to provide compatible Node.js and NBC/NXC, then use the repository companion.' }
 $node = $null
 $existing = Get-Command node.exe -ErrorAction SilentlyContinue

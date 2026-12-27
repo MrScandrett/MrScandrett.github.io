@@ -25,11 +25,12 @@ cd "$HERE/mac" # short file names, so none from this Mac end up in the app
 SDK="$(xcrun --sdk macosx --show-sdk-path)"; PIDS=(); PARTS=()
 for arch in "${ARCHS[@]}"; do
   xcrun swiftc -O -swift-version 5 -module-name FakeBookStudio -target "$arch-apple-macos13.3" -sdk "$SDK" \
-    -framework AppKit -framework WebKit -framework CoreMIDI ./*.swift -o "$OUT/work/$arch" & PIDS+=($!); PARTS+=("$OUT/work/$arch")
+    -framework AppKit -framework WebKit -framework CoreMIDI ./*.swift ../../shared/AppUpdater.swift -o "$OUT/work/$arch" & PIDS+=($!); PARTS+=("$OUT/work/$arch")
 done
 for pid in "${PIDS[@]}"; do wait "$pid"; done
 lipo -create "${PARTS[@]}" -output "$APP/Contents/MacOS/$NAME"
 strip -x "$APP/Contents/MacOS/$NAME"
+"$HERE/../shared/stamp.sh" "$APP" fake-book-studio "${1:-}"
 # A local signature. Without a Developer ID, other Macs ask before opening it the first time.
 codesign --force --sign - --identifier org.classroomos.fakebookstudio "$APP"
 echo "Built: $APP"

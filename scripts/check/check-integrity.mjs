@@ -120,6 +120,12 @@ async function checkLocalReference(sourceFile, value, baseDirs = [path.dirname(s
   if (!stripped || stripped.startsWith("#") || stripped.toLowerCase().startsWith("%23")) return;
 
   let target = decodePath(stripped);
+  // The private dashboard has its own origin. Cloudflare supplies logout,
+  // and the teacher Worker serves the imported text asset as /app.js.
+  if (rel(sourceFile) === "workers/teacher/index.html") {
+    if (target === "/cdn-cgi/access/logout") return;
+    if (target === "/app.js") target = "./app.txt";
+  }
   let candidates;
   if (target.startsWith("/")) {
     candidates = [path.join(ROOT, target.slice(1))];
@@ -160,6 +166,8 @@ async function walk(dirPath, files = []) {
 
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
+      // Minified staging output is checked as a build, like dist, not as source.
+      if (rel(path.join(dirPath, entry.name)) === "output/cloudflare-staging") continue;
       await walk(path.join(dirPath, entry.name), files);
       continue;
     }

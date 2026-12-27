@@ -60,6 +60,26 @@ async function signIn(page, mine) {
 async function sync(page) { await page.getByRole('button', { name: 'Sync now' }).click(); await page.locator('#mw-drive[data-state="idle"]').waitFor(); await page.waitForTimeout(100); await state(page, 'idle'); }
 const card = (page, id) => page.locator(`[data-tool="${id}"]`);
 
+test('New Project fits small screens and returns focus to the workspace', async (t) => {
+  const page = await device(t, new FakeDrive(), { clientId: '' });
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const start = page.locator('#mw-new');
+    await start.click();
+    await page.locator('#mw-picker').waitFor();
+    assert.equal(await page.locator('#mw-studios a').count(), 6);
+    assert.ok(await page.locator('#mw-picker').evaluate(d => d.scrollWidth <= d.clientWidth));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.keyboard.press('Escape');
+    await page.locator('#mw-picker').waitFor({ state: 'hidden' });
+    assert.ok(await start.evaluate(b => b === document.activeElement));
+    await start.click();
+    await page.locator('#mw-browse').click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'mw-search');
+  }
+  assert.deepEqual(page.errors, []);
+});
+
 test('without an account the hub lists saved work and everything on the site', async (t) => {
   const drive = new FakeDrive();
   const page = await device(t, drive, { work: 'A', clientId: '' });

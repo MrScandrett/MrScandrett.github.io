@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 597 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 598 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -158,7 +158,7 @@ Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 63 l
 - **PHY-23** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
 - **PHY-24** — The Speed of Light
 - **PHY-25** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-26** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics, The Internet_
+- **PHY-26** — What is WiFi? — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Electricity, Magnetism & Fields
 
@@ -499,7 +499,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 127 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 128 lessons
 
 ## Computer Science (CSC)
 
@@ -587,6 +587,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 ### Living with AI: Tools, Safety & Society
 
 - **AIM-19** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
+- **AIM-20** — What Does AI Cost the Planet?
 
 ## Robotics (ROB)
 

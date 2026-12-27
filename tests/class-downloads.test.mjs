@@ -26,6 +26,10 @@ test('the Mac apps link to the same release as their own pages', () => {
 
 test('software made here says how to open it the first time', () => {
   const made = items.filter(i => i.type === 'made');
-  assert.equal(made.length, 4);
+  assert.equal(made.length, 6);
+  for (const id of ['model-studio', 'model-studio-mac']) {
+    const item = made.find(i => i.id === id);
+    assert.ok(read('model-studio.html').includes(item.url));
+  }
   for (const item of made) assert.ok(item.steps.length >= 3 && item.lesson, item.id);
 });

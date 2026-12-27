@@ -63,6 +63,30 @@
       lesson: { kicker: "No Mac? Use it in your browser", title: "Fake Book", url: "lessons/music/theory/fake-book.html" }
     },
     {
+      id: "model-studio-mac",
+      title: "Model Studio for Mac",
+      description: "Use the 3D workshops in one Mac window with a shared project library and model transfers.",
+      type: "made", category: "3D Design", priority: false,
+      tags: ["3D", "CAD", "sculpture", "printing", "pottery"],
+      platforms: ["Mac"], icon: "3D",
+      actionLabel: "Download for Mac", url: "downloads/model-studio-mac.zip", direct: true,
+      info: "Preview 0.2.0 · macOS 13+ · Intel and Apple silicon · Locally signed, not notarized",
+      steps: ["Unzip and drag Model Studio into Applications.", "Open Model Studio. Managed Macs may require school approval.", "Choose Save Copy to keep editable projects in Downloads/Model Studio."],
+      lesson: { kicker: "Open online", title: "Model Studio", url: "model-studio.html" }
+    },
+    {
+      id: "model-studio",
+      title: "Model Studio Portable",
+      description: "Build with Workbench and Forge, carve marble, shape clay, throw pottery and prepare models for printing.",
+      type: "made", category: "3D Design", priority: false,
+      tags: ["3D", "CAD", "sculpture", "printing", "pottery"],
+      platforms: ["Mac", "Windows"], icon: "3D",
+      actionLabel: "Download ZIP", url: "downloads/model-studio.zip", direct: true,
+      info: "Offline browser app · Requires Python 3.9 or newer",
+      steps: ["Extract the full ZIP.", "Open Start Mac.command or Start Windows.bat.", "Keep the terminal open while modeling. Press Ctrl+C there to quit."],
+      lesson: { kicker: "Open online", title: "Model Studio", url: "model-studio.html" }
+    },
+    {
       id: "pcb-maker-studio",
       title: "PCB Maker Studio",
       description: "Design a circuit board and its 3D case, with or without the internet. Each board is saved as a file that opens in the app and on the website.",

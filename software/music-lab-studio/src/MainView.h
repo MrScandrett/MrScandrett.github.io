@@ -5,6 +5,8 @@
 #include "Icons.h"
 #include "ScoreView.h"
 
+extern "C" { void classroomUpdaterStart(); void classroomUpdaterCheck(); }      // ../shared/AppUpdater.swift
+
 /** The whole window: file buttons, transport, input picker, and one row per track. */
 class MainView : public juce::Component, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
 {

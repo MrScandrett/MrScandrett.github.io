@@ -88,6 +88,7 @@ export class ToolWheel {
       e.preventDefault();
       const tiles = this.tiles(), i = Math.max(0, this.index()) + next;
       const t = tiles[Math.max(0, Math.min(tiles.length - 1, i))];
+      if (!t) return;
       this.user = false;
       s.setTool(t.dataset.wtool);
       this.center(tiles.indexOf(t), true);
@@ -116,7 +117,13 @@ export class ToolWheel {
     if (this.query) {
       ids = ALL.filter((id) => label(id).toLowerCase().includes(this.query) || TOOLS[id].label.toLowerCase().includes(this.query) || TOOLS[id].key.toLowerCase() === this.query);
     }
-    return ids;
+    return ids.filter(id => this.s.groups.some(group => group.includes(id)));
+  }
+
+  availableFilters() {
+    const allowed = this.s.groups.flat();
+    return FILTERS.filter(([key]) => key === 'all' ||
+      (key === 'recent' ? this.recent : CATEGORIES[key]).some(id => allowed.includes(id)));
   }
 
   setFilter(f) {
@@ -129,7 +136,7 @@ export class ToolWheel {
 
   renderFilters() {
     const box = this.q('.lls-wd-filters');
-    const filters = FILTERS.filter(([k]) => k !== 'recent' || this.recent.length > 1 || this.filter === 'recent');
+    const filters = this.availableFilters().filter(([k]) => k !== 'recent' || this.recent.length > 1 || this.filter === 'recent');
     box.innerHTML = filters.map(([k, name]) => `<button type="button" class="lls-wd-chip" data-wfilter="${k}" aria-pressed="${k === this.filter}">${name}</button>`).join('')
       + `<button type="button" class="lls-wd-chip lls-wd-find" aria-label="Find a tool" aria-pressed="${!this.search.hidden}">${icon('search')}</button>`;
     box.querySelector('[aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
@@ -142,7 +149,7 @@ export class ToolWheel {
   }
 
   openPill() {
-    const items = FILTERS.filter(([k]) => k !== 'recent' || this.recent.length > 1)
+    const items = this.availableFilters().filter(([k]) => k !== 'recent' || this.recent.length > 1)
       .map(([k, name]) => ({ label: `${k === this.filter ? '✓ ' : ''}${name}`, action: () => this.setFilter(k) }));
     this.s.popup(this.q('.lls-wd-pill'), items, 'Filter tools');
   }

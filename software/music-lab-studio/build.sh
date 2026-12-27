@@ -18,13 +18,25 @@ fi
 
 BUILD="$CACHE/build"; ARCHS="$(uname -m)"; FLAGS=""
 if [ "${1:-}" = "--share" ]; then BUILD="$CACHE/share/build"; ARCHS="arm64;x86_64"; FLAGS="-ffile-prefix-map=$HOME=."; ENGINE="$(cd -P "$ENGINE" && pwd)"; fi
+
+# The updater every Mac app here shares is Swift, so it is built first and linked in.
+UPDATER="$BUILD/updater"; mkdir -p "$UPDATER"; PARTS=()
+SDK="$(xcrun --sdk macosx --show-sdk-path)"
+for arch in ${ARCHS//;/ }; do
+  (cd "$HERE" && xcrun swiftc -O -swift-version 5 -parse-as-library -static -emit-library -module-name AppUpdater -target "$arch-apple-macos12.0" -sdk "$SDK" \
+    ../shared/AppUpdater.swift -o "$UPDATER/$arch.a")
+  PARTS+=("$UPDATER/$arch.a")
+done
+lipo -create "${PARTS[@]}" -output "$UPDATER/libAppUpdater.a"
 cmake -S "$HERE" -B "$BUILD" -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$ARCHS" \
   -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_OBJC_FLAGS="$FLAGS" -DCMAKE_OBJCXX_FLAGS="$FLAGS" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DTRACKTION_DIR="$ENGINE"
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DTRACKTION_DIR="$ENGINE" \
+  -DUPDATER="$UPDATER/libAppUpdater.a" -DSWIFT_LIBS="$SDK/usr/lib/swift;$(dirname "$(dirname "$(xcrun --find swiftc)")")/lib/swift/macosx"
 cmake --build "$BUILD" --target MusicLabStudio
 APP="$BUILD/MusicLabStudio_artefacts/Release/Music Lab Studio.app"
 if [ "${1:-}" = "--share" ]; then strip -x "$APP/Contents/MacOS/Music Lab Studio"; fi
+"$HERE/../shared/stamp.sh" "$APP" music-lab-studio "${1:-}"
 # A local signature ties the microphone permission to this app. Without a Developer ID, other Macs ask before opening it.
 codesign --force --sign - --identifier org.classroomos.musiclabstudio "$APP"
 echo "Built: $APP"

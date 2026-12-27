@@ -30,6 +30,6 @@ else if (action === "save" && link) {
   execute(`INSERT INTO class_links(slug,title,lessons,published,expires_at)
     VALUES(${quote(slug)},${quote(title)},${quote(JSON.stringify(ids))},1,${time === null ? "NULL" : time/1000})
     ON CONFLICT(slug) DO UPDATE SET title=excluded.title,lessons=excluded.lessons,
-    published=1,expires_at=excluded.expires_at,revision=class_links.revision+1`);
+    published=1,starts_at=NULL,expires_at=excluded.expires_at,revision=class_links.revision+1`);
   console.log("Local preview: /class/" + slug);
 } else throw Error(usage);

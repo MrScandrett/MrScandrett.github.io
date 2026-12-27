@@ -10,7 +10,7 @@ software/fake-book-studio/build.sh
 ```
 
 `--install` also puts it in `~/Applications`. `--share` makes the zip behind **Get the Mac app** on the Fake Book page, for Intel and Apple
-silicon. It goes on this repository's GitHub releases (`fake-book-studio-v<version>`), never in the site. A new version needs a new release,
+silicon. Updates and the release steps are in [the software README](../README.md#updates). It goes on this repository's GitHub releases (`fake-book-studio-v<version>`), never in the site. A new version needs a new release,
 its number in `mac/Info.plist`, the two links and the size line in the page's `#fbMacDialog` and top bar, and its entry in
 `assets/js/pages/class-downloads.js`.
 
@@ -46,4 +46,4 @@ with its own name, so your own songs are never touched.
 ## Not in this version
 
 A Developer ID signature, so a Mac asks before opening it the first time. Google Drive import. Moving a whole library over from the browser (Share
-moves one song). A dark look. Updating itself. Windows: `app/host.js` already posts to `chrome.webview`, but there is no shell yet.
+moves one song). A dark look. Windows: `app/host.js` already posts to `chrome.webview`, but there is no shell yet.

@@ -10,7 +10,7 @@ software/pcb-maker-studio/build.sh
 ```
 
 `--install` also puts it in `~/Applications`. `--share` makes the zip behind **Get the Mac app** on the lesson page, for Intel and Apple
-silicon. It goes on this repository's GitHub releases (`pcb-maker-studio-v<version>`), never in the site. A new version needs a new
+silicon. Updates and the release steps are in [the software README](../README.md#updates). It goes on this repository's GitHub releases (`pcb-maker-studio-v<version>`), never in the site. A new version needs a new
 release, its number in `mac/Info.plist`, and the two links and the size line in the lesson's `#pcb-mac-dialog`,
 and its entry in `assets/js/pages/class-downloads.js`.
 
@@ -48,4 +48,4 @@ messages in `app/host.js` (it already posts to `chrome.webview`), call `PcbApp.l
 
 ## Not in this version
 
-A Developer ID signature, so a Mac asks before opening it the first time. Printing at actual size. Updating itself.
+A Developer ID signature, so a Mac asks before opening it the first time. Printing at actual size.

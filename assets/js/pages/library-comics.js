@@ -1053,6 +1053,10 @@
   root.innerHTML =
     '<header class="lc-header"><div><h1>Comics library</h1><p>Pick your grade, then choose a comic to read here or find at a library.</p></div>' +
       '<a class="lc-spot-open-all" href="comics-reader.html">Open comics reader</a></header>' +
+    '<details class="lc-teacher lc-rights"><summary>Rights &amp; Attribution</summary>' +
+      '<p>We design our own title cards. The credits below identify artwork used on cards and pages shown in the reader. A historical image’s status applies only to that image. New editions, translations and linked books may have separate rights.</p>' +
+      '<p><a href="data/comics-rights.json">View the source records (JSON)</a></p>' +
+      '<ol aria-live="polite"></ol></details>' +
     '<div class="lc-controls">' +
       '<div class="lc-search">' +
         '<span class="lc-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" style="display:block" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg></span>' +
@@ -1076,6 +1080,28 @@
     '</div>' +
     '<div class="lc-shelves"></div>' +
     '<details class="lc-teacher"><summary>For teachers and families</summary><p>Grades are suggested starting points. Guided titles include a reason to preview the specific volume or passage. Library links search for copies. Availability varies by library.</p><p>For discussion, ask who is treated as a neighbor, who gets overlooked, and which panel supports that reading.</p></details>';
+  var rights = root.querySelector('.lc-rights');
+  rights.addEventListener('toggle', async function () {
+    if (!rights.open || rights.dataset.loaded) return;
+    var list = rights.querySelector('ol');
+    rights.dataset.loaded = 'pending';
+    list.innerHTML = '<li>Loading credits…</li>';
+    try {
+      var response = await fetch('data/comics-rights.json');
+      if (!response.ok) throw new Error();
+      var records = await response.json();
+      list.innerHTML = records.map(function (record) {
+        var label = record.path.includes('/thumbnails/') ? 'Card' : 'Reader';
+        return '<li><strong>' + label + '</strong> · ' + esc(record.credit) +
+          ' <a href="' + esc(record.source) + '">' + esc(record.basis) + ' ↗</a></li>';
+      }).join('');
+      rights.dataset.loaded = 'true';
+    } catch {
+      delete rights.dataset.loaded;
+      list.innerHTML = '<li>Credits unavailable. Close and reopen to try again.</li>';
+    }
+  });
+
 
   /* ── Events ── */
   var searchInput = root.querySelector('#lcSearchInput');

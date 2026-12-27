@@ -1,0 +1,193 @@
+"use strict";
+const $=id=>document.getElementById(id);
+let rows=[], catalog=[], selected=[], current=null, dirty=false, busy=false;
+const byId=new Map();
+const note=text=>$("status").textContent=text;
+async function api(path,data){
+  const res=await fetch(path,data?{method:"POST",headers:{"Content-Type":"application/json","X-Teacher":"1"},body:JSON.stringify(data)}:{});
+  const value=await res.json().catch(()=>null);
+  if(!res.ok||!value)throw Error(value?.error||"Refresh and sign in again.");
+  return value;
+}
+function button(label,run,description){
+  const b=document.createElement("button");
+  b.textContent=label;b.type="button";b.onclick=run;
+  if(description)b.setAttribute("aria-label",description);
+  return b;
+}
+function state(r){
+  const now=Date.now()/1000;
+  return !r.published?"Draft":r.expires_at && r.expires_at<=now?"Closed":r.starts_at>now?"Scheduled":"Open";
+}
+function library(){
+  const term=$("search").value.toLowerCase().trim(), subject=$("subject").value;
+  const found=catalog.filter(x=>(!subject||x.primaryModule===subject)&&x.title.toLowerCase().includes(term));
+  $("results").replaceChildren(...found.map(x=>{
+    const b=button("+ "+x.title,()=>{selected.push(x.id);changed();render()});
+    b.disabled=selected.includes(x.id)||selected.length>=12;
+    const small=document.createElement("small");small.textContent=x.primaryModule+" · "+x.grades.join(", ");b.append(small);
+    return b;
+  }));
+  if(!found.length)$("results").textContent="No matching lessons.";
+}
+function changed(){dirty=true;$("share").disabled=true;note("Unsaved changes");}
+function render(){
+  library();
+  $("count").textContent="Lesson order · "+selected.length+"/12";
+  $("chosen").replaceChildren(...selected.map((id,i)=>{
+    const div=document.createElement("div"), label=document.createElement("span");
+    div.className="row";label.textContent=(i+1)+". "+(byId.get(id)?.title||"Unavailable — remove lesson");
+    div.append(label);
+    for(const [symbol,step,action] of [["↑",-1,"Move up"],["↓",1,"Move down"],["×",0,"Remove"]]){
+      const b=button(symbol,()=>{
+        if(step)[selected[i],selected[i+step]]=[selected[i+step],selected[i]];
+        else selected.splice(i,1);
+        changed();render();
+      },action+" "+label.textContent);
+      b.disabled=i+step<0||i+step>=selected.length;div.append(b);
+    }
+    return div;
+  }));
+  if(!selected.length)$("chosen").textContent="Choose a lesson to begin.";
+}
+function local(t){
+  if(!t)return "";
+  const d=new Date(t*1000);
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function sidebar(){
+  $("list").replaceChildren(...rows.map(r=>{
+    const b=button(r.title,()=>edit(r));
+    b.setAttribute("aria-current",String(r.slug===current?.slug));
+    const small=document.createElement("small");small.textContent=state(r)+" · /"+r.slug;b.append(small);return b;
+  }));
+  if(!rows.length)$("list").textContent="No saved links yet.";
+}
+function edit(r,force=false){
+  if(busy||(!force&&dirty&&!confirm("Discard unsaved changes?")))return;
+  if(current?.slug!==r?.slug){
+    for(const id of ["task","starter","due"]) $(id).value="";
+    invalidateTask();
+  }
+  current=r;dirty=false;note("");
+  $("heading").textContent=r?"Edit class link":"New class link";
+  $("slug").value=r?.slug||"";$("slug").readOnly=!!r;$("title").value=r?.title||"";
+  $("start").value=local(r?.starts_at);$("end").value=local(r?.expires_at);
+  $("active").checked=!!r?.published;
+  selected=r?JSON.parse(r.lessons):[];
+  $("remove").disabled=$("duplicate").disabled=!r;
+  $("share").disabled=!r||state(r)!=="Open";sidebar();render();
+}
+async function commit(data){
+  if(busy)return;
+  busy=true;$("editor").inert=true;
+  try{
+    await api("/links",data);
+    rows=await api("/links");
+    busy=false;edit(rows.find(r=>r.slug===data.slug)||null,true);
+    note(data.action==="delete"?"Deleted.":"Saved.");
+  }catch(e){note(e.message)}finally{busy=false;$("editor").inert=false}
+}
+$("editor").onsubmit=e=>{
+  e.preventDefault();
+  const time=id=>$(id).value?Math.floor(new Date($(id).value).getTime()/1000):null;
+  commit({action:"save",slug:$("slug").value,title:$("title").value,lessons:selected,
+    starts_at:time("start"),expires_at:time("end"),published:$("active").checked,revision:current?.revision||0});
+};
+$("editor").oninput=e=>{if(!["search","subject"].includes(e.target.id))changed()};
+$("search").oninput=$("subject").onchange=library;
+$("search").onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
+$("add").onclick=()=>edit(null);
+$("duplicate").onclick=()=>{
+  const copy={...current,slug:"",title:$("title").value,lessons:JSON.stringify(selected),published:0,starts_at:null,expires_at:null};
+  edit(copy,true);current=null;$("slug").readOnly=false;$("remove").disabled=$("duplicate").disabled=true;
+  $("heading").textContent="New class link";changed();$("slug").focus();
+};
+$("remove").onclick=()=>{if(current&&confirm("Delete /class/"+current.slug+"?"))commit({action:"delete",slug:current.slug,revision:current.revision})};
+$("share").onclick=async()=>{
+  const r=current;if(!r||dirty||state(r)!=="Open")return;
+  try{
+    const res=await fetch("/qr/"+r.slug);
+    if(!res.ok||res.headers.get("Content-Type")!=="image/svg+xml")throw Error();
+    const svg=await res.text();if(current!==r||dirty)return;
+    $("code").innerHTML=svg;
+    $("launch").textContent=$("launch").href="https://mrscandrett.fun/class/"+r.slug;
+    $("caption").textContent=r.title;$("copy").textContent="Copy link";$("dialog").showModal();
+  }catch{note("Could not load QR code. Refresh and try again.")}
+};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("launch").href);$("copy").textContent="Copied"}catch{$("copy").textContent="Select the link above to copy"}};
+$("close").onclick=()=>$("dialog").close();
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=""}};
+setInterval(()=>{sidebar();$("share").disabled=dirty||!current||state(current)!=="Open"},30000);
+$("editor").inert=true;$("add").disabled=true;
+Promise.all([api("/lessons"),api("/links")]).then(([lessons,links])=>{
+  rows=links;catalog=lessons;catalog.forEach(x=>byId.set(x.id,x));
+  $("subject").add(new Option("All subjects",""));
+  [...new Set(catalog.map(x=>x.primaryModule))].sort().forEach(s=>$("subject").add(new Option(s,s)));
+  edit(rows[0]||null);$("editor").inert=false;$("add").disabled=false;
+}).catch(e=>note(e.message));
+
+// Assignments travel in the fragment. Private responses never enter the link database.
+function invalidateTask(){
+  $("taskOutput").hidden=true;
+  $("taskURL").value="";
+  $("taskNote").textContent="";
+}
+for(const id of ["task","starter","due","editor"]) $(id).addEventListener("input",invalidateTask);
+$("makeTask").onclick=()=>{
+  $("taskOutput").hidden=true;
+  const instructions=$("task").value.trim();
+  if(!current || dirty || state(current)!=="Open" || !instructions){
+    $("taskNote").textContent="Save and select an open class link and add instructions first.";
+    return;
+  }
+  const due=$("due").value ? new Date($("due").value).getTime() : null;
+  if(due!==null && !(due>Date.now())){
+    $("taskNote").textContent="Choose a future due date or leave it blank.";
+    return;
+  }
+  const task={v:1,id:crypto.randomUUID(),slug:current.slug,title:current.title,instructions,starter:$("starter").value,due};
+  $("taskURL").value="https://mrscandrett.fun/my-work.html#assignment="+encodeURIComponent(JSON.stringify(task));
+  $("taskOutput").hidden=false;
+  $("taskURL").select();
+  $("taskNote").textContent="Copy and keep this link. Each new link creates a separate assignment. The class link schedule still applies to lesson access.";
+};
+function deskDownload(blob,name){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+$("handin").onchange=async()=>{
+  const file=$("handin").files[0];
+  $("review").hidden=true;
+  $("reviewNote").textContent="";
+  if(!file)return;
+  try{
+    if(file.size>7500000)throw Error();
+    const r=JSON.parse(await file.text());
+    if($("handin").files[0]!==file)return;
+    if(r.kind!=="class-response-v1" || ![r.id,r.attempt].every(x=>typeof x==="string"&&/^[a-f0-9-]{36}$/.test(x)) ||
+       typeof r.title!=="string" || r.title.length>60 || typeof r.answer!=="string" || !r.answer.trim() || r.answer.length>5000 ||
+       typeof r.code!=="string" || r.code.length>32 || typeof r.zip!=="string" || (r.zip && !r.zip.startsWith("UEsDB")))throw Error();
+    $("submissionText").textContent=[r.title,"Student code · "+r.code,r.answer].join("\n\n");
+    $("comments").value="";
+    $("decision").value="revise";
+    $("attachment").hidden=!r.zip;
+    $("attachment").onclick=()=>{
+      try{
+        const bytes=Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0));
+        deskDownload(new Blob([bytes],{type:"application/zip"}),"Project.zip");
+      }catch{$("reviewNote").textContent="Could not read this attachment."}
+    };
+    $("returnTask").onclick=()=>{
+      const message=$("comments").value.trim();
+      if(!message){$("reviewNote").textContent="Add feedback before downloading.";return;}
+      const result={kind:"class-feedback-v1",id:r.id,attempt:r.attempt,decision:$("decision").value,message};
+      deskDownload(new Blob([JSON.stringify(result)],{type:"application/json"}),"Feedback-"+r.attempt.slice(0,8)+".json");
+      $("reviewNote").textContent="Return the downloaded file privately to this student.";
+    };
+    $("review").hidden=false;
+  }catch{$("reviewNote").textContent="Choose a ClassroomOS response JSON file."}
+};

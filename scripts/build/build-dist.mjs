@@ -79,7 +79,7 @@ async function copySite() {
 const PUBLIC_ROOT_PAGES = [
   "", "about.html", "ai-studio-galaxy.html", "applications.html", "bible.html",
   "class-downloads.html", "code-bridge.html", "comics-reader.html", "creative-portfolio.html",
-  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "music-lab.html", "my-work.html",
+  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "model-studio.html", "design-studio.html", "music-lab.html", "my-work.html",
   "paths.html", "practice-room.html", "print-prep.html", "privacy.html", "project.html",
   "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
   "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",

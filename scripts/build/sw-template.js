@@ -128,3 +128,51 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+// Explicit student opt-in. Only static workspace shells and their public code are eligible.
+var workPages = ['my-work.html', 'creative-portfolio.html', 'lessons/web-design/web-studio.html'];
+var workAssets = [
+  'css/main.css','css/classroom-home.css','css/pages/my-work.css','css/creation-app.css','css/creative-portfolio.css',
+  'css/classroom-fonts.css','css/components/header-row.css','css/components/layout-guard.css',
+  'css/components/lesson-shell.css','css/components/glass.css','css/components/signature-themes.css',
+  'css/lessons/web-studio.css','css/lessons/web-design-pathway.css','css/lessons/web-blocks.css',
+  'js/theme-registry.js','js/theme-lighting.js','js/nav-mobile.js','js/visitor-memory.js','js/creation-app.js',
+  'js/assignments.mjs','js/work-device.mjs','js/creative-portfolio.js','vendor/jszip.min.js',
+  'js/reader-files.mjs','js/site-move/move-core.mjs'
+].map(function (path) { return 'assets/' + path; });
+['assets/js/drive-sync/', 'assets/js/web-studio/'].forEach(function (dir) {
+  Object.keys(MANIFEST[dir] || {}).forEach(function (name) {
+    if (/^[a-z-]+\.mjs$/.test(name)) workAssets.push(dir + name);
+  });
+});
+
+async function prepareWork(checkOnly) {
+  var pages = await caches.open(PAGE_CACHE);
+  var assets = await caches.open(CACHE);
+  var paths = workAssets.concat(workPages);
+  // Keep simultaneous requests bounded on school Wi-Fi.
+  async function next() {
+    while (paths.length) {
+      var path = paths.shift();
+      var page = workPages.includes(path);
+      var hash = hashOf(path);
+      if (!page && !hash) throw Error('Missing asset');
+      var cache = page ? pages : assets;
+      var key = page ? self.location.origin + BASE + path : keyFor(path, hash);
+      if (await cache.match(key)) continue;
+      if (checkOnly) throw Error('Not ready');
+      var response = await fetch(new Request(self.location.origin + BASE + path, {cache:'reload',credentials:'omit'}));
+      if (!response.ok || response.type !== 'basic' || response.redirected ||
+          (!page && /text\/html/i.test(response.headers.get('content-type') || ''))) throw Error('Unavailable');
+      await cache.put(key,response);
+    }
+  }
+  await Promise.all([next(),next(),next()]);
+}
+
+self.addEventListener('message', function(event) {
+  if (!event.ports[0] || !['work-check','work-prepare'].includes(event.data)) return;
+  event.waitUntil(prepareWork(event.data === 'work-check').then(function(){
+    event.ports[0].postMessage(true);
+  },function(){ event.ports[0].postMessage(false); }));
+});

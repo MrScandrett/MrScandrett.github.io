@@ -128,7 +128,7 @@ function modelViewer(el, id) {
 }
 
 // ── the tab ──────────────────────────────────────────────────────────────
-export function buildDailyArtifact(panel, key, artifacts, saved, persist, onChange, el) {
+export function buildDailyArtifact(panel, key, artifacts, saved, persist, onChange, el, kit) {
   const artifact = artifactForDay(key, artifacts);
   const progress = saved.artifact?.id === artifact.id ? saved.artifact : null;
   const state = {
@@ -339,8 +339,14 @@ export function buildDailyArtifact(panel, key, artifacts, saved, persist, onChan
     refresh();
     showResult(true);
     onChange();
+    kit?.celebrate();
   });
 
+  kit?.result(() => {
+    if (!state.done) return null;
+    const score = roundScore({ km: distanceKm(state.guess, artifact.point), guessYear: state.year, actualYear: artifact.year, clue: state.clue });
+    return { title: 'Guess made!', text: `${POINTS.format(score.total)} of ${POINTS.format(MAX_POINTS * 2)} points`, lesson: [artifact.lesson.label, artifact.lesson.href] };
+  });
   if (state.done) showGuess(false);
   else showExplore(false);
 }

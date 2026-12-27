@@ -50,7 +50,7 @@ test('Layer Lab options can collapse without hiding the tool rail', async t => {
   const { window } = new JSDOM('<main id="pe-studio"></main>', { url:'https://example.org/' });
   const { document } = window;
   const studio = Object.create(Studio.prototype);
-  Object.assign(studio, { root:document.querySelector('main'), uid:'lls1', menus() { return { File:[] }; }, updateColors() {}, setTool() {} });
+  Object.assign(studio, { root:document.querySelector('main'), uid:'lls1', opts:{}, groups:[], menus() { return { File:[] }; }, updateColors() {}, setTool() {} });
   const globals = { window, document, ResizeObserver:class { observe() {} } };
   for (const [key, value] of Object.entries(globals)) {
     const old = Object.getOwnPropertyDescriptor(globalThis, key);

@@ -224,3 +224,22 @@ html.creation-app-locked .site-header { visibility: hidden; }
 @media screen and (max-width: 799px) {
   [data-touch-active] > .creation-dock button { touch-action: pan-x pinch-zoom; }
 }
+
+.creation-app-toolbar .creation-files-link,
+.creation-app-toolbar .creation-files :is(button,a) {
+  display: inline-flex; align-items: center; justify-content: center; font: inherit;
+  color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px;
+  font-size: .85rem; min-height: 2rem; padding: .3rem .8rem; cursor: pointer; text-decoration: none;
+}
+.creation-app-toolbar > .creation-files-link { margin-inline-end: .4rem; }
+.creation-app-toolbar dialog.creation-files {
+  box-sizing: border-box; width: min(21rem,94vw); max-height: 88dvh; overflow: auto;
+  padding: 1rem; border-radius: 1rem; border: 1px solid var(--line,#888);
+  color: var(--text,#222); background: var(--bg,#fff); margin: auto;
+}
+.creation-app-toolbar .creation-files::backdrop { background: rgb(0 0 0 / .5); }
+.creation-app-toolbar .creation-files[open] { display: grid; gap: .4rem; }
+.creation-app-toolbar .creation-files :is(button,a) { min-height: 44px; border-radius: .6rem; justify-content: flex-start; }
+.creation-app-toolbar .creation-files button:disabled { opacity: .55; cursor: default; }
+.creation-app-toolbar .creation-files :is(button,a):hover { background: color-mix(in srgb,currentColor 10%,transparent); }
+@media (pointer:coarse) { .creation-app-toolbar .creation-files-link { min-height: 44px; } }

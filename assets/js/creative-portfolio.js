@@ -63,14 +63,148 @@
       req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
     });
   }
-  async function write(project,files) {
+  const prompts = {
+    description:'What did you make?',
+    reflection:'What changed from your first try? What did you learn?',
+    next:'What would you try next?'
+  };
+  const picture = r => /^image\/(png|jpeg|webp|gif|avif)$/.test(r.type);
+  const reference = r => r.ref || r.id;
+  function notes(value) {
+    const out = { featured:value?.featured === true };
+    for (const key of [...Object.keys(prompts),'before','after']) {
+      out[key] = typeof value?.[key] === 'string' ? value[key].slice(0,1500) : '';
+    }
+    return out;
+  }
+
+  function editReflection(project, rows) {
+    const dialog = element('dialog',null,content,'pf-editor');
+    dialog.setAttribute('aria-label','Project reflection');
+    const form = element('form',null,dialog);
+    element('h2',project.name,form);
+    const current = notes(project.notes);
+    const label = element('label',null,form);
+    const featured = element('input',null,label);
+    featured.type='checkbox';
+    featured.checked=current.featured;
+    label.append(' Include in my progress report');
+    const fields = {};
+    for (const [key,prompt] of Object.entries(prompts)) {
+      const field = fields[key] = element('textarea',null,element('label',prompt,form));
+      field.maxLength=1500;
+      field.value=current[key];
+    }
+    const images = rows.filter(picture);
+    for (const key of ['before','after']) {
+      const select = fields[key] = element('select',null,element('label',key==='before'?'Before':'After',form));
+      select.add(new Option('No picture',''));
+      images.forEach((r,i)=>select.add(new Option((i+1)+' · '+r.name,reference(r))));
+      select.value=current[key];
+    }
+    if (!images.length) element('p','Add exported pictures to compare two versions here.',form);
+    const warning = element('p','',form);
+    warning.role='status';
+    const bar = element('div',null,form,'actions');
+    const save = element('button','Save reflection',bar);
+    action(bar,'Cancel',()=>dialog.close()).type='button';
+    dialog.onclose=()=>dialog.remove();
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const data = {featured:featured.checked};
+      for(const [key,field] of Object.entries(fields)) data[key]=field.value.trim();
+      if(data.before && data.before===data.after){warning.textContent='Choose two different pictures.';return;}
+      save.disabled=true;
+      try {
+        await write(project,[],data);
+        dialog.close();
+        await render();
+        message.textContent='Reflection saved.';
+      } catch {warning.textContent='Could not save. Check storage or reopen the latest project. Copy your text first.';}
+      finally {save.disabled=false;}
+    };
+    dialog.showModal();
+  }
+
+  async function showStory(parent,project,rows,token) {
+    const data=notes(project.notes);
+    const pair=element('div',null,parent,'pf-pair');
+    for(const key of ['before','after']){
+      const row=rows.find(r=>reference(r)===data[key] && picture(r));
+      if(!row)continue;
+      const file=await blob(row.id);
+      if(token!==generation)return;
+      if(!file || !picture(file))continue;
+      const figure=element('figure',null,pair);
+      const img=element('img',null,figure);
+      img.alt=row.name;
+      img.src=URL.createObjectURL(file);
+      previews.push(img.src);
+      element('figcaption',(key==='before'?'Before':'After')+' · '+row.name,figure);
+    }
+    for(const [key,prompt] of Object.entries(prompts)){
+      if(!data[key])continue;
+      element('strong',prompt,parent);
+      element('p',data[key],parent,'pf-answer');
+    }
+  }
+
+  async function report(projects,token){
+    const selected=projects.filter(p=>p.notes?.featured===true && (!chapter||chapter===p.chapter))
+      .sort((a,b)=>a.chapter.localeCompare(b.chapter)||a.name.localeCompare(b.name));
+    const page=element('section',null,content,'pf-report');
+    element('h2',(chapters[chapter]||'My portfolio')+' · Progress report',page);
+    element('p',new Date().toLocaleDateString()+' · '+selected.length+' selected',page);
+    if(!selected.length){
+      element('p','Open a project, choose Edit reflection and check Include in my progress report.',page);
+      return;
+    }
+    for(const p of selected){
+      const rows=await entries(p.id);
+      if(token!==generation)return;
+      const article=element('article',null,page);
+      element('p',chapters[p.chapter],article,'kicker');
+      element('h2',p.name,article);
+      await showStory(article,p,rows,token);
+      if(token!==generation)return;
+      element('small',rows.map(r=>r.name).join(' · '),article);
+    }
+    const bar=element('div',null,page,'actions');
+    action(bar,'Print / Save PDF',async()=>{
+      await Promise.allSettled([...page.querySelectorAll('img')].map(img=>img.decode()));
+      if(token===generation)window.print();
+    });
+    action(bar,'Download portfolio ZIP',async()=>{
+      const zip=new JSZip();
+      zip.file('Progress report.txt',selected.map((p,i)=>{
+        const data=notes(p.notes);
+        return ['Project-'+(i+1)+'.zip', chapters[p.chapter], p.name,
+          ...Object.entries(prompts).filter(([key])=>data[key]).map(([key,label])=>label+'\n'+data[key])
+        ].join('\n');
+      }).join('\n\n'));
+      for(const [i,p] of selected.entries()){
+        zip.file('Project-'+(i+1)+'.zip',await projectZip(p));
+      }
+      download(await zip.generateAsync({type:'blob'}),'My portfolio.zip');
+    });
+    element('p','The ZIP includes every attached file in the selected projects. Restore each project ZIP separately.',page,'pf-help');
+  }
+
+  async function write(project,files,reflection=null,refs=[]) {
     const connection = await db;
     return new Promise((resolve,reject) => {
       const tx = connection.transaction(['projects','entries','files'],'readwrite');
-      tx.objectStore('projects').put(project);
-      for (const file of files) {
+      const projects = tx.objectStore('projects');
+      const current = projects.get(project.id);
+      current.onsuccess = () => {
+        if(reflection && (!current.result || current.result.updated!==project.updated)) return tx.abort();
+        const record={...(current.result || project),updated:new Date().toISOString()};
+        if(reflection)record.notes=reflection;
+        projects.put(record);
+      };
+      for (const [i,file] of files.entries()) {
         const id = crypto.randomUUID();
-        tx.objectStore('entries').add({id,project:project.id,name:file.name,type:file.type});
+        tx.objectStore('entries').add({id,ref:refs[i]||id,project:project.id,name:file.name,type:file.type});
         tx.objectStore('files').add(file,id);
       }
       tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
@@ -81,13 +215,19 @@
   function download(data,name) {
     const a=document.createElement('a'); a.href=URL.createObjectURL(data); a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }
-  async function backup(project) {
+  async function projectZip(project) {
     const zip = new JSZip(), files = [];
     for (const r of await entries(project.id)) {
-      zip.file('files/'+r.id,await blob(r.id));files.push({path:'files/'+r.id,name:r.name,type:r.type});
+      const file=await blob(r.id);
+      if(!file)throw Error('A file is missing. Export stopped.');
+      const path='files/'+files.length;
+      zip.file(path,file);files.push({path,ref:reference(r),name:r.name,type:r.type});
     }
-    zip.file('portfolio.json',JSON.stringify({version:1,name:project.name,chapter:project.chapter,files}));
-    download(await zip.generateAsync({type:'blob'}),project.name+' - portfolio.zip');
+    zip.file('portfolio.json',JSON.stringify({version:1,name:project.name,chapter:project.chapter,notes:notes(project.notes),files}));
+    return zip.generateAsync({type:'blob'});
+  }
+  async function backup(project) {
+    download(await projectZip(project),project.name+' - portfolio.zip');
   }
   $('restore').onclick = () => $('archive').click();
   $('archive').onchange = async e => {
@@ -103,8 +243,8 @@
         if(typeof r.name!=='string'||!r.name||typeof r.path!=='string'||!zip.file(r.path))throw Error('A project file is missing.');
         files.push(new File([await zip.file(r.path).async('blob')],r.name,{type:r.type || ''}));
       }
-      const p={id:crypto.randomUUID(),name:m.name,chapter:m.chapter};
-      await write(p,files); navigate(p.chapter,p.id);
+      const p={id:crypto.randomUUID(),name:m.name,chapter:m.chapter,notes:notes(m.notes)};
+      await write(p,files,null,m.files.map(r=>typeof r.ref==="string"?r.ref:"")); navigate(p.chapter,p.id);
     }catch(err){message.textContent=err.message;}
   };
   function navigate(key,id='') {
@@ -128,7 +268,7 @@
     const token=++generation;
     const projects=await read('projects',s=>s.getAll());
     if(token!==generation)return;
-    previews.forEach(url=>URL.revokeObjectURL(url));previews=[];content.replaceChildren();message.textContent='';
+    previews.forEach(url=>URL.revokeObjectURL(url));previews=[];content.replaceChildren();content.parentElement.scrollTop=0;message.textContent='';
     const p=projects.find(row=>row.id===projectId);
     const folders=$('folders');folders.replaceChildren();
     const count=key=>projects.filter(row=>!key||row.chapter===key).length;
@@ -141,6 +281,17 @@
     const head=element('div',null,content,'drawer-head');
     if(p||chapter)element('p',p?chapters[p.chapter]+' · project folder':'Chapter drawer',head,'kicker');
     element('h2',p?p.name:chapters[chapter] || 'All projects',head);
+    if(!p){
+      const controls=element('div',null,content,'actions');
+      action(controls,'Progress report',async()=>{
+        const next=++generation;
+        content.parentElement.scrollTop=0;
+        content.replaceChildren();
+        const back=element('div',null,content,'actions');
+        action(back,'Back to projects',render);
+        await report(projects,next);
+      });
+    }
     if(p){
       const bar=element('div',null,content,'actions');
       const picker=element('input',null,bar);picker.type='file';picker.multiple=true;picker.hidden=true;
@@ -148,6 +299,12 @@
       element('p','Export your work from a tool, then add its files here. Download a ZIP before clearing browser data.',content);
       picker.onchange=async()=>{try{await write(p,[...picker.files]);await render();}catch(err){message.textContent=err.message;}};
       const grid=element('div',null,content,'grid'), rows=await entries(p.id);
+      if(token!==generation)return;
+      action(bar,'Edit reflection',()=>editReflection(p,rows));
+      const story=element('section',null,content,'pf-story');
+      grid.before(story);
+      if(p.notes?.featured)element('p','★ Included in my progress report',story);
+      await showStory(story,p,rows,token);
       if(token!==generation)return;
       if(!rows.length)element('p','This folder is empty.',grid,'empty');
       for(const r of rows){
@@ -178,10 +335,13 @@
     element('h3','Saved projects',content);
     const grid=element('div',null,content,'grid');
     for(const row of projects.filter(row=>!chapter||row.chapter===chapter)){
-      const card=fileCard(grid,row.name,icon[row.chapter],()=>navigate(row.chapter,row.id),'project');tint(card,row.chapter);element('small',chapters[row.chapter],card);
+      const card=fileCard(grid,(row.notes?.featured?'★ ':'')+row.name,icon[row.chapter],()=>navigate(row.chapter,row.id),'project');tint(card,row.chapter);element('small',chapters[row.chapter],card);
     }
     if(!grid.childElementCount)element('p',chapter?'Create a folder for your first project.':'Choose a chapter to start a project.',grid,'empty');
     if(chapter)toolList(content,chapter,'');
   }
-  Promise.all([catalog(),db]).then(render).catch(err=>{message.textContent='Portfolio could not open. '+err.message;});
+  Promise.all([catalog().catch(()=>false),db]).then(async ([catalogReady])=>{
+    await render();
+    if(catalogReady===false) message.textContent='Workshop directory unavailable. Your local projects still work.';
+  }).catch(err=>{message.textContent='Portfolio could not open. '+err.message;});
 })();

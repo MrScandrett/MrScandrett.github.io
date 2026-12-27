@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher desk · ClassroomOS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#142f30;font:16px/1.45 system-ui}header,main{max-width:1200px;margin:auto;padding:20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #c9d5ce}a{color:#07615a}main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}section,aside{background:white;border:1px solid #d7ded6;padding:20px;border-radius:18px;min-width:0}aside{align-self:start}h1,h2,p{margin:0 0 12px}h1{font:600 32px Georgia}h2{font-size:18px}button,input,select{font:inherit;color:inherit;border-radius:9px;border:1px solid #a8bbb4;padding:10px;background:white;max-width:100%;min-height:44px}button{cursor:pointer;font-weight:600}button:hover,button[aria-current=true]{background:#e0f3ec}button.primary{background:#126458;color:white;border-color:#126458}button:disabled{opacity:.45;cursor:default}input:not([type=checkbox]),select{width:100%;margin-top:5px}label{display:block;font-size:14px;font-weight:600}input[type=checkbox]{vertical-align:middle;min-height:auto;width:18px;height:18px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}small{display:block;color:#526b63;font-weight:400}#list button,#results button{width:100%;text-align:left;margin:4px 0;overflow-wrap:anywhere}#results{max-height:340px;overflow:auto}#chosen>div{padding:10px 0;border-bottom:1px solid #ddd}#chosen span{flex:1;min-width:100px}#chosen button{margin-left:4px}#status{margin:12px 0;color:#924016}#code svg{width:min(300px,100%)}dialog{border:0;border-radius:18px;text-align:center;width:min(440px,94vw);overflow-wrap:anywhere}dialog::backdrop{background:#13353399}#remove{color:#9a3022}hr{border:none;border-top:1px solid #ddd;margin:20px 0} @media(max-width:780px){main,.pair{grid-template-columns:1fr}main{padding:10px}#list{max-height:175px;overflow:auto}section,aside{padding:14px}}
+textarea{width:100%;font:inherit;padding:10px;border:1px solid #a8bbb4;border-radius:9px}#assignments{grid-column:1/-1}#assignments label{margin:10px 0}#submissionText{white-space:pre-wrap;overflow-wrap:anywhere}#assignments [hidden]{display:none}
+</style>
+<header><strong>ClassroomOS &nbsp; / &nbsp; Teacher desk</strong><a href="/cdn-cgi/access/logout">Sign out</a></header>
+<main><aside><div class="row"><h2>Class links</h2><button id="add">+ New</button></div><div id="list"></div></aside>
+<section><h1 id="heading">New class link</h1>
+<p>Use a public lesson title. Keep student names and private notes out of links.</p>
+<form id="editor">
+<div class="pair"><label>Class title<input required id="title" maxlength="60" placeholder="Robot motion"></label><label>Short link · mrscandrett.fun/class/<input required id="slug" pattern="[a-z0-9][a-z0-9\-]{0,47}" placeholder="robotics"></label></div>
+<div class="pair"><div><h2>Lesson library</h2><label>Subject<select id="subject"></select></label><label>Search<input id="search" type="search" placeholder="Find a lesson"></label><div id="results"></div></div>
+<div><h2 id="count">Lesson order</h2><div id="chosen"></div></div></div>
+<hr><div class="pair"><label>Opens · local time<input type="datetime-local" id="start"></label><label>Closes · local time<input type="datetime-local" id="end"></label></div>
+<label><input type="checkbox" id="active"> Enable the link during this schedule</label>
+<small>Blank dates leave that end open. Closing a link won’t revoke a queue that students already opened.</small>
+<p id="status" role="status"></p>
+<div class="row"><button class="primary" id="save">Save class link</button><button type="button" id="duplicate">Duplicate</button><button type="button" id="share">Launch &amp; QR</button><button type="button" id="remove">Delete</button></div></form>
+</section>
+<section id="assignments">
+<h2>Assignments</h2>
+<p>Choose an open class link above. Anyone with the assignment link can read its instructions and starter text. Keep them free of personal details.</p>
+<label>Instructions<textarea id="task" maxlength="800" rows="3"></textarea></label>
+<label>Response template (optional)<textarea id="starter" maxlength="500" rows="2" placeholder="My prediction… My evidence…"></textarea></label>
+<label>Due in your local time (optional)<input id="due" type="datetime-local"></label>
+<button id="makeTask">Create assignment link</button>
+<label hidden id="taskOutput">Share this link with students<input readonly id="taskURL"></label>
+<p id="taskNote" role="status"></p>
+<hr><h2>Review a hand-in</h2>
+<p>Open one student response at a time. Files stay on this device. Verify the sender through your normal hand-in channel.</p>
+<label>Response file<input type="file" id="handin" accept=".json"></label>
+<div hidden id="review"><p id="submissionText"></p>
+<button id="attachment">Download attached project ZIP</button>
+<label>Decision<select id="decision"><option value="revise">Request revision</option><option value="complete">Complete</option><option value="showcase">Recommend for Showcase (no publication)</option></select></label>
+<label>Feedback<textarea id="comments" maxlength="2000" rows="4"></textarea></label>
+<button id="returnTask">Download feedback to return privately</button></div>
+<p role="status" id="reviewNote"></p>
+</section></main>
+<dialog id="dialog" aria-labelledby="caption"><h2 id="caption"></h2><div id="code"></div><p><a id="launch" target="_blank" rel="noopener"></a></p><button id="copy">Copy link</button> <button id="close">Close</button></dialog>
+<script src="/app.js"></script></html>

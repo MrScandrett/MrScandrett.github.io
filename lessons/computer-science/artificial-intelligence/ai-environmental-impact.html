@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Does AI Cost the Planet? · ClassroomOS</title>
+  <meta name="description" content="Estimate the electricity, water and carbon behind AI text, images and video. Change the power grid and cooling, compare studies that disagree, and weigh where AI helps.">
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/main.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/ai-footprint.css">
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+  <script src="../../../assets/js/theme-registry.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to lesson</a>
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+    <nav class="site-nav" aria-label="Primary"><ul>
+      <li><a href="../../../index.html">Home</a></li>
+      <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+      <li><a href="../../../paths.html">Paths</a></li>
+      <li><a href="../../../showcase.html">Showcase</a></li>
+      <li><a href="../../../applications.html">Apps</a></li>
+      <li><a href="../../../library.html">Library</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main id="main" class="aif">
+  <a href="../../../steam-lessons.html#module-ai">AI &amp; Machine Learning</a>
+  <h1>What Does AI Cost the Planet?</h1>
+  <p class="aif-lede">Switch from a text answer to a short video. How much do electricity use, water use and carbon emissions change?</p>
+
+  <section class="aif-panel" id="aif-calculator" aria-label="AI footprint calculator" data-present data-memory-ignore>
+    <div class="aif-controls" id="aif-form">
+      <fieldset>
+        <legend>What is the AI making?</legend>
+        <div class="aif-tasks">
+          <label><input type="radio" name="aif-task" value="text" checked>Text answer</label>
+          <label><input type="radio" name="aif-task" value="report">Long report</label>
+          <label><input type="radio" name="aif-task" value="image">Image</label>
+          <label><input type="radio" name="aif-task" value="video">5-second video</label>
+        </div>
+      </fieldset>
+      <div class="aif-field">
+        <label for="aif-uses">Uses per person <output id="aif-uses-out" for="aif-uses">20 a day</output></label>
+        <input id="aif-uses" type="range" min="0" max="7" step="1" value="4">
+      </div>
+      <div class="aif-pair">
+        <div class="aif-field"><label for="aif-people">Who</label>
+          <select id="aif-people"><option value="1">One person</option><option value="25">Class (25)</option><option value="500">School (500)</option><option value="1000000">A million</option></select></div>
+        <div class="aif-field"><label for="aif-days">How long</label>
+          <select id="aif-days"><option value="1">One day</option><option value="180">School year</option></select></div>
+      </div>
+      <details class="aif-options">
+        <summary>Power grid &amp; cooling</summary>
+      <div class="aif-field"><label for="aif-grid">Power grid</label><select id="aif-grid"></select></div>
+      <div class="aif-field"><label for="aif-cooling">Cooling</label><select id="aif-cooling"></select></div>
+      <label class="aif-check"><input type="checkbox" id="aif-plant"> Count water used at power plants too</label>
+      </details>
+      <details>
+        <summary>Set your own energy per use</summary>
+        <div class="aif-field"><label for="aif-own">Watt-hours for each use</label>
+          <input id="aif-own" type="number" min="0" step="any" inputmode="decimal" placeholder="Leave empty for the published range"></div>
+      </details>
+    </div>
+
+    <div class="aif-results">
+      <h2 id="aif-results-title" tabindex="-1">Your estimate</h2>
+      <p class="aif-now" id="aif-now" role="status"></p>
+      <div class="aif-meter" style="--aif-tone: var(--aif-energy)">
+        <div class="aif-meter-head"><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>Electricity</h3><strong id="aif-energy-value"></strong></div>
+        <div class="aif-before" id="aif-energy-before" hidden></div>
+        <p id="aif-energy-like"></p>
+        <div class="aif-ruler" aria-hidden="true"><div class="aif-track"></div><div class="aif-band" id="aif-energy-band"></div><div class="aif-ghost" id="aif-energy-ghost" hidden></div><div class="aif-mid" id="aif-energy-mid"></div><div id="aif-energy-marks"></div></div>
+      </div>
+      <div class="aif-meter" style="--aif-tone: var(--aif-water)">
+        <div class="aif-meter-head"><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 3 3 3"/></svg>Water</h3><strong id="aif-water-value"></strong></div>
+        <div class="aif-before" id="aif-water-before" hidden></div>
+        <p id="aif-water-like"></p>
+        <div class="aif-ruler" aria-hidden="true"><div class="aif-track"></div><div class="aif-band" id="aif-water-band"></div><div class="aif-ghost" id="aif-water-ghost" hidden></div><div class="aif-mid" id="aif-water-mid"></div><div id="aif-water-marks"></div></div>
+      </div>
+      <div class="aif-meter" style="--aif-tone: var(--aif-carbon)">
+        <div class="aif-meter-head"><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1 0-10 6 6 0 0 1 12 1 4.5 4.5 0 0 1 0 9Z"/></svg>Carbon</h3><strong id="aif-carbon-value"></strong></div>
+        <div class="aif-before" id="aif-carbon-before" hidden></div>
+        <p id="aif-carbon-like"></p>
+        <div class="aif-ruler" aria-hidden="true"><div class="aif-track"></div><div class="aif-band" id="aif-carbon-band"></div><div class="aif-ghost" id="aif-carbon-ghost" hidden></div><div class="aif-mid" id="aif-carbon-mid"></div><div id="aif-carbon-marks"></div></div>
+      </div>
+      <p class="aif-small"><b>How to read the scales</b> · Color shows the estimated range. The line marks its midpoint. Equal distances represent equal multipliers, so even a small shift can mean a big change.</p>
+      <details class="aif-method"><summary>Where do these estimates come from?</summary><p class="aif-small"><span id="aif-why"></span> <span id="aif-source"></span></p></details>
+      <p class="aif-pinned" id="aif-pinned" hidden><strong>Dashed outline:</strong> <span id="aif-pinned-text"></span> <button type="button" class="button-quiet" id="aif-unpin">Remove</button></p>
+      <div class="aif-actions">
+        <button type="button" class="button-primary" id="aif-pin">Keep this to compare</button>
+        <button type="button" id="aif-reset">Start over</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="aif-section aif-ask" data-aif-ask aria-labelledby="predict-title">
+    <h2 id="predict-title">Predict: which uses more electricity?</h2>
+    <p>One hundred AI text answers, or one 5-second AI video?</p>
+    <div class="aif-choices">
+      <button type="button" data-say="Maybe. One hundred answers take about 3 to 190 Wh and one video about 30 to 940 Wh. Those ranges overlap, so a large text model could beat a small video model.">100 text answers</button>
+      <button type="button" data-say="Probably, but it isn't certain. One video takes about 30 to 940 Wh and one hundred answers about 3 to 190 Wh. The ranges overlap.">One video</button>
+      <button type="button" data-good data-say="That is the most careful answer. One hundred answers take about 3 to 190 Wh and one video about 30 to 940 Wh. The video is likely higher, but the ranges overlap, so the model matters.">It depends on the model</button>
+    </div>
+    <p role="status"></p>
+  </section>
+
+  <section class="aif-section" aria-labelledby="try-title">
+    <h2 id="try-title">Four investigations</h2>
+    <p>Decide what you expect before you press the button. Each one sets up the calculator for you.</p>
+    <ul class="aif-cards aif-cards-wide">
+      <li class="aif-card">
+        <h3>1. A year of homework help</h3>
+        <p>You ask 20 questions every school day. How far would you drive to make the same carbon?</p>
+        <button type="button" data-aif-set='{"perDay":20}'>Set it up</button>
+        <details><summary>Check your thinking</summary><p>About one mile at the midpoint. Electricity runs from about 0.12 to 6.7 kWh for a 180-day school year. For one person, short text questions are a small part of a yearly footprint.</p></details>
+      </li>
+      <li class="aif-card">
+        <h3>2. Swap text for video</h3>
+        <p>The outline is 20 text answers a day. The bar is one short video a day. Which is bigger?</p>
+        <button type="button" data-aif-pin='{"perDay":20}' data-aif-set='{"task":"video","perDay":1}'>Set it up</button>
+        <details><summary>Check your thinking</summary><p>One video a day needs about 5.5 to 170 kWh over the year, far above the text range for most models. What you make matters more than how often you type.</p></details>
+      </li>
+      <li class="aif-card">
+        <h3>3. Move the computers</h3>
+        <p>Run the same work in Poland (outline) and in France (bar). What changes, and what doesn't?</p>
+        <button type="button" data-aif-pin='{"grid":"poland"}' data-aif-set='{"grid":"france"}'>Set it up</button>
+        <details><summary>Check your thinking</summary><p>Only carbon moves, and it falls about 14 times. Poland still burns a lot of coal, while France runs mostly on nuclear power. Electricity and water at the data center stay the same.</p></details>
+      </li>
+      <li class="aif-card">
+        <h3>4. A million people</h3>
+        <p>One person's text questions look tiny. What if a million people each ask 10 a day?</p>
+        <button type="button" data-aif-pin='{"perDay":10}' data-aif-set='{"perDay":10,"people":1000000}'>Set it up</button>
+        <details><summary>Check your thinking</summary><p>At the midpoint, a school year of questions equals about a year of electricity for 41 US homes. It could be 5 homes or 310. Small numbers add up, and so does our uncertainty.</p></details>
+      </li>
+    </ul>
+  </section>
+
+  <section class="aif-section" aria-labelledby="inside-title">
+    <h2 id="inside-title">Where one answer's electricity goes</h2>
+    <p>Google measured a typical Gemini text prompt in May 2025: 0.24 watt-hours, about what a television uses in nine seconds. The AI chips used only a little over half of it.</p>
+    <div class="aif-parts" role="img" aria-label="Of 0.24 watt-hours: AI chips 0.14, ordinary processors and memory 0.06, idle spare machines 0.02, building overhead 0.02">
+      <span aria-hidden="true" style="flex:14">1</span><span aria-hidden="true" style="flex:6">2</span><span aria-hidden="true" style="flex:2">3</span><span aria-hidden="true" style="flex:2">4</span>
+    </div>
+    <ul class="aif-key">
+      <li><b>AI chips · 0.14 Wh</b> The processors running the model.</li>
+      <li><b>Ordinary processors and memory · 0.06 Wh</b> They feed the AI chips.</li>
+      <li><b>Idle machines · 0.02 Wh</b> Spares kept ready for busy moments.</li>
+      <li><b>Building · 0.02 Wh</b> Cooling and power equipment.</li>
+    </ul>
+    <p>Count only the busy AI chips and their host, and Google's answer drops to 0.10 Wh. Same prompt, same building. The line you draw around the problem changes the result.</p>
+  </section>
+
+  <section class="aif-section" aria-labelledby="path-title">
+    <h2 id="path-title">From a prompt to the planet</h2>
+    <div class="aif-split">
+      <div>
+        <h3>Electricity becomes heat</h3>
+        <p>Nearly all the electricity a computer uses ends up as heat. A data center holds thousands of computers, so it must move that heat outside all day and night.</p>
+        <h3>Water carries heat away</h3>
+        <p>Evaporating water cools a building the way sweat cools you. It saves electricity, but the water leaves as vapor. Dry cooling saves the water and usually needs more electricity. Neither is best everywhere: a dry region and a region with dirty power may choose differently.</p>
+        <h3>The power grid sets the carbon</h3>
+        <p>Computers don't make carbon dioxide while they run. Power plants might. The same job has a very different footprint on coal than on wind, water or nuclear power.</p>
+        <h3>Hardware has a footprint too</h3>
+        <p>Chips take mining, factories and shipping, and they wear out or get replaced. One study projects 1.2 to 5 million tonnes of electronic waste from AI language models by 2030, added up over the decade. Reusing and recycling equipment could cut that by 16 to 86 percent.</p>
+      </div>
+      <figure data-zoomable>
+        <img src="../../../assets/images/lessons/the-ages/information-age-servers.webp" alt="One tall black server rack with several computers mounted in it, a monitor on top and cables running to the wall" width="594" height="900" loading="lazy">
+        <figcaption>One rack of servers. Nearly all the electricity going in comes out as heat, through vents like the ones at the top and bottom. A large data center has thousands of racks. Where would all that heat go? <span data-no-glossary>Photo: Tony Webster, CC BY 2.0.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="aif-section" aria-labelledby="world-title">
+    <h2 id="world-title">The whole world's data centers</h2>
+    <p>These bars count all data centers, which also run video streaming, email, games and shopping. AI is the fastest-growing part.</p>
+    <div class="aif-bars">
+      <div class="aif-bar"><span>2024</span><div><i style="width:43.7%"></i><b>415 TWh</b>, about 1.5% of the world's electricity</div></div>
+      <div class="aif-bar"><span>2025</span><div><i style="width:51%"></i><b>485 TWh</b>, up 17% in one year</div></div>
+      <div class="aif-bar"><span>2030, projected</span><div><i data-projection style="width:100%"></i><b>About 950 TWh</b>, around 3%</div></div>
+    </div>
+    <p>A world average hides local effects. Data centers cluster together, so one town may see new power lines, higher demand and pressure on its water supply while another sees nothing. In the United States, data centers used about 4.4% of all electricity in 2023.</p>
+    <p class="aif-small">One terawatt-hour (TWh) is a billion kilowatt-hours. Source: International Energy Agency; the US figure is from Lawrence Berkeley National Laboratory. A projection is a careful guess, not a fact about the future.</p>
+  </section>
+
+  <section class="aif-section" aria-labelledby="disagree-title">
+    <h2 id="disagree-title">Two companies, two very different answers</h2>
+    <p>Both of these describe one text answer from a chatbot. Mistral's water figure is about 170 times larger than Google's. Is somebody lying?</p>
+    <table class="aif-table">
+      <thead><tr><th scope="col">What was asked</th><th scope="col">Google, Gemini</th><th scope="col">Mistral, Le Chat</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Carbon</th><td>0.03 g</td><td>1.14 g</td></tr>
+        <tr><th scope="row">Water</th><td>0.26 mL</td><td>45 mL</td></tr>
+        <tr><th scope="row">Which answer?</th><td>The median (middle) prompt</td><td>A 400-token answer, about 300 words</td></tr>
+        <tr><th scope="row">What counts?</th><td>Running the data center. Water evaporated on site only. Carbon is reduced by clean power Google buys.</td><td>Also earlier steps, such as making the servers</td></tr>
+        <tr><th scope="row">Who checked?</th><td>Google's own study. It says no outside group verified it.</td><td>Outside consultants worked on it and it was peer-reviewed. Mistral still calls it a first approximation.</td></tr>
+      </tbody>
+    </table>
+    <p>Not necessarily. They drew different boundaries around the problem and measured different models. Before you compare two numbers, ask what each one leaves out.</p>
+    <p>Training a model is another boundary. Mistral reports 20,400 tonnes of carbon for training its Large 2 model and 18 months of use. That is like driving about 4,400 US cars for a year. Our calculator leaves training out.</p>
+  </section>
+
+  <section class="aif-section" id="this-website" aria-labelledby="site-title">
+    <h2 id="site-title">How much energy did it take to make this website?</h2>
+    <p>AI wrote most of the code for ClassroomOS, with a teacher directing it. AI coding tools keep logs, so we added ours up. They count <strong>tokens</strong>, the small chunks of text an AI reads and writes.</p>
+    <p><span class="aif-big">About 370 kWh</span> That is our middle estimate, about 13 days of electricity for a US home. It could be 170 to 710 kWh, or 6 to 24 days.</p>
+    <table class="aif-table">
+      <thead><tr><th scope="col">What the AI did</th><th scope="col">Tokens</th><th scope="col">Energy</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Re-read its earlier work</th><td>5.77 billion</td><td>225 kWh</td></tr>
+        <tr><th scope="row">Read something new</th><td>193 million</td><td>87 kWh</td></tr>
+        <tr><th scope="row">Wrote code, words and reasoning</th><td>32 million</td><td>62 kWh</td></tr>
+      </tbody>
+    </table>
+    <p>Before each step, a coding AI goes back over the conversation and files so far. Re-reading was 96% of our tokens. Each one is cheap because the computer saves some of its earlier work, but nobody outside the AI companies knows exactly how cheap. That one unknown creates our whole range.</p>
+    <p>On an average US grid, 370 kWh means about 140 kg of carbon, like driving 360 miles. Cooling would evaporate about 135 liters of water, a little more than two showers.</p>
+    <h3>What our number leaves out</h3>
+    <ul>
+      <li><b>Missing logs.</b> We have none for June to September 2026, when about a fifth of the site's saved changes were made. Some other months may be incomplete, so the real total is probably higher.</li>
+      <li><b>Other energy.</b> We didn't count AI-made images, training the AI models, the teacher's computer, or the servers and devices that show you these pages.</li>
+      <li><b>Borrowed work.</b> Many photos and sources here are in the public domain or openly licensed. Reusing a photo avoids generating a new one. Somebody still used energy to make it, and we didn't count that either.</li>
+    </ul>
+    <details><summary>Think about it: was it worth it?</summary><p>Compare it with another way to do the job. A laptop drawing 50 watts could run for about 7,500 hours on 370 kWh. Would writing this site by hand have taken more hours than that, or fewer? Then ask who uses the site, how often, and whether every part needed AI.</p></details>
+    <details class="aif-method"><summary>How we worked it out</summary><p class="aif-small">We added the token counts in this project's Claude Code and Codex logs, February to December 2026: 6 billion in all. We multiplied by Simon Couch's estimates in watt-hours per million tokens: 39 for re-reading, 390 for new input, 490 for new input saved for later, and 1,950 for output. The low and high ends set re-reading at 1% and 25% of new input, a range used by Zeke Hausfather. These are one analyst's rough figures for a different Claude model, applied here to both Claude Code and Codex logs, not measurements of ours. Changing the other rates would widen the range. Carbon uses 384 g per kWh and water 0.36 liters per kWh, as in the calculator.</p></details>
+  </section>
+
+  <section class="aif-section" aria-labelledby="helps-title">
+    <h2 id="helps-title">Where AI helps</h2>
+    <p>AI can also save energy and protect people. Read the result, then the question to ask about it.</p>
+    <ul class="aif-cards">
+      <li class="aif-card">
+        <span class="aif-big">About 1,000 times less</span>
+        <h3>Weather forecasts</h3>
+        <p>Europe's weather center began running an AI forecast in 2025. Making one uses about 1,000 times less energy than its physics-based forecast, and it is up to 20% better on some measures, such as storm tracks.</p>
+        <p><strong>Ask:</strong> What does it depend on? It still starts from the physics system's picture of today's weather, so it works beside that system.</p>
+      </li>
+      <li class="aif-card">
+        <span class="aif-big">Up to 40% less</span>
+        <h3>Cooling data centers</h3>
+        <p>In 2016 DeepMind's system learned to run the cooling in a Google data center and cut cooling energy by up to 40%.</p>
+        <p><strong>Ask:</strong> Forty percent of what? Only of cooling. The building's total extra energy, beyond the computers, fell 15%.</p>
+      </li>
+      <li class="aif-card">
+        <span class="aif-big">Up to 175 GW</span>
+        <h3>Getting more from power lines</h3>
+        <p>AI with sensors can tell when a line can safely carry more. The International Energy Agency says this could free up to 175 gigawatts on existing lines worldwide.</p>
+        <p><strong>Ask:</strong> Has it happened yet? This is what <em>could</em> happen if power companies widely adopt it.</p>
+      </li>
+    </ul>
+    <p>The same agency estimates that using existing AI tools widely could cut about 5% of emissions in 2035. Most of these tools are small and specialized. They are very different from a chatbot, so a win for one doesn't cancel the cost of the other.</p>
+  </section>
+
+  <section class="aif-section" aria-labelledby="claims-title">
+    <h2 id="claims-title">Check these claims</h2>
+    <p>You might see any of these online. Is each one fair, misleading, or missing something?</p>
+    <ol class="aif-claims">
+      <li class="aif-ask" data-aif-ask>
+        <blockquote>“Every AI question wastes a bottle of water.”</blockquote>
+        <div class="aif-choices">
+          <button type="button" data-say="Look again. Google's figure is five drops for a middle prompt, and Mistral's wide count is 45 mL. A bottle holds about 500 mL.">Fair</button>
+          <button type="button" data-good data-say="Yes. Published figures run from about 0.26 mL to 45 mL for one answer. A bottle holds about 500 mL, so “every question” is far too strong.">Misleading</button>
+          <button type="button" data-say="It is missing a source, and the published figures don't support it: 0.26 mL to 45 mL for one answer, against about 500 mL in a bottle.">Missing something</button>
+        </div>
+        <p role="status"></p>
+      </li>
+      <li class="aif-ask" data-aif-ask>
+        <blockquote>“One prompt uses almost nothing, so AI has no real impact.”</blockquote>
+        <div class="aif-choices">
+          <button type="button" data-say="The first half can be fair for short text. The second half doesn't follow: billions of small uses, plus video and training, add up.">Fair</button>
+          <button type="button" data-good data-say="Yes. A small amount times a huge number of uses can be large. It also ignores video, training and hardware.">Misleading</button>
+          <button type="button" data-say="It does leave out the number of uses, plus training and hardware. Because of that, its conclusion is misleading.">Missing something</button>
+        </div>
+        <p role="status"></p>
+      </li>
+      <li class="aif-ask" data-aif-ask>
+        <blockquote>“Our AI runs on 100% clean energy.”</blockquote>
+        <div class="aif-choices">
+          <button type="button" data-say="It might be. First ask whether clean power reached the building at that hour, or whether the company bought clean power somewhere else to match its use over a year.">Fair</button>
+          <button type="button" data-say="It could be, but you can't tell yet. You need to know how the company counts.">Misleading</button>
+          <button type="button" data-good data-say="Yes. Did clean power reach the building at that hour, or did the company buy a matching amount elsewhere over the year? Ask about water and hardware too.">Missing something</button>
+        </div>
+        <p role="status"></p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="aif-section" aria-labelledby="do-title">
+    <h2 id="do-title">Who can change what?</h2>
+    <ul class="aif-cards">
+      <li class="aif-card"><h3>You</h3><p>Use a search or your own thinking when that works. Plan before you generate, so you need fewer tries. Save video for when it adds something.</p></li>
+      <li class="aif-card"><h3>AI companies</h3><p>Build smaller models for simple jobs. Google reports that its middle prompt used 33 times less energy after one year of improvements. Publish numbers others can check.</p></li>
+      <li class="aif-card"><h3>Communities and governments</h3><p>Decide where data centers go, what power and water they may use, and what they must report. Cleaner grids cut the carbon of everything plugged in, including AI.</p></li>
+    </ul>
+    <p>Better efficiency doesn't always lower the total. When something gets cheaper, people often use more of it. Economists call this the rebound effect.</p>
+  </section>
+
+  <section class="aif-section" aria-labelledby="exit-title">
+    <h2 id="exit-title">Exit ticket</h2>
+    <ol>
+      <li>A company moves its AI from Poland to Norway and says it cut its water use. What would you tell them?
+        <details><summary>A strong answer</summary><p>Changing the grid cuts carbon. Water at the building depends on the cooling system, so the move alone doesn't show that water use fell. A cooler climate might help, but they need to measure it.</p></details></li>
+      <li>Your town must choose between evaporating water and dry cooling for a new data center. What two facts would you ask for first?
+        <details><summary>A strong answer</summary><p>How scarce water is locally, and how clean the local electricity is. Dry cooling saves water but usually needs more electricity.</p></details></li>
+      <li>Name one use of AI that you think is worth its footprint and one that isn't. Support each with a number from this lesson.
+        <details><summary>A strong answer</summary><p>It uses a range instead of one number, compares the cost with a specific benefit, and names something still unknown.</p></details></li>
+    </ol>
+  </section>
+
+  <section class="aif-section" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources and limits</h2>
+    <p>The calculator multiplies uses by watt-hours, then applies the grid's carbon and the cooling system's water. These are its weak spots:</p>
+    <ul>
+      <li>Studies counted different things. Some include cooling and spare machines. The video study doesn't say whether it does.</li>
+      <li>Most text, image and video tests used open models. Companies rarely publish figures for their own.</li>
+      <li>The extra 15% electricity for dry cooling is our classroom assumption. Real values depend on climate and design.</li>
+      <li>Power-plant water is a US average, 4.52 liters per kWh, applied to every grid. It includes water evaporating from the lakes behind hydroelectric dams.</li>
+      <li>Training, making hardware, and your own phone or laptop are left out.</li>
+      <li>AI changes fast. Figures were checked in December 2026.</li>
+    </ul>
+    <ol class="aif-sources">
+      <li>MIT Technology Review, <a href="https://www.technologyreview.com/2025/05/20/1116327/ai-energy-usage-climate-footprint-big-tech/">We did the math on AI's energy footprint</a> (2025). Text and video ranges.</li>
+      <li>Epoch AI, <a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use">How much energy does ChatGPT use?</a> (2025). Long reports.</li>
+      <li>Bertazzini and others, <a href="https://arxiv.org/abs/2506.17016">The Hidden Cost of an Image</a> (2025), and Luccioni and others, <a href="https://arxiv.org/abs/2311.16863">Power Hungry Processing</a> (2023). Image range.</li>
+      <li>Google, <a href="https://arxiv.org/abs/2508.15734">Measuring the environmental impact of delivering AI at Google scale</a> (2025). Prompt breakdown and evaporative cooling, 1.15 liters per kWh.</li>
+      <li>Mistral AI, <a href="https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai">Our contribution to a global environmental standard for AI</a> (2025).</li>
+      <li>Ember, via Our World in Data, <a href="https://ourworldindata.org/grapher/carbon-intensity-electricity">Carbon intensity of electricity</a> (2025 values).</li>
+      <li>Lawrence Berkeley National Laboratory, <a href="https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report">2024 United States Data Center Energy Usage Report</a>. US share, cooling water (0.36 liters per kWh) and power-plant water.</li>
+      <li>International Energy Agency, <a href="https://www.iea.org/reports/energy-and-ai/executive-summary">Energy and AI</a> (2025) and <a href="https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary">Key Questions on Energy and AI</a> (2026).</li>
+      <li>Wang and others, <a href="https://www.nature.com/articles/s43588-024-00712-6">E-waste challenges of generative artificial intelligence</a> (2024).</li>
+      <li>ECMWF, <a href="https://www.ecmwf.int/en/about/media-centre/news/2025/ecmwfs-ai-forecasts-become-operational">AI forecasts become operational</a> (2025). Google DeepMind, <a href="https://deepmind.google/blog/deepmind-ai-reduces-google-data-centre-cooling-bill-by-40/">Data center cooling</a> (2016).</li>
+      <li>Simon P. Couch, <a href="https://www.simonpcouch.com/blog/2026-01-20-cc-impact/">Electricity use of AI coding agents</a> (2026). Energy per token for this website's estimate. Bahi, <a href="https://arxiv.org/abs/2610.39846">TokWatt</a> (2026), reports Hausfather's range for re-reading.</li>
+      <li>Everyday comparisons: <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle">EPA</a> (cars), <a href="https://www.eia.gov/tools/faqs/faq.php?id=97&amp;t=3">EIA</a> (US homes), <a href="https://home-water-works.org/indoor-use/showers">Home Water Works</a> (showers). An Olympic pool is 50 × 25 × 2 meters.</li>
+    </ol>
+    <p>Keep going: <a href="language-model-lab.html">see how a language model picks its next word</a>, <a href="generative-ai-studio.html">recover an image from noise</a>, or <a href="../../earth-science/climate-simulator.html">run the climate simulator</a>.</p>
+  </section>
+</main>
+<script type="module" src="../../../assets/js/lessons/ai-footprint.mjs"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

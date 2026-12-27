@@ -9,7 +9,7 @@
   /* Stylesheet revision. daily-puzzles.mjs reads this and re-fetches the CSS if it is older than the
      script (a cached old sheet next to new JS left the Rubik's cube unstyled). Bump it with any
      change that new markup in daily-puzzles.mjs depends on. */
-  --dp-css-rev: 7;
+  --dp-css-rev: 8;
   --dp-ink: var(--text-main, #17233a);
   --dp-muted: var(--text-muted, #5b6b85);
   --dp-accent: var(--theme-accent, var(--accent, #0071e3));
@@ -42,9 +42,13 @@ html[data-lighting="night"] .home-puzzles {
 }
 
 /* Bright accents need dark text on top of them. */
-html[data-theme="topaz"] .home-puzzles,
-html[data-theme="goldfish"] .home-puzzles,
-html[data-theme="cobblestone"] .home-puzzles { --dp-on-accent: #1a1406; }
+html:is([data-lighting="night"], [data-theme="topaz"], [data-theme="goldfish"], [data-theme="cobblestone"], [data-theme="sakura"],
+  [data-theme="emerald"], [data-theme="bark"], [data-theme="vaporwave"], [data-theme="mandelbrot"], [data-theme="lavalamp"],
+  [data-theme="cosmos"], [data-theme="blueprint"], [data-theme="oceanic"], [data-theme="cathedral"], [data-theme="analog"],
+  [data-theme="planetarium"]) .home-puzzles { --dp-on-accent: #1a1406; }
+/* These keep a deep accent at night. */
+html[data-lighting="night"]:is([data-theme="diamond"], [data-theme="naturalist"], [data-theme="renaissance"], [data-theme="oceanic-day"],
+  [data-theme="cathedral-day"], [data-theme="autumn"], [data-theme="snowfall"]) .home-puzzles { --dp-on-accent: #fff; }
 
 .home-puzzles button { font: inherit; color: inherit; }
 
@@ -144,6 +148,10 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
   line-height: 1;
 }
 .dp-tab.is-done .dp-tick { display: grid; }
+/* Under way: a half-filled dot, so it differs from the ✓ in shape as well as color. */
+.dp-tab.is-started .dp-tick { display: grid; border-color: var(--dp-paper); background: linear-gradient(90deg, #b45309 50%, #fde68a 50%); color: transparent; }
+.dp-tab-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dp-tab { position: relative; }
 
 .dp-tab-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .dp-tab-full { font-weight: 800; font-size: 0.92rem; white-space: nowrap; }
@@ -191,6 +199,91 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
   font-weight: 800;
   white-space: nowrap;
 }
+
+.dp-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--dp-good) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dp-good) 12%, transparent);
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── finish card: one for all eight games ─────────────
+   It rests under the game and sticks to the bottom of the screen while the game is in view, so a
+   finish is seen without moving the board. */
+.dp-finish {
+  position: sticky;
+  bottom: 0.6rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.8rem;
+  padding: 0.75rem 3.25rem 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--dp-good) 55%, var(--dp-paper));
+  border-radius: 16px;
+  background: var(--dp-paper);
+  box-shadow: var(--dp-raise);
+}
+.dp-finish[hidden] { display: none; }
+/* The home page hides sideways overflow, which makes <main> a scroll box and defeats sticky; clip doesn't. */
+body main:has(.dp-finish:not([hidden])) { overflow-x: clip; }
+.dp-finish-text { flex: 1 1 13rem; min-width: 0; display: flex; flex-direction: column; font-size: 0.88rem; line-height: 1.35; }
+.dp-finish-title { font-size: 1.1rem; font-weight: 900; }
+.dp-finish-day { color: var(--dp-muted); font-weight: 700; }
+.dp-finish-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-width: 0; }
+.dp-finish-lesson { min-width: 0; font-size: 0.85rem; font-weight: 700; }
+.home-puzzles .dp-finish-close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.home-puzzles .dp-finish-close:hover { background: var(--dp-tile); }
+
+/* A new result scrolls its heading into view: keep it above the card. */
+.dp-art-reveal { scroll-margin-bottom: 12rem; }
+
+/* Phones, upright or sideways: a shorter card, so more of the finished board shows. */
+@media (max-width: 520px), (max-height: 500px) {
+  .dp-finish { gap: 0.45rem 0.7rem; padding: 0.6rem 2.9rem 0.6rem 0.75rem; }
+  .dp-finish-icon { display: none; }
+  .dp-finish-text { font-size: 0.8rem; line-height: 1.3; }
+  .dp-finish-title { font-size: 1rem; }
+  .dp-finish-actions { flex: 1 1 auto; justify-content: space-between; }
+  .dp-finish-lesson { flex: 1 1 8rem; font-size: 0.78rem; }
+}
+
+.dp-ask {
+  width: min(26rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--dp-line);
+  border-radius: 18px;
+  background: var(--dp-paper);
+  color: var(--dp-ink);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+}
+.dp-ask::backdrop { background: rgba(8, 12, 22, 0.5); }
+.dp-ask h4 { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.dp-ask p { margin: 0; line-height: 1.45; }
+.dp-ask-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 
 /* ── shared controls ────────────────────────────────── */
 .dp-panel.is-enter { animation: dpIn 0.28s ease-out; }
@@ -1020,20 +1113,6 @@ html[data-theme] body .home-puzzles :is(button, [role="tab"]):is([aria-pressed="
 
 #home-puzzles .dp-td-confirm { margin-top: 0.4rem; background: #f3e8ff; border-color: #f3e8ff; color: #3b0764; }
 
-.dp-dcleared {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.5rem;
-  padding: 1.5rem 1rem;
-  border-radius: 18px;
-  border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent);
-  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, #f59e0b 22%, transparent), transparent 70%), var(--dp-paper);
-  box-shadow: var(--dp-raise);
-}
-.dp-dcleared p { margin: 0; }
-.dp-dcleared-title { font-size: 1.35rem; font-weight: 900; color: color-mix(in srgb, #d97706 80%, var(--dp-ink)); }
 
 @keyframes dpPulse {
   from { transform: scale(1); filter: brightness(1); }
@@ -1558,6 +1637,15 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
   overscroll-behavior: contain;
 }
 
+/* The finish card floats over the bottom right, where most games keep their notes. */
+#home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-finish {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right, 0px));
+  bottom: max(0.9rem, env(safe-area-inset-bottom, 0px));
+  width: min(27rem, calc(100% - 1.2rem));
+  margin: 0;
+}
+
 /* Daily Double: the board takes all the height it is given, at every width. */
 #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-body--double { height: 100%; align-items: stretch; }
 #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-dwrap { height: 100%; min-height: 0; }
@@ -1809,6 +1897,11 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-short { display: block; font-size: 0.9rem; }
 }
 
+/* One row has no room for the count and streak beside eight tabs: the marks and the finish card show both. */
+@media (min-width: 1101px) {
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) :is(.dp-count, .dp-streak) { display: none; }
+}
+
 /* Too narrow for one row: tabs on top, day and exit under them. */
 @media (max-width: 1100px) {
   #home-puzzles:is(:fullscreen, .creation-app-expanded) {
@@ -1837,7 +1930,7 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-full,
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-sub { display: none; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab-short { display: block; font-size: 0.74rem; }
-  #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-streak { display: none; }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) :is(.dp-streak, .dp-count) { display: none; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) :is(.dp-hint-text, .dp-padbtn small, .dp-dhead-icon) { display: none; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-padbtn { font-size: 1.3rem; }
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-sside .dp-tools { margin-top: 0.5rem; }
@@ -1882,7 +1975,7 @@ html:has(#home-puzzles:is(:fullscreen, .creation-app-expanded)) {
 
 /* Phones: every row counts, and the streak is on the home page anyway. */
 @media (max-width: 520px) {
-  #home-puzzles:is(:fullscreen, .creation-app-expanded) :is(.dp-streak, .dp-chess-note, .dp-soko-note, .dp-soko-instruction) { display: none; }
+  #home-puzzles:is(:fullscreen, .creation-app-expanded) :is(.dp-streak, .dp-count, .dp-chess-note, .dp-soko-note, .dp-soko-instruction) { display: none; }
   /* Five tabs across a phone: a small icon over the label, about as tall as the old one-row
      tab so the crossword grid keeps its room. */
   #home-puzzles:is(:fullscreen, .creation-app-expanded) .dp-tab { flex-direction: column; justify-content: center; gap: 0.05rem; min-height: 0; padding: 0.15rem 0.1rem; text-align: center; }

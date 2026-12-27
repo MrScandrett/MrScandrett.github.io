@@ -1,5 +1,6 @@
 /* Daily puzzles, played: the chess board is the right way round and works from the keyboard, a Daily
  * Double answer is scored on its own tile, a page left open overnight moves on, and every grade fits.
+ * Progress: marks, the day's count, the finish card, credit that survives a restart, and the solution check.
  * Run with:  npm run test:pages -- puzzles-play */
 import { chromium, devices } from 'playwright';
 import { findChromium } from '../../lib/find-chromium.mjs';
@@ -48,6 +49,49 @@ async function double() {
   check('daily double: the answer is scored on its own tile', marked === at, `answered ${at}, scored ${marked}`);
 }
 
+async function progress() {
+  const page = await open('chess');
+  const tab = page.locator('#dp-tab-chess');
+  const has = (cls) => tab.evaluate((n, c) => n.classList.contains(c), cls);
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const line = await page.evaluate(async () => {
+    const { makeDailyChess, dayKey } = await import('/assets/js/daily-puzzles-core.mjs');
+    const bank = await (await fetch('/data/daily-chess-bank.json')).json();
+    const puzzle = makeDailyChess(dayKey(new Date()), bank.puzzles);
+    return { first: puzzle.first, lines: puzzle.lines, mate: puzzle.mate };
+  });
+  const step = async (move) => { for (const s of [move.slice(0, 2), move.slice(2, 4)]) await page.locator(`[data-square="${s}"]`).click(); };
+  const solve = async () => {
+    await step(line.first);
+    if (line.mate === 2) {
+      const reply = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('classroomos:puzzles:v1')).days; return Object.values(d).at(-1).chess.moves[1]; });
+      await step(line.lines[reply][0]);
+    }
+  };
+
+  await button('Show solution').click();
+  await page.keyboard.press('Escape');
+  check('solution: Escape keeps the puzzle', !(await has('is-started')) && await page.locator('.dp-finish').isHidden());
+  await button('Show solution').click();
+  await page.locator('.dp-ask').getByRole('button', { name: 'Show solution' }).click();
+  await page.locator('.dp-finish').waitFor();
+  check('solution shown: no ✓, no count', !(await has('is-done')) && await has('is-started') && await page.locator('.dp-count').isHidden());
+  await button('↺ Try again').click();
+  await solve();
+  check('solved: ✓, count, streak and card', await has('is-done') && await page.locator('.dp-count').innerText() === '1 of 8 today'
+    && await page.locator('.dp-streak').isVisible() && /Solved!/.test(await page.locator('.dp-finish').innerText()));
+  await button('↺ Try again').click();
+  check('restart: the card goes, the ✓ and streak stay', await has('is-done') && await page.locator('.dp-streak').isVisible() && await page.locator('.dp-finish').isHidden());
+  await page.reload({ waitUntil: 'load' });
+  await page.evaluate(() => document.querySelector('#home-puzzles').scrollIntoView());
+  await tab.waitFor();
+  check('restart: still solved after a reload', await has('is-done'));
+  await tab.click();
+  await solve();
+  await page.locator('.dp-finish-next').click();
+  check('next: opens Sokoban', await page.locator('#dp-tab-sokoban').getAttribute('aria-selected') === 'true' && await page.locator('.dp-finish').isHidden());
+}
+
 async function overnight() {
   const page = await open('chess', {}, (p) => p.clock.install({ time: new Date(2026, 11, 26, 23, 55) }));
   await page.clock.runFor(10 * 60 * 1000);
@@ -67,7 +111,7 @@ async function grades(name, device, full) {
 }
 
 try {
-  await Promise.all([chess(), double(), overnight(),
+  await Promise.all([chess(), double(), progress(), overnight(),
     grades('iPhone 13 sideways, full screen', devices['iPhone 13 landscape'], true),
     grades('iPhone SE', devices['iPhone SE'], false)]);
 } finally {

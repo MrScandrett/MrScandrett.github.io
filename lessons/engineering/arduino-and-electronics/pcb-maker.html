@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta
     name="description"
-    content="Design custom 2-layer printed circuit boards (PCBs) for your own hardware startup: place real SMD and through-hole footprints, route 45° copper traces and vias, run live DRC checks, preview your board in 3D, estimate batch costs, and export fab-ready Gerber, Excellon drill, BOM, and pick-and-place files."
+    content="Design custom 2-layer printed circuit boards (PCBs) for your own hardware startup: place real SMD and through-hole footprints, route 45° copper traces and vias, run live DRC checks, preview your board in 3D, estimate batch costs, and export Gerber, Excellon drill, BOM, and pick-and-place files."
   />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/main.css" />
@@ -49,6 +49,7 @@
                 <div class="pcb-head-actions" role="group" aria-label="Project file actions">
                   <button type="button" class="pcb-tb-btn" id="pcb-open-json" title="Open saved PCB JSON file">Open</button>
                   <button type="button" class="pcb-tb-btn" id="pcb-save-json" title="Save PCB project JSON file">Save</button>
+                  <button type="button" class="pcb-tb-btn" id="pcb-share" aria-haspopup="dialog">Share</button>
                   <button type="button" class="pcb-tb-btn" id="pcb-help" aria-haspopup="dialog" title="Keyboard shortcuts and tips">Shortcuts</button>
                 </div>
                 <a class="pcb-tb-btn pcb-mac-open" id="pcb-mac-open" data-web-only href="https://github.com/MrScandrett/MrScandrett.github.io/releases/download/pcb-maker-studio-v0.1.0/PCB-Maker-Studio-Mac.zip" aria-haspopup="dialog"><img src="../../../assets/images/lessons/pcb-maker/mac-app-icon.png" alt="" width="18" height="18" /> Get the Mac app</a>
@@ -58,11 +59,18 @@
 
             <div id="pcb-studio-primary" class="pcb-primary" data-creation-primary>
               <div class="pcb-toolbar" role="toolbar" aria-label="PCB drafting tools">
+                <div class="pcb-sheet-tools">
+                  <strong>Schematic</strong>
+                  <button type="button" class="pcb-tb-btn" data-arrange title="Restore the automatic layout. Undo to recover your positions.">Arrange</button>
+                  <button type="button" class="pcb-tb-btn" data-probe aria-pressed="false">Voltage probe</button>
+                  <label><input type="checkbox" data-flow checked /> Show current</label>
+                </div>
                 <div class="pcb-cluster" role="group" aria-label="Drafting tools">
                   <span class="pcb-cluster-lbl" aria-hidden="true">Tools</span>
                   <div class="pcb-seg">
                     <button type="button" class="pcb-tb-btn is-active" data-pcb-tool="select" aria-pressed="true" title="Select and move parts (V)">Select <kbd>V</kbd></button>
                     <button type="button" class="pcb-tb-btn" data-pcb-tool="route" aria-pressed="false" title="Route copper trace (X)">Route <kbd>X</kbd></button>
+                    <button type="button" class="pcb-tb-btn" id="pcb-suggest" title="Preview a clearance-checked route for an open connection on the active layer">Suggest route</button>
                     <button type="button" class="pcb-tb-btn" data-pcb-tool="via" aria-pressed="false" title="Place plated via (U)">Via <kbd>U</kbd></button>
                     <button type="button" class="pcb-tb-btn" data-pcb-tool="text" aria-pressed="false" title="Place silkscreen label">Text</button>
                     <button type="button" class="pcb-tb-btn" data-pcb-tool="measure" aria-pressed="false" title="Measure distance in mm (M)">Ruler <kbd>M</kbd></button>
@@ -100,7 +108,13 @@
                     <label class="pcb-sr-only" for="pcb-search">Search footprints</label>
                     <input type="search" id="pcb-search" aria-label="Search footprints" placeholder="Find footprint…" />
                     <label class="pcb-sr-only" for="pcb-cat">Filter by category</label>
-                    <select id="pcb-cat" aria-label="Footprint category"></select>
+                    <div class="pcb-filters">
+                      <select id="pcb-cat" aria-label="Footprint category"></select>
+                      <select id="pcb-mount" aria-label="Mounting style">
+                        <option value="All">Any mount</option><option>SMD</option><option>THT</option><option>MECH</option>
+                      </select>
+                    </div>
+                    <span class="pcb-muted" id="pcb-count" role="status"></span>
                   </div>
                   <div class="pcb-palette-list" id="pcb-palette-list" role="group" aria-label="Footprints to place"></div>
                 </aside>
@@ -114,7 +128,9 @@
                       <span class="pcb-pill pcb-coord-pill" id="pcb-hud-coord" aria-label="Cursor coordinates">0.0, 0.0 mm</span>
                     </div>
                     <div class="pcb-zoom" role="group" aria-label="View mode and zoom">
-                      <div class="pcb-seg" role="group" aria-label="2D or 3D view">
+                      <button type="button" class="pcb-tb-btn" id="pcb-map-toggle" aria-controls="pcb-map" aria-expanded="false">Pin map</button>
+                      <div class="pcb-seg" role="group" aria-label="Design view">
+                        <button type="button" class="pcb-tb-btn" data-pcb-view="sheet" aria-pressed="false">Schematic</button>
                         <button type="button" class="pcb-tb-btn is-active" data-pcb-view="2d" aria-pressed="true">2D</button>
                         <button type="button" class="pcb-tb-btn" data-pcb-view="3d" aria-pressed="false">3D</button>
                       </div>
@@ -133,11 +149,36 @@
                       <span id="pcb-mode-text"></span>
                       <div class="pcb-mode-actions" id="pcb-mode-actions"></div>
                     </div>
+                    <section id="pcb-map" aria-label="Circuit pin map" hidden>
+                      <input type="search" id="pcb-map-search" aria-label="Find part, pin or net" placeholder="Find part, pin or net" />
+                      <div id="pcb-map-summary" aria-live="polite"></div>
+                      <div id="pcb-map-list"></div>
+                    </section>
+                    <div id="pcb-sheet" hidden>
+                      <div class="pcb-sheet-bar">
+                        <output aria-live="polite"></output>
+                        <button type="button" class="pcb-tb-btn" data-dc-toggle aria-expanded="false" aria-controls="pcb-dc">Simulate DC</button>
+                        <button type="button" class="pcb-tb-btn" data-detach>Disconnect</button>
+                        <button type="button" class="pcb-tb-btn" data-cancel>Cancel</button>
+                      </div>
+                      <section class="pcb-dc" id="pcb-dc" aria-label="Live DC simulation" hidden></section>
+                      <div class="pcb-sheet-scroll" tabindex="0" aria-label="Circuit schematic">
+                        <div class="pcb-paper"></div>
+                      </div>
+                    </div>
                     <div id="pcb-stage-2d">
                       <svg id="pcb-svg" tabindex="0" viewBox="-6 -6 84 58" role="application" aria-label="Interactive 2-layer PCB layout canvas. Use V for Select, X for Route, U for Via, arrow keys to nudge selected items, R to rotate, Delete to remove, Escape to cancel."></svg>
                     </div>
                     <div id="pcb-stage-3d" hidden>
                       <canvas id="pcb-3d-canvas" aria-label="Interactive 3D printed circuit board preview"></canvas>
+                      <details class="pcb-assembly">
+                        <summary>Assembly</summary>
+                        <div id="pcb-stack-size"></div>
+                        <label>Explode <input id="pcb-explode" type="range" min="0" max="18" step="1" value="0" /> <output id="pcb-gap">0 mm</output></label>
+                        <label><input id="pcb-hardware" type="checkbox" /> M3 screws + 6 mm standoffs</label>
+                        <small>Preview only. Fit checks use assembled positions and exclude mounting hardware.</small>
+                        <button type="button" id="pcb-reassemble">Reassemble</button>
+                      </details>
                       <div class="pcb-3d-bar">
                         <div class="pcb-3d-btns" role="group" aria-label="3D camera angles">
                           <button type="button" data-pcb-cam="iso">Iso</button>
@@ -178,6 +219,24 @@
               </div>
             </div>
 
+            <dialog id="pcb-share-dialog" aria-labelledby="pcb-share-title">
+              <h2 id="pcb-share-title">Share a project</h2>
+              <p id="pcb-share-status" role="status"></p>
+              <p>The editable copy includes the board, schematic and imported models. Open it with the latest PCB Maker. Older builds may substitute parts.</p>
+              <div class="pcb-btn-row">
+                <button class="pcb-btn" type="button" data-share-format="copy">Save editable copy</button>
+                <button class="pcb-btn" type="button" data-share-format="native" id="pcb-share-native" hidden>Share file…</button>
+              </div>
+              <h3>Classroom ZIP</h3>
+              <p>Includes the editable copy, a board preview, parts list, preflight report and instructions.</p>
+              <label class="pcb-field"><span>Notes for the recipient (ZIP only)</span>
+                <textarea id="pcb-share-note" maxlength="2000" rows="3" placeholder="What should someone try or check?"></textarea>
+              </label>
+              <form method="dialog" class="pcb-btn-row">
+                <button class="pcb-btn is-primary" type="button" data-share-format="zip">Save classroom ZIP</button>
+                <button class="pcb-btn" type="submit">Close</button>
+              </form>
+            </dialog>
             <dialog id="pcb-keys-dialog" aria-labelledby="pcb-keys-title">
               <h2 id="pcb-keys-title">PCB Studio Keyboard Shortcuts</h2>
               <dl class="pcb-shortcut-list">
@@ -227,7 +286,7 @@
             <div>
               <p class="pcb-kicker">Engineering · Electronics · Custom Hardware Design</p>
               <h2 id="pcb-hero-heading">From Breadboard to Real Custom PCB</h2>
-              <p>A solderless breadboard proves your idea works. A <strong>printed circuit board (PCB)</strong> turns it into a product you can actually ship—smaller, tougher, repeatable, and ready to drop into a 3D-printed enclosure for your hardware startup. Use the studio above to lay out components, route copper on two layers, pass Design Rule Checks (DRC), inspect a live 3D render, and download manufacturing-ready Gerber files.</p>
+              <p>A solderless breadboard proves your idea works. A <strong>printed circuit board (PCB)</strong> turns it into a product you can actually ship—smaller, tougher, repeatable, and ready to drop into a 3D-printed enclosure for your hardware startup. Use the studio above to lay out components, route copper on two layers, pass Design Rule Checks (DRC), inspect a live 3D render, and download Gerber files.</p>
               <ul class="pcb-meta" aria-label="Lesson details">
                 <li>Grades 7–12 &amp; Founders</li>
                 <li>2–3 class periods</li>
@@ -243,7 +302,8 @@
                 <li><strong>LED Startup Badge:</strong> Simple through-hole keychain board</li>
                 <li><strong>Mini Synth Macro Pad:</strong> 4-key RP2040 pocket instrument</li>
                 <li><strong>USB-C 3.3V Power Module:</strong> Heavy 2 oz copper bench supply</li>
-                <li><strong>Challenge: Route the Blink Board:</strong> Follow yellow airwires to clear DRC!</li>
+                <li><strong>Test the LED Badge</strong> — Select the badge preset, open Schematic and choose Simulate DC. Close GLOW. Lower the voltage from 3.7 V. Which LED turns off first? Compare the two branch currents.</li>
+                <li><strong>Challenge: Route the Blink Board:</strong> Follow the yellow airwires. Choose <strong>Suggest route</strong> to preview a path on the active layer. Compare it with your own route, then choose Accept, Next, or Cancel. Power lines use at least the recommended power width in suggestions.</li>
               </ul>
             </div>
           </section>
@@ -344,13 +404,14 @@
           </section>
 
           <section class="pcb-card" id="pcb-files-guide" aria-labelledby="pcb-files-heading">
+            <p>Open <strong>Export</strong> to review manufacturing errors before ordering. The editor previews a ground plane, but the Gerbers contain only explicit copper. Select an open connection to preview a repair. The ZIP includes a <code>Preflight.txt</code> report. Verify the layers in a CAM viewer and check limits with your fabricator.</p>
             <h2 id="pcb-files-heading">What's Inside Your Exported Manufacturing ZIP?</h2>
             <ul>
               <li><strong><code>F_Cu.gtl</code> / <code>B_Cu.gbl</code>:</strong> Exact copper trace and pad artwork for the top and bottom layers (RS-274X Gerber format).</li>
               <li><strong><code>F_Mask.gts</code> / <code>B_Mask.gbs</code>:</strong> Openings where solder mask is left off so pads stay exposed for soldering.</li>
-              <li><strong><code>F_SilkS.gto</code>:</strong> White silkscreen outlines and labels printed on top of the board.</li>
+              <li><strong><code>F_SilkS.gto</code>:</strong> Front component outlines only. Custom labels and bottom silkscreen are omitted.</li>
               <li><strong><code>Edge_Cuts.gm1</code>:</strong> CNC router cut path defining your board's exact width, height, and rounded corners.</li>
-              <li><strong><code>PTH.drl</code>:</strong> Excellon drill coordinate table listing every hole size (vias, through-hole pins, and M3 mounts).</li>
+              <li><strong><code>PTH.drl</code>:</strong> Plated holes for vias and through-hole pins. Unplated mounting holes go in <code>NPTH.drl</code>.</li>
               <li><strong><code>BOM.csv</code> &amp; <code>PickAndPlace.csv</code>:</strong> Part list + X/Y/rotation coordinates used by automated assembly machines to place SMD parts.</li>
             </ul>
           </section>

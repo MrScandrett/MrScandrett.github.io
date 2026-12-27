@@ -36,6 +36,12 @@ so all themes style it.
   back), pencil notes, hints, Check, Reveal, streak. Daily Double uses a "Who Wants to Be a Millionaire"
   multiple-choice console (A/B/C/D) with suspense animations, synth audio, explanations, and links to real STEAM lessons.
   Progress is one localStorage key (`classroomos:puzzles:v1`, 60 days kept); solving any puzzle counts toward the streak.
+- **Progress and finishing** are shared by all eight games. `assets/js/daily-progress.mjs` (pure) decides solved / started / new and keeps the credit:
+  `day.won[slot]` is set the first time a puzzle is solved without its solution shown, and never cleared, so a restart, a changed bank or a later look
+  at the solution can't take the ✓ or streak. `persist` refreshes the marks, so games never touch the tabs. A game gets a `kit`: `kit.result(fn)`
+  (null while playing, else `{ text, gaveUp, title, lesson }`) feeds the one finish card with its lesson and "Next" button, and `await kit.askSolution()`
+  must come before any button that gives the answer away (an in-page dialog, because `confirm()` ends full screen). A new game needs a slot in
+  `progressKey`, a rule in `HAS_WORK` and a lesson in `LESSONS`. Tests: `node --test tests/daily-progress.test.mjs`.
 - **Banks:** `data/crossword-bank.json` (crossword vocab) and `data/daily-double-bank.json` (400 curated STEAM, 100 per grade band,
   questions linked to lessons).
 - Full screen (the shared `creation-app.js` control) is its own layout, in the "full screen" block of `daily-puzzles.css`:

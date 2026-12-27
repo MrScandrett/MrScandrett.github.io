@@ -194,7 +194,7 @@ export function createProjects({ account, toolsForPage, root = "/", onChange = (
   async function look() {
     ensureView();
     const local = await collect();
-    for (const t of TOOLS) view[t.id] = { there: 0, copies: [], state: "here", ...view[t.id], here: Object.keys(local[t.id]?.items || {}).length, stuck: local[t.id]?.stuck || 0 };
+    for (const t of TOOLS) view[t.id] = { there: 0, copies: [], state: "here", ...view[t.id], ...(view[t.id]?.state === "synced" ? { state: "unchecked" } : {}), here: Object.keys(local[t.id]?.items || {}).length, stuck: local[t.id]?.stuck || 0 };
     onChange();
   }
 
@@ -473,6 +473,37 @@ export function createProjects({ account, toolsForPage, root = "/", onChange = (
     first: (answer) => run({ choices: { first: answer } }),
     /** Both sides changed: keep "here" or "drive". The other becomes an earlier copy. */
     choose: (toolId, side) => run({ choices: { [toolId]: side } }),
+    async previewCopy(toolId, copyId) {
+      const me = who(), connected = connection();
+      const check = () => {
+        if (!connected || account() !== me || connection() !== connected || !drive.token()) throw new drive.DriveError("signin");
+      };
+      check();
+      const listing = await drive.listFiles();
+      const file = listing.copies.find(f => f.id === copyId && f.appProperties.tool === toolId);
+      if (!file) throw new drive.DriveError("missing");
+      check();
+      const group = cleanFile(await readJson(copyId), toolId);
+      const packs = new Map(listing.packs.map(f => [f.appProperties.pack, f.id]));
+      const sites = [];
+      let size = 0;
+      for (const [id, record] of Object.entries(group.items)) {
+        check();
+        if (record.d) throw new drive.DriveError("damaged");
+        if (record.p) {
+          if (!packs.has(record.p)) throw new drive.DriveError("missing");
+          const blob = await drive.readFile(packs.get(record.p));
+          size += blob.size;
+          if (size > MAX_BACKUP_BYTES) throw new Error("Too large");
+          record.bytes = new Uint8Array(await blob.arrayBuffer());
+        }
+        const value = await checkedValue(record, record.bytes);
+        if (toolId === "web-studio" && id.startsWith("db|") && addressOf(id).store === "projects") sites.push(value);
+      }
+      check();
+      const backup = jsonBlob(makeBackup({ [toolId]: group }, toolId, Date.parse(file.createdTime)));
+      return { sites, total: Object.keys(group.items).length, backup: backup.size <= MAX_BACKUP_BYTES ? backup : null, check };
+    },
     /** Put an earlier copy back. What is here now becomes an earlier copy first, so this can be undone. */
     async restore(toolId, copyId) {
       if (!(await run({ only: [toolId] })) || view[toolId]?.state !== "synced") return false;

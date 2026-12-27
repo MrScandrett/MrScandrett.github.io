@@ -1,3 +1,6 @@
+import { saveLabel, storageEstimate, previewButton } from "./recovery.mjs";
+import { projectShelf } from './project-shelf.mjs';
+import { appIcon } from "./app-icon.mjs";
 // My Work (my-work.html): what this student has saved in each tool, Drive sync for all of it, and
 // links to every studio, hub and student project. The first and last parts work without an account.
 import { GOOGLE_CLIENT_ID } from "./config.mjs";
@@ -54,8 +57,10 @@ function drawSync() {
   const trouble = [books.status, projects.status].find((s) => !["idle", "working"].includes(s));
   box.dataset.state = !books.state ? "off" : working ? "working" : !books.signedIn ? "signin" : projects.asking ? "asking" : trouble || "idle";
 
+  box.classList.toggle("mw-compact", !books.state && !explaining || box.dataset.state === "idle");
+  $("mw-drive-title").textContent = books.state ? "Google Drive sync" : "This browser only";
   if (!books.state) {
-    $("mw-drive-text").textContent = explaining ? "Sign in with Google and your work follows you from one device to the next." : "Working on more than one computer or a phone? Keep your work the same on all of them.";
+    $("mw-drive-text").textContent = explaining ? "Sign in with Google and your work follows you from one device to the next." : "Sync to use another device.";
     if (explaining) {
       points.hidden = false;
       points.replaceChildren(...[
@@ -150,6 +155,7 @@ async function countBooks() {
 function where(v) {
   if (!books?.state) return `${count(v.here, "saved item")} in this browser`;
   switch (v.state) {
+    case "unchecked": return count(v.here, "saved item") + " in this browser. Sync again to check Drive.";
     case "synced": return `${count(v.there, "saved item")}, here and in your Drive`;
     case "clash": return "Different work here and in your Drive. Which should be used?";
     case "left": return "Work on this device that you said isn’t yours. It isn’t synced.";
@@ -163,7 +169,8 @@ function card(t, v) {
   const actions = el("div", { className: "mw-actions" });
   const open = el("a", { className: "button", href: t.href, textContent: `Open ${t.name}` });
   const li = el("li", { className: "mw-card" },
-    el("h3", {}, el("span", { ariaHidden: "true", textContent: t.icon }), t.name),
+    el("h3", {}, appIcon(t.icon, t.id), t.name),
+    el("strong", { className: "mw-signal", textContent: saveLabel(v.state, books?.state) }),
     el("p", { textContent: t.what }),
     el("p", { className: "mw-where", textContent: where(v) }));
   li.dataset.tool = t.id;
@@ -192,7 +199,7 @@ function card(t, v) {
       b.addEventListener("click", () => {
         if (confirm(`Bring back this copy of ${t.name}? What you have now is kept as an earlier copy.`)) act(async () => { if (await projects.restore(t.id, c.id)) note = `${t.name} was brought back.`; });
       });
-      copies.append(el("li", {}, `${when(c.at)}${c.from ? `, from ${c.from}` : ""}`, b));
+      copies.append(el("li", {}, `${when(c.at)}${c.from ? `, from ${c.from}` : ""}`, b, previewButton(projects, t, c)));
     }
     li.append(el("details", {}, el("summary", { textContent: `Earlier copies (${v.copies.length})` }), copies));
   }
@@ -214,17 +221,48 @@ function drawMine() {
   $("mw-mine").replaceChildren(...cards);
   if (focused) $("mw-mine").querySelector(`[data-tool="${focused}"] :is(button, a)`)?.focus();
   $("mw-empty").hidden = cards.length > 0;
-  $("mw-empty").textContent = "Nothing yet. What you make in the tools below will be listed here.";
+  if (!cards.length) $("mw-empty").textContent = "No saved work found. Pick a studio to make your first project. Once you save, it shows up here.";
+  $("mw-starters").hidden = cards.length > 0;
+  drawHero();
   drawBackupTools();
 }
-function drawAll() { drawSync(); drawMine(); }
+
+// The hero greets by the clock, adds up what is saved, and fans out the icons of the tools in use.
+const STARTERS = ["music-lab", "comic-studio", "web-studio", "forge", "drawing", "office"].map((id) => TOOLS.find((t) => t.id === id));
+function drawHero() {
+  const hour = new Date().getHours();
+  $("mw-greeting").textContent = hour < 5 || hour >= 18 ? "Good evening." : hour < 12 ? "Good morning." : "Good afternoon.";
+  const used = TOOLS.filter((t) => projects?.view[t.id]?.here);
+  const items = used.reduce((n, t) => n + projects.view[t.id].here, bookCount.here);
+  const places = used.length + (bookCount.here ? 1 : 0);
+  $("mw-summary").textContent = items ? `${count(items, "saved item")} across ${count(places, "tool")}, ready when you are.` : "Make something. It will be waiting here when you come back.";
+  const fan = [...new Set([...used, ...STARTERS])].slice(0, 5);
+  $("mw-fan").replaceChildren(...fan.map((t) => appIcon(t.icon, t.id)));
+}
+const studio = (t) => el("li", {}, el("a", { href: t.href }, appIcon(t.icon, t.id), el("strong", { textContent: t.name }), el("small", { textContent: t.what })));
+$("mw-starters").append(...STARTERS.map(studio));
+$("mw-studios").append(...STARTERS.map(studio));
+const shelf = projectShelf(refreshLocal);
+function drawAll() {
+  drawSync();
+  drawMine();
+  shelf.refresh(projects.view);
+  storageEstimate($("mw-storage"), $("mw-meter"));
+}
 
 async function refreshLocal() {
   if (busy || backupBusy) return;
   $("mw-refresh").disabled = true;
   try { await projects.look(); await countBooks(); drawAll(); }
+  catch { $("mw-feedback").textContent = "Could not check saved work. Try Refresh again."; }
   finally { $("mw-refresh").disabled = false; }
 }
+$("mw-rescan").onclick = () => { $("mw-reset").click(); refreshLocal(); };
+$("mw-recover").onclick = () => {
+  $("mw-backup-title").parentElement.open = true;
+  $("mw-backup-pick").focus();
+  $("mw-backup-pick").click();
+};
 $("mw-refresh").addEventListener("click", refreshLocal);
 
 /* ── Local backup and recovery (no account or network needed) ───────────────── */
@@ -297,10 +335,10 @@ $("mw-backup-restore").addEventListener("click", () => backupAction(async () => 
 /* ── Everything on the site ─────────────────────────── */
 
 const HUBS = [
-  ["🎓", "Lessons", "steam-lessons.html"], ["🧭", "Learning paths", "paths.html"], ["🚀", "Apps", "applications.html"], ["🌟", "Student showcase", "showcase.html"],
-  ["📚", "Library", "library.html"], ["📖", "Bible", "bible.html"], ["💬", "Comics", "comics-reader.html"], ["🎬", "Video library", "video-library.html"],
-  ["🎛️", "Music Lab", "music-lab.html"], ["🥁", "Practice Room", "practice-room.html"], ["🥽", "VR Lab", "vr.html"], ["🧩", "Daily puzzles", "index.html#home-puzzles"],
-  ["❓", "Quizzes", "quizzes.html"], ["🐠", "Student fish tank", "student-fishtank.html"], ["⬇️", "Class downloads", "class-downloads.html"], ["✨", "Recent updates", "updates.html"],
+  ["🎓", "Lessons", "steam-lessons.html", "tools/lessons"], ["🧭", "Learning paths", "paths.html", "tools/path"], ["🚀", "Apps", "applications.html", "tools/rocket"], ["🌟", "Student showcase", "showcase.html", "tools/start"],
+  ["📚", "Library", "library.html", "tools/books"], ["📖", "Bible", "bible.html", "tools/bible"], ["💬", "Comics", "comics-reader.html", "tools/comic"], ["🎬", "Video library", "video-library.html", "tools/clapper"],
+  ["🎛️", "Music Lab", "music-lab.html", "tools/mixer"], ["🥁", "Practice Room", "practice-room.html", "tools/drums"], ["🥽", "VR Lab", "vr.html", "tools/goggles"], ["🧩", "Daily puzzles", "index.html#home-puzzles", "tools/puzzle"],
+  ["❓", "Quizzes", "quizzes.html", "tools/quiz"], ["🐠", "Student fish tank", "student-fishtank.html", "tools/fish"], ["⬇️", "Class downloads", "class-downloads.html", "tools/starter"], ["✨", "Recent updates", "updates.html", "tools/canvas"],
 ];
 const sameSite = (href) => { try { const u = new URL(href, document.baseURI); return u.origin === location.origin ? u.href : ""; } catch { return ""; } };
 
@@ -309,8 +347,8 @@ const SHORT = { officeos: "Office", "2d-art": "2D art", "3d-modeling": "3D desig
 const NOT_STARTERS = ["my-stuff", "puzzles", "lessons"]; // these collect work from many pages, so they aren't one thing to open
 
 let groups = [
-  { id: "start", name: "Start here", items: TOOLS.filter((t) => !NOT_STARTERS.includes(t.id)).map((t) => ({ icon: t.icon, name: t.name, href: t.href, words: t.what })) },
-  { id: "pages", name: "Main pages", items: HUBS.map(([icon, name, href]) => ({ icon, name, href, words: "" })) },
+  { id: "start", name: "Start here", items: TOOLS.filter((t) => !NOT_STARTERS.includes(t.id)).map((t) => ({ key: t.id, icon: t.icon, name: t.name, href: t.href, words: t.what })) },
+  { id: "pages", name: "Main pages", items: HUBS.map(([icon, name, href, picture]) => ({ icon, image: `assets/images/${picture}.webp`, name, href, words: "" })) },
 ];
 // The open group is in the address, so Back returns to it.
 let picked = location.hash.slice(1);
@@ -336,10 +374,10 @@ async function everything() {
   const text = (n, sel) => n.querySelector(sel)?.textContent.trim() || "";
   for (const folder of page.querySelectorAll(".explore-folder[data-category]")) {
     const id = folder.dataset.category, title = text(folder, ".explore-folder-title");
-    groups.push({ id, name: SHORT[id] || title, items: [...folder.querySelectorAll(".explore-tool-link")].map((a) => ({ icon: text(a, ".explore-tool-icon"), name: text(a, ".explore-tool-name"), href: a.getAttribute("href"), words: `${a.dataset.keywords || ""} ${title}` })) });
+    groups.push({ id, name: SHORT[id] || title, items: [...folder.querySelectorAll(".explore-tool-link")].map((a) => ({ icon: "", image: a.querySelector(".explore-tool-icon img")?.getAttribute("src"), name: text(a, ".explore-tool-name"), href: a.getAttribute("href"), words: `${a.dataset.keywords || ""} ${title}` })) });
   }
   const list = Array.isArray(apps) ? apps : apps?.projects || [];
-  groups.push({ id: "students", name: "Student projects", items: list.map((p) => ({ icon: "🕹️", name: p.name, by: p.student, href: p.url || `apps/${p.slug}/`, words: ["student project", p.category, ...(p.tags || [])].join(" ") })) });
+  groups.push({ id: "students", name: "Student projects", items: list.map((p) => ({ icon: "🕹️", name: p.name, by: p.student, image: p.thumbnail, href: p.url || `apps/${p.slug}/`, words: ["student project", p.category, ...(p.tags || [])].join(" ") })) });
   groups = groups.map((g) => ({ ...g, items: g.items.filter((i) => i.name && sameSite(i.href)) })).filter((g) => g.items.length);
   drawPicker();
 }
@@ -371,13 +409,17 @@ function drawPicker() {
         $("mw-search").value = "";
         history.replaceState(history.state, "", `#${g.id}`);
         drawPicker();
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) $("mw-all").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2, .8, .2, 1)" });
       });
       chips.append(b);
     }
     b.setAttribute("aria-pressed", String(!words.length && g === open));
   }
+  // On a phone the row scrolls sideways, so keep the open group in sight.
+  const on = chips.querySelector('[aria-pressed="true"]');
+  if (on && chips.scrollWidth > chips.clientWidth) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2;
   $("mw-all").replaceChildren(...items.map((i) => el("li", {}, el("a", { href: sameSite(i.href) },
-    el("span", { ariaHidden: "true", textContent: i.icon }),
+    appIcon(i.icon, i.key || i.name, sameSite(i.image || "") && i.image),
     el("span", {}, i.name, ...(i.by ? [el("small", { textContent: ` by ${i.by}` })] : []))))));
   $("mw-found").textContent = !words.length ? "" : items.length ? `${items.length} found. Press Enter to open the first.` : "Nothing matches. Try another word.";
 }
@@ -385,6 +427,16 @@ $("mw-search").addEventListener("input", drawPicker);
 addEventListener("hashchange", () => { picked = location.hash.slice(1); drawPicker(); });
 $("mw-search").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.target.value.trim()) $("mw-all").querySelector("a")?.click();
+});
+
+// Opening a studio never resets its current document.
+const picker = $("mw-picker");
+$("mw-new").addEventListener("click", () => picker.showModal());
+$("mw-browse").addEventListener("click", (event) => {
+  event.preventDefault();
+  picker.close();
+  $("mw-search").focus();
+  $("mw-all-title").scrollIntoView({ block: "center" });
 });
 
 /* ── Start ──────────────────────────────────────────── */
@@ -400,8 +452,11 @@ if (GOOGLE_CLIENT_ID) {
 await projects.look();
 await countBooks();
 drawAll();
-if (books?.signedIn) act(syncAll);
+if (books?.signedIn && navigator.onLine) act(syncAll);
+addEventListener("online", () => {
+  if (!document.hidden && !busy && !backupBusy && books?.signedIn && !projects.asking) act(syncAll);
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || busy || backupBusy) return;
-  if (books?.signedIn && !projects.asking) act(syncAll); else refreshLocal();
+  if (navigator.onLine && books?.signedIn && !projects.asking) act(syncAll); else refreshLocal();
 });

@@ -220,3 +220,40 @@ test('non-GET, range requests, and cross-origin requests bypass the worker', asy
   assert.equal(await h.dispatch('fetch', { request: h.makeRequest('https://example.test/assets/js/app.js', { headers: { range: 'bytes=0-10' } }) }), undefined);
   assert.equal(await h.dispatch('fetch', { request: h.makeRequest('https://other.example/foo.html', { mode: 'navigate' }) }), undefined);
 });
+
+test('My Work preparation is opt-in and reopens project URLs offline without caching private routes', async () => {
+  const manifest = {};
+  for (const path of fs.readdirSync(new URL('../assets/', import.meta.url), {recursive:true})) {
+    const split = path.lastIndexOf('/') + 1;
+    (manifest['assets/' + path.slice(0,split)] ||= {})[path.slice(split)] = 'hash';
+  }
+  const fetched = [];
+  let offline = false;
+  const h = createHarness({manifest, fetchImpl(req, respond) {
+    if (offline) throw Error('offline');
+    fetched.push(req.url);
+    return respond(req.url);
+  }});
+  async function send(data) {
+    let result;
+    await h.dispatch('message', {data, ports:[{postMessage(value){result=value;}}]});
+    return result;
+  }
+  assert.equal(await send('work-check'),false);
+  assert.equal(fetched.length,0);
+  assert.equal(await send('work-prepare'),true);
+  assert.ok(fetched.every(url => !/teacher|\/api\/|\/class\/|\?project/.test(url)));
+  offline=true;
+  assert.equal(await send('work-check'),true);
+  for (const path of ['my-work.html','creative-portfolio.html','lessons/web-design/web-studio.html']) {
+    const res=await h.dispatch('fetch',{request:h.makeRequest('/'+path+'?project=private',{mode:'navigate'})});
+    assert.equal(res.body,'https://example.test/'+path);
+  }
+  for(const path of ['js/work-device.mjs','js/drive-sync/hub.mjs','js/web-studio/studio.mjs','js/assignments.mjs']) {
+    const res=await h.dispatch('fetch',{request:h.makeRequest('/assets/'+path)});
+    assert.equal(res.body,'https://example.test/assets/'+path);
+  }
+  h.stores.get('classroomos-assets-v1').clear();
+  assert.equal(await send('work-check'),false);
+  assert.equal(await send('work-prepare'),false);
+});

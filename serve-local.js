@@ -155,6 +155,7 @@ async function fetchMetar(icao) {
 function isPrivatePath(relativePath) {
   const parts = relativePath.toLowerCase().split(/[\\/]/).filter(Boolean);
   if (parts.some((part) => part.startsWith(".") && part !== ".well-known")) return true;
+  if (parts[0] === "workers" || parts[0] === "output") return true;
   return parts[0] === "portal" && ["pending", "uploads", "work"].includes(parts[1]);
 }
 

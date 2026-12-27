@@ -24,3 +24,4 @@ for(const id of ['mozart-lacrimosa','tchaikovsky-sugar-plum']){
 for(const track of (await json('data/recording-library.json')).tracks)assert.ok(!/Ferenc_Fricsay|Requiem_\(Krips\)|Swan_Lake-_Extract/.test(decodeURIComponent(track.source)),track.id);
 for(const name of ['mossback','boulderkin','glowfin','emberkite','gearpod'])assert.ok((await readFile(new URL(`student-projects/Dominic/doms folder/assets/sprites/${name}.svg`,root),'utf8')).includes('<svg'));
 console.log(`Rights remediation: original replacement vectors verified; retired art, 3 streams and 2 score editions remain excluded (${images} replacement path records).`);
+await import('./check-comics-rights.mjs');

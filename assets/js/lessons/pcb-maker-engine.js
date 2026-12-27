@@ -439,6 +439,55 @@ export const FOOTPRINTS = {
   },
 };
 
+// Generic teaching footprints. Verify the land pattern against the actual
+// manufacturer's drawing before ordering. New pads start unassigned.
+for (const [size, bodyW, bodyH, offset, padW, padH] of [
+  ['0603', 1.6, .8, .8, .9, .95],
+  ['1206', 3.2, 1.6, 1.55, 1.3, 1.8],
+]) {
+  for (const family of ['r','c','led']) {
+    const base = FOOTPRINTS[family + '_0805'];
+    const type = family + '_' + size;
+    FOOTPRINTS[type] = {
+      ...base, type, label:base.label.replace('0805',size), bodyW, bodyH,
+      courtyardW:2*offset+padW+1, courtyardH:padH+1,
+      desc:'Generic '+size+' chip. Check the pad dimensions against your part.',
+      pads:base.pads.map((p,i)=>({...p,x:i ? offset : -offset,y:0,w:padW,h:padH,defaultNet:''})),
+    };
+  }
+}
+for (const count of [2,3,5,6,8]) {
+  const type = 'hdr_1x'+count;
+  const bodyW = roundMm(count*2.54);
+  FOOTPRINTS[type] = {
+    ...FOOTPRINTS.hdr_1x4, type, label:'Header 1×'+count, defaultValue:'1×'+count,
+    bodyW, courtyardW:bodyW+1, unitCost:roundMm(.04*count),
+    desc:'Single row 2.54 mm jumper connector for breakout boards and sensors.',
+    pads:Array.from({length:count},(_,i)=>({
+      ...FOOTPRINTS.hdr_1x4.pads[i ? 1 : 0], n:String(i+1), name:'Pin '+(i+1),
+      x:roundMm((i-(count-1)/2)*2.54), defaultNet:'',
+    })),
+  };
+}
+FOOTPRINTS.c_disc = {
+  type:'c_disc',label:'Ceramic disc capacitor',category:'Passive',refPrefix:'C',defaultValue:'100nF',
+  mount:'THT',unitCost:.06,bodyW:7,bodyH:3,courtyardW:8,courtyardH:4,
+  desc:'Nonpolar through-hole capacitor, 5 mm lead spacing. Bypass and decoupling.',
+  pads:[-2.5,2.5].map((x,i)=>({n:String(i+1),name:String(i+1),x,y:0,w:1.8,h:1.8,shape:'circle',drill:.8,smd:false,defaultNet:''})),
+};
+
+export function matchesFootprint(fp, query, category, mount, used) {
+  if (mount && mount!=='All' && fp.mount!==mount) return false;
+  if (category==='On board') {
+    if (!used.has(fp.type)) return false;
+  } else if (category==='DC models') {
+    if (!/^(r_|led_|pot_|sw_)/.test(fp.type)) return false;
+  } else if (category!=='All' && category!==fp.category) return false;
+  const normalize = s => s.toLowerCase().replace(/×/g,'x').replace(/Ω|ω/g,'ohm').replace(/µ/g,'u');
+  const text = normalize([fp.type,fp.label,fp.category,fp.defaultValue,fp.desc,fp.mount,...fp.pads.map(p=>p.name)].join(' '));
+  return normalize(query).trim().split(/\s+/).every(term=>text.includes(term));
+}
+
 export function snapMm(val, grid = 1.0) {
   const g = Math.max(0.1, Number(grid) || 1.0);
   return Math.round(val / g) * g;
@@ -612,11 +661,11 @@ export function expandTraceSegments(project) {
  * Union-Find connectivity across pads, traces, vias, and optional B.Cu GND copper pour.
  * Returns { nets, ratsnest, totalPads, routedNets, unroutedCount }.
  */
-export function computeConnectivity(project) {
+export function computeConnectivity(project, fabrication = false) {
   const pads = getAllPads(project).filter((p) => p.net && p.shape !== 'npth');
   const segs = expandTraceSegments(project);
   const vias = project.vias || [];
-  const gndPour = Boolean(project.board && project.board.groundPour);
+  const gndPour = !fabrication && Boolean(project.board && project.board.groundPour);
   const tol = 0.45; // generous snap-connection tolerance for visual CAD editing
 
   const nodes = [];
@@ -628,6 +677,11 @@ export function computeConnectivity(project) {
   }
   for (const s of segs) {
     nodes.push({ kind: 'seg', net: s.net, layer: s.layer, seg: s });
+  }
+
+  if (fabrication) for (const node of nodes) {
+    if (node.pad) node.geometry = aperture(node.pad);
+    if (node.via) node.geometry = {x:node.x,y:node.y,dx:0,dy:0,radius:node.via.outer/2};
   }
 
   const parent = nodes.map((_, i) => i);
@@ -676,6 +730,10 @@ export function computeConnectivity(project) {
       if (!sameNetOrOpen(A.net, B.net)) continue;
       if (!layersMatch(A.layer, B.layer)) continue;
 
+      if (fabrication) {
+        if (copperGap(A,B) <= 1e-7) union(i,j);
+        continue;
+      }
       if (A.kind !== 'seg' && B.kind !== 'seg') {
         const dist = Math.hypot(A.x - B.x, A.y - B.y);
         const rA = A.pad ? Math.max(A.pad.w, A.pad.h) / 2 : (A.via?.outer || 0.6) / 2;
@@ -973,7 +1031,7 @@ export function runDRC(project, rulesInput = {}) {
 
   // 6. Friendly Startup Manufacturing Readiness tips
   const hasMcu = comps.some((c) => FOOTPRINTS[c.type]?.category === 'MCU');
-  const hasCap = comps.some((c) => c.type === 'c_0805' || c.type === 'c_elec');
+  const hasCap = comps.some((c) => c.type.startsWith('c_'));
   if (hasMcu && !hasCap) {
     issues.push({
       severity: 'info',
@@ -1072,10 +1130,15 @@ export function estimateBoardCost(project) {
   return { areaCm2: roundMm(areaCm2), smdCount, thtCount, partsUnit: roundMm(partsUnit), tiers };
 }
 
+function csvText(value) {
+  const text = String(value).replace(/"/g, '""');
+  return '"' + (/^\s*[=+@-]/.test(text) ? "'" : '') + text + '"';
+}
+
 export function generateBOMCSV(project) {
   const rows = [['Ref', 'Value', 'Footprint', 'Mount', 'Qty', 'Est_Unit_USD', 'Est_Line_USD']];
   for (const g of generateBOM(project)) {
-    rows.push([`"${g.refsText}"`, `"${g.value}"`, `"${g.footprint}"`, g.mount, g.qty, g.unitCost.toFixed(2), g.lineCost.toFixed(2)]);
+    rows.push([csvText(g.refsText), csvText(g.value), csvText(g.footprint), g.mount, g.qty, g.unitCost.toFixed(2), g.lineCost.toFixed(2)]);
   }
   return rows.map((r) => r.join(',')).join('\n') + '\n';
 }
@@ -1105,7 +1168,7 @@ function fmtGerberCoord(mm) {
 
 function buildGerberHeader(layerName, board) {
   return [
-    `G04 PCB Maker Studio · ${board.title || 'Custom PCB'} Rev ${board.rev || '1.0'} · Layer ${layerName}*`,
+    `G04 PCB Maker Studio - ${String(board.title || 'Custom PCB').replace(/[^a-zA-Z0-9 ._-]/g,'_')} Rev ${String(board.rev || '1.0').replace(/[^a-zA-Z0-9 ._-]/g,'_')} - Layer ${layerName}*`,
     'G04 Generated in ClassroomOS (units: mm, format 4.4, bottom-left origin)*',
     '%FSLAX44Y44*%',
     '%MOMM*%',
@@ -1137,6 +1200,134 @@ function roundedRectPoints(w, h, r) {
   return pts;
 }
 
+// CAM geometry uses the actual exported aperture orientation. A round/oval
+// aperture is a point/line swept by a disk. Rectangles retain their corners.
+function aperture(p) {
+  const swap = Math.abs(p.rot % 180) === 90;
+  const w = (swap ? p.h : p.w) / 2, h = (swap ? p.w : p.h) / 2;
+  const radius = p.shape === 'rect' ? 0 : Math.min(w,h);
+  return { x:p.x, y:p.y, dx:w-radius, dy:h-radius, radius };
+}
+
+function copperGap(a,b) {
+  if (a.seg && b.seg) return segmentToSegmentDist(a.seg.a,a.seg.b,b.seg.a,b.seg.b) - (a.seg.width+b.seg.width)/2;
+  if (b.seg) return copperGap(b,a);
+  const q = b.geometry;
+  if (!a.seg) {
+    const p = a.geometry;
+    return Math.hypot(Math.max(0,Math.abs(p.x-q.x)-p.dx-q.dx),Math.max(0,Math.abs(p.y-q.y)-p.dy-q.dy))-p.radius-q.radius;
+  }
+  const {x,y,dx,dy,radius} = q;
+  const inside = p => Math.abs(p.x-x)<=dx && Math.abs(p.y-y)<=dy;
+  const {a:start,b:end,width} = a.seg;
+  if (inside(start) || inside(end)) return -radius-width/2;
+  const corners = [{x:x-dx,y:y-dy},{x:x+dx,y:y-dy},{x:x+dx,y:y+dy},{x:x-dx,y:y+dy}];
+  return Math.min(...corners.map((c,i)=>segmentToSegmentDist(start,end,c,corners[(i+1)%4])))-radius-width/2;
+}
+
+function drillFile(project, hits, plated) {
+  const tools = new Map();
+  for (const hit of hits) {
+    const size = hit.drill.toFixed(3);
+    if (!tools.has(size)) tools.set(size,[]);
+    tools.get(size).push(hit);
+  }
+  const lines = ['M48', '; PCB Maker Studio ' + (plated ? 'PTH' : 'NPTH'), 'METRIC,TZ'];
+  let i = 0;
+  for (const size of tools.keys()) lines.push('T'+(++i)+'C'+size);
+  lines.push('%');
+  i = 0;
+  for (const group of tools.values()) {
+    lines.push('T'+(++i));
+    for (const p of group) lines.push('X'+p.x.toFixed(3)+'Y'+(project.board.height-p.y).toFixed(3));
+  }
+  return [...lines,'M30',''].join('\n');
+}
+
+export function fabricationReview(project) {
+  const {board,components,traces,vias} = project;
+  const rules = {...DEFAULT_DESIGN_RULES,...project.rules};
+  const pads = getAllPads(project);
+  const plated = [...pads.filter(p=>p.drill>0 && p.shape!=='npth'), ...vias];
+  const mechanical = pads.filter(p=>p.shape==='npth');
+  const issues = runDRC(project).issues.filter(i=>!['UNROUTED','PAD_CLEARANCE'].includes(i.code));
+  const flag = (code,message,p,severity='error') => issues.push({code,message,severity,x:p?.x,y:p?.y,net:p?.net});
+  const strict = computeConnectivity(project,true);
+  for (const r of strict.ratsnest) issues.push({
+    severity:'error', code:'OPEN', wire:r, net:r.net, x:r.x1, y:r.y1,
+    message:r.net+' · Route '+r.ref1+' to '+r.ref2+' with copper. Check both layers.',
+  });
+  if (board.groundPour) flag('POUR','Ground pour is a preview only. Export checks use explicit copper.',null,'warning');
+  if (project.silkTexts?.length || components.some(c=>c.side==='B')) flag('SILK','Only front component outlines are exported. Review omitted labels and back artwork.',null,'warning');
+  if (!pads.some(p=>p.shape!=='npth')) flag('EMPTY','No electrical pads. Add parts before ordering a circuit board.',null,'warning');
+  const refs = new Set();
+  for (const c of components) {
+    const ref = c.ref.trim().toUpperCase();
+    if (!ref || refs.has(ref)) flag('REFERENCE','Give each part a unique reference. Check '+(ref || 'blank reference')+'.',c);
+    refs.add(ref);
+    if (c.rot % 90 && FOOTPRINTS[c.type]?.pads.some(p=>p.shape==='rect'||p.shape==='oval')) flag('ROTATION',c.ref+' needs a quarter-turn orientation for CAM export.',c);
+    for (const group of FOOTPRINTS[c.type]?.internalGroups || []) {
+      const nets = new Set(pads.filter(p=>p.compId===c.id && group.includes(p.padNum) && p.net).map(p=>p.net));
+      if (nets.size>1) flag('BRIDGE',c.ref+' internally connects different nets. Check pins '+group.join(', ')+'.',c);
+    }
+  }
+  const outline = roundedRectPoints(board.width,board.height,board.cornerRadius ?? 2);
+  function edge(p,radius,label) {
+    const at = {x:p.x,y:p.y};
+    if (at.x<0 || at.y<0 || at.x>board.width || at.y>board.height || outline.slice(1).some((b,i)=>{
+      const a = outline[i];
+      return (b.x-a.x)*(at.y-a.y)-(b.y-a.y)*(at.x-a.x) < (radius+rules.minEdgeClearance-1e-6)*Math.hypot(b.x-a.x,b.y-a.y);
+    })) flag('EDGE_GAP',label+' needs '+rules.minEdgeClearance+' mm from the routed edge.',p);
+  }
+  const features = [...pads,...vias].map(p=>{
+    const label = p.compId ? p.ref+'.'+p.padNum : 'Via '+p.id;
+    const geometry = p.compId ? aperture(p) : {x:p.x,y:p.y,dx:0,dy:0,radius:p.outer/2};
+    if (p.shape==='npth') geometry.radius=p.drill/2;
+    const {dx,dy,radius} = geometry;
+    const before = issues.length;
+    for (const sx of [-1,1]) for (const sy of [-1,1]) {
+      if (before===issues.length) edge({x:p.x+sx*dx,y:p.y+sy*dy,net:p.net},radius,label);
+    }
+    if (!p.compId && p.outer<rules.minViaOuter) flag('VIA_SIZE',label+' needs an outer diameter of at least '+rules.minViaOuter+' mm.',p);
+    if (p.drill>0 || !p.compId) {
+      if (!(p.drill>=rules.minDrill)) flag('DRILL',label+' needs at least a '+rules.minDrill+' mm drill.',p);
+      if (p.shape!=='npth' && (Math.min(p.w ?? p.outer,p.h ?? p.outer)-p.drill)/2 < 0.1-1e-6)
+        flag('RING',label+' has less than 0.10 mm copper around its drill. Enlarge the pad or via.',p);
+    }
+    return {p,label,geometry,layer:p.smd?p.side:null};
+  });
+  for (const [i,a] of features.entries()) for (let j=0;j<i;j++) {
+    const b=features[j];
+    if (a.layer && b.layer && a.layer!==b.layer) continue;
+    const dist=Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y);
+    if (a.p.drill && b.p.drill && dist <= (a.p.drill+b.p.drill)/2) flag('DRILL_OVERLAP',a.label+' and '+b.label+' have overlapping drills.',a.p);
+    if (a.p.net && a.p.net===b.p.net && a.p.shape!=='npth' && b.p.shape!=='npth') continue;
+    if (copperGap(a,b)<rules.minClearance-1e-6) flag('PAD_GAP','Separate '+a.label+' and '+b.label+' by at least '+rules.minClearance+' mm.',a.p);
+  }
+  for (const t of traces) {
+    if (t.points.length<2 || !t.points.some(p=>p.x!==t.points[0].x || p.y!==t.points[0].y) || t.width<rules.minTraceWidth) flag('TRACE_SIZE',t.id+' needs two points and at least '+rules.minTraceWidth+' mm width.',t.points[0]);
+    if (!t.net) flag('UNNAMED',t.id+' has no net. Verify its purpose.',t.points[0],'warning');
+    for (const point of t.points) edge(point,t.width/2,t.id);
+  }
+  for (const seg of expandTraceSegments(project)) for (const f of features) {
+    if (f.layer && !seg.layer.startsWith(f.layer)) continue;
+    if (seg.net && f.p.net===seg.net && f.p.shape!=='npth') continue;
+    if (copperGap({seg},f)<rules.minClearance-1e-6) flag('TRACE_GAP',seg.traceId+' needs more clearance from '+f.label+'.',f.p);
+  }
+  const rank = {error:0,warning:1,info:2};
+  issues.sort((a,b)=>rank[a.severity]-rank[b.severity]);
+  const errors = issues.filter(i=>i.severity==='error').length;
+  const warnings = issues.filter(i=>i.severity==='warning').length;
+  const report = [
+    board.title+' · Rev '+board.rev, errors+' errors · '+warnings+' warnings',
+    board.width+' × '+board.height+' mm · '+plated.length+' plated drills · '+mechanical.length+' unplated drills',
+    'Minimums (mm) — trace '+rules.minTraceWidth+', gap '+rules.minClearance+', edge '+rules.minEdgeClearance+', drill '+rules.minDrill+', annular ring 0.10.',
+    'Educational preflight. Check the files in a CAM viewer and confirm tolerances with the fabricator.',
+    ...issues.map(i=>i.severity.toUpperCase()+' ['+i.code+'] '+i.message+(Number.isFinite(i.x)?' ('+roundMm(i.x)+', '+roundMm(i.y)+' mm from top left)':'')),
+  ].join('\n')+'\n';
+  return {issues,errors,warnings,report,plated,mechanical,open:strict.ratsnest};
+}
+
 /** Generate complete RS-274X Gerber & Excellon Drill fileset for manufacturing preview/export. */
 export function generateManufacturingFiles(project) {
   const board = project.board;
@@ -1146,7 +1337,7 @@ export function generateManufacturingFiles(project) {
   const vias = project.vias || [];
 
   const buildCopperOrMask = (layer, isMask = false) => {
-    const lines = buildGerberHeader(layer, board);
+    const lines = buildGerberHeader(isMask ? layer.replace('.Cu','.Mask') : layer, board);
     const apertures = new Map();
     let nextD = 10;
     const getAp = (def) => {
@@ -1160,8 +1351,9 @@ export function generateManufacturingFiles(project) {
     for (const p of pads) {
       if (p.shape === 'npth') continue;
       if (p.smd && (p.side === 'B' ? 'B.Cu' : 'F.Cu') !== (layer.startsWith('B') ? 'B.Cu' : 'F.Cu')) continue;
-      const pw = roundMm(p.w + expansion);
-      const ph = roundMm(p.h + expansion);
+      const swap = Math.abs(p.rot % 180) === 90;
+      const pw = roundMm((swap ? p.h : p.w) + expansion);
+      const ph = roundMm((swap ? p.w : p.h) + expansion);
       const def = p.shape === 'circle'
         ? `C,${pw.toFixed(4)}`
         : (p.shape === 'oval' ? `O,${pw.toFixed(4)}X${ph.toFixed(4)}` : `R,${pw.toFixed(4)}X${ph.toFixed(4)}`);
@@ -1203,7 +1395,7 @@ export function generateManufacturingFiles(project) {
   const edgeLines = buildGerberHeader('Edge.Cuts', board);
   edgeLines.push('%ADD10C,0.1000*%');
   edgeLines.push('D10*');
-  const outline = roundedRectPoints(W, H, board.cornerRadius || 2);
+  const outline = roundedRectPoints(W, H, board.cornerRadius ?? 2);
   edgeLines.push(`X${fmtGerberCoord(outline[0].x)}Y${fmtGerberCoord(H - outline[0].y)}D02*`);
   for (let i = 1; i < outline.length; i++) {
     edgeLines.push(`X${fmtGerberCoord(outline[i].x)}Y${fmtGerberCoord(H - outline[i].y)}D01*`);
@@ -1225,41 +1417,10 @@ export function generateManufacturingFiles(project) {
   }
   silkLines.push('M02*');
 
-  // Excellon Drill file (.drl)
-  const toolMap = new Map();
-  let nextT = 1;
-  const drillHits = [];
-  for (const p of pads) {
-    if (p.drill && p.drill > 0) {
-      const sz = roundMm(p.drill).toFixed(2);
-      if (!toolMap.has(sz)) toolMap.set(sz, nextT++);
-      drillHits.push({ tool: toolMap.get(sz), x: p.x, y: H - p.y });
-    }
-  }
-  for (const v of vias) {
-    const sz = roundMm(v.drill || 0.3).toFixed(2);
-    if (!toolMap.has(sz)) toolMap.set(sz, nextT++);
-    drillHits.push({ tool: toolMap.get(sz), x: v.x, y: H - v.y });
-  }
-  const drl = [
-    '; PCB Maker Studio Excellon Drill File',
-    `; Board: ${board.title || 'Custom PCB'} Rev ${board.rev || '1.0'}`,
-    'M48',
-    'METRIC,TZ',
-  ];
-  for (const [sz, t] of toolMap.entries()) drl.push(`T${t}C${sz}`);
-  drl.push('%');
-  for (const t of toolMap.values()) {
-    drl.push(`T${t}`);
-    for (const h of drillHits.filter((x) => x.tool === t)) {
-      drl.push(`X${h.x.toFixed(3)}Y${h.y.toFixed(3)}`);
-    }
-  }
-  drl.push('M30');
-
+  const review = fabricationReview(project);
   const slug = String(board.title || 'custom-pcb').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-pcb';
   return {
-    slug,
+    slug, review,
     files: {
       [`${slug}-F_Cu.gtl`]: buildCopperOrMask('F.Cu', false),
       [`${slug}-B_Cu.gbl`]: buildCopperOrMask('B.Cu', false),
@@ -1267,7 +1428,9 @@ export function generateManufacturingFiles(project) {
       [`${slug}-B_Mask.gbs`]: buildCopperOrMask('B.Cu', true),
       [`${slug}-F_SilkS.gto`]: silkLines.join('\n') + '\n',
       [`${slug}-Edge_Cuts.gm1`]: edgeLines.join('\n') + '\n',
-      [`${slug}-PTH.drl`]: drl.join('\n') + '\n',
+      [`${slug}-PTH.drl`]: drillFile(project, review.plated, true),
+      ...(review.mechanical.length ? { [`${slug}-NPTH.drl`]: drillFile(project, review.mechanical, false) } : {}),
+      [`${slug}-Preflight.txt`]: review.report,
       [`${slug}-BOM.csv`]: generateBOMCSV(project),
       [`${slug}-PickAndPlace.csv`]: generateCentroidCSV(project),
     },
@@ -1429,6 +1592,9 @@ export function parseProject(jsonStr) {
   if (!data || !data.board || !Array.isArray(data.components)) {
     throw new Error('Invalid PCB project file: missing board or components array.');
   }
+  for (const c of data.components) {
+    if (!Object.hasOwn(FOOTPRINTS,c.type)) throw new Error('Unknown footprint '+c.type+'. Open this file in a compatible PCB Maker version.');
+  }
   return {
     version: 1,
     board: {
@@ -1446,13 +1612,15 @@ export function parseProject(jsonStr) {
     components: data.components.map((c, idx) => ({
       id: String(c.id || `c${idx + 1}`),
       ref: String(c.ref || `X${idx + 1}`),
-      type: FOOTPRINTS[c.type] ? c.type : 'r_0805',
+      type: c.type,
       value: String(c.value || ''),
       x: savedNumber(c.x, 10),
       y: savedNumber(c.y, 10),
       rot: Number(c.rot) || 0,
       side: c.side === 'B' ? 'B' : 'F',
       padNets: { ...(c.padNets || {}) },
+      ...(c.sheet && [c.sheet.x, c.sheet.y].every(v => Number.isFinite(v) && v >= 0 && v <= 30000)
+        ? { sheet: { x: c.sheet.x, y: c.sheet.y } } : {}),
     })),
     traces: Array.isArray(data.traces) ? data.traces.map((t, idx) => ({
       id: String(t.id || `t${idx + 1}`),
@@ -1608,6 +1776,8 @@ export const PRESETS = {
         { id: 't3', layer: 'F.Cu', width: 0.4, net: 'SW_OUT', points: [{ x: 29.5, y: 24.25 }, { x: 30.25, y: 25 }, { x: 32.19, y: 25 }] },
         { id: 't4', layer: 'F.Cu', width: 0.4, net: 'LED1_A', points: [{ x: 35.81, y: 11 }, { x: 41.73, y: 11 }, { x: 43, y: 9.73 }] },
         { id: 't5', layer: 'F.Cu', width: 0.4, net: 'LED2_A', points: [{ x: 39.81, y: 25 }, { x: 43.73, y: 25 }, { x: 45, y: 23.73 }] },
+        { id: 't6', layer: 'B.Cu', width: 0.6, net: 'GND', points: [{ x: 14, y: 26 }, { x: 31, y: 26 }, { x: 31.5, y: 26.5 }, { x: 44.77, y: 26.5 }, { x: 45, y: 26.27 }] },
+        { id: 't7', layer: 'B.Cu', width: 0.6, net: 'GND', points: [{ x: 45, y: 26.27 }, { x: 44.5, y: 26.27 }, { x: 43, y: 24.77 }, { x: 43, y: 12.27 }] },
       ],
       vias: [],
       silkTexts: [

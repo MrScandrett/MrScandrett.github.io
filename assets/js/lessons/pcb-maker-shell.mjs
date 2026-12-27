@@ -18,6 +18,8 @@ export const SHELL_UNITS = ['mm', 'cm', 'in', 'm'];
 
 /** How far each part stands off the board, in mm. Rounded up from typical datasheets, so a clear result has a little to spare. */
 export const PART_HEIGHTS = {
+  r_0603: .6, c_0603: 1, led_0603: 1.1, r_1206: .8, c_1206: 1.8, led_1206: 1.6, c_disc: 9,
+  hdr_1x2: 8.5, hdr_1x3: 8.5, hdr_1x5: 8.5, hdr_1x6: 8.5, hdr_1x8: 8.5,
   esp32_wroom: 3.3, mcu_pico: 6.4, dip8: 3.8, soic8: 1.75, usbc: 3.3, ams1117: 1.8, jst_ph2: 6, screw_2p: 10, r_0805: 0.7,
   r_axial: 2.8, c_0805: 1.3, c_elec: 8.5, led_0805: 1.2, led_5mm: 8.7, sw_tact: 5.2, hdr_1x4: 8.5, piezo: 8.5, pot_9mm: 15, mount_m3: 0,
 };

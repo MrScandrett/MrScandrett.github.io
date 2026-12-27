@@ -5261,6 +5261,10 @@ html[data-theme="bark"] .home-launch-card--paths { --card-tint: #818cf8; }
     box-shadow 0.2s ease;
 }
 
+/* A 3D picture stands on the card itself, with no icon box around it. */
+html .cos-home .tile-grid--secondary-simplified .home-launch-card .card-emoji:has(img) { width: 84px; height: 84px; margin: -.5rem 0 -.25rem -.6rem !important; background: none !important; border: 0; box-shadow: none; }
+.card-emoji img { display: block; width: 100%; height: 100%; }
+
 .cos-home .tile-grid--secondary-simplified .home-launch-card:hover .card-emoji {
   transform: scale(1.1) rotate(-3deg);
   background: color-mix(in srgb, var(--card-tint, var(--theme-accent, #0071e3)) 18%, var(--surface-elevated, #fff)) !important;
@@ -8759,25 +8763,39 @@ body.theme-home .home-support-grid .lesson-help-card .lesson-help-list p:last-ch
   outline-offset: 2px;
 }
 
-/* The icon is the app's face: the one bold thing on each card. */
+/* The picture is the tool's face: a 3D object (scripts/build/model-studio-art/) on a panel colored from the theme. */
 .explore-tool-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--folder-tint, var(--theme-accent, #0071e3)) 18%, var(--surface-elevated, #fff));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--folder-tint, var(--theme-accent, #0071e3)) 34%, transparent);
-  font-size: 1.6rem;
-  line-height: 1;
-  transition: transform 0.15s ease;
+  overflow: hidden;
+  background-color: var(--folder-deep, #2450d6);
+  background-image: radial-gradient(circle at 55% 70%, rgb(255 255 255 / .2), transparent 68%);
 }
 
-.explore-tool-link:hover .explore-tool-icon {
-  transform: scale(1.07);
+/* The right edge fades because an object's shadow can run out of its frame there. */
+.explore-tool-icon img,
+.explore-tool-turn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 110%;
+  width: auto;
+  max-width: none;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, #000 90%, transparent);
+  transition: transform 0.35s cubic-bezier(.2, .9, .3, 1.25);
 }
+
+.explore-tool-turn { background: 50% 0 / 900% 100% no-repeat; }
+.explore-tool-icon.is-turning img { visibility: hidden; }
+
+.explore-tool-link:is(:hover, :focus-visible) :is(.explore-tool-icon img, .explore-tool-turn) {
+  transform: scale(1.09);
+}
+
+:is(.explore-folder-icon, .explore-rail-icon, .explore-start > span) img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .explore-tool-text {
   display: grid;
@@ -8841,21 +8859,27 @@ body.theme-home .home-support-grid .lesson-help-card .lesson-help-list p:last-ch
 }
 
 /* Tints follow the tool, so a search result keeps its group's colour. */
-[data-category="2d-art"] { --folder-tint: #ec4899; }
-[data-category="3d-modeling"] { --folder-tint: #0284c7; }
-[data-category="3d-studios"] { --folder-tint: #f59e0b; }
-[data-category="coding"] { --folder-tint: #10b981; }
-[data-category="officeos"] { --folder-tint: #4f7fd0; }
-[data-category="music"] { --folder-tint: #8b5cf6; }
-[data-category="engineering"] { --folder-tint: #3b82f6; }
+[data-category="2d-art"] { --folder-tint: #ec4899; --folder-deep: #a3265f; --folder-turn: -64; }
+[data-category="3d-modeling"] { --folder-tint: #0284c7; --folder-deep: #2450d6; --folder-turn: 0; }
+[data-category="3d-studios"] { --folder-tint: #f59e0b; --folder-deep: #5a37c8; --folder-turn: 42; }
+[data-category="coding"] { --folder-tint: #10b981; --folder-deep: #0a6a67; --folder-turn: -42; }
+[data-category="officeos"] { --folder-tint: #4f7fd0; --folder-deep: #1d4f8f; --folder-turn: -20; }
+[data-category="music"] { --folder-tint: #8b5cf6; --folder-deep: #75309c; --folder-turn: 64; }
+[data-category="engineering"] { --folder-tint: #3b82f6; --folder-deep: #232b4d; --folder-turn: 20; }
+/* The pictures' panels take the theme's accent, turned a little per group. Lightness is fixed, so the objects always stand out. */
+@supports (color: oklch(from red l c h)) {
+  .explore-tool-icon { --folder-deep: oklch(from var(--accent, #0066cc) var(--folder-light, .47) min(calc(c * 1.25), .19) calc(h + var(--folder-turn, 0))) !important; }
+  html[data-lighting="night"] .explore-tool-icon { --folder-light: .36; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .explore-tool-link,
-  .explore-tool-icon,
+  .explore-tool-icon img,
+  .explore-tool-turn,
   .explore-rail-btn {
     transition: none;
   }
-  .explore-tool-link:hover .explore-tool-icon {
+  .explore-tool-link:is(:hover, :focus-visible) :is(.explore-tool-icon img, .explore-tool-turn) {
     transform: none;
   }
 }
@@ -8931,7 +8955,7 @@ html[data-skin]:not([data-skin="glass"]) body .home-start-class-pill {
 .phys-project p { font-size:.65rem; margin-top:.2rem; }
 
 /* Explore: choose a direction, then an area, then a tool.
-   Kept compact: emoji beside the text (not on its own row) and short gaps between blocks. */
+   Kept compact: short gaps between blocks, and on a phone each picture sits beside its text. */
 #tabpanel-explore .explore-heading { margin-bottom: .6rem; padding-bottom: .5rem; }
 #tabpanel-explore .explore-intro { margin-bottom: 0; }
 #tabpanel-explore .explore-starts {
@@ -8942,7 +8966,7 @@ html[data-skin]:not([data-skin="glass"]) body .home-start-class-pill {
 }
 #tabpanel-explore .explore-start {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-columns: 5rem minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
   align-content: start;
   gap: .2rem .7rem;
@@ -8953,7 +8977,7 @@ html[data-skin]:not([data-skin="glass"]) body .home-start-class-pill {
   color: var(--text);
   text-decoration: none;
 }
-#tabpanel-explore .explore-start > span { grid-row: span 3; font-size: 1.6rem; line-height: 1.1; }
+#tabpanel-explore .explore-start > span { grid-row: span 3; align-self: center; height: 5rem; }
 #tabpanel-explore .explore-start strong { font-size: 1.05rem; line-height: 1.3; }
 #tabpanel-explore .explore-start small { font-size: .88rem; line-height: 1.4; }
 #tabpanel-explore .explore-start b { align-self: end; padding-top: .3rem; font-size: .85rem; color: var(--accent); }
@@ -8965,9 +8989,9 @@ html[data-skin]:not([data-skin="glass"]) body .home-start-class-pill {
 #tabpanel-explore .explore-browser.is-picking { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 #tabpanel-explore .explore-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
 #tabpanel-explore .explore-rail-btn {
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   min-height: 64px;
-  padding: .75rem;
+  padding: .5rem .75rem;
   font-size: .9rem;
   border: 1px solid var(--cos-card-border, var(--muted));
   background: var(--surface-elevated, var(--bg));
@@ -8978,17 +9002,27 @@ html[data-skin]:not([data-skin="glass"]) body .home-start-class-pill {
   box-shadow: inset 0 -3px 0 var(--accent);
 }
 #tabpanel-explore .explore-tools-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: .85rem; }
-#tabpanel-explore .explore-tool-link { padding: 1rem; min-height: 100px; }
+#tabpanel-explore .explore-tool-link { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+#tabpanel-explore .explore-tool-icon { height: 9.5rem; }
+#tabpanel-explore .explore-tool-text { padding: .8rem 1rem 1rem; }
 #tabpanel-explore .explore-hubs-heading { margin-top: 3rem; scroll-margin-top: 6rem; }
 @media (max-width: 1000px) {
   #tabpanel-explore .explore-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   #tabpanel-explore .explore-starts { grid-template-columns: 1fr; gap: .5rem; margin-bottom: 1.4rem; }
-  #tabpanel-explore .explore-start > span { font-size: 1.4rem; }
   #tabpanel-explore .explore-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #tabpanel-explore .explore-rail-btn { grid-template-columns: 1.3rem minmax(0, 1fr); font-size: .85rem; }
+  #tabpanel-explore .explore-rail-btn { grid-template-columns: 2.25rem minmax(0, 1fr); font-size: .85rem; }
+  #tabpanel-explore .explore-tool-link { flex-direction: row; }
+  #tabpanel-explore .explore-tool-icon { width: 7rem; height: auto; min-height: 7rem; }
+  #tabpanel-explore .explore-tool-icon :is(img, .explore-tool-turn) { height: 7.4rem; }
+  #tabpanel-explore .explore-tool-text { align-content: center; padding: .7rem .9rem; }
   #tabpanel-explore .explore-search .explore-search-input { padding-right: 9rem; }
+}
+
+@media (max-width: 420px) {
+  #tabpanel-explore .explore-rail-btn { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .15rem; text-align: center; }
+  #tabpanel-explore .explore-rail-icon { width: 3rem; }
 }
 
 /* Sandbox full screen: keep editing tools beside a bounded-resolution stage. */

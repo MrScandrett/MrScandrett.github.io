@@ -119,3 +119,19 @@ test('a file that is not a model, and a fifth part, say what is wrong', async ()
   while (project.shells.length < MAX_SHELL_PARTS) addShells(project, more, models);
   assert.throws(() => addShells(project, more, models), /4 shell parts/);
 });
+
+test('classroom ZIP contents reopen with embedded case, sheet positions and new parts', async () => {
+  const { classroomFiles } = await import('../assets/js/lessons/pcb-maker-share.mjs');
+  const { project, models } = await boardWith(caseOf(80,60,20),'led_badge');
+  project.components.push({id:'extra',ref:'J2',type:'hdr_1x8',value:'Outputs',x:23,y:6,side:'F',rot:0,padNets:{1:'GND'},sheet:{x:72,y:500}});
+  const files = classroomFiles(project,models,'Check the header');
+  assert.equal(Object.keys(files).length,5);
+  assert.match(files['README.txt'],/Check the header/);
+  const loaded = new Map();
+  const reopened = openProjectFile(files['maker-badge.pcb.json'],loaded);
+  assert.deepEqual(reopened.components.at(-1),project.components.at(-1));
+  assert.deepEqual(reopened.traces,project.traces);
+  assert.ok(loaded.has(reopened.shells[0].asset));
+  assert.deepEqual(checkFit(reopened,loaded),checkFit(project,models));
+  assert.throws(()=>classroomFiles(project,new Map()), /Missing enclosure model/);
+});

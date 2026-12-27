@@ -45,7 +45,7 @@ const el = {
   showSize: $('forge-show-size'), dims: $('forge-dims'), png: $('forge-dl-png'), share: $('forge-share'),
   cura: $('forge-dl-cura'), curaPrinter: $('forge-cura-printer'),
 };
-const EXPORTS = () => [el.stl, el.glb, el.obj, el.partStls, el.sendPrint, el.png, el.cura];
+const EXPORTS = () => [el.stl, el.glb, el.obj, el.partStls, el.sendPrint, $('forge-send-workbench'), el.png, el.cura];
 
 /* ── state ────────────────────────────────────────────────────────────── */
 
@@ -883,11 +883,11 @@ function exportObj() {
 }
 
 /* The part (every body of it) into Print Prep, as a 3MF so the parts stay separate. */
-async function sendToPrintPrep() {
+async function sendModel(destination) {
   if (!result?.bodies.length) return;
   try {
-    await sendAndOpen('print-prep.html', { bytes: write3mf(result.bodies.map((b) => ({ name: b.name, positions: b.positions })), { title: state.name || currentPart().name, application: 'ClassroomOS Forge' }), filename: `${slug()}.3mf`, from: 'Forge' });
-    notify('Opened in Print Prep.');
+    await sendAndOpen(destination, { bytes: write3mf(result.bodies.map((b) => ({ name: b.name, positions: b.positions })), { title: state.name || currentPart().name, application: 'ClassroomOS Forge' }), filename: `${slug()}.3mf`, from: 'Forge' });
+    notify(destination === 'workbench.html' ? 'Sent a mesh copy to Workbench.' : 'Opened in Print Prep.');
   } catch (error) { notify(error.message); }
 }
 
@@ -1051,7 +1051,8 @@ async function start() {
   el.partStls.addEventListener('click', exportPartStls);
   el.glb.addEventListener('click', exportGlb);
   el.obj.addEventListener('click', exportObj);
-  el.sendPrint.addEventListener('click', sendToPrintPrep);
+  el.sendPrint.addEventListener('click', () => sendModel('print-prep.html'));
+  $('forge-send-workbench').addEventListener('click', () => sendModel('workbench.html'));
   el.cura.addEventListener('click', exportCuraProfile);
   try { const t = localStorage.getItem(CURA_KEY); if (CURA_TARGETS.some((c) => c.id === t)) el.curaPrinter.value = t; } catch { /* private mode */ }
   el.save.addEventListener('click', saveProject);

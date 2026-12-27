@@ -43,12 +43,7 @@ function createBoardFaceTexture(project, face = 'F', powered = true) {
   const layer = face === 'F' ? 'F.Cu' : 'B.Cu';
   const silkColor = b.solderMask === 'white' ? '#1c242c' : '#f4f7f9';
 
-  // Mirror X for bottom texture so it reads cleanly when flipped under the board
   ctx.save();
-  if (face === 'B') {
-    ctx.translate(cw, 0);
-    ctx.scale(-1, 1);
-  }
 
   // Base solder mask
   ctx.fillStyle = mask.hex;
@@ -192,7 +187,7 @@ function createBoardFaceTexture(project, face = 'F', powered = true) {
 function buildRoundedRectShape(w, h, r) {
   const hw = w / 2;
   const hh = h / 2;
-  const cr = Math.max(0.1, Math.min(r || 0, hw - 0.5, hh - 0.5));
+  const cr = Math.max(0, Math.min(r || 0, hw, hh));
   const s = new THREE.Shape();
   s.moveTo(-hw + cr, -hh);
   s.lineTo(hw - cr, -hh);
@@ -204,6 +199,64 @@ function buildRoundedRectShape(w, h, r) {
   s.lineTo(-hw, -hh + cr);
   s.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
   return s;
+}
+
+// The same profile drives FR-4 and both masks. Only fully enclosed,
+// non-overlapping drills can form valid holes in a triangulated shape.
+export function boardProfile(project) {
+  const { width, height, cornerRadius } = project.board;
+  const shape = buildRoundedRectShape(width, height, cornerRadius);
+  const drills = [];
+  const cr = Math.min(cornerRadius || 0, width / 2, height / 2);
+  for (const p of [...getAllPads(project), ...project.vias]) {
+    if (!(p.drill > 0)) continue;
+    const radius = p.drill / 2;
+    const x = p.x - width / 2, z = p.y - height / 2;
+    const dx = Math.abs(x) - width / 2 + cr, dz = Math.abs(z) - height / 2 + cr;
+    if (Math.hypot(Math.max(dx,0), Math.max(dz,0)) + Math.min(0, Math.max(dx,dz)) + radius >= cr) continue;
+    if (drills.some(d => Math.hypot(x - d.x, z - d.z) <= radius + d.radius)) continue;
+    const bore = new THREE.Path();
+    bore.absarc(x, z, radius, 0, Math.PI * 2, true);
+    shape.holes.push(bore);
+    drills.push({ x, z, radius, mounting: p.shape === 'npth', id: p.compId });
+  }
+  return { shape, drills };
+}
+
+export function maskGeometry(shape, board) {
+  const geo = new THREE.ShapeGeometry(shape, 8);
+  const { position, uv } = geo.attributes;
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, .5 + position.getX(i) / board.width, .5 - position.getY(i) / board.height);
+  }
+  geo.rotateX(Math.PI / 2);
+  return geo;
+}
+
+export function mountHardware(drill) {
+  const group = new THREE.Group();
+  group.position.set(drill.x, 0, drill.z);
+  group.userData.partId = drill.id;
+  group.userData.hardware = true;
+  const brass = new THREE.MeshStandardMaterial({ color: 0xdfb364, roughness: .32, metalness: .65 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xbecbd8, roughness: .26, metalness: .65 });
+  const half = BOARD_THICKNESS / 2;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.15, 6, 6), brass);
+  post.position.y = -half - 3;
+  group.add(post);
+  const screw = new THREE.Group();
+  screw.position.y = half;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.48,6,24),steel);
+  shaft.position.y = -3;
+  screw.add(shaft);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.8,1.8,32),steel);
+  head.position.y = .9;
+  screw.add(head);
+  const socket = new THREE.Mesh(new THREE.CylinderGeometry(1.16,1.16,.02,6),new THREE.MeshStandardMaterial({color:0x293038}));
+  socket.position.y = 1.8;
+  screw.add(socket);
+  group.add(screw);
+  return group;
 }
 
 function addComponentMesh(parent, comp, finishHex, powered) {
@@ -299,13 +352,17 @@ function addComponentMesh(parent, comp, finishHex, powered) {
       }
       break;
     }
+    case 'r_0603': case 'r_1206':
     case 'r_0805': {
+      g.scale.set(fp.bodyW / 2, fp.bodyH / 1.25, fp.bodyH / 1.25);
       box(1.4, 0.6, 1.25, new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.5 }), 0, 0.32, 0);
       box(0.45, 0.65, 1.28, metal, -0.82, 0.32, 0);
       box(0.45, 0.65, 1.28, metal, 0.82, 0.32, 0);
       break;
     }
+    case 'c_0603': case 'c_1206':
     case 'c_0805': {
+      g.scale.set(fp.bodyW / 2, fp.bodyH / 1.25, fp.bodyH / 1.25);
       box(1.4, 0.75, 1.25, new THREE.MeshStandardMaterial({ color: 0xc79563, roughness: 0.4 }), 0, 0.38, 0);
       box(0.45, 0.8, 1.28, metal, -0.82, 0.38, 0);
       box(0.45, 0.8, 1.28, metal, 0.82, 0.38, 0);
@@ -339,7 +396,9 @@ function addComponentMesh(parent, comp, finishHex, powered) {
       box(1.0, 7.6, 0.25, new THREE.MeshStandardMaterial({ color: 0xdce4ea, roughness: 0.5 }), 2.4, 4.0, 1.9);
       break;
     }
+    case 'led_0603': case 'led_1206':
     case 'led_0805': {
+      g.scale.set(fp.bodyW / 2, fp.bodyH / 1.25, fp.bodyH / 1.25);
       const col = ledColorHex(comp.value);
       const lens = new THREE.MeshStandardMaterial({
         color: col,
@@ -387,9 +446,18 @@ function addComponentMesh(parent, comp, finishHex, powered) {
       cyl(1.85, 1.85, 1.8, new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.4 }), 0, 4.3, 0, 18);
       break;
     }
+    case 'c_disc': {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,2,32),new THREE.MeshStandardMaterial({color:0xc16c30}));
+      disc.rotation.x = Math.PI/2;
+      disc.position.y = 5;
+      g.add(disc);
+      for (const pad of fp.pads) cyl(.25,.25,4,metal,pad.x,2,0,12);
+      break;
+    }
+    case 'hdr_1x2': case 'hdr_1x3': case 'hdr_1x5': case 'hdr_1x6': case 'hdr_1x8':
     case 'hdr_1x4': {
-      box(10.6, 2.6, 2.6, matteBlack, 0, 1.3, 0);
-      for (const px of [-3.81, -1.27, 1.27, 3.81]) {
+      box(fp.bodyW, 2.6, 2.6, matteBlack, 0, 1.3, 0);
+      for (const {x:px} of fp.pads) {
         box(0.65, 8.2, 0.65, gold, px, 4.1, 0);
       }
       break;
@@ -456,6 +524,61 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
   let reach = 0; // widest side of the board or its shell
 
   let currentProject = initialProject;
+  let separation = 0;
+  let showHardware = false;
+  let markedId = null;
+  const guides = new THREE.Group();
+  scene.add(guides);
+
+  function positionAssembly() {
+    for (const child of boardGroup.children) {
+      const { hardware, side } = child.userData;
+      if (hardware) {
+        child.visible = showHardware;
+        child.children[0].position.y = -BOARD_THICKNESS / 2 - 3 - separation;
+        child.children[1].position.y = BOARD_THICKNESS / 2 + separation;
+      } else if (side) {
+        child.position.y = side * (BOARD_THICKNESS / 2 + .06 + separation);
+      }
+    }
+    guides.visible = separation > 0;
+    guides.scale.y = separation;
+    for (const line of guides.children) line.visible = !line.userData.hardware || showHardware;
+    for (const mesh of shellGroup.children) mesh.position.y = mesh.userData.direction * separation * 2;
+    markPart(markedId);
+  }
+
+  function guide(x, z, side, hardware = false) {
+    const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,z), new THREE.Vector3(x,side,z)]);
+    const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0x88dbff, transparent: true, opacity: .55 }));
+    line.userData.hardware = hardware;
+    guides.add(line);
+  }
+
+  let pressed;
+  function pointerStart(e) { pressed = [e.clientX, e.clientY]; }
+  function pointerEnd(e) {
+    if (!pressed || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 4) return;
+    pressed = null;
+    const rect = canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera({ x: 2 * (e.clientX - rect.left) / rect.width - 1, y: 1 - 2 * (e.clientY - rect.top) / rect.height }, camera);
+    let obj = ray.intersectObjects(boardGroup.children.filter(c => c.visible), true)[0]?.object;
+    while (obj && obj.parent !== boardGroup) obj = obj.parent;
+    if (obj?.userData.partId) canvas.dispatchEvent(new CustomEvent('pcb-pick', { detail: obj.userData.partId }));
+  }
+  canvas.addEventListener('pointerdown', pointerStart);
+  canvas.addEventListener('pointerup', pointerEnd);
+  const marker = new THREE.Box3Helper(new THREE.Box3(), 0xffcf32);
+  marker.material.depthTest = false;
+  marker.renderOrder = 100;
+  scene.add(marker);
+  function markPart(id) {
+    markedId = id;
+    const part = id && boardGroup.children.find(child => child.userData.partId === id);
+    marker.visible = Boolean(part?.visible && part.children.length);
+    if (marker.visible) marker.box.setFromObject(part).expandByScalar(0.35);
+  }
   let powered = true;
   let autoRotate = true;
   let rafId = 0;
@@ -480,12 +603,19 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
   function rebuildBoard() {
     clearGroup(boardGroup);
     const b = currentProject.board;
-    const thickness = 1.6;
+    clearGroup(guides);
+    const thickness = BOARD_THICKNESS;
     const finish = SURFACE_FINISHES.find((f) => f.id === b.finish) || SURFACE_FINISHES[0];
     const finishHex = parseInt(finish.padHex.slice(1), 16);
 
     // Rounded FR-4 core substrate
-    const shape = buildRoundedRectShape(b.width, b.height, b.cornerRadius || 2);
+    const { shape, drills } = boardProfile(currentProject);
+    for (const drill of drills) {
+      if (!drill.mounting) continue;
+      boardGroup.add(mountHardware(drill));
+      guide(drill.x, drill.z, 1, true);
+      guide(drill.x, drill.z, -1, true);
+    }
     const coreGeo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 8 });
     coreGeo.rotateX(Math.PI / 2);
     const coreMat = new THREE.MeshStandardMaterial({ color: 0xb7aa79, roughness: 0.85, metalness: 0.0 });
@@ -494,36 +624,39 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
     boardGroup.add(core);
 
     // Top & bottom textured faces (solder mask, copper, pads, silkscreen)
-    const faceGeo = new THREE.PlaneGeometry(b.width, b.height);
+    const faceGeo = maskGeometry(shape, b);
     const topTex = createBoardFaceTexture(currentProject, 'F', powered);
     const botTex = createBoardFaceTexture(currentProject, 'B', powered);
     const topFace = new THREE.Mesh(
       faceGeo,
-      new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.34, metalness: 0.14 }),
+      new THREE.MeshStandardMaterial({ map: topTex, side: THREE.DoubleSide, roughness: 0.34, metalness: 0.14 }),
     );
-    topFace.rotation.x = -Math.PI / 2;
     topFace.position.y = thickness / 2 + 0.06;
     boardGroup.add(topFace);
 
     const botFace = new THREE.Mesh(
       faceGeo.clone(),
-      new THREE.MeshStandardMaterial({ map: botTex, roughness: 0.38, metalness: 0.14 }),
+      new THREE.MeshStandardMaterial({ map: botTex, side: THREE.DoubleSide, roughness: 0.38, metalness: 0.14 }),
     );
-    botFace.rotation.x = Math.PI / 2;
     botFace.position.y = -thickness / 2 - 0.06;
     boardGroup.add(botFace);
 
     // 3D Components
     for (const comp of currentProject.components || []) {
+      if (comp.type === 'mount_m3') continue;
       const wrap = new THREE.Group();
       const lx = comp.x - b.width / 2;
       const lz = comp.y - b.height / 2;
-      wrap.position.set(lx, comp.side === 'B' ? -thickness / 2 - 0.06 : thickness / 2 + 0.06, lz);
+      wrap.position.set(lx, 0, lz);
+      wrap.userData.side = comp.side === 'B' ? -1 : 1;
+      guide(lx, lz, wrap.userData.side);
       wrap.rotation.y = -((comp.rot || 0) * Math.PI) / 180;
       if (comp.side === 'B') wrap.rotation.z = Math.PI;
       addComponentMesh(wrap, comp, finishHex, powered);
+      wrap.userData.partId = comp.id;
       boardGroup.add(wrap);
     }
+    positionAssembly();
   }
 
   function rebuildShell() {
@@ -553,16 +686,22 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
         color: SHELL_COLORS[i % SHELL_COLORS.length], roughness: 0.6, metalness: 0.02, flatShading: true, side: THREE.DoubleSide,
         transparent: opacity < 1, opacity, depthWrite: opacity >= 1, clippingPlanes,
       }));
+      geometry.computeBoundingBox();
+      const bounds = geometry.boundingBox;
+      mesh.userData.direction = bounds.min.y + bounds.max.y > 0 ? 1 : -1;
       mesh.renderOrder = 2;
       shellGroup.add(mesh);
       if (asset.triangles.length < 60000) {
-        shellGroup.add(new THREE.LineSegments(
+        const edges = new THREE.LineSegments(
           new THREE.EdgesGeometry(geometry, 30),
           new THREE.LineBasicMaterial({ color: SHELL_COLORS[i % SHELL_COLORS.length], transparent: true, opacity: 0.75, clippingPlanes }),
-        ));
+        );
+        edges.userData.direction = mesh.userData.direction;
+        shellGroup.add(edges);
       }
       reach = Math.max(reach, ...size);
     });
+    positionAssembly();
     const span = Math.max(board.width, board.height, reach);
     controls.maxDistance = Math.max(260, span * 4);
     camera.far = Math.max(1000, span * 10);
@@ -571,7 +710,7 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
 
   function setCamera(preset = 'iso') {
     const span = Math.max(currentProject.board.width, currentProject.board.height, 45, reach * 1.15);
-    const dist = span * 1.45;
+    const dist = Math.max(span, separation * 4 + 24) * 1.6;
     controls.target.set(0, 0, 0);
     if (preset === 'top') camera.position.set(0, dist, 0.5);
     else if (preset === 'bottom') camera.position.set(0, -dist, 0.5);
@@ -599,6 +738,12 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
 
   return {
     supported: true,
+    markPart,
+    setAssembly(mm, hardware) {
+      separation = mm;
+      showHardware = hardware;
+      positionAssembly();
+    },
     update(nextProject) {
       currentProject = nextProject;
       rebuildBoard();
@@ -610,6 +755,9 @@ export function mountPCB3D(canvas, initialProject, models = new Map()) {
     setCutaway(val) { cutaway = Boolean(val); rebuildShell(); },
     resize() { syncSize(false); },
     dispose() {
+      canvas.removeEventListener('pointerdown', pointerStart);
+      canvas.removeEventListener('pointerup', pointerEnd);
+      clearGroup(guides);
       disposed = true;
       cancelAnimationFrame(rafId);
       clearGroup(boardGroup);

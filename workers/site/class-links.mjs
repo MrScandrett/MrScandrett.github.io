@@ -1,5 +1,5 @@
 export const validSlug = value => /^[a-z0-9][a-z0-9-]{0,47}$/.test(value);
-export const lookup = 'SELECT title, lessons FROM class_links WHERE slug = ? AND published = 1 AND (expires_at IS NULL OR expires_at > ?)';
+export const lookup = 'SELECT title, lessons FROM class_links WHERE slug = ?1 AND published = 1 AND (starts_at IS NULL OR starts_at <= ?2) AND (expires_at IS NULL OR expires_at > ?2)';
 export function validateQueue(title, ids, live) {
   return typeof title === "string" && title.trim().length > 0 && title.length <= 60 && !/[\x00-\x1f]/.test(title) &&
     Array.isArray(ids) && ids.length >= 1 && ids.length <= 12 && new Set(ids).size === ids.length &&

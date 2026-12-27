@@ -14,7 +14,7 @@
  * long-press for hidden tools, arrow keys across the menu bar, and the touch
  * guard that stops a swipe down the lesson from painting on the poster.
  */
-import { TOOLS, TOOLBOX } from './tools.mjs';
+import { TOOLS } from './tools.mjs';
 import { renderStatus } from './panels.mjs';
 import { icon } from './icons.mjs';
 
@@ -287,7 +287,7 @@ export function wireLongPress(s) {
     const t = e.target.closest('.lls-tool');
     fired = false;
     if (!t || e.pointerType === 'mouse') return;
-    const group = TOOLBOX.find((g) => g[0] === t.dataset.group);
+    const group = s.groups.find((g) => g[0] === t.dataset.group);
     if (group.length < 2) return;
     at = { x: e.clientX, y: e.clientY };
     timer = setTimeout(() => {

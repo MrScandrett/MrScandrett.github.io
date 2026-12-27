@@ -24,7 +24,7 @@ export function locationForDay(key) {
   return locations[((days % locations.length) + locations.length) % locations.length];
 }
 
-export function buildDailyGeo(panel, key, saved, persist, onChange, el) {
+export function buildDailyGeo(panel, key, saved, persist, onChange, el, kit) {
   const location = locationForDay(key);
   const progress = saved.geo;
   let guess = progress?.location === location.name && validPoint(progress.guess) ? progress.guess : null;
@@ -157,6 +157,7 @@ export function buildDailyGeo(panel, key, saved, persist, onChange, el) {
       loading.hidden = true;
       map.removeAttribute('hidden');
       refresh();
+      onChange(); // the distance on the finish card needs the map library
       if (focus && !guessStep.hidden && document.activeElement === back) map.focus({ preventScroll: true });
     } catch {
       loading.textContent = 'The world map could not load.';
@@ -206,8 +207,13 @@ export function buildDailyGeo(panel, key, saved, persist, onChange, el) {
     setView(1, [WIDTH / 2, HEIGHT / 2]);
     map.focus({ preventScroll: true });
     onChange();
+    kit?.celebrate();
   });
 
+  kit?.result(() => done && projection && {
+    title: 'Guess made!',
+    text: `${location.name}, ${DISTANCE.format(globalThis.d3.geoDistance(guess, location.point) * 6371.0088)} away`
+  });
   if (done) {
     next.textContent = 'See your result';
     explore.hidden = true;

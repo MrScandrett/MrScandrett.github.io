@@ -5,7 +5,7 @@
 import { LayerDoc, makeCanvas, getPixels, alphaOf, canvasFromAlpha } from './doc.mjs';
 import { ADJUSTMENTS, defaultParams, applyAdjustment, blur, sharpen, addNoise, pixelate, colorRange as colorRangeMask, expandMask, featherMask } from './pixels.mjs';
 import { FORMATS, exportDoc, formatBytes, download } from './io.mjs';
-import { TOOLS, TOOLBOX } from './tools.mjs';
+import { TOOLS } from './tools.mjs';
 import { icon } from './icons.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -355,7 +355,7 @@ export function canvasSize(s) {
 
 export function shortcuts(s) {
   const rows = [];
-  for (const g of TOOLBOX) for (const id of g) rows.push([TOOLS[id].label, `${TOOLS[id].key}${g.length > 1 && g.indexOf(id) > 0 ? ` (Shift+${TOOLS[id].key} cycles)` : ''}`]);
+  for (const g of s.groups) for (const id of g) rows.push([TOOLS[id].label, `${TOOLS[id].key}${g.length > 1 && g.indexOf(id) > 0 ? ` (Shift+${TOOLS[id].key} cycles)` : ''}`]);
   const cmds = [];
   for (const [menu, items] of Object.entries(s.menus())) for (const it of items) if (Array.isArray(it) && it[2]) cmds.push([`${menu} › ${it[0]}`, it[2]]);
   const extra = [['Hand tool while held', 'Space'], ['Brush smaller / bigger', '[  ]'], ['Swap / reset colors', 'X / D'], ['Zoom at the cursor', 'Ctrl + scroll'], ['Add / subtract selection', 'Shift / Alt while selecting'], ['Nudge layer (Move tool)', 'Arrow keys (Shift = 10 px)'], ['Set clone source', 'Alt-click']];

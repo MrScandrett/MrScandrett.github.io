@@ -26,6 +26,8 @@
   var GROUP_KEY = "classroomos:studio-group";
   var PLAY_PREFIX = "tool:";
   var RECENT_MAX = 9;
+  var ART = "assets/images/tools/";
+  var FRAMES = 9; // pictures in each <name>-turn.webp, made by scripts/build/build-model-studio-art.mjs
 
   var folders = Array.prototype.slice.call(browser.querySelectorAll(".explore-folder[data-category]"));
   var tools = [];
@@ -36,6 +38,15 @@
   function text(root, selector) {
     var node = root.querySelector(selector);
     return node ? node.textContent.trim() : "";
+  }
+
+  function picture(src) {
+    var image = new Image();
+    image.alt = "";
+    image.loading = "lazy"; // Explore starts out hidden, so nothing loads until it is opened
+    image.width = image.height = 440;
+    image.src = src;
+    return image;
   }
 
   function plural(count) {
@@ -72,7 +83,7 @@
     if (count) count.textContent = plural(items.length);
     groups.push({
       id: folder.dataset.category,
-      icon: text(folder, ".explore-folder-icon"),
+      icon: folder.querySelector(".explore-folder-icon img").getAttribute("src"),
       label: text(folder, ".explore-folder-title"),
       goal: ({"officeos": "Write & present", "2d-art": "Draw & animate", "3d-modeling": "Model & 3D print", "3d-studios": "Create characters & worlds", "coding": "Code websites & games", "music": "Make music", "engineering": "Build & invent"})[folder.dataset.category],
       count: items.length,
@@ -136,6 +147,7 @@
   function fillPicked(list) {
     pickedList.textContent = "";
     list.forEach(function (tool) {
+      // Copying goes attribute by attribute, so index.html lists loading="lazy" before src or these would load at once.
       var copy = tool.item.cloneNode(true);
       copy.dataset.category = tool.category;
       pickedList.appendChild(copy);
@@ -143,7 +155,7 @@
   }
 
   function showPicked(icon, title, description, list) {
-    pickedIcon.textContent = icon;
+    pickedIcon.replaceChildren(picture(icon));
     pickedTitle.textContent = title;
     pickedDesc.textContent = description;
     fillPicked(list);
@@ -168,9 +180,9 @@
     status.textContent = "";
     empty.hidden = true;
     if (id === "main") {
-      showPicked("⭐", "Start here", "A few versatile studios to get your next project going.", mainTools());
+      showPicked(ART + "start.webp", "Start here", "A few versatile studios to get your next project going.", mainTools());
     } else if (id === "recent") {
-      showPicked("🕘", "Recent", "The tools you opened last on this device.", recent);
+      showPicked(ART + "recent.webp", "Recent", "The tools you opened last on this device.", recent);
     } else {
       picked.hidden = true;
       folders.forEach(function (folder) { folder.hidden = folder !== group.folder; });
@@ -181,7 +193,7 @@
   function showSearch(query) {
     var hits = search(query);
     topResult = hits[0] || null;
-    showPicked("🔍", "Search results", "", hits);
+    showPicked(ART + "search.webp", "Search results", "", hits);
     pickedDesc.hidden = true;
     markRail("");
     empty.hidden = hits.length > 0;
@@ -213,7 +225,7 @@
     var iconNode = document.createElement("span");
     iconNode.className = "explore-rail-icon";
     iconNode.setAttribute("aria-hidden", "true");
-    iconNode.textContent = icon;
+    iconNode.appendChild(picture(icon));
     var labelNode = document.createElement("span");
     labelNode.className = "explore-rail-label";
     labelNode.textContent = label;
@@ -234,9 +246,9 @@
       : null;
     var focusedGroup = focused ? focused.dataset.group : "";
     rail.textContent = "";
-    rail.appendChild(railButton("main", "⭐", "Start here", mainTools().length));
+    rail.appendChild(railButton("main", ART + "start.webp", "Start here", mainTools().length));
     var recentCount = recentTools().length;
-    if (recentCount) rail.appendChild(railButton("recent", "🕘", "Recent", recentCount));
+    if (recentCount) rail.appendChild(railButton("recent", ART + "recent.webp", "Recent", recentCount));
     groups.forEach(function (group) {
       rail.appendChild(railButton(group.id, group.icon, group.goal || group.label, group.count));
     });
@@ -301,6 +313,27 @@
     if (current === "recent" && !recentTools().length) refresh();
     else markRail(input.value.trim() ? "" : current);
   }
+
+  // A card's object turns to follow the mouse. Its frames load the first time it is pointed at, and one listener
+  // covers the copies made for search and Recent too.
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  browser.addEventListener("pointermove", function (event) {
+    var link = event.pointerType === "mouse" && !still.matches && event.target.closest(".explore-tool-link");
+    if (!link) return;
+    var art = link.querySelector(".explore-tool-icon"), frames = art.querySelector(".explore-tool-turn");
+    if (!frames) {
+      frames = document.createElement("span");
+      frames.className = "explore-tool-turn";
+      art.appendChild(frames);
+      var sheet = new Image();
+      sheet.onload = function () { frames.style.backgroundImage = 'url("' + sheet.src + '")'; art.classList.add("is-turning"); };
+      sheet.src = art.querySelector("img").getAttribute("src").replace(".webp", "-turn.webp");
+      link.addEventListener("pointerleave", function () { frames.style.backgroundPositionX = "50%"; });
+    }
+    var box = link.getBoundingClientRect(), last = FRAMES - 1;
+    var frame = Math.max(0, Math.min(last, Math.round((event.clientX - box.left) / box.width * last)));
+    frames.style.backgroundPositionX = frame / last * 100 + "%";
+  });
 
   window.addEventListener("classroomos:memorychange", syncRecent);
   // Coming back with the Back button restores the page without rerunning this script.
