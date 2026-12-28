@@ -43,7 +43,7 @@
     const titles = new Map(index.lessons.map(row => [row.url,row.title]));
     for (const {file} of registry) {
       if ([...tools.values()].some(items => items.has(file))) continue;
-      const key = file.startsWith('lessons/2d-design/')?'design2d':file.startsWith('lessons/3d-design/')?'design3d':file.startsWith('lessons/godot/')?'gamedev':file.startsWith('lessons/web-design/')?'web':'other';
+      const key = file.startsWith('lessons/2d-design/')?'design2d':file.startsWith('lessons/3d-design/')?'design3d':file.startsWith('lessons/game-studio/')?'gamedev':file.startsWith('lessons/web-design/')?'web':'other';
       tools.get(key).set(file,titles.get(file) || file.split('/').pop().replace('.html','').replaceAll('-',' '));
     }
   }

@@ -11,7 +11,8 @@
  *   <div data-rosetta-family="model" data-rosetta-full></div>      every row, grouped, with search
  *   <div data-rosetta-tools="game"></div>                          the tool list: language, cost, site
  *   <script src="…/assets/js/tool-rosetta.js"></script>
- * Optional: data-rosetta-title="…" replaces the heading; data-rosetta-nolink hides
+ * Optional: data-rosetta-first="r3d godot unity" sets the tools shown until the student picks their own;
+ * data-rosetta-title="…" replaces the heading; data-rosetta-nolink hides
  * the link to the full reference page.
  */
 (function (global) {
@@ -24,6 +25,7 @@
   var REFERENCE = 'lessons/computer-science/graphics-and-games/tool-rosetta.html';
   var dataPromise = null;
   var hosts = [];
+  var prefer = {}; // family → tools this page would rather show first
 
   function url(path) { return new URL(path, ROOT).href; }
 
@@ -48,7 +50,12 @@
   function selected(data, family) {
     var fam = data.families[family];
     var saved = (memory[family] || []).filter(function (id) { return fam.tools.indexOf(id) !== -1; });
-    return saved.length ? saved : fam.defaults.slice();
+    return saved.length ? saved : firstTools(data, family);
+  }
+  function firstTools(data, family) {
+    var fam = data.families[family];
+    var wanted = (prefer[family] || []).filter(function (id) { return fam.tools.indexOf(id) !== -1; });
+    return wanted.length ? wanted : fam.defaults.slice();
   }
   function setSelected(data, family, ids) {
     var order = data.families[family].tools;
@@ -125,7 +132,7 @@
     all.type = 'button';
     all.addEventListener('click', function () {
       var host = wrap.closest('.rosetta');
-      setSelected(data, family, on.length === fam.tools.length ? fam.defaults.slice() : fam.tools.slice());
+      setSelected(data, family, on.length === fam.tools.length ? firstTools(data, family) : fam.tools.slice());
       focusChip(host, '.rosetta-chip-all');
     });
     wrap.appendChild(all);
@@ -199,6 +206,7 @@
     var family = list[0].family;
     var full = host.hasAttribute('data-rosetta-full');
     var fam = data.families[family];
+    if (host.hasAttribute('data-rosetta-first')) prefer[family] = host.getAttribute('data-rosetta-first').split(/[\s,]+/);
     host.classList.add('rosetta');
     host.dataset.rosettaRendered = family;
     host.textContent = '';

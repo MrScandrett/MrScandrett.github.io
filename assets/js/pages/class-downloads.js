@@ -198,8 +198,8 @@
     },
     {
       id: "godot-adventure-starter-pack",
-      title: "Godot Adventure — Guided Starter Pack",
-      description: "A dependency-free Godot 4 collection game with player, camera, signals, HUD, win state, guided architecture tutorial, and extension path.",
+      title: "Godot Adventure: Optional Coding Pack",
+      description: "For students who want to go on to typed code: a Godot 4 collection game with player, camera, signals, HUD, win state, guided architecture tutorial, and extension path.",
       type: "starter",
       category: "Game Development",
       priority: true,
@@ -208,7 +208,7 @@
       icon: "G4",
       actionLabel: "Download Godot Adventure Pack",
       url: "downloads/godot-adventure-starter-pack.zip",
-      lesson: { title: "Export, test & publish", url: "lessons/godot/godot-export-publish.html" }
+      lesson: { title: "Tool Rosetta: the same ideas in Godot", url: "lessons/computer-science/graphics-and-games/tool-rosetta.html" }
     },
     {
       id: "kaplay-starter-pack",
@@ -362,7 +362,7 @@
       icon: "VR",
       actionLabel: "Download VR Template",
       url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/downloads-v1/vr-demo-master.zip",
-      lesson: { title: "Export, test & publish", url: "lessons/godot/godot-export-publish.html" }
+      lesson: { title: "Tool Rosetta: the same ideas in Godot", url: "lessons/computer-science/graphics-and-games/tool-rosetta.html" }
     },
     {
       id: "publish-tutorial",

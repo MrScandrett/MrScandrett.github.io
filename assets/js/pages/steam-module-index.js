@@ -21,7 +21,7 @@
 
   // The first part of a kicker is often a label ("Skill", "Lab", "Step 3") rather
   // than a topic. Those become the type badge; the rest are the topics inside.
-  var GENERIC = /^(skill|foundations?|interactive (lab|lesson|studio)|workshop|pathway( hub)?|lab|capstone( bridge)?|bridge|studio( lab)?|new|live|build a classic|game builder|project|prerequisite|guide|curriculum|future slot|play|benchmark|real robot|biography|pioneer|learning pathway|design foundations|(step|phase|godot) \d+|grades? .*|all ages)$/i;
+  var GENERIC = /^(skill|foundations?|interactive (lab|lesson|studio)|workshop|pathway( hub)?|lab|capstone( bridge)?|bridge|studio( lab)?|new|live|build a classic|game builder|project|prerequisite|guide|curriculum|future slot|play|benchmark|real robot|biography|pioneer|learning pathway|design foundations|(step|phase|3d) \d+|grades? .*|all ages)$/i;
 
   var TYPES = [
     // [badge, test(meta, kicker, href)]

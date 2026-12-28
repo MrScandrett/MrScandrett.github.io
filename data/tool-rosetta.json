@@ -1,7 +1,7 @@
 {
   "version": 1,
   "about": "Tool Rosetta: one idea, shown in every tool. Rendered by assets/js/tool-rosetta.js. Cells are short strings; `backticks` become code. Keep entries neutral and checkable against each tool's own docs.",
-  "updated": "2026-10",
+  "updated": "2026-12-28",
   "families": {
     "game": {
       "label": "Game engines",
@@ -9,6 +9,7 @@
       "tools": [
         "course",
         "r2d",
+        "r3d",
         "godot",
         "unity",
         "unreal",
@@ -75,6 +76,12 @@
       "lang": "JavaScript",
       "cost": "Free, in-house",
       "kind": "Our own lightweight 2D engine (about 10 KB gzipped)"
+    },
+    "r3d": {
+      "name": "Game Studio 3D",
+      "lang": "Rules (no typed code)",
+      "cost": "Free, in-house",
+      "kind": "Our own 3D engine and editor, in the browser"
     },
     "godot": {
       "name": "Godot 4",
@@ -232,6 +239,7 @@
       "cells": {
         "course": "JavaScript",
         "r2d": "JavaScript (one ES module, no install)",
+        "r3d": "rules made from menus: when, if, do, otherwise",
         "godot": "GDScript (Python-like), or C#",
         "unity": "C#",
         "unreal": "C++, or Blueprints (visual nodes)",
@@ -249,6 +257,7 @@
       "cells": {
         "course": "arrays of plain objects inside a `world`",
         "r2d": "a `Scene`: a tree of Nodes; `scene.toJSON()` saves it",
+        "r3d": "a level: a list of things, groups and areas",
         "godot": "a Scene: a tree of Nodes, saved as `.tscn`",
         "unity": "a Scene: GameObjects listed in the Hierarchy",
         "unreal": "a Level: Actors listed in the Outliner",
@@ -266,6 +275,7 @@
       "cells": {
         "course": "functions that read and change the object",
         "r2d": "`class Player extends Body` with `ready`, `fixedUpdate`, `update`",
+        "r3d": "a rule about the thing, or about its tag",
         "godot": "attach one script to a Node; add child Nodes for parts",
         "unity": "add Components (your `MonoBehaviour` scripts) to a GameObject",
         "unreal": "add Components to an Actor; logic in C++ or its Blueprint",
@@ -283,6 +293,7 @@
       "cells": {
         "course": "a factory function like `makeParcel(x, y)`",
         "r2d": "a class with `static type = 'Coin'`, then `register(Coin)`",
+        "r3d": "copy the piece; copies share a tag, so one rule works for all",
         "godot": "save a branch as its own scene, then instance it",
         "unity": "a Prefab",
         "unreal": "a Blueprint Class",
@@ -300,6 +311,7 @@
       "cells": {
         "course": "an `init()` call before the loop starts",
         "r2d": "`ready()`",
+        "r3d": "a rule with `when the level starts`",
         "godot": "`func _ready():`",
         "unity": "`void Start()` (or `Awake()`, which runs earlier)",
         "unreal": "`BeginPlay()` / Event BeginPlay",
@@ -317,6 +329,7 @@
       "cells": {
         "course": "`world.push(makeParcel(x, y))`",
         "r2d": "`scene.add(new Coin({ x, y }))`",
+        "r3d": "hide it while building, then the step `bring back`",
         "godot": "`var p = parcel_scene.instantiate()` then `add_child(p)`",
         "unity": "`Instantiate(parcelPrefab, pos, Quaternion.identity)`",
         "unreal": "`SpawnActor` / Spawn Actor from Class node",
@@ -334,6 +347,7 @@
       "cells": {
         "course": "mark `dead = true`, then filter the array",
         "r2d": "`destroy()` (removed at the end of the step)",
+        "r3d": "the step `make it vanish`",
         "godot": "`queue_free()`",
         "unity": "`Destroy(gameObject)`",
         "unreal": "`Destroy()` / DestroyActor node",
@@ -352,6 +366,7 @@
       "cells": {
         "course": "`keydown`/`keyup` listeners fill a `keys` object",
         "r2d": "`input.bind('jump', ['Space', 'PadA'])`, then `input.down('jump')`",
+        "r3d": "`when the player uses` a thing (F key); walking and jumping are built in",
         "godot": "Input Map action: `Input.is_action_pressed(\"jump\")`",
         "unity": "Input System action: `jumpAction.IsPressed()`",
         "unreal": "Enhanced Input: an Input Action in a Mapping Context",
@@ -370,6 +385,7 @@
       "cells": {
         "course": "call a callback, e.g. `onDeliver()`",
         "r2d": "`emit('delivered')` / `on('delivered', f)`",
+        "r3d": "a rule changes a variable; other rules wait for `when it becomes`",
         "godot": "a signal: `signal delivered`, `delivered.emit()`, `delivered.connect(f)`",
         "unity": "a C# `event` or a `UnityEvent`",
         "unreal": "an Event Dispatcher (a delegate)",
@@ -387,6 +403,7 @@
       "cells": {
         "course": "2D: pixels, y grows downward",
         "r2d": "pixels, y grows downward; x, y is the centre",
+        "r3d": "metres, Y is up; 0° faces +Z",
         "godot": "2D: pixels, y down. 3D: Y up, 1 unit = 1 m",
         "unity": "Y up, 1 unit = 1 m, left-handed",
         "unreal": "Z up, 1 unit = 1 cm, left-handed",
@@ -405,6 +422,7 @@
       "cells": {
         "course": "`GLTFLoader` from our Three.js bundle loads a `.glb`",
         "r2d": "2D only; pair with our Three.js bundle for 3D",
+        "r3d": "Asset library: Import GLB or OBJ",
         "godot": "drop the `.glb` in the FileSystem dock; it imports as a scene",
         "unity": "drag FBX into Assets; `.glb` needs the glTFast package",
         "unreal": "Import FBX or glTF into the Content Browser",
@@ -422,6 +440,7 @@
       "cells": {
         "course": "`new THREE.TextureLoader().load('T_Brick_BaseColor.png')`; set `colorSpace` to sRGB for colour maps only",
         "r2d": "`new Sprite(image)` after loading the image",
+        "r3d": "colors come with the imported GLB model; there is no separate image import",
         "godot": "Drop the `.png` in the FileSystem dock; for a normal map set Import → Normal Map: Enable",
         "unity": "Drag into Assets; for a normal map set Texture Type: Normal map",
         "unreal": "Import into the Content Browser; normal maps need Compression: Normalmap (auto-set for `_N` names)",
@@ -440,6 +459,7 @@
       "cells": {
         "course": "`mixer.clipAction(gltf.animations[0]).play()` with a `THREE.AnimationMixer`",
         "r2d": "2D only; pair with our Three.js bundle for 3D",
+        "r3d": "open a GLB character and match its clips under Choose clips",
         "godot": "`$AnimationPlayer.play(\"Walk\")`; set loop mode in the import settings",
         "unity": "Animator Controller state, or `animator.Play(\"Walk\")`",
         "unreal": "Animation Blueprint, or `PlayAnimation(WalkAnim, true)` on the Skeletal Mesh",
@@ -457,6 +477,7 @@
       "cells": {
         "course": "a `THREE.Box3` around the prop and an overlap test",
         "r2d": "2D: a `Body` with a rectangle shape",
+        "r3d": "switch on Solid when you place the model",
         "godot": "Mesh → Create Collision Shape, or add `-col` to the object name before import",
         "unity": "Add Component → Box Collider",
         "unreal": "Static Mesh Editor → Collision → Add Box Simplified Collision, or `UCX_` meshes",
@@ -474,6 +495,7 @@
       "cells": {
         "course": "reload the page; the loader reads the new file",
         "r2d": "reload the page",
+        "r3d": "import the new file and place it again",
         "godot": "overwrite the `.glb`; Godot reimports it. Keep engine edits in an inherited scene",
         "unity": "overwrite the file; Unity reimports it. Keep edits on a prefab",
         "unreal": "right-click the asset → Reimport",
@@ -492,6 +514,7 @@
       "cells": {
         "course": "`PixelCourier.bake(frame, palette)`",
         "r2d": "`assets.image('courier', 'courier.png')`, then `new Sprite({ texture: 'courier' })`",
+        "r3d": "3D only; use Rosetta 2D for sprites",
         "godot": "Sprite2D with a PNG texture",
         "unity": "import the PNG as Texture Type: Sprite (2D and UI); it gets a SpriteRenderer",
         "unreal": "import the PNG, then Sprite Actions → Create Sprite (Paper2D)",
@@ -509,6 +532,7 @@
       "cells": {
         "course": "`imageSmoothingEnabled = false`",
         "r2d": "`new Game({ pixelArt: true })` (the default)",
+        "r3d": "3D only",
         "godot": "Project Settings → Rendering → Textures → Default Texture Filter: Nearest",
         "unity": "texture Filter Mode: Point (no filter), Compression: None",
         "unreal": "Sprite Actions → Apply Paper2D Texture Settings",
@@ -526,6 +550,7 @@
       "cells": {
         "course": "320 × 180 canvas scaled by CSS",
         "r2d": "`width: 320, height: 180`; the canvas scales with CSS",
+        "r3d": "3D only; the view fills its space",
         "godot": "Stretch mode viewport + integer scale mode",
         "unity": "the Pixel Perfect Camera component",
         "unreal": "orthographic camera sized to your pixel resolution",
@@ -543,6 +568,7 @@
       "cells": {
         "course": "frames stored as 16 × 16 strings",
         "r2d": "`new Sprite({ frameWidth: 16, frameHeight: 16 })`",
+        "r3d": "3D only; characters use clips, not image frames",
         "godot": "AnimatedSprite2D → SpriteFrames → “Add frames from sprite sheet”",
         "unity": "Sprite Mode: Multiple → Sprite Editor → Slice → Grid By Cell Size",
         "unreal": "Sprite Actions → Extract Sprites (grid mode)",
@@ -560,6 +586,7 @@
       "cells": {
         "course": "`anims.run = { fps: 10, frames: [...] }`",
         "r2d": "`anims: { run: { frames: [0, 1, 2, 3], fps: 10 } }`",
+        "r3d": "clips are named inside the GLB file",
         "godot": "SpriteFrames animation “run”, speed 10 FPS, loop on",
         "unity": "an Animation Clip (drag the frames into the Scene), 10 samples per second",
         "unreal": "a Flipbook asset, 10 frames per second",
@@ -577,6 +604,7 @@
       "cells": {
         "course": "the state machine picks it (lesson 08)",
         "r2d": "`sprite.play('run')`",
+        "r3d": "automatic: the movement state picks the clip",
         "godot": "`$AnimatedSprite2D.play(\"run\")`",
         "unity": "`animator.Play(\"run\")`",
         "unreal": "`SetFlipbook(RunFlipbook)` on the flipbook component",
@@ -594,6 +622,7 @@
       "cells": {
         "course": "`chooseState()` in priority order",
         "r2d": "your own `switch` in `fixedUpdate`",
+        "r3d": "Animation state machine for the player; states and exits for people",
         "godot": "AnimationTree with a state machine, or a `match state:` block",
         "unity": "an Animator Controller: states + transitions on parameters",
         "unreal": "an enum + `switch` in Tick (Paper2D has no animation graph)",
@@ -611,6 +640,7 @@
       "cells": {
         "course": "frame from `animTime × fps`",
         "r2d": "`sprite.play(state)` (ignored if already playing)",
+        "r3d": "each state has a clip, and clips blend into one another",
         "godot": "`$AnimatedSprite2D.play(state)`",
         "unity": "set an Animator parameter: `animator.SetBool(\"running\", true)`",
         "unreal": "`SetFlipbook()` only when the state changes",
@@ -628,6 +658,7 @@
       "cells": {
         "course": "`ctx.scale(-1, 1)`",
         "r2d": "`sprite.flipX = true`",
+        "r3d": "not needed; the character turns around",
         "godot": "`flip_h = true`",
         "unity": "`spriteRenderer.flipX = true`",
         "unreal": "set the sprite's X scale to −1",
@@ -645,6 +676,7 @@
       "cells": {
         "course": "`tiles[\"G\"] = { solid: true, px }`",
         "r2d": "`tiles: { 1: { solid: true } }` on a `TileMap`",
+        "r3d": "no tiles; each thing has its own Solid switch",
         "godot": "TileSet resource with a Physics Layer per tile",
         "unity": "Tile assets in a Tile Palette; solidity from each tile's Collider Type",
         "unreal": "a Paper2D Tile Set with per-tile collision",
@@ -662,6 +694,7 @@
       "cells": {
         "course": "the level editor in the lesson",
         "r2d": "`TileMap.fromRows([...], legend)` or `TileMap.fromTiled(json)`",
+        "r3d": "place pieces with snapping, and paint the land with brushes",
         "godot": "`TileMapLayer` node, paint in the editor",
         "unity": "Grid + Tilemap, paint with the Tile Palette window",
         "unreal": "a Paper2D Tile Map asset",
@@ -680,6 +713,7 @@
       "cells": {
         "course": "auto-ground rule tile",
         "r2d": "not built in; use the bitmask code, or Tiled Terrain sets",
+        "r3d": "not built in",
         "godot": "TileSet Terrains (match corners and sides)",
         "unity": "Rule Tile (2D Tilemap Extras package)",
         "unreal": "no built-in autotile; paint by hand or author in Tiled",
@@ -697,6 +731,7 @@
       "cells": {
         "course": "`while (acc >= STEP) update(STEP)`",
         "r2d": "`fixedUpdate(dt)` at a fixed 60 Hz",
+        "r3d": "built in",
         "godot": "`_physics_process(delta)` runs at a fixed 60 Hz by default",
         "unity": "`FixedUpdate()` (every 0.02 s by default)",
         "unreal": "physics runs on its own; turn on Physics Substepping for steadier steps",
@@ -714,6 +749,7 @@
       "cells": {
         "course": "`draw()` every refresh",
         "r2d": "`update(dt)`, delta in seconds",
+        "r3d": "built in; for repeats use `every ⬚ seconds`",
         "godot": "`_process(delta)`, delta in seconds",
         "unity": "`Update()` with `Time.deltaTime` in seconds",
         "unreal": "`Tick(float DeltaTime)` / Event Tick, in seconds",
@@ -732,6 +768,7 @@
       "cells": {
         "course": "a `layerOrder` array",
         "r2d": "tree order, then `z`; `parallax: 0` for the HUD",
+        "r3d": "automatic: nearer things cover farther ones",
         "godot": "node order + `z_index`; CanvasLayer for the HUD",
         "unity": "Sorting Layer + Order in Layer; a Canvas for the HUD",
         "unreal": "Translucency Sort Priority for sprites; UMG widgets for the HUD",
@@ -749,6 +786,7 @@
       "cells": {
         "course": "`p.vx`, `p.vy`, `p.grounded`",
         "r2d": "`Body`: `vx`, `vy`, `onFloor` (moved for you each step)",
+        "r3d": "the player and people move as capsules; loose things have physics",
         "godot": "CharacterBody2D: `velocity`, `move_and_slide()`, `is_on_floor()`",
         "unity": "Rigidbody2D: `rb.linearVelocity`; ground check with a short raycast",
         "unreal": "Character Movement: `AddMovementInput()`, `IsMovingOnGround()`",
@@ -766,6 +804,7 @@
       "cells": {
         "course": "`vy += gravity * dt`",
         "r2d": "`new Game({ gravity: 900 })`, per body `gravityScale`",
+        "r3d": "the Gravity slider: 9.81 m/s² on Earth",
         "godot": "`velocity += get_gravity() * delta`",
         "unity": "Rigidbody2D Gravity Scale (world value in Project Settings → Physics 2D)",
         "unreal": "Character Movement → Gravity Scale",
@@ -783,6 +822,7 @@
       "cells": {
         "course": "two countdown timers",
         "r2d": "two timers you write in `fixedUpdate`",
+        "r3d": "built in: 0.1 s after an edge, 0.12 s before landing",
         "godot": "two timers you write in `_physics_process`",
         "unity": "two timers you write in `Update`",
         "unreal": "two timers you write in Tick",
@@ -801,6 +841,7 @@
       "cells": {
         "course": "`overlaps(a, b)`",
         "r2d": "`Area` + `on('enter', other => …)`",
+        "r3d": "`when the player touches`, or `when anything enters` an area",
         "godot": "Area2D + `body_entered` signal",
         "unity": "a Collider2D with Is Trigger + `OnTriggerEnter2D()`",
         "unreal": "`OnComponentBeginOverlap` (Generate Overlap Events on)",
@@ -818,6 +859,7 @@
       "cells": {
         "course": "`moveX` / `moveY`",
         "r2d": "done for you: walls are tiles or `Body({ static: true })`",
+        "r3d": "built in for anything with Solid switched on",
         "godot": "`move_and_slide()` does it for you",
         "unity": "a Dynamic Rigidbody2D + Collider2D does it for you",
         "unreal": "Character Movement sweeps and slides for you",
@@ -835,6 +877,7 @@
       "cells": {
         "course": "check falling + previous bottom",
         "r2d": "tile property `oneWay: true`",
+        "r3d": "not built in; use a lift or a jump pad",
         "godot": "`one_way_collision = true` on CollisionShape2D",
         "unity": "Platform Effector 2D with Use One Way",
         "unreal": "your own rule: ignore the platform while moving up",
@@ -852,6 +895,7 @@
       "cells": {
         "course": "`cam.x` chases the player",
         "r2d": "`camera.follow(player)`",
+        "r3d": "built in: follow, shoulder, first person, side and top (V key)",
         "godot": "Camera2D as a child of the player",
         "unity": "a Cinemachine Camera with Tracking Target = player",
         "unreal": "Camera + Spring Arm components on the character",
@@ -869,6 +913,7 @@
       "cells": {
         "course": "dead zone box + exponential lerp",
         "r2d": "`camera.follow(player, { deadzone: [48, 32], smoothing: 0.12 })`",
+        "r3d": "built in; there is nothing to set",
         "godot": "Drag margins + Position Smoothing",
         "unity": "Cinemachine Position Composer: Dead Zone + Damping",
         "unreal": "Spring Arm → Enable Camera Lag",
@@ -886,6 +931,7 @@
       "cells": {
         "course": "clamp to level size",
         "r2d": "`camera.setBounds(0, 0, map.width, map.height)`",
+        "r3d": "no edges to set; walls push the camera closer",
         "godot": "`limit_left`, `limit_right`…",
         "unity": "Cinemachine Confiner 2D",
         "unreal": "clamp the camera position in code",
@@ -903,6 +949,7 @@
       "cells": {
         "course": "layer offset × factor",
         "r2d": "`parallax: 0.3` on a far layer",
+        "r3d": "automatic: far things seem to move more slowly in 3D",
         "godot": "Parallax2D node (scroll scale)",
         "unity": "a small script: layer x = camera x × factor",
         "unreal": "move each layer by camera x × factor in Tick",
@@ -920,6 +967,7 @@
       "cells": {
         "course": "a `mode` string",
         "r2d": "`game.change(nextScene)`, `game.paused = true`",
+        "r3d": "linked levels, joined by exit goals",
         "godot": "`get_tree().change_scene_to_file()`, `get_tree().paused`",
         "unity": "`SceneManager.LoadScene(\"Win\")`, `Time.timeScale = 0`",
         "unreal": "Open Level, Set Game Paused",
@@ -937,6 +985,7 @@
       "cells": {
         "course": "`localStorage`",
         "r2d": "`game.save('best', 12)` / `game.load('best', 0)`",
+        "r3d": "the best time is kept; a run is not saved half way",
         "godot": "`FileAccess` to `user://save.json`",
         "unity": "`PlayerPrefs`, or JSON in `Application.persistentDataPath`",
         "unreal": "a SaveGame object + Save Game to Slot",
@@ -954,6 +1003,7 @@
       "cells": {
         "course": "zip the folder",
         "r2d": "upload the folder; scenes export as JSON, maps as Tiled JSON",
+        "r3d": "Download playable HTML: one file that works offline",
         "godot": "Export → Web (HTML5) with export templates",
         "unity": "File → Build Profiles → Web, Windows or macOS",
         "unreal": "Platforms → Package Project (no official web export)",
@@ -971,6 +1021,7 @@
       "cells": {
         "course": "JavaScript nested arrays, `board[y][x]`; separate piece object.",
         "r2d": "Keep the same JavaScript arrays; a Scene reads the model.",
+        "r3d": "not a good fit; use Rosetta 2D or plain JavaScript",
         "godot": "GDScript Array of arrays or a flat PackedInt32Array; separate Vector2i anchor and offsets.",
         "unity": "C# int[,] board + Vector2Int offsets in a board controller.",
         "unreal": "Blueprint integer Array or C++ TArray<int32>; index = y * width + x.",
@@ -988,6 +1039,7 @@
       "cells": {
         "course": "Write `fits()` and `rotated()`; commit only valid coordinates.",
         "r2d": "Use the shared fits function; map input to candidate grid actions.",
+        "r3d": "not a good fit; rules cannot search a grid",
         "godot": "Make a GDScript can_place function; transform Vector2i offsets then check cells.",
         "unity": "C# bool CanPlace, then assign anchor/offsets; no Rigidbody required.",
         "unreal": "Blueprint function CanPlace loops through integer offsets; return bool.",
@@ -1005,6 +1057,7 @@
       "cells": {
         "course": "`groups()`: queue array with a cursor, Set of visited indices; `settle()` compacts.",
         "r2d": "Reuse the plain JavaScript groups and settle functions unchanged.",
+        "r3d": "not a good fit; rules cannot search a grid",
         "godot": "Use Array[Vector2i] as a queue and Dictionary for visited; settle each column.",
         "unity": "Queue<Vector2Int> and HashSet<Vector2Int>; compact columns with a write index.",
         "unreal": "Integer queue Array plus visited booleans in Blueprint, or TQueue in C++.",
@@ -1022,6 +1075,7 @@
       "cells": {
         "course": "Use `every()` to detect full rows, retain incomplete rows, prepend empty rows, and count clears.",
         "r2d": "Use the same JavaScript clearRows() rule; redraw the resulting grid.",
+        "r3d": "not a good fit; rules cannot search a grid",
         "godot": "Filter row Arrays, push empty rows to the front, and rebuild the TileMapLayer.",
         "unity": "Scan each row of int[,] with a bottom-up write index; fill vacated top rows with zeros.",
         "unreal": "Scan flattened grid rows in Blueprint or C++; copy incomplete rows toward the bottom.",
@@ -1039,6 +1093,7 @@
       "cells": {
         "course": "Use `game.step()` with elapsed milliseconds or a key/button.",
         "r2d": "Use fixedUpdate(dt) to accumulate elapsed seconds; step the grid on threshold.",
+        "r3d": "`every ⬚ seconds` repeats a step",
         "godot": "Timer timeout calls step; InputMap actions dispatch move, rotate, fire.",
         "unity": "Update accumulates Time.deltaTime; call Step at selected interval.",
         "unreal": "Set Timer by Event; input actions dispatch grid commands.",
@@ -1056,6 +1111,7 @@
       "cells": {
         "course": "HTML grid or Canvas; Three.js meshes + HTML progress and buttons.",
         "r2d": "Scene sprites indexed by cells; overlay HTML HUD.",
+        "r3d": "things in the level, with variables shown on the screen",
         "godot": "Node2D _draw or TileMapLayer; Control nodes for HUD.",
         "unity": "Tilemap or pooled GameObjects; Canvas with TextMeshPro texts.",
         "unreal": "Instanced Static Mesh for wells/gems; UMG widgets for HUD.",
@@ -1073,6 +1129,7 @@
       "cells": {
         "course": "Select palette/environment by level index; reset grid and goal.",
         "r2d": "Update scene background/sprites and state; keep simulation data independent.",
+        "r3d": "an exit goal leads to the next linked level",
         "godot": "Change environment/material resources and HUD when level increments.",
         "unity": "Use ScriptableObject theme data or serialized level config; update lights/materials.",
         "unreal": "Data Table or Data Asset of theme colors; update lights, meshes, UMG.",

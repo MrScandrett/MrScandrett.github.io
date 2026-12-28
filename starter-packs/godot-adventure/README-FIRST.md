@@ -70,4 +70,4 @@ at the same time: prove the smallest useful version of one system first.
 
 A game is finished when someone else can play it. Lesson 8 of the Godot pathway takes this project to a release build: export templates, a desktop or web build, smoke and fresh-machine tests, a bug report format, and a showcase package that helps a new player start in ten seconds.
 
-**Lesson:** [Export, Test & Publish](https://mrscandrett.github.io/lessons/godot/godot-export-publish.html)
+**Lesson:** [Export, Test & Publish](https://mrscandrett.github.io/lessons/game-studio/game-studio-publish.html)

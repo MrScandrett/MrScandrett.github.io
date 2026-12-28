@@ -335,8 +335,8 @@
       lang: 'GDScript (Python-like) / C#',
       summary: 'Dedicated 2D renderer, node/scene tree, built-in TileMapLayer, animation editor, and one-click export to web, Windows, macOS, and mobile.',
       watch: 'Needs a laptop/desktop (web editor has limits on some managed Chromebooks).',
-      link: '../../godot/godot-basics.html',
-      linkLabel: 'ClassroomOS Godot'
+      link: 'https://docs.godotengine.org/en/stable/getting_started/first_2d_game/index.html',
+      linkLabel: 'Godot Docs: First 2D Game'
     },
     {
       name: 'GameMaker',

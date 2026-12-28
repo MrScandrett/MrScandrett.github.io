@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Game Studio 3D Pathway · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Learn 3D game making with Game Studio 3D: eight core lessons and six system studios that take you from a first room to a finished game in one playable file.">
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg">
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-pathway.css">
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-pathway-studio.css">
+  <style>
+    /* Night: lighten inline accent colours that were darkened for day-mode contrast. */
+    html[data-lighting="night"] [style*="--lesson-color:#368254"] { --lesson-color: #46aa6e !important; }
+    @media (prefers-color-scheme: dark) { html:not([data-lighting]) [style*="--lesson-color:#368254"] { --lesson-color: #46aa6e !important; } }
+  </style>
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+</head>
+<body class="theme-liquid-woodland theme-steam gd-pathway-page"><a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<header class="gd-course-top"><div><a href="../../steam-lessons.html#module-gamedev">← Game Development</a><span>Game Studio 3D Pathway</span><a href="../../game-studio.html?build">Open Game Studio 3D</a></div></header>
+
+<main id="main-content" class="gd-course">
+  <div class="gd-sr-only" role="status" aria-live="polite" data-global-announcer></div>
+
+  <section class="gd-hero gd-hero-expanded gd-studio-hero" aria-labelledby="hero-title">
+    <div class="gd-hero-copy">
+      <p class="gd-eyebrow"><span class="gd-live-dot" aria-hidden="true"></span>Grades 9–12 · Eight core lessons + six system studios</p>
+      <h1 id="hero-title">Build the loop.<br><span>Grow the world.</span></h1>
+      <p class="gd-hero-lede">Make <strong>Signal Run</strong>, a small 3D collection game, in <strong>Game Studio 3D</strong>, our own engine. It runs in the browser, so there is nothing to install. Then add only the systems that fit your own idea.</p>
+      <div class="gd-actions gd-hero-actions">
+        <a class="gd-button gd-button-primary" href="game-studio-first-room.html">
+          <span>Start core pathway</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9m0 0L8.5 4m4 4l-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="gd-button alt" href="../../game-studio.html?build"><span>Open the engine</span></a>
+        <a class="gd-button alt" href="#system-studios">
+          <span>Explore systems</span>
+        </a>
+      </div>
+      <div class="gd-hero-progress">
+        <div class="gd-progress-row">
+          <p class="gd-progress-label" data-progress-label data-progress-scope="core">0 of 8 core lessons complete</p>
+          <span class="gd-progress-pct" data-progress-pct aria-hidden="true">0%</span>
+        </div>
+        <div class="gd-progress" role="progressbar" aria-label="Core course progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span data-course-progress></span></div>
+      </div>
+    </div>
+
+    <div class="gd-radar-stage" data-constellation>
+      <div class="gd-system-radar gd-constellation" aria-label="Interactive Signal Run system map">
+        <svg class="gd-radar-wires" viewBox="0 0 360 360" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="gdSweepGrad" x1="180" y1="180" x2="340" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7dc8f2" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#7dc8f2" stop-opacity="0.28"/>
+            </linearGradient>
+          </defs>
+          <circle cx="180" cy="180" r="64" stroke="rgba(141,209,250,0.2)" stroke-dasharray="3 5"/>
+          <circle cx="180" cy="180" r="114" stroke="rgba(141,209,250,0.18)"/>
+          <circle cx="180" cy="180" r="158" stroke="rgba(141,209,250,0.13)"/>
+          <line x1="20" y1="180" x2="340" y2="180" stroke="rgba(141,209,250,0.12)"/>
+          <line x1="180" y1="20" x2="180" y2="340" stroke="rgba(141,209,250,0.12)"/>
+          <g class="gd-radar-sweep">
+            <path d="M180 180 L180 22 A158 158 0 0 1 317 101 Z" fill="url(#gdSweepGrad)"/>
+            <line x1="180" y1="180" x2="317" y2="101" stroke="rgba(141,209,250,0.45)" stroke-width="1.2"/>
+          </g>
+          <line class="gd-radar-wire" data-wire-for="inventory" x1="180" y1="180" x2="72" y2="106"/>
+          <line class="gd-radar-wire" data-wire-for="crafting" x1="180" y1="180" x2="180" y2="48"/>
+          <line class="gd-radar-wire" data-wire-for="quests" x1="180" y1="180" x2="288" y2="106"/>
+          <line class="gd-radar-wire" data-wire-for="cutscenes" x1="180" y1="180" x2="288" y2="254"/>
+          <line class="gd-radar-wire" data-wire-for="saving" x1="180" y1="180" x2="180" y2="312"/>
+          <line class="gd-radar-wire" data-wire-for="survival" x1="180" y1="180" x2="72" y2="254"/>
+        </svg>
+
+        <div class="gd-radar-core" data-radar-core>
+          <small>YOUR GAME</small>
+          <strong>Signal Run</strong>
+          <span class="gd-radar-core-sub" aria-hidden="true">6 optional systems</span>
+        </div>
+
+        <button type="button" class="gd-radar-node is-selected" data-radar-node="inventory" data-target-studio="studio-inventory" style="--nx:20%;--ny:29.4%" aria-pressed="true">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Inventory</span>
+        </button>
+        <button type="button" class="gd-radar-node" data-radar-node="crafting" data-target-studio="studio-crafting" style="--nx:50%;--ny:13.3%" aria-pressed="false">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Crafting</span>
+        </button>
+        <button type="button" class="gd-radar-node" data-radar-node="quests" data-target-studio="studio-quests" style="--nx:80%;--ny:29.4%" aria-pressed="false">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Quests</span>
+        </button>
+        <button type="button" class="gd-radar-node" data-radar-node="cutscenes" data-target-studio="studio-cutscenes" style="--nx:80%;--ny:70.6%" aria-pressed="false">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Story moments</span>
+        </button>
+        <button type="button" class="gd-radar-node" data-radar-node="saving" data-target-studio="studio-saving" style="--nx:50%;--ny:86.7%" aria-pressed="false">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Saving</span>
+        </button>
+        <button type="button" class="gd-radar-node" data-radar-node="survival" data-target-studio="studio-survival" style="--nx:20%;--ny:70.6%" aria-pressed="false">
+          <span class="gd-node-dot" aria-hidden="true"></span><span>Survival</span>
+        </button>
+      </div>
+
+      <div class="gd-radar-readout" aria-live="polite" data-radar-readout>
+        <div class="gd-radar-readout-copy">
+          <small data-radar-tag>STUDIO 09 · DATA → SCREEN</small>
+          <strong data-radar-title>Inventory</strong>
+          <span data-radar-desc>The bag holds item names and counts. Rules put things in and take them out.</span>
+        </div>
+        <a class="gd-radar-jump" data-radar-jump href="#studio-inventory">Open studio <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <nav class="gd-route-map" aria-label="Page sections" data-route-spy>
+    <a href="#core-path" data-spy-link="core-path"><span class="gd-route-idx" aria-hidden="true">01–08</span><strong>Core pathway</strong><small>Ship one game</small></a>
+    <a href="#systems-lab" data-spy-link="systems-lab"><span class="gd-route-idx" aria-hidden="true">LAB</span><strong>Rule lab</strong><small>Follow one event</small></a>
+    <a href="#system-studios" data-spy-link="system-studios"><span class="gd-route-idx" aria-hidden="true">09–14</span><strong>System studios</strong><small>Expand your design</small></a>
+    <a href="#project-planner" data-spy-link="project-planner"><span class="gd-route-idx" aria-hidden="true">PLAN</span><strong>Project planner</strong><small>Control your scope</small></a>
+  </nav>
+
+  <studio-game id="studio-embed" level="gatehouse" title="Try a finished level: The Gatehouse"></studio-game>
+
+  <section class="gd-objective" aria-label="Pathway overview">
+    <div><b>Core pathway</b><span>8 × 50–70 minute lessons</span></div>
+    <div><b>Extension track</b><span>6 independent system studios</span></div>
+    <div><b>Starting level</b><span>No game-making experience needed</span></div>
+    <div><b>Engine</b><span>Game Studio 3D, with rules instead of typed code</span></div>
+  </section>
+
+  <section class="gd-section" id="studio-protocol" aria-labelledby="protocol-title">
+    <div class="gd-section-mark" aria-hidden="true">READY</div>
+    <div>
+      <p class="gd-kicker">Studio protocol</p>
+      <h2 id="protocol-title">Protect working builds and make learning visible.</h2>
+      <div class="gd-card-grid">
+        <article class="gd-card gd-protocol-card">
+          <span class="gd-card-glyph" aria-hidden="true">01</span>
+          <h3>One project, clear restore points</h3>
+          <p>At each green Save marker, press Save project and then Save snapshot before you start the next lesson or system.</p>
+        </article>
+        <article class="gd-card gd-protocol-card">
+          <span class="gd-card-glyph" aria-hidden="true">02</span>
+          <h3>Run after every change</h3>
+          <p>Add one piece or one rule, press Play, look, and then continue.</p>
+        </article>
+        <article class="gd-card gd-protocol-card">
+          <span class="gd-card-glyph" aria-hidden="true">03</span>
+          <h3>Evidence before completion</h3>
+          <p>Definitions of done require a demonstration, explanation, recording, or test result—not only checked boxes.</p>
+        </article>
+        <article class="gd-card gd-protocol-card">
+          <span class="gd-card-glyph" aria-hidden="true">04</span>
+          <h3>Remix after reliability</h3>
+          <p>Complete the required behavior first, then change one rule and explain the effect.</p>
+        </article>
+      </div>
+      <div class="gd-callout"><strong>Two ways to save:</strong> <em>Save project</em> downloads a <code>.game3d</code> file you can keep or move to another computer. <em>Save snapshot</em> keeps an earlier version inside this browser. Use both: a snapshot disappears if the browser’s data is cleared.</div>
+    </div>
+  </section>
+
+  <section id="core-path" class="gd-anchor-section" aria-labelledby="core-path-title">
+    <div class="gd-section-header-row">
+      <div>
+        <p class="gd-kicker">Core build sequence</p>
+        <h2 id="core-path-title" class="gd-title gd-display-title">Every system has a reason to come next.</h2>
+        <p class="gd-section-intro">Complete these in order. Each lesson supplies a dependency the next lesson needs to ship <strong>Signal Run</strong>.</p>
+      </div>
+      <div class="gd-spine-summary" aria-live="polite">
+        <span class="gd-spine-count"><strong data-spine-done>0</strong> / 8 complete</span>
+        <button type="button" class="gd-text-btn" data-reset-progress hidden>Reset progress</button>
+      </div>
+    </div>
+
+    <div class="gd-spine gd-spine-enhanced">
+      <div class="gd-spine-track" aria-hidden="true"><span data-spine-fill></span></div>
+
+      <a class="gd-path-card" data-lesson-card="1" style="--lesson-color:#3a79a8" href="game-studio-first-room.html">
+        <span class="gd-path-num" aria-hidden="true">01</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><rect x="4" y="5" width="20" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M9 11h10M12 11v7M12 15h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="15" r="1.5" fill="currentColor"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Your First 3D Room</b><span>Find your way round the editor and build a lit room you can walk through.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">ROOM + PLAYER</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="2" style="--lesson-color:#3579a7" href="game-studio-rules.html">
+        <span class="gd-path-num" aria-hidden="true">02</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="M10 9l-5 5 5 5M18 9l5 5-5 5M15.5 7l-3 14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Rules &amp; Variables</b><span>Use when, if, do and otherwise to make things react, count and decide.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">GAME LOGIC</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="3" style="--lesson-color:#3f78a9" href="game-studio-player-camera.html">
+        <span class="gd-path-num" aria-hidden="true">03</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><rect x="4" y="8" width="14" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M18 12l6-3v10l-6-3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="11" cy="14" r="2.2" stroke="currentColor" stroke-width="1.6"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Movement &amp; Camera</b><span>Tune speed, jump height, gravity and the camera, and build jumps that fit.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">GAME FEEL</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="4" style="--lesson-color:#726ea6" href="game-studio-collectibles.html">
+        <span class="gd-path-num" aria-hidden="true">04</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="M14 4l7 5v10l-7 5-7-5V9l7-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 9v10M9 12l5 3 5-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Collectibles &amp; the Bag</b><span>Collect things, keep count, spend them, and show the player the result.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">GOAL + SCORE</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="5" style="--lesson-color:#97658b" href="game-studio-people-ai.html">
+        <span class="gd-path-num" aria-hidden="true">05</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="9" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M14 5v4M14 19v4M5 14h4M19 14h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>People &amp; Guards</b><span>Give a guard a round to walk, eyes to see with, and a fair way to lose you.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">CHALLENGE</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="6" style="--lesson-color:#bf5049" href="game-studio-animation.html">
+        <span class="gd-path-num" aria-hidden="true">06</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="M14 4l2 6.5L22.5 12 16 14l-2 6.5L12 14l-6.5-2L12 10.5 14 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="21" cy="20" r="1.5" fill="currentColor"/><circle cx="7" cy="20" r="1.3" fill="currentColor"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Animation &amp; Game Feel</b><span>Blend movement, then use sound, light, words and motion to make events clear.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">FEEDBACK</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="7" style="--lesson-color:#8f6233" href="game-studio-worlds.html">
+        <span class="gd-path-num" aria-hidden="true">07</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="M6 6h12l4 4v12H6V6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="6" width="7" height="5" stroke="currentColor" stroke-width="1.6"/><rect x="9.5" y="15" width="9" height="7" stroke="currentColor" stroke-width="1.6"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Goals &amp; Linked Levels</b><span>Add goals, hearts and checkpoints, and join levels into one game.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">FULL LOOP</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+
+      <a class="gd-path-card" data-lesson-card="8" style="--lesson-color:#368254" href="game-studio-publish.html">
+        <span class="gd-path-num" aria-hidden="true">08</span>
+        <span class="gd-path-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><path d="M14 4c4 3 6 7 6 11l-3 3h-6l-3-3c0-4 2-8 6-11z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="14" cy="11.5" r="1.8" fill="currentColor"/><path d="M11 21l3 3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="gd-path-copy"><b>Export, Test &amp; Publish</b><span>Turn the game into one playable file, test it, and send it to the Showcase.</span></span>
+        <span class="gd-path-meta"><span class="gd-path-output">SHIPPED GAME</span><span class="gd-path-state" data-lesson-state>Start</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section id="systems-lab" class="gd-section gd-lab-section" aria-labelledby="systems-lab-title">
+    <div class="gd-section-mark" aria-hidden="true">LAB</div>
+    <div>
+      <p class="gd-kicker">Interactive rule lab</p>
+      <h2 id="systems-lab-title">One event can start several rules.</h2>
+      <p>Choose something the player does and follow the rules it starts in <strong>Signal Run</strong>. The numbers carry over from one click to the next. Pick up berries, talk to the mechanic, rest at camp, and then try the launch gate.</p>
+
+      <div class="gd-event-lab gd-signal-lab" data-event-lab>
+        <div class="gd-event-controls" role="group" aria-label="Trigger a gameplay event">
+          <button type="button" data-event="berry" class="is-active" aria-pressed="true"><span>01</span>Pick up a berry</button>
+          <button type="button" data-event="npc" aria-pressed="false"><span>02</span>Talk to the mechanic</button>
+          <button type="button" data-event="camp" aria-pressed="false"><span>03</span>Rest at camp</button>
+          <button type="button" data-event="gate" aria-pressed="false"><span>04</span>Enter the launch gate</button>
+          <div class="gd-lab-utility-row">
+            <button type="button" class="gd-lab-util" data-lab-replay aria-label="Replay this event">Replay</button>
+            <button type="button" class="gd-lab-util" data-lab-reset aria-label="Reset simulated world state">Reset</button>
+          </div>
+        </div>
+
+        <div class="gd-signal-board">
+          <div class="gd-world-state" aria-label="Simulated game state" data-world-state>
+            <span><b>Berries</b> <em data-ws-berries>0</em></span>
+            <span><b>Quest</b> <em data-ws-quest>0</em></span>
+            <span><b>Hunger</b> <em data-ws-hunger>72</em></span>
+            <span><b>Comes back at</b> <em data-ws-save>start</em></span>
+          </div>
+
+          <div class="gd-signal-top-row">
+            <div class="gd-event-source" data-signal-source>
+              <small>EVENT</small>
+              <strong data-lab-event>The player touches a “berry”</strong>
+            </div>
+            <span class="gd-signal-badge" data-signal-status aria-hidden="true">3 RULES</span>
+          </div>
+
+          <svg class="gd-signal-bus-svg" viewBox="0 0 600 66" preserveAspectRatio="none" aria-hidden="true">
+            <path id="gdBusLeft" class="gd-bus-path" d="M120 0 C120 38, 98 28, 98 66"/>
+            <path id="gdBusMid" class="gd-bus-path" d="M120 0 C120 34, 300 22, 300 66"/>
+            <path id="gdBusRight" class="gd-bus-path" d="M120 0 C120 32, 502 18, 502 66"/>
+            <circle class="gd-bus-packet" r="4.5" data-packet="0" cx="120" cy="0"/>
+            <circle class="gd-bus-packet" r="4.5" data-packet="1" cx="120" cy="0"/>
+            <circle class="gd-bus-packet" r="4.5" data-packet="2" cx="120" cy="0"/>
+          </svg>
+
+          <div class="gd-receivers" data-lab-receivers aria-live="polite"></div>
+
+          <p class="gd-lab-explain" data-lab-explain aria-live="polite"></p>
+
+          <div class="gd-console" aria-label="Event log">
+            <div class="gd-console-head">
+              <span>What ran, in order</span>
+              <button type="button" class="gd-console-clear" data-console-clear>Clear log</button>
+            </div>
+            <ol class="gd-console-log" data-console-log aria-live="polite" aria-relevant="additions"></ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="gd-rule"><strong>Design rule</strong><span>Keep each fact in one place: one variable or one item. Let every rule read that fact. Then the screen, the gate and the shop can never disagree.</span></div>
+    </div>
+  </section>
+
+  <section id="system-studios" class="gd-studios" aria-labelledby="studios-title">
+    <div class="gd-studios-head">
+      <div>
+        <p class="gd-kicker">Optional system studios · 09–14</p>
+        <h2 id="studios-title" class="gd-title gd-display-title">Add only what your game can use.</h2>
+      </div>
+      <p>These are independent upgrades, not a longer prerequisite chain. Open a studio to see the idea, try a small simulation, read the rules, and run the test.</p>
+    </div>
+
+    <div class="gd-studio-toolbar" role="toolbar" aria-label="Filter and toggle system studios">
+      <div class="gd-studio-filters" role="group" aria-label="Filter studios by category">
+        <button type="button" data-studio-filter="all" class="is-active" aria-pressed="true">All (6)</button>
+        <button type="button" data-studio-filter="data" aria-pressed="false">Data &amp; State</button>
+        <button type="button" data-studio-filter="story" aria-pressed="false">World &amp; Story</button>
+        <button type="button" data-studio-filter="mechanics" aria-pressed="false">Mechanics</button>
+      </div>
+      <div class="gd-studio-bulk">
+        <button type="button" data-studios-expand>Expand all</button>
+        <button type="button" data-studios-collapse>Collapse all</button>
+      </div>
+    </div>
+
+    <details class="gd-studio" id="studio-inventory" data-category="data" open>
+      <summary><span class="gd-studio-num" aria-hidden="true">09</span><span><b>Inventory</b><small>Put things in a bag, count them, and use them.</small></span><em>DATA → SCREEN</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>Decide what can be carried.</h3>
+          <p>Open <strong>Hearts and bag</strong> and press <strong>＋ New item</strong>. An item has a picture and a name. A rule gives it to the player, and the engine draws the bag and counts for you. Players use an item by pressing its number key.</p>
+          <div class="gd-micro-sim" data-inv-sim>
+            <div class="gd-micro-head"><span>TRY IT · The bag</span><em class="gd-emit-chip" data-inv-emit>idle</em></div>
+            <div class="gd-inv-slots" data-inv-slots aria-live="polite"></div>
+            <div class="gd-meter-actions">
+              <button type="button" data-inv-add="berry">+ Berry</button>
+              <button type="button" data-inv-rm="berry">− Berry</button>
+              <button type="button" data-inv-add="radio_part">+ Radio part</button>
+              <button type="button" data-inv-reset>Reset</button>
+            </div>
+            <p class="gd-micro-note" data-inv-note aria-live="polite">The bag holds 2 berries.</p>
+          </div>
+          </div>
+        <div>
+          <p class="gd-rule-says">When the player touches a “berry”: put Berry in the bag, then make it vanish.</p><p class="gd-rule-says">When the player uses Berry from the bag: take Berry from the bag, then give back 1 heart.</p><div class="gd-code"><div class="gd-code-head"><span>Pick up and eat a berry</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "touch", "thing": "#berry", "again": 0 },</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "give", "item": "berry", "count": 1 },</span>
+<span class="gd-ln">      { "type": "hide", "thing": "@it" }</span>
+<span class="gd-ln">    ] },</span>
+<span class="gd-ln">  { "when": { "type": "item", "item": "berry" },</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "take", "item": "berry", "count": 1 },</span>
+<span class="gd-ln">      { "type": "heal", "by": 1 }</span>
+<span class="gd-ln">    ] }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Pick up two berries, eat one, and check that the bag shows one. <strong>Remix:</strong> Say “You are not hungry” when every heart is full.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="gd-studio" id="studio-saving" data-category="data">
+      <summary><span class="gd-studio-num" aria-hidden="true">10</span><span><b>What the game keeps</b><small>Know what lasts, what resets, and where to put a checkpoint.</small></span><em>RUN → KEEP</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>Some facts last longer than others.</h3>
+          <p>A run is not saved when the player closes the game. Your project file keeps the levels you built, and the browser keeps the best time. A checkpoint lasts until the level starts again.</p>
+          <div class="gd-micro-sim" data-save-sim>
+            <div class="gd-micro-head"><span>TRY IT · One run</span><em class="gd-emit-chip" data-save-chip>ready</em></div>
+            <pre class="gd-save-preview" data-save-preview aria-live="polite">{ }</pre>
+            <div class="gd-meter-actions">
+              <button type="button" data-save-act="play">Play to the checkpoint</button>
+              <button type="button" data-save-act="faint">Run out of hearts</button>
+              <button type="button" data-save-act="restart">Restart (R)</button>
+              <button type="button" data-save-act="finish">Finish the level</button>
+            </div>
+            <p class="gd-micro-note" data-save-note aria-live="polite">Predict what each button will change, then press it.</p>
+          </div>
+          <ol class="gd-tiny-steps"><li><b>Run:</b> hearts, variables, bag, checkpoint.</li><li><b>Browser:</b> best time and snapshots.</li><li><b>Project file:</b> levels, rules, people, character.</li></ol>
+        </div>
+        <div>
+          <p class="gd-rule-says">When the player enters “Checkpoint 1”: save the player’s place at “Checkpoint 1”, then play “Success chime”, then say “Checkpoint!”.</p><div class="gd-code"><div class="gd-code-head"><span>A checkpoint area</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "enter", "who": "@player", "zone": "flag" },</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "checkpoint", "zone": "flag" },</span>
+<span class="gd-ln">      { "type": "sound", "sound": "chime" },</span>
+<span class="gd-ln">      { "type": "say", "text": "Checkpoint!" }</span>
+<span class="gd-ln">    ],</span>
+<span class="gd-ln">    "once": true }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Touch the checkpoint, faint, and check where you come back and what you still have. Then press R and compare. <strong>Remix:</strong> Add a second checkpoint after the hardest part.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="gd-studio" id="studio-survival" data-category="mechanics">
+      <summary><span class="gd-studio-num" aria-hidden="true">11</span><span><b>Survival needs</b><small>Use time as pressure, and always give the player an answer.</small></span><em>TIME → CHOICE</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>Make every drain readable and answerable.</h3>
+          <p>Make a variable called Hunger that starts at 100 and is shown on the screen. A rule with <strong>every ⬚ seconds</strong> takes a little away. Give the player at least one sure way to fill it again.</p>
+          <div class="gd-meter-demo gd-meter-enhanced" data-survival-demo>
+            <div class="gd-meter-top"><span>HUNGER · 4 every 5 seconds</span><b data-hunger-label>72 / 100</b></div>
+            <div class="gd-meter-status-row"><em class="gd-hunger-band" data-hunger-band>Healthy</em></div>
+            <progress max="100" value="72" data-hunger aria-label="Hunger 72 out of 100"></progress>
+            <div class="gd-meter-actions">
+              <button type="button" data-survive="wait">Wait 10 sec</button>
+              <button type="button" data-survive="eat">Eat berry</button>
+              <button type="button" data-survive="reset">Reset</button>
+            </div>
+            <p data-survival-note aria-live="polite">A visible rate lets the player predict when to act.</p>
+          </div>
+        </div>
+        <div>
+          <p class="gd-rule-says">When 5 seconds pass, again and again, if Hunger is at least 1: take 4 from Hunger. Otherwise: take 1 heart.</p><p class="gd-rule-says">When the player uses Berry from the bag: take Berry from the bag, then add 25 to Hunger.</p><p class="gd-rule-says">When Hunger becomes: at least 101: set Hunger to 100.</p><div class="gd-code"><div class="gd-code-head"><span>Hunger goes down, berries bring it back</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "every", "seconds": 5 },</span>
+<span class="gd-ln">    "if": [{ "type": "var", "var": "hunger", "op": "atLeast", "value": 1 }],</span>
+<span class="gd-ln">    "do": [{ "type": "add", "var": "hunger", "by": -4 }],</span>
+<span class="gd-ln">    "else": [{ "type": "hurt", "by": 1 }] },</span>
+<span class="gd-ln">  { "when": { "type": "item", "item": "berry" },</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "take", "item": "berry", "count": 1 },</span>
+<span class="gd-ln">      { "type": "add", "var": "hunger", "by": 25 }</span>
+<span class="gd-ln">    ] },</span>
+<span class="gd-ln">  { "when": { "type": "becomes", "var": "hunger", "op": "atLeast", "value": 101 },</span>
+<span class="gd-ln">    "do": [{ "type": "set", "var": "hunger", "value": 100 }] }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Work out how long 100 hunger lasts: 100 ÷ 4 × 5 = 125 seconds. Then time it. <strong>Remix:</strong> Make a cold area where hunger falls faster, and ask a player if it feels fair.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="gd-studio" id="studio-quests" data-category="story">
+      <summary><span class="gd-studio-num" aria-hidden="true">12</span><span><b>Quests &amp; dialogue</b><small>Store the story as one number, and let events move it on.</small></span><em>EVENT → STORY</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>A quest is one number that goes up.</h3>
+          <p>Make a variable called Quest. 0 means not started, 1 means accepted, 2 means ready to hand in, and 3 means done. Every person and door reads the same number, so the story cannot contradict itself. Give a person lines and answers under <strong>Conversation</strong>.</p>
+          <div class="gd-micro-sim" data-quest-sim>
+            <div class="gd-micro-head"><span>TRY IT · Repair the radio</span><em class="gd-emit-chip" data-quest-chip>Quest = 1</em></div>
+            <div class="gd-state-line gd-state-interactive" role="group" aria-label="Select quest state">
+              <button type="button" data-qstate="locked" aria-pressed="false">LOCKED</button>
+              <i aria-hidden="true">→</i>
+              <button type="button" data-qstate="active" class="is-hot" aria-pressed="true">ACTIVE</button>
+              <i aria-hidden="true">→</i>
+              <button type="button" data-qstate="ready" aria-pressed="false">READY</button>
+              <i aria-hidden="true">→</i>
+              <button type="button" data-qstate="complete" aria-pressed="false">COMPLETE</button>
+            </div>
+            <blockquote class="gd-dialogue-preview" data-quest-line aria-live="polite"><strong>Mechanic:</strong> “Bring the spare relay coil from the tower ridge and I’ll patch your radio.”</blockquote>
+          </div>
+        </div>
+        <div>
+          <p class="gd-rule-says">When the player touches a “cell”, if Quest is exactly 1: make it vanish, then set Quest to 2. Otherwise: say “This might be useful to someone”.</p><p class="gd-rule-says">When the player uses “Control panel”, if Quest is exactly 2: set Quest to 3, then say “The radio works again!”.</p><div class="gd-code"><div class="gd-code-head"><span>Find the part, then hand it in</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "touch", "thing": "#cell", "again": 0 },</span>
+<span class="gd-ln">    "if": [{ "type": "var", "var": "quest", "op": "is", "value": 1 }],</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "hide", "thing": "@it" },</span>
+<span class="gd-ln">      { "type": "set", "var": "quest", "value": 2 }</span>
+<span class="gd-ln">    ],</span>
+<span class="gd-ln">    "else": [{ "type": "say", "text": "This might be useful to someone." }] },</span>
+<span class="gd-ln">  { "when": { "type": "use", "thing": "panel", "label": "Hand in" },</span>
+<span class="gd-ln">    "if": [{ "type": "var", "var": "quest", "op": "is", "value": 2 }],</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "set", "var": "quest", "value": 3 },</span>
+<span class="gd-ln">      { "type": "say", "text": "The radio works again!" }</span>
+<span class="gd-ln">    ] }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Touch the part before accepting the quest, and again after. Does the player ever get stuck? <strong>Remix:</strong> Add a bonus goal that changes the last line.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="gd-studio" id="studio-cutscenes" data-category="story">
+      <summary><span class="gd-studio-num" aria-hidden="true">13</span><span><b>Story moments</b><small>Use words, light, sound and waiting to point at what matters.</small></span><em>TIME → FOCUS</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>Lead the player’s eyes.</h3>
+          <p>One rule can play a short scene: a sound, a light, a door that moves, a line of text, with a wait between each. The player can still walk and look, because rules do not move the camera. So put the moment where they are already looking.</p>
+          <div class="gd-micro-sim" data-cutscene-sim>
+            <div class="gd-micro-head"><span>TRY IT · The tower wakes up</span><em class="gd-emit-chip" data-cs-chip>ready</em></div>
+            <div class="gd-cs-readout" aria-live="polite">
+              <span><b>Now</b> <code data-cs-now>waiting</code></span>
+            </div>
+            <progress max="100" value="0" data-cs-bar aria-label="Progress through the steps"></progress>
+            <div class="gd-meter-actions">
+              <button type="button" data-cs-act="play">Play the moment</button>
+              <button type="button" data-cs-act="reset">Reset</button>
+            </div>
+            <p class="gd-micro-note" data-cs-note aria-live="polite">Each step starts when the one before it has finished.</p>
+          </div>
+          </div>
+        <div>
+          <p class="gd-rule-says">When the player enters “The yard”: play “Bell”, then wait 1 s, then switch “Beacon” on, then say “The tower is awake”, then wait 1.5 s, then slide “Launch gate” 2.2 m up in 2 s.</p><div class="gd-code"><div class="gd-code-head"><span>The tower wakes up</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "enter", "who": "@player", "zone": "yard" },</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "sound", "sound": "bell" },</span>
+<span class="gd-ln">      { "type": "wait", "seconds": 1 },</span>
+<span class="gd-ln">      { "type": "light", "thing": "lamp", "on": true },</span>
+<span class="gd-ln">      { "type": "say", "text": "The tower is awake." },</span>
+<span class="gd-ln">      { "type": "wait", "seconds": 1.5 },</span>
+<span class="gd-ln">      { "type": "slide", "thing": "door", "by": [0, 2.2, 0], "seconds": 2 }</span>
+<span class="gd-ln">    ],</span>
+<span class="gd-ln">    "once": true }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Run through the area without stopping. Do you still notice what changed? <strong>Remix:</strong> Change only the waits, and see how the mood changes.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="gd-studio" id="studio-crafting" data-category="mechanics">
+      <summary><span class="gd-studio-num" aria-hidden="true">14</span><span><b>Crafting &amp; recipes</b><small>Check everything first, then swap the parts for the result.</small></span><em>RULE → TRANSFORM</em></summary>
+      <div class="gd-studio-body">
+        <div class="gd-concept">
+          <h3>A recipe is a swap.</h3>
+          <p>Tests are checked before any step runs. If one thing is missing, nothing is taken. Put every ingredient in the <strong>if</strong> part and the swap in the <strong>do</strong> part.</p>
+          <div class="gd-recipe"><span>2 × BERRY</span><b>+</b><span>1 × WATER</span><b>→</b><strong>RESTORE TONIC</strong></div>
+          <div class="gd-micro-sim" data-craft-sim>
+            <div class="gd-micro-head"><span>TRY IT · The cooking pot</span><em class="gd-emit-chip" data-craft-chip>ready</em></div>
+            <div class="gd-craft-counts" aria-live="polite">
+              <span><b>Berry</b> <em data-craft-berry>1</em> / 2</span>
+              <span><b>Water</b> <em data-craft-water>1</em> / 1</span>
+              <span><b>Tonic</b> <em data-craft-tonic>0</em></span>
+            </div>
+            <div class="gd-meter-actions">
+              <button type="button" data-craft-act="berry">+ Berry</button>
+              <button type="button" data-craft-act="water">+ Water</button>
+              <button type="button" data-craft-act="craft" class="gd-btn-craft">Craft tonic</button>
+              <button type="button" data-craft-act="reset">Reset</button>
+            </div>
+            <p class="gd-micro-note" data-craft-note aria-live="polite">Try to craft with too few. Nothing should be taken.</p>
+          </div>
+        </div>
+        <div>
+          <p class="gd-rule-says">When the player uses “Cooking pot”, if the bag holds 2 × Berry and the bag holds Water: take 2 × Berry from the bag, then take Water from the bag, then put Tonic in the bag. Otherwise: say “You need 2 berries and 1 water”.</p><div class="gd-code"><div class="gd-code-head"><span>Cook a tonic</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules><span class="gd-ln">[</span>
+<span class="gd-ln">  { "when": { "type": "use", "thing": "pot", "label": "Cook" },</span>
+<span class="gd-ln">    "if": [</span>
+<span class="gd-ln">      { "type": "has", "item": "berry", "count": 2 },</span>
+<span class="gd-ln">      { "type": "has", "item": "water", "count": 1 }</span>
+<span class="gd-ln">    ],</span>
+<span class="gd-ln">    "do": [</span>
+<span class="gd-ln">      { "type": "take", "item": "berry", "count": 2 },</span>
+<span class="gd-ln">      { "type": "take", "item": "water", "count": 1 },</span>
+<span class="gd-ln">      { "type": "give", "item": "tonic", "count": 1 }</span>
+<span class="gd-ln">    ],</span>
+<span class="gd-ln">    "else": [{ "type": "say", "text": "You need 2 berries and 1 water." }] }</span>
+<span class="gd-ln">]</span></code></pre></div>
+          <p class="gd-evidence"><strong>Test:</strong> Try with exactly enough, with extra, and with one thing missing. <strong>Remix:</strong> Give the recipe as a reward, so the pot only works when Quest is 3.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section id="project-planner" class="gd-section gd-planner-section" aria-labelledby="planner-title">
+    <div class="gd-section-mark" aria-hidden="true">PLAN</div>
+    <div>
+      <p class="gd-kicker">Interactive project planner</p>
+      <h2 id="planner-title">Choose a game shape, then control the scope.</h2>
+      <p>A genre does not require every familiar feature. Pick the smallest system set that can prove your idea is fun.</p>
+      <div class="gd-planner gd-planner-enhanced" data-project-planner>
+        <div class="gd-genre-buttons" role="group" aria-label="Choose a game type">
+          <button type="button" data-genre="adventure" class="is-active" aria-pressed="true">Story adventure</button>
+          <button type="button" data-genre="survival" aria-pressed="false">Survival explorer</button>
+          <button type="button" data-genre="rpg" aria-pressed="false">Quest RPG</button>
+          <button type="button" data-genre="puzzle" aria-pressed="false">Puzzle mystery</button>
+        </div>
+        <div class="gd-plan-output" aria-live="polite">
+          <div>
+            <small>BUILD FIRST</small>
+            <h3 data-plan-title>Story adventure</h3>
+            <p data-plan-reason></p>
+            <div class="gd-scope-meter">
+              <span data-plan-scope-label>Scope: 3 of 6 studios · Balanced</span>
+              <div class="gd-scope-bar" aria-hidden="true"><span data-plan-scope-fill style="width:50%"></span></div>
+            </div>
+            <div class="gd-plan-links" data-plan-links aria-label="Jump to recommended studios"></div>
+          </div>
+          <div>
+            <ol data-plan-list></ol>
+            <button type="button" class="gd-brief-copy" data-copy-brief>Copy starter brief</button>
+          </div>
+          <div class="gd-scope-warning"><strong>Scope lock</strong><span data-plan-cut></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gd-section" id="pacing" aria-labelledby="pacing-title">
+    <div class="gd-section-mark" aria-hidden="true">TEACH</div>
+    <div>
+      <p class="gd-kicker">Suggested pacing</p>
+      <h2 id="pacing-title">Build, test, explain, extend.</h2>
+      <div class="gd-card-grid">
+        <article class="gd-card"><h3>5–10 min · Launch</h3><p>Play or inspect the system students are about to build. Name the player-facing purpose.</p></article>
+        <article class="gd-card"><h3>10–15 min · Model</h3><p>Find the pieces and variables involved, then read one rule aloud together.</p></article>
+        <article class="gd-card"><h3>25–35 min · Build</h3><p>Students follow checkpoints and run the game after every successful change.</p></article>
+        <article class="gd-card"><h3>10 min · Remix</h3><p>Students change one variable or rule, test it, and explain the resulting behavior.</p></article>
+      </div>
+      <div class="gd-callout"><strong>Assessment thread:</strong> At every checkpoint, students should name the piece involved, the event that starts the rule, the number or item that changes, and what the player sees.</div>
+    </div>
+  </section>
+
+  <section class="gd-section" id="ship-checklist" aria-labelledby="ship-title">
+    <div class="gd-section-mark" aria-hidden="true">SHIP</div>
+    <div>
+      <p class="gd-kicker">Final definition of done</p>
+      <h2 id="ship-title">Signal Run is complete when…</h2>
+      <div class="gd-ship-meter" aria-live="polite">
+        <span><strong data-ship-count>0</strong> of 6 checks verified</span>
+        <div class="gd-progress" aria-hidden="true"><span data-ship-fill></span></div>
+      </div>
+      <div class="gd-checklist gd-ship-list" data-ship-checklist>
+        <label><input type="checkbox" data-ship-item="1"><span>Every jump and path in the game can be finished by a new player.</span></label>
+        <label><input type="checkbox" data-ship-item="2"><span>The goals, counters, guard, feedback, hearts and checkpoints all work.</span></label>
+        <label><input type="checkbox" data-ship-item="3"><span>One optional system works, and its facts are kept in one variable or item.</span></label>
+        <label><input type="checkbox" data-ship-item="4"><span>The project is saved as a <code>.game3d</code> file, and that file has been opened to check it.</span></label>
+        <label><input type="checkbox" data-ship-item="5"><span>The player is never stuck, whatever order they do things in.</span></label>
+        <label><input type="checkbox" data-ship-item="6"><span>The playable HTML file runs on another computer with no internet.</span></label>
+      </div>
+      <div class="gd-ship-banner" data-ship-banner hidden role="status" aria-live="polite">
+        <strong>Signal Run is ready to ship!</strong>
+        <span>All six definition-of-done checks are verified. Export the playable file and send it to the Showcase.</span>
+      </div>
+      <div class="gd-rule"><strong>The final question</strong><span>Can a new player understand what changed, why it mattered, and what they can do next?</span></div>
+    </div>
+  </section>
+
+<section class="gd-section" id="rosetta-bridge" aria-label="Tool Rosetta comparison"><div class="gd-section-mark">ROSETTA</div><div><p class="gd-kicker">One idea, every engine</p><h2>Signal Run in other engines.</h2><p>You have now used this idea in Game Studio 3D. See what other engines call it. The engines you pick are remembered in every lesson.</p><div data-rosetta="core.language core.scene core.prefab loop.frame ship.export" data-rosetta-first="r3d godot unity unreal" data-rosetta-title="Same idea, any engine"></div></div></section>
+</main>
+
+<script src="../../assets/js/sim-kit.js"></script>
+<script type="module" src="../../assets/js/studio-game.mjs"></script>
+<script src="../../assets/js/lessons/game-studio-pathway.js"></script>
+<script src="../../assets/js/lessons/game-studio-pathway-studio.js"></script>
+<script src="../../assets/js/reveal.js"></script>
+<script src="../../assets/js/lesson-print-button.js"></script>
+<script src="../../assets/js/theme-registry.js"></script>
+<script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/tool-rosetta.js"></script>
+</body></html>

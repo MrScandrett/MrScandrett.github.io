@@ -30,7 +30,7 @@ const VIEWPORTS = [
 
 const DEFAULT_PAGES = [
   // High-priority recently modified / new pages
-  "lessons/godot/godot-basics.html",
+  "lessons/game-studio/game-studio-first-room.html",
   "lessons/3d-design/blender/blender-pathway.html",
   "lessons/3d-design/blender/blender-workspaces-pathway.html",
   "lessons/web-design/web-css.html",

@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Animation &amp; Game Feel · Game Studio 3D Pathway</title><meta name="description" content="Game Studio 3D Lesson 6: blend walking and running, read the animation state machine, and use sound, light, words and motion as feedback."><link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg"><link rel="stylesheet" href="../../assets/css/lesson-fonts.css" /><link rel="stylesheet" href="../../assets/css/classroom-home.css"><link rel="stylesheet" href="../../assets/css/lessons/game-studio-pathway.css"><link rel="stylesheet" href="../../assets/css/creation-app.css"><link rel="stylesheet" href="../../assets/css/lessons/game-studio-mini-labs.css"><link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print"></head><body class="theme-liquid-woodland theme-steam"><a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<header class="gd-course-top"><div><a href="game-studio-pathway.html">← Pathway</a><span>Lesson 6 · Animation &amp; Game Feel</span><a href="game-studio-worlds.html">Next lesson →</a></div></header><main id="main-content" class="gd-course">
+<section id="feedback-lab" class="gd-lab creation-app" data-creation-app data-creation-fit data-gs-lab="feedback" aria-labelledby="feedback-lab-title">
+  <div class="gd-lab__header"><div class="gd-lab__title-wrap"><h1 id="feedback-lab-title">Feedback lab</h1><span class="gd-lab__sub">Sound · Words · Light · Motion · Hurt flash</span></div><a class="gd-lab__jump" href="#lesson-start">Read the lesson ↓</a></div>
+  <div class="gd-lab__primary" data-creation-primary>
+    <div class="gd-lab__split">
+      <div>
+        <div class="gd-lab__canvas-wrap gd-lab__canvas-wrap--3d"><canvas aria-label="A 3D yard at dusk with a player, a guard, a beacon, an energy cell, spikes and a gate. They react to the event you choose."></canvas></div>
+        <div class="gd-lab__toolbar"><button type="button" class="gd-lab__btn gd-lab__btn--primary" data-feel-trigger="collect">Collect a cell</button><button type="button" class="gd-lab__btn gd-lab__btn--warn" data-feel-trigger="alert">Guard sees you</button><button type="button" class="gd-lab__btn gd-lab__btn--danger" data-feel-trigger="damage">Touch spikes</button><button type="button" class="gd-lab__btn gd-lab__btn--success" data-feel-trigger="win">Open the gate</button></div>
+      </div>
+      <div class="gd-lab__controls">
+        <div class="gd-lab__toggles">
+          <label class="gd-lab__toggle"><input type="checkbox" data-feel-opt="sound" checked>Sound</label>
+          <label class="gd-lab__toggle"><input type="checkbox" data-feel-opt="words" checked>Words</label>
+          <label class="gd-lab__toggle"><input type="checkbox" data-feel-opt="light" checked>Light</label>
+          <label class="gd-lab__toggle"><input type="checkbox" data-feel-opt="slide" checked>Motion</label>
+          <label class="gd-lab__toggle"><input type="checkbox" data-feel-opt="flash" checked>Hurt flash</label>
+        </div>
+        <div class="gd-lab__readout" data-feel-readout aria-live="polite"></div>
+        <p class="gd-lab__note">Switch everything off and press an event. The game still works. Can you tell what happened?</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="lesson-start" class="gd-lesson-hero"><p class="gd-eyebrow">Lesson 06 · 60 minutes · Feedback layer</p><h2 class="gd-title">Make every event easy to read.</h2><p class="gd-lede">A rule can work perfectly and still feel broken if the player misses it. Learn how the engine blends movement, then add sound, light, words and motion to the moments that matter.</p><div class="gd-meta"><span>CLIPS</span><span>BLENDING</span><span>STATE MACHINE</span><span>FEEDBACK</span></div></section><section class="gd-teaching-bridge" aria-label="How to think in this lesson"><div><b>Big idea</b><span>Animation shows what the player is doing. Feedback shows what the game did.</span></div><div><b>Predict</b><span>If a gate opens behind the player with no sound, will they know?</span></div><div><b>Test</b><span>Play with the sound off, then with your eyes closed. Is each event still clear?</span></div><div><b>Why it matters</b><span>Feedback makes a game fairer, and helps players who cannot hear or see one of the signals.</span></div></section>
+<section class="gd-section"><div class="gd-section-mark">01 / CLIPS</div><div><p class="gd-kicker">Animation mix</p><h2>A character blends between clips.</h2><p>A clip is one recorded motion: standing, walking, running, jumping. The engine never snaps from one to the next. At a jog it plays some walk and some run together, and the bar in the <strong>Animation</strong> panel shows how much of each.</p><div class="gd-editor-proof"><div class="gd-editor-proof-grid"><figure data-zoomable data-lightbox-group="gs-anim" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/animation-mix.webp" alt="The character running in the Testing Grounds while the Animation panel shows Running 100 percent." width="1400" height="727" loading="lazy"><figcaption><b>Watch the bar as you move.</b> Start from standing, walk, then hold Shift.</figcaption></figure><figure data-zoomable data-lightbox-group="gs-anim" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/animation-panel.webp" alt="The Animation panel with the mix bar, an animation state machine, clip choices, blend time and game speed." width="494" height="708" loading="lazy"><figcaption><b>Slow the game down.</b> “Game speed” lets you see a blend that normally lasts a fraction of a second.</figcaption></figure></div></div></div></section>
+<section class="gd-section"><div class="gd-section-mark">02 / STATES</div><div><p class="gd-kicker">Animation state machine</p><h2>One state at a time, with rules for changing.</h2><p>Standing, walking, running, jumping and falling are states. An arrow between two states says when to change and how long the change takes. Open <strong>Animation state machine</strong> and move around to see the current state light up.</p><div class="gd-card-grid"><article class="gd-card"><h3>Blend time</h3><p>How long one clip takes to fade into another. 0.15 s is a good start.</p></article><article class="gd-card"><h3>Too short</h3><p>The character pops from one pose to the next.</p></article><article class="gd-card"><h3>Too long</h3><p>The feet slide, and the character seems slow to obey.</p></article><article class="gd-card"><h3>Own clips</h3><p>Bring in a GLB character with clips, then match each one under <strong>Choose clips</strong>.</p></article></div><div class="gd-practice" data-question data-correct="Correct. The walk clip is fading out too slowly." data-retry="The movement has stopped but the picture has not caught up."><strong>The character still looks as if it is walking for a moment after you stop. What should you change?</strong><div class="gd-practice-options"><button type="button" data-answer="wrong">Make the walk speed faster.</button><button type="button" data-answer="correct">Make the blend time shorter.</button><button type="button" data-answer="wrong">Add more gravity.</button></div><p class="gd-practice-result" aria-live="polite"></p></div></div></section>
+<section class="gd-section"><div class="gd-section-mark">03 / STEPS</div><div><p class="gd-kicker">Feedback in rules</p><h2>Put the answer in the same rule.</h2><p>The rule that changes the game should also tell the player. Steps run in order, and <strong>wait</strong> leaves time to notice.</p><p class="gd-rule-says">When the player touches a “cell”: add 1 to Cells, then make it vanish, then play “Success chime”.</p><div class="gd-code"><div class="gd-code-head"><span>A cell that answers back</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "touch", "thing": "#cell", "again": 0 },
+    "do": [
+      { "type": "add", "var": "cells", "by": 1 },
+      { "type": "hide", "thing": "@it" },
+      { "type": "sound", "sound": "chime" }
+    ] }
+]</code></pre></div><p class="gd-rule-says">When Cells becomes: at least 3: switch “Beacon” on, then play “Bell”, then say “The launch gate is open!”, then wait 0.5 s, then slide “Launch gate” 2.2 m up in 2 s.</p><div class="gd-code"><div class="gd-code-head"><span>The gate opens, and the player knows</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "becomes", "var": "cells", "op": "atLeast", "value": 3 },
+    "do": [
+      { "type": "light", "thing": "lamp", "on": true },
+      { "type": "sound", "sound": "bell" },
+      { "type": "say", "text": "The launch gate is open!" },
+      { "type": "wait", "seconds": 0.5 },
+      { "type": "slide", "thing": "door", "by": [0, 2.2, 0], "seconds": 2 }
+    ] }
+]</code></pre></div><div class="gd-callout"><strong>The engine has its own feedback too.</strong> Losing a heart gives a red flash and changes the hearts on the screen. You do not need a rule for that.</div></div></section>
+<section class="gd-section"><div class="gd-section-mark">04 / TIMING</div><div><p class="gd-kicker">Slide and wait</p><h2>Give motion a speed that means something.</h2><p>The same 2.2 m gate can move in 0.3 seconds or in 4. Fast feels like a trap. Slow feels heavy and important. When something can hurt the player, warn first: a light or a sound, then a short wait, then the danger.</p><p class="gd-rule-says">When the player enters “The yard”: play “Rustling leaves”, then switch “Torch” on, then wait 0.8 s, then slide “Coin gate” 2.2 m down in 0.4 s.</p><div class="gd-code"><div class="gd-code-head"><span>A fair warning</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "enter", "who": "@player", "zone": "yard" },
+    "do": [
+      { "type": "sound", "sound": "rustle" },
+      { "type": "light", "thing": "torch", "on": true },
+      { "type": "wait", "seconds": 0.8 },
+      { "type": "slide", "thing": "gate", "by": [0, -2.2, 0], "seconds": 0.4 }
+    ] }
+]</code></pre></div></div></section>
+<section class="gd-section"><div class="gd-section-mark">05 / MIX</div><div><p class="gd-kicker">Practice</p><h2>Give each event a budget.</h2><ol class="gd-steps"><li><b>List your events.</b>Collecting, opening, being seen, being hurt, finishing.</li><li><b>Rank them.</b>Finishing the level is rare and important. Collecting a coin happens all the time.</li><li><b>Spend feedback by rank.</b>One sound for a coin. Sound, light and words for the finish.</li><li><b>Check two senses.</b>Anything the player must know should have something to see and something to hear.</li><li><b>Play for five minutes.</b>Remove whatever becomes annoying.</li></ol><div class="gd-challenge"><h3>Remix challenge</h3><p>Make a gate that opens in three stages, with a light for each cell the player has found. The player should be able to see their progress without reading a number.</p></div><div class="gd-savepoint"><div><b>Press Save project, then Save snapshot. Name it “6 Feedback”.</b><span>Save after a playtest with the sound off.</span></div></div></div></section>
+<section class="gd-section"><div class="gd-section-mark">06 / CHECK</div><div><p class="gd-kicker">Definition of done</p><h2>Your feedback helps when…</h2><div class="gd-checklist"><label><input type="checkbox">The player can tell what happened with the sound off.</label><label><input type="checkbox">Danger gives a warning before it can hurt.</label><label><input type="checkbox">The biggest moment has the biggest reaction.</label><label><input type="checkbox">The character blends between moves without sliding or popping.</label></div><p data-check-status>0/4 checked</p><p class="gd-evidence"><strong>Evidence:</strong> Record the same event with feedback and without it, and explain which part helped most.</p><div class="gd-complete"><div><h3>Lesson 6 complete</h3><p>Your game now answers the player.</p></div><button type="button" class="gd-button" data-complete-lesson="6">Mark lesson complete</button></div></div></section>
+<section class="gd-section" id="rosetta-bridge" aria-label="Tool Rosetta comparison"><div class="gd-section-mark">ROSETTA</div><div><p class="gd-kicker">One idea, every engine</p><h2>How other engines handle animation.</h2><p>You have now used this idea in Game Studio 3D. See what other engines call it. The engines you pick are remembered in every lesson.</p><div data-rosetta="anim.define anim.play state.play state.flip" data-rosetta-first="r3d godot unity unreal" data-rosetta-title="Same idea, any engine"></div></div></section>
+</main><script src="../../assets/js/sim-kit.js"></script><script type="module" src="../../assets/js/lessons/game-studio-feedback-lab.mjs"></script><script src="../../assets/js/creation-app.js"></script><script src="../../assets/js/lessons/game-studio-pathway.js"></script><script src="../../assets/js/lesson-print-button.js"></script><script src="../../assets/js/photo-lightbox.js"></script>
+<script src="../../assets/js/theme-registry.js"></script>
+<script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/tool-rosetta.js"></script>
+</body></html>

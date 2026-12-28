@@ -5,6 +5,9 @@ paths:
   - "assets/css/game-studio.css"
   - "assets/js/rosetta3d/**"
   - "tests/rosetta3d*"
+  - "lessons/game-studio/**"
+  - "assets/js/lessons/game-studio-*"
+  - "tests/game-studio-lessons.test.mjs"
 ---
 
 # Game Studio 3D
@@ -83,3 +86,17 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
 
 `node --test tests/rosetta3d.test.mjs` steers a character through every station, so run it after moving a block or touching
 the controller; a new station or starter-level goal needs a route there (Market Town and Ember Keep have their own tests, played from start to finish). Later phases: engine export, publishing.
+
+## The Game Studio 3D pathway (lessons)
+
+`lessons/game-studio/` is the main 3D game course: a pathway page and eight lessons that build Signal Run. It teaches rules, not typed code.
+
+- Use the words on the editor's own buttons and menus. When a panel, block or piece is renamed, search these lessons for the old name.
+- Rules shown as data go in `<code data-engine-rules>`, people's states in `<code data-engine-states>`. `tests/game-studio-lessons.test.mjs`
+  runs them through the engine's validator, so a wrong block name fails the test.
+- `<studio-game level="gatehouse">` (`assets/js/studio-game.mjs`) puts a playable level in a page. The labs in lessons 3 to 6
+  draw on `game-studio-stage.mjs`: the engine's own world, level view, lights and figures at 1 unit = 1 m, with labels on a flat canvas above.
+  Movement and feedback also use the engine's controller, camera and slides. The guard lab and the runner keep their own simple rules in
+  `*-lab.js` and only draw through `*-view.mjs`. A new lab uses that stage, not a flat drawing. Numbers and state names must match the engine.
+- Screenshots live in `assets/images/lessons/game-studio/`. Retake the ones that show a panel you change.
+- The storage keys still say `godot` (`classroomos-godot-pathway` and others) so students keep their progress. Don't rename them.

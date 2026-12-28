@@ -36,7 +36,7 @@ export const TOOLS = [
   { id: "sculpture", name: "Sculpture", icon: "🗿", href: "lessons/3d-design/sculpture/clay-sculpture.html", what: "Clay, pottery and marble", pages: /\/sculpture\//, keys: /^classroomos[-:]marble/, dbs: /^classroomos-clay-drafts$/ },
   { id: "three-d", name: "3D design lessons", icon: "🧊", href: "lessons/3d-design/3d-design.html", what: "Blueprints, code blocks and Blender progress", pages: /^lessons\/3d-design\//,
     keys: /^(?:codeblocks\.|classroomos[-:.](?:blueprint-v1|design3d|3d-studio|blender|codeblocks|profiles|print-fidgets|measure-and-fit|scale-models|desk-helper))/ },
-  { id: "game-studio", name: "Game making", icon: "🎮", href: "game-studio.html", what: "Levels, sprites, characters and game projects", pages: /^(?:game-studio\.html|lessons\/godot\/)|game|sprite|pixel|rosetta/,
+  { id: "game-studio", name: "Game making", icon: "🎮", href: "game-studio.html", what: "Levels, sprites, characters and game projects", pages: /^(?:game-studio\.html|lessons\/game-studio\/)|game|sprite|pixel|rosetta/,
     keys: /^(?:rosetta2d:|classroomos[-:](?:game-|2d-|asset-|rosetta|sprite-studio|pixel-courier|godot|blueprint-game|pinball))/, dbs: /^classroomos-(?:game-studio|asset-bench)$/ },
   { id: "brick-rally", name: "Bricks", icon: "🧱", href: "lessons/computer-science/graphics-and-games/brick-rally.html", what: "Brick models and rally cars", pages: /brick/, keys: /^classroomos[.:]brick/, dbs: /^classroomos-brick-rally-scan$/ },
   { id: "circuits", name: "Circuits and robots", icon: "🤖", href: "lessons/engineering/arduino-and-electronics/pcb-maker.html", what: "Circuit boards, robot programs and sketches", pages: /^lessons\/engineering\//,

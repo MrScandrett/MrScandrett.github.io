@@ -1,7 +1,7 @@
 /* game-dev-route.js — the one map that ties the Game Development lessons together.
  *
  * History (What Makes a Game?) → nine Tiny-Loop tutorials → coding the loop →
- * the 2D Game Developer Pathway → Game Jam → Godot 3D. Every page in that family
+ * the 2D Game Developer Pathway → Game Jam → Game Studio 3D. Every page in that family
  * renders the same route strip from this data, so a tutorial knows which history
  * era it came from and which pathway lessons explain its theory, and a pathway
  * lesson knows which tutorials practise it.
@@ -26,7 +26,7 @@
     { id: 'code', n: '3', title: 'Code the loop', sub: 'Canvas · Pygame · engines', href: 'lessons/computer-science/graphics-and-games/from-scratch-browser-game.html' },
     { id: 'lesson', n: '4', title: '2D Developer Pathway', sub: 'Art + theory → one game', href: PATH + '2d-pathway.html' },
     { id: 'jam', n: '5', title: 'Game Jam', sub: 'Plan · build · playtest', href: 'lessons/computer-science/graphics-and-games/game-jam-week.html' },
-    { id: 'godot', n: '6', title: '3D with Godot', sub: 'Signal Run pathway', href: 'lessons/godot/godot-pathway.html' }
+    { id: '3d', n: '6', title: 'Game Studio 3D', sub: 'Signal Run pathway', href: 'lessons/game-studio/game-studio-pathway.html' }
   ];
 
   // History eras match the cards on the What Makes a Game? timeline (#era-…).

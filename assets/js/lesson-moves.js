@@ -129,7 +129,16 @@
     "lessons/language-literature/pilgrims-progress": "lessons/language-literature/books/pilgrims-progress",
     "lessons/language-literature/wizard-of-oz": "lessons/language-literature/books/wizard-of-oz",
     "lessons/language-literature/platos-allegory-cave": "lessons/language-literature/books/platos-allegory-cave",
-    "lessons/language-literature/william-blake-songs": "lessons/language-literature/books/william-blake-songs"
+    "lessons/language-literature/william-blake-songs": "lessons/language-literature/books/william-blake-songs",
+    "lessons/godot/godot-pathway": "lessons/game-studio/game-studio-pathway",
+    "lessons/godot/godot-basics": "lessons/game-studio/game-studio-first-room",
+    "lessons/godot/godot-gdscript": "lessons/game-studio/game-studio-rules",
+    "lessons/godot/godot-player-camera": "lessons/game-studio/game-studio-player-camera",
+    "lessons/godot/godot-collectibles-ui": "lessons/game-studio/game-studio-collectibles",
+    "lessons/godot/godot-enemies-ai": "lessons/game-studio/game-studio-people-ai",
+    "lessons/godot/godot-animation-game-feel": "lessons/game-studio/game-studio-animation",
+    "lessons/godot/godot-levels-state": "lessons/game-studio/game-studio-worlds",
+    "lessons/godot/godot-export-publish": "lessons/game-studio/game-studio-publish"
   };
   // Site path ("lessons/music/bach.html") → where it lives now, or null if it never moved.
   function resolve(path) {
@@ -143,5 +152,5 @@
     }
     return moved ? p : null;
   }
-  root.ClassroomOSLessonMoves = { version: 9, resolve: resolve };
+  root.ClassroomOSLessonMoves = { version: 10, resolve: resolve };
 }(typeof window !== 'undefined' ? window : globalThis));

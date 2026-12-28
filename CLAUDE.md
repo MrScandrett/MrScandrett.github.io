@@ -71,7 +71,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `3d-tools.md` | 3D design tools: Forge, Workbench, mesh / SVG / DXF import, Print Prep, hand-off, Marble Studio, 3D scanning |
 | `pivot-rigs.md` | Pivot animator rigs: the jointed-figure library |
 | `game-engines.md` | Tool Rosetta and Rosetta 2D: engine-neutral game lessons and the 2D engine |
-| `game-studio-3d.md` | Game Studio 3D: levels, physics, lighting, rules, people, camera and animation in Rosetta 3D |
+| `game-studio-3d.md` | Game Studio 3D: levels, physics, lighting, rules, people, camera and animation in Rosetta 3D, and the lessons that teach it |
 | `formula-explainer.md` | Formula explainer: clickable formulas and their lab |
 | `smart-blackboard.md` | AI Smart Blackboard: the ⇧W dock: math parsing, handwriting, commands |
 | `multiplayer.md` | Same-WiFi multiplayer: the `lan-play` layer, turn-based rooms, Brick Rally |
@@ -110,7 +110,7 @@ These apply to every new lesson and to any lesson you touch. The full versions a
 - **Code** goes in `assets/js/lessons/`, not a long inline script. Put the maths in its own file with a test.
 - **Listing it:** a tile on its shelf in `steam-lessons.html`, an entry in `data/lessons.json` with an icon, a `data/calendar-events.json`
   entry if it is about a person or dated event, and `bible-quicklink.js` on Bible lessons (`lesson-library.md`).
-- **Game and 3D lessons** teach ideas, not brands: use Tool Rosetta, not hand-written engine comparisons (`game-engines.md`).
+- **3D game lessons** teach our own engine, Game Studio 3D (`game-studio-3d.md`). For other engines use Tool Rosetta, not hand-written comparisons (`game-engines.md`).
 
 ## Downloadable software
 

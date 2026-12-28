@@ -698,14 +698,14 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **GAM-21** — Tool Rosetta: One Idea, Every Engine & 3D App
 - **GAM-22** — 2D Game Engines: Kaplay & Phaser
 - **GAM-23** — Rosetta 2D: Our Own Game Engine
-- **GAM-24** — Godot Game Developer Pathway
-- **GAM-25** — Godot Basics: Your First 3D Room
-- **GAM-26** — GDScript Fundamentals
-- **GAM-27** — Player Controller & Camera
-- **GAM-28** — Collectibles, Signals & UI
-- **GAM-29** — Enemies & Simple AI
+- **GAM-24** — Game Studio 3D Pathway
+- **GAM-25** — Your First 3D Room
+- **GAM-26** — Rules & Variables
+- **GAM-27** — Movement & Camera
+- **GAM-28** — Collectibles & the Bag
+- **GAM-29** — People & Guards
 - **GAM-30** — Animation & Game Feel
-- **GAM-31** — Levels & Game State
+- **GAM-31** — Goals & Linked Levels
 - **GAM-32** — Export, Test & Publish
 
 ### Engineer: Graphics & Advanced Systems

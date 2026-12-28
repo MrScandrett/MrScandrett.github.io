@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Collectibles &amp; the Bag · Game Studio 3D Pathway</title>
+  <meta name="description" content="Game Studio 3D Lesson 4: design a pickup, write the rule that collects it, and connect one bag to a counter, a shop, a recipe and a chest." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-pathway.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-collectibles-lab.css" />
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <header class="gd-course-top">
+    <div>
+      <a href="game-studio-pathway.html">← Pathway</a>
+      <span>Lesson 4 · Collectibles &amp; the Bag</span>
+      <a href="game-studio-people-ai.html">Next lesson →</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="gd-course gd-course--collect-studio">
+    <!-- FIRST-VIEW CREATION STUDIO (fits 1280x720) -->
+    <section id="signal-run-studio" class="gd-sr-studio creation-app" data-creation-app data-creation-fit data-runner-lab aria-labelledby="sr-studio-title">
+      <div class="gd-sr-header">
+        <div class="gd-sr-title-wrap">
+          <span class="gd-live-dot" aria-hidden="true"></span>
+          <h1 id="sr-studio-title">Signal Run Studio</h1>
+          <span class="gd-sr-sub">Pickup · Rule · Bag · Screen</span>
+        </div>
+        <div class="gd-sr-header-actions">
+          <button type="button" class="gd-sr-pill" data-sfx-toggle aria-pressed="false" title="Toggle synthesized pickup and UI sound effects">
+            <span aria-hidden="true">♪</span> Sound: <b data-sfx-label>Off</b>
+          </button>
+          <button type="button" class="gd-sr-pill gd-sr-pill--gold" data-open-missions aria-controls="sr-panel-debug">
+            Missions: <b data-mission-count>0/4</b>
+          </button>
+          <a class="gd-sr-jump" href="#lesson-overview">Lesson ↓</a>
+        </div>
+      </div>
+
+      <div id="signal-run-primary" class="gd-sr-primary" data-creation-primary>
+        <!-- TOP MODE BAR -->
+        <div class="gd-sr-topbar">
+          <div class="gd-sr-tabs" role="tablist" aria-label="Studio workbench views">
+            <button type="button" role="tab" id="sr-tab-code" aria-selected="true" aria-controls="sr-panel-code" data-left-tab="code" class="is-active">1. Item &amp; rule</button>
+            <button type="button" role="tab" id="sr-tab-forge" aria-selected="false" aria-controls="sr-panel-forge" data-left-tab="forge" tabindex="-1">2. 3D Forge</button>
+            <button type="button" role="tab" id="sr-tab-systems" aria-selected="false" aria-controls="sr-panel-systems" data-left-tab="systems" tabindex="-1">3. Bag &amp; shop <span class="gd-sr-tab-badge" data-tab-pack-badge>0</span></button>
+            <button type="button" role="tab" id="sr-tab-debug" aria-selected="false" aria-controls="sr-panel-debug" data-left-tab="debug" tabindex="-1">4. Bug Lab</button>
+          </div>
+
+          <div class="gd-sr-stage-controls">
+            <label class="gd-sr-inline-select" for="sr-world-select">
+              <span>World</span>
+              <select id="sr-world-select" data-world-select>
+                <option value="skyway">Skyway</option>
+                <option value="ruins">Ruins</option>
+                <option value="neon">Neon Grid</option>
+              </select>
+            </label>
+            <div class="gd-sr-dim-group" role="group" aria-label="View dimension">
+              <button type="button" data-dimension-quick="2d" aria-pressed="false">2D</button>
+              <button type="button" data-dimension-quick="2.5d" aria-pressed="true" class="is-active">2.5D</button>
+              <button type="button" data-dimension-quick="3d" aria-pressed="false">3D</button>
+            </div>
+            <button type="button" class="gd-sr-chip" data-toggle-hitboxes aria-pressed="false" title="Show the boxes used to decide what is touching">Touch boxes</button>
+            <button type="button" class="gd-sr-chip" data-reset-run title="Reset runner, inventory, chest, and bugs">Reset</button>
+          </div>
+        </div>
+
+        <!-- SPLIT WORKBENCH -->
+        <div class="gd-sr-split">
+          <!-- LEFT COLUMN: TABBED CREATOR & INSPECTOR -->
+          <div class="gd-sr-left">
+            <!-- TAB 1: CODE EDITOR -->
+            <section id="sr-panel-code" class="gd-sr-panel is-active" role="tabpanel" aria-labelledby="sr-tab-code" data-left-panel="code">
+              <div class="gd-sr-panel-head">
+                <div>
+                  <span class="gd-sr-eyebrow">Item and rule data</span>
+                  <span class="gd-sr-mini-note">Edits update the runner live.</span>
+                </div>
+                <div class="gd-sr-remix-pills" role="group" aria-label="Quick collectible presets">
+                  <button type="button" data-preset="energy" class="is-active">Cell</button>
+                  <button type="button" data-preset="coin">Coin</button>
+                  <button type="button" data-preset="crystal">Crystal</button>
+                  <button type="button" data-preset="key">Key</button>
+                </div>
+              </div>
+
+              <div class="gd-sr-editor-wrap">
+                <div class="gd-sr-gutter" aria-hidden="true" data-code-gutter>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13</div>
+                <label class="sr-only" for="collectible-code">Item and rule data editor</label>
+                <textarea id="collectible-code" class="gd-sr-editor" data-collectible-code spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="code-feedback"></textarea>
+              </div>
+
+              <div class="gd-sr-code-footer">
+                <button type="button" class="gd-sr-btn gd-sr-btn--gold" data-run-code>▶ Apply &amp; drop</button>
+                <button type="button" class="gd-sr-btn" data-copy-live-code>Copy data</button>
+                <button type="button" class="gd-sr-btn" data-reset-code>Reset</button>
+                <span class="gd-sr-active-chip" data-active-chip aria-label="Active collectible summary"></span>
+              </div>
+              <p id="code-feedback" class="gd-sr-feedback" data-code-feedback role="status" aria-live="polite">Change <code>count</code>, <code>color</code> or <code>shape</code>, then press Apply &amp; drop.</p>
+            </section>
+
+            <!-- TAB 2: 3D COLLECTIBLE FORGE -->
+            <section id="sr-panel-forge" class="gd-sr-panel" role="tabpanel" aria-labelledby="sr-tab-forge" data-left-panel="forge" data-asset-forge hidden>
+              <div class="gd-sr-forge-layout">
+                <div class="gd-sr-forge-canvas-box">
+                  <div class="gd-sr-view-hud">
+                    <span data-view-mode>2.5D ISOMETRIC</span>
+                    <button type="button" class="gd-sr-mini-toggle" data-forge-hitbox aria-pressed="false">Touch box</button>
+                  </div>
+                  <canvas data-model-canvas aria-label="Interactive 3D collectible model preview. Drag to orbit or scroll to zoom."></canvas>
+                  <div class="gd-sr-forge-hint-row">
+                    <small data-view-hint>Drag to orbit · scroll to zoom</small>
+                    <div class="gd-axis-cue" aria-hidden="true"><i class="x">X</i><i class="y">Y</i><i class="z">Z</i></div>
+                  </div>
+                </div>
+
+                <div class="gd-sr-forge-controls" aria-label="3D model and material controls">
+                  <div class="gd-sr-ctrl-block">
+                    <span class="gd-sr-ctrl-label">Base shape</span>
+                    <div class="gd-sr-shape-grid" role="group" aria-label="Base geometry shape">
+                      <button type="button" data-shape="sphere" aria-pressed="false" title="Sphere">●</button>
+                      <button type="button" data-shape="cube" aria-pressed="false" title="Cube">■</button>
+                      <button type="button" data-shape="crystal" aria-pressed="true" class="is-active" title="Crystal">◆</button>
+                      <button type="button" data-shape="capsule" aria-pressed="false" title="Capsule">⬭</button>
+                      <button type="button" data-shape="ring" aria-pressed="false" title="Ring">○</button>
+                    </div>
+                  </div>
+
+                  <div class="gd-sr-ctrl-pair">
+                    <label>Detail
+                      <select data-detail aria-label="Detail attachment">
+                        <option value="none">None</option>
+                        <option value="halo">Orbiting halo</option>
+                        <option value="core">Inner core</option>
+                        <option value="fins">Side fins</option>
+                      </select>
+                    </label>
+                    <label>Texture
+                      <select data-texture aria-label="Surface texture">
+                        <option value="smooth">Smooth</option>
+                        <option value="stripes">Stripes</option>
+                        <option value="grid">Tech grid</option>
+                        <option value="stone">Stone</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div class="gd-sr-sliders">
+                    <label>Width <output data-output="width">1.00</output><input type="range" min=".55" max="1.6" step=".05" value="1" data-mold="width"></label>
+                    <label>Height <output data-output="height">1.20</output><input type="range" min=".55" max="1.75" step=".05" value="1.2" data-mold="height"></label>
+                    <label>Depth <output data-output="depth">0.65</output><input type="range" min=".2" max="1.5" step=".05" value=".65" data-mold="depth"></label>
+                    <label>Twist <output data-output="twist">15°</output><input type="range" min="-90" max="90" step="5" value="15" data-mold="twist"></label>
+                  </div>
+
+                  <div class="gd-sr-ctrl-block">
+                    <span class="gd-sr-ctrl-label">Color &amp; glow</span>
+                    <div class="gd-sr-color-row" role="group" aria-label="Material color swatches">
+                      <button type="button" data-color="#69e6ff" class="is-active" style="--swatch:#69e6ff" aria-label="Cyan"></button>
+                      <button type="button" data-color="#ffd166" style="--swatch:#ffd166" aria-label="Gold"></button>
+                      <button type="button" data-color="#c58cff" style="--swatch:#c58cff" aria-label="Violet"></button>
+                      <button type="button" data-color="#ff7d73" style="--swatch:#ff7d73" aria-label="Coral"></button>
+                      <button type="button" data-color="#65e49b" style="--swatch:#65e49b" aria-label="Mint"></button>
+                      <input type="color" value="#69e6ff" data-custom-color aria-label="Custom material color">
+                      <label class="gd-sr-glow-check"><input type="checkbox" data-material="glow" checked> Glow</label>
+                    </div>
+                  </div>
+
+                  <label class="gd-sr-rough-row">Roughness <output data-output="roughness">0.35</output><input type="range" min="0" max="1" step=".05" value=".35" data-material="roughness"></label>
+
+                  <button type="button" class="gd-sr-btn gd-sr-btn--gold gd-sr-btn--full" data-deploy-model>Deploy to Runner →</button>
+                  <p class="gd-sr-deploy-status" data-deploy-status role="status" aria-live="polite">Shape and material ready to deploy.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 3: CONNECTED UI & DATA -->
+            <section id="sr-panel-systems" class="gd-sr-panel" role="tabpanel" aria-labelledby="sr-tab-systems" data-left-panel="systems" data-inventory-panel hidden>
+              <div class="gd-sr-subtabs" role="tablist" aria-label="Connected item system views">
+                <button type="button" role="tab" id="sr-sub-inventory" aria-selected="true" aria-controls="sr-sys-view" data-system-tab="inventory" class="is-active">Inventory</button>
+                <button type="button" role="tab" id="sr-sub-build" aria-selected="false" aria-controls="sr-sys-view" data-system-tab="build" tabindex="-1">Build</button>
+                <button type="button" role="tab" id="sr-sub-shop" aria-selected="false" aria-controls="sr-sys-view" data-system-tab="shop" tabindex="-1">Shop</button>
+                <button type="button" role="tab" id="sr-sub-storage" aria-selected="false" aria-controls="sr-sys-view" data-system-tab="storage" tabindex="-1">Storage</button>
+              </div>
+              <div id="sr-sys-view" class="gd-sr-sys-view" data-system-view role="tabpanel" aria-labelledby="sr-sub-inventory" tabindex="0"></div>
+              <div class="gd-sr-dict-box" aria-label="What is in the bag">
+                <div class="gd-sr-dict-head">
+                  <span>The bag (every screen reads this)</span>
+                  <span class="gd-sr-drift-badge" data-drift-badge hidden>COUNTERS DISAGREE!</span>
+                </div>
+                <pre><code data-dict-view>The bag is empty</code></pre>
+              </div>
+            </section>
+
+            <!-- TAB 4: BUG LAB & MISSIONS -->
+            <section id="sr-panel-debug" class="gd-sr-panel" role="tabpanel" aria-labelledby="sr-tab-debug" data-left-panel="debug" hidden>
+              <div class="gd-sr-debug-scroll">
+                <div class="gd-sr-debug-section">
+                  <h3>Break it to understand it</h3>
+                  <p>Switch on a common mistake, watch what goes wrong, then switch it off.</p>
+                  <div class="gd-sr-bug-list">
+                    <label class="gd-sr-bug-card">
+                      <input type="checkbox" data-bug="no-free" />
+                      <span>
+                        <b>No “make it vanish” step</b>
+                        <small>The pickup stays, so the player can collect the same one again.</small>
+                      </span>
+                    </label>
+                    <label class="gd-sr-bug-card">
+                      <input type="checkbox" data-bug="no-group" />
+                      <span>
+                        <b>“Anything enters” instead of “the player touches”</b>
+                        <small>Loose red crates can collect your items too.</small>
+                      </span>
+                    </label>
+                    <label class="gd-sr-bug-card">
+                      <input type="checkbox" data-bug="split-counter" />
+                      <span>
+                        <b>A second counter</b>
+                        <small>The screen counts pickups by itself instead of reading the bag. Spend something and watch the two disagree.</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="gd-sr-debug-section">
+                  <h3>Studio missions <span data-mission-summary>0 / 4</span></h3>
+                  <ul class="gd-sr-missions" data-mission-list>
+                    <li data-mission="collect"><span class="gd-m-check" aria-hidden="true">○</span><span>Collect 2 pickups in the runner</span></li>
+                    <li data-mission="code"><span class="gd-m-check" aria-hidden="true">○</span><span>Change the item data and apply it, or try a preset</span></li>
+                    <li data-mission="forge"><span class="gd-m-check" aria-hidden="true">○</span><span>Deploy a custom model from 3D Forge</span></li>
+                    <li data-mission="connect"><span class="gd-m-check" aria-hidden="true">○</span><span>Build, buy or store something in Bag &amp; shop</span></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- RIGHT COLUMN: ALWAYS-LIVE RUNNER STAGE -->
+          <section class="gd-sr-stage" aria-label="Live Signal Run game stage">
+            <div class="gd-sr-hud">
+              <div class="gd-sr-hud-cell"><small>DIST</small><strong data-distance>000 m</strong></div>
+              <div class="gd-sr-hud-cell"><small>PACK <em class="gd-sr-hud-warn" data-hud-drift-tag hidden>≠</em></small><strong data-pack-count>0</strong></div>
+              <div class="gd-sr-hud-cell"><small>CHEST</small><strong data-chest-count>0</strong></div>
+              <div class="gd-sr-hud-cell gd-sr-hud-item"><small>ACTIVE</small><strong data-hud-active>Energy Cell +2</strong></div>
+            </div>
+
+            <div class="gd-sr-canvas-wrap">
+              <canvas data-runner-canvas tabindex="0" role="img" aria-label="Three-lane collectible runner. Use A/D, arrow keys, or click a lane to steer and collect items."></canvas>
+              <div class="gd-sr-equipped" data-equipped-badges aria-label="Active world upgrades"></div>
+              <div class="gd-sr-toast" data-game-message aria-live="polite">Steer into a lane to collect your item.</div>
+            </div>
+
+            <div class="gd-sr-run-controls" aria-label="Runner controls">
+              <button type="button" data-move="left" aria-label="Move left">← Left</button>
+              <button type="button" data-spawn-now title="Immediately drop a collectible ahead">Drop Pickup</button>
+              <button type="button" data-pause-game aria-pressed="false"><span data-pause-label>Pause</span></button>
+              <button type="button" data-move="right" aria-label="Move right">Right →</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- LIVE ANIMATED SIGNAL BUS -->
+        <div class="gd-sr-signal-bus" aria-label="What each touch starts">
+          <div class="gd-sr-bus-nodes">
+            <span class="gd-sr-node" data-bus-node="area">Touch</span>
+            <i class="gd-sr-arrow" aria-hidden="true">→</i>
+            <span class="gd-sr-node" data-bus-node="emit">Rule</span>
+            <i class="gd-sr-arrow" aria-hidden="true">→</i>
+            <span class="gd-sr-node" data-bus-node="dict">Bag</span>
+            <i class="gd-sr-arrow" aria-hidden="true">→</i>
+            <span class="gd-sr-node" data-bus-node="changed">Tests read it</span>
+            <i class="gd-sr-arrow" aria-hidden="true">→</i>
+            <span class="gd-sr-node" data-bus-node="ui">Screen and world</span>
+          </div>
+          <div class="gd-sr-trace-row">
+            <span class="gd-sr-trace-label">TRACE</span>
+            <code data-event-trace aria-live="polite">waiting for a touch…</code>
+            <button type="button" class="gd-sr-log-btn" data-toggle-log aria-expanded="false" aria-controls="sr-log-drawer">Log <span data-log-count>0</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPANDABLE SIGNAL LOG DRAWER (outside [data-creation-primary]) -->
+      <div id="sr-log-drawer" class="gd-sr-log-drawer" data-log-drawer hidden>
+        <div class="gd-sr-log-head">
+          <b>Event log (newest first)</b>
+          <button type="button" class="gd-sr-chip" data-clear-log>Clear log</button>
+        </div>
+        <ol class="gd-sr-log-list" data-log-list>
+          <li class="gd-sr-log-empty">Collect, apply, deploy, build, buy or store to see events here.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- LESSON OVERVIEW & PEDAGOGY BELOW THE STUDIO -->
+    <section id="lesson-overview" class="gd-lesson-hero gd-collect-hero">
+      <div>
+        <p class="gd-eyebrow">Lesson 04 · 75 minutes · Playable systems lab</p>
+        <h2 class="gd-title">Design it. Drop it. Collect it.</h2>
+        <p class="gd-lede">Design a pickup and the rule that collects it. Then use one bag for everything: the counter, a recipe, a shop and a chest.</p>
+        <div class="gd-meta"><span>TAGS</span><span>RULES</span><span>ITEMS</span><span>THE BAG</span><span>CRAFTING</span></div>
+      </div>
+      <div class="gd-hero-loop" aria-label="The loop: design, drop, collect, use">
+        <span>DESIGN</span><i aria-hidden="true">→</i><span>DROP</span><i aria-hidden="true">→</i><span>COLLECT</span><i aria-hidden="true">→</i><span>USE</span>
+      </div>
+    </section>
+
+    <section class="gd-teaching-bridge" aria-label="How to think in this lesson">
+      <div><b>Big idea</b><span>Keep each count in one place, and let everything else read it.</span></div>
+      <div><b>Predict</b><span>If a coin adds to the bag and to a separate counter, what happens when you spend one?</span></div>
+      <div><b>Test</b><span>Switch on a bug in the Bug Lab above and say which step is wrong.</span></div>
+      <div><b>Why it matters</b><span>One pickup is easy. Fifty pickups, a shop and a recipe only work if the counting is simple.</span></div>
+    </section>
+
+    <nav class="gd-nav" aria-label="Lesson sequence">
+      <a href="game-studio-player-camera.html">← 03 Movement &amp; Camera</a>
+      <a href="game-studio-people-ai.html">05 People &amp; Guards →</a>
+    </nav>
+
+    <section class="gd-section"><div class="gd-section-mark">01 / WHY</div><div><p class="gd-kicker">One place for each fact</p><h2>Count once, read everywhere.</h2><p>A level often needs the same number in several places: on the screen, at the gate and in the shop. If each one keeps its own count, they soon disagree.</p><div class="gd-arch-compare" aria-label="Many counters compared with one bag"><article class="gd-arch-card is-bad"><span class="gd-arch-tag">✕ Many counters</span><h3>Every part keeps its own number</h3><div class="gd-arch-diagram"><b>Coin</b><ul><li>→ add 1 to Coins on screen</li><li>→ add 1 to Coins for the shop</li><li>→ add 1 to Coins for the gate</li></ul></div><p>Spend three in the shop and the other two are wrong. Switch on <strong>A second counter</strong> in the Bug Lab to see it.</p></article><article class="gd-arch-card is-good"><span class="gd-arch-tag">✓ One bag</span><h3>Every part reads the same number</h3><div class="gd-arch-diagram"><b>Coin</b> <i>gives</i> <b>Bag</b><ul><li>→ the screen shows it</li><li>→ the shop tests it</li><li>→ the gate tests it</li></ul></div><p>Add ten more shops tomorrow. The coin’s rule stays exactly as it is.</p></article></div></div></section>
+
+    <section class="gd-section"><div class="gd-section-mark">02 / BUILD</div><div><p class="gd-kicker">Build it in the engine</p><h2>Make one pickup, then copy it.</h2><ol class="gd-steps"><li><b>Add a Coin.</b>It is under <strong>Game pieces, with rules</strong>. It brings a “coin” tag, a Coins variable and a rule.</li><li><b>Look at the tag.</b>The rule is about anything tagged “coin”, not about this one coin.</li><li><b>Copy it four times.</b>Press Copy, then drag each one into place. You do not need any more rules.</li><li><b>Put them on a path.</b>Collectibles are arrows. Use them to show where to go next.</li></ol><div class="gd-editor-proof"><div class="gd-editor-proof-grid"><figure data-zoomable data-lightbox-group="gs-items" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/gatehouse-build.webp" alt="The Gatehouse in Build, with five gold coins spread around a courtyard in front of a gate." width="1400" height="727" loading="lazy"><figcaption><b>Five coins, one rule.</b> They are spread out so that the player explores the whole yard.</figcaption></figure><figure data-zoomable data-lightbox-group="gs-items" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/hearts-and-bag.webp" alt="The Hearts and bag panel showing a Key item with a picture and a name, and a New item button." width="494" height="480" loading="lazy"><figcaption><b>Coins are a variable. Keys are an item.</b> Use an item when the player should see it in the bag and use it.</figcaption></figure></div></div></div></section>
+
+    <section class="gd-section"><div class="gd-section-mark">03 / RULE</div><div><p class="gd-kicker">Collect</p><h2>Give it, then make it vanish.</h2><p class="gd-rule-says">When the player touches a “cell”: put Energy cell in the bag, then make it vanish, then play “Success chime”.</p><div class="gd-code"><div class="gd-code-head"><span>Collect an energy cell</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "touch", "thing": "#cell", "again": 0 },
+    "do": [
+      { "type": "give", "item": "cell", "count": 1 },
+      { "type": "hide", "thing": "@it" },
+      { "type": "sound", "sound": "chime" }
+    ] }
+]</code></pre></div><div class="gd-callout"><strong>Touch belongs to the player.</strong> “The player touches” only ever means the player. “Anything enters” an area also counts loose crates and people. Use the second one for pressure plates.</div></div></section>
+
+    <section class="gd-section"><div class="gd-section-mark">04 / SPEND</div><div><p class="gd-kicker">Use what you collected</p><h2>Test first, then take.</h2><p class="gd-rule-says">When the player uses “Altar”, if the bag holds 3 × Energy cell: take 3 × Energy cell from the bag, then bring back “Boost pad”. Otherwise: say “You need 3 energy cells”.</p><div class="gd-code"><div class="gd-code-head"><span>Build a boost pad for three cells</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "use", "thing": "altar", "label": "Build" },
+    "if": [{ "type": "has", "item": "cell", "count": 3 }],
+    "do": [
+      { "type": "take", "item": "cell", "count": 3 },
+      { "type": "show", "thing": "pad" }
+    ],
+    "else": [{ "type": "say", "text": "You need 3 energy cells." }] }
+]</code></pre></div><p class="gd-rule-says">When the player uses “Chest”, if the bag holds Energy cell: take Energy cell from the bag, then add 1 to Stored. Otherwise: say “Your bag has no cells”.</p><div class="gd-code"><div class="gd-code-head"><span>Put one cell in the chest</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "use", "thing": "chest", "label": "Store one" },
+    "if": [{ "type": "has", "item": "cell", "count": 1 }],
+    "do": [
+      { "type": "take", "item": "cell", "count": 1 },
+      { "type": "add", "var": "stored", "by": 1 }
+    ],
+    "else": [{ "type": "say", "text": "Your bag has no cells." }] }
+]</code></pre></div><div class="gd-card-grid"><article class="gd-card"><h3>Counter</h3><p>Reads the number and shows it.</p></article><article class="gd-card"><h3>Recipe</h3><p>Tests every ingredient, takes them, then gives the result.</p></article><article class="gd-card"><h3>Shop</h3><p>Tests the price, and says how much is missing.</p></article><article class="gd-card"><h3>Chest</h3><p>Takes from the bag before it adds to the store, so nothing is doubled.</p></article></div><p>“Bring back” shows something that was hidden. Hide the boost pad when the level starts, and let the recipe bring it back.</p></div></section>
+
+    <section class="gd-section"><div class="gd-section-mark">05 / REMIX</div><div><p class="gd-kicker">Build sprint</p><h2>Choose one complete loop.</h2><div class="gd-remix-grid"><article><span>A</span><h3>Jump charge</h3><p>Collect batteries. Use one from the bag to be thrown 4 m into the air.</p></article><article><span>B</span><h3>Bridge builder</h3><p>Collect three planks, use the workbench, and bring back a hidden bridge.</p></article><article><span>C</span><h3>Key shop</h3><p>Collect coins, buy a key, and open a locked door with it.</p></article><article><span>D</span><h3>Supply run</h3><p>Move supplies from the bag to a chest. Finish the goal when five are stored.</p></article></div><div class="gd-savepoint"><div><b>Press Save project, then Save snapshot. Name it “4 Items”.</b><span>Check one full loop first: collect, see the number, spend, see the number fall.</span></div></div></div></section>
+
+    <section class="gd-section">
+      <div class="gd-section-mark">06 / CHECK</div>
+      <div>
+        <p class="gd-kicker">Definition of done</p>
+        <h2>Your item loop works when…</h2>
+        <div class="gd-checklist">
+          <label><input type="checkbox" />One rule works for every copy of the pickup.</label>
+          <label><input type="checkbox" />Only the player can collect, and each pickup works once.</label>
+          <label><input type="checkbox" />The number on the screen always matches the bag.</label>
+          <label><input type="checkbox" />Spending never goes below zero, and nothing is doubled.</label>
+        </div>
+        <p data-check-status>0/4 checked</p>
+
+        <div class="gd-practice" data-question data-correct="Correct. The bag keeps the count, and everything else reads it." data-retry="Look for the one place that every other part reads.">
+          <strong>Where should the real count be kept?</strong>
+          <div class="gd-practice-options">
+            <button type="button" data-answer="wrong">In the shop, the gate and the counter</button>
+            <button type="button" data-answer="correct">In the bag</button>
+            <button type="button" data-answer="wrong">In each pickup</button>
+          </div>
+          <p class="gd-practice-result" aria-live="polite"></p>
+        </div>
+
+        <div class="gd-practice" data-question data-correct="Correct. Step away, touch it again, and the rule runs again. Try the first bug in the Bug Lab." data-retry="The pickup is still there. What happens the next time the player touches it?"><strong>What happens if the rule has no “make it vanish” step?</strong><div class="gd-practice-options"><button type="button" data-answer="wrong">The rule never runs.</button><button type="button" data-answer="correct">The player can collect the same pickup again.</button><button type="button" data-answer="wrong">The level will not start.</button></div><p class="gd-practice-result" aria-live="polite"></p></div>
+
+        <p class="gd-evidence"><strong>Evidence:</strong> Record a 20-second test showing the quantity rise after collection and fall after building, buying, or storing.</p>
+        <div class="gd-complete">
+          <div>
+            <h3>Lesson 4 complete</h3>
+            <p>Your collectible now feeds a real game system.</p>
+          </div>
+          <button class="gd-button" type="button" data-complete-lesson="4">Mark lesson complete</button>
+        </div>
+      </div>
+    </section>
+  
+<section class="gd-section" id="rosetta-bridge" aria-label="Tool Rosetta comparison"><div class="gd-section-mark">ROSETTA</div><div><p class="gd-kicker">One idea, every engine</p><h2>How other engines handle pickups and events.</h2><p>You have now used this idea in Game Studio 3D. See what other engines call it. The engines you pick are remembered in every lesson.</p><div data-rosetta="core.spawn core.destroy col.overlap core.events" data-rosetta-first="r3d godot unity unreal" data-rosetta-title="Same idea, any engine"></div></div></section>
+</main>
+
+  <script src="../../assets/js/sim-kit.js"></script>
+  <script src="../../assets/js/creation-app.js"></script>
+  <script src="../../assets/js/lessons/game-studio-pathway.js"></script>
+  <script src="../../assets/js/lessons/game-studio-collectibles-lab.js"></script>
+  <script type="module" src="../../assets/js/lessons/game-studio-collectible-forge.mjs"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/tool-rosetta.js"></script>
+</body>
+</html>

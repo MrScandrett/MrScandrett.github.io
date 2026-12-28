@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>People &amp; Guards · Game Studio 3D Pathway</title>
+  <meta name="description" content="Game Studio 3D Lesson 5: give a guard a patrol, sight and a mind made of states, and make the chase fair for the player." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-pathway.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/game-studio-people-lab.css" />
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <header class="gd-course-top">
+    <div>
+      <a href="game-studio-pathway.html">← Pathway</a>
+      <span>Lesson 5 · People &amp; Guards</span>
+      <a href="game-studio-animation.html">Next lesson →</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="gd-course gd-course--studio">
+    <section id="ai-studio" class="gd-ai-studio creation-app" data-creation-app data-creation-fit data-ai-studio aria-labelledby="ai-studio-title">
+      <div class="gd-ai-studio__header">
+        <div class="gd-ai-studio__title-wrap">
+          <h1 id="ai-studio-title">Guard lab</h1>
+          <span class="gd-ai-studio__sub">States · Finding a way · Sight · Safe time</span>
+        </div>
+        <a class="gd-ai-studio__jump" href="#lesson-overview">Read the lesson ↓</a>
+      </div>
+
+      <div id="ai-studio-primary" class="gd-ai-studio__primary" data-creation-primary>
+        <div class="gd-ai-topbar">
+          <div class="gd-ai-mode-tabs" role="tablist" aria-label="Studio workspace mode">
+            <button type="button" class="gd-ai-mode-tab is-active" role="tab" aria-selected="true" aria-controls="ai-panel-play" id="ai-tab-play" data-ai-tab="play">1. Arena</button>
+            <button type="button" class="gd-ai-mode-tab" role="tab" aria-selected="false" aria-controls="ai-panel-code" id="ai-tab-code" data-ai-tab="code">2. The guard’s data</button>
+          </div>
+
+          <div class="gd-ai-top-controls">
+            <label class="gd-ai-select-wrap" for="ai-map-preset">
+              <span>Map</span>
+              <select id="ai-map-preset" class="gd-ai-select">
+                <option value="courtyard">Courtyard</option>
+                <option value="corridor">Corridor</option>
+                <option value="maze">Maze</option>
+                <option value="arena">Open Arena</option>
+              </select>
+            </label>
+            <button type="button" class="gd-ai-btn gd-ai-btn--primary" data-ai-pause aria-pressed="false">Pause</button>
+            <button type="button" class="gd-ai-btn" data-ai-reset>Reset</button>
+            <button type="button" class="gd-ai-challenge-pill" data-challenge-pill>Challenges: 0 / 4</button>
+          </div>
+        </div>
+
+        <!-- PANEL 1: INTERACTIVE ARENA + INSPECTOR -->
+        <section id="ai-panel-play" class="gd-ai-mode-panel" role="tabpanel" aria-labelledby="ai-tab-play" data-ai-panel="play">
+          <div class="gd-ai-play-grid">
+            <div class="gd-ai-stage-col">
+              <div class="gd-ai-stage-bar">
+                <div class="gd-ai-tool-group" role="group" aria-label="Arena interaction tool">
+                  <span class="gd-ai-group-label">Tool</span>
+                  <button type="button" class="gd-ai-tool-btn is-active" data-ai-tool="move">Move Player</button>
+                  <button type="button" class="gd-ai-tool-btn" data-ai-tool="walls">Walls</button>
+                  <button type="button" class="gd-ai-tool-btn" data-ai-tool="patrol">Stops</button>
+                </div>
+                <div class="gd-ai-overlay-group" role="group" aria-label="What to show on the map">
+                  <span class="gd-ai-group-label">Show</span>
+                  <button type="button" class="gd-ai-overlay-btn" data-ai-overlay="navmesh" aria-pressed="true">Walkable</button>
+                  <button type="button" class="gd-ai-overlay-btn" data-ai-overlay="path" aria-pressed="true">Path</button>
+                  <button type="button" class="gd-ai-overlay-btn" data-ai-overlay="los" aria-pressed="true">Sight line</button>
+                </div>
+              </div>
+
+              <div class="gd-ai-canvas-wrap">
+                <canvas id="ai-arena-canvas" tabindex="0" role="region" aria-label="A 3D arena, seen from above, with a guard and a player. Move with W A S D, the arrow keys or a click. Add walls or stops with the tools above."></canvas>
+                <div class="gd-ai-toast" data-ai-toast aria-live="polite">Courtyard ready — move with WASD or click arena</div>
+                <p class="gd-ai-canvas-hint">WASD / Arrows or click to move · Use Walls to make the guard find another way</p>
+              </div>
+
+              <div class="gd-ai-hud-strip" aria-label="Live telemetry">
+                <div class="gd-ai-hud-cell">
+                  <small>Hearts</small>
+                  <strong data-hud-hp>♥♥♥ (3/3)</strong>
+                  <span class="gd-ai-iframe-bar" title="Safe time after a hit"><span data-hud-iframe></span></span>
+                </div>
+                <div class="gd-ai-hud-cell">
+                  <small>State</small>
+                  <span class="gd-ai-state-badge" data-hud-state data-state="PATROL">Patrolling</span>
+                </div>
+                <div class="gd-ai-hud-cell">
+                  <small>Cells</small>
+                  <strong data-hud-cells>0 / 3</strong>
+                </div>
+                <div class="gd-ai-hud-cell">
+                  <small>Reason</small>
+                  <strong data-hud-reason>Loaded Courtyard</strong>
+                </div>
+              </div>
+            </div>
+
+            <aside class="gd-ai-ctrl-col" aria-label="AI parameters and logs">
+              <div class="gd-ai-fsm-strip">
+                <div class="gd-ai-fsm-nodes" aria-label="Active state machine">
+                  <span class="gd-ai-fsm-pill is-active" data-fsm-node="PATROL">Patrolling</span>
+                  <span class="gd-ai-fsm-pill" data-fsm-node="ALERT">Surprised</span>
+                  <span class="gd-ai-fsm-pill" data-fsm-node="CHASE">Chasing</span>
+                  <span class="gd-ai-fsm-pill is-off" data-fsm-node="INVESTIGATE">Searching</span>
+                  <span class="gd-ai-fsm-pill" data-fsm-node="RETURN">Going back</span>
+                </div>
+                <p class="gd-ai-fsm-edge" data-fsm-edge>Last change: Loaded Courtyard</p>
+              </div>
+
+              <div class="gd-ai-subtabs" role="tablist" aria-label="Control panel tabs">
+                <button type="button" class="gd-ai-subtab is-active" role="tab" aria-selected="true" aria-controls="ai-sub-inspector" id="ai-subtab-inspector" data-ai-subtab="inspector">Settings</button>
+                <button type="button" class="gd-ai-subtab" role="tab" aria-selected="false" aria-controls="ai-sub-log" id="ai-subtab-log" data-ai-subtab="log">Event log</button>
+                <button type="button" class="gd-ai-subtab" role="tab" aria-selected="false" aria-controls="ai-sub-challenges" id="ai-subtab-challenges" data-ai-subtab="challenges">Challenges</button>
+              </div>
+
+              <div class="gd-ai-subbody">
+                <div id="ai-sub-inspector" class="gd-ai-subpanel" role="tabpanel" aria-labelledby="ai-subtab-inspector" data-ai-subpanel="inspector">
+                  <div class="gd-ai-sliders">
+                    <div class="gd-ai-control">
+                      <label for="ai-speed">Run speed</label>
+                      <output data-out="speed">3.8 m/s</output>
+                      <input id="ai-speed" type="range" min="1.5" max="6.0" step="0.1" value="3.8" data-param="speed" />
+                    </div>
+                    <div class="gd-ai-control">
+                      <label for="ai-radius">How far they see</label>
+                      <output data-out="radius">4.2 m</output>
+                      <input id="ai-radius" type="range" min="2.0" max="7.0" step="0.2" value="4.2" data-param="radius" />
+                    </div>
+                    <div class="gd-ai-control">
+                      <label for="ai-cooldown">Safe time after a hit</label>
+                      <output data-out="cooldown">1.5 s</output>
+                      <input id="ai-cooldown" type="range" min="0.5" max="3.0" step="0.1" value="1.5" data-param="cooldown" />
+                    </div>
+                  </div>
+
+                  <div class="gd-ai-toggles">
+                    <label class="gd-ai-switch">
+                      <input type="checkbox" data-toggle="los" checked />
+                      <span>
+                        <strong>Walls block sight</strong>
+                        <small>The engine always does this. Switch it off to see why.</small>
+                      </span>
+                    </label>
+                    <label class="gd-ai-switch">
+                      <input type="checkbox" data-toggle="investigate" />
+                      <span>
+                        <strong>Add a Searching state</strong>
+                        <small>Look where the player was last seen before going back.</small>
+                      </span>
+                    </label>
+                    <label class="gd-ai-switch">
+                      <input type="checkbox" data-toggle="telegraph" checked />
+                      <span>
+                        <strong>Add a warning (0.35 s)</strong>
+                        <small>The guard says “Hey!” before running.</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div id="ai-sub-log" class="gd-ai-subpanel" role="tabpanel" aria-labelledby="ai-subtab-log" data-ai-subpanel="log" hidden>
+                  <div class="gd-ai-log-head">
+                    <span>What changed, and why</span>
+                    <button type="button" class="gd-ai-mini-btn" data-clear-log>Clear</button>
+                  </div>
+                  <ul class="gd-ai-log-list" data-signal-log aria-live="polite"></ul>
+                </div>
+
+                <div id="ai-sub-challenges" class="gd-ai-subpanel" role="tabpanel" aria-labelledby="ai-subtab-challenges" data-ai-subpanel="challenges" hidden>
+                  <div class="gd-ai-challenges" data-challenge-list></div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- PANEL 2: THE GUARD’S DATA -->
+        <section id="ai-panel-code" class="gd-ai-mode-panel" role="tabpanel" aria-labelledby="ai-tab-code" data-ai-panel="code" hidden>
+          <div class="gd-ai-code-grid">
+            <div class="gd-ai-code-pane">
+              <div class="gd-ai-code-bar">
+                <span>The guard, as stored in the level file</span>
+                <div style="display:flex;gap:.5rem;align-items:center;">
+                  <span data-live-state-tag>Now: Patrolling</span>
+                  <button type="button" class="gd-ai-btn" data-copy-live>Copy data</button>
+                </div>
+              </div>
+              <div class="gd-ai-code-scroll">
+                <pre class="gd-ai-code-block"><code data-live-code></code></pre>
+              </div>
+            </div>
+
+            <aside class="gd-ai-code-aside" aria-label="Live script explanation">
+              <h2>Watch the guard think</h2>
+              <p>Every setting in the arena changes this data. The state the guard is in now is lit.</p>
+              <div class="gd-ai-sync-list">
+                <div class="gd-ai-sync-card">
+                  <b>1. Move the guard into a chase</b>
+                  <span>The lit block jumps from Patrolling to Chasing. Read the exit that caused it.</span>
+                </div>
+                <div class="gd-ai-sync-card">
+                  <b>2. Add a Searching state</b>
+                  <span>A new block appears, and the way out of Chasing now points to it.</span>
+                </div>
+                <div class="gd-ai-sync-card">
+                  <b>3. Change the run speed</b>
+                  <span>Only states marked <code>fast</code> use it. The others walk.</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="lesson-overview" class="gd-lesson-hero">
+      <p class="gd-eyebrow">Lesson 05 · 70 minutes · Challenge layer</p>
+      <h2 class="gd-title">Make a guard that thinks.</h2>
+      <p class="gd-lede">Give a guard a round to walk, eyes that walls can block, and a few clear states. Then make the chase fair, so the player can learn to win.</p>
+      <div class="gd-meta">
+        <span>STATES</span>
+        <span>PATROL</span>
+        <span>SIGHT</span>
+        <span>CHASE</span>
+        <span>FAIR PLAY</span>
+      </div>
+    </section>
+
+    <section class="gd-teaching-bridge" aria-label="How to think in this lesson">
+      <div><b>Big idea</b><span>A person does one thing at a time, and a clear event moves them to the next.</span></div>
+      <div><b>Predict</b><span>You hide behind a wall during a chase. What will the guard do in the next five seconds?</span></div>
+      <div><b>Test</b><span>Cause every change on purpose, and say why it happened.</span></div>
+      <div><b>Why it matters</b><span>Players enjoy a guard they can understand. They give up on one that seems random.</span></div>
+    </section>
+
+    <nav class="gd-nav" aria-label="Lesson pathway navigation">
+      <a href="game-studio-collectibles.html">← 04 Collectibles &amp; the Bag</a>
+      <a href="game-studio-animation.html">06 Animation &amp; Feel →</a>
+    </nav>
+
+    <nav class="gd-jump-nav" aria-label="Lesson sections">
+      <a href="#model"><b>01</b> States</a>
+      <a href="#nav"><b>02</b> Build a guard</a>
+      <a href="#code"><b>03</b> The data</a>
+      <a href="#damage"><b>04</b> Fair play</a>
+      <a href="#debug"><b>05</b> Fix it</a>
+      <a href="#check"><b>06</b> Check</a>
+    </nav>
+
+    <section id="model" class="gd-section"><div class="gd-section-mark">01 / STATES</div><div><p class="gd-kicker">One thing at a time</p><h2>A mind is a list of states.</h2><p>A state says what the person is doing. Its exits say what will move them to another state. Because there is only one state at a time, a guard can never patrol and chase at once.</p><div class="gd-fsm-diagram" aria-label="The guard’s states"><div class="gd-fsm-diagram-grid"><article class="gd-fsm-box"><span class="gd-fsm-tag">FIRST</span><h3>Patrolling</h3><p>Walks from stop to stop at a calm pace.</p></article><article class="gd-fsm-box"><span class="gd-fsm-tag">SEES YOU</span><h3>Chasing</h3><p>Runs after the player and says “Stop right there!”</p></article><article class="gd-fsm-box"><span class="gd-fsm-tag">LOSES YOU</span><h3>Searching</h3><p>Looks where the player was last seen.</p></article><article class="gd-fsm-box"><span class="gd-fsm-tag">TOUCHES YOU</span><h3>Got you</h3><p>Stands still for two seconds, then goes back to patrolling.</p></article></div><div class="gd-fsm-routes"><span>Patrolling → Chasing: they see the player</span><span>Patrolling → Searching: they hear running within 5 m</span><span>Chasing → Searching: they have not seen the player for 2 s</span><span>Searching → Patrolling: time is up after 8 s</span></div></div><div class="gd-practice" data-question data-correct="Correct. Two separate facts could both be yes, and the guard would not know what to do." data-retry="What would the guard do if both facts were yes?"><strong>Why use states instead of separate yes-or-no facts such as “is chasing” and “is patrolling”?</strong><div class="gd-practice-options"><button type="button" data-answer="wrong">The guard is drawn faster.</button><button type="button" data-answer="correct">Only one state can be true at a time.</button><button type="button" data-answer="wrong">The player can see the states.</button></div><p class="gd-practice-result" aria-live="polite"></p></div></div></section>
+
+    <section id="nav" class="gd-section"><div class="gd-section-mark">02 / BUILD</div><div><p class="gd-kicker">In the engine</p><h2>Add a guard and give it a round.</h2><div class="gd-nav-layout"><div class="gd-tree-interactive" aria-label="The parts of a guard"><div class="gd-tree-bar"><b>What a guard is made of</b><small>Click a part</small></div><div class="gd-tree-nodes"><button type="button" class="gd-tree-node is-active" data-enemy-node="enemy"><span>Guard</span><small>One person</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="mesh"><span>Looks</span><small>Height and color</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="collision"><span>Speeds</span><small>Walk and run</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="agent"><span>Stops</span><small>Where they walk</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="detect"><span>Sight and view</span><small>What they notice</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="los"><span>States</span><small>What they do</small></button><button type="button" class="gd-tree-node is-child" data-enemy-node="hitbox"><span>Rules</span><small>What touching means</small></button></div><div id="enemyNodeReadout" class="gd-tree-readout" aria-live="polite"><strong>Guard</strong><p>One person in the level. Everything below belongs to it, so a copy of the guard is a complete second guard.</p></div></div><ol class="gd-steps"><li><b>Add a Guard.</b>It is under <strong>People</strong>. It comes with stops, states and a rule.</li><li><b>Select it and move the stops.</b>Press <strong>＋ Add a stop</strong> for a longer round. Three or four stops are enough.</li><li><b>Look at the orange fan.</b>It shows what the guard can see. Turn the guard so that the player has a way past.</li><li><b>Play and open the People list.</b>The lit label is what the guard is doing now.</li><li><b>Put something in the way.</b>The guard finds another path by itself. You do not have to prepare the floor.</li></ol></div><div class="gd-editor-proof"><div class="gd-editor-proof-grid"><figure data-zoomable data-lightbox-group="gs-people" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/guard-sight.webp" alt="The market in Build with the guard selected. An orange fan on the ground shows how far and how wide the guard can see." width="937" height="580" loading="lazy"><figcaption><b>The orange fan is what they see.</b> Walls cut it short, and crouching makes the player harder to spot.</figcaption></figure><figure data-zoomable data-lightbox-group="gs-people" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/guard-mind.webp" alt="The Mind section for a guard, with the states Patrolling, Chasing, Searching and Got you, each written as a sentence." width="494" height="820" loading="lazy"><figcaption><b>The mind, in sentences.</b> The first exit that comes true is taken, so their order matters.</figcaption></figure><figure data-zoomable data-lightbox-group="gs-people" class="gd-editor-proof-card"><img src="../../assets/images/lessons/game-studio/people-live.webp" alt="The People list in Play. Mira is waiting, the guard is patrolling and a passer-by is wandering." width="494" height="737" loading="lazy"><figcaption><b>Watch them think.</b> Everyone uses states, even a baker who only waits and worries.</figcaption></figure></div></div></div></section>
+
+    <section id="code" class="gd-section"><div class="gd-section-mark">03 / DATA</div><div><p class="gd-kicker">How it is stored</p><h2>Read the guard’s mind.</h2><p>This is the ready-made guard, as it is kept in the level file. You change it with menus, but reading the data helps you see the pattern.</p><div class="gd-code"><div class="gd-code-head"><span>Guard · states</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-states>[
+  { "id": "patrol", "name": "Patrolling", "do": "patrol",
+    "exits": [
+      { "when": "sees", "to": "chase" },
+      { "when": "hears", "value": 5, "to": "search" }] },
+  { "id": "chase", "name": "Chasing", "do": "chase", "fast": true, "says": "Stop right there!",
+    "exits": [
+      { "when": "touches", "to": "caught" },
+      { "when": "lost", "value": 2, "to": "search" }] },
+  { "id": "search", "name": "Searching", "do": "search",
+    "exits": [
+      { "when": "sees", "to": "chase" },
+      { "when": "after", "value": 8, "to": "patrol" }] },
+  { "id": "caught", "name": "Got you", "do": "stand",
+    "exits": [
+      { "when": "after", "value": 2, "to": "patrol" }] }
+]</code></pre></div><div class="gd-code-reader" aria-label="What each part means"><div class="gd-code-pills"><button type="button" class="gd-code-pill is-active" data-code-part="enum">id, name</button><button type="button" class="gd-code-pill" data-code-part="sync">do</button><button type="button" class="gd-code-pill" data-code-part="patrol">exits</button><button type="button" class="gd-code-pill" data-code-part="chase">value</button><button type="button" class="gd-code-pill" data-code-part="move">fast</button><button type="button" class="gd-code-pill" data-code-part="signals">says</button></div><p id="enemyCodeExplain" class="gd-code-explain" aria-live="polite"><strong>id and name:</strong> The id is how exits point at a state. The name is what you read in the People list while you play.</p></div><div class="gd-callout"><strong>Seeing is not catching.</strong> The guard’s mind decides what the guard does. What happens to the player is a rule. Keep them apart and you can change one without breaking the other.</div></div></section>
+
+    <section id="damage" class="gd-section"><div class="gd-section-mark">04 / FAIR PLAY</div><div><p class="gd-kicker">A fair challenge</p><h2>Warn, hurt a little, and let them recover.</h2><div class="gd-fair-grid"><article class="gd-card"><h3>1. Warn first</h3><p>Add a short Surprised state, or a line such as “Hey!”. The player needs a moment to react.</p></article><article class="gd-card"><h3>2. Time to escape</h3><p>After losing a heart the player is safe for 1.5 seconds. You can change this, but never below 0.5.</p></article><article class="gd-card"><h3>3. A way back</h3><p>Put a checkpoint before every guard. Losing should cost seconds, not minutes.</p></article></div><p>Choose what being caught means. A stealth game sends the player back. An adventure takes a heart.</p><p class="gd-rule-says">When “Guard: Chasing” begins: play “Bell”.</p><p class="gd-rule-says">When the player touches a “guard”: say “Caught!”, then send the player to the start.</p><div class="gd-code"><div class="gd-code-head"><span>Caught: back to the start</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "mind", "mind": "guard/s2" },
+    "do": [{ "type": "sound", "sound": "bell" }] },
+  { "when": { "type": "touch", "thing": "#guard", "again": 0 },
+    "do": [
+      { "type": "say", "text": "Caught!" },
+      { "type": "send", "zone": "@start" }
+    ] }
+]</code></pre></div><p class="gd-rule-says">When the player touches a “guard”, and every 1.5 s while touching: take 1 heart.</p><div class="gd-code"><div class="gd-code-head"><span>Or: take a heart, and go on taking them</span><button type="button" class="gd-copy">Copy</button></div><pre><code data-engine-rules>[
+  { "when": { "type": "touch", "thing": "#guard", "again": 1.5 },
+    "do": [{ "type": "hurt", "by": 1 }] }
+]</code></pre></div></div></section>
+
+    <section id="debug" class="gd-section"><div class="gd-section-mark">05 / FIX IT</div><div><p class="gd-kicker">When it goes wrong</p><h2>Six common problems with people.</h2><div class="gd-debug-grid"><article class="gd-debug-card"><h3>1. The guard stands still</h3><p><strong>Cause:</strong> It has no stops, or its first state is “stand still”.</p><p class="gd-debug-fix"><strong>Fix:</strong> Add two stops and choose “walk from stop to stop”.</p></article><article class="gd-debug-card"><h3>2. The guard never notices</h3><p><strong>Cause:</strong> The player is outside the fan, or there is a wall in between.</p><p class="gd-debug-fix"><strong>Fix:</strong> Look at the orange fan from above and turn the guard.</p></article><article class="gd-debug-card"><h3>3. The guard notices too soon</h3><p><strong>Cause:</strong> The sight is long and the view is wide.</p><p class="gd-debug-fix"><strong>Fix:</strong> Shorten the sight first. 9 m is already across a room.</p></article><article class="gd-debug-card"><h3>4. The guard cannot be escaped</h3><p><strong>Cause:</strong> It runs faster than the player’s 4.5 m/s and there is nowhere to hide.</p><p class="gd-debug-fix"><strong>Fix:</strong> Slow the guard or add walls and hedges.</p></article><article class="gd-debug-card"><h3>5. The guard gives up at once</h3><p><strong>Cause:</strong> The “lost” time is very short.</p><p class="gd-debug-fix"><strong>Fix:</strong> Try 2 to 4 seconds.</p></article><article class="gd-debug-card"><h3>6. The guard will not fit through a door</h3><p><strong>Cause:</strong> The gap is too narrow for a person.</p><p class="gd-debug-fix"><strong>Fix:</strong> Make doorways at least 1 m wide and play one whole round.</p></article></div><div class="gd-practice" data-question data-correct="Correct. The “lost” exit waits 2 seconds before it changes the state." data-retry="Look at the exits of the Chasing state."><strong>A guard sees you through an open door, then you step behind the wall. What happens?</strong><div class="gd-practice-options"><button type="button" data-answer="wrong">It stops at once.</button><button type="button" data-answer="correct">It keeps chasing for a moment, then searches.</button><button type="button" data-answer="wrong">It can still see you through the wall.</button></div><p class="gd-practice-result" aria-live="polite"></p></div></div></section>
+
+    <!-- SECTION 06: REMIX & CHECK -->
+    <section id="check" class="gd-section">
+      <div class="gd-section-mark">06 / CHECK</div>
+      <div>
+        <p class="gd-kicker">Remix &amp; definition of done</p>
+        <h2>Choose a remix, save, and check.</h2>
+        <div class="gd-remix-grid">
+          <article class="gd-remix-card">
+            <span class="gd-remix-tier">A</span>
+            <h3>Hear footsteps</h3>
+            <p>Use “they hear running within 5 m”, so that walking past quietly is safe and running is not.</p>
+          </article>
+          <article class="gd-remix-card">
+            <span class="gd-remix-tier">B</span>
+            <h3>Two guards</h3>
+            <p>Give two guards rounds that cross, with one safe moment when both are looking away.</p>
+          </article>
+          <article class="gd-remix-card">
+            <span class="gd-remix-tier">C</span>
+            <h3>A helper</h3>
+            <p>Use a Friend or a Guide. The same states make someone who follows you or shows you the way.</p>
+          </article>
+        </div>
+
+        <div class="gd-savepoint">
+          <div>
+            <b>Press Save project, then Save snapshot. Name it “5 People”.</b>
+            <span>Watch one full loop before you save: patrol, chase, search, patrol.</span>
+          </div>
+        </div>
+
+        <div class="gd-checklist">
+          <label><input type="checkbox" />The guard walks a full round of at least two stops without getting stuck.</label>
+          <label><input type="checkbox" />Being seen starts a chase, and the player gets a warning.</label>
+          <label><input type="checkbox" />Hiding ends the chase, and the guard goes back to its round.</label>
+          <label><input type="checkbox" />Being caught has a clear cost, and the player can try again within seconds.</label>
+          <label><input type="checkbox" />A partner got past the guard and can explain how.</label>
+        </div>
+        <p data-check-status>0/5 checked</p>
+        <p class="gd-evidence"><strong>Evidence:</strong> Narrate the current state aloud while a partner tries to cause every change.</p>
+
+        <div class="gd-complete">
+          <div>
+            <h3>Lesson 5 complete</h3>
+            <p>Your game now has a challenge that players can learn.</p>
+          </div>
+          <button type="button" class="gd-button" data-complete-lesson="5">Mark lesson complete</button>
+        </div>
+      </div>
+    </section>
+  
+<section class="gd-section" id="rosetta-bridge" aria-label="Tool Rosetta comparison"><div class="gd-section-mark">ROSETTA</div><div><p class="gd-kicker">One idea, every engine</p><h2>How other engines handle states and movement.</h2><p>You have now used this idea in Game Studio 3D. See what other engines call it. The engines you pick are remembered in every lesson.</p><div data-rosetta="state.machine state.play col.solid move.body" data-rosetta-first="r3d godot unity unreal" data-rosetta-title="Same idea, any engine"></div></div></section>
+</main>
+
+  <script src="../../assets/js/sim-kit.js"></script>
+  <script src="../../assets/js/lessons/game-studio-pathway.js"></script>
+  <script src="../../assets/js/lessons/game-studio-people-lab.js"></script>
+  <script src="../../assets/js/creation-app.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/tool-rosetta.js"></script>
+</body>
+</html>
