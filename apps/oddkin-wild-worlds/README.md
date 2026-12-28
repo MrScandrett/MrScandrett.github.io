@@ -28,7 +28,7 @@ or serve the folder with any static server, e.g. `python3 -m http.server 8080`.
 | Sprint | Shift | ⇧ toggle |
 | Collect / eat | E | E |
 | Harmony call (befriend) | F: press when the pulse is in the green, 3 hits before 2 misses | ♫ |
-| Jump | J | Jump |
+| Jump (over the ground or onto rocks) | J | Jump |
 | Drink at the pond | R | Drink |
 | Lay an egg at the nest | R | Lay egg |
 | Bite | Space | ⚔ |
@@ -48,6 +48,12 @@ After editing `game.js`, rebuild from the repo root:
 npx esbuild student-projects/Johnathan/oddkin-wild-worlds/game.js --bundle --format=iife --minify --target=es2020 \
   --outfile=student-projects/Johnathan/oddkin-wild-worlds/game.bundle.js
 ```
+
+`player-body.mjs` is the player's body. It gives Oddkin's land, trees and rocks to the movement engine from Game Studio 3D
+(`assets/js/rosetta3d/controller.mjs`), which handles walking, jumping, landing and sliding round things. Oddkin still draws
+everything and sets the speeds. Wildlife uses its own simpler movement. If the engine cannot start, the player falls back to
+simple walking. `JUMP` and `GRAVITY` at the top of the file change how a leap feels. Test it from the repo root with
+`node --test tests/oddkin-body.test.mjs`.
 
 Open the game with `#debug` on the URL to expose `window.oddkin` for testing.
 

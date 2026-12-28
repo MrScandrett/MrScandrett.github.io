@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { createPlayerBody } from './player-body.mjs';
 
 /* =====================================================================
    Oddkin: Wild Worlds
@@ -944,7 +945,9 @@ function playClip(obj,name,kind='plant') {
 }
 function poseClip(u,dt,run,cycle) {
   const {rig,torso,face,jaw,clip}=u;
-  const p=clip ? clamp((clip.elapsed+=dt)/durations[clip.name],0,1) : 0;
+  // A real leap (clip.real) poses from the body's flight; its height is already in the position.
+  if (clip) clip.elapsed=clip.flight==null ? clip.elapsed+dt : durations.jump*(.16+.65*clip.flight);
+  const p=clip ? clamp(clip.elapsed/durations[clip.name],0,1) : 0;
   const pulse=(a,b,c)=>smoothstep(p,a,b)*(1-smoothstep(p,b,c));
   const active=name=>clip?.name===name;
   const envelope=smoothstep(p,0,.18)*(1-smoothstep(p,.78,1));
@@ -975,8 +978,8 @@ function poseClip(u,dt,run,cycle) {
     }
     if (!clip || p>=1) { u.prop.removeFromParent(); u.prop=null; }
   }
-  u.air=air;
-  rig.position.y=air*1.42+fall*.44;
+  u.air=u.aloft ?? air;
+  rig.position.y=(clip?.real ? 0 : air*1.42)+fall*.44;
   rig.position.z=.16*windup-.46*snap+.15*recoil;
   rig.rotation.z=fall*1.39;
   rig.rotation.x=air*(flight-.5)*.72;
@@ -1148,10 +1151,11 @@ function animateCreature(obj, time, stride, offset = 0, onTerrain = false) {
     const travel=Math.cos(angle)*stride*(u.hop ? .52:1);
     foot.position.z=-.14+.48*travel;
     let ground=0;
-    if (onTerrain) {
+    if (onTerrain && u.floor===undefined) {
       const x=limb.position.x+limb.scale.x*foot.position.x, z=limb.position.z+foot.position.z;
       const wx=obj.position.x+size*(cos*x+sin*z), wz=obj.position.z+size*(cos*z-sin*x);
       ground=(terrainHeight(wx,wz)-obj.position.y)/size;
+      if(u.aloft) ground=lerp(ground,0,smoothstep(u.aloft,0,.15));
     }
     const stepHeight=ground+(u.hop?bounce:.205*swing*stride)-bounce*.55;
     const rise=clamp(stepHeight/limb.scale.y,-.23,.29);
@@ -1620,6 +1624,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 50
 const worldRoot = new THREE.Group();
 scene.add(worldRoot);
 const sky = { hemi: null, sun: null, day: 1, lastDay: 1 };
+let body = null;   // the engine's body for the player; null falls back to simple walking
 let inExpedition = false, playerMesh = null, obstacles = [], hazards = [], nestRing = null;
 const keys = {};
 const motion = { velocity: new THREE.Vector3(), yaw: Math.PI, pitch: 0.38, distance: 10.5, dragging: false, lastX: 0, lastY: 0, lunge: 0, attackCd: 0 };
@@ -1688,6 +1693,7 @@ function clearWorld() {
   });
   while (worldRoot.children.length) worldRoot.remove(worldRoot.children[0]);
   obstacles = [];
+  body = null;
   hazards = [];
   state.entities = [];
   playerMesh = null;
@@ -1841,10 +1847,12 @@ function creatureLighting(root,p){
     const air=obj.userData.air || 0;
     const s=obj.scale.x*(1-.43*air);
     if(contacts.count<contacts.instanceMatrix.count){
-      normal.set(terrainHeight(x-.35,z)-terrainHeight(x+.35,z),.7,
+      const floor=obj.userData.floor;
+      if(floor===undefined) normal.set(terrainHeight(x-.35,z)-terrainHeight(x+.35,z),.7,
         terrainHeight(x,z-.35)-terrainHeight(x,z+.35)).normalize();
+      else normal.copy(up);
       rot.setFromUnitVectors(up,normal);
-      center.set(x,terrainHeight(x,z)+.046,z);
+      center.set(x,(floor ?? terrainHeight(x,z))+.046,z);
       matrix.compose(center,rot,size.set(3.35*s,3.35*s,1));
       contacts.setMatrixAt(contacts.count++,matrix);
     }
@@ -2228,6 +2236,24 @@ function createHabitat(root, p, pools, grass) {
   };
 }
 
+// Where a rock can be stood on, measured from its drawn shape: a wide shoulder, then the crown.
+function rockTiers(shape, x, z, r) {
+  const rock = new THREE.Mesh(geoCache.get('rock'));
+  rock.matrixWorld.copy(shape);
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), land = terrainHeight(x, z);
+  const top = (dx, dz) => {
+    ray.set(new THREE.Vector3(x + dx, land + 20, z + dz), down);
+    return ray.intersectObject(rock)[0]?.point.y ?? land;
+  };
+  let shoulder = 0;
+  for (let i = 0; i < 8; i++) shoulder += top(Math.cos(i * TAU / 8) * r * .68, Math.sin(i * TAU / 8) * r * .68) / 8;
+  return [[r, shoulder], [r * .5, Math.max(shoulder, top(0, 0))]];
+}
+function startBody() {
+  try { body = createPlayerBody({ ground: terrainHeight, obstacles, radius: WORLD_RADIUS - .01, scale: playerScale() }); }
+  catch (error) { console.warn('Oddkin: using simple movement.', error); body = null; }
+}
+
 function buildWorld(play = true) {
   clearWorld();
   inExpedition = play;
@@ -2336,10 +2362,10 @@ function buildWorld(play = true) {
     const a = rnd() * TAU, d = 9 + Math.sqrt(rnd()) * 80, x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (!clear(x, z)) continue;
     const s = 0.6 + rnd() * 1.6;
-    sc.add('rock', geo('rock', () => new THREE.DodecahedronGeometry(1, 0)), mat(0xffffff, 0.9, 0, { flat: true }),
-      tm(x, terrainHeight(x, z) + s * 0.1, z, rnd(), rnd() * TAU, rnd() * 0.3, s * 1.15, s * (0.45 + rnd() * 0.45), s * 0.9),
+    const shape = tm(x, terrainHeight(x, z) + s * 0.1, z, rnd(), rnd() * TAU, rnd() * 0.3, s * 1.15, s * (0.45 + rnd() * 0.45), s * 0.9);
+    sc.add('rock', geo('rock', () => new THREE.DodecahedronGeometry(1, 0)), mat(0xffffff, 0.9, 0, { flat: true }), shape,
       new THREE.Color(p.rock).offsetHSL(0, 0, (rnd() - 0.5) * 0.08).getHex());
-    if (s > 1.1) obstacles.push({ x, z, top:terrainHeight(x,z)+s, r: s * 0.95 });
+    if (s > 1.1) obstacles.push({ x, z, top:terrainHeight(x,z)+s, r: s * 0.95, tiers: rockTiers(shape, x, z, s * 0.95) });
   }
   const grassMat = mat(0xffffff, 0.92, p.glow ? p.accent : 0, { glow: 0.35 });
   const grassCount = p.tree === 'cactus' ? 1300 : 4200;
@@ -2376,7 +2402,7 @@ function buildWorld(play = true) {
     for (const wave of waves) wave.value=flow.value;
   };
   updateHabitatDetails=play ? habitatDetails(worldRoot,p) : null;
-  if (play) spawnGameplay();
+  if (play) { startBody(); spawnGameplay(); }
   else {
     playerMesh = makeCreature(state.genome, { scale: 2, mut: mutationsFromAdapt(state.adapt) });
     playerMesh.position.set(0, terrainHeight(0, 0), 0);
@@ -2507,7 +2533,7 @@ function refreshPlayer() {
   const { x, z } = playerMesh.position, ry = playerMesh.rotation.y;
   worldRoot.remove(playerMesh);
   playerMesh = makeCreature(state.genome, { scale: inExpedition ? playerScale() : 2, mut: mutationsFromAdapt(state.adapt) });
-  playerMesh.position.set(x, terrainHeight(x, z), z);
+  playerMesh.position.set(x, inExpedition && body ? body.y : terrainHeight(x, z), z);
   playerMesh.rotation.y = ry;
   playerMesh.visible = state.screen !== 'creator';
   worldRoot.add(playerMesh);
@@ -2923,7 +2949,11 @@ const isItem = (e) => (e.type === 'bone' || e.type === 'food') && !e.taken && !e
 
 function interact(action) {
   if (state.screen !== 'play' || state.paused) return;
-  if (knockout || ['jump','lay','drink'].includes(playerMesh.userData.clip?.name)) return;
+  const doing = playerMesh.userData.clip?.name;
+  if (knockout || ['lay','drink'].includes(doing)) return;
+  // The body keeps a press made just before landing, so jumps can be chained.
+  if (action==='jump' && body && !call.active) { body.jump(); return; }
+  if (doing==='jump') return;
   if (action==='jump' && !call.active) playClip(playerMesh,'jump');
   else if (action==='context' && !call.active) nestOrDrink();
   else if (action === 'collect') collect();
@@ -3363,6 +3393,7 @@ function faint(message) {
   state.health = maxHealth() * 0.6;
   state.hunger = Math.max(state.hunger, 55);
   state.player.x = state.player.z = 0;
+  body?.place(0, 0);
   motion.velocity.set(0, 0, 0);
   endCall();
   for (const e of state.entities) if (e.type === 'creature' && e.mode === 'chase') { e.mode = 'wander'; e.provoked = 0; }
@@ -3394,6 +3425,36 @@ function updateSky(dt) {
   for (const e of state.entities) if (e.type === 'bone' && e.mesh.userData.beam) e.mesh.userData.beam.visible = beacons && !e.taken;
 }
 
+// Move the engine's body, then copy where it got to. Returns whether it is at the world's edge, or null with no body.
+function moveBody(dt, maxSpeed) {
+  if (!body) return null;
+  const v = motion.velocity, u = playerMesh.userData;
+  try { body.move(dt, v.x, v.z, maxSpeed, playerScale()); }
+  catch (error) {
+    console.warn('Oddkin: using simple movement.', error);
+    body = null;
+    u.aloft = u.floor = undefined;
+    u.clip = null;
+    return null;
+  }
+  state.player.x = body.x;
+  state.player.z = body.z;
+  v.set(body.vx, 0, body.vz);
+  if (body.tookOff) playClip(playerMesh, 'jump');
+  if (body.airborne && !u.clip) playClip(playerMesh, 'jump');   // stepped off a rock
+  if (u.clip?.name === 'jump') { u.clip.real = true; u.clip.flight = body.airborne ? body.flight : null; }
+  u.aloft = body.airborne ? clamp((body.y - body.floor) / 1.6, 0, 1) : 0;
+  u.floor = body.onLand ? undefined : body.floor;
+  return body.edge || Math.hypot(body.x, body.z) >= WORLD_RADIUS - .5;
+}
+// Simple walking on the flat map, for when the engine cannot start.
+function walk(dt) {
+  const r = 0.45 * playerScale();
+  const nx = state.player.x + motion.velocity.x * dt, nz = state.player.z + motion.velocity.z * dt;
+  if (Math.hypot(nx, state.player.z) < WORLD_RADIUS && !collides(nx, state.player.z, r)) state.player.x = nx; else motion.velocity.x = 0;
+  if (Math.hypot(state.player.x, nz) < WORLD_RADIUS && !collides(state.player.x, nz, r)) state.player.z = nz; else motion.velocity.z = 0;
+  return Math.hypot(nx, nz) >= WORLD_RADIUS - .5;
+}
 function updatePlayer(dt, time) {
   const resting=['lay','drink'].includes(playerMesh.userData.clip?.name);
   if (resting) motion.velocity.set(0,0,0);
@@ -3410,11 +3471,8 @@ function updatePlayer(dt, time) {
   const maxSpeed = (sprinting ? 9.2 : 5.4) * (1 + state.adapt.fleet * 0.18) * (0.84 + stats.speed * 0.03);
   motion.velocity.lerp(wish.multiplyScalar(maxSpeed), 1 - Math.exp(-(input > 0 ? 11 : 8) * dt));
   if (motion.velocity.length() < 0.035) motion.velocity.set(0, 0, 0);
-  const r = 0.45 * playerScale();
-  const nx = state.player.x + motion.velocity.x * dt, nz = state.player.z + motion.velocity.z * dt;
-  if (Math.hypot(nx, state.player.z) < WORLD_RADIUS && !collides(nx, state.player.z, r)) state.player.x = nx; else motion.velocity.x = 0;
-  if (Math.hypot(state.player.x, nz) < WORLD_RADIUS && !collides(state.player.x, nz, r)) state.player.z = nz; else motion.velocity.z = 0;
-  if (Math.hypot(nx, nz) >= WORLD_RADIUS - 0.5 && input > 0 && hazardToast <= 0) { toast('The wilds end here — turn back.'); hazardToast = 3; }
+  const atEdge = moveBody(dt, maxSpeed) ?? walk(dt);
+  if (atEdge && input > 0 && hazardToast <= 0) { toast('The wilds end here — turn back.'); hazardToast = 3; }
 
   const speed = motion.velocity.length();
   if (speed > 0.2) {
@@ -3430,7 +3488,7 @@ function updatePlayer(dt, time) {
   const lunge = Math.sin(motion.lunge * Math.PI) * 0.6;
   playerMesh.position.set(
     state.player.x - Math.sin(playerMesh.rotation.y) * lunge,
-    terrainHeight(state.player.x, state.player.z),
+    body ? body.y : terrainHeight(state.player.x, state.player.z),
     state.player.z - Math.cos(playerMesh.rotation.y) * lunge
   );
 
@@ -3904,6 +3962,10 @@ function respawn(dt) {
 function update(dt, time) {
   if (state.screen !== 'play' || state.paused || !playerMesh) return;
   if (knockout) {
+    if (body) {   // knocked out in the air: finish the fall
+      motion.velocity.multiplyScalar(Math.exp(-8*dt));
+      if (moveBody(dt,5.4)!==null) playerMesh.position.set(body.x,body.y,body.z);
+    }
     animateCreature(playerMesh,time,0);
     knockout.remaining-=dt;
     if (knockout.remaining<=0) faint(knockout.message);
@@ -4087,7 +4149,10 @@ function cameraClearance(focus,desired){
 const orbitFocus=new THREE.Vector3(), orbitEnd=new THREE.Vector3();
 function followCamera(dt){
   const {x,z}=state.player;
-  orbitFocus.set(x,terrainHeight(x,z)+1.45*playerScale()+.2,z);
+  const land=terrainHeight(x,z);
+  // Ease after a leap instead of copying it, so the view stays steady.
+  motion.lift=lerp(motion.lift||0,body ? body.y-land : 0,1-Math.exp(-5*dt));
+  orbitFocus.set(x,land+motion.lift+1.45*playerScale()+.2,z);
   if(!photo.active) orbitFocus.addScaledVector(motion.velocity,.15);
   const distance=motion.distance*(.9+playerScale()*.12), h=Math.cos(motion.pitch)*distance;
   orbitEnd.set(orbitFocus.x+Math.sin(motion.yaw)*h,orbitFocus.y+Math.sin(motion.pitch)*distance,orbitFocus.z+Math.cos(motion.yaw)*h);
@@ -4137,7 +4202,7 @@ addEventListener('resize', () => {
 renderer.setSize(innerWidth, innerHeight, false);
 
 // Test hook: open with #debug to drive the game from devtools or Playwright.
-if (location.hash === '#debug') window.oddkin = { state, call, interact, openEvolution, applyEvolution, startCall, callPress, inZone, ADAPTATIONS, frames: () => frameCount };
+if (location.hash === '#debug') window.oddkin = { state, call, interact, openEvolution, applyEvolution, startCall, callPress, inZone, ADAPTATIONS, frames: () => frameCount, motion, body: () => body, obstacles: () => obstacles, player: () => playerMesh, terrainHeight, breakBody: () => { body.move = () => { throw new Error('test'); }; } };
 
 initPreview3D();
 initUI();
