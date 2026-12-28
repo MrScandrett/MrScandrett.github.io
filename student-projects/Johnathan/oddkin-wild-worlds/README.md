@@ -19,6 +19,7 @@ or serve the folder with any static server, e.g. `python3 -m http.server 8080`.
    - *Timid*: bolts when you get close.
    - *Territorial*: defends its home ground.
    - *Predator*: hunts you, and harder at night.
+   Every world also has things to run into: gourds, embers, puffballs or tumbleweeds to knock about, and logs and boulders to roll.
 4. **Earn evolution bones** by collecting glowing bones, befriending creatures, or defeating them.
 5. **Evolve.** Choose one of three adaptations. Each one visibly changes your body. You also gain 10 genes to reshape yourself in the Birth Pool. Five evolutions wins the world.
 
@@ -51,9 +52,13 @@ npx esbuild student-projects/Johnathan/oddkin-wild-worlds/game.js --bundle --for
 
 `player-body.mjs` is the player's body. It gives Oddkin's land, trees and rocks to the movement engine from Game Studio 3D
 (`assets/js/rosetta3d/controller.mjs`), which handles walking, jumping, landing and sliding round things. Oddkin still draws
-everything and sets the speeds. Wildlife uses its own simpler movement. If the engine cannot start, the player falls back to
+everything and sets the speeds. Wildlife uses its own simpler movement, and bumps loose things aside. If the engine cannot start, the player falls back to
 simple walking. `JUMP` and `GRAVITY` at the top of the file change how a leap feels. Test it from the repo root with
 `node --test tests/oddkin-body.test.mjs`.
+
+`pushables.mjs` holds the things to push: gourds, embers, puffballs, tumbleweeds, logs, stones and boulders. `SETS` says what each
+world has and `KINDS` says how heavy, bouncy and draggy each one is. They lie still until something touches them, and start in the
+same places on every visit. In Emberune, anything that rolls into lava burns up and is back once you have walked away.
 
 Open the game with `#debug` on the URL to expose `window.oddkin` for testing.
 

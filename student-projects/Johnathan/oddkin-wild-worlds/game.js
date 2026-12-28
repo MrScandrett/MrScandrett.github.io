@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { createPlayerBody } from './player-body.mjs';
+import { drawPushable, placePushables } from './pushables.mjs';
 
 /* =====================================================================
    Oddkin: Wild Worlds
@@ -1862,9 +1863,20 @@ function creatureLighting(root,p){
       if(bulb?.material.emissiveIntensity>1) halo(bulb.getWorldPosition(tip),1.18*s,0xe7ff70);
     }
   }
+  function pushable(item){
+    if(item.away) return;
+    for(const b of item.balls){
+      const [x,y,z]=b.p, land=terrainHeight(x,z), s=2.7*b.r*(1-smoothstep(y-b.r-land,0,2.4));
+      if(s<.05 || contacts.count>=contacts.instanceMatrix.count || center.set(x,land+.046,z).distanceToSquared(camera.position)>46*46) continue;
+      normal.set(terrainHeight(x-.35,z)-terrainHeight(x+.35,z),.7,terrainHeight(x,z-.35)-terrainHeight(x,z+.35)).normalize();
+      matrix.compose(center,rot.setFromUnitVectors(up,normal),size.set(s,s,1));
+      contacts.setMatrixAt(contacts.count++,matrix);
+    }
+  }
   return ()=>{
     contacts.count=halos.count=0;
     creature(playerMesh);
+    for(const item of body?.items || []) pushable(item);
     creature(brood?.baby);
     for(const e of state.entities){
       if(e.type==='creature'){ creature(e.mesh); creature(e.calf); }
@@ -2250,8 +2262,38 @@ function rockTiers(shape, x, z, r) {
   return [[r, shoulder], [r * .5, Math.max(shoulder, top(0, 0))]];
 }
 function startBody() {
-  try { body = createPlayerBody({ ground: terrainHeight, obstacles, radius: WORLD_RADIUS - .01, scale: playerScale() }); }
-  catch (error) { console.warn('Oddkin: using simple movement.', error); body = null; }
+  const p = PLANETS[state.planet];
+  // Its own random numbers, so the trees, herds and bones stay where they always were.
+  const loose = placePushables(state.planet, {
+    rnd: seeded(9100 + state.planet * 77), ground: terrainHeight,
+    open: (x, z, room) => !collides(x, z, room) && activePools.every((pool) => shoreDistance(x, z, pool) > 4 + room) && (!p.glow || Math.abs(channelOffset(x, z)) > 2 + room)
+  });
+  try { body = createPlayerBody({ ground: terrainHeight, obstacles, loose, radius: WORLD_RADIUS - .01, scale: playerScale() }); }
+  catch (error) { console.warn('Oddkin: using simple movement.', error); body = null; return; }
+  for (const item of body.items) {
+    item.model = drawPushable(item, p, { geo, mat, mesh });
+    worldRoot.add(item.model);
+  }
+  drawPushables();
+}
+let thumpCd = 0;
+function drawPushables(dt = 0) {
+  thumpCd -= dt;
+  for (const item of body.items) {
+    const [b] = item.balls;
+    if (!item.away && b.awake && PLANETS[state.planet].lava && activePools.some((pool) => shoreDistance(b.p[0], b.p[2], pool) < -.8)) {
+      particles.burst(b.p[0], b.p[1], b.p[2], 0xffa240, 18, 2.5, 4);
+      body.remove(item);
+    }
+    item.model.visible = !item.away;
+    item.model.position.set(...b.p);
+    item.model.quaternion.set(...b.q);
+    const far = dist(b.p[0], b.p[2], state.player.x, state.player.z);
+    if (item.hit > 1.6 && thumpCd <= 0 && far < 20) {
+      thumpCd = .14;
+      tone(clamp(330 - 55 * Math.log(item.weight), 60, 300), .11, 'sine', Math.min(.09, item.hit * .016) * (1 - far / 20) + .001, 0, -35);
+    }
+  }
 }
 
 function buildWorld(play = true) {
@@ -3432,11 +3474,13 @@ function moveBody(dt, maxSpeed) {
   try { body.move(dt, v.x, v.z, maxSpeed, playerScale()); }
   catch (error) {
     console.warn('Oddkin: using simple movement.', error);
+    for (const item of body.items) item.model.visible = false;
     body = null;
     u.aloft = u.floor = undefined;
     u.clip = null;
     return null;
   }
+  drawPushables(dt);
   state.player.x = body.x;
   state.player.z = body.z;
   v.set(body.vx, 0, body.vz);
@@ -3917,6 +3961,7 @@ function updateCreatures(dt, time, ctx) {
     animateCreature(e.mesh, time, e.stride, e.offset, true);
     wildlifePose(e,time+e.offset,dt);
     followParent(e,dt,time);
+    if (d < 45) body?.nudge(e.x, e.z, .55 * sp.size);
     observe(e,d);
 
     if (!e.ally && d < nearD) { nearD = d; near = e; }

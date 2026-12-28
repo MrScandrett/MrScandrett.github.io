@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createPlayerBody } from '../student-projects/Johnathan/oddkin-wild-worlds/player-body.mjs';
+import { placePushables } from '../student-projects/Johnathan/oddkin-wild-worlds/pushables.mjs';
 
 const src = fs.readFileSync(new URL('../student-projects/Johnathan/oddkin-wild-worlds/game.js', import.meta.url), 'utf8');
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert.ok(a >= 0 && b > a, `${from} is still in game.js`); return src.slice(a, b); };
@@ -74,4 +75,66 @@ test('a rock blocks walking, can be jumped onto, and gives a fall when left', ()
   assert.ok(body.y > y + .8 && !body.airborne, 'standing on the rock');
   let fell = false; run(body, 1, 0, RUN, DT, (b) => { fell ||= b.airborne; });
   assert.ok(fell && body.onLand);
+});
+
+/* ── Things to push ── */
+const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+const place = (w) => { pick(w); return placePushables(w, { rnd: seeded(9100 + w * 77), ground, open: () => true }); };
+const withThings = (loose) => createPlayerBody({ ground, obstacles: [], loose, radius: RADIUS, scale: .85 });
+const thing = (kind, x, z) => ({ ...[0, 1, 2, 3].flatMap(place).find((o) => o.kind === kind), id: kind, x, z });
+const spot = (item) => item.balls[0].p;
+
+test('every world gets its nine things, and they lie still until touched', () => {
+  for (let w = 0; w < 4; w++) {
+    const loose = place(w), body = withThings(loose);
+    assert.equal(loose.length, 9);
+    const before = body.items.map((i) => [...spot(i)]);
+    run(body, 3, 0, 0);
+    body.items.forEach((item, i) => { assert.deepEqual(spot(item), before[i]); assert.ok(item.balls.every((b) => !b.awake)); });
+  }
+});
+
+test('running into things moves them, light ones furthest, and they come to rest', () => {
+  pick(0);
+  const far = {};
+  for (const kind of ['boulder', 'gourd', 'puff']) {
+    const body = withThings([thing(kind, 0, 6)]), [item] = body.items;
+    run(body, .75, 0, RUN); run(body, 15, 0, 0);
+    far[kind] = Math.hypot(spot(item)[0], spot(item)[2] - 6);
+    assert.ok(!item.balls[0].awake, `${kind} is still rolling`);
+    assert.ok(Math.abs(spot(item)[1] - item.r - ground(spot(item)[0], spot(item)[2])) < .2, `${kind} rests on the land`);
+  }
+  assert.ok(far.boulder > .2 && far.gourd > far.boulder * 1.5 && far.puff > 2, JSON.stringify(far));
+});
+
+test('a log rolls as one piece', () => {
+  pick(0);
+  const body = withThings([thing('log', 0, 6)]), [item] = body.items, ends = () => Math.hypot(...item.balls[1].p.map((v, i) => v - item.balls[2].p[i]));
+  const long = ends(), from = [...spot(item)];
+  run(body, 1.5, 0, RUN, DT, () => assert.ok(Math.abs(ends() - long) < .06, `${ends()} m, was ${long}`));
+  assert.ok(Math.hypot(spot(item)[0] - from[0], spot(item)[2] - from[2]) > .8);
+});
+
+test('things stay in the world, on the land, at any frame rate', () => {
+  for (let w = 0; w < 4; w++) for (const dt of [1 / 60, 1 / 20]) {
+    const loose = place(w), body = withThings(loose);
+    for (let k = 0; k < 6; k++) {   // creatures barge into everything, always outwards
+      for (const item of body.items) { const [x, , z] = spot(item), d = Math.hypot(x, z); body.nudge(x - x / d * .5, z - z / d * .5, .7); }
+      run(body, .5, 0, 0, dt, () => body.items.forEach((item) => item.balls.forEach((b) => {
+        assert.ok(Math.hypot(b.p[0], b.p[2]) <= RADIUS + .1);
+        assert.ok(b.p[1] - ground(b.p[0], b.p[2]) > b.r * .6, `${item.id} sank`);
+        assert.ok(Math.hypot(...b.v) < 10);
+      })));
+    }
+  }
+});
+
+test('a thing that is taken away comes back where it began, after the player leaves', () => {
+  pick(1);
+  const body = withThings([thing('log', 0, 6)]), [item] = body.items, home = [...spot(item)];
+  run(body, 1, 0, RUN); body.remove(item); run(body, 1, 0, 0);
+  assert.ok(item.away);
+  body.place(0, 60); run(body, .1, 0, 0);
+  assert.ok(!item.away); assert.deepEqual(spot(item), home);
+  run(body, 1, 0, 0); assert.deepEqual(spot(item), home);
 });
