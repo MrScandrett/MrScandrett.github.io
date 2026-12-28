@@ -52,6 +52,13 @@ div.ls-shelf-head { cursor: default; }
 .ls-chev { font: 600 1.7rem/1 system-ui, sans-serif; color: var(--ls-muted); transform: translateY(-1px); }
 .ls-shelf-head:hover .ls-chev { color: var(--ls-ink); }
 .ls-shelf-blurb { margin: .15rem 0 0; color: var(--ls-muted); font-size: .95rem; }
+.ls-upload { flex: none; display: inline-flex; align-items: center; margin-inline-start: auto; text-decoration: none; white-space: nowrap; }
+a.ls-book { text-decoration: none; }
+@media (max-width: 640px) {
+  /* The title and arrows keep the first line; the upload link gets its own. */
+  .ls-shelf-bar:has(.ls-upload) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .ls-upload { grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: 0; }
+}
 .ls-row {
   display: grid; grid-auto-flow: column; grid-auto-columns: var(--ls-cover-w); gap: clamp(1rem, 3vw, 1.6rem);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;

@@ -1,3 +1,4 @@
+import { checkProp } from './props.mjs';
 /* rosetta3d/scene.mjs: the engine-neutral scene format for Game Studio 3D (pure, no DOM or Three.js).
  *
  * A scene is plain JSON, so later phases can edit it, save it and translate it for Godot, Unity or Unreal:
@@ -54,11 +55,21 @@ export function validateScene(input) {
     if (item.group) out.group = String(item.group).slice(0, 60);
     return out;
   };
+  const props = {};
+  let propFaces = 0;
   const objects = input.objects.map((o) => {
     const out = place(o, 'object');
     if (o.type !== 'box' && o.type !== 'ball') throw new Error(`"${out.id}" has the unknown type "${o.type}".`);
     if (o.rot !== undefined && !isVec(o.rot)) throw new Error(`"${out.id}" needs a rot of three angles.`);
     if (o.color !== undefined && !COLOR.test(o.color)) throw new Error(`"${out.id}" needs a color like #88aacc.`);
+    if (o.prop !== undefined) {
+      if (o.type !== 'box' || typeof o.prop !== 'string' || !/^prop-[0-9]+$/.test(o.prop))
+        throw new Error('Invalid model reference.');
+      props[o.prop] ??= checkProp(input.props?.[o.prop]);
+      propFaces += props[o.prop].data.length / 36;
+      if (propFaces > 150000) throw new Error('A level supports up to 150,000 model triangles.');
+      out.prop = o.prop;
+    }
     if (o.name) out.name = String(o.name).slice(0, 60);
     if (o.tag && cleanTag(o.tag)) out.tag = cleanTag(o.tag);
     const m = o.motion;
@@ -70,6 +81,13 @@ export function validateScene(input) {
       if (!(p.weight >= 0.1 && p.weight <= 100000)) throw new Error(`"${out.id}" needs a weight from 0.1 to 100,000 kg.`);
       out.physics = { weight: p.weight, bounce: within(p.bounce, 0, 1, 0.1), grip: within(p.grip, 0, 2, 0.6) };
     }
+    if (p?.drive && out.physics && o.type === 'box' && !out.prop) {
+      out.physics.drive = {
+        speed: within(p.drive.speed, 1, 20, 8),
+        acceleration: within(p.drive.acceleration, 1, 12, 4),
+        steering: within(p.drive.steering, 15, 180, 100)
+      };
+    }
     if (o.light) out.light = checkLight(o.light, out.id);
     return { ...out, type: o.type, rot: o.rot ? [...o.rot] : [0, 0, 0], color: o.color || '#9aa7b4', solid: o.solid !== false || !!out.physics };
   });
@@ -77,7 +95,8 @@ export function validateScene(input) {
   if (loose.size > MAX_LOOSE) throw new Error(`A level holds ${MAX_LOOSE} loose objects.`);
   if (objects.filter((o) => o.light).length > MAX_LAMPS) throw new Error(`A level holds ${MAX_LAMPS} lamps.`);
   const joints = checkJoints(input.joints, loose, solid);
-  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200), ...(z.area ? { area: true } : { ...(z.by && (z.by === '@rule' || loose.has(z.by)) && { by: z.by }), ...checkGoal(z) }) }));
+  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200), ...(z.area ? { area: true } : { ...(z.by && (z.by === '@rule' || loose.has(z.by)) && { by: z.by }), ...checkGoal(z),
+    ...(typeof z.destination === 'string' && /^[a-z0-9_-]{1,80}$/i.test(z.destination) && { destination: z.destination }) }) }));
   const people = checkPeople(input.people, ids, (part, list, who) => checkSteps(part, list, `“${who}”`));
   const items = checkItems(input.items), vars = checkVars(input.vars), rules = checkRules(input.rules);
   if (!isVec(input.spawn?.pos)) throw new Error('A scene needs a spawn position.');
@@ -91,7 +110,7 @@ export function validateScene(input) {
     format: FORMAT, version: 1, name: String(input.name || 'Untitled scene').slice(0, 60), units: 'm', up: 'Y',
     bounds: bounds > 0 ? bounds : 100,
     spawn: { pos: [...input.spawn.pos], yaw: Number(input.spawn.yaw) || 0 },
-    objects, zones, ...(people.length && { people }), ...(joints.length && { joints }), ...(input.health && { health: checkHealth(input.health) }), ...(items.length && { items }), ...(vars.length && { vars }), ...(rules.length && { rules }), ...land,
+    objects, zones, ...(Object.keys(props).length && { props }), ...(people.length && { people }), ...(joints.length && { joints }), ...(input.health && { health: checkHealth(input.health) }), ...(items.length && { items }), ...(vars.length && { vars }), ...(rules.length && { rules }), ...land,
   });
 }
 

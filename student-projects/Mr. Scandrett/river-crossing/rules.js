@@ -35,8 +35,7 @@ export function key(s) {
 // breadth-first search: explore all states one crossing away, then two, and so on.
 // Returns every shortest solution (lists of passengers; null = farmer alone)
 // and how many safe states exist.
-export function solveAll() {
-  const start = startState();
+export function solveAll(start = startState()) {
   const dist = new Map([[key(start), 0]]);
   const parents = new Map([[key(start), []]]);
   const byKey = new Map([[key(start), start]]);

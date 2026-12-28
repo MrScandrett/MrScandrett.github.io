@@ -21,5 +21,15 @@ export function saveLevel(id, scene) {
   if (at >= 0) mine[at] = entry; else if (mine.length >= MAX_LEVELS) return false; else mine.push(entry);
   return write(mine);
 }
+export const incomingLinks = id => read().filter(entry => entry.id !== id &&
+  entry.scene?.zones?.some?.(zone => zone.destination === id)).map(entry => entry.scene.name);
 export const deleteLevel = (id) => write(read().filter((l) => l.id !== id));
 export const newLevelId = () => `mine-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+// Commit the whole import in one localStorage write, or keep the previous library intact.
+export function saveWorld(world) {
+  const mine = read();
+  if (mine.length + world.size > MAX_LEVELS || mine.some(entry => world.has(entry.id))) return false;
+  for (const [id, scene] of world) mine.push({ id, scene, updated: Date.now() });
+  return write(mine);
+}

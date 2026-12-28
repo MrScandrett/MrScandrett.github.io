@@ -53,6 +53,22 @@ const TOOLS = {
   park: { cost: 30, key: "8" },
 };
 
+const services = {
+  bus: { icon: "🚏", name: "Bus stop", code: "T", cost: 100, fee: 2, color: 0xffd048, effect: "Two stops shift 60% of trips to buses" },
+  school: { icon: "🏫", name: "School", code: "S", cost: 250, fee: 5, color: 0xffbd39, model: "building_B", effect: "Homes grow 35% faster" },
+  hospital: { icon: "🏥", name: "Hospital", code: "H", cost: 450, fee: 9, color: 0x29c9b0, model: "building_D", effect: "Cuts smog-related move-outs by 75%" },
+  police: { icon: "🚓", name: "Police", code: "L", cost: 300, fee: 6, color: 0x4087ff, model: "building_F", effect: "Shops grow 40% faster" },
+  fire: { icon: "🚒", name: "Fire", code: "F", cost: 300, fee: 6, color: 0xf04b38, model: "building_C", effect: "Industry grows 40% faster" },
+};
+const serviceTypes = Object.keys(services);
+const coverage = {};
+let serviceFees = 0;
+let offline = 0;
+for (const type of serviceTypes) {
+  TOOLS[type] = services[type];
+  coverage[type] = new Uint8Array(ROWS * COLS);
+}
+
 const ZONES = new Set(["rzone", "czone", "izone"]);
 const PEOPLE_PER_LEVEL = 18;
 const JOBS_PER_LEVEL = 12;
@@ -94,6 +110,11 @@ let monthCounter = 0;
 let taxRate = 9;
 let speed = 1;
 let painting = false;
+let previousCell = null;
+let stroke = null;
+const history = [];
+const budget = $("budget");
+const undoBtn = $("undoBtn");
 let cashflow = 0;
 let demand = { r: 0.3, c: 0.1, i: 0.4 };
 let pollution = new Float32Array(ROWS * COLS);
@@ -117,6 +138,9 @@ function blankGrid() {
 }
 
 function newCity() {
+  history.length = 0;
+  undoBtn.disabled = true;
+  yearNet = 0;
   grid = blankGrid();
   funds = 10000;
   population = 0;
@@ -136,6 +160,7 @@ function newCity() {
 // to about a kilobyte of localStorage.
 
 const TYPE_CODES = { grass: ".", road: "=", rzone: "r", czone: "c", izone: "i", power: "+", plant: "P", park: "p" };
+for (const type of serviceTypes) TYPE_CODES[type] = services[type].code;
 const CODE_TYPES = Object.fromEntries(Object.entries(TYPE_CODES).map(([k, v]) => [v, k]));
 
 function saveCity() {
@@ -143,7 +168,7 @@ function saveCity() {
     const tiles = grid.map((row) => row.map((t) => TYPE_CODES[t.type] + t.level).join("")).join("");
     localStorage.setItem(
       SAVE_KEY,
-      JSON.stringify({ v: 1, cols: COLS, rows: ROWS, tiles, funds, monthCounter, taxRate, bestRank })
+      JSON.stringify({ v: 1, cols: COLS, rows: ROWS, tiles, funds, monthCounter, taxRate, bestRank, yearNet })
     );
   } catch {
     /* private mode or storage full: the city just won't persist */
@@ -165,7 +190,8 @@ function loadCity() {
     grid = next;
     funds = Number.isFinite(data.funds) ? data.funds : 10000;
     monthCounter = Number.isInteger(data.monthCounter) ? Math.max(0, data.monthCounter) : 0;
-    taxRate = Math.min(20, Math.max(0, Number(data.taxRate) || 9));
+    taxRate = Math.min(20, Math.max(0, data.taxRate ?? 9));
+    yearNet = Number.isFinite(data.yearNet) ? data.yearNet : 0;
     bestRank = Number.isInteger(data.bestRank) ? data.bestRank : 0;
     taxRateInput.value = taxRate;
     refreshCity();
@@ -222,8 +248,8 @@ function updatePower() {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const t = grid[r][c];
-      if (ZONES.has(t.type)) {
-        t.powered = neighbors4(r, c).some(([nr, nc]) => grid[nr][nc].powered);
+      if (ZONES.has(t.type) || services[t.type]) {
+        t.powered = neighbors4(r, c).some(([nr, nc]) => isConductive(grid[nr][nc]) && grid[nr][nc].powered);
       }
     }
   }
@@ -245,7 +271,103 @@ function splash(field, r, c, strength, radius) {
 
 // Factories and power plants dirty the air around them; parks clean it and
 // make a neighbourhood nicer to live in. Land value is what's left over.
+function updateServices() {
+  serviceFees = offline = 0;
+  for (const type of serviceTypes) coverage[type].fill(0);
+  // Multi-source breadth-first search. Overlapping districts never stack.
+  for (const type of serviceTypes) {
+    const queue = [];
+    const field = coverage[type];
+    function visit(r, c, distance) {
+      for (const [y, x] of neighbors4(r, c)) {
+        const i = y * COLS + x;
+        if (field[i]) continue;
+        if (grid[y][x].type === "road") {
+          if (distance > (type === "bus" ? 3 : 6)) continue;
+          queue.push([y, x, distance]);
+        } else if (distance === 1) continue;
+        field[i] = 1;
+      }
+    }
+    grid.forEach((row, r) => row.forEach((t, c) => {
+      if (t.type !== type) return;
+      serviceFees += services[type].fee;
+      t.active = t.powered && nearRoad(r, c);
+      if (t.active) visit(r, c, 1);
+      else offline++;
+    }));
+    for (const [r, c, distance] of queue) visit(r, c, distance + 1);
+  }
+}
+
+// A commuter is one working-age resident. Allocate trips to available
+// jobs by shortest road distance, without filling a job twice.
+const load = new Float32Array(ROWS * COLS);
+const junction = new Uint8Array(ROWS * COLS);
+let routes = [];
+let networkKey = "";
+let trips = 0, riders = 0, jams = 0;
+const roadIndex = (r, c) => r * COLS + c;
+const coords = i => [Math.floor(i / COLS), i % COLS];
+
+function planTrips() {
+  const lots = grid.flat();
+  const key = lots.map(t => TYPE_CODES[t.type] + (t.active ? "+" : t.level)).join("");
+  if (networkKey === key) return;
+  networkKey = key;
+  load.fill(0);
+  junction.fill(0);
+  trips = riders = jams = 0;
+  routes = [];
+  const adjacent = lots.map((_, i) => neighbors4(...coords(i)).map(([r,c]) => roadIndex(r,c)));
+  const roads = adjacent.map(list => list.filter(i => lots[i].type === "road"));
+  const openings = lots.map(t => ["czone","izone"].includes(t.type) ? t.level * JOBS_PER_LEVEL : 0);
+  const stops = adjacent.map(list => list.filter(i => lots[i].type === "bus" && lots[i].active));
+  lots.forEach((t, i) => {
+    if (t.type === "road" && roads[i].length >= 3) junction[i] = 1;
+  });
+  lots.forEach((home, start) => {
+    if (home.type !== "rzone" || !home.level) return;
+    let workers = home.level * PEOPLE_PER_LEVEL / 2;
+    const parent = new Int16Array(lots.length).fill(-2);
+    const queue = [...roads[start]];
+    for (const i of queue) parent[i] = -1;
+    for (const i of queue) {
+      for (const j of adjacent[i]) {
+        if (!openings[j]) continue;
+        const count = Math.min(workers, openings[j]);
+        workers -= count;
+        openings[j] -= count;
+        trips += count;
+        const path = [];
+        for (let k = i; k !== -1; k = parent[k]) path.push(k);
+        path.reverse();
+        // Board and alight at distinct stops along the commute.
+        const first = path.findIndex(k => stops[k].length);
+        let last = path.length - 1;
+        while (last > first && last >= 0 && !stops[path[last]].length) last--;
+        const transit = first >= 0 && first < 3 && last > first && last >= path.length - 3 &&
+          stops[path[first]].some(a => stops[path[last]].some(b => a !== b));
+        const bus = transit ? Math.round(count * 0.6) : 0;
+        riders += bus;
+        for (const k of path) load[k] += (count - bus) / (junction[k] ? 36 : 48);
+        if (path.length > 1) routes.push({ path: path.map(coords), count: count - bus, bus: false });
+        if (bus) routes.push({ path: path.slice(first,last+1).map(coords), count: bus, bus: true });
+        if (!workers) return;
+      }
+      for (const next of roads[i]) {
+        if (parent[next] !== -2) continue;
+        parent[next] = i;
+        queue.push(next);
+      }
+    }
+  });
+  for (const value of load) if (value >= 1) jams++;
+}
+
 function updateEnvironment() {
+  updateServices();
+  planTrips();
   const dirt = new Float32Array(ROWS * COLS);
   const green = new Float32Array(ROWS * COLS);
   for (let r = 0; r < ROWS; r++) {
@@ -253,7 +375,7 @@ function updateEnvironment() {
       const t = grid[r][c];
       if (t.type === "izone" && t.level > 0) splash(dirt, r, c, 0.22 * t.level, 3);
       else if (t.type === "plant") splash(dirt, r, c, 0.7, 3);
-      else if (t.type === "road") dirt[r * COLS + c] += 0.04;
+      else if (t.type === "road") dirt[r * COLS + c] += 0.04 + Math.min(1.5, load[r * COLS + c]) * 0.16;
       else if (t.type === "park") splash(green, r, c, 0.35, 2);
     }
   }
@@ -319,25 +441,23 @@ function simulateTick() {
       const d = demand[t.type[0]];
       const lv = landValue[r * COLS + c];
       // Homes care about the neighbourhood; shops and factories less so.
-      const appeal = t.type === "rzone" ? 0.3 + lv * 1.4 : t.type === "czone" ? 0.6 + lv * 0.8 : 1;
+      let appeal = t.type === "rzone" ? 0.3 + lv * 1.4 : t.type === "czone" ? 0.6 + lv * 0.8 : 1;
 
+      const i = r * COLS + c;
+      if (t.type === "rzone" && coverage.school[i]) appeal *= 1.35;
+      if (t.type === "czone" && coverage.police[i]) appeal *= 1.4;
+      if (t.type === "izone" && coverage.fire[i]) appeal *= 1.4;
       if (t.level < 3 && d > 0 && Math.random() < (0.02 + d * 0.14) * appeal) {
         t.level++;
         if (grew++ < 6) puff(r, c, 0xffe27a, 4);
       }
       else if (t.level > 0 && d < -0.35 && Math.random() < -d * 0.05) t.level--;
-      else if (t.type === "rzone" && t.level > 0 && pollution[r * COLS + c] > 0.65 && Math.random() < 0.04) t.level--;
+      else if (t.type === "rzone" && t.level > 0 && pollution[r * COLS + c] > 0.65 && Math.random() < (coverage.hospital[i] ? 0.01 : 0.04)) t.level--;
     }
   }
 
-  counts = countCity();
-  population = counts.pop;
-  jobs = counts.comJobs + counts.indJobs;
-
-  const upkeep = counts.road * 0.4 + counts.power * 0.3 + counts.plant * 40 + counts.park * 0.5;
-  const income = (population + jobs) * (taxRate / 100) * 0.75;
-  cashflow = income - upkeep;
-  funds += cashflow;
+  planTrips();
+  forecast(true);
 
   monthCounter++;
   yearNet += cashflow;
@@ -377,8 +497,14 @@ function checkMilestones() {
 
 // The advisor names the single most useful thing to do next.
 function advice() {
+  if (tool === "bus" && offline) return "🚏 " + offline + " service buildings offline. Check power and road access. Bus stops cost $2/mo each.";
+  if (tool === "bus") return "🚏 Place powered stops by the first and last 3 road tiles of a commute. $2/mo each · " + riders + " riders. T shows traffic.";
+  if (services[tool]) {
+    const def = services[tool];
+    return def.icon + " " + def.effect + ". $" + def.fee + "/mo. Needs power and a road. " + (offline ? offline + " offline." : "Reach: 6 road tiles.");
+  }
+  if (offline) return "🏛️ " + offline + " offline. Connect each service to power and a road. Upkeep still applies.";
   if (flash && monthCounter < flash.until) return flash.text;
-  let zones = 0;
   let unpowered = 0;
   let noRoad = 0;
   let plants = 0;
@@ -389,7 +515,6 @@ function advice() {
       const t = grid[r][c];
       if (t.type === "plant") plants++;
       if (!ZONES.has(t.type)) continue;
-      zones++;
       zoned[t.type]++;
       if (!t.powered) unpowered++;
       else if (!nearRoad(r, c)) noRoad++;
@@ -397,11 +522,15 @@ function advice() {
     }
   }
   if (funds < 0) return "💸 You're in debt! Raise taxes a little or bulldoze roads and lines you don't need.";
-  if (zones === 0) return "👷 Start with a road, then zone some Residential (homes) and Industrial (jobs) along it.";
+  if (!grid.some(row => row.some(t => t.type === "road"))) return "Lay a road first. Drag across empty land or tap one lot at a time.";
+  if (!zoned.rzone) return "Zone homes beside the road. People need a place to live.";
+  if (!zoned.izone && !jobs) return "Zone industry farther down the road for jobs. Keep smog away from homes.";
   if (plants === 0) return "🔌 Nothing grows without electricity. Build a Power Plant.";
   if (unpowered > 0) return `⚡ ${unpowered} zoned lot${unpowered > 1 ? "s have" : " has"} no power (red diamonds). Connect them with a road or power line.`;
   if (noRoad > 0) return `🛣️ ${noRoad} lot${noRoad > 1 ? "s" : ""} can't be reached. Every zone needs to touch a road.`;
+  if (jams) return "🚦 " + jams + " overloaded road tiles. Press T to find them. Add a shortcut or pair bus stops near homes and jobs.";
   if (smoggyHomes > 0) return `🏭 ${smoggyHomes} home${smoggyHomes > 1 ? "s are" : " is"} choking on smog. Keep homes away from factories, or plant parks between.`;
+  if (population >= 150 && !serviceFees && cashflow >= 5) return "🏛️ Open City services to build your first school along a busy residential road.";
   if (cashflow < 0) return `📉 You're losing $${Math.round(-cashflow)} a month. Grow the city or raise taxes.`;
   if (taxRate >= 14 && demand.r < 0) return "🧾 High taxes are driving people away. Try lowering the tax rate.";
   const want = [
@@ -429,7 +558,8 @@ function updateHUD() {
   cashflowEl.textContent = `${cashflow >= 0 ? "+" : ""}${money(cashflow)}/mo`;
   cashflowEl.classList.toggle("bad", cashflow < 0);
   popEl.textContent = population.toLocaleString();
-  rankEl.textContent = RANKS[rankIndex(population)][1];
+  const rank = rankIndex(population);
+  rankEl.textContent = RANKS[rank][1] + (RANKS[rank + 1] ? " → " + RANKS[rank + 1][0] : " ★");
   dateEl.textContent = `${MONTHS[monthCounter % 12]} ${1900 + Math.floor(monthCounter / 12)}`;
   taxRateValueEl.textContent = `${taxRate}%`;
   for (const k of ["r", "c", "i"]) {
@@ -444,6 +574,7 @@ function updateHUD() {
     advisorEl.classList.add("new");
   }
   for (const el of toolbar.querySelectorAll(".tool")) {
+    if (!el.dataset.tool) continue;
     el.classList.toggle("cant", funds < TOOLS[el.dataset.tool].cost);
   }
   if (hoverCell) showInfo(hoverCell);
@@ -452,13 +583,37 @@ function updateHUD() {
 
 // Re-derive everything that isn't saved (power, pollution, counts) after a load
 // or a big edit, without advancing the clock.
-function refreshCity() {
-  updatePower();
-  updateEnvironment();
+function forecast(collect = false) {
   const counts = countCity();
   population = counts.pop;
   jobs = counts.comJobs + counts.indJobs;
+
+  const upkeep = counts.road * 0.4 + counts.power * 0.3 + counts.plant * 40 + counts.park * 0.5 + serviceFees;
+  const income = (population + jobs) * (taxRate / 100) * 0.75;
+  cashflow = income - upkeep;
+  if (collect) funds += cashflow;
   updateDemand(counts.comJobs, counts.indJobs);
+  const next = RANKS[rankIndex(population) + 1];
+  const dollars = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  $("ledger").textContent = [
+    next ? "Next rank · " + next[1] + " at " + next[0].toLocaleString() + (next[0] === 1 ? " resident" : " residents") : "Metropolis · Highest rank",
+    population.toLocaleString() + " residents · " + jobs.toLocaleString() + " jobs",
+    "Commutes   " + trips + " · " + riders + " by bus",
+    "Overloaded roads   " + jams,
+    "Monthly taxes   " + dollars(income),
+    "Upkeep   " + dollars(upkeep),
+    "Services included   " + dollars(serviceFees) + " · " + offline + " offline",
+    "Net per month   " + dollars(cashflow),
+    "Funds in 12 months   " + dollars(funds + 12 * cashflow),
+  ].join("\n");
+  $("budgetTax").value = taxRate;
+  $("budgetRate").textContent = taxRate + "%";
+}
+
+function refreshCity() {
+  updatePower();
+  updateEnvironment();
+  forecast();
   bestRank = Math.max(bestRank, rankIndex(population));
   updateHUD();
 }
@@ -494,11 +649,17 @@ function applyTool(r, c) {
     puff(r, c, 0xffffff, 6);
     sfx.build(tool);
   }
+  if (!stroke) {
+    stroke = { edits: [], cost: 0 };
+    history.push(stroke);
+    if (history.length > 40) history.shift();
+    undoBtn.disabled = false;
+  }
+  stroke.edits.push({ r, c, before: t });
+  stroke.cost += def.cost;
   floatAtTile(r, c, `-$${def.cost}`);
   // Power and pollution update immediately, so a new line lights up at once.
-  updatePower();
-  updateEnvironment();
-  updateHUD();
+  refreshCity();
   return true;
 }
 
@@ -536,8 +697,18 @@ function tileInfoHTML(r, c) {
   const [icon, name] = TILE_NAMES[t.type];
   const parts = [`<strong>${icon} ${name}</strong>`];
   const line = (html) => parts.push(`<div>${html}</div>`);
+  if (services[t.type]) {
+    const def = services[t.type];
+    line((t.active ? "Open" : "Offline · needs power and road access") + " · $" + def.fee + "/mo");
+    line(def.effect);
+  }
+  if (ZONES.has(t.type)) {
+    const icons = serviceTypes.filter(k => coverage[k][i]).map(k => services[k].icon);
+    line("Services · " + (icons.join(" ") || "None"));
+  }
   switch (t.type) {
     case "road":
+      line((junction[i] ? "Intersection" : "Road") + " · " + Math.round(load[i] * 100) + "% of capacity");
       line("Connects lots and carries power.");
       break;
     case "power":
@@ -645,7 +816,8 @@ controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MO
 controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x6f8a5c, 1.05));
+const skyLight = new THREE.HemisphereLight(0xcfe8ff, 0x6f8a5c, 1.05);
+scene.add(skyLight);
 scene.add(new THREE.AmbientLight(0xffffff, 0.2));
 
 const sun = new THREE.DirectionalLight(0xfff4dd, 1.5);
@@ -748,12 +920,158 @@ function hash(r, c, salt) {
   return n - Math.floor(n);
 }
 
-function instance(name) {
+// One visual day lasts two minutes, independent of calendar fast-forward.
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const skyModes = ["Auto", "Day", "Dusk", "Night", "Rain"];
+const skyIcons = ["🌤️", "☀️", "🌇", "🌙", "🌧️"];
+let skyMode = reducedMotion.matches ? 1 : 0;
+let worldTime = 0;
+const windowLight = { value: 0 };
+const litMaterials = new Map();
+
+// The kit uses blue-grey glass in its atlas. Only powered copies use
+// this shader, leaving roofs, brickwork and unpowered copies untouched.
+function litMaterial(original) {
+  if (!litMaterials.has(original)) {
+    const mat = original.clone();
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.windowLight = windowLight;
+      shader.fragmentShader = "uniform float windowLight;\n" + shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float glassMask = smoothstep(0.045, 0.085, diffuseColor.b - diffuseColor.r)
+                        * (1.0 - smoothstep(0.23, 0.35, diffuseColor.b));
+        totalEmissiveRadiance += vec3(1.0,0.56,0.16) * glassMask * windowLight;`
+      );
+    };
+    litMaterials.set(original, mat);
+  }
+  return litMaterials.get(original);
+}
+
+const skyDay = new THREE.Color(COLORS.sky), skyNight = new THREE.Color(0x172549);
+const sunset = new THREE.Color(0xffae80), overcast = new THREE.Color(0x7795aa);
+const sunlight = new THREE.Color(0xfff4dd), moonlight = new THREE.Color(0x99baff);
+const skylightDay = new THREE.Color(0xcfe8ff), skylightNight = new THREE.Color(0x869acc);
+const drops = new Float32Array(720 * 6);
+const rainGeometry = new THREE.BufferGeometry();
+rainGeometry.setAttribute("position", new THREE.BufferAttribute(drops, 3));
+const rain = new THREE.LineSegments(rainGeometry, new THREE.LineBasicMaterial({
+  color: 0xd4efff, transparent: true, depthWrite: false
+}));
+rain.frustumCulled = false;
+scene.add(rain);
+const seeds = Array.from({length: drops.length / 6}, (_, i) =>
+  [hash(i,1,1), hash(i,2,1), hash(i,3,1)]);
+
+function updateSky() {
+  const angle = worldTime * Math.PI / 60;
+  const elevation = skyMode === 0 ? Math.cos(angle) : [0,1,0,-1,0.65][skyMode];
+  const night = 1 - THREE.MathUtils.smoothstep(elevation, -0.42, 0.36);
+  const dusk = Math.max(0, 1 - Math.abs(elevation) * 2.4);
+  const wet = skyMode === 4 ? 1 : skyMode === 0 ?
+    THREE.MathUtils.smoothstep(Math.sin(worldTime / 14 - 1), 0.64, 0.95) : 0;
+  scene.background.copy(skyDay).lerp(skyNight,night).lerp(sunset,dusk*0.9).lerp(overcast,wet*0.6);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = 80 - 26 * wet;
+  scene.fog.far = 200 - 85 * wet;
+  skyLight.color.copy(skylightDay).lerp(skylightNight,night);
+  skyLight.intensity = 1.05 - 0.32 * night;
+  sun.color.copy(sunlight).lerp(moonlight,night).lerp(sunset,dusk);
+  sun.intensity = (1.5 - night * 0.99) * (1 - wet * 0.55);
+  sun.position.set(34 - 65 * (skyMode ? dusk : Math.sin(angle)), 58 - dusk * 32, 26);
+  windowLight.value = night * 1.3 + wet * 0.18;
+  rain.visible = wet > 0.01 && !reducedMotion.matches;
+  if (!rain.visible) return;
+  rain.material.opacity = 0.48 * wet;
+  seeds.forEach(([x,y,z], i) => {
+    const h = 12 - (y * 12 + worldTime * 10) % 12;
+    const k = i * 6;
+    drops[k] = (x - 0.5) * (WORLD_W + 12) - h * 0.16;
+    drops[k+1] = h;
+    drops[k+2] = (z - 0.5) * (WORLD_H + 12);
+    drops[k+3] = drops[k] - 0.06;
+    drops[k+4] = h + 0.38;
+    drops[k+5] = drops[k+2];
+  });
+  rainGeometry.attributes.position.needsUpdate = true;
+}
+
+function showSkyMode() {
+  const btn = $("skyBtn");
+  btn.textContent = skyIcons[skyMode];
+  btn.title = "Sky: " + skyModes[skyMode] + " (N)";
+  btn.setAttribute("aria-label", btn.title);
+  updateSky();
+}
+$("skyBtn").onclick = () => {
+  skyMode = (skyMode + 1) % skyModes.length;
+  showSkyMode();
+};
+showSkyMode();
+
+// Batch the walkers into a single draw call, including alternating legs.
+const walkers = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+  new THREE.MeshLambertMaterial(), 32 * 4);
+walkers.frustumCulled = false;
+scene.add(walkers);
+const pose = new THREE.Object3D();
+const shirtColors = [0xf45542,0xffcf32,0x39cac7,0x8454e5,0xf9fbff];
+const walkerColor = new THREE.Color();
+for (let i = 0; i < 32; i++) {
+  [shirtColors[i%5], [0x9b583a,0xffcea3,0xc58150][i%3],0x233450,0x233450].forEach((color,j) =>
+    walkers.setColorAt(i*4+j, walkerColor.set(color)));
+}
+let footRoutes = [], lastRoutes;
+// Offset both ends to the same sidewalk corner where two roads meet.
+function sidewalk(path, k, side) {
+  const [r,c] = path[k];
+  const [pr,pc] = path[Math.max(0,k-1)];
+  const [nr,nc] = path[Math.min(path.length-1,k+1)];
+  return [tileX(c) - Math.sign(nr-pr)*side, tileZ(r) + Math.sign(nc-pc)*side];
+}
+
+function updateWalkers() {
+  if (lastRoutes !== routes) {
+    lastRoutes = routes;
+    footRoutes = routes.filter(route => !route.bus);
+  }
+  const n = footRoutes.length && !reducedMotion.matches ? Math.min(32, Math.ceil(population/32)) : 0;
+  walkers.count = n * 4;
+  for (let i = 0; i < n; i++) {
+    const path = footRoutes[i % footRoutes.length].path;
+    const length = path.length - 1;
+    const distance = (worldTime * (0.35 + hash(i,4,1)*0.2) + hash(i,5,1)*2*length) % (2*length);
+    const pos = Math.min(length - 0.0001, length - Math.abs(distance - length));
+    const k = Math.floor(pos), f = pos-k;
+    const [r,c] = path[k], [nr,nc] = path[k+1];
+    const side = i%2 ? 0.8 : -0.8;
+    const dx = nc-c, dz = nr-r;
+    const [x1,z1] = sidewalk(path,k,side);
+    const [x2,z2] = sidewalk(path,k+1,side);
+    const x = x1 + (x2-x1)*f, z = z1 + (z2-z1)*f;
+    const stride = Math.sin(distance * 21)*0.05;
+    function part(j, y, w, h, offset) {
+      pose.position.set(x + dx*offset, y, z + dz*offset);
+      pose.scale.set(w,h,w);
+      pose.updateMatrix();
+      walkers.setMatrixAt(i*4+j, pose.matrix);
+    }
+    part(0,0.31,0.15,0.17,0);
+    part(1,0.46,0.12,0.12,0);
+    part(2,0.17,0.065,0.14,stride);
+    part(3,0.17,0.065,0.14,-stride);
+  }
+  if (n) walkers.instanceMatrix.needsUpdate = true;
+}
+
+function instance(name, powered = false) {
   const proto = models.get(name);
   if (!proto) return new THREE.Group();
   const clone = proto.clone(true);
   clone.traverse((obj) => {
     if (!obj.isMesh) return;
+    if (powered) obj.material = litMaterial(obj.material);
     obj.castShadow = true;
     obj.receiveShadow = true;
   });
@@ -871,7 +1189,7 @@ function buildZoneTile(group, r, c, type, level, powered) {
   } else {
     const name = ZONE_BUILDINGS[type][level - 1];
     if (name) {
-      const building = instance(name);
+      const building = instance(name, powered);
       // Buildings ship with their own base plate; drop it on top of the lot.
       building.position.y = 0.1;
       building.rotation.y = Math.floor(hash(r, c, 24) * 4) * HALF_PI;
@@ -977,10 +1295,54 @@ function buildParkTile(group, r, c) {
   group.add(bench);
 }
 
+// Share rooftop signs across buildings and camera angles.
+const signs = {};
+for (const type of serviceTypes) {
+  const def = services[type];
+  const badge = document.createElement("canvas");
+  badge.width = badge.height = 128;
+  const ctx = badge.getContext("2d");
+  ctx.fillStyle = "#" + def.color.toString(16).padStart(6, "0");
+  ctx.beginPath();
+  ctx.arc(64, 64, 58, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#17263b";
+  ctx.stroke();
+  ctx.font = "72px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(def.icon, 64, 88);
+  const map = new THREE.CanvasTexture(badge);
+  map.colorSpace = THREE.SRGBColorSpace;
+  signs[type] = new THREE.SpriteMaterial({ map });
+}
+
 function buildTile(r, c, tile, mask) {
   const group = new THREE.Group();
   group.position.set(tileX(c), 0, tileZ(r));
 
+  if (services[tile.type]) {
+    const building = tile.type === "bus" ? instance("base") : instance(services[tile.type].model, tile.powered);
+    if (tile.type === "bus") {
+      group.add(instance("bench"));
+      const post = new THREE.Mesh(poleGeometry, poleMaterial);
+      post.scale.y = 0.55;
+      post.position.set(0, 0.48, 0);
+      group.add(post);
+    }
+    building.scale.y = 0.72;
+    group.add(building);
+    const sign = new THREE.Sprite(signs[tile.type]);
+    sign.position.y = tile.type === "bus" ? 1.3 : new THREE.Box3().setFromObject(building).max.y + 0.65;
+    sign.scale.setScalar(1.1);
+    group.add(sign);
+    if (!tile.active) {
+      const alert = new THREE.Mesh(alertGeometry, alertMaterial);
+      alert.position.set(0.65, sign.position.y, 0);
+      group.add(alert);
+    }
+    return group;
+  }
   switch (tile.type) {
     case "road":
       buildRoadTile(group, r, c, mask);
@@ -1012,6 +1374,7 @@ function signature(r, c, tile) {
   if (tile.type === "road") {
     return `road|${roadMask(r, c)}|${wantsCrossing(r, c) ? 1 : 0}`;
   }
+  if (services[tile.type]) return tile.type + "|0|" + tile.active + "|" + tile.powered;
   if (tile.type === "grass" || tile.type === "park") return tile.type;
   return `${tile.type}|${tile.level}|${tile.powered ? 1 : 0}`;
 }
@@ -1026,6 +1389,7 @@ function resetTiles() {
   tileNodes = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
   tileSignatures = Array.from({ length: ROWS }, () => new Array(COLS).fill(""));
   bobbing.length = 0;
+  for (const p of popping) if (p.frame) cityGroup.remove(p.frame);
   popping.length = 0;
 }
 
@@ -1054,9 +1418,16 @@ function syncScene(now = 0) {
       dropTile(r, c);
       const node = buildTile(r, c, grid[r][c], roadMask(r, c));
       cityGroup.add(node);
-      if (before && sig !== "grass" && kindOf(before) !== kindOf(sig)) {
+      if (speed && !reducedMotion.matches && before && sig !== "grass" && kindOf(before) !== kindOf(sig)) {
         node.scale.set(1, 0.02, 1);
-        popping.push({ node, start: now });
+        const lot = grid[r][c];
+        const rise = (ZONES.has(lot.type) && lot.level > Number(before.split("|")[1])) || services[lot.type] || lot.type === "plant";
+        const frame = rise ? new THREE.LineSegments(frameGeometry, frameMaterial) : null;
+        if (frame) {
+          frame.position.set(node.position.x, 0, node.position.z);
+          cityGroup.add(frame);
+        }
+        popping.push({ node, start: now, frame });
       }
       tileNodes[r][c] = node;
       tileSignatures[r][c] = sig;
@@ -1147,6 +1518,41 @@ function updateHover(cell) {
 // drag isn't treated as a paint stroke (see controls.touches above).
 let touchStart = null;
 
+function finishStroke() {
+  painting = false;
+  previousCell = null;
+  touchStart = null;
+  if (stroke) saveCity();
+  stroke = null;
+}
+
+function undoBuild() {
+  finishStroke();
+  const last = history.pop();
+  if (!last) return;
+  for (const { r, c, before } of last.edits.reverse()) grid[r][c] = before;
+  funds += last.cost;
+  undoBtn.disabled = !history.length;
+  refreshCity();
+  saveCity();
+}
+
+// Fill skipped samples with edge-connected steps so roads conduct even diagonally.
+function paintTo(cell) {
+  if (cell && previousCell && (tool === "road" || tool === "power")) {
+    let { r, c } = previousCell;
+    while (r !== cell.r || c !== cell.c) {
+      if (Math.abs(cell.r - r) > Math.abs(cell.c - c)) r += Math.sign(cell.r - r);
+      else c += Math.sign(cell.c - c);
+      applyTool(r, c);
+    }
+  } else if (cell) applyTool(cell.r, cell.c);
+  previousCell = cell;
+}
+
+undoBtn.addEventListener("click", undoBuild);
+window.addEventListener("blur", finishStroke);
+
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "touch") {
     touchStart = e.isPrimary ? cellFromEvent(e) : null;
@@ -1156,7 +1562,7 @@ canvas.addEventListener("pointerdown", (e) => {
   painting = true;
   canvas.setPointerCapture(e.pointerId);
   const cell = cellFromEvent(e);
-  if (cell) applyTool(cell.r, cell.c);
+  paintTo(cell);
 });
 
 canvas.addEventListener("pointermove", (e) => {
@@ -1165,8 +1571,7 @@ canvas.addEventListener("pointermove", (e) => {
   pointerY = e.clientY;
   const cell = cellFromEvent(e);
   updateHover(cell);
-  if (!painting || !cell) return;
-  applyTool(cell.r, cell.c);
+  if (painting) paintTo(cell);
 });
 
 canvas.addEventListener("pointerup", (e) => {
@@ -1175,17 +1580,14 @@ canvas.addEventListener("pointerup", (e) => {
     if (touchStart && cell && cell.r === touchStart.r && cell.c === touchStart.c) {
       applyTool(cell.r, cell.c);
     }
-    touchStart = null;
-    return;
+  } else if (painting && e.button === 0 && (tool === "road" || tool === "power")) {
+    paintTo(cellFromEvent(e));
   }
-  painting = false;
+  finishStroke();
 });
 
-canvas.addEventListener("pointercancel", () => {
-  painting = false;
-  touchStart = null;
-});
-window.addEventListener("pointerup", () => (painting = false));
+canvas.addEventListener("pointercancel", finishStroke);
+window.addEventListener("pointerup", finishStroke);
 canvas.addEventListener("pointerleave", () => {
   updateHover(null);
 });
@@ -1197,18 +1599,23 @@ canvas.addEventListener("pointerleave", () => {
 const LANE = 0.42;
 const cars = [];
 
-function roadNeighbours(r, c) {
-  return neighbors4(r, c).filter(([nr, nc]) => grid[nr][nc].type === "road");
-}
-
-function spawnCar(roads) {
-  const [r, c] = roads[Math.floor(Math.random() * roads.length)];
-  const next = roadNeighbours(r, c);
-  if (!next.length) return;
-  const [tr, tc] = next[Math.floor(Math.random() * next.length)];
-  const mesh = instance(CARS[Math.floor(Math.random() * CARS.length)]);
+const busBody = new THREE.BoxGeometry(0.54, 0.46, 1.34);
+const busGlass = new THREE.BoxGeometry(0.55, 0.18, 1.35);
+const busPaint = new THREE.MeshStandardMaterial({ color: 0xffbf24 });
+const glass = new THREE.MeshStandardMaterial({ color: 0x203854 });
+function spawnCar(route) {
+  const mesh = route.bus ? new THREE.Group() : instance(CARS[Math.floor(Math.random() * CARS.length)]);
+  if (route.bus) {
+    const body = new THREE.Mesh(busBody, busPaint);
+    body.position.y = 0.29;
+    const windows = new THREE.Mesh(busGlass, glass);
+    windows.position.y = 0.38;
+    mesh.add(body, windows);
+  }
+  const step = Math.floor(Math.random() * (route.path.length - 1));
   scene.add(mesh);
-  cars.push({ mesh, from: [r, c], to: [tr, tc], t: Math.random(), speed: 1.1 + Math.random() * 0.7 });
+  cars.push({ mesh, route, step, direction: 1, from: route.path[step], to: route.path[step+1],
+    t: Math.random(), speed: route.bus ? 1.15 : 1.5, wait: 0 });
 }
 
 function removeCar(i) {
@@ -1231,34 +1638,37 @@ function placeCar(car) {
   car.mesh.rotation.y += delta * 0.25;
 }
 
+let displayedRoutes;
 function updateTraffic(dt) {
-  const roads = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (grid[r][c].type === "road" && roadNeighbours(r, c).length) roads.push([r, c]);
+  if (displayedRoutes !== routes) {
+    displayedRoutes = routes;
+    // Retain moving vehicles on routes that survived a change in demand.
+    const key = route => route.bus + ":" + route.path.join(";");
+    const active = new Map(routes.map(route => [key(route), route]));
+    for (let i = cars.length - 1; i >= 0; i--) {
+      if (!active.delete(key(cars[i].route))) removeCar(i);
+    }
+    const pending = [...active.values()].sort((a,b) => Number(b.bus) - Number(a.bus) || b.count - a.count);
+    for (const route of pending) {
+      if (cars.length >= 36) break;
+      spawnCar(route);
     }
   }
-  const want = population === 0 ? 0 : Math.min(36, Math.floor(roads.length / 3), 2 + Math.floor(population / 70));
-
-  for (let i = cars.length - 1; i >= 0; i--) {
-    const { from, to } = cars[i];
-    if (grid[from[0]][from[1]].type !== "road" || grid[to[0]][to[1]].type !== "road") removeCar(i);
-  }
-  if (cars.length < want && roads.length) spawnCar(roads);
-  if (cars.length > want && cars.length) removeCar(cars.length - 1);
-
-  const pace = speed === 0 ? 0 : 1 + (speed - 1) * 0.5;
+  const pace = speed === 0 || isModal() ? 0 : 1 + (speed - 1) * 0.5;
   for (const car of cars) {
-    car.t += (dt * car.speed * pace) / TILE;
-    while (car.t >= 1) {
+    const i = roadIndex(...car.to);
+    car.wait = Math.max(0, car.wait - dt * pace);
+    if (!car.wait) car.t += dt * car.speed * pace / (TILE * (1 + Math.min(3, load[i])));
+    if (car.t >= 1) {
       car.t -= 1;
-      const [r, c] = car.to;
-      const options = roadNeighbours(r, c);
-      // Prefer not to U-turn unless it's a dead end.
-      const forward = options.filter(([nr, nc]) => nr !== car.from[0] || nc !== car.from[1]);
-      const pick = forward.length ? forward : options;
+      car.step += car.direction;
+      if (junction[i]) car.wait = 0.35 + Math.min(1, load[i]);
+      if (!car.step || car.step === car.route.path.length - 1) {
+        car.direction *= -1;
+        if (car.route.bus) car.wait += 1;
+      }
       car.from = car.to;
-      car.to = pick.length ? pick[Math.floor(Math.random() * pick.length)] : car.to;
+      car.to = car.route.path[car.step + car.direction];
     }
     placeCar(car);
   }
@@ -1272,7 +1682,7 @@ function clearTraffic() {
 // A translucent sheet over the ground that colours each lot by pollution or
 // land value, so you can see why a neighbourhood is (or isn't) growing.
 
-const OVERLAYS = ["off", "pollution", "land value", "power"];
+const OVERLAYS = ["off", "pollution", "land value", "power", "traffic"];
 let overlay = "off";
 const overlayData = new Uint8Array(COLS * ROWS * 4);
 const overlayTexture = new THREE.DataTexture(overlayData, COLS, ROWS, THREE.RGBAFormat);
@@ -1301,13 +1711,18 @@ function paintOverlay() {
       const i = r * COLS + c;
       const t = grid[r][c];
       let rgba;
-      if (overlay === "pollution") {
+      if (overlay === "traffic") {
+        rgba = t.type !== "road" ? [0,0,0,0] : load[i] >= 1 ? [245,49,43,225] :
+          load[i] >= 0.65 ? [255,177,20,210] : [34,215,151,170];
+      } else if (services[overlay]) {
+        rgba = coverage[overlay][i] ? [28, 234, 184, 175] : ZONES.has(t.type) ? [255, 100, 65, 170] : [0, 0, 0, 0];
+      } else if (overlay === "pollution") {
         const p = pollution[i];
         rgba = [...mix([90, 200, 90], [150, 60, 20], p), 40 + p * 170];
       } else if (overlay === "land value") {
         const v = landValue[i];
         rgba = [...mix([200, 70, 60], [60, 140, 230], v), 150];
-      } else if (ZONES.has(t.type) || isConductive(t)) {
+      } else if (ZONES.has(t.type) || services[t.type] || isConductive(t)) {
         rgba = t.powered ? [255, 220, 60, 170] : [220, 50, 40, 190];
       } else {
         rgba = [0, 0, 0, 0];
@@ -1320,21 +1735,27 @@ function paintOverlay() {
 }
 
 const OVERLAY_LEGENDS = {
+  traffic: "<b>Traffic</b><br>Green · clear<br>Amber · busy<br>Red · overloaded",
   pollution: '<b>Pollution</b><span class="ramp" style="background:linear-gradient(90deg,#5ac85a,#963c14)"></span><span class="ends"><span>Clean</span><span>Smoggy</span></span>',
   "land value": '<b>Land value</b><span class="ramp" style="background:linear-gradient(90deg,#c8463c,#3c8ce6)"></span><span class="ends"><span>Low</span><span>High</span></span>',
   power: '<b>Power</b><span class="ramp" style="background:linear-gradient(90deg,#ffdc3c 50%,#dc3228 50%)"></span><span class="ends"><span>Powered</span><span>No power</span></span>',
 };
 
-overlayBtn.addEventListener("click", () => {
-  overlay = OVERLAYS[(OVERLAYS.indexOf(overlay) + 1) % OVERLAYS.length];
+function setOverlay(mode) {
+  overlay = mode;
   const label = `Map view: ${overlay}`;
   overlayBtn.title = `${label} (V)`;
   overlayBtn.setAttribute("aria-label", label);
   overlayBtn.setAttribute("aria-pressed", String(overlay !== "off"));
   viewTagEl.hidden = overlay === "off";
   if (overlay !== "off") viewTagEl.innerHTML = OVERLAY_LEGENDS[overlay];
-  sfx.click();
   paintOverlay();
+}
+$("trafficBtn").addEventListener("click", () => setOverlay("traffic"));
+overlayBtn.addEventListener("click", () => {
+  const modes = services[tool] ? [...OVERLAYS, tool] : OVERLAYS;
+  setOverlay(modes[(modes.indexOf(overlay) + 1) % modes.length]);
+  sfx.click();
 });
 
 // --- game feel: floating text, dust, pop-ins --------------------------------
@@ -1381,6 +1802,7 @@ const puffGeometry = new THREE.BoxGeometry(0.22, 0.22, 0.22);
 const particles = [];
 
 function puff(r, c, color, count) {
+  if (reducedMotion.matches || !speed) return;
   for (let i = 0; i < count && particles.length < 160; i++) {
     const mesh = new THREE.Mesh(
       puffGeometry,
@@ -1422,6 +1844,8 @@ function updateParticles(dt) {
 
 // Newly placed or newly grown tiles spring up out of the ground.
 const popping = [];
+const frameGeometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.95,1,1.95).translate(0,0.5,0));
+const frameMaterial = new THREE.LineBasicMaterial({color:0xffbf32});
 
 function easeOutBack(t) {
   const k = 1.9;
@@ -1431,8 +1855,12 @@ function easeOutBack(t) {
 function updatePopping(now) {
   for (let i = popping.length - 1; i >= 0; i--) {
     const p = popping[i];
-    const t = Math.min(1, (now - p.start) / 380);
-    p.node.scale.set(1, Math.max(0.02, easeOutBack(t)), 1);
+    const t = !p.node.parent || reducedMotion.matches ? 1 : Math.min(1, (now - p.start) / (p.frame ? 1250 : 380));
+    if (p.frame) {
+      p.frame.scale.y = 0.25 + 1.6 * t;
+      p.node.scale.y = 0.04 + 0.96 * THREE.MathUtils.smoothstep(t, 0, 1);
+      if (t === 1) cityGroup.remove(p.frame);
+    } else p.node.scale.set(1, Math.max(0.02, easeOutBack(t)), 1);
     if (t >= 1) popping.splice(i, 1);
   }
 }
@@ -1567,7 +1995,7 @@ const helpClose = $("helpClose");
 let helpReturnFocus = null;
 
 function isModal() {
-  return !titleScreen.hidden || !helpScreen.hidden || !!document.getElementById("loading");
+  return budget.open || !titleScreen.hidden || !helpScreen.hidden || !!document.getElementById("loading");
 }
 
 function cityIsEmpty() {
@@ -1581,7 +2009,7 @@ function showTitle() {
     ? `${RANKS[rankIndex(population)][1]} · ${population.toLocaleString()} people · ${dateEl.textContent}`
     : "";
   titleScreen.hidden = false;
-  controls.autoRotate = true;
+  controls.autoRotate = !reducedMotion.matches;
   controls.autoRotateSpeed = 0.6;
   (hasCity ? continueBtn : $("startBtn")).focus();
 }
@@ -1606,7 +2034,11 @@ function closeHelp() {
 }
 
 function resetCity() {
+  worldTime = 0;
+  finishStroke();
   newCity();
+  selectTool("road", true);
+  setSpeed(1);
   taxRate = 9;
   taxRateInput.value = taxRate;
   resetTiles();
@@ -1638,11 +2070,45 @@ fullscreenBtn.addEventListener("click", toggleFullscreen);
 
 // --- shell wiring --------------------------------------------------------
 
+const servicesBtn = $("servicesBtn");
+const standardTools = [...toolbar.children];
+const serviceTools = [];
+for (const type of serviceTypes) {
+  const def = services[type];
+  TILE_NAMES[type] = [def.icon, def.name];
+  TOOL_NAMES[type] = "Build " + def.name;
+  TOOL_COLORS[type] = def.color;
+  OVERLAY_LEGENDS[type] = type === "bus" ? "<b>Bus stops</b><br>Mint · stop nearby<br>Orange · no stop" : "<b>" + def.name + "</b><br>Mint · served<br>Orange · out of reach";
+  const btn = document.createElement("button");
+  btn.className = "tool";
+  btn.dataset.tool = type;
+  btn.title = def.effect + " · $" + def.fee + "/mo";
+  btn.innerHTML = '<span class="tool-icon">' + def.icon + '</span><span class="tool-name">' + def.name + '</span><small>$' + def.cost + '</small>';
+  serviceTools.push(btn);
+}
+const back = document.createElement("button");
+back.className = "tool";
+back.innerHTML = "←<br>Build";
+let previousTool = "road";
+back.onclick = () => selectTool(previousTool);
+servicesBtn.onclick = () => selectTool(services[tool] ? previousTool : "school");
+
 function selectTool(name, quiet) {
   if (!TOOLS[name]) return;
+  if (!!services[name] !== !!services[tool]) {
+    if (services[name]) previousTool = tool;
+    toolbar.replaceChildren(...(services[name] ? [back, ...serviceTools] : standardTools));
+    servicesBtn.setAttribute("aria-pressed", String(!!services[name]));
+    toolbar.scrollLeft = 0;
+  }
   tool = name;
+  if (services[name]) setOverlay(name);
+  else if (services[overlay]) setOverlay("off");
+  updateHUD();
   for (const el of toolbar.querySelectorAll(".tool")) {
+    if (!el.dataset.tool) continue;
     const on = el.dataset.tool === name;
+    if (on && services[name]) el.scrollIntoView({ block: "nearest", inline: "nearest" });
     el.classList.toggle("active", on);
     el.setAttribute("aria-pressed", String(on));
   }
@@ -1707,6 +2173,12 @@ function updateCameraKeys(dt) {
 
 let speedBeforePause = 1;
 document.addEventListener("keydown", (e) => {
+  if (budget.open) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !isModal() && !e.shiftKey) {
+    e.preventDefault();
+    if (!e.repeat) undoBuild();
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toLowerCase();
   const target = e.target instanceof Element ? e.target : document.body;
@@ -1731,6 +2203,12 @@ document.addEventListener("keydown", (e) => {
     }
     sfx.click();
     e.preventDefault();
+  } else if (key === "b") {
+    servicesBtn.click();
+  } else if (key === "n" && !e.repeat) {
+    $("skyBtn").click();
+  } else if (key === "t") {
+    setOverlay(overlay === "traffic" ? "off" : "traffic");
   } else if (key === "v") {
     overlayBtn.click();
   } else if (key === "m") {
@@ -1744,9 +2222,19 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("keyup", (e) => heldKeys.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => heldKeys.clear());
 
+$("budgetBtn").addEventListener("click", () => {
+  heldKeys.clear();
+  forecast();
+  budget.showModal();
+});
+$("budgetTax").addEventListener("input", () => {
+  taxRateInput.value = $("budgetTax").value;
+  taxRateInput.dispatchEvent(new Event("input"));
+});
 taxRateInput.addEventListener("input", () => {
   taxRate = Number(taxRateInput.value);
   refreshCity();
+  saveCity();
 });
 
 newCityBtn.addEventListener("click", () => {
@@ -1800,14 +2288,18 @@ function loop(now) {
     lastTick = now;
     simulateTick();
   }
-  syncScene(now);
-  updateTraffic(dt);
-  updateParticles(dt);
-  updatePopping(now);
+  const liveDt = speed && !isModal() && !document.hidden ? dt : 0;
+  worldTime += liveDt;
+  syncScene(worldTime * 1000);
+  if (liveDt) updateSky();
+  updateWalkers();
+  updateTraffic(liveDt);
+  updateParticles(liveDt);
+  updatePopping(worldTime * 1000);
   updateCameraKeys(dt);
   if (overlayDirty) paintOverlay();
 
-  const t = now / 1000;
+  const t = reducedMotion.matches ? 0 : worldTime;
   for (const item of bobbing) {
     item.mesh.position.y = 2.4 + Math.sin(t * 2.4 + item.phase) * 0.16;
     item.mesh.rotation.y = t * 1.2 + item.phase;
@@ -1821,7 +2313,7 @@ function loop(now) {
 newCity();
 resetTiles();
 if (!loadCity()) refreshCity();
-selectTool("bulldoze", true);
+selectTool("road", true);
 setSpeed(1);
 resize();
 

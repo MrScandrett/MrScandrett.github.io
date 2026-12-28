@@ -1,6 +1,6 @@
 /* rosetta3d/game.mjs: runs a level's rules and goals while it is played (pure: no DOM or Three.js).
  *
- *   const game = createGame(world, player, { say, goal, won, sent, restart, fired, says, hurt, fainted });
+ *   const game = createGame(world, player, { say, goal, won, sent, restart, fired, says, hurt, fainted, sound });
  *   world.step(dt); player.step(dt, input); game.step(dt);   // in that order
  *   game.reset();                                            // after world.load() or world.reset()
  *   game.ready → { label } when something in reach can be used, or someone talked to; game.use() does it
@@ -24,14 +24,14 @@ import { OPS, BIG, fillIn, goalsOf, unitsOf } from './rules.mjs';
 const TOUCH = 0.08, LET_GO = 0.25;   // m beyond the body: touching starts, and ends
 const REACH = 1.1;                   // m, at a height of 1.7 m
 
-export function createGame(world, player, { say, goal, won, sent, restart, fired, says, hurt: hit, fainted } = {}) {
+export function createGame(world, player, { say, goal, won, sent, restart, fired, says, hurt: hit, fainted, sound } = {}) {
   const values = new Map(), finished = new Set(), bag = new Map();
   let hearts = 0, safe = 0, peak = 0, falls = 0, lands = 0, empty = false, signs = new Set(), seconds = 0, lost = 0, complete = false;
   const people = createPeople(world, player, { says }), answers = { busy: new Map() };
   let talk = null, spoken = 0, scene = null, rules = [], news = [], ready = null, again = false, first = true;
 
   function reset() {
-    scene = world.scene; values.clear(); finished.clear(); talk = null; answers.busy.clear(); people.reset(); news = []; ready = null; again = false; first = true;
+    sound?.('quiet'); scene = world.scene; values.clear(); finished.clear(); talk = null; answers.busy.clear(); people.reset(); news = []; ready = null; again = false; first = true;
     bag.clear(); player.place = null; hearts = scene.health?.hearts || 0; safe = 0; peak = player.pos[1]; falls = player.respawns; lands = player.landings; empty = false; signs = new Set(); seconds = lost = 0; complete = false;
     for (const v of scene.vars || []) values.set(v.id, v.start);
     rules = (scene.rules || []).filter((r) => !r.off).map((r) => ({ rule: r, units: unitsOf(scene, r.when.thing), on: new Map(), was: r.when.type === 'becomes' && passes(r.when), wait: 0, spent: false, busy: new Map() }));
@@ -111,6 +111,7 @@ export function createGame(world, player, { say, goal, won, sent, restart, fired
       case 'heal': if (!empty && scene.health) hearts = Math.min(scene.health.hearts, hearts + Math.round(s.by)); break;
       case 'give': case 'take': { if (!scene.items?.some((t) => t.id === s.item)) break; const n = Math.min(MOST, (bag.get(s.item) || 0) + (s.type === 'give' ? s.count : -s.count)); if (n > 0) bag.set(s.item, n); else bag.delete(s.item); break; }
       case 'boost': player.launch(s.up); break;
+      case 'sound': sound?.(s.sound); break;
       case 'goal': finish(s.zone); break;
       case 'restart': again = true; break;
       default:
@@ -181,6 +182,9 @@ export function createGame(world, player, { say, goal, won, sent, restart, fired
     if (again) { again = false; restart?.(); }
   }
 
+  /* Several rules can answer one thing. The button shows the words of the first that would do something now. */
+  const labelOf = (key) => rules.find((r) => r.rule.when.type === 'use' && !r.spent && r.units.some((u) => u.key === key) && (r.rule.if || []).every(passes))?.rule.when.label;
+
   /* The nearest usable thing in front of the player, with nothing in the way. */
   function look() {
     ready = null; let best = Infinity;
@@ -188,13 +192,13 @@ export function createGame(world, player, { say, goal, won, sent, restart, fired
     for (const r of rules) {
       if (r.rule.when.type !== 'use' || r.spent) continue;
       for (const u of r.units) {
-        const d = gap(u); if (d > far || d >= best) continue;
+        const d = gap(u); if (d > far || d >= best || rules.some((o) => o.rule.when.type === 'use' && o.busy.has(u.key) && o.units.some((x) => x.key === u.key))) continue;   // still answering the last press
         const parts = partsOf(u), clear = parts.some((p) => {
           const to = p.pos.map((v, i) => Math.min(p.max[i], Math.max(p.min[i], i === 1 ? eye[1] : v)) - eye[i]), l = Math.hypot(...to);
           if (d > 0.3 && to[0] * Math.sin(player.yaw) + to[2] * Math.cos(player.yaw) < 0) return false;
           const hit = l > 0.01 && world.raycast(eye, to.map((v) => v / l), l); return !hit || u.ids.includes(hit.id) || hit.t > l - 0.05;
         });
-        if (clear) { best = d; ready = { key: u.key, ids: u.ids, label: r.rule.when.label || 'Use' }; }
+        if (clear) { best = d; ready = { key: u.key, ids: u.ids, label: labelOf(u.key) || r.rule.when.label || 'Use' }; }
       }
     }
     if (talk) { ready = null; return; }
@@ -225,10 +229,11 @@ export function createGame(world, player, { say, goal, won, sent, restart, fired
   }
   const objectives = () => goalsOf(scene).map((z) => ({ zone: z, done: finished.has(z.id), open: isOpen(z, finished), ...(z.by === '@count' && values.has(z.count.var) && { have: Math.min(values.get(z.count.var), z.count.value), need: z.count.value }) }));
 
-  /* A sliding door waits for whoever is in the doorway, like the doors of a lift. */
-  world.guard = (part, by) => {
+  /* A sliding door waits for whoever is in the doorway, like the doors of a lift. `going` says how far each sliding part is about to
+     move: someone riding one of them moves too, so a rail or a fellow passenger on the same ferry is not coming at them. */
+  world.guard = (part, by, going) => {
     return [player, ...people.list.filter((p) => !p.away).map((p) => p.body)].some((c) => {
-      const r = c.radius, low = c.pos[1] + r; return world.touching(part, by, c.pos[0], c.pos[2], low, Math.max(low, c.pos[1] + c.tall - r), r - 0.02);
+      const r = c.radius, low = c.pos[1] + r, ride = going?.get(c.deck), rel = ride ? by.map((v, i) => v - ride[i]) : by; return world.touching(part, rel, c.pos[0], c.pos[2], low, Math.max(low, c.pos[1] + c.tall - r), r - 0.02);
     });
   };
   reset();

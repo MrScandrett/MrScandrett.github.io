@@ -1,25 +1,33 @@
+import { createStateEditor } from './rosetta3d/state-editor.mjs';
+import { saveSnapshot, listSnapshots, readSnapshot, removeSnapshot } from './rosetta3d/snapshots.mjs';
+import { collectWorld, restoreWorld, packProject, unpackProject } from './rosetta3d/project.mjs';
 /* game-studio.mjs: Game Studio 3D. The page wiring for game-studio.html.
  * The rules live elsewhere: movement in rosetta3d/controller.mjs, the level in rosetta3d/testing-grounds.mjs,
  * what plays in rosetta3d/animation-graph.mjs, GLB loading and posing in rosetta3d/character.mjs. This file draws, listens and reports. */
 import { arrivedByHandoff, takeFile } from './handoff.mjs';
-import { ANIM_DEFAULTS, SLOTS } from './rosetta3d/animation-graph.mjs';
+import { ANIM_DEFAULTS, SLOTS, transitionSettings } from './rosetta3d/animation-graph.mjs';
 import { MODES, createCamera } from './rosetta3d/camera.mjs';
 import { DEFAULTS, airTime, createCharacter, createWorld, takeoffSpeed } from './rosetta3d/controller.mjs';
 import { createGame } from './rosetta3d/game.mjs';
 import { ICONS, clock, isOpen } from './rosetta3d/quest.mjs';
-import { goalsOf, phrases, showNumber } from './rosetta3d/rules.mjs';
+import { goalsOf, phrases, scripts, showNumber } from './rosetta3d/rules.mjs';
 import { emptyScene, fromFile, toFile } from './rosetta3d/scene-edit.mjs';
 import { LEVELS } from './rosetta3d/starter-levels.mjs';
 import { createLevelView } from './rosetta3d/level-view.mjs';
-import { createCrowdView, standing } from './rosetta3d/crowd-view.mjs';
+import { clothe, createCrowdView, standing } from './rosetta3d/crowd-view.mjs';
 import { createLightView } from './rosetta3d/light-view.mjs';
-import { MAX_LEVELS, deleteLevel, listLevels, loadLevel, newLevelId, saveLevel } from './rosetta3d/level-store.mjs';
+import { createSounds } from './rosetta3d/sounds.mjs';
+import { MAX_LEVELS, deleteLevel, incomingLinks, listLevels, loadLevel, newLevelId, saveLevel, saveWorld } from './rosetta3d/level-store.mjs';
 import { clipWords, loadCharacter } from './rosetta3d/character.mjs';
 import { clearCharacter, loadSavedCharacter, saveCharacter } from './rosetta3d/character-store.mjs';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('gs-canvas');
-const DUMMY = new URL('../models/animation-studio/quaternius-human.glb', import.meta.url).href;
+const asked = new URLSearchParams(location.search);
+const embedded = !window.studioPlayer && asked.has('embed') && Object.hasOwn(LEVELS, asked.get('level'));
+const standalone = window.studioPlayer || (embedded ? { playing: false } : null);
+if (embedded) document.documentElement.classList.add('gs-embedded');
+const DUMMY = standalone?.dummy || new URL('../models/animation-studio/quaternius-human.glb', import.meta.url).href;
 const SAVE_KEY = 'classroomos:game-studio:v1';
 const MAX_BYTES = 60 * 1024 * 1024;
 const STEP = 1 / 60;
@@ -34,9 +42,9 @@ const FIELDS = {
   jumpHeight: { unit: 'm', digits: 1 }, gravity: { unit: 'm/s²', digits: 2 },
   maxSlope: { unit: '°', digits: 0 }, step: { unit: 'm', digits: 2 }, airControl: { unit: '%', digits: 0, scale: 100 },
 };
-const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
+const saved = standalone ? {} : (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
 const DEFAULT_LEVEL = 'testing-grounds';
-const asked = new URLSearchParams(location.search);
+
 let levelId = [asked.get('level'), saved.level, DEFAULT_LEVEL].find((id) => typeof id === 'string' && (Object.hasOwn(LEVELS, id) || loadLevel(id)));
 let level = LEVELS[levelId]?.scene || loadLevel(levelId);
 const world = createWorld(level);
@@ -54,7 +62,7 @@ for (const key of Object.keys(FIELDS)) {
   if (Number.isFinite(v) && saved.settings?.[key] !== undefined) cfg[key] = clamp(v, Number(input.min), Number(input.max));
   input.addEventListener('input', () => { cfg[key] = Number(input.value); showSettings(); persist(); });
 }
-const anim = { ...ANIM_DEFAULTS };
+const anim = { ...ANIM_DEFAULTS, transitions: transitionSettings(saved.anim?.transitions) };
 for (const [key, normal] of Object.entries(ANIM_DEFAULTS)) if (typeof saved.anim?.[key] === typeof normal) anim[key] = saved.anim[key];
 anim.fade = clamp(anim.fade, 0, 0.6) || 0;
 const plainSlots = (v) => Object.fromEntries(Object.keys(SLOTS).filter((k) => typeof v?.[k] === 'string').map((k) => [k, v[k]]));
@@ -62,6 +70,7 @@ let dummySlots = plainSlots(saved.dummySlots);
 const amount = (key) => { const f = FIELDS[key]; return `${(cfg[key] * (f.scale || 1)).toFixed(f.digits)}${/^[°%]/.test(f.unit) ? '' : ' '}${f.unit}`; };
 function persist() {
   doneIn[levelId] = [...done];
+  if (standalone) return;
   const settings = Object.fromEntries(Object.keys(FIELDS).map((k) => [k, cfg[k]]));
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings, done: doneIn, best: bestIn, level: levelId, anim, dummySlots, camera: cam.mode, look: { speed: cam.lookSpeed, invert: cam.invert, fov } })); } catch { /* storage blocked: play on */ }
 }
@@ -81,11 +90,12 @@ $('gs-reset-settings').addEventListener('click', () => { for (const key of Objec
 /* What the game says about a goal in this run: open or not, and how far a count has got. */
 const runOf = (z) => game.objectives().find((o) => o.zone.id === z.id);
 function showStations() {
+  showSound();
   $('gs-stations').replaceChildren(...goalsOf(level).map((z) => {
     const li = document.createElement('li'), mark = document.createElement('span'), text = document.createElement('div'), name = document.createElement('b'), hint = document.createElement('small');
     const run = runOf(z), shut = run && !run.open && !done.has(z.id); li.className = done.has(z.id) ? 'gs-done' : shut ? 'gs-shut' : '';
     mark.className = 'gs-tick'; mark.textContent = done.has(z.id) ? '✓' : ''; mark.setAttribute('aria-hidden', 'true');
-    name.textContent = z.label; hint.textContent = done.has(z.id) ? 'Done' : shut ? 'Finish the one before it first.' : [run?.need !== undefined && `${showNumber(run.have)} of ${showNumber(run.need)}.`, z.hint].filter(Boolean).join(' ');
+    name.textContent = (z.destination ? '➜ ' : '') + z.label; hint.textContent = done.has(z.id) ? 'Done' : shut ? 'Finish the one before it first.' : [run?.need !== undefined && `${showNumber(run.have)} of ${showNumber(run.need)}.`, z.hint].filter(Boolean).join(' ');
     if (z.bonus) name.append(Object.assign(document.createElement('i'), { className: 'gs-bonus', textContent: 'Bonus' }));
     text.append(name, hint); li.append(mark, text);
     return li;
@@ -96,6 +106,7 @@ function showStations() {
 $('gs-reset-stations').addEventListener('click', () => { done.clear(); showStations(); persist(); refreshSigns(); });
 /* The game reports a goal every time it is reached in a run; the ticks here last until they are cleared. */
 function reached(z) {
+    if (z.destination) unlockTravel(z);
     refreshSigns(); if (level.zones.some((o) => o.after)) showStations();
     if (done.has(z.id)) return;
     done.add(z.id); showStations(); persist(); refreshSigns();
@@ -116,6 +127,8 @@ let jumpPressed = false;
 canvas.addEventListener('keydown', (e) => {
   if (building) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyN' && !e.repeat && !game.talk) { $('gs-travel').querySelector('button')?.click(); return; }
+  if (e.code === 'KeyX' && !e.repeat && player.rover) { toggleDrive(); return; }
   if (e.code === 'KeyR') { restart(); return; }
   if (e.code === 'KeyB') { setBuilding(true); return; }
   if (e.code === 'KeyF' || e.code === 'Enter') { if (!e.repeat) useOrAct(); return; }
@@ -136,7 +149,7 @@ const isHeld = (name) => [...held].some((code) => KEYS[code] === name);
 
 const cam = createCamera(world);
 cam.yaw = player.yaw;
-const restart = () => { daytime = 0; crowd?.quiet(); lights?.cut(); world.reset(); player.respawn(); game.reset(); refreshSigns(); showStations(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
+const restart = () => { scriptEvents?.reset(); $('gs-travel').replaceChildren(); $('gs-travel').hidden = true; daytime = 0; crowd?.quiet(); lights?.cut(); world.reset(); player.respawn(); game.reset(); refreshSigns(); showStations(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
 let snap = true;
 const drags = new Map();
 canvas.addEventListener('pointerdown', (e) => {
@@ -189,6 +202,7 @@ function readPad(dt) {
   const dead = (v) => (Math.abs(v) < 0.15 ? 0 : v), on = (i) => !!p.buttons[i]?.pressed, hit = (i) => on(i) && padWas[i] === false;
   cam.turn(dead(p.axes[2]) * 2.6 * dt, dead(p.axes[3]) * 1.8 * dt);
   if (game.talk) { if (hit(12)) moveAnswer(-1); if (hit(13)) moveAnswer(1); if (hit(0)) answer(Math.max(0, answers().indexOf(document.activeElement))); if (hit(1)) game.hangUp(); padWas = p.buttons.map((b) => b.pressed); return null; }
+  if (hit(10) && player.rover) toggleDrive();
   if (hit(0)) jumpPressed = true;
   if (hit(2)) useOrAct();
   [12, 15, 13, 14].forEach((button, slot) => { if (hit(button)) useSlot(slot); });
@@ -231,6 +245,31 @@ if (Number.isFinite(saved.look?.speed)) cam.lookSpeed = clamp(saved.look.speed, 
 if (Number.isFinite(saved.look?.fov)) fov = clamp(saved.look.fov, 35, 100);
 cam.invert = saved.look?.invert === true;
 
+function toggleDrive() {
+  if (building || game.talk) return;
+  if (player.carrying || player.crouched) return say('Stand up and put down what you are carrying first.');
+  setCrouch(false);
+  if (player.toggleDrive()) {
+    const front = player.rover.axes[2];
+    if (!MODES[cam.mode].locked) cam.yaw = Math.atan2(front[0],front[2]);
+    say('Forward / back to drive · Left / right to steer · C brakes · X to walk');
+  } else say('On foot. Walk or jump off the deck.');
+}
+$('gs-drive').onclick = () => { toggleDrive(); canvas.focus({preventScroll:true}); };
+let drivingLastFrame = false;
+function showDrive() {
+  const button = $('gs-drive'), driving = player.driving;
+  if (driving !== drivingLastFrame) {
+    setCrouch(false);
+    $('gs-crouch').textContent = driving ? 'Brake' : 'Crouch';
+    drivingLastFrame = driving;
+  }
+  button.hidden = !player.rover || !!game.talk;
+  if (button.hidden) return;
+  const speed = Math.hypot(player.rover.v[0], player.rover.v[2]);
+  const label = driving ? 'Exit (X) · ' + speed.toFixed(1) + ' m/s' : 'Drive rover (X)';
+  if (button.textContent !== label) button.textContent = label;
+}
 function readInput(dt) {
   const gp = readPad(dt);
   let x = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0), y = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0), run = isHeld('run');
@@ -240,7 +279,7 @@ function readInput(dt) {
   // Forward is wherever the camera looks.
   const sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw);
   if (game.talk) { x = y = 0; jumpPressed = false; }   // no walking off in the middle of a sentence
-  const input = { x: sin * y - cos * x, z: cos * y + sin * x, run, jump: jumpPressed, crouch: isHeld('crouch') || crouchOn || !!gp?.crouch, side: x };
+  const input = { x: sin * y - cos * x, z: cos * y + sin * x, run, jump: jumpPressed, crouch: isHeld('crouch') || crouchOn || !!gp?.crouch, side: x, throttle: y };
   jumpPressed = false;
   return input;
 }
@@ -273,12 +312,16 @@ function placeCamera(dt) {
   capsule.visible = $('gs-show-capsule').checked && cam.mode !== 'first';
 }
 function frame(dt) {
+  if (standalone && !standalone.playing) return;
   dt = Math.min(dt, 0.1);
   if (building) { buildFrame(dt); return; }
   const input = readInput(dt);
   const turn = (isHeld('camRight') ? 1 : 0) - (isHeld('camLeft') ? 1 : 0);
   if (turn) cam.turn(turn * 2 / cam.lookSpeed * dt, 0);
-  if (MODES[cam.mode].swing && !drags.size && !player.riding) cam.yaw -= input.side * 0.7 * dt;
+  if (player.driving && !drags.size && !turn && !MODES[cam.mode].locked) {
+    const angle = player.yaw - cam.yaw;
+    cam.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-6*dt));
+  } else if (!player.driving && MODES[cam.mode].swing && !drags.size && !player.riding) cam.yaw -= input.side * 0.7 * dt;
   lag += dt * slow;
   while (lag >= STEP) {
     last.splice(0, 3, ...player.pos);
@@ -296,7 +339,7 @@ function frame(dt) {
   const y = last[1] + (player.pos[1] - last[1]) * a;
   seen[1] = snap || !player.grounded ? y : seen[1] + (y - seen[1]) * (1 - Math.exp(-22 * dt));
   if (model) { model.root.position.set(...seen); model.root.rotation.y = player.yaw; model.update(dt * slow, player, { ground: groundUnder }); showMix(); }
-  showGame(); levelView.showParts(world.parts); levelView.moveMovers(world.movers, a); levelView.moveLoose(world.physics, a); showGrab();
+  showDrive(); showGame(); levelView.showParts(world.parts); levelView.moveMovers(world.movers, a); levelView.moveLoose(world.physics, a); showGrab();
   crowd.draw(game.people.list, dt * slow, { alpha: a, ground: groundFor, eye: view.camera.position.toArray() });
   if (capsuleTall !== player.tall) sizeCapsule();
   capsule.position.set(seen[0], seen[1] + player.tall / 2, seen[2]);
@@ -322,8 +365,8 @@ function buildFrame(dt) {
 const STATES = { idle: 'Standing', walk: 'Walking', run: 'Running', jump: 'Jumping', fall: 'Falling', slide: 'Sliding: too steep', swim: 'Swimming' };
 let hudText = '';
 function hud() {
-  const pose = player.crouched && player.grounded ? 'Crouching' : player.riding && player.state === 'idle' ? 'Riding' : world.physics?.held ? `${STATES[player.state]}, carrying` : STATES[player.state];
-  const text = `${player.blocked && player.grounded && player.speed < 0.3 ? 'Blocked' : pose}|${player.speed.toFixed(1)} m/s|${Math.max(0, player.pos[1]).toFixed(1)} m up`;
+  const pose = player.driving ? 'Driving' : player.crouched && player.grounded ? 'Crouching' : player.riding && player.state === 'idle' ? 'Riding' : world.physics?.held ? `${STATES[player.state]}, carrying` : STATES[player.state];
+  const text = `${player.blocked && player.grounded && player.speed < 0.3 ? 'Blocked' : pose}|${(player.driving ? Math.hypot(player.rover.v[0],player.rover.v[2]) : player.speed).toFixed(1)} m/s|${Math.max(0, player.pos[1]).toFixed(1)} m up`;
   if (text === hudText) return;
   hudText = text;
   text.split('|').forEach((part, i) => { $('gs-hud').children[i].textContent = part; });
@@ -341,7 +384,7 @@ function setHeight(h, save = true) {
   if (record) { record.height = cfg.height; if (save) remember(); }
 }
 let rememberTimer;
-function remember() { clearTimeout(rememberTimer); rememberTimer = setTimeout(() => { if (record && !record.dummy) saveCharacter(record); }, 400); }
+function remember() { if (standalone) return; clearTimeout(rememberTimer); rememberTimer = setTimeout(() => { if (record && !record.dummy) saveCharacter(record); }, 400); }
 $('gs-height').addEventListener('input', () => setHeight(Number($('gs-height').value)));
 $('gs-turn').addEventListener('click', () => { if (!record) return; record.turn = ((record.turn || 0) + 90) % 360; model.setTurn(record.turn); remember(); });
 
@@ -352,7 +395,9 @@ let skeleton = null, slow = 1;
 const shortName = (name) => clipWords(name).replace(/^./, (c) => c.toUpperCase()) || name;
 const swatch = (slot) => { const i = document.createElement('i'); i.className = 'gs-swatch'; i.style.background = COLOURS[slot]; return i; };
 
+const machine = standalone ? null : createStateEditor(anim, persist);
 function showAnimation() {
+  machine?.refresh();
   for (const key of SWITCHES) $(`gs-anim-${key}`).checked = anim[key];
   setSlider($('gs-fade'), anim.fade); $('gs-fade-out').textContent = `${anim.fade.toFixed(2)} s`;
   setSlider($('gs-slow'), slow); $('gs-slow-out').textContent = slow === 1 ? 'normal' : `${Math.round(slow * 100)}%`;
@@ -360,7 +405,7 @@ function showAnimation() {
 for (const key of SWITCHES) $(`gs-anim-${key}`).addEventListener('change', () => { anim[key] = $(`gs-anim-${key}`).checked; persist(); });
 $('gs-fade').addEventListener('input', () => { anim.fade = Number($('gs-fade').value); showAnimation(); persist(); });
 $('gs-slow').addEventListener('input', () => { slow = Number($('gs-slow').value); showAnimation(); });
-$('gs-reset-anim').addEventListener('click', () => { Object.assign(anim, ANIM_DEFAULTS); slow = 1; showAnimation(); persist(); if (model) chooseClips({}); });
+$('gs-reset-anim').addEventListener('click', () => { Object.assign(anim, ANIM_DEFAULTS, { transitions: transitionSettings() }); slow = 1; showAnimation(); persist(); if (model) chooseClips({}); });
 
 function chooseClips(choices) {
   model.setSlots(choices);
@@ -394,6 +439,7 @@ function showClips() {
 /* What is playing right now, as a bar split by weight. The heart of the lesson, so it updates live. */
 let mixText = '';
 function showMix() {
+  machine?.update(model.graph);
   const w = Object.entries(model.graph.weights).filter(([, v]) => v > 0.005).map(([slot, v]) => [slot, Math.round(v * 100)]);
   if (model.graph.action.upper > 0.005) w.push(['action', Math.round(model.graph.action.upper * 100)]);
   const text = w.join('|');
@@ -506,11 +552,57 @@ function showMinds() {
     m.chips.forEach((c, i) => c.classList.toggle('gs-now', m.p.states[i].id === p.state.id)); m.eye.textContent = now.split('|')[1];
   }
 }
+// Stage 5 — record the selected branch before the engine applies its actions.
+function createEventLog() {
+  const panel = document.createElement('details'), summary = document.createElement('summary');
+  const list = document.createElement('ol'), pause = document.createElement('button'), clear = document.createElement('button');
+  const note = document.createElement('p');
+  let paused = false;
+  panel.className = 'gs-events';
+  note.className = 'gs-help';
+  note.textContent = 'Newest first. Values are shown before actions run. Pausing the log keeps the game running.';
+  pause.type = clear.type = 'button';
+  pause.textContent = 'Pause log'; clear.textContent = 'Clear';
+  panel.append(summary, note, pause, clear, list);
+  $('gs-h-live').after(panel);
+  const label = () => { summary.textContent = 'Event log · ' + list.childElementCount + (paused ? ' · paused' : ''); };
+  function reset() { list.replaceChildren(); label(); }
+  clear.onclick = reset;
+  pause.onclick = () => { paused = !paused; pause.textContent = paused ? 'Resume log' : 'Pause log'; label(); };
+  reset();
+  function record(id, pass) {
+    if (paused) return;
+    const rule = level.rules?.find(r => r.id === id);
+    if (!rule) return;
+    const p = phrases(level, rule), row = document.createElement('li');
+    const title = document.createElement('strong'), info = document.createElement('div');
+    row.dataset.branch = pass ? 'yes' : 'no';
+    title.textContent = game.seconds.toFixed(1) + 's · ' + (rule.name || p.when);
+    const path = pass ? (p.if ? 'Yes' : 'Do') : (p.else ? 'No' : 'Skipped');
+    info.textContent = (p.if ? 'If ' + p.if + ' → ' : '') + path + ' · ' + (pass ? p.do : p.else || 'No action');
+    row.append(title, info);
+    if (level.vars?.length) {
+      const values = document.createElement('small');
+      values.textContent = level.vars.map(v => v.name + ' = ' + game.value(v.id)).join(' · ');
+      row.append(values);
+    }
+    list.prepend(row);
+    if (list.childElementCount > 30) list.lastChild.remove();
+    label();
+  }
+  return { reset, record };
+}
+const scriptEvents = window.studioPlayer ? null : createEventLog();
 function ruleFired(id, passed) {
+  scriptEvents?.record(id, passed);
   const li = $('gs-live-rules').querySelector(`[data-rule="${CSS.escape(id)}"]`); if (!li) return;
   li.classList.remove('gs-fired', 'gs-refused'); void li.offsetWidth; li.classList.add(passed ? 'gs-fired' : 'gs-refused');
 }
+const sounds = createSounds();
+function showSound() { const b = $('gs-sound'); b.hidden = !scripts(level).some(({ script: r }) => [...r.do, ...(r.else || [])].some((s) => s.type === 'sound')); b.textContent = sounds.muted ? 'Sound off' : 'Sound on'; }
+$('gs-sound').addEventListener('click', () => { sounds.muted = !sounds.muted; showSound(); canvas.focus({ preventScroll: true }); });
 const game = createGame(world, player, {
+  sound: (name) => sounds.play(name),
   goal: reached, won: finished, hurt: wasHurt, fired: ruleFired,
   fainted: (to) => say({ checkpoint: 'You ran out of hearts. Back to the checkpoint.', start: 'You ran out of hearts. Back to the start.', restart: 'You ran out of hearts. The level starts again.' }[to]), say: (text) => say(text, Math.max(3500, text.length * 75)),
   sent: () => { snap = true; }, restart: () => restart(),
@@ -520,6 +612,7 @@ const game = createGame(world, player, {
 /* Picking up, putting down and (with the action) throwing. */
 const nameThing = (id) => (level.objects.find((o) => o.id === id)?.name || 'it').replace(/ \d+$/, '').toLowerCase();
 function grab() {
+  if (player.driving) return say('Exit the rover before picking things up.');
   const r = player.grab();
   if (!r.ok) say(r.why === 'heavy' ? 'That is too heavy to pick up, or tied to something. Try pushing it.' : 'Nothing here to pick up. Stand close to something loose and face it.', 2600);
   else if (r.held) say(`Carrying the ${nameThing(r.held)}. ${matchMedia('(pointer: coarse)').matches ? 'Drop puts it down, Throw throws it.' : 'G puts it down, F throws it.'}`, 2600);
@@ -560,21 +653,23 @@ function label() {
 }
 
 /* Loads first, swaps second: a bad file leaves the current character playing. */
-async function useCharacter(next, { fresh = true } = {}) {
+async function useCharacter(next, { fresh = true, beforeSwap } = {}) {
   if (!kit) return false;
   const turn = ++loading;
   $('gs-status').textContent = 'Loading the character…'; $('gs-status').hidden = false;
   try {
     const loaded = await loadCharacter(kit, next.bytes, { slots: plainSlots(next.slots), settings: anim });
     if (turn !== loading) { loaded.dispose(); return false; }
+    if (beforeSwap && !beforeSwap()) { loaded.dispose(); return false; }
     model?.dispose(); model = loaded; record = next;
-    view.scene.add(model.root);
+    view.scene.add(model.root); if (embedded) clothe(kit.THREE, model, { id: 'ferry', color: '#b5562f' });
     model.setTurn(next.turn || 0);
     const natural = model.naturalHeight;
     // Odd file units get a sensible size: people stand 1.7 m tall, and long, low animals are 1.7 m long.
     setHeight(next.height || (natural >= 0.4 && natural <= 3 ? natural : DEFAULTS.height / model.stretch), false);
     describe(); showClips(); showSkeleton();
     if (fresh) { done.clear(); showStations(); refreshSigns(); persist(); restart(); }
+    if (standalone) return true;
     if (next.dummy) { if (fresh) clearCharacter(); } else saveCharacter(record);
     return true;
   } catch (error) {
@@ -591,7 +686,7 @@ async function useDummy(options) {
 }
 async function openFile(file) {
   if (!file) return;
-  if (/\.json$/i.test(file.name)) { openLevelFile(file); return; }
+  if (/\.(json|game3d)$/i.test(file.name)) { openLevelFile(file); return; }
   if (!/\.(glb|vrm)$/i.test(file.name)) { say('Game Studio opens .glb files. In Blender choose File → Export → glTF 2.0 and the glTF Binary (.glb) format.', 9000); return; }
   if (file.size > MAX_BYTES) { say(`That file is ${(file.size / 1048576).toFixed(0)} MB; the limit is 60 MB. Smaller textures usually fix it.`, 9000); return; }
   if (await useCharacter({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name })) { say(`${plainName(file.name)} is ready to play.`); canvas.focus({ preventScroll: true }); }
@@ -602,14 +697,73 @@ $('gs-dummy').addEventListener('click', () => useDummy());
 const drop = $('gs-drop');
 drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('gs-dragging'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('gs-dragging'));
-drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('gs-dragging'); openFile(e.dataTransfer.files[0]); });
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('gs-dragging'); if (!standalone) openFile(e.dataTransfer.files[0]); });
 
 /* ── Levels ───────────────────────────────────────────────────────── */
 let building = false, editor = null, opening = false;
 const isMine = () => !Object.hasOwn(LEVELS, levelId);
 
+let publishedLevels = new Map();
+function resolveLevel(id) {
+  if (embedded) return Object.hasOwn(LEVELS, id) ? LEVELS[id].scene : null;
+  if (standalone) return publishedLevels.get(id);
+  if (id === levelId) return level;
+  return Object.hasOwn(LEVELS, id) ? LEVELS[id].scene : loadLevel(id);
+}
+function unlockTravel(goal) {
+  const target = resolveLevel(goal.destination);
+  if (!target) { say('Missing destination. In Build, open Link levels to repair this exit.'); return; }
+  const row = $('gs-travel');
+  if ([...row.children].some(b => b.dataset.target === goal.destination)) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.target = goal.destination;
+  button.textContent = '➜ ' + target.name + (row.children.length ? '' : ' (N)');
+  button.addEventListener('click', () => {
+    if (building || game.talk || !game.finished.has(goal.id)) return;
+    const next = resolveLevel(goal.destination);
+    if (!next) return say('That level is no longer available.');
+    release(); drags.clear(); jumpPressed = false; lag = 0;
+    openLevel(goal.destination, next);
+    canvas.focus({ preventScroll: true });
+    say('Entering ' + next.name, 2400);
+  });
+  row.append(button); row.hidden = false;
+}
+const destinations = () => [...$('gs-level-build').options].filter(o => o.value !== levelId);
+function previewWorld() {
+  if (!$('gs-publish').open) return;
+  const id = $('gs-start-level').value || levelId;
+  const summary = $('gs-world-preview');
+  try {
+    const root = resolveLevel(id);
+    if (!root) throw new Error('Choose an available level.');
+    const scenes = collectWorld(id, root, resolveLevel);
+    summary.textContent = 'Included · ' + scenes.map(scene => scene.name).join(' · ');
+  } catch (error) { summary.textContent = error.message; }
+}
+$('gs-publish').addEventListener('toggle', previewWorld);
+$('gs-start-level').addEventListener('change', previewWorld);
+function showRoutes() {
+  if (!$('gs-world').open) return;
+  const names = new Map(destinations().map(o => [o.value, o.text]));
+  const goals = goalsOf(level);
+  $('gs-routes').replaceChildren(...goals.map(goal => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = goal.label + ' → ' + (goal.destination ? names.get(goal.destination) || 'Missing level' : 'Stay here');
+    b.onclick = () => { editor.select([goal.id], { single: true }); $('gs-destination')?.focus(); };
+    return b;
+  }));
+  if (!goals.length) $('gs-routes').textContent = 'No goals yet.';
+}
+$('gs-world').addEventListener('toggle', showRoutes);
+$('gs-add-exit').onclick = () => { $('gs-add-goal').click(); $('gs-destination')?.focus(); };
+$('gs-world-new').onclick = () => $('gs-new-level').click();
+$('gs-world-levels').onclick = () => $('gs-level-build').focus();
+
 function showLevels() {
-  const mine = listLevels();
+  const mine = standalone ? [] : listLevels();
   for (const select of [$('gs-level'), $('gs-level-build')]) {
     const own = document.createElement('optgroup'), given = document.createElement('optgroup');
     given.label = 'Ready to play'; own.label = 'My levels';
@@ -617,13 +771,19 @@ function showLevels() {
     for (const l of mine) own.append(new Option(l.name, l.id));
     select.replaceChildren(given, ...(mine.length ? [own] : [])); select.value = levelId;
   }
+  const startLevel = $('gs-start-level');
+  startLevel.replaceChildren(new Option('Current · ' + level.name, ''));
+  for (const item of $('gs-level-build').options) {
+    if (item.value !== levelId) startLevel.add(new Option(item.text, item.value));
+  }
+  showRoutes(); previewWorld();
   $('gs-level-name').value = level.name; $('gs-level-name').disabled = !isMine();
   $('gs-delete-level').disabled = !isMine();
   $('gs-level-note').textContent = isMine() ? 'Saved in this browser as you work. Save a file to keep it safe or share it.' : 'This one is built in. Change anything and you get your own copy.';
 }
 /* Shows a level and starts it from the beginning. */
 function openLevel(id, scene) {
-  flushSave();
+  cancelDeletion(); flushSave();
   persist(); levelId = id; level = scene; recallDone();
   world.load(level); levelView?.sync(level); lights?.sync(level); refreshSigns(); restart(); setCrouch(false);
   showLevels(); showStations(); persist();
@@ -639,7 +799,8 @@ let saveTimer = 0;
 function flushSave() {
   if (!saveTimer) return;
   clearTimeout(saveTimer); saveTimer = 0;
-  if (!saveLevel(levelId, level)) say('This browser could not save the level. Press Save file so you do not lose it.', 9000);
+  if (!saveLevel(levelId, level)) say('This browser could not save the level. Press Save project so you do not lose it.', 9000);
+  previewWorld();
 }
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
@@ -653,18 +814,20 @@ function levelChanged(scene) {
     level = editor.rename(`My ${scene.name}`);
     saveLevel(levelId, level); showLevels();
   } else level = scene;
+  showRoutes();
   delete bestIn[levelId];   // a changed level is a new race
   for (const id of done) if (!goalsOf(level).some((z) => z.id === id)) done.delete(id);
   clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 400);
 }
 async function setBuilding(on) {
-  if (!view || opening || on === building) return;
+  if (standalone || !view || opening || on === building) return;
+  if (on) sounds.play('quiet');
   if (on && !editor) {
     opening = true;
     $('gs-status').textContent = 'Opening the editor…'; $('gs-status').hidden = false;
     try {
       const { createEditor } = await import('./rosetta3d/editor.mjs');
-      editor = await createEditor({ kit, view, canvas, levelView, lights, world, say, onChange: levelChanged, onPlay: () => setBuilding(false) });
+      editor = await createEditor({ kit, view, canvas, levelView, lights, world, say, destinations, onChange: levelChanged, onPlay: () => setBuilding(false) });
       editor.open(level);
     } catch (error) { console.error(error); say('The editor did not load. Check the connection and try again.'); return; } finally { opening = false; $('gs-status').hidden = true; }
   }
@@ -689,30 +852,181 @@ $('gs-new-level').addEventListener('click', () => {
   if (!saveLevel(id, scene)) { say(`A new level could not be saved. This browser keeps up to ${MAX_LEVELS}; delete one and try again.`, 9000); return; }
   openLevel(id, scene); say('A new, empty level. Add some pieces.');
 });
-$('gs-save-level').addEventListener('click', () => {
-  const a = document.createElement('a'), name = level.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'level';
-  a.href = URL.createObjectURL(new Blob([toFile(level)], { type: 'application/json' })); a.download = `${name}.scene.json`;
+function downloadLevel(blob, extension, title = level.name) {
+  const a = document.createElement('a'), name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'level';
+  a.href = URL.createObjectURL(blob); a.download = name + extension;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('gs-save-level').addEventListener('click', () => downloadLevel(new Blob([toFile(level)], { type: 'application/json' }), '.scene.json'));
+function currentProject(scenes = collectWorld(levelId, level, resolveLevel), camera = cam.mode) {
+  if (!record) throw new Error('Open a character first.');
+  const movement = Object.fromEntries(Object.keys(FIELDS).map(k => [k, cfg[k]]));
+  return packProject(scenes[0], record, { movement, anim, camera, distance: camera === cam.mode ? cam.distance : MODES[camera].distance, fov }, scenes.slice(1));
+}
+for (const [key, mode] of Object.entries(MODES)) $('gs-start-camera').add(new Option(mode.label, key));
+$('gs-export').addEventListener('click', async () => {
+  const button = $('gs-export'), status = $('gs-export-info');
+  button.disabled = true;
+  status.textContent = 'Packing the game and 3D player…';
+  try {
+    const id = $('gs-start-level').value;
+    const scene = id ? LEVELS[id]?.scene || loadLevel(id) : level;
+    if (!scene) throw new Error('Choose an available level.');
+    const value = key => $('gs-' + key).value.trim();
+    const details = { title: value('title') || scene.name, author: value('author'), story: value('story'),
+      difficulty: value('difficulty'), win: value('win'), camera: value('start-camera') || cam.mode };
+    const scenes = collectWorld(id || levelId, scene, resolveLevel);
+    const { exportScene, playable } = await import('./rosetta3d/publish.mjs');
+    const copies = scenes.map(item => exportScene(item, details));
+    details.levelCount = copies.length;
+    const file = await playable(currentProject(copies, details.camera), details, copies[0]);
+    downloadLevel(file, '.html', details.title);
+    status.textContent = copies.length + (copies.length === 1 ? ' level' : ' levels') + ' ready · ' + (file.size / 1048576).toFixed(1) + ' MB. Open the downloaded HTML to play.';
+  } catch (error) { status.textContent = 'Export failed. ' + error.message; }
+  finally { button.disabled = false; }
 });
+
+for (const target of ['godot','unity']) {
+  const button = $('gs-' + target);
+  button.addEventListener('click', async () => {
+    const info = $('gs-export-info');
+    button.disabled = true;
+    info.textContent = 'Preparing engine files…';
+    try {
+      const id = $('gs-start-level').value || levelId;
+      const start = resolveLevel(id);
+      if (!start) throw new Error('Choose an available start level.');
+      const scenes = collectWorld(id, start, resolveLevel);
+      const source = currentProject(scenes);
+      const movement = { ...cfg };
+      const title = $('gs-title').value.trim() || start.name;
+      const { engineArchive } = await import('./rosetta3d/engine-export.mjs');
+      const archive = engineArchive(target, scenes, movement, new Uint8Array(await source.arrayBuffer()));
+      downloadLevel(archive, '-' + target + '.zip', title);
+      info.textContent = target === 'godot' ? 'Extract the ZIP, import project.godot and press F5.' :
+        'Extract the ZIP. Copy Assets/GameStudio to a new Unity 6 project. Follow README.txt to build your scenes.';
+    } catch (error) { info.textContent = 'Export failed. ' + error.message; }
+    finally { button.disabled = false; }
+  });
+}
+
+$('gs-save-project').addEventListener('click', () => {
+  try { downloadLevel(currentProject(), '.game3d'); }
+  catch (error) { say(error.message, 9000); }
+});
+
+const versions = $('gs-versions'), info = $('gs-version-info');
+let snapshots = [], busy = false;
+function describeVersion() {
+  const key = snapshots[versions.selectedIndex];
+  info.textContent = key ? key[2] + ' · ' + new Date(key[0]).toLocaleString() + ' · ' +
+    (key[3] / 1048576).toFixed(2) + ' MB' : 'No snapshots yet.';
+}
+async function historyAction(action) {
+  if (busy) return;
+  busy = true;
+  const key = snapshots[versions.selectedIndex];
+  const controls = [versions, $('gs-restore'), $('gs-backup'), $('gs-remove')];
+  for (const control of controls) control.disabled = true;
+  $('gs-snapshot').disabled = true;
+  try {
+    if (action === 'save') {
+      await saveSnapshot(level.name, currentProject());
+      say('Snapshot saved in this browser.');
+    } else if (action === 'remove' && key) {
+      if (!confirm('Delete the snapshot of ' + key[2] + ' from ' + new Date(key[0]).toLocaleString() + '?')) return;
+      await removeSnapshot(key);
+    } else if (key && (action === 'restore' || action === 'backup')) {
+      const blob = await readSnapshot(key);
+      if (blob) {
+        if (action === 'restore') await openProject(blob);
+        else downloadLevel(blob, '.game3d', key[2] + '-' + key[0]);
+        return;
+      }
+      say('That snapshot was removed.');
+    }
+    snapshots = await listSnapshots();
+    versions.replaceChildren(...snapshots.map(([time, , name]) => new Option(name + ' · ' + new Date(time).toLocaleString())));
+    describeVersion();
+  } catch (error) {
+    info.textContent = error?.name === 'QuotaExceededError' ? 'Storage full. Download a project file instead.' :
+      'Snapshot unavailable. ' + (error?.message || 'Try Save project instead.');
+  } finally {
+    busy = false;
+    $('gs-snapshot').disabled = false;
+    for (const control of controls) control.disabled = !snapshots.length;
+  }
+}
+versions.addEventListener('change', describeVersion);
+$('gs-history').addEventListener('toggle', e => { if (e.target.open) historyAction('list'); });
+$('gs-snapshot').addEventListener('click', () => historyAction('save'));
+for (const action of ['restore', 'backup', 'remove'])
+  $('gs-' + action).addEventListener('click', () => historyAction(action));
+
+async function openProject(file) {
+  const { levels, character, settings } = await unpackProject(file);
+  const copies = restoreWorld(levels, standalone ? i => 'play-' + i : newLevelId);
+  const [id, scene] = copies.entries().next().value;
+  const ready = await useCharacter(character, { fresh: false, beforeSwap() {
+    if (standalone) return true;
+    flushSave();
+    if (saveWorld(copies)) return true;
+    say('No room for a project copy. Back up your levels and free space first.', 9000);
+    return false;
+  } });
+  if (!ready) return;
+  if (standalone) publishedLevels = copies;
+  for (const key of Object.keys(FIELDS)) {
+    const input = $('gs-' + key), value = settings.movement?.[key];
+    if (Number.isFinite(value)) cfg[key] = clamp(value, Number(input.min), Number(input.max));
+  }
+  for (const key of SWITCHES) if (typeof settings.anim?.[key] === 'boolean') anim[key] = settings.anim[key];
+  anim.transitions = transitionSettings(settings.anim?.transitions);
+  if (Number.isFinite(settings.anim?.fade)) anim.fade = clamp(settings.anim.fade, 0, 0.6);
+  if (typeof settings.camera === 'string' && Object.hasOwn(MODES, settings.camera)) cam.setMode(settings.camera);
+  if (Number.isFinite(settings.distance)) cam.setDistance(settings.distance);
+  if (Number.isFinite(settings.fov)) fov = clamp(settings.fov, Number($('gs-fov').min), Number($('gs-fov').max));
+  showCamera(); showAnimation(); showSettings();
+  openLevel(id, scene);
+  if (standalone) return true;
+  say(copies.size === 1 ? 'Project opened as a copy.' : copies.size + ' linked levels opened as new copies.');
+}
 $('gs-open-level').addEventListener('click', () => $('gs-level-file').click());
 $('gs-level-file').addEventListener('change', () => { openLevelFile($('gs-level-file').files[0]); $('gs-level-file').value = ''; });
 async function openLevelFile(file) {
   if (!file) return;
+  if (/\.game3d$/i.test(file.name)) {
+    try { await openProject(file); } catch (error) { say('Could not open project. ' + error.message, 9000); }
+    return;
+  }
   if (file.size > 2 * 1024 * 1024) { say('That file is too big to be a level.'); return; }
   try {
     const scene = fromFile(await file.text()), id = newLevelId();
+    // A loose scene must never resolve somebody else's keys into local projects.
+    const linked = scene.zones.some(z => z.destination);
+    if (linked) scene.zones = scene.zones.map(({ destination, ...zone }) => zone);
     if (!saveLevel(id, scene)) { say(`It could not be saved. This browser keeps up to ${MAX_LEVELS} levels; delete one and try again.`, 9000); return; }
-    openLevel(id, scene); say(`${scene.name} is open.`);
+    openLevel(id, scene); say(linked ? 'Level opened. Reconnect exits under Link levels, or open a .game3d world.' : `${scene.name} is open.`);
   } catch (error) { say(`Could not open that level. ${error.message}`, 9000); }
 }
 /* Two presses to delete: the second must come within 4 seconds. */
 let sure = 0;
+function cancelDeletion() {
+  clearTimeout(sure); sure = 0; $('gs-delete-level').textContent = 'Delete level';
+}
 $('gs-delete-level').addEventListener('click', () => {
   const b = $('gs-delete-level');
-  if (!sure) { b.textContent = 'Really delete?'; sure = setTimeout(() => { sure = 0; b.textContent = 'Delete level'; }, 4000); return; }
-  clearTimeout(sure); sure = 0; b.textContent = 'Delete level';
+  if (!sure) {
+    const incoming = incomingLinks(levelId);
+    if (incoming.length) say('Deleting this level breaks exits from ' + incoming.join(', ') + '. Change those links first to keep them working.', 8000);
+    b.textContent = incoming.length ? 'Break links and delete?' : 'Really delete?';
+    sure = setTimeout(cancelDeletion, 4000);
+    return;
+  }
+  cancelDeletion();
+  if (!deleteLevel(levelId)) return say('Could not delete this level.');
   clearTimeout(saveTimer); saveTimer = 0;
-  const name = level.name; deleteLevel(levelId); delete doneIn[levelId]; delete bestIn[levelId];
+  const name = level.name; delete doneIn[levelId]; delete bestIn[levelId];
   const gone = levelId; pickLevel(DEFAULT_LEVEL); delete doneIn[gone]; persist(); say(`${name} is deleted.`);
 });
 
@@ -736,6 +1050,16 @@ async function start() {
   levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id), isOpen: (z) => isOpen(z, game.finished) }); levelView.sync(level); crowd = createCrowdView(kit, scene, DUMMY); lights = createLightView(THREE, view, levelView); lights.sync(level); sizeCapsule();
   loop = window.SimKit.loop(frame, { el: canvas, maxDt: 0.1 });
 
+  if (standalone) {
+    if (embedded) {
+      canvas.setAttribute('aria-label', level.name + ' game');
+      canvas.closest('.gs-stage').setAttribute('aria-label', level.name);
+      if (!await useDummy({ fresh: false })) throw new Error('Could not load the game character. Reload to try again.');
+    } else if (!await openProject(standalone.project)) throw new Error('Character could not load.');
+    standalone.playing = true;
+    canvas.focus();
+    return;
+  }
   let sent = null;
   if (arrivedByHandoff()) { sent = await takeFile().catch(() => null); if (!sent) say('The character did not arrive. Go back and press Playtest in 3D again.', 9000); }
   if (sent && await useCharacter({ bytes: sent.bytes, filename: sent.filename })) { say(`${plainName(sent.filename)} is here. Click the scene, then W A S D to move.`); return; }
@@ -743,7 +1067,7 @@ async function start() {
   if (!(kept && await useCharacter(kept, { fresh: false }))) await useDummy({ fresh: false });
   if (asked.has('build')) setBuilding(true);
 }
-start();
+start().catch(error => { $('gs-status').hidden = false; $('gs-status').textContent = error.message; });
 
 /* For tests and the console: read the player, or drive it without a keyboard. */
-window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get crowd() { return crowd; }, get lights() { return lights; }, get daytime() { return daytime; }, set daytime(v) { daytime = v; }, game, get done() { return [...done]; }, get loop() { return loop; } };
+if (!standalone) window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get crowd() { return crowd; }, get lights() { return lights; }, get daytime() { return daytime; }, set daytime(v) { daytime = v; }, game, get done() { return [...done]; }, get loop() { return loop; } };

@@ -34,6 +34,7 @@ test('versions compare as numbers', () => {
 
 test('every Mac app builds the updater in and offers it in its menu', () => {
   const places = { 'fake-book-studio': ['fake-book-studio/build.sh', 'fake-book-studio/mac/AppDelegate.swift'], 'pcb-maker-studio': ['pcb-maker-studio/build.sh', 'pcb-maker-studio/mac/AppDelegate.swift'],
+    'game-studio-mac': ['game-studio/mac/build.sh', 'game-studio/mac/main.swift'],
     'model-studio-mac': ['model-studio/mac/build.sh', 'model-studio/mac/main.swift'], 'music-lab-studio': ['music-lab-studio/build.sh', 'music-lab-studio/src/MenuBar.cpp'] };
   assert.deepEqual(Object.keys(places).sort(), Object.keys(apps).filter((id) => apps[id].built).sort());
   for (const [id, [build, menu]] of Object.entries(places)) {

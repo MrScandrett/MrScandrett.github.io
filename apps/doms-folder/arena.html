@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0c1016">
+    <meta name="description" content="Dom's Creature Battleground in 3D: pick a creature, topple towers, throw cars and face the Titan.">
+    <title>Creature Battleground 3D</title>
+    <link rel="stylesheet" href="arena/arena.css">
+    <script type="module" src="arena/main.mjs"></script>
+</head>
+<body>
+    <canvas id="view" tabindex="-1" aria-label="3D view of the battle"></canvas>
+    <p id="loading">Building the city…</p>
+
+    <main id="menu" hidden>
+        <form id="setup">
+            <header><h1>Creature Battleground</h1><p class="sparks"><span id="bank">0</span> Sparks</p></header>
+            <fieldset><legend>Creature</legend><div id="creatures"></div></fieldset>
+            <p id="about" role="status"></p>
+            <div class="pair">
+                <fieldset><legend>Mode</legend><div class="picks"><label><input type="radio" name="mode" value="survival" checked><span>Survival</span></label><label><input type="radio" name="mode" value="boss"><span>Boss battle</span></label></div></fieldset>
+                <fieldset><legend>Ultimate</legend><div class="picks"><label><input type="radio" name="ultimate" value="thermo" checked><span>Thermo Pulse</span></label><label><input type="radio" name="ultimate" value="burning"><span>Burning Breath</span></label></div></fieldset>
+                <fieldset><legend>Sky</legend><div class="picks"><label><input type="radio" name="sky" value="day"><span>Day</span></label><label><input type="radio" name="sky" value="sunset" checked><span>Sunset</span></label><label><input type="radio" name="sky" value="night"><span>Night</span></label></div></fieldset>
+            </div>
+            <button id="go" class="main" type="submit">Play</button>
+            <p class="credit">Dom made the game and the creatures. <a href="index.html">Play Dom’s 2D original</a></p>
+        </form>
+    </main>
+
+    <div id="hud" hidden>
+        <div class="you"><strong id="who"></strong><div class="meter" id="health" role="meter" aria-label="Health" aria-valuemin="0"><i></i><span></span></div><div class="meter ult" id="charge" role="meter" aria-label="Ultimate" aria-valuemin="0" aria-valuemax="100"><i></i><span>Ultimate</span></div></div>
+        <div id="boss" hidden><strong>Titan Mossback</strong><div class="meter" role="meter" aria-label="Titan health" aria-valuemin="0" aria-valuemax="3000"><i></i></div></div>
+        <div class="tools"><p class="sparks"><span id="won">0</span> Sparks</p><p id="count"></p><button type="button" data-sound>Sound: on</button><button type="button" id="pause-button">Pause</button></div>
+        <div id="labels" aria-hidden="true"></div>
+        <div id="moves"></div>
+        <div id="stick" hidden><i></i></div>
+    </div>
+    <p id="message" role="status" hidden></p>
+
+    <section id="pause" class="card" aria-labelledby="pause-title" hidden><h2 id="pause-title">Paused</h2>
+        <ul class="keys"><li><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span> move</li><li><span><kbd>Space</kbd></span> jump</li><li><span><kbd>1</kbd> to <kbd>4</kbd></span> attack</li><li><span><kbd>5</kbd></span> ultimate, when its bar is full</li><li><span><kbd>E</kbd></span> pick up a car, then throw it</li><li><span>Drag, <kbd>Q</kbd> <kbd>R</kbd></span> turn the camera</li></ul>
+        <label class="check"><input type="checkbox" id="follow" checked> Turn the camera toward the fight for me</label>
+        <div class="row"><button type="button" id="resume" class="main">Resume</button><button type="button" id="restart">Restart</button><button type="button" data-sound>Sound: on</button><button type="button" id="quit">Menu</button></div></section>
+    <section id="results" class="card" aria-labelledby="results-title" hidden><h2 id="results-title">Battle over</h2><dl id="tally"></dl>
+        <div class="row"><button type="button" id="again" class="main">Fight again</button><button type="button" id="back">Menu</button></div>
+        <p class="credit">This city is a Game Studio 3D level. <button type="button" id="take" class="link">Download the city</button>, then open it in <a id="studio" target="_blank" rel="noopener">Game Studio</a> to change it.</p></section>
+    <noscript>This game needs JavaScript.</noscript>
+</body>
+</html>

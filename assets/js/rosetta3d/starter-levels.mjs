@@ -1,3 +1,4 @@
+import { riverLevel } from './river.mjs';
 /* rosetta3d/starter-levels.mjs: levels to play or take apart, built from the same pieces students use.
  * tests/rosetta3d.test.mjs walks a character to every goal, so changing one means running it. */
 import { addPiece, emptyScene, groundAt, patch, patchRule, patchVar, remove, removeItem, removeRule, resize, setFloor, setHealth, setLand, setSky } from './scene-edit.mjs';
@@ -252,9 +253,29 @@ function growWilderness() {
 }
 let wilderness = null;
 
+const ROVER = level('Rover course', 54, { pos: [0,.31,-14], yaw: 0 }, add => {
+  const [by] = add('rover', [0,0,-14]);
+  const [gate] = add('goal', [0,0,-3], { label:'Drive through gold', size:[5,2,3], by,
+    hint:'Press X or tap Drive, then go forward. Brake at the gold posts.' });
+  const [turn] = add('goal', [-12,0,-3], { label:'Turn right to blue', size:[4,2,6], by, after:gate,
+    hint:'Release forward and turn right in place. Drive between the blue posts.' });
+  add('goal', [0,0,-3], { label:'Reverse to gold', size:[5,2,4], by, after:turn,
+    hint:'Back up to the gold posts. Try braking earlier on a low-grip deck.' });
+  for (const side of [-1,1]) {
+    for (let z=-16; z<=-7; z+=3) add('block',[side*3,0,z],{size:[.25,.12,2],color:'#f5eee0'});
+    for (let x=-5; x>=-17; x-=3) add('block',[x,0,-3+side*4],{size:[2,.12,.25],color:'#f5eee0'});
+    add('pillar',[side*2.8,0,-5.6],{size:[.5,2,.5],color:'#ffba26'});
+    add('pillar',[-12,0,-3+side*3.4],{size:[.5,2,.5],color:'#37c8ff'});
+  }
+  for (const x of [-20,8]) for (const z of [-14,5,12]) add('tree',[x,0,z]);
+}, '#526172', {time:10, fog:100, fill:1});
+
 /* Built-in levels. They never change: editing one makes a copy. */
+let riverScene;
 export const LEVELS = {
   'testing-grounds': { label: 'Testing Grounds', scene: TESTING_GROUNDS },
+  river: { label: 'River Crossing', get scene() { return riverScene ||= riverLevel(level); } },
+  rover: { label: 'Rover course', scene: ROVER },
   village: { label: 'Village', scene: VILLAGE },
   dungeon: { label: 'Dungeon', scene: DUNGEON },
   sky: { label: 'Sky islands', scene: SKY },

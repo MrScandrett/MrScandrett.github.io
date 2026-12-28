@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#09111d">
+    <meta name="description" content="Circuit mode for Moriah's 3D Speedway: race five rivals in sun, rain or dark, and test how far a car needs to stop.">
+    <title>3D Speedway: Circuit</title>
+    <link rel="stylesheet" href="circuit/circuit.css">
+    <script type="module" src="circuit/main.mjs"></script>
+</head>
+<body data-mode="menu">
+    <canvas id="view" tabindex="-1" aria-label="3D view of the race"></canvas>
+    <p id="loading">Building the circuit…</p>
+
+    <main id="menu" hidden>
+        <form id="setup">
+            <p class="eyebrow">Moriah’s 3D Speedway</p>
+            <h1>Circuit</h1>
+            <fieldset><legend>Event</legend><div class="picks">
+                <label><input type="radio" name="event" value="race" checked><span>Race</span></label>
+                <label><input type="radio" name="event" value="trial"><span>Time trial</span></label>
+                <label><input type="radio" name="event" value="lab"><span>Stopping lab</span></label></div></fieldset>
+            <fieldset id="level-box"><legend>Rivals</legend><div class="picks">
+                <label><input type="radio" name="level" value="easy" checked><span>Relaxed</span></label>
+                <label><input type="radio" name="level" value="medium"><span>Racer</span></label>
+                <label><input type="radio" name="level" value="hard"><span>Champion</span></label></div><p class="note">Relaxed also helps you steer and brake.</p></fieldset>
+            <fieldset id="weather-box"><legend>Weather</legend><div class="picks">
+                <label><input type="radio" name="weather" value="dry" checked><span>Dry</span></label>
+                <label><input type="radio" name="weather" value="wet"><span>Rain</span></label></div></fieldset>
+            <fieldset id="sky-box"><legend>Sky</legend><div class="picks">
+                <label><input type="radio" name="sky" value="day" checked><span>Day</span></label>
+                <label><input type="radio" name="sky" value="dusk"><span>Sunset to night</span></label>
+                <label><input type="radio" name="sky" value="night"><span>Night</span></label></div></fieldset>
+            <label class="check" id="line-box"><input type="checkbox" name="line" checked> Show the driving line: green is go, red is brake</label>
+            <div class="row"><button id="go" class="main" type="submit">Start race</button><button type="button" data-sound>Sound: on</button></div>
+            <p class="credit">Moriah made the original 3D Speedway. This mode builds on it. <a href="index.html">Play Moriah’s original</a></p>
+        </form>
+    </main>
+
+    <div id="hud" hidden>
+        <dl class="top race-only"><div id="place-box"><dt>Place</dt><dd id="place">6/6</dd></div><div><dt>Lap</dt><dd id="lap">1/3</dd></div><div><dt>Time</dt><dd id="time">0:00.00</dd></div><div class="best-box"><dt>Best</dt><dd id="best">–</dd></div></dl>
+        <div class="tools"><button type="button" id="camera">View</button><button type="button" data-sound>Sound: on</button><button type="button" id="pause-button">Pause</button></div>
+        <canvas id="map" class="race-only" width="300" height="205" role="img" aria-label="Map of the circuit"></canvas>
+        <div class="dash"><div class="grip"><canvas id="grip" width="160" height="160" role="img" aria-label="Tire grip in use"></canvas><span>Grip <b id="grip-use">0%</b></span></div><div class="speed"><strong id="speed">0</strong><span>mph</span><span class="gear">Gear <b id="gear">1</b></span></div></div>
+        <p id="help" hidden></p>
+    </div>
+    <p id="message" role="status" hidden></p>
+    <p id="signal" hidden>Brake!</p>
+
+    <section id="lab" aria-label="Stopping lab" hidden>
+        <h2>Stopping lab</h2>
+        <fieldset><legend>Speed</legend><div class="picks"><label><input type="radio" name="mph" value="30" checked><span>30 mph</span></label><label><input type="radio" name="mph" value="60"><span>60 mph</span></label><label><input type="radio" name="mph" value="90"><span>90 mph</span></label></div></fieldset>
+        <fieldset><legend>Road</legend><div class="picks"><label><input type="radio" name="surface" value="dry" checked><span>Dry</span></label><label><input type="radio" name="surface" value="wet"><span>Wet</span></label></div></fieldset>
+        <p id="lab-result" role="status">Predict first: at twice the speed, how much farther does the car need to stop?</p>
+        <button type="button" id="lab-go" class="main">Drive</button>
+        <ol id="lab-tries" aria-label="Your last tries"></ol>
+        <p id="lab-key" class="note" hidden><i class="thinking"></i> reacting <i class="braking"></i> braking</p>
+        <p id="lab-sum" class="note" hidden></p>
+    </section>
+
+    <div id="pads" aria-label="Driving controls" hidden><div><button type="button" data-pad="left" aria-label="Steer left">←</button><button type="button" data-pad="right" aria-label="Steer right">→</button></div><div><button type="button" data-pad="brake">Brake</button><button type="button" data-pad="gas">Gas</button></div></div>
+
+    <section id="pause" class="card" aria-labelledby="pause-title" hidden><h2 id="pause-title">Paused</h2>
+        <ul class="keys"><li><kbd>↑</kbd> or <kbd>W</kbd> gas</li><li><kbd>↓</kbd>, <kbd>S</kbd> or <kbd>Space</kbd> brake</li><li><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> steer</li><li><kbd>C</kbd> change view</li><li><kbd>R</kbd> back to the road</li></ul>
+        <div class="row"><button type="button" id="resume" class="main">Resume</button><button type="button" id="restart">Restart</button><button type="button" id="quit">Menu</button></div></section>
+    <section id="results" class="card" aria-labelledby="results-title" hidden><h2 id="results-title">Finished</h2><ol id="standings"></ol><p id="results-note"></p><div class="row"><button type="button" id="again" class="main">Go again</button><button type="button" id="back">Menu</button></div></section>
+    <noscript>This game needs JavaScript.</noscript>
+</body>
+</html>

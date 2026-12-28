@@ -5,6 +5,7 @@ Apps people download and run on their own computer, one folder each. Nothing in 
 
 | App | For | Folder | Build | Download button |
 | --- | --- | --- | --- | --- |
+| Game Studio 3D | macOS 13+, Intel and Apple silicon | [game-studio/mac](game-studio/mac/) | `software/game-studio/mac/build.sh` | `game-studio.html` |
 | Model Studio for Mac | macOS 13+, Intel and Apple silicon | [model-studio/mac](model-studio/mac/) | `software/model-studio/mac/build.sh` | `model-studio.html` |
 | Model Studio Portable | Mac and Windows with Python 3.9+ | [model-studio](model-studio/) | `python3 software/model-studio/build.py` | `model-studio.html` |
 | Layer Lab | Desktop browser | [`layer-lab/`](layer-lab/) | `node software/layer-lab/build.mjs` | `lessons/2d-design/photo-editing-workshop.html` |

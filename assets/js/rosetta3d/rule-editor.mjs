@@ -60,6 +60,7 @@ export function createRuleEditor({ later, scene, commit, attempt, chosen, show, 
       if (v !== '+') { set(v); return; }
       const made = addItem(scene()); focusNext = () => $('gs-items').querySelector(`[data-item="${made.id}"] input`); set(made.id, made.scene); refresh();
     }), true);
+    if (kind === 'pick') { const pick = el('select'); pick.append(...Object.entries(more.options).map(([v, t]) => new Option(t, v))); pick.value = value; pick.addEventListener('change', () => later(() => set(pick.value))); return wrap(pick, true); }
     if (kind === 'op' || kind === 'on') {
       const pick = el('select'); pick.append(...(kind === 'op' ? Object.entries(OPS).map(([v, o]) => new Option(o.label, v)) : [new Option(more.yes, 'yes'), new Option(more.no, 'no')]));
       pick.value = kind === 'op' ? value : value ? 'yes' : 'no'; pick.addEventListener('change', () => later(() => set(kind === 'op' ? pick.value : pick.value === 'yes'))); return wrap(pick);
@@ -100,6 +101,70 @@ export function createRuleEditor({ later, scene, commit, attempt, chosen, show, 
     }
     return box;
   }
+  // Stage 5 — use ordinary rules so undo, project saves and export all work unchanged.
+  function starter(kind) {
+    let s = scene(), fields;
+    const say = text => ({ type: 'say', text });
+    if (kind === 'count') {
+      const counter = addVar(s, 'Ticks');
+      s = counter.scene;
+      fields = { name: 'Count to three', when: { type: 'every', seconds: 1 },
+        if: [{ type: 'var', var: counter.id, op: 'atMost', value: 2 }],
+        do: [{ type: 'add', var: counter.id, by: 1 }] };
+      // A second, one-shot rule announces the result without repeating the message.
+      const finish = addRule(s);
+      s = patchRule(finish.scene, finish.id, { name: 'Celebrate at three', when: { type: 'every', seconds: 1 },
+        if: [{ type: 'var', var: counter.id, op: 'atLeast', value: 3 }], once: true, do: [say('Three ticks!')] });
+    } else if (kind === 'gate') {
+      const goal = goalsOf(s).find(z => chosen().includes(z.id)) || goalsOf(s)[0];
+      if (!goal) throw new Error('Add a goal first, then try the goal check.');
+      fields = { name: 'Check the goal', when: { type: 'every', seconds: 5 },
+        if: [{ type: 'goal', zone: goal.id, on: true }], do: [say('Goal reached!')],
+        else: [say('Goal still open · ' + goal.label)], once: true };
+    } else if (kind === 'lift') {
+      const part = s.objects.find(o => chosen().includes(o.id) && !o.physics && !o.motion && o.id !== 'ground');
+      if (!part) throw new Error('Select a stationary block first.');
+      fields = { name: 'Touch to lift', when: { type: 'touch', thing: part.id, again: 0 },
+        do: [{ type: 'slide', thing: part.id, by: [0, 3, 0], seconds: 1 }, { type: 'wait', seconds: 3 },
+          { type: 'back', thing: part.id, seconds: 1 }] };
+    } else fields = { name: 'Ready, set, go', when: { type: 'start' },
+      do: [say('Ready?'), { type: 'wait', seconds: 2 }, say('Go!')] };
+    const made = addRule(s);
+    open = made.id;
+    focusNext = () => $('gs-rules').querySelector('.gs-flow button');
+    commit(patchRule(made.scene, made.id, fields));
+  }
+  const starters = el('div', { className: 'gs-starters' });
+  for (const [key, label] of [['intro','Ready, set, go'], ['count','Count to three'], ['gate','Check a goal'], ['lift','Touch to lift']])
+    starters.append(button(label, label, () => starter(key)));
+  $('gs-rules-help').after(el('details', { className: 'gs-recipes' },
+    el('summary', { textContent: 'Starter scripts' }),
+    el('p', { className: 'gs-help', textContent: 'Pick a script. Tap a step to edit it. Press Play and open Event log to see what happened.' }), starters));
+
+  function flow(s, rule, li) {
+    const map = el('div', { className: 'gs-flow', role: 'group', ariaLabel: 'Script flow' });
+    for (const part of ['when', 'if', 'do', 'else']) {
+      const steps = part === 'when' ? [rule.when] : rule[part] || [];
+      const lane = el('div', { className: 'gs-lane gs-lane-' + part });
+      const jump = index => {
+        const group = li.querySelector('.gs-part-' + part);
+        const target = group?.querySelectorAll('.gs-block')[index]?.querySelector('select') || group?.querySelector('.gs-plus');
+        target?.focus();
+        target?.scrollIntoView({block:'nearest'});
+      };
+      if (!steps.length && part === 'else' && !rule.if?.length) continue;
+      if (!steps.length) lane.append(button('+ ' + TITLES[part], 'Edit ' + TITLES[part], () => jump(0)));
+      steps.forEach((step, i) => {
+        const label = part === 'when' ? 'When' : part === 'if' ? (i ? 'And' : 'If') :
+          part === 'do' ? (rule.if?.length ? 'Yes' : 'Do') : 'No';
+        const words = phrases(s, part === 'when' ? rule : { ...rule, [part]: [step] })[part];
+        const text = label + (steps.length > 1 ? ' ' + (i + 1) : '') + ' · ' + words;
+        lane.append(button(text, text, () => jump(i)));
+      });
+      map.append(lane);
+    }
+    return map;
+  }
   function card(s, rule) {
     const p = phrases(s, rule), mine = open === rule.id, li = el('li', { className: `gs-rule${rule.off ? ' gs-off' : ''}` }); li.dataset.rule = rule.id;
     const line = (word, text) => el('span', {}, el('b', { textContent: `${word} ` }), text);
@@ -108,7 +173,7 @@ export function createRuleEditor({ later, scene, commit, attempt, chosen, show, 
     if (!mine || !rule.name) head.append(...(mine ? [line('When', `${p.when}…`)] : [line('When', p.when), ...(p.if ? [line('if', p.if)] : []), line('do', p.do), ...(p.else ? [line('otherwise', p.else)] : [])]));
     if (emptySlots(rule).length) head.append(el('span', { className: 'gs-slot', textContent: 'Has an empty slot' }));
     head.addEventListener('click', () => { open = mine ? null : rule.id; refresh(true); focusNext = null; $('gs-rules').querySelector(`[data-rule="${rule.id}"] .gs-rule-head`)?.focus(); });
-    li.append(head); if (!mine) return li;
+    li.append(head); if (!mine) return li; li.append(flow(s, rule, li));
     const name = el('input', { type: 'text', value: rule.name || '', maxLength: 60, autocomplete: 'off', placeholder: 'Give it a name' }); name.addEventListener('change', () => later(() => commit(patchRule(scene(), rule.id, { name: name.value.trim() }))));
     const tick = (label, on, key) => { const input = el('input', { type: 'checkbox', checked: on }); input.addEventListener('change', () => attempt(() => commit(patchRule(scene(), rule.id, { [key]: input.checked === (key !== 'off') })))); return el('label', { className: 'gs-check' }, input, el('span', { textContent: label })); };
     li.append(el('div', { className: 'gs-rule-body' }, el('label', { className: 'gs-word' }, el('span', { textContent: 'Name' }), name),

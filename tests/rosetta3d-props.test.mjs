@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import * as kit from '../assets/vendor/three-bundle.min.js';
+import { importProp, createPropLibrary } from '../assets/js/rosetta3d/prop-library.mjs';
+import { propGeometry } from '../assets/js/rosetta3d/props.mjs';
+import { addProp, emptyScene, duplicate, remove, createHistory, toFile, fromFile } from '../assets/js/rosetta3d/scene-edit.mjs';
+import { packProject, unpackProject } from '../assets/js/rosetta3d/project.mjs';
+
+const read = path => readFileSync(new URL('../assets/models/' + path, import.meta.url));
+const triangle = new File(['v 0 0 0\nv 1 0 0\nv 0 2 0\nf 1 2 3\n'], 'Flag.obj');
+test('static OBJ keeps proportions and can be copied, removed, undone and reloaded', async () => {
+  const prop = await importProp(kit, triangle);
+  assert.deepEqual(prop.ratio, [.5,1,0]);
+  const made = addProp(emptyScene(),prop,[0,0,0],2,false);
+  const copy = duplicate(made.scene,made.ids,[3,0,0]);
+  const scene = fromFile(toFile(copy.scene));
+  assert.equal(Object.keys(scene.props).length,1);
+  assert.equal(scene.objects.filter(o => o.prop && !o.solid).length,2);
+  const history = createHistory(scene);
+  history.commit(remove(scene, made.ids));
+  assert.equal(Object.keys(history.now.props).length,1);
+  history.commit(remove(history.now, copy.ids));
+  assert.equal(Object.keys(history.now.props).length,0);
+  assert.equal(history.undo().props['prop-1'].data,prop.data);
+  assert.throws(() => fromFile(JSON.stringify({...scene,props:{}})),/geometry/);
+});
+test('a real GLB is embedded and decoded with colors after a project round trip', async () => {
+  const model = await importProp(kit,new File([read('breadboard-cutaway.glb')],'Circuit.glb'));
+  const {scene} = addProp(emptyScene(),model,[0,0,0],3,true);
+  const bytes = new Uint8Array(read('animation-studio/quaternius-human.glb'));
+  const restored = await unpackProject(packProject(scene,{filename:'hero.glb',height:1.7,bytes},{}));
+  const obj = restored.scene.objects.find(o => o.prop);
+  const geometry = propGeometry(kit.THREE,restored.scene.props[obj.prop],obj.size);
+  geometry.computeBoundingBox();
+  assert.ok(Math.abs(Math.max(...geometry.boundingBox.getSize(new kit.THREE.Vector3()).toArray())-3)<.001);
+  assert.ok(geometry.attributes.color.count > 300);
+});
+test('invalid or oversized files are rejected',async () => {
+  await assert.rejects(importProp(kit,new File(['bad'],'junk.glb')),/binary/);
+  await assert.rejects(importProp(kit,new File(['# no mesh'],'empty.obj')),/surface/);
+  await assert.rejects(importProp(kit,{size:9*1024*1024}),/8 MB/);
+});
+test('asset search, import, placement and the preview use the selected model',async t => {
+  const {window} = new JSDOM(readFileSync(new URL('../game-studio.html',import.meta.url),'utf8'));
+  globalThis.document=window.document; globalThis.Option=window.Option;
+  t.after(()=>{window.close();delete globalThis.document;delete globalThis.Option;});
+  const $ = id => document.getElementById('gs-'+id);
+  const ctx = new Proxy({}, {get:()=>()=>{}});
+  $('prop-preview').getContext = () => ctx;
+  const scene = emptyScene();
+  let placed;
+  const library = createPropLibrary(kit,()=>scene,(...args)=>{placed=args;});
+  const ready = new Promise(resolve => $('assets').addEventListener('toggle',resolve,{once:true}));
+  $('assets').open = true; await ready;
+  assert.equal($('prop-choice').options.length,3);
+  $('prop-search').value='pine'; $('prop-search').oninput();
+  assert.equal($('prop-choice').options.length,1);
+  Object.defineProperty($('prop-file'),'files',{value:[triangle]});
+  await $('prop-file').onchange();
+  $('place-prop').click();
+  assert.equal(placed[0].name,'Flag');
+  assert.deepEqual(placed.slice(1),[2,true]);
+});

@@ -63,6 +63,18 @@
       lesson: { kicker: "No Mac? Use it in your browser", title: "Fake Book", url: "lessons/music/theory/fake-book.html" }
     },
     {
+      id: "game-studio-mac",
+      title: "Game Studio 3D for Mac",
+      description: "Build linked worlds, drive a rover and export games for the web, Godot or Unity.",
+      type: "made", category: "Game Development", priority: false,
+      tags: ["3D", "game design", "physics", "Godot", "Unity"],
+      platforms: ["Mac"], icon: "3D",
+      actionLabel: "Download for Mac", url: "downloads/game-studio-mac.zip", direct: true,
+      info: "Preview 0.1.0 · macOS 13+ · Intel and Apple silicon · Locally signed, not notarized",
+      steps: ["Unzip and drag Game Studio 3D to Applications.", "Open Game Studio 3D. Managed Macs may require school approval.", "Choose Save Project to keep a .game3d copy in Downloads/Game Studio 3D."],
+      lesson: { kicker: "Open online", title: "Game Studio 3D", url: "game-studio.html" }
+    },
+    {
       id: "model-studio-mac",
       title: "Model Studio for Mac",
       description: "Use the 3D workshops in one Mac window with a shared project library and model transfers.",

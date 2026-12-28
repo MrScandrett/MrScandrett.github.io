@@ -43,6 +43,12 @@ Pure or nearly pure modules in `assets/js/rosetta3d/`:
   with each block's fields, starting values and plain-English wording. The editor, the validator and the sentences are all made from those lists, so
   a new block is one entry there plus its case in `game.mjs`. A rule points at things by object id, `&Group`, `#tag` or `@it` (what set it off); `''` is
   an empty slot. Use `mapRefs()` for anything that changes ids, and `goalsOf(scene)` for goals: `scene.zones` also holds areas (`area: true`).
+- `sounds.mjs`: synthesized sounds for the `sound` rule step (`SOUNDS` is the list; no audio files). `river` plays until `quiet`, and every reset is quiet
+  first. The Sound button appears only in levels with a `sound` step; the switch is shared with River Crossing's board through localStorage.
+- `river.mjs` + `river-props.mjs`: the River Crossing level. Models are built in code into the `props.mjs` format, so it stays plain level data. Its rules
+  all test the `busy` variable and set it first, so one press gets one answer. Slides count from where a thing began. `rosetta3d.test.mjs` plays both 7-trip routes.
+- A `use` prompt shows the label of the first rule whose tests pass, and hides while a rule for that thing is still running. Whoever rides a sliding part
+  does not block other parts moving the same way (`world.guard`'s third argument).
 - `game.mjs` (pure): runs the rules and finds reached goals. Order each step: `world.step`, `player.step`, `game.step`; restart is `world.reset()`,
   `player.respawn()`, `game.reset()`. Events are edges (arriving, not being there), all noticed before any rule acts. The world does the moving:
   `slide()` (carries riders, waits for a player in the way), `setOff()`, `world.part(id)`. `showParts()` in level-view.mjs draws what is hidden.

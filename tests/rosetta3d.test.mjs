@@ -392,7 +392,7 @@ test('every goal in the starter levels can be reached', async () => {
     gatehouse: [[2, 16.2, { use: true }], [0, 17], [-5, 16], [-2, 12.5], [-7, 11], [3, 12], [6, 14], [7, 10.5], [0, 10.4], [0, 8.8, { when: (m) => m('wall-9').pos[1] > 3.4 }], [0, 6], [-5, 6.5], [-5, 5.1, { grab: true }], [-3, 1], [0, 1], [0, -0.3, { grab: true }], [1.7, -0.3], [1.7, -2.7], [0, -3.1], [0, -6], [7.5, -6], [7.5, -12.5, { run: true }], [4.6, -12], [0, -13], [0, -14.9, { use: true }], [0, -15, { when: (m) => m('locked-door-1').pos[0] > 1.2 }], [0, -19]],
     wilderness: [[2, 18], [10, 15], [22, 14], [26, 14], [22, 14], [10, 15], [2, 18], [6, 2, { run: true }], [14, -26, { run: true }], [6, 2, { run: true }], [2, 18, { run: true }], [-6, 10], [-12, 7, { run: true }], [-18, 4, { run: true }]],
   };
-  assert.deepEqual(Object.keys(routes), Object.keys(levels).filter((k) => !['testing-grounds', 'market', 'ember'].includes(k)));   // the market and Ember Keep have their own tests, with people in them
+  assert.deepEqual(Object.keys(routes), Object.keys(levels).filter((k) => !['testing-grounds', 'rover', 'market', 'ember', 'river'].includes(k)));   // River has two ferry routes below. Rover has a driving route in rosetta3d-rover.test.mjs. Market and Ember test people separately.
   for (const [id, route] of Object.entries(routes)) {
     const { scene: level } = levels[id], { c, seen } = play(route, {}, level);
     for (const z of level.zones.filter((o) => !o.area)) assert.ok(seen.has(z.id), `${id}: ${z.label}; finished at ${c.pos.map((n) => n.toFixed(2))}, respawns ${c.respawns}`);
@@ -1144,4 +1144,46 @@ test('Ember Keep can be played to the end, with every goal in its turn', async (
   go(-8, -4, run); go(-8, -11, run); go(-6.6, -12.6, run); go(6.4, -12, run); go(8, -5.4, run); go(0, -3, run); go(-7, -5, run); go(-7.6, -8, run); assert.ok(goals.includes('Collect four rubies'), goals.join()); assert.equal(game.ready?.label, 'Open'); game.use();
   go(-7.6, -11, run); go(0, -14.8, run); assert.equal(game.ready?.label, 'Unlock', `${c.pos}`); game.use(); for (let i = 0; i < 80; i++) tick(); go(0, -19, run); for (let i = 0; i < 60; i++) tick({ z: -1 });
   assert.deepEqual(goals, ['Look out from the tower', 'Cross the lava', 'Collect four rubies', 'Open the chest', 'Take the crown']); assert.equal(ends.length, 1); assert.equal(ends[0].bonus, 1); assert.ok(game.bag.has('crown')); assert.ok(game.lost < 5, `hearts lost: ${game.lost}`);
+});
+
+test('River Crossing plays through both shortest routes, refuses unsafe departures and lets a passenger off again', async () => {
+  const { river } = await starters();
+  for (const middle of ['wolf', 'cabbage']) {
+    const { c, game, walk, wait, said } = playing(river.scene), { world } = c;
+    wait(.3);
+    const near = (v, w, by, note) => assert.ok(Math.abs(v - w) <= by, `${note}: ${v}, not ${w}`);
+    /* Walk up to a thing on its open side, face it and use it. */
+    function use(id, dx, dz, label) {
+      const p = world.part(id).pos; walk(p[0] + dx, p[2] + dz);
+      c.yaw = Math.atan2(p[0] - c.pos[0], p[2] - c.pos[2]); wait(.1);
+      assert.match(game.ready?.label || 'nothing', label, `${id} from ${c.pos.map((n) => n.toFixed(2))}`);
+      game.use();
+    }
+    const side = () => (game.value('side') ? -1 : 1);
+    const ring = () => { walk(-.2, side() * 14); use('bell', 0, .75, /Ring/); };
+    const lead = (id) => { walk(0, side() * 14.9); use(id, id === 'wolf' ? 1.1 : -1.2, 0, /Lead|Carry/); wait(1.4); };
+    ring(); wait(1);
+    assert.equal(game.value('trips'), 0); assert.match(said.at(-1), /wolf/);
+    lead('wolf'); assert.equal(game.value('load'), 1); ring(); wait(1);
+    assert.equal(game.value('trips'), 0); assert.match(said.at(-1), /cabbages/);
+    use('wolf', .9, 0, /Lead/); wait(1.4); assert.equal(game.value('load'), 0, 'the wolf goes ashore again');
+    near(world.part('wolf').pos[0], river.scene.objects.find((o) => o.id === 'wolf').pos[0], .02, 'back where it began');
+    let count = 0;
+    for (const who of ['goat', null, middle, 'goat', middle === 'wolf' ? 'cabbage' : 'wolf', null, 'goat']) {
+      if (who) { lead(who); assert.ok(game.value('load') > 0, `${who} is aboard`); }
+      ring(); wait(7);
+      assert.equal(game.value('trips'), ++count, JSON.stringify([who, c.pos, said.at(-1)]));
+      assert.equal(game.value('side'), count % 2); assert.equal(game.value('busy'), 0);
+      near(c.pos[2], count % 2 ? -10 : 10, 2.6, 'the player rides along'); near(c.pos[1], .4, .05, 'on the deck');
+    }
+    assert.equal(game.complete, true); assert.match(said.at(-1), /fewest/); assert.equal(world.part('feast-lamp1').dark, false);
+  }
+});
+
+test('a rail or fellow passenger on the same ferry never stops it', async () => {
+  const { river } = await starters(), { c, game, walk, wait } = playing(river.scene), { world } = c;
+  wait(.3); walk(0, 14); walk(2.95, 11.2); wait(.1);   // pressed against the rail
+  world.slide(river.scene.objects.filter((o) => o.group === 'Ferry').map((o) => o.id), [0, 0, -20], 4.8); wait(5);
+  assert.ok(Math.abs(world.part('ferry-deck').offset[2] + 20) < .001); assert.ok(c.pos[2] < -7, `carried to ${c.pos[2]}`);
+  assert.equal(game.value('busy'), 0);
 });

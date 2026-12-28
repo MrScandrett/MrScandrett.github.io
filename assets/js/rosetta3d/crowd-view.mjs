@@ -17,6 +17,24 @@ const STILL = { idle: { state: 'idle', speed: 0, vel: [0, 0, 0], grounded: true,
 /* People as they stand while a level is being built. */
 export const standing = (level) => (level.people || []).map((data) => ({ id: data.id, data, away: false, still: true, body: { ...STILL.idle, pos: data.pos, yaw: data.yaw * Math.PI / 180, config: { walkSpeed: data.walk, runSpeed: data.run } } }));
 
+/* Skin, shirt, trousers and shoes for one figure. Its meshes need materials with vertexColors. */
+export function dressMeshes(THREE, meshes, { id, color }) {
+  const paint = Object.fromEntries(Object.entries({ skin: SKIN[hash(id) % SKIN.length], shoes: SHOES, trousers: TROUSERS, shirt: color }).map(([k, v]) => [k, new THREE.Color(v)]));
+  for (const { geometry, skeleton } of meshes) {
+    const { skinIndex, skinWeight, position } = geometry.attributes, colors = new Float32Array(position.count * 3);
+    const parts = skeleton.bones.map((b) => PART.find(([p]) => p.test(b.name))?.[1] || 'shirt');
+    for (let i = 0; i < position.count; i++) { let best = 0; for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k; paint[parts[skinIndex.getComponent(i, best)]].toArray(colors, i * 3); }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+}
+/* Unpacked figures share materials, so each gets its own before it is painted. */
+export function clothe(THREE, model, look) {
+  const meshes = [];
+  model.root.traverse((o) => { if (o.isSkinnedMesh) { o.material = o.material.clone(); Object.assign(o.material, { vertexColors: true, roughness: 0.85 }); o.material.color.set('#ffffff'); meshes.push(o); } });
+  if (look) dressMeshes(THREE, meshes, look);
+  return meshes;
+}
+
 export function createCrowdView(kit, stage, url) {
   const { THREE } = kit, root = new THREE.Group(), figures = [], spoken = new Map(); stage.add(root);
   let bytes = null, busy = false, broken = false;
@@ -25,20 +43,13 @@ export function createCrowdView(kit, stage, url) {
     if (busy || broken) return; busy = true;
     try {
       bytes ||= await fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Uint8Array(b));
-      const model = await loadCharacter(kit, bytes), meshes = [];
-      model.root.traverse((o) => { if (o.isSkinnedMesh) { o.material = o.material.clone(); Object.assign(o.material, { vertexColors: true, roughness: 0.85 }); o.material.color.set('#ffffff'); meshes.push(o); } });
+      const model = await loadCharacter(kit, bytes), meshes = clothe(THREE, model);
       model.root.visible = false; root.add(model.root); figures.push({ model, meshes, id: null });
     } catch (error) { console.error(error); broken = true; } finally { busy = false; }
   }
   function dress(f, data) {
     const look = `${data.id}|${data.color}`; if (f.look === look) return; f.look = look;
-    const paint = Object.fromEntries(Object.entries({ skin: SKIN[hash(data.id) % SKIN.length], shoes: SHOES, trousers: TROUSERS, shirt: data.color }).map(([k, v]) => [k, new THREE.Color(v)]));
-    for (const { geometry, skeleton } of f.meshes) {
-      const { skinIndex, skinWeight, position } = geometry.attributes, colors = new Float32Array(position.count * 3);
-      const parts = skeleton.bones.map((b) => PART.find(([p]) => p.test(b.name))?.[1] || 'shirt');
-      for (let i = 0; i < position.count; i++) { let best = 0; for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k; paint[parts[skinIndex.getComponent(i, best)]].toArray(colors, i * 3); }
-      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    }
+    dressMeshes(THREE, f.meshes, data);
   }
 
   /* A line of speech: a sign over the head for a few seconds. */

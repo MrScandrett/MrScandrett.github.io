@@ -16,6 +16,7 @@
  * A name that no longer points at anything becomes '' (an empty slot): the rule stays, does nothing there, and the level check says so.
  */
 import { MOST, mendGoals } from './quest.mjs';
+import { SOUNDS } from './sounds.mjs';
 
 export const MAX_RULES = 100, MAX_VARS = 40, MAX_STEPS = 20, BIG = 1e6;
 
@@ -77,6 +78,7 @@ export const DO = {
   checkpoint: { label: 'save the player’s place', fields: { zone }, say: (r, w) => `save the player’s place at ${w.zone(r.zone)}` },
   boost: { label: 'throw the player up', fields: { up: ['number', 'Metres', 3, { min: 0.2, max: 20, step: 0.5 }] }, say: (r) => `throw the player ${n1(r.up)} m up` },
   goal: { label: 'finish a goal', fields: { zone: ['goal', 'Goal', ''] }, say: (r, w) => `finish the goal ${w.zone(r.zone)}` },
+  sound: { label: 'play a sound', fields: { sound: ['pick', 'Sound', 'chime', { options: SOUNDS }] }, say: (r) => `play “${SOUNDS[r.sound]}”` },
   wait: { label: 'wait', fields: { seconds: seconds(2) }, say: (r) => `wait ${n1(r.seconds)} s` },
   restart: { label: 'start the level again', fields: {}, say: () => 'start the level again' },
 };
@@ -180,6 +182,7 @@ function checkStep(part, s, where) {
     else if (kind === 'by') out[key] = Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.map((n) => Math.min(200, Math.max(-200, n))) : [...first];
     else if (kind === 'on') out[key] = v !== false;
     else if (kind === 'op') out[key] = typeof v === 'string' && Object.hasOwn(OPS, v) ? v : first;
+    else if (kind === 'pick') out[key] = typeof v === 'string' && Object.hasOwn(more.options, v) ? v : first;
     else if (kind === 'text') out[key] = String(v ?? first).slice(0, more.max);
     else out[key] = typeof v === 'string' ? v.slice(0, 130) : '';
   }

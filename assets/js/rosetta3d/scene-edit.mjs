@@ -48,6 +48,10 @@ const PLANKS = 7, bridge = () => {
   return { objects: [{ id: 'near', ...box([0, 0.75, 3.8], [2.4, 1.5, 2], '#8d8a83') }, { id: 'far', ...box([0, 0.75, -3.8], [2.4, 1.5, 2], '#8d8a83') }, ...planks], joints: pins };
 };
 export const PHYSICS_PIECES = {
+  rover: { label: 'Rover', icon: '🛞', make: () => ({ objects: [
+    loose('box', [0,.15,0], [1.6,.3,2.4], '#e58b35', 260,
+      { bounce: 0, grip: 1.2, drive: { speed: 8, acceleration: 4, steering: 100 } })
+  ] }) },
   loose: { label: 'Loose crate', icon: '📦', make: () => ({ objects: [loose('box', [0, 0.4, 0], [0.8, 0.8, 0.8], '#c08a4e', 20)] }) },
   ball: { label: 'Ball', icon: '🔴', make: () => ({ objects: [loose('ball', [0, 0.35, 0], [0.7, 0.7, 0.7], '#d0503f', 5, { bounce: 0.6 })] }) },
   dominoes: { label: 'Dominoes', icon: '🁫', make: () => ({ objects: Array.from({ length: 8 }, (_, i) => loose('box', [0, 0.7, 2.45 - i * 0.7], [0.8, 1.4, 0.2], i % 2 ? '#3f7fb0' : '#e5e0d2', 12, { bounce: 0 })) }) },
@@ -132,7 +136,7 @@ export const GAME_PIECES = {
     rules: [{ name: 'Open the chest', when: { type: 'use', thing: '&Chest', label: 'Open' }, do: [{ type: 'slide', thing: 'lid', by: [0, 0, -0.5], seconds: 0.6 }, { type: 'give', item: 'gem', count: 1 }, { type: 'say', text: 'A gem! It goes in your bag.' }], once: true }] }) },
   area: { label: 'Area', icon: '⬚', make: () => ({ zones: [{ area: true, pos: [0, 1, 0], size: [2, 2, 2], label: 'Area', hint: '' }] }) },
 };
-const kindOf = (piece) => PIECES[piece] || PHYSICS_PIECES[piece] || LIGHT_PIECES[piece] || GAME_PIECES[piece] || PEOPLE_PIECES[piece];
+const kindOf = (piece) => typeof piece === 'object' ? piece : PIECES[piece] || PHYSICS_PIECES[piece] || LIGHT_PIECES[piece] || GAME_PIECES[piece] || PEOPLE_PIECES[piece];
 
 export const PIECES = {
   block: { label: 'Block', icon: '⬛', make: () => ({ objects: [box([0, 0.5, 0], [2, 1, 2], '#8d86b5')] }) },
@@ -257,6 +261,10 @@ export const patch = (scene, ids, fields) => mend(change(fields.pos && ids.lengt
 }));
 export function remove(scene, ids) {
   const set = new Set(ids.filter((id) => id !== FLOOR));
+  if (scene.props) {
+    const used = new Set(scene.objects.filter(o => !set.has(o.id)).map(o => o.prop));
+    scene = { ...scene, props: Object.fromEntries(Object.entries(scene.props).filter(([id]) => used.has(id))) };
+  }
   return mend({ ...scene, objects: scene.objects.filter((o) => !set.has(o.id)), zones: scene.zones.filter((z) => !set.has(z.id)), ...(scene.people && { people: scene.people.filter((p) => !set.has(p.id)).map((p) => { const stops = p.stops.filter((s, i) => !set.has(stopId(p.id, i))); return stops.length === p.stops.length ? p : { ...p, stops }; }) }) });
 }
 
@@ -399,6 +407,27 @@ export function setSky(scene, fields) {
 /* A sensible first weight: light enough to push when small, heavy when big. */
 export const guessWeight = (t) => Math.max(1, Math.round(volumeOf(t) * 40));
 export const floats = (t) => t.physics.weight / volumeOf(t) < 1000;
+export function addProp(scene, asset, at, length, solid, grid = .5) {
+  const props = { ...scene.props };
+  let key = Object.keys(props).find(k => props[k].data === asset.data && props[k].ratio.every((n,i) => n === asset.ratio[i]));
+  if (!key) {
+    let index = 1;
+    while (props['prop-' + index]) index++;
+    key = 'prop-' + index;
+    props[key] = asset;
+  }
+  const size = asset.ratio.map(n => Math.max(.05, n * length));
+  const piece = { label: asset.name, make: () => ({ objects: [
+    box([0,size[1]/2,0], size, '#ffffff', { prop: key, solid })
+  ] }) };
+  const spot = clearSpot(scene, piece, at, grid);
+  if (scene.terrain) spot[1] = groundAt(scene, spot[0], spot[2]) ?? spot[1];
+  const result = addPiece({ ...scene, props }, piece, spot);
+  validateScene(result.scene);
+  if (JSON.stringify(result.scene).length > 1900000) throw new Error('This level is too large. Try a simpler model.');
+  return result;
+}
+
 export function addPiece(scene, piece, at, degrees = 0) {
   const kind = kindOf(piece), { objects = [], zones = [], joints = [], vars, items, rules, people = [], health } = kind.make(), group = objects.length > 1 ? kind.label : undefined;
   const put = (t) => { const { group: mine = group, ...rest } = t; return { ...rest, ...(mine && { group: mine }), pos: vec(plus(t.pos, at)) }; };
@@ -416,6 +445,7 @@ export function duplicate(scene, ids, by = [0, 0, 0]) {
   const rules = (scene.rules || []).filter((r) => { let some = false, all = true; mapRefs(r, (kind, v) => { if (kind !== 'var' && kind !== 'item' && v[0] !== '@') { some = true; if (kind === 'mind') { if (!set.has(v.slice(0, v.lastIndexOf('/')))) all = false; } else if (v[0] === '&' ? !whole.has(v.slice(1)) : !set.has(v)) all = false; } return v; }); return some && all; });
   const people = (scene.people || []).filter((p) => set.has(p.id)).map((p) => ({ ...p, pos: vec(plus(p.pos, by)), stops: p.stops.map((s) => vec(plus(s, by))) }));
   const out = insert(scene, { people, objects: copy(scene.objects), zones: copy(scene.zones), joints, rules: rules.map((r) => ({ ...r })) });
+  if (scene.objects.some(o => o.prop && set.has(o.id))) validateScene(out.scene);
   return privateVars(out, scene, rules);
 }
 /* A hidden variable used by nothing but the copied rules is copied too, so two levers never share one memory. */

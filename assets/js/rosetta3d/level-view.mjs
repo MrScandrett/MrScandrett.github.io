@@ -1,3 +1,4 @@
+import { propGeometry } from './props.mjs';
 /* rosetta3d/level-view.mjs: draws a scene with Three.js and keeps the drawing in step with it.
  *
  *   const view = createLevelView(THREE, threeScene, { isDone: (id) => false, isOpen: (goal) => true });
@@ -31,6 +32,50 @@ function metreBox(THREE, [w, h, d]) {
   const geometry = new THREE.BoxGeometry(w, h, d), uv = geometry.attributes.uv, faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
   for (let i = 0; i < uv.count; i++) { const [u, v] = faces[Math.floor(i / 4)]; uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v); }
   return geometry;
+}
+
+// The collision box is the chassis. Track rollers are visual and use the
+// actual speed at each side of the chassis, including turns in place.
+function clearRover(entry) {
+  if (!entry.deck) return;
+  entry.deck.removeFromParent();
+  entry.deck.traverse(child => {
+    if (child.isMesh) { child.geometry.dispose(); child.material.dispose(); }
+  });
+  entry.deck = null; entry.rollers = null;
+}
+function buildRover(T, entry, [width,height,length]) {
+  const deck = new T.Group();
+  entry.mesh.add(deck); entry.deck = deck; entry.rollers = [];
+  const piece = (geometry,color,x,y,z,light=false) => {
+    const material = light ? new T.MeshBasicMaterial({color}) : new T.MeshStandardMaterial({color, roughness:.65});
+    const part = new T.Mesh(geometry,material);
+    part.position.set(x,y,z); deck.add(part); return part;
+  };
+  const box = (x,y,z) => new T.BoxGeometry(x,y,z);
+  piece(box(width*.7,.014,length*.72),0x273340,0,height/2,0);
+  for (const side of [-1,1]) {
+    const x = side*width;
+    piece(box(width*.14,height*.96,length*.91),0x17202b,x*.54,0,0);
+    piece(box(width*.04,.018,length*.83),0xf9d369,x*.39,height/2,0);
+    piece(box(width*.22,height*.42,.036),0xfffce1,x*.28,0,length/2,true);
+    piece(box(width*.17,height*.32,.036),0xf75032,x*.28,0,-length/2,true);
+    for (let i=-2; i<=2; i++) {
+      const radius = Math.min(height*.4,length*.08);
+      const wheel = piece(new T.CylinderGeometry(radius,radius,width*.03,12),0x63758c,x*.62,0,i*length*.17);
+      wheel.rotation.z = Math.PI/2;
+      const stripe = piece(box(radius*1.5,width*.035,radius*.32),0xc3d3d9,0,0,0);
+      wheel.add(stripe);
+      entry.rollers.push({wheel, radius, offset:x*.62});
+    }
+  }
+}
+function roll(entry,b) {
+  for (const r of entry.rollers) {
+    const angle = ((b.travel || 0) - r.offset * (b.heading || 0)) / r.radius;
+    r.wheel.rotation.set(0,0,Math.PI/2);
+    r.wheel.rotateY(-angle);
+  }
 }
 
 export function createLevelView(THREE, stage, { isDone, isOpen = () => true }) {
@@ -76,9 +121,9 @@ export function createLevelView(THREE, stage, { isDone, isOpen = () => true }) {
   function paintSign(z) {
     const { canvas, texture } = zones.get(z.id), g = canvas.getContext('2d'), ok = isDone(z.id);
     g.clearRect(0, 0, 512, 112);
-    g.fillStyle = ok ? '#1f6f5c' : '#17212b'; g.beginPath(); g.roundRect(4, 4, 504, 104, 22); g.fill();
+    g.fillStyle = ok ? '#1f6f5c' : z.destination ? '#513390' : '#17212b'; g.beginPath(); g.roundRect(4, 4, 504, 104, 22); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let px = 40; const text = (ok ? '✓ ' : '') + z.label;
+    let px = 40; const text = (ok ? '✓ ' : '') + (z.destination ? '➜ ' : '') + z.label;
     do { g.font = `600 ${px}px system-ui, sans-serif`; px -= 2; } while (px > 12 && g.measureText(text).width > 470);
     g.fillText(text, 256, 58);
     texture.needsUpdate = true; showSign(zones.get(z.id));
@@ -93,15 +138,30 @@ export function createLevelView(THREE, stage, { isDone, isOpen = () => true }) {
   function sync(next) {
     level = next; land.sync(level);
     const live = new Set(level.objects.map((o) => o.id)), liveZones = new Set(level.zones.map((z) => z.id));
-    for (const [id, { mesh }] of meshes) if (!live.has(id)) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); meshes.delete(id); }
+    for (const [id, { mesh }] of meshes) if (!live.has(id)) { clearRover(meshes.get(id)); mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); meshes.delete(id); }
     for (const id of zones.keys()) if (!liveZones.has(id)) dropZone(id);
     for (const { mesh } of meshes.values()) { mesh.visible = true; mesh.userData.dark = false; mesh.userData.still = null; }
     for (const o of level.objects) {
       let e = meshes.get(o.id);
+      const asset = o.prop ? level.props[o.prop] : null;
+      const shape = () => asset ? propGeometry(THREE, asset, o.size) : shapeOf(THREE, o);
       if (!e) {
-        const mesh = new THREE.Mesh(shapeOf(THREE, o), new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
+        const mesh = new THREE.Mesh(shape(), new THREE.MeshStandardMaterial({ roughness: 0.9 }));
         mesh.userData.id = o.id; mesh.receiveShadow = true; root.add(mesh); meshes.set(o.id, e = { mesh });
-      } else if (e.o === o) { e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map((r) => r * RAD)); continue; } else if (e.o.size.some((n, i) => n !== o.size[i])) { e.mesh.geometry.dispose(); e.mesh.geometry = shapeOf(THREE, o); }
+      } else if (e.o === o && e.asset === asset) {
+        e.mesh.position.set(...o.pos); e.mesh.rotation.set(...o.rot.map(r => r * RAD)); continue;
+      } else if (e.asset !== asset || e.o.type !== o.type || e.o.size.some((n,i) => n !== o.size[i])) {
+        e.mesh.geometry.dispose(); e.mesh.geometry = shape();
+      }
+      if (e.asset !== asset) {
+        e.asset = asset;
+        Object.assign(e.mesh.material, { map: asset ? null : map, vertexColors: !!asset, side: asset ? THREE.DoubleSide : THREE.FrontSide });
+        e.mesh.material.needsUpdate = true;
+      }
+      if (!!e.deck !== !!o.physics?.drive || (e.deck && e.o.size.some((n,i) => n !== o.size[i]))) {
+        clearRover(e);
+        if (o.physics?.drive) buildRover(THREE,e,o.size);
+      }
       e.o = o;
       e.mesh.material.color.set(o.color);
       if (e.mesh.material.transparent === o.solid) { Object.assign(e.mesh.material, { transparent: !o.solid, opacity: o.solid ? 1 : 0.55 }); e.mesh.material.needsUpdate = true; }
@@ -195,7 +255,7 @@ export function createLevelView(THREE, stage, { isDone, isOpen = () => true }) {
     drawJoints, meshOf: (id) => meshes.get(id)?.mesh,
     /* Loose objects, drawn between the last two physics steps. */
     moveLoose(physics, a) {
-      for (const b of physics?.bodies || []) { const mesh = meshes.get(b.id)?.mesh; if (!mesh || (!b.awake && mesh.userData.still === b)) continue; mesh.position.set(...b.p.map((v, i) => b.prevP[i] + (v - b.prevP[i]) * a)); mesh.quaternion.set(...b.prevQ).slerp(spin.set(...b.q), a); mesh.userData.still = b.awake ? null : b; }
+      for (const b of physics?.bodies || []) { const mesh = meshes.get(b.id)?.mesh; if (!mesh || (!b.awake && mesh.userData.still === b)) continue; mesh.position.set(...b.p.map((v, i) => b.prevP[i] + (v - b.prevP[i]) * a)); mesh.quaternion.set(...b.prevQ).slerp(spin.set(...b.q), a); mesh.userData.still = b.awake ? null : b; const entry = meshes.get(b.id); if (entry.rollers) roll(entry,b); }
       drawJoints(physics);
     },
     /* The nearest thing under a ray: { id, point }. Sculpted land answers as the floor. A goal is see-through, so anything solid in or behind it wins only if nearer. */

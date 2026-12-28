@@ -70,9 +70,11 @@ export function createWorld(scene) {
   };
   function step(dt) {
     let settled = false;
+    const next = (s) => { const k = Math.min(1, (s.t + dt) / s.seconds), e = k * k * (3 - 2 * k); return s.from.map((f) => f.map((v, i) => v + (s.by[i] - v) * e)); };
+    const going = new Map(); for (const s of slides) next(s).forEach((to, n) => going.set(s.parts[n], to.map((v, i) => v - s.parts[n].offset[i])));
     for (const s of [...slides]) {
-      const k = Math.min(1, (s.t + dt) / s.seconds), e = k * k * (3 - 2 * k), to = s.from.map((f) => f.map((v, i) => v + (s.by[i] - v) * e));
-      if (api.guard && s.parts.some((p, n) => !p.off && p.isSolid && api.guard(p, to[n].map((v, i) => v - p.offset[i])))) continue;   // someone is in the way: wait
+      const k = Math.min(1, (s.t + dt) / s.seconds), to = next(s);
+      if (api.guard && s.parts.some((p, n) => !p.off && p.isSolid && api.guard(p, to[n].map((v, i) => v - p.offset[i]), going))) continue;   // someone is in the way: wait
       s.t += dt; s.parts.forEach((p, n) => { p.offset = to[n]; });
       if (k === 1) { slides.splice(slides.indexOf(s), 1); settled = true; }
     }
@@ -343,7 +345,25 @@ export function createCharacter(world, options = {}, { home = () => world.scene.
     airborne = c.grounded ? 0 : airborne + dt;
   }
 
+  let driver = null;
+  const deck = () => handy && c.grounded && ride?.loose?.drive && !ride.off ? ride.body : null;
+  function park() { if (driver) driver.controls = null; driver = null; }
+  c.toggleDrive = () => {
+    if (driver) park();
+    else if (!c.carrying && !c.crouched) driver = deck();
+    return !!driver;
+  };
+  Object.defineProperties(c, {
+    rover: { get: deck },
+    driving: { get: () => !!driver && driver === deck() }
+  });
   c.step = (dt, input = {}) => {
+    if (driver && (driver !== deck() || input.jump)) park();
+    if (driver) {
+      driver.controls = { throttle: clamp(input.throttle || 0,-1,1), steer: clamp(input.side || 0,-1,1), brake: !!input.crouch };
+      c.yaw = Math.atan2(driver.axes[2][0],driver.axes[2][2]);
+      input = {};
+    }
     const wish = { x: input.x || 0, z: input.z || 0, run: !!input.run };
     if (input.jump) buffered = JUMP_BUFFER;
     c.blocked = false;
@@ -357,6 +377,7 @@ export function createCharacter(world, options = {}, { home = () => world.scene.
       const turn = Math.atan2(wish.x, wish.z) - c.yaw;
       c.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
     }
+    if (driver && driver !== deck()) park();
     carry();
     if (c.pos[1] < -15) { c.respawns++; c.respawn(c.place || home()); }
     // Wedged in a crack between two slopes: let a jump get you out.
@@ -398,17 +419,20 @@ export function createCharacter(world, options = {}, { home = () => world.scene.
     return true;
   };
   c.respawn = (spawn = home()) => {
+    park();
     c.pos = [...spawn.pos]; c.vel = [0, 0, 0]; c.yaw = spawn.yaw * Math.PI / 180;
     c.grounded = c.crouched = c.swimming = false; wedged = 0; if (handy) world.physics?.hold(null); slope = ride = null; drift = [0, 0]; airborne = COYOTE + 1; buffered = 0;
   };
   /* For game rules: put the character somewhere else, or throw it up to a height. */
   c.moveTo = (pos, yaw) => {
+    park();
     c.pos = [...pos]; c.vel = [0, 0, 0]; if (yaw !== undefined) c.yaw = yaw * Math.PI / 180;
     c.grounded = false; wedged = 0; slope = ride = null; drift = [0, 0]; airborne = COYOTE + 1; buffered = 0;
     const { physics } = world; if (handy && physics?.held) { const b = physics.held; physics.put(b, hands()); carry(); }   // what is carried comes too
   };
-  c.launch = (height) => { leave(); c.vel[1] = takeoffSpeed(cfg.gravity, height); c.grounded = false; airborne = COYOTE + 1; buffered = 0; slope = null; };
-  Object.defineProperties(c, { radius: { get: radius }, tall: { get: tall }, riding: { get: () => (ride?.mobile && (Math.hypot(...ride.vel) > 1e-6 || (ride.motion && !ride.stopped)) ? ride.id : null) }, carrying: { get: () => handy && !!world.physics?.held } });
+  c.launch = (height) => {
+    park(); leave(); c.vel[1] = takeoffSpeed(cfg.gravity, height); c.grounded = false; airborne = COYOTE + 1; buffered = 0; slope = null; };
+  Object.defineProperties(c, { radius: { get: radius }, tall: { get: tall }, riding: { get: () => (ride?.mobile && (Math.hypot(...ride.vel) > 1e-6 || (ride.motion && !ride.stopped)) ? ride.id : null) }, deck: { get: () => ride }, carrying: { get: () => handy && !!world.physics?.held } });
   c.speed = 0;
   c.respawn();
   return c;

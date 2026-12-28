@@ -7,6 +7,9 @@
  * reading-check / reader flow: the sheet's Read button clicks the book's original
  * link, and Want to Read / Like click the buttons reading-shelves.mjs puts on it.
  *
+ * The one row that isn't from the catalogue is "Your Uploaded Books": files opened in the
+ * reader (reader-files.mjs), at every grade setting. Its cards link straight to the reader.
+ *
  * Project recipes and tool manuals keep their own rooms (opened from "More in the
  * library"); body.lib-store-legacy shows the old catalogue while one is open. */
 (function () {
@@ -152,11 +155,49 @@
     } catch (e) { return 0; }
   }
 
+  /* ── Uploaded books ── */
+  var uploads = [];
+  var FORMATS = { epub: 'EPUB', pdf: 'PDF', txt: 'Text' };
+  var UPLOAD_COLORS = ['#7a3b2e', '#2f5d50', '#34507a', '#6a4a7c', '#8a5a1f', '#3b4a5a'];
+  function readJson(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
+  function uploadedBook(f, inDrive) {
+    var title = String(f.title || f.name || 'Untitled');
+    var sum = Array.from(String(f.id)).reduce(function (n, c) { return n + c.charCodeAt(0); }, 0);
+    return {
+      href: 'local:' + f.id, url: 'reader.html?' + new URLSearchParams({ file: f.id }),
+      title: title, author: String(f.author || ''), kicker: FORMATS[f.kind] || '', grade: inDrive ? 'In your Drive' : '',
+      color: UPLOAD_COLORS[sum % UPLOAD_COLORS.length], at: f.opened || f.added || 0
+    };
+  }
+  function loadUploads() {
+    import('../reader-files.mjs').then(function (files) { return files.myFiles.list(); }).then(function (list) {
+      var here = list.map(function (f) { return f.id; });
+      /* Books synced from another device that this one hasn't downloaded: the reader fetches them. */
+      var drive = readJson('classroomos:drive') || {};
+      var known = (drive.account && drive.library && drive.library.books) || {};
+      var away = Object.keys(drive.files || {}).filter(function (id) { return known[id] && here.indexOf(id) === -1; });
+      var next = list.map(function (f) { return uploadedBook(f); })
+        .concat(away.map(function (id) { return uploadedBook(Object.assign({}, known[id], { id: id }), true); }))
+        .sort(function (a, b) { return b.at - a.at; });
+      if (JSON.stringify(next) === JSON.stringify(uploads)) return;
+      uploads = next;
+      renderHome();
+    }).catch(function () { /* storage blocked: there are no uploads to show */ });
+  }
+  function uploadShelf() {
+    var sec = shelfRow('Your Uploaded Books', 'Your own EPUB, PDF and text files.', uploads, '', true);
+    var add = el('a', 'ls-btn ls-upload', '＋ Upload another');
+    add.href = 'reader.html';
+    sec.querySelector('.ls-paging').before(add);
+    return sec;
+  }
+
   /* ── Cards ── */
   function card(b) {
-    var btn = el('button', 'ls-book');
-    btn.type = 'button';
-    btn.dataset.book = b.i;
+    var btn = el(b.url ? 'a' : 'button', 'ls-book');
+    if (b.url) btn.href = b.url;
+    else { btn.type = 'button'; btn.dataset.book = b.i; }
     btn.setAttribute('aria-label', b.title + (b.author ? ', ' + b.author : '') + (b.grade ? ', ' + b.grade : ''));
     var meta = el('span', 'ls-book-meta');
     meta.setAttribute('aria-hidden', 'true');
@@ -181,7 +222,7 @@
     });
   });
 
-  function shelfRow(title, blurb, items, id) {
+  function shelfRow(title, blurb, items, id, all) {
     var sec = el('section', 'ls-shelf');
     var head = el(id ? 'button' : 'div', 'ls-shelf-head');
     var h = el('h2', 'ls-shelf-title', title);
@@ -199,7 +240,7 @@
     sec.append(bar);
     if (blurb) sec.append(el('p', 'ls-shelf-blurb', blurb));
     var row = el('div', 'ls-row');
-    items.slice(0, MAX_ROW).forEach(function (b) { row.append(card(b)); });
+    (all ? items : items.slice(0, MAX_ROW)).forEach(function (b) { row.append(card(b)); });
     sec.append(row);
     [-1, 1].forEach(function (direction) {
       var arrow = el('button', 'ls-step', direction < 0 ? '←' : '→');
@@ -233,6 +274,7 @@
     var reading = books.filter(function (b) { var p = progress(b); return p && p < 0.99; })
       .sort(function (a, b) { return readAt(b) - readAt(a); });
     if (reading.length) home.append(shelfRow('Continue Reading', '', reading));
+    if (uploads.length) home.append(uploadShelf());
     shelves.forEach(function (s) { home.append(shelfRow(s.g.name, s.g.blurb, s.items, s.g.id)); });
     home.append(moreShelf());
   }
@@ -442,5 +484,6 @@
     .then(function () { renderHome(); route(); });
   renderHome();
   route();
+  window.addEventListener('pageshow', loadUploads); // also after Back from the reader
   document.body.classList.add('lib-store-on');
 })();

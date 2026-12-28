@@ -1,3 +1,4 @@
+import { createPropLibrary } from './prop-library.mjs';
 /* rosetta3d/editor.mjs: the Build mode of Game Studio 3D. Wires the mouse, keys and panel to scene-edit.mjs.
  *
  *   const editor = await createEditor({ kit, view, canvas, levelView, world, say, onChange });
@@ -5,7 +6,7 @@
  *
  * Every change goes through commit(), so undo, autosave and the drawing can never disagree. `onChange(scene)` saves it.
  */
-import { FLOOR, GAME_PIECES, MAX_THINGS, PHYSICS_PIECES, PIECES, START, addPiece, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, floats, group, groundAt, guessWeight, isPerson, isZone, join, LIGHT_PIECES, move, nameOf, patch, patchJoint, remove, resize, review, setFloor, setSky, slide, turn, ungroup, unjoin } from './scene-edit.mjs';
+import { FLOOR, GAME_PIECES, MAX_THINGS, PHYSICS_PIECES, PIECES, START, addPiece, addProp, boundsOf, clearSpot, createHistory, drop, duplicate, expand, find, floats, group, groundAt, guessWeight, isPerson, isZone, join, LIGHT_PIECES, move, nameOf, patch, patchJoint, remove, resize, review, setFloor, setSky, slide, turn, ungroup, unjoin } from './scene-edit.mjs';
 import { LIFT } from './controller.mjs';
 import { LIGHT, SKIES, SKY, clock } from './lighting.mjs';
 import { createLandTools } from './land-tools.mjs';
@@ -20,7 +21,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const DEG = 180 / Math.PI;
 
-export async function createEditor({ kit, view, canvas, levelView, lights, world, say, onChange, onPlay }) {
+export async function createEditor({ kit, view, canvas, levelView, lights, world, say, onChange, onPlay, destinations }) {
   const { THREE, OrbitControls } = kit, { TransformControls } = await import('../../vendor/three-extras.min.js');
   let log = null, chosen = [], active = false, snap = 0.5, tool = 'translate', drag = null, press = null;
   const scene = () => log.now, edits = createPanelEdits(document.querySelector('.gs-panel-build'));
@@ -35,9 +36,9 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   let cameraHome = null;
 
   /* ── Selecting ─────────────────────────────────────────────────── */
-  function select(ids, { add = false } = {}) {
+  function select(ids, { add = false, single = false } = {}) {
     if (tool === 'land' && ids.length) setTool('translate');
-    const whole = expand(scene(), ids);
+    const whole = single ? ids : expand(scene(), ids);
     if (!add) chosen = whole;
     else if (whole.every((id) => chosen.includes(id))) chosen = chosen.filter((id) => !whole.includes(id));
     else chosen = [...new Set([...chosen, ...whole])];
@@ -209,9 +210,19 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     if (keys[key]) run(keys[key]);
   });
 
+  const library = createPropLibrary(kit, scene, (asset, length, solid) => {
+    if (tool === 'land') setTool('translate');
+    const { x, y, z } = orbit.target;
+    const made = addProp(scene(), asset, [x, groundAt(scene(), x, z) ?? Math.round(y), z], length, solid, snap || .5);
+    chosen = made.ids;
+    commit(made.scene);
+    canvas.focus({ preventScroll: true });
+  });
+
   /* ── The panel ─────────────────────────────────────────────────── */
   for (const [box, list] of [['gs-pieces', PIECES], ['gs-physics-pieces', PHYSICS_PIECES], ['gs-light-pieces', LIGHT_PIECES], ['gs-people-pieces', PEOPLE_PIECES], ['gs-game-pieces', GAME_PIECES]]) $(box).replaceChildren(...Object.entries(list).map(([id, p]) => {
     const b = el('button', { type: 'button' }, el('span', { textContent: p.icon, ariaHidden: 'true' }), p.label);
+    if (id === 'goal') b.id = 'gs-add-goal';
     b.addEventListener('click', () => attempt(() => {
       if (tool === 'land') setTool('translate');
       const s = scene(), level = groundAt(s, orbit.target.x, orbit.target.z) ?? Math.round(orbit.target.y), [x, y, z] = clearSpot(s, id, [orbit.target.x, level, orbit.target.z], snap || 0.5);
@@ -297,7 +308,19 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
     if (t && t.id === START) out.push(el('p', { className: 'gs-name', textContent: 'Start' }), el('p', { className: 'gs-help', textContent: 'Players begin here, facing the arrow.' }));
     if (t?.rot) out.push(words('Name', nameOf(s, t.id), (v) => set({ name: v || undefined })));
     if (t && t.area) out.push(words('Area', t.label, (v) => set({ label: v || 'Area' }), 80), el('p', { className: 'gs-help', textContent: 'Players never see an area. Rules notice what goes in and out of it.' }));
-    else if (t && isZone(s, t.id)) out.push(words('Goal', t.label, (v) => set({ label: v || 'Reach this spot' }), 80), words('Hint', t.hint, (v) => set({ hint: v }), 200), ...quest.goal(s, t, set));
+    else if (t && isZone(s, t.id)) {
+      const link = el('select', { id: 'gs-destination' });
+      link.add(new Option('Stay here', ''));
+      for (const option of destinations()) link.add(new Option(option.text, option.value));
+      if (t.destination && ![...link.options].some(o => o.value === t.destination))
+        link.add(new Option('Missing level · choose another', t.destination));
+      link.value = t.destination || '';
+      link.addEventListener('change', () => set({ destination: link.value || undefined }));
+      out.push(words('Goal', t.label, v => set({ label: v || 'Reach this spot' }), 80),
+        el('label', { className: 'gs-word' }, el('span', { textContent: 'Leads to' }), link),
+        el('p', { className: 'gs-help', textContent: 'Finish this goal to unlock travel. The next level starts with its own hearts and bag.' }),
+        words('Hint', t.hint, v => set({ hint: v }), 200), ...quest.goal(s, t, set));
+    }
     const whole = t && isPerson(s, t.id);
     if (whole) out.push(...person(s, t));
     if (t?.stop !== undefined) { const back = el('button', { type: 'button', textContent: `Back to ${nameOf(s, t.person)}` }); back.addEventListener('click', () => select([t.person])); out.push(el('p', { className: 'gs-name', textContent: t.name }), back); }
@@ -318,6 +341,15 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
       out.push(tick('Falls and rolls (loose)', free, (on) => { let next = scene(); for (const id of solids) next = patch(next, [id], on ? { physics: find(next, id).physics || { weight: guessWeight(find(next, id)), bounce: 0.1, grip: 0.6 }, motion: undefined, solid: true } : { physics: undefined }); commit(next); }));
       if (free) {
         const p = first.physics, tune = (fields) => { let next = scene(); for (const id of solids) next = patch(next, [id], { physics: { ...find(next, id).physics, ...fields } }); commit(next); };
+        if (t?.type === 'box' && !t.prop) out.push(tick('Rover motor', !!p.drive, on =>
+          tune({ drive: on ? { speed: 8, acceleration: 4, steering: 100 } : undefined })));
+        if (t && p.drive) {
+          const motor = (key, label, min, max) => number(label, p.drive[key], value =>
+            tune({ drive: { ...p.drive, [key]: value } }), { min, max, step: 1 });
+          out.push(line('Rover', motor('speed', 'Speed (m/s)', 1, 20),
+            motor('acceleration', 'Acceleration (m/s²)', 1, 12), motor('steering', 'Turn (°/s)', 15, 180)));
+          out.push(el('p', { className: 'gs-help', textContent: 'Step onto the deck and press X. The white lights mark the front. Try lowering grip and compare stopping distances.' }));
+        }
         out.push(line('Physics', number('Weight (kg)', p.weight, (v) => tune({ weight: v }), { min: 0.1, max: 100000, step: 1 }), number('Bounce 0–1', p.bounce, (v) => tune({ bounce: v }), { min: 0, max: 1 }), number('Grip 0–2', p.grip, (v) => tune({ grip: v }), { min: 0, max: 2 })));
         if (t) out.push(el('p', { className: 'gs-help', textContent: `${floats(t) ? 'Lighter than water, so it floats.' : 'Heavier than water, so it sinks.'} ${p.weight <= LIFT ? 'Light enough to pick up.' : 'Too heavy to pick up.'}` }));
       } else out.push(tick('Solid (off: players walk through it)', solids.every((id) => find(s, id).solid), (on) => paint({ solid: on })));
@@ -371,6 +403,7 @@ export async function createEditor({ kit, view, canvas, levelView, lights, world
   }
   function refresh() {
     if (!active) return;
+    library.refresh();
     levelView.select(chosen); placeHandles(); showFields(); showList(); showReview();
     land.refresh(); showSky(); rules.refresh(); quest.refresh(); edits.redrawn();
     const floor = find(scene(), FLOOR);

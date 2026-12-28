@@ -23,7 +23,25 @@ export const SLOTS = {
   crouch: 'Crouching', crouchWalk: 'Crouch walking', swim: 'Swimming', action: 'Action',
 };
 export const ANIM_DEFAULTS = { fade: 0.15, blend: true, match: true, fit: true, dip: true, plant: true };
-const HARD_LANDING = 2.5;   // m/s: anything softer, such as a kerb, needs no landing
+export const STATES = {
+  ground: 'Ground', jump: 'Jump', fall: 'Fall', land: 'Land', crouch: 'Crouch', swim: 'Swim'
+};
+export const TRIGGERS = {
+  fallSpeed: ['Start falling at', 0, 5, 0.1, 0],
+  impact: ['Minimum landing impact', 0, 12, 0.1, 2.5],
+  landSpeed: ['Skip landing at', 0, 10, 0.1, 0.5],
+  creep: ['Crouch walk above', 0, 3, 0.05, 0.15]
+};
+export function transitionSettings(input) {
+  const result = { fades: {} };
+  for (const [key, [, min, max, , normal]] of Object.entries(TRIGGERS))
+    result[key] = Number.isFinite(input?.[key]) ? clamp(input[key], min, max) : normal;
+  for (const from of Object.keys(STATES)) for (const to of Object.keys(STATES)) {
+    const edge = from + '-' + to, value = input?.fades?.[edge];
+    if (from !== to && Number.isFinite(value)) result.fades[edge] = clamp(value, 0, .6);
+  }
+  return result;
+}
 
 /* The mix at one speed. Points are [slot, speed] in order; between two points it is a straight blend. */
 export function speedMix(points, speed) {
@@ -74,12 +92,13 @@ export function createGraph(clips, settings = ANIM_DEFAULTS) {
   g.step = (dt, player) => {
     const cfg = player.config, height = cfg.height, speed = player.speed;
     const rate = settings.fade > 0.001 ? dt / settings.fade : 1;
+    const transitions = settings.transitions;
     const air = ['jump', 'fall', 'slide'].includes(player.state);
     if (landings === null) landings = player.landings;
     if (!player.grounded) impact = Math.max(0, -player.vel[1]);
     if (player.landings !== landings) {
       landings = player.landings;
-      if (impact > HARD_LANDING) {
+      if (impact > (transitions?.impact ?? 2.5)) {
         if (has('land')) { landLeft = Math.min(clips.land.duration, 1); landTime = 0; }
         else if (settings.dip) { dip = clamp((impact - 1) / 12, 0.12, 0.7); dipAge = 0; }
       }
@@ -89,12 +108,19 @@ export function createGraph(clips, settings = ANIM_DEFAULTS) {
     /* 1. Which pose? */
     const crouchClip = has('crouch') || has('crouchWalk');
     landLeft = Math.max(0, landLeft - dt);
-    const falling = player.state === 'fall' || player.vel[1] < 0;
+    const threshold = transitions?.fallSpeed ?? 0;
+    const falling = player.vel[1] < -threshold || (player.state === 'fall' && threshold === 0);
     const was = g.layer;
     g.layer = player.state === 'swim' && has('swim') ? 'swim' : air && has('fall') && (falling || !has('jump')) ? 'fall' : air && has('jump') ? 'jump'
-      : g.preview ? 'preview' : player.crouched && crouchClip && !air ? 'crouch' : landLeft > 0 && speed < 0.5 && !air ? 'land' : 'ground';
+      : g.preview ? 'preview' : player.crouched && crouchClip && !air ? 'crouch' : landLeft > 0 && speed < (transitions?.landSpeed ?? .5) && !air ? 'land' : 'ground';
+    if (was !== g.layer) {
+      g.edge = was + '-' + g.layer;
+      if (was !== 'preview' && g.layer !== 'preview') g.lastTransition = [was, g.layer];
+    }
+    const fade = transitions?.fades?.[g.edge] ?? settings.fade;
+    const layerRate = fade > .001 ? dt / fade : 1;
     let sum = 0;
-    for (const name of Object.keys(layers)) sum += layers[name] = toward(layers[name], name === g.layer ? 1 : 0, rate);
+    for (const name of Object.keys(layers)) sum += layers[name] = toward(layers[name], name === g.layer ? 1 : 0, layerRate);
 
     /* 2. Standing, walking and running, mixed by speed. */
     const points = [['idle', 0], ['walk', cfg.walkSpeed], ['run', cfg.runSpeed]].filter(([slot]) => has(slot)).sort((a, b) => a[1] - b[1]);
@@ -132,7 +158,7 @@ export function createGraph(clips, settings = ANIM_DEFAULTS) {
       const own = (clips.crouchWalk.pace || 0) * height;
       crouchWalkTime += dt * (settings.match && own > 0.05 ? clamp(speed / own, 0, 3) : speed > 0.05 ? 1 : 0);
     }
-    const creep = has('crouchWalk') && (speed > 0.15 || !has('crouch')) ? 1 : 0;
+    const creep = has('crouchWalk') && (speed > (transitions?.creep ?? .15) || !has('crouch')) ? 1 : 0;
     crouchMix.crouchWalk = toward(crouchMix.crouchWalk, creep, rate); crouchMix.crouch = 1 - crouchMix.crouchWalk;
 
     /* 5. Bend the legs where there is no clip to do it. */

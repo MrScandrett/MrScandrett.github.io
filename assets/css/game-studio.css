@@ -33,6 +33,7 @@
 .gs .gs-hud { position: absolute; top: 12px; left: 12px; display: flex; gap: 12px; padding: 6px 11px; border-radius: 6px; background: #17212be6; color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .gs-hud span:first-child { font-weight: 700; }
 .gs .gs-restart { position: absolute; top: 12px; right: 12px; background: #17212be6; border-color: #7c8b9a; color: #fff; }
+.gs .gs-sound { top: 6px; right: auto; left: 12px; }
 .gs :is(.gs-status, .gs-toast) { position: absolute; left: 50%; transform: translateX(-50%); bottom: 18px; width: max-content; max-width: calc(100% - 32px); padding: 9px 15px; border-radius: 8px; background: #17212bf2; color: #fff; font-weight: 600; text-align: center; pointer-events: none; }
 .gs .gs-status { bottom: 50%; }
 .gs .gs-nogl { position: absolute; inset: 0; padding: 70px 24px; background: #17212b; color: #fff; }
@@ -227,3 +228,60 @@
   .gs-over { top: 60px; max-width: calc(100% - 24px); } .gs .gs-bag { flex-basis: auto; }
   .gs:not(.gs-building) .gs-toast { top: auto; bottom: 12px; max-width: calc(100% - 420px); }
 }
+
+.gs #gs-publish summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.gs #gs-publish:not([open]) { display: block; }
+.gs #gs-publish textarea { font: inherit; resize: vertical; padding: 6px; color: inherit; background: var(--gs-panel); border: 1px solid var(--gs-line); border-radius: 6px; }
+.gs #gs-export-info:empty { display: none; }
+.gs #gs-world summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.gs #gs-world:not([open]) { display: block; }
+#gs-routes, #gs-travel { display: grid; gap: 5px; overflow: auto; max-height: 24vh; }
+#gs-routes button { text-align: left; overflow-wrap: anywhere; }
+.gs #gs-travel { pointer-events: auto; max-width: 100%; }
+.gs #gs-travel button { background: #513390; color: white; border-color: #d4c4ff; overflow-wrap: anywhere; min-height: 44px; }
+.gs-building #gs-travel, .gs-talking #gs-travel { display: none; }
+
+/* Stage 5 — script flow and playtest history */
+.gs-recipes summary,.gs-events summary { cursor:pointer; padding:10px 0; font-weight:700; }
+.gs-starters,.gs-flow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.gs .gs-starters button,.gs .gs-flow button { min-height:44px; font-size:13px; padding:7px; overflow-wrap:anywhere; }
+.gs-lane { display:grid; align-content:start; gap:4px; grid-column:1/-1; --lane:#3673b0; }
+.gs-lane-if { --lane:#ae6911; }
+.gs-lane-do { --lane:#138263; }
+.gs-lane-else { --lane:#9055af; }
+.gs-lane-do:has(+ .gs-lane-else) { grid-column:1; }
+.gs-lane-else { grid-column:2; }
+.gs .gs-flow button { border-left:4px solid var(--lane); text-align:left; background:color-mix(in srgb,var(--lane) 10%,var(--gs-panel)); }
+.gs .gs-part:focus-within { outline:2px solid var(--gs-accent); outline-offset:2px; }
+.gs-events ol { max-height:36vh; overflow:auto; padding:0; list-style:none; }
+.gs-events li { border-left:4px solid #138263; padding:6px 9px; margin:6px 0; font-size:13px; overflow-wrap:anywhere; }
+.gs-events li[data-branch=no] { border-color:#9055af; }
+.gs-events button { margin:6px 5px 0 0; }
+@media(max-width:420px){ .gs .gs-lane { grid-column:1/-1; } }
+
+.gs #gs-assets summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.gs #gs-assets:not([open]) { display: block; }
+#gs-prop-preview { width: 100%; height: auto; border-radius: 9px; background: radial-gradient(ellipse at center,#40546a,#172334); }
+.gs #gs-assets button { min-height: 44px; }
+.gs #gs-prop-note { overflow-wrap: anywhere; }
+
+#gs-states, .gs-edge, #gs-triggers, #gs-edge-list { display: grid; gap: 6px; }
+#gs-states { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.gs #gs-states button { padding: 5px 2px; font-size: 13px; overflow-wrap: anywhere; }
+.gs #gs-states button[aria-current=true] { background: #17644f; color: white; }
+.gs #gs-states button[aria-pressed=true] { outline: 2px solid var(--gs-accent); outline-offset: -3px; }
+.gs .gs-edge { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; }
+.gs .gs-edge select { width:100%; font:inherit; color:var(--gs-text); background:var(--gs-panel); border:1px solid var(--gs-line); padding:4px; border-radius:6px; }
+.gs #gs-machine :is(button,select) { min-height:44px; }
+.gs #gs-machine > button { width:100%; }
+#gs-edge-list:empty { display:none; }
+#gs-edge-list { max-height:180px; overflow:auto; }
+.gs #gs-drive { pointer-events:auto; min-height:44px; background:#ffe19a; color:#252119; border:2px solid #302a20; font-variant-numeric:tabular-nums; }
+
+/* Play-only viewport inside a lesson or showcase. */
+.gs-embedded body { margin:0; padding:0; overflow:hidden }
+.gs-embedded main.gs > :not(.gs-layout), .gs-embedded body > :not(main), .gs-embedded .gs :is(.gs-toolbar,.gs-panel,.gs-keys,.gs-hud,.gs-bar) { display:none !important }
+.gs-embedded main.gs { position:fixed; inset:0; height:100dvh; padding:0; margin:0 }
+.gs-embedded .gs-layout { grid-template-columns:100%; grid-template-rows:100% }
+.gs-embedded .gs-stage { padding:0 }
+.gs-embedded .gs-canvas-wrap { border-radius:0; min-height:0; height:100% }

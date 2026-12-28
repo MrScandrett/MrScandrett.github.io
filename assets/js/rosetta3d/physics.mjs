@@ -230,6 +230,15 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
     for (const b of loose) { const sleep = calm.get(root(b)) > 0.6; if (sleep && b.awake) { b.v.fill(0); b.w.fill(0); } if (!sleep && !b.awake) b.rest = 0; b.awake = !sleep; }
   }
 
+  // Differential drive. Each underside contact requests a belt velocity opposite
+  // the desired motion. The ordinary friction impulse still limits traction.
+  function driveSurface(body, local, normal, sign, relative) {
+    const motor = body.motor;
+    if (!motor || local[1] > -body.half[1] * .7 || sign * dot(body.axes[1], normal) < .55) return;
+    const forward = motor.speed - motor.turn * local[0], sideways = motor.turn * local[2];
+    for (let i=0; i<3; i++) relative[i] -= sign * (forward * body.axes[2][i] + sideways * body.axes[0][i]);
+  }
+
   function solveContact(c, h, softness, push) {
     const { a, b } = c;
     for (const k of c.points) {
@@ -239,6 +248,8 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
       let dv = sub(speedAt(b, rb), speedAt(a, ra));
       const J = Math.max(0, k.J - k.m * soften.mass * (dot(dv, n) + bias) - soften.keep * k.J), dj = J - k.J; k.J = J; if (J > k.most) k.most = J;
       if (dj) { const j = [n[0] * dj, n[1] * dj, n[2] * dj]; kick(a, j, ra, -1); kick(b, j, rb, 1); dv = sub(speedAt(b, rb), speedAt(a, ra)); }
+      if (a.motor) driveSurface(a, k.la, n, -1, dv);
+      if (b.motor) driveSurface(b, k.lb, n, 1, dv);
       let j1 = k.J1 - k.m1 * dot(dv, t1), j2 = k.J2 - k.m2 * dot(dv, t2); const most = c.grip * k.J, l = Math.hypot(j1, j2);
       if (l > most) { j1 *= most / l; j2 *= most / l; }
       const d1 = j1 - k.J1, d2 = j2 - k.J2; k.J1 = j1; k.J2 = j2;
@@ -307,6 +318,18 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
   function step(dt, g = 9.81) {
     for (const m of movers) { m.moving = Math.hypot(...m.box.vel) > 1e-6; for (let i = 0; i < 3; i++) { m.p[i] = m.box.prev[i]; m.v[i] = m.box.vel[i]; } }
     for (const b of loose) { b.prevP = [...b.p]; b.prevQ = b.q; }
+    for (const b of loose) if (b.box.loose.drive) {
+      const spec = b.box.loose.drive, input = b.controls;
+      b.controls = null;
+      if (!input || b.box.off) { b.motor = null; continue; }
+      const throttle = input.brake ? 0 : input.throttle;
+      const target = spec.speed * throttle * (throttle < 0 ? .5 : 1);
+      const current = dot(b.v, b.axes[2]);
+      const change = dt * (input.brake ? 18 : throttle ? spec.acceleration : 2);
+      b.motor = { speed: current + clamp(target-current, -change, change),
+        turn: input.brake ? 0 : -input.steer * spec.steering * Math.PI / 180 };
+      if (throttle || input.steer || input.brake) wake(b);
+    }
     if (held) wake(held.body);
     detect(dt); islands(dt);
     const h = dt / SUBSTEPS, contactSoft = soft(Math.min(30, 0.25 / h), 10, h), jointSoft = soft(Math.min(60, 0.25 / h), 2, h);
@@ -340,6 +363,10 @@ export function createPhysics(scene, boxes, { land = null } = {}) {
     }
     for (const b of awake) {
       if (!b.p.every(Number.isFinite) || b.p[1] < -20) { b.p = [...b.home]; b.q = b.homeQ; b.v.fill(0); b.w.fill(0); b.prevP = [...b.p]; b.prevQ = b.q; pose(b); if (held?.body === b) held = null; }
+      if (b.box.loose.drive) {
+        b.travel = (b.travel || 0) + dot(sub(b.p,b.prevP), b.axes[2]);
+        b.heading = (b.heading || 0) + b.w[1]*dt;
+      }
       place(b, dt);
     }
     for (const b of loose) if (!b.awake) { b.box.vel.fill(0); b.box.spin.fill(0); }

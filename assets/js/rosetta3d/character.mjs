@@ -98,7 +98,11 @@ export async function loadCharacter(kit, bytes, { slots = {}, settings = { ...AN
   manager.setURLModifier((url) => (/^(blob:|data:)/.test(url) ? url : 'data:,'));
   const loader = new GLTFLoader(manager);
   loader.setMeshoptDecoder(kit.MeshoptDecoder);
-  const draco = new kit.DRACOLoader().setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
+  const decoder = new THREE.LoadingManager();
+  const embedded = globalThis.studioPlayer?.decoder;
+  if (embedded) decoder.setURLModifier(name => embedded[name]);
+  const draco = new kit.DRACOLoader(decoder);
+  if (!embedded) draco.setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
   loader.setDRACOLoader(draco);
   let gltf;
   try {

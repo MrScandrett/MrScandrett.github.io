@@ -488,7 +488,7 @@ window.addEventListener('load', () => {
         if (paused) return;
         const accelerate = keys.w || keys.arrowup;
         const braking = keys.s || keys.arrowdown;
-        const steer = !started ? 0 : (keys.a || keys.arrowleft ? -1 : 0) + (keys.d || keys.arrowright ? 1 : 0);
+        const steer = !started ? 0 : (keys.a || keys.arrowleft ? 1 : 0) + (keys.d || keys.arrowright ? -1 : 0);
 
         if (started && accelerate) speed += 24 * delta;
         else speed -= 5.2 * delta;
