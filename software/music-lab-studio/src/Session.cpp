@@ -303,9 +303,93 @@ void Session::applyMix (Track& t)
         v->setPan ((float) SongFile::number (t.json, "pan", 0));
     }
 
-    if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get())) strip->use (ChannelStrip::Settings (t.json["strip"]));
+    if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get())) {
+        ChannelStrip::Settings settings (t.json["strip"]);
+        settings.choirMode = choirMode (t.json);
+        settings.board = Pedalboard::State (t.json);
+        settings.amp = GuitarAmp::State (GuitarAmp::find (t.json));
+        strip->use (settings);
+    }
     t.track->setMute ((bool) t.json["mute"]);
     t.track->setSolo ((bool) t.json["solo"]);
+}
+
+int Session::choirMode (const var& json)
+{
+    if (auto* list=json["effects"].getArray())
+        for (const auto& fx : *list)
+            if (fx["type"] == "browser-live-choir")
+            {
+                const int mode=fx["params"]["mode"];
+                return ! (bool)fx["bypass"] && mode>=1 && mode<=4 ? mode : 0;
+            }
+    return juce::jlimit (0,4,(int)json["strip"]["choirMode"]);
+}
+
+void Session::setChoir (int index, int mode)
+{
+    auto& t=*tracks[index];
+    if (!t.json["effects"].isArray()) set (t.json,"effects",juce::Array<var>());
+    auto& list=*t.json["effects"].getArray();
+    int i=0;
+    while (i<list.size() && list.getReference(i)["type"]!="browser-live-choir") ++i;
+    if (i==list.size() && !mode && !choirMode(t.json)) return;
+    if (i==list.size() && list.size()>=8) return;
+    if (i==list.size())
+    {
+        var fx(new juce::DynamicObject());
+        set(fx,"type","browser-live-choir");
+        set(fx,"params",var(new juce::DynamicObject()));
+        set(fx,"wet",1.0);
+        list.insert(0,fx);
+        i=0;
+    }
+    auto& fx=list.getReference(i);
+    if (!fx["params"].isObject()) set(fx,"params",var(new juce::DynamicObject()));
+    if (mode) set(fx["params"],"mode",mode);
+    set(fx,"bypass",mode==0);
+    if (auto* strip=t.json["strip"].getDynamicObject()) strip->removeProperty("choirMode");
+    applyMix(t);
+    dirty=true;
+}
+
+void Session::setBoard (int index, const var& fx, bool after)
+{
+    auto& t = *tracks[index];
+    if (! t.json["effects"].isArray()) set (t.json,"effects",juce::Array<var>());
+    auto& list = *t.json["effects"].getArray();
+    int board = -1, amp = -1;
+    for (int i=0;i<list.size();++i)
+    {
+        if (board<0 && list.getReference(i)["type"] == Pedalboard::type) board=i;
+        if (amp<0 && list.getReference(i)["type"] == "browser-guitar-amp") amp=i;
+    }
+    if (board<0 && list.size()>=8) return;
+    const bool wasAfter = board>amp;
+    if (board>=0) list.remove (board);
+    if (board>=0 && board<amp) --amp;
+    if (! fx.isVoid())
+    {
+        if (amp>=0 && (board<0 || wasAfter!=after)) board=amp+(after?1:0);
+        list.insert (board<0 ? list.size() : board,fx);
+    }
+    applyMix (t);
+    dirty = true;
+}
+
+void Session::setAmp (int index, const var& fx)
+{
+    auto& t = *tracks[index];
+    if (! t.json["effects"].isArray()) set (t.json,"effects",juce::Array<var>());
+    auto& list = *t.json["effects"].getArray();
+    int slot = 0;
+    while (slot < list.size() && list.getReference(slot)["type"] != "browser-guitar-amp") ++slot;
+    if (fx.isVoid()) { if (slot < list.size()) list.remove (slot); }
+    else if (slot < list.size()) list.set (slot,fx);
+    else if (list.size() < 8) list.add (fx);
+    else return;
+    applyMix (t);
+    dirty = true;
 }
 
 void Session::setStrip (int index, const char* key, const var& value)
@@ -598,7 +682,17 @@ void Session::refreshNotes()
         if (t->isInstrument() && t->plugin == nullptr)          standIns.add (name);
 
         bool processed = false;
-        if (auto* list = t->json["effects"].getArray())         for (auto& e : *list) processed |= ! (bool) e["bypass"];
+        if (auto* list = t->json["effects"].getArray())
+        {
+            bool ampSeen = false, boardSeen = false, choirSeen = false;
+            for (auto& e : *list)
+            {
+                if (e["type"] == "browser-live-choir" && !std::exchange(choirSeen,true) && choirMode(t->json)) continue;
+                if (e["type"] == Pedalboard::type && ! std::exchange (boardSeen,true)) continue;
+                if (e["type"] == "browser-guitar-amp" && ! std::exchange (ampSeen,true)) continue;
+                processed |= ! (bool) e["bypass"];
+            }
+        }
         if (auto* list = t->json["sends"].getArray())           for (auto& s : *list) processed |= (double) s > 0;
 
         if (processed) effects.add (name);

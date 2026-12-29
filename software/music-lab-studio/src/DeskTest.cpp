@@ -143,6 +143,23 @@ int runDeskTest (const juce::StringArray& args)
         const auto near = [] (double a, double b, double by = 0.15) { return std::abs (a - b) < by; };
         const auto show = [] (double a, double b) { return juce::String (a, 2) + " dB, then " + juce::String (b, 2) + " dB"; };
         const double plain = burst();
+        auto amp = juce::JSON::parse (R"({"type":"browser-guitar-amp","params":{"model":0},"wet":1})");
+        juce::StringArray levels;
+        for (int i=0;i<4;++i)
+        {
+            auto preset = amp.clone();
+            auto* params = preset["params"].getDynamicObject();
+            params->setProperty ("model",i);
+            for (size_t k=0;k<5;++k) params->setProperty (GuitarAmp::keys[k],GuitarAmp::voices[i].defaults[k]);
+            s.setAmp (2,preset);
+            levels.addIfNotAlreadyThere (juce::String (burst(),2));
+        }
+        report ("amp: four different exports",levels.size()==4,levels.joinIntoString (", "));
+        amp.getDynamicObject()->setProperty ("bypass",true);
+        s.setAmp (2,amp);
+        report ("amp: bypass",near (burst(),plain,.01));
+        s.setAmp (2,{});
+        report ("amp: remove",near (burst(),plain,.01) && GuitarAmp::find (s.tracks[2]->json).isVoid());
 
         s.checkpoint(); s.setStrip (2, "trim", -6.0);
         const double trimmed = burst();

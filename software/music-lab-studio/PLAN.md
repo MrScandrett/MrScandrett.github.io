@@ -9,6 +9,7 @@ recordings. A song always opens in both. The look stays Music Lab's: its themes,
 |---|---|---|
 | 1 | One song, one interface, one VST (built) | A VST is heard, exported and restored on reopening |
 | 2 | Recording you can trust | 16 inputs for an hour with no gaps; a crash loses almost nothing |
+| 3 | Live Choir (channel insert) | Hard tune and fixed C major, minor and major seventh voicings built. Live MIDI, per-voice controls, formant preservation, throat length, humanize and breath remain web-only. |
 | 3 | Plugins and instruments | Every VST3 on this Mac works or says why not; search and favorites; chains; Audio Units |
 | 4 | Mixer (faders, pan, meters and inserts built) | The web strip, sends and patch bay, plus groups, sidechains and oversampling for any plugin |
 | 5 | Fast editing (move, trim, split, copy, snap, zoom and undo built) | Everything the web editor does, without the mouse if you like |
@@ -20,6 +21,8 @@ recordings. A song always opens in both. The look stays Music Lab's: its themes,
 
 | On the web page | In the app | Phase |
 |---|---|---|
+| Guitar Pedalboard | First board per track, four independent switches, serial order and placement before or after the amp. | 4 |
+| Guitar Amp | First amp per track after EQ and before VST3. Four presets, tone controls, mix and bypass. | 4 |
 | Transport, bar and time display, click | Built | 1 |
 | Track heads, colors, mute, solo, ruler, themes | Built | 1 |
 | Starter songs (Band, Beat, Singer-songwriter, Podcast) | Built | 1 |

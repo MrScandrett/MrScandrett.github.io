@@ -1437,6 +1437,8 @@
   /* ═════════════════════ MODES, CONTROLS, LOOP ═════════════════════ */
   var modeTabs = $$('.ng-mode');
   function setMode(mode) {
+    continueBtn.hidden = true;
+    lab.dispatchEvent(new Event('newton-mode'));
     S.mode = mode;
     modeTabs.forEach(function (t) {
       var on = t.getAttribute('data-mode') === mode;
@@ -1539,7 +1541,8 @@
     if (S.mode === 'drop') { drawDrop(); dropCaption(); dropReadouts(); }
     else if (S.mode === 'push') { drawPush(real); pushCaption(); pushReadouts(); }
     else { drawSkate(real); skateCaption(); skateReadouts(); }
-    drawGraph();
+    if (!lab.classList.contains('ng-simple')) drawGraph();
     checkPending();
+    if (lab.classList.contains('ng-running')) lab.dispatchEvent(new Event('newton-step'));
   }, { el: SimKit.stage('#ng-canvas') });
 }());

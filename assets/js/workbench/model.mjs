@@ -18,6 +18,7 @@
  */
 
 import { SHAPES, shapeById } from './shapes.mjs';
+import { cleanStack, modify } from './modifiers.mjs';
 import { ASSET_ID, placedVertices } from './assets.mjs';
 
 export const FORMAT = 'classroomos-workbench';
@@ -190,6 +191,7 @@ export function validateProject(raw) {
     }
     const shape = shapeById(n.shape);
     if (!shape) throw new Error(`This project uses a shape Workbench doesn't know (“${String(n.shape).slice(0, 30)}”).`);
+    if (n.modifiers !== undefined) base.modifiers = cleanStack(n.modifiers);
     return { ...base, shape: shape.id, params: resolveParams(shape, n.params, project.preset) };
   };
   if (!Array.isArray(raw.objects)) throw new Error('The project file has no shapes list.');
@@ -299,7 +301,7 @@ const CACHE_LIMIT = 240;
 /* An imported model's geometry depends on its asset and the project's units
    as well as its params. */
 function cacheKey(ctx, node) {
-  const key = `${node.shape}|${JSON.stringify(node.params)}`;
+  const key = `${node.shape}|${JSON.stringify(node.params)}|${JSON.stringify(node.modifiers || [])}`;
   if (node.shape !== 'mesh') return key;
   return `${key}|${ctx.toMm || 1}|${ctx.assets?.get(node.params.asset)?.solid}`;
 }
@@ -318,7 +320,9 @@ function shapeData(ctx, cache, node) {
   let hit = cache.get(key);
   if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
   const asset = node.shape === 'mesh' ? ctx.assets?.get(node.params.asset) : null;
+  const active = node.modifiers?.some(m => m.enabled !== false);
   if (asset && asset.solid === false) {
+    if (active) throw Error('Modifiers require a closed solid. Disable them for this mesh.');
     const { vertices, size } = placedVertices(asset, node.params.units, ctx.toMm);
     hit = { display: true, size, soup: soupOf({ numProp: 3, vertProperties: vertices, triVerts: asset.triangles }) };
     cache.set(key, hit);
@@ -329,8 +333,13 @@ function shapeData(ctx, cache, node) {
   const status = m.status();
   if (status !== 'NoError') throw new Error(`This shape could not be built (${status}). Try changing one setting.`);
   if (m.isEmpty()) throw new Error('These settings leave nothing to build.');
-  const { min, max } = m.boundingBox();
-  const mesh = m.translate(min.map((v, k) => (shape.axial && k < 2 ? 0 : -(v + max[k]) / 2))).getMesh();
+  let { min, max } = m.boundingBox();
+  let solid = m.translate(min.map((v, k) => (shape.axial && k < 2 ? 0 : -(v + max[k]) / 2)));
+  if (active) {
+    solid = modify(ctx.Manifold, solid, node.modifiers);
+    ({ min, max } = solid.boundingBox());
+  }
+  const mesh = solid.getMesh();
   hit = { numProp: mesh.numProp, vertProperties: Float32Array.from(mesh.vertProperties), triVerts: Uint32Array.from(mesh.triVerts), size: max.map((v, k) => v - min[k]) };
   hit.soup = soupOf(hit);
   cache.set(key, hit);

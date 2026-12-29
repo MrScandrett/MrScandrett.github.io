@@ -18,17 +18,21 @@ import { concat, createEngine } from '../forge/engine.mjs';
 import { bounds as soupBounds, prepareForPrint, write3mf, writeBinaryStl, writeObj } from '../fab-io.mjs';
 import { UNIT_NAMES, readMesh } from '../mesh-import.mjs';
 import { arrivedByHandoff, sendAndOpen, takeFile } from '../handoff.mjs';
-import { MAX_PROJECT_TRIANGLES, assetIds, checkSolid, decodeAssets, encodeAssets, makeAsset, makeOutlineAsset, projectTriangles } from './assets.mjs';
+import { MAX_PROJECT_TRIANGLES, assetIds, checkSolid, decodeAssets, encodeAssets, makeAsset, makeOutlineAsset, projectTriangles, placedVertices } from './assets.mjs';
 import { parseSvg } from '../svg-outline.mjs';
-import { getAssets, pruneAssets, putAsset } from './asset-store.mjs';
+import * as assetStore from './asset-store.mjs';
 import { SHAPES, SHAPE_GROUPS, shapeById } from './shapes.mjs';
 import * as W from './model.mjs';
+import { types, operations, operands, MAX_STACK, newModifier, cleanStack } from './modifiers.mjs';
 import { BLANKS, REALMS, TEMPLATES, finishTemplate, templateById } from './templates.mjs';
 import { createThumbnailer, createView } from './view.mjs';
 import { worldBodies, writeAnimatedGlb } from './export.mjs';
 import { openSketch } from './sketch.mjs';
 
-const STORE_KEY = 'classroomos:workbench:v1';
+const studio = document.body.classList.contains('ms-editor');
+const { getAssets, pruneAssets, putAsset } = studio
+  ? assetStore.openAssetStore('classroomos-model-studio') : assetStore;
+const STORE_KEY = studio ? 'classroomos:model-studio:v1' : 'classroomos:workbench:v1';
 const PALETTE = [
   ['#e8792a', 'Orange'], ['#2f6fd6', 'Blue'], ['#2f9e5a', 'Green'], ['#d6403a', 'Red'], ['#f2c230', 'Yellow'], ['#8a5cd0', 'Purple'],
   ['#f2f0ea', 'White'], ['#2b2b2e', 'Black'], ['#9aa3ad', 'Grey'], ['#8a5a2b', 'Wood'], ['#d9a521', 'Gold'], ['#2b8a8a', 'Teal'],
@@ -123,6 +127,38 @@ function stepHistory(from, to, message) {
   refreshUndo();
   say(message);
 }
+function showHistory() {
+  commit();
+  const dialog = $('ms-steps');
+  const states = [...undoLog.past, undoLog.now, ...undoLog.future.slice().reverse()];
+  const current = undoLog.past.length;
+  const rows = states.map((raw, index) => {
+    const state = JSON.parse(raw);
+    const count = W.countNodes(state.objects);
+    const label = state.name || 'Untitled';
+    const row = h('button', {
+      text: (index === current ? 'Current · ' : '') + (index + 1) + '. ' + label + ' · ' + count + (count === 1 ? ' object' : ' objects'),
+      onclick() {
+        dialog.close();
+        undoLog.past = states.slice(0, index);
+        undoLog.future = states.slice(index + 1).reverse();
+        undoLog.now = raw;
+        project = JSON.parse(raw);
+        selection = [];
+        projectChanged(true);
+        persist();
+        refreshUndo();
+        say('Restored step ' + (index + 1) + '.');
+      },
+    });
+    row.disabled = index === current;
+    return row;
+  });
+  $('ms-versions').replaceChildren(...rows.reverse());
+  dialog.showModal();
+  $('ms-versions').querySelector(':disabled').scrollIntoView({ block: 'nearest' });
+}
+
 function refreshUndo() { el.undo.disabled = !undoLog.past.length; el.redo.disabled = !undoLog.future.length; }
 
 const preset = () => W.PRESETS[project.preset] || W.PRESETS.print;
@@ -585,6 +621,108 @@ function paint(node, color, done = true) {
   if (done) { commit(); renderInspector(); }
 }
 
+function modifierPanel(node) {
+  const stack = node.modifiers || [];
+  const panel = h('details', { class:'wb-more wb-modifiers', open:stack.length>0 },
+    h('summary', {text:'Modifiers · '+stack.length}));
+  const change = (redraw=true) => {
+    if (stack.length) node.modifiers = stack;
+    else delete node.modifiers;
+    commit();
+    schedule(0);
+    if (redraw) renderInspector();
+  };
+  const button = (text, onclick, disabled=false, label=text) =>
+    h('button',{type:'button',text,onclick,disabled,'aria-label':label,title:label});
+  const choice = (label, options, value, set) => h('label',{class:'wb-inline'}, label,
+    h('select',{onchange:e=>{set(e.target.value); change();}},
+      ...options.map(text=>h('option',{text,value:text,selected:value===text}))));
+  const toggle = (label, mod, key) => h('label',{class:'wb-check'},
+    h('input',{type:'checkbox',checked:mod[key],onchange:e=>{mod[key]=e.target.checked; change();}}),label);
+  const add = type => {
+    try {
+      const bounds = soupBounds(engine.scoped(ctx=>W.shapeSoup(ctx,node,wopts())));
+      const next = cleanStack([...stack,newModifier(type,bounds)]);
+      stack.push(next.at(-1));
+      change();
+    } catch (err) { say(err.message); }
+  };
+  panel.append(h('p',{class:'wb-help',text:'Applied from top to bottom in local coordinates. Your original shape stays editable.'}),
+    h('div',{class:'wb-btn-row'},...types.map(type=>button('+ '+type,()=>add(type),stack.length>=MAX_STACK))));
+  stack.forEach((mod,i)=>{
+    const move = j => { [stack[i],stack[j]]=[stack[j],stack[i]]; change(); };
+    const row = h('div',{class:'wb-modifier'},
+      toggle((i+1)+'. '+mod.type,mod,'enabled'),
+      h('div',{class:'wb-btn-row'},
+        button('↑',()=>move(i-1),!i,'Move '+mod.type+' up'),
+        button('↓',()=>move(i+1),i===stack.length-1,'Move '+mod.type+' down'),
+        button('Remove',()=>{stack.splice(i,1);change();})));
+    panel.append(row);
+    if (!mod.enabled) return;
+    const vector = (label,key) => vectorRow(label,mod[key],key==='rotation'?'°':units(),null,
+      key==='rotation'?5:preset().grid,(k,n)=>{
+        mod[key][k]=Math.max(key === 'size' ? .000001 : -1e6,Math.min(1e6,n));
+        change(false);
+      });
+    if (mod.type==='Mirror') {
+      const axes = ['X','Y','Z'];
+      row.append(choice('Axis',axes,axes[mod.axis],x=>{mod.axis=axes.indexOf(x);}),
+        toggle('Keep original',mod,'keep'),
+        h('label',{class:'wb-inline'},'Plane ('+units()+')',h('input',{type:'number',step:'any',value:mod.plane,
+          onchange:e=>{mod.plane=Math.max(-1e6,Math.min(1e6,Number(e.target.value))); change();}})));
+    } else if (mod.type==='Array') {
+      row.append(numberRow('Count',mod.count,{min:2,max:32,step:1,
+        onInput:n=>{mod.count=Math.round(n);schedule(100);},onCommit:()=>change()}),vector('Step','step'));
+    } else {
+      row.append(choice('Operation',operations,mod.operation,x=>{mod.operation=x;}),
+        choice('Tool',operands,mod.tool,x=>{mod.tool=x;}),
+        vector('Size','size'),vector('Offset','offset'),vector('Rotation','rotation'));
+    }
+  });
+  if (stack.length) panel.append(
+    h('p',{class:'wb-help',text:'Apply replaces the original shape and stack with a mesh. Disabled steps are discarded.'}),
+    h('div',{class:'wb-btn-row'},button('Apply stack to mesh',()=>editShape(node,true),!stack.some(m=>m.enabled))));
+  return panel;
+}
+
+async function editShape(node, bake=false) {
+  try {
+    const { openMesh } = await import('./mesh-editor.mjs');
+    if (!engine || nodeOf(node.id) !== node) return say('Wait for the model to finish loading.');
+    const old = node.shape === 'mesh' ? assets.get(node.params.asset) : null;
+    let soup;
+    if (old && !bake) {
+      // Preserve coplanar cuts and subdivisions that the solid kernel can simplify.
+      const { vertices } = placedVertices(old, node.params.units, preset().toMm);
+      soup = new Float32Array(old.triangles.length * 3);
+      old.triangles.forEach((id,i) => soup.set(vertices.subarray(id*3,id*3+3),i*3));
+    } else {
+      soup = engine.scoped(ctx => W.shapeSoup(ctx, bake ? node : {...node, modifiers:[]}, wopts()));
+    }
+    const apply = edited => {
+      if (nodeOf(node.id) !== node) throw Error('The scene changed. Reopen the mesh.');
+      const asset = makeAsset(edited, { name: node.name, source: old?.source, license: old?.license });
+      const total = projectTriangles(project, assets) + (asset.triangles.length - (old?.triangles.length || 0))/3;
+      if (total > MAX_PROJECT_TRIANGLES) throw Error('Too many triangles in this project.');
+      asset.solid = engine.scoped(ctx => checkSolid(ctx,asset));
+      if (!asset.solid && old?.solid !== false) throw Error('This edit breaks the solid. Undo an edit and try again.');
+      const { min, max } = soupBounds(asset.vertices);
+      // Imported meshes are centered automatically. Keep the world-space pivot fixed.
+      node.pivot = node.pivot.map((p,k) => p - (min[k]+max[k])/2);
+      if (bake) delete node.modifiers;
+      node.shape = 'mesh';
+      node.params = { asset: asset.id, units: units() };
+      assets.set(asset.id, asset);
+      putAsset(asset).catch(() => say('Use Save a copy to keep your edited mesh. Browser storage failed.'));
+      commit();
+      projectChanged();
+      say('Mesh applied. Undo restores the previous shape.');
+    };
+    if (bake) apply(soup);
+    else openMesh(soup, node.color, units(), apply);
+  } catch (error) { say(error.message); }
+}
+
 function renderInspector() {
   uid = 0;
   const box = { append: (...items) => el.inspector.append(...items.flat().filter((x) => x !== null && x !== undefined && x !== false)) };
@@ -613,6 +751,8 @@ function renderInspector() {
   const node = nodeOf(selection[0]);
   if (!node) return;
   const shape = node.type === 'shape' ? shapeById(node.shape) : null;
+  if (studio && shape) box.append(h('button', { type: 'button', class: 'wb-primary-soft wb-import', onclick: () => editShape(node) }, node.modifiers?.length ? 'Edit base mesh…' : 'Edit mesh…'));
+  if (shape && (studio || node.modifiers?.length)) box.append(modifierPanel(node));
   const error = result?.errors.find((e) => e.id === node.id);
   const nameId = fieldId();
   box.append(
@@ -1414,8 +1554,18 @@ function fillSnap() {
 function wire() {
   const header = document.querySelector('.site-header');
   const sizeStudio = () => document.body.style.setProperty('--wb-header-height', `${header.getBoundingClientRect().height}px`);
-  new ResizeObserver(sizeStudio).observe(header);
-  sizeStudio();
+  if (header) {
+    new ResizeObserver(sizeStudio).observe(header);
+    sizeStudio();
+  }
+  if (studio) {
+    $('ms-history').onclick = showHistory;
+    window.addEventListener('pagehide', () => {
+      if (el.saved.textContent === 'Saving…' || JSON.stringify(project) !== undoLog.now) {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(project)); } catch { /* quota */ }
+      }
+    });
+  }
   let nameTimer;
   el.name.addEventListener('input', () => { project.name = el.name.value.slice(0, 60); clearTimeout(nameTimer); nameTimer = setTimeout(commit, 450); });
   el.name.addEventListener('change', commit);
@@ -1431,7 +1581,7 @@ function wire() {
   $('wb-help').addEventListener('click', () => el.helpDialog.showModal());
   $('wb-city').addEventListener('click', () => { openCityPlan(); });
   document.querySelectorAll('[data-close-dialog]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
-  $('wb-focus').addEventListener('click', toggleFocus);
+  $('wb-focus')?.addEventListener('click', toggleFocus);
   window.addEventListener('pagehide', () => {
     clearTimeout(persistTimer);
     try { localStorage.setItem(STORE_KEY, JSON.stringify(project)); } catch { /* Save a copy remains available. */ }

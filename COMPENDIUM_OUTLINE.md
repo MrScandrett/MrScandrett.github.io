@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 599 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 601 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -283,7 +283,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 134 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 135 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -383,32 +383,33 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-04** — Microphone Polar Pattern Lab
 - **TEC-05** — Room Acoustics & Reverb Lab
 - **TEC-06** — Human Voice Synthesizer Lab
-- **TEC-07** — Audio Equalizers: Find & Fix Problem Frequencies
-- **TEC-08** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
-- **TEC-09** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
-- **TEC-10** — The Recording Session: Console, Cues & the Print
-- **TEC-11** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
-- **TEC-12** — Live Sound Reinforcement: Feedback, the PA & Show Day
-- **TEC-13** — Impedance: Speakers, Cables & Inputs
-- **TEC-14** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
-- **TEC-15** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics, The Internet_
+- **TEC-07** — Live Choir
+- **TEC-08** — Audio Equalizers: Find & Fix Problem Frequencies
+- **TEC-09** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
+- **TEC-10** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
+- **TEC-11** — The Recording Session: Console, Cues & the Print
+- **TEC-12** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
+- **TEC-13** — Live Sound Reinforcement: Feedback, the PA & Show Day
+- **TEC-14** — Impedance: Speakers, Cables & Inputs
+- **TEC-15** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
+- **TEC-16** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Stage & Visual Production Systems
 
-- **TEC-16** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
-- **TEC-17** — DMX Lighting & Addressing
-- **TEC-18** — Camera Exposure Triangle
-- **TEC-19** — White Balance & Color Temperature
-- **TEC-20** — Green Screens & Chroma Key
-- **TEC-21** — Green Screen Workshop
-- **TEC-22** — Projection & Throw-Ratio Lab
-- **TEC-23** — Projection Mapping
-- **TEC-24** — Line Array PA Systems
-- **TEC-25** — Show Binder
-- **TEC-26** — Script Reader
-- **TEC-27** — Theatre Cue Sheets
-- **TEC-28** — Stage Plotting
-- **TEC-29** — Jim Henson
+- **TEC-17** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
+- **TEC-18** — DMX Lighting & Addressing
+- **TEC-19** — Camera Exposure Triangle
+- **TEC-20** — White Balance & Color Temperature
+- **TEC-21** — Green Screens & Chroma Key
+- **TEC-22** — Green Screen Workshop
+- **TEC-23** — Projection & Throw-Ratio Lab
+- **TEC-24** — Projection Mapping
+- **TEC-25** — Line Array PA Systems
+- **TEC-26** — Show Binder
+- **TEC-27** — Script Reader
+- **TEC-28** — Theatre Cue Sheets
+- **TEC-29** — Stage Plotting
+- **TEC-30** — Jim Henson
 
 ## 2D Design (D2D)
 
@@ -720,7 +721,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 159 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 160 lessons
 
 ## Visual Art & Design (DES)
 
@@ -881,7 +882,8 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 
 ### American History
 
-- **SYS-31** — Thanksgiving
+- **SYS-31** — The States & Our Union
+- **SYS-32** — Thanksgiving
 
 ## Bible Story, Theology & Christian Formation (BIB)
 

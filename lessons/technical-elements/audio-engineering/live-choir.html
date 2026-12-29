@@ -1,0 +1,92 @@
+<!doctype html>
+<html data-glossary-manual lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Choir · MIDI Vocal Harmonization</title>
+  <meta name="description" content="Turn one voice into a chord and investigate pitch tracking, formants and live latency.">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css">
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/live-choir.css">
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+</head>
+<body class="te-page">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+
+  <nav class="te-topbar te-topbar-compact" aria-label="Audio Engineering">
+    <a href="../technical-elements.html">← Audio Engineering</a>
+    <a href="#experiment">Read the lesson ↓</a>
+  </nav>
+  <main id="main-content" class="te-shell">
+    <section data-creation-app data-creation-fit aria-label="Live Choir">
+      <div data-creation-primary id="choir"></div>
+    </section>
+    <article class="choir-notes" id="experiment">
+      <h1>How can one singer play a chord?</h1>
+      <p>Start <strong>Demo vowel</strong> and set Harmony to zero. You hear one synthetic “ah” at 220 Hz. Raise Harmony to 100% and switch between C major and C minor. Watch which target moves while the input stays put.</p>
+      <details><summary>Which voice changed?</summary><p>E4 fell one semitone to E♭4, labeled D♯4 on the keyboard. C and G stayed fixed. That one change turns a major third into a minor third.</p></details>
+      <h2>Trace two signals</h2>
+      <p><strong>Audio carries the voice.</strong> Sing one steady vowel into the mic or loop a solo recording. The detector compares the waveform with delayed copies of itself. A strong repeating match estimates the length of one cycle. This technique is called autocorrelation.</p>
+      <p><strong>MIDI carries instructions.</strong> Hold notes on a connected keyboard or tap the screen keys. Each note tells one copy of the audio which frequency to aim for. The processor blends short overlapping pieces of the waveform as it changes playback speed. Clear all targets with Hard-tune lead off to hear the dry input.</p>
+      <h2>Calculate an octave</h2>
+      <p>Press Clear, then A4. MIDI note 69 means 440 Hz. For any MIDI note <em>n</em>, the target in hertz is <strong>440 × 2<sup>(n − 69) / 12</sup></strong>. Divide the target by the input to get the shift ratio. The demo needs 440 ÷ 220 = 2. What happens if the singer moves up to 330 Hz?</p>
+      <details><summary>Check your prediction</summary><p>The target stays at 440 Hz. The ratio shrinks to 440 ÷ 330 ≈ 1.33. A fixed octave shifter would instead produce 660 Hz.</p></details>
+      <h2>Listen for the limits</h2>
+      <ul>
+        <li><strong>Tracking.</strong> Sing “ssss–ah.” The hiss has no steady cycle. This engine sends uncertain sounds around the pitch shifter, and Breath sets how loud they are. Several singers or a full instrumental mix can fool the detector.</li>
+        <li><strong>Formants.</strong> Sing “ee” and “oh” on the same pitch. Your vocal tract emphasizes different bands of frequencies. These resonances help identify the vowel. Large shifts can move those resonances, so the singer may sound smaller or larger.</li>
+        <li><strong>Glide.</strong> Switch major to minor at 1 ms, then 400 ms. Glide controls how gradually a voice approaches its next note. Latency is the delay through the whole system, including audio buffers and pitch detection. A quick glide still leaves some delay.</li>
+      </ul>
+      <h2>Run three listening tests</h2>
+      <ol>
+        <li><strong>Tune the lead.</strong> Clear the chord and use a microphone with headphones. Slowly slide your voice up a few notes. Turn on Hard-tune lead and repeat. Listen for steps as the processor rounds each pitch to the nearest semitone. Input still shows the pitch you sang. At 100% Harmony with a chord selected, the lead drops out.</li>
+        <li><strong>Keep the vowel.</strong> Choose A4 alone, set Harmony to 100% and sing a lower “ah.” Compare Preserve formants off and on. With it on, short pieces of your voice play at their original speed and overlap at the target pitch. Does the vowel sound closer to your own? Listen for a rough edge on a large jump.</li>
+        <li><strong>Place the singers.</strong> Choose C major, open Voice mixer and move Width from zero to 100%. The lowest and highest voices move apart. Pan adds an offset to that spread. Lower the middle voice to zero, then bring it back. Which note tells you the chord is major? Detune it by 10 cents (one tenth of a semitone) and listen again.</li>
+      </ol>
+      <p>Each mixer row follows a position from low to high as you change chords. Reset mixer restores the levels, tuning offsets, pan and width. Record two versions and explain which settings made the words easiest to hear.</p>
+      <h2>Make copies sound like people</h2>
+      <p>Six perfect copies of one voice sound like a machine. These three knobs each add something a real choir has. Drag a knob up or down, or select it and use the arrow keys. Double-click to reset it.</p>
+      <ol>
+        <li><strong>Change the singer’s size.</strong> Set Harmony to 100% and choose A3 alone on the demo vowel. Turn Throat to 130%, then 75%. The note stays at 220 Hz while the vowel changes. Throat plays each short piece of the voice slower or faster, which moves the formants. The pieces still start 220 times a second, which sets the pitch.</li>
+        <li><strong>Loosen the timing.</strong> Set Humanize to 0% and tap C minor, Clear, C minor. Turn it to 100% and repeat. The three voices now enter up to about 50 milliseconds apart, and each one drifts up to 12 cents from its note. How much is enough before the chord sounds out of tune?</li>
+        <li><strong>Keep the consonants.</strong> Use the microphone and say “sixty-six soft sticks” with a chord held and Harmony at 100%. Turn Breath to zero and say it again. An “s” has no pitch to shift, so it needs its own path around the shifter. Breath also adds back the air inside a held note. The engine finds it by subtracting the last cycle from the current one: the steady tone cancels and the noise stays.</li>
+      </ol>
+      <p>A tube closed at one end resonates at frequencies that depend on its length. Make it longer and they fall. To model a throat 1.25 times as long, divide each formant by 1.25.</p>
+      <details><summary>Where does a 1,000 Hz formant go at 125%? At 80%?</summary><p>1,000 ÷ 1.25 = 800 Hz. 1,000 ÷ 0.8 = 1,250 Hz. The sung pitch stays the same both times.</p></details>
+      <p>Try the four <strong>Character</strong> buttons on one chord and read the knobs after each. Crystal has fast glide, a hard-tuned lead and no human drift. Natural choir does the opposite. Which one hides the original singer best?</p>
+      <h2>Harmonizer or vocoder?</h2>
+      <p>A classic channel vocoder measures energy in speech frequency bands and uses it to shape a separate carrier, often a synthesizer. Live Choir shifts the incoming waveform itself. Both can follow a keyboard. Ask what supplies the sound in each one.</p>
+      <p>For a studio example, read <a href="https://www.wmagazine.com/story/the-engineer-behind-bon-ivers-22-a-million-clears-up-any-confusion-about-its-high-tech-sound">Chris Messina’s account of working with Bon Iver</a> and compare the <a href="https://www.musicradar.com/how-to/prismizer-bon-iver">Prismizer routing walkthrough</a> with this simplified signal path.</p>
+      <h2>Print a take</h2>
+      <p>In <a href="../../../music-lab.html">Music Lab</a>, select a vocal track, open FX and add Live Choir under Vocals. Choose Edit voices / Record. Start a source and select Record take. Capture five seconds dry, then five seconds with a chord. Choose Finish take → Add to tracks. Explain which signal changed and point to one moment where the effect helped or hurt the words.</p>
+    </article>
+  </main>
+  <script src="../../../assets/js/music-daw-io.js"></script>
+  <script src="../../../assets/js/live-choir.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
+</body>
+</html>

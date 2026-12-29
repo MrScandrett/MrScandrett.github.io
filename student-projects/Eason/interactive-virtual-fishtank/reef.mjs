@@ -7,6 +7,7 @@ export function createReef(canvas) {
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(44,2,.1,160);
   camera.position.z=17;
   scene.fog=new T.FogExp2(0x174552,.03);
+  const green=new T.Color(0x568638);
   const habitat=buildHabitat({THREE:T,scene});
   const sky=new T.HemisphereLight(0xcaffff,0x8e7563,2);
   const sun=new T.DirectionalLight(0xffefce,2.6);
@@ -73,7 +74,8 @@ export function createReef(canvas) {
     habitat.update(time);
     sun.intensity=options.light?2.6:.12;
     sky.intensity=options.light?2:.65;
-    scene.fog.density=.022+.024*water.waste;
+    scene.fog.density=.022+.024*water.waste+.032*water.algae;
+    scene.fog.color.setHex(0x174552).lerp(green,water.algae);
     canvas.style.filter=options.light?'none':'brightness(.72) hue-rotate(22deg)';
     // Project simulation coordinates onto each depth plane to preserve tap and food hits.
     function place(obj,x,y,z){

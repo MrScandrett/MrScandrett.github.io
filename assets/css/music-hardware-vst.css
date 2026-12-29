@@ -431,3 +431,69 @@
   .hw-face { padding: .6rem .55rem .7rem; }
   .hw-brand > strong { font-size: .8rem; }
 }
+
+.hw-face.hw-amp {
+  --metal:#c6d0d5;
+  background:radial-gradient(#373530 1px,transparent 1px) 0 0/4px 4px,#191813;
+  border:4px ridge #514d43;
+  border-radius:13px;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.hw-amp.amp-1 { --metal:#db9267 }
+.hw-amp.amp-2 { --metal:#e7bf66 }
+.hw-amp.amp-3 { --metal:#89939d }
+.hw-amp .amp-panel {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem;
+  padding:.65rem .3rem; border-block:3px outset var(--metal);
+  background:linear-gradient(#393937,#141412 70%,#242422);
+  box-shadow:inset 0 3px 9px #000;
+}
+.amp-panel i { width:12px;height:12px;border-radius:50%;background:radial-gradient(at 35% 30%,white,#ff3825 40%,#710900);box-shadow:0 0 10px #ff401a,0 0 0 3px #968e80 }
+.amp-panel i.off { background:#521910;box-shadow:0 0 0 3px #968e80 }
+.hw-amp .amp-grille {
+  display:grid;justify-items:center;padding:.65rem;box-shadow:inset 0 4px 10px black;
+  background:repeating-linear-gradient(90deg,#0008 0 2px,transparent 2px 5px),repeating-linear-gradient(0deg,#847761 0 1px,#332e25 1px 4px);
+}
+.amp-grille strong {font:italic bold 1.45rem Georgia,serif;color:var(--metal);text-shadow:1px 2px 2px black}
+.amp-grille span {background:#151513;color:#fff3d9;padding:.2rem .55rem;font-size:.75rem;text-align:center}
+
+/* Pedalboard. Keep the signal in a single row even on narrow channel strips. */
+.hw-face.pb-case {
+  grid-template-columns:minmax(0,1fr); min-width:0; max-width:100%; box-sizing:border-box;
+  background:radial-gradient(#333638 1px,transparent 1px) 0 0/4px 4px,#131416;
+  border:4px ridge #53575d; border-radius:10px; color:#eee6d5; font-size:.78rem;
+}
+.pb-head,.pb-route,.pb-dials { display:flex; align-items:center; justify-content:space-between; gap:4px }
+.pb-head { flex-wrap:wrap; letter-spacing:.1em }
+.pb-rail {
+  display:flex; overflow-x:auto; padding:8px 5px 14px; gap:19px; scroll-snap-type:x proximity;
+  background:linear-gradient(transparent 47%,#555 47%,#090909 49% 52%,transparent 52%);
+}
+.pb-unit {
+  flex:0 0 11rem; min-width:0; scroll-snap-align:start; text-align:center;
+  padding:8px; border:2px outset var(--paint); border-radius:12px;
+  background:linear-gradient(110deg,#fff4,transparent 42%,#0002),var(--paint);
+  box-shadow:inset 0 2px #fff5,0 5px 0 color-mix(in srgb,var(--paint) 50%,black),0 8px 8px #000;
+  color:#151515;
+}
+.pb-0 { --paint:#e5a939 } .pb-1 { --paint:#e96d87 }
+.pb-2 { --paint:#51c9ae } .pb-3 { --paint:#74abeb }
+.pb-unit strong {display:block; font:italic bold 1.18rem Georgia,serif; margin:9px 0 3px; color:#151515;text-shadow:0 1px #fff4}
+.pb-dials { background:#1a1b1d; border-radius:7px; padding:6px 2px; justify-content:space-evenly; color:#fff; box-shadow:inset 0 2px 6px black }
+.pb-dials .hw-field { min-width:0; width:47% }
+.pb-dials .hw-field input { width:100%; min-width:0; box-sizing:border-box }
+.pb-unit .pb-stomp,.pb-route button {cursor:pointer; color:#101113; border:0; font-weight:800; min-height:44px; border-radius:7px}
+.pb-unit .pb-stomp {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:68px;background:transparent}
+.pb-stomp::before {
+  content:"";width:38px;height:38px;border-radius:50%;border:3px ridge #d8d6cc;
+  background:radial-gradient(circle,#0000 51%,#212326 53% 58%,transparent 60%),conic-gradient(#999,#fff,#888,#ddd,#555,#eee,#999);
+  box-shadow:0 4px 0 #444,0 6px 7px #0009;
+}
+.pb-stomp:active::before {transform:translateY(3px);box-shadow:0 1px 2px #0009}
+.pb-stomp i {width:11px;height:11px;border-radius:50%;background:#421412;box-shadow:0 0 0 2px #282321}
+.pb-stomp[aria-pressed=true] i {background:radial-gradient(at 30% 30%,white,#ff301d 60%);box-shadow:0 0 0 2px #532119,0 0 10px 4px #ff351f}
+.is-bypassed .pb-stomp i {filter:brightness(.25);box-shadow:none}
+.pb-route button {width:44px;font-size:1.2rem;background:#ffffff4a}
+.pb-route button:disabled {opacity:.35;cursor:default}
+.pb-unit button:focus-visible {outline:3px solid #111;outline-offset:1px}

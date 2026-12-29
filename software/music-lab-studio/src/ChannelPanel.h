@@ -5,6 +5,211 @@
 /** The top of a console channel: trim, polarity and low cut, then the EQ, from the highest band to the lowest. */
 struct ChannelPanel : juce::Component
 {
+    struct BoardPanel : juce::Component
+    {
+        juce::Component::SafePointer<ChannelPanel> owner;
+        Pedalboard::State state;
+        std::array<juce::Slider,8> knobs;
+        std::array<juce::TextButton,4> stomps, left, right;
+        juce::TextButton position, remove {"Remove"}, bypass;
+        bool off = false;
+        float wet = 1;
+        explicit BoardPanel (ChannelPanel& p) : owner (&p), state (p.session.tracks[p.track]->json)
+        {
+            const auto& track = p.session.tracks[p.track]->json;
+            auto fx = Pedalboard::find (track);
+            if (! fx.isObject()) state.on.fill (false);
+            off = (bool)fx["bypass"];
+            wet = (float)(double)fx.getProperty ("wet",1.);
+            addAndMakeVisible (position); addAndMakeVisible (remove); addAndMakeVisible (bypass);
+            position.setBounds (10,8,165,28);
+            position.setEnabled (GuitarAmp::find (track).isObject());
+            position.onClick = [this] { state.after=!state.after; save(); };
+            bypass.setBounds (355,8,105,28);
+            bypass.onClick = [this] { off=!off; save(); };
+            remove.setBounds (465,8,98,28);
+            remove.onClick = [this] {
+                if (!owner) return;
+                owner->session.checkpoint();
+                owner->session.setBoard (owner->track,{},false);
+                if (owner->onChange) owner->onChange();
+                if (auto* box=findParentComponentOfClass<juce::CallOutBox>()) box->dismiss();
+            };
+            for (size_t i=0;i<8;++i)
+            {
+                auto& k=knobs[i];
+                addAndMakeVisible (k);
+                k.setTitle (Pedalboard::keys[i]);
+                k.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+                k.setTextBoxStyle (juce::Slider::TextBoxBelow,false,48,18);
+                k.setRange (0,10,.1);
+                k.setValue (state.values[i],juce::dontSendNotification);
+                k.onDragStart = [this] { if (owner) owner->session.checkpoint(); };
+                k.onValueChange = [this,i] { state.values[i]=(float)knobs[i].getValue(); save(false); };
+            }
+            for (size_t i=0;i<4;++i)
+            {
+                for (auto* b : {&stomps[i],&left[i],&right[i]}) addAndMakeVisible (b);
+                stomps[i].setTitle (Pedalboard::names[i]);
+                stomps[i].onClick = [this,i] { state.on[i]=!state.on[i]; save(); };
+                left[i].setButtonText ("<"); right[i].setButtonText (">");
+                left[i].onClick = [this,i] { if (i>0) { std::swap (state.order[i],state.order[i-1]); save(); } };
+                right[i].onClick = [this,i] { if (i<3) { std::swap (state.order[i],state.order[i+1]); save(); } };
+            }
+            setSize (574,278);
+            sync();
+        }
+        void sync()
+        {
+            position.setButtonText (state.after ? "After amp" : "Before amp");
+            bypass.setButtonText (off ? "Enable board" : "Bypass board");
+            for (size_t i=0;i<4;++i)
+            {
+                int x=10+140*(int)i;
+                auto id=(size_t)state.order[i];
+                for (size_t j=0;j<2;++j) knobs[id*2+j].setBounds (x+5+(int)j*61,80,60,79);
+                stomps[id].setBounds (x+34,194,64,38);
+                stomps[id].setButtonText (state.on[id] ? "ON" : "OFF");
+                stomps[id].setColour (juce::TextButton::buttonColourId,juce::Colour (0xff434449));
+                left[i].setBounds (x+10,239,50,26); right[i].setBounds (x+72,239,50,26);
+                left[i].setEnabled (i>0); right[i].setEnabled (i<3);
+            }
+            repaint();
+        }
+        void save (bool checkpoint=true)
+        {
+            if (!owner) return;
+            if (checkpoint) owner->session.checkpoint();
+            juce::var fx (new juce::DynamicObject()), params (new juce::DynamicObject());
+            auto& p=*params.getDynamicObject();
+            int route=0;
+            for (size_t i=0;i<4;++i)
+            {
+                route=route*10+state.order[i]+1;
+                p.setProperty (Pedalboard::switches[i],(int)state.on[i]);
+            }
+            for (size_t i=0;i<8;++i) p.setProperty (Pedalboard::keys[i],state.values[i]);
+            p.setProperty ("route",route);
+            auto& obj=*fx.getDynamicObject();
+            obj.setProperty ("type",Pedalboard::type); obj.setProperty ("params",params);
+            obj.setProperty ("wet",wet); obj.setProperty ("bypass",off);
+            owner->session.setBoard (owner->track,fx,state.after);
+            sync();
+            if (owner->onChange) owner->onChange();
+        }
+        void paint (juce::Graphics& g) override
+        {
+            g.fillAll (juce::Colour (0xff1b1b1c));
+            g.setColour (juce::Colours::wheat);
+            g.drawText ("IN  >  PEDALS  >  OUT",176,8,178,28,juce::Justification::centred);
+            for (int i=0;i<4;++i)
+            {
+                int x=10+140*i;
+                auto id=(size_t)state.order[(size_t)i];
+                auto colour=juce::Colour (Pedalboard::colours[id]);
+                g.setGradientFill (juce::ColourGradient (colour,(float)x,45,colour.darker(.55f),(float)x,235,false));
+                g.fillRoundedRectangle ((float)x,45,132,191,9);
+                g.setColour (juce::Colours::black);
+                g.drawText (Pedalboard::names[id],x,49,132,25,juce::Justification::centred);
+                g.fillRoundedRectangle ((float)x+3,76,126,89,5);
+                for (size_t j=0;j<2;++j) g.drawText (knobs[id*2+j].getTitle().toUpperCase(),x+4+(int)j*61,166,61,20,juce::Justification::centred);
+                g.setColour (state.on[id] && !off ? juce::Colours::yellow : juce::Colours::black);
+                g.fillEllipse ((float)x+12,207,11,11);
+            }
+        }
+    };
+    juce::TextButton choirButton {"Choir"};
+    juce::TextButton boardButton {"Pedals"};
+
+    struct AmpPanel : juce::Component
+    {
+        juce::Component::SafePointer<ChannelPanel> owner;
+        juce::ComboBox model;
+        juce::TextButton power {"Bypass"}, remove {"Remove"};
+        std::array<juce::Slider,6> knobs;
+        bool active = false;
+        explicit AmpPanel (ChannelPanel& p) : owner (&p)
+        {
+            auto fx = GuitarAmp::find (p.session.tracks[p.track]->json);
+            GuitarAmp::State state (fx);
+            active = fx.isObject() && ! (bool) fx["bypass"];
+            for (int i=0;i<4;++i) model.addItem (GuitarAmp::voices[i].name,i+1);
+            model.setSelectedId (state.model+1,juce::dontSendNotification);
+            addAndMakeVisible (model);
+            addAndMakeVisible (power);
+            addAndMakeVisible (remove);
+            model.setBounds (16,12,188,30);
+            power.setBounds (216,12,94,30);
+            remove.setBounds (322,12,90,30);
+            for (size_t i=0;i<6;++i)
+            {
+                auto& k = knobs[i];
+                addAndMakeVisible (k);
+                k.setBounds (10+(int)i*68,52,66,82);
+                k.setTitle (i==5 ? "Mix" : GuitarAmp::keys[i]);
+                k.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+                k.setTextBoxStyle (juce::Slider::TextBoxBelow,false,52,19);
+                k.setRange (0,10,.1);
+                k.setColour (juce::Slider::rotarySliderFillColourId,juce::Colour (0xffedbf72));
+                k.setValue (i==5 ? 10*(double)fx.getProperty ("wet",1.) : state.values[i],juce::dontSendNotification);
+                k.onDragStart = [this] { if (owner) owner->session.checkpoint(); };
+                k.onValueChange = [this] { save(); };
+            }
+            model.onChange = [this] {
+                if (! owner) return;
+                owner->session.checkpoint();
+                for (size_t i=0;i<5;++i) knobs[i].setValue (GuitarAmp::voices[model.getSelectedId()-1].defaults[i],juce::dontSendNotification);
+                active = true;
+                save();
+            };
+            power.onClick = [this] { if (owner) { owner->session.checkpoint(); active = !active; save(); } };
+            remove.onClick = [this] {
+                if (! owner) return;
+                owner->session.checkpoint();
+                owner->session.setAmp (owner->track,{});
+                if (owner->onChange) owner->onChange();
+                if (auto* box = findParentComponentOfClass<juce::CallOutBox>()) box->dismiss();
+            };
+            sync();
+            setSize (428,202);
+        }
+        void sync()
+        {
+            power.setButtonText (active ? "Bypass" : "Enable");
+            remove.setEnabled (owner && GuitarAmp::find (owner->session.tracks[owner->track]->json).isObject());
+            repaint();
+        }
+        void save()
+        {
+            if (! owner) return;
+            juce::var fx (new juce::DynamicObject()), params (new juce::DynamicObject());
+            params.getDynamicObject()->setProperty ("model",model.getSelectedId()-1);
+            for (size_t i=0;i<5;++i) params.getDynamicObject()->setProperty (GuitarAmp::keys[i],knobs[i].getValue());
+            auto& obj = *fx.getDynamicObject();
+            obj.setProperty ("type","browser-guitar-amp");
+            obj.setProperty ("bypass",!active);
+            obj.setProperty ("wet",knobs[5].getValue()/10);
+            obj.setProperty ("params",params);
+            owner->session.setAmp (owner->track,fx);
+            sync();
+            if (owner->onChange) owner->onChange();
+        }
+        void paint (juce::Graphics& g) override
+        {
+            g.fillAll (juce::Colour (0xff211f1c));
+            g.setColour (juce::Colour (0xffe7c68b));
+            for (auto& k : knobs) g.drawText (k.getTitle().toUpperCase(),k.getX(),135,66,18,juce::Justification::centred);
+            for (int y=158;y<202;y+=4) g.drawHorizontalLine (y,0,428);
+            g.setColour (juce::Colour (0xff211f1c));
+            g.fillRect (94,163,240,32);
+            g.setColour (active ? juce::Colours::orangered : juce::Colours::darkgrey);
+            g.fillEllipse (104.f,173.f,12.f,12.f);
+            g.setColour (juce::Colours::wheat);
+            g.drawText ("GUITAR AMP   /   " + model.getText(),118,163,210,32,juce::Justification::centred);
+        }
+    };
+    juce::TextButton ampButton {"Amp"};
+
     struct Knob : juce::Slider
     {
         Knob (ChannelPanel& p, int which) : value (which)
@@ -60,11 +265,46 @@ struct ChannelPanel : juce::Component
                 if (onChange) onChange();
             };
         }
+        addAndMakeVisible (choirButton);
+        choirButton.setTooltip ("Live Choir on a solo voice, before pedals and amp");
+        choirButton.onClick = [this] {
+            juce::PopupMenu menu;
+            int id=1;
+            for (auto title : {"Off","Hard tune","C major","C minor","Cmaj7"})
+            {
+                menu.addItem (id,title,true,id==settings.choirMode+1);
+                ++id;
+            }
+            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choirButton),
+                [p=juce::Component::SafePointer<ChannelPanel>(this)] (int item) {
+                    if (!p || !item) return;
+                    p->session.setChoir (p->track,item-1);
+                    p->settings.choirMode=Session::choirMode(p->session.tracks[p->track]->json);
+                    p->choirButton.setToggleState (p->settings.choirMode!=0,juce::dontSendNotification);
+                });
+        };
+        addAndMakeVisible (boardButton);
+        boardButton.onClick = [this] {
+            juce::CallOutBox::launchAsynchronously (std::make_unique<BoardPanel> (*this),boardButton.getScreenBounds(),nullptr);
+        };
+        addAndMakeVisible (ampButton);
+        ampButton.onClick = [this] {
+            juce::CallOutBox::launchAsynchronously (std::make_unique<AmpPanel> (*this),ampButton.getScreenBounds(),nullptr);
+        };
         refresh (true);
     }
 
     void refresh (bool may)
     {
+        const auto& json = session.tracks[track]->json;
+        auto fx = GuitarAmp::find (json);
+        const bool full = ! fx.isObject() && json["effects"].isArray() && json["effects"].getArray()->size() >= 8;
+        auto board = Pedalboard::find (json);
+        boardButton.setEnabled (may && (board.isObject() || !json["effects"].isArray() || json["effects"].getArray()->size()<8));
+        boardButton.setToggleState (board.isObject() && !(bool)board["bypass"],juce::dontSendNotification);
+        ampButton.setEnabled (may && ! full);
+        ampButton.setToggleState (fx.isObject() && ! (bool) fx["bypass"],juce::dontSendNotification);
+        ampButton.setTooltip (full ? "All eight inserts are in use" : "Guitar amp after EQ, before VST3");
         const auto name = session.tracks[track]->json["name"].toString();
         settings = ChannelStrip::Settings (session.tracks[track]->json["strip"]);
         for (auto* k : knobs)
@@ -73,6 +313,11 @@ struct ChannelPanel : juce::Component
             k->setTitle (name + " " + k->getProperties()["what"].toString());
             k->setEnabled (may);
         }
+        settings.choirMode=Session::choirMode(json);
+        bool room=!json["effects"].isArray() || json["effects"].getArray()->size()<8;
+        if (!room) for (const auto& e:*json["effects"].getArray()) room |= e["type"]=="browser-live-choir";
+        choirButton.setEnabled (may && room);
+        choirButton.setToggleState (settings.choirMode!=0,juce::dontSendNotification);
         phase.setToggleState (settings.phase, juce::dontSendNotification);
         lowCut.setToggleState (settings.lowCut, juce::dontSendNotification);
         eq.setToggleState (settings.eqOn, juce::dontSendNotification);
@@ -81,11 +326,14 @@ struct ChannelPanel : juce::Component
         repaint();
     }
 
-    static constexpr int height = 306, line = 44;
+    static constexpr int height = 336, line = 44;
 
     void resized() override
     {
         auto r = getLocalBounds();
+        auto inserts=r.removeFromBottom (30);
+        choirButton.setBounds (inserts.removeFromRight (inserts.getWidth()/2).reduced (1,2));
+        boardButton.setBounds (inserts.reduced (1,2));
         auto top = r.removeFromTop (line);
         knobs[ChannelStrip::trim]->setBounds (top.removeFromLeft (top.getWidth() / 3).withTrimmedBottom (13));
         top.removeFromLeft (4);
@@ -103,7 +351,7 @@ struct ChannelPanel : juce::Component
         eq.setBounds (knobs[ChannelStrip::hiF]->getBounds().translated (getWidth() / 3, 0).withSizeKeepingCentre (juce::jmin (34, getWidth() / 3), 22));
         band ({ ChannelStrip::upper, ChannelStrip::upperF, ChannelStrip::upperQ });
         band ({ ChannelStrip::mid, ChannelStrip::midF, ChannelStrip::midQ });
-        band ({ ChannelStrip::lo, ChannelStrip::loF });
+        ampButton.setBounds (band ({ ChannelStrip::lo, ChannelStrip::loF }).reduced (0,3));
         band ({ ChannelStrip::cutoff, ChannelStrip::resonance });
         lowpass.setBounds (knobs[ChannelStrip::resonance]->getBounds().translated (getWidth() / 3, 0).withSizeKeepingCentre (juce::jmin (34, getWidth() / 3), 22));
     }

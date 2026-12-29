@@ -25,6 +25,7 @@
     for (const key of Object.keys(STRIP_LIMITS)) base[key] = clamp(v[key], STRIP_LIMITS[key][0], STRIP_LIMITS[key][1], base[key]);
     base.phase = !!v.phase; base.hpf = !!v.hpf; base.eqOn = v.eqOn !== false;
     base.lowpass = !!v.lowpass;
+    if (Number.isInteger(v.choirMode) && v.choirMode>0 && v.choirMode<=4) base.choirMode=v.choirMode;
     // Migrate earlier saved labels without changing their sound or faceplate.
     const legacyStyles = { minimoog: 'amber', dx7: 'crystal', ssl: 'slate' };
     const legacyPresets = { 'minimoog-warm': 'amber-warm', 'minimoog-open': 'amber-open', 'dx7-tines': 'crystal-tines', 'dx7-glass': 'crystal-glass', 'ssl-presence': 'slate-presence', 'ssl-punch': 'slate-punch' };

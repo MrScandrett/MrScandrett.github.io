@@ -1,4 +1,4 @@
-import {step} from './ecology.js';
+import {step,tank,exchangeWater,risk} from './ecology.js';
 const $=id=>document.getElementById(id);
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -26,7 +26,7 @@ function toggle(id,value){
   $(id).setAttribute('aria-pressed',value);
 }
 function reset(){
-  water={temp:25,o2:7,ph:8.1,waste:.12,health:1};
+  water=tank();
   school=[]; food=[]; time=0; paused=false;
   for(let i=0;i<7;i++) school.push(fish());
   predator=fish(true);
@@ -42,10 +42,20 @@ $('addFishBtn').onclick=()=>{if(school.length<20) school.push(fish());report();d
 $('remove').onclick=()=>{if(school.length>1) school.pop();report();draw()};
 $('heat').oninput=report;
 $('change').onclick=()=>{
-  water.waste*=.7;
-  water.o2+=(7-water.o2)*.3;
-  water.ph+=(8.1-water.ph)*.3;
+  exchangeWater(water);
+  report();draw();
+};
+$('fresh').onclick=()=>{
+  water.first=water.second=.025;
   report();
+};
+$('seed').onclick=()=>{
+  water.first=water.second=1;
+  report();
+};
+$('harvest').onclick=()=>{
+  water.algae*=.4;
+  report();draw();
 };
 $('feed').onclick=()=>{
   for(let i=0;i<8 && food.length<40;i++) food.push({x:W*(.3+.4*Math.random()),y:Math.random()*20});
@@ -68,8 +78,13 @@ function report(){
   $('remove').disabled=school.length===1;
   $('addFishBtn').disabled=school.length===20;
   $('feed').disabled=food.length>=40;
+  for(const key of ['ammonia','nitrite','nitrate']) $(key).textContent=w[key].toFixed(2);
+  for(const key of ['first','second','algae','health']) $(key).textContent=Math.round(w[key]*100)+'%';
   const tip=paused?'Paused • Resume to observe changes.':
     w.o2<5?'Low oxygen • Restore light and aeration. Change water if fish stay near the surface.':
+    risk(w)?'Nitrogen stress • Change water, pause feeding and add mature filter media.':
+    w.algae>.65?'Algae bloom • Harvest algae to remove stored nitrogen. Watch oxygen after dark.':
+    w.first<.4?'New filter • Predict which rises first, ammonia or nitrite. Watch both colonies grow.':
     w.temp>29 || w.temp<23?'Temperature outside the reef target • Set the heater to 25 °C.':
     w.waste>.55?'Waste is building up • Change water and let the fish finish their food.':
     w.ph<7.8?'Low pH • Turn on aeration to help excess CO₂ escape.':
@@ -105,7 +120,7 @@ function swim(f,dt){
   ax+=Math.max(0,95-f.x)*7-Math.max(0,f.x-W+95)*7;
   ay+=Math.max(0,60-f.y)*6-Math.max(0,f.y-292)*6;
   f.burst-=dt;
-  const speed=f.burst>0?155:f.big?(chase?89:42):water.o2<5?32:f.type?73:51;
+  const speed=f.burst>0?155:f.big?(chase?89:42):water.o2<5 || risk(water)?32:f.type?73:51;
   f.vx+=clamp(ax,-550,550)*dt; f.vy+=clamp(ay,-380,380)*dt;
   const angle=Math.atan2(f.vy,f.vx);
   f.vx=Math.cos(angle)*speed;f.vy=Math.sin(angle)*speed;
@@ -203,6 +218,7 @@ function draw(){
   for(const p of food)oval(p.x,p.y,3,3,'#ffc37a');
   school.forEach(paintFish);
   if(options.hunter)paintFish(predator);
+  c.fillStyle='rgba(66,156,43,'+water.algae*.42+')';c.fillRect(0,0,W,400);
   c.fillStyle='rgba(116,103,38,'+water.waste*.32+')';c.fillRect(0,0,W,400);
 }
 reset();

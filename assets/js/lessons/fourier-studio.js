@@ -50,6 +50,10 @@
   var audioMode = null; // 'epicycles2d' | 'winding' | 'synth' | null
 
   function stopStudioAudio() {
+    if (audioMode === 'guide') {
+      clearTimeout(endTone);
+      playMix.textContent = '▶ Play mix';
+    }
     if (studioOscList.length) {
       studioOscList.forEach(function (item) {
         try {
@@ -1177,6 +1181,20 @@
     loadPreset('square');
 
     return {
+      importMix: function (waves) {
+        amps.fill(0);
+        waves.forEach(w => { amps[w.n] = w.amp; });
+        freqSlider.value = 220;
+        if (!presetSel.querySelector('[value="custom"]')) {
+          const option = new Option('My mix', 'custom');
+          option.disabled = true;
+          presetSel.add(option);
+        }
+        presetSel.value = 'custom';
+        phaseMode = 'sine';
+        phaseBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.synthPhase === phaseMode)));
+        applyPhaseMode();
+      },
       step: function () {},
       draw: draw,
       onPointerDown: onPointerDown,
@@ -1191,11 +1209,99 @@
   /* ══════════════════════════════════════════════════════
      MODE DISPATCHER & STUDIO LIFECYCLE
   ══════════════════════════════════════════════════════ */
-  var MODES = { epicycles2d: epi, winding: winding, heat: heat, synth: synth };
+  const guide = document.getElementById('four-guide');
+  const playMix = document.getElementById('fg-play');
+  const result = document.getElementById('fg-result');
+  const plot = document.getElementById('fg-plot');
+  const waves = [1, 0.55, 0.35].map((amp, i) => ({ n: i + 1, amp, phase: 0 }));
+  let mix = waves.slice(0, 1);
+  let endTone;
+
+  function soundMix() {
+    stopStudioAudio();
+    const ac = FourierKit.audio();
+    if (!ac) {
+      result.textContent = 'Audio is unavailable. Compare the gold curves instead.';
+      return;
+    }
+    FourierKit.claim('studio', stopStudioAudio);
+    audioMode = 'guide';
+    studioOsc = ac.createOscillator();
+    studioGain = ac.createGain();
+    const coefficients = new Float32Array([0, ...mix.map(w => w.amp)]);
+    studioOsc.setPeriodicWave(ac.createPeriodicWave(new Float32Array(coefficients.length), coefficients));
+    studioOsc.frequency.value = 220;
+    studioGain.gain.value = 0;
+    studioOsc.connect(studioGain);
+    studioGain.connect(ac.destination);
+    studioOsc.start();
+    studioGain.gain.setTargetAtTime(0.12, ac.currentTime, 0.015);
+    playMix.textContent = '■ Stop mix';
+    endTone = setTimeout(stopStudioAudio, 4000);
+  }
+
+  function showMix(count) {
+    mix = waves.slice(0, count);
+    guide.querySelectorAll('[data-mix]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mix === count)));
+    plot.replaceChildren();
+    const colors = ['#72dcff', '#93efb7', '#d8acff', '#ffce72'];
+    const ns = 'http://www.w3.org/2000/svg';
+    for (let i = 0; i < 4; i++) {
+      const label = document.createElement('span');
+      label.textContent = i === 3 ? '= Mix' : (i + 1) * 220 + ' Hz' + (i >= count ? ' · off' : '');
+      label.style.color = colors[i];
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 480 100');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      const line = document.createElementNS(ns, 'polyline');
+      const terms = i === 3 ? mix : mix.slice(i, i + 1);
+      line.setAttribute('points', Array.from({ length: 481 }, (_, x) =>
+        x + ',' + (50 - (i === 3 ? 24 : 42) * FourierKit.sumAt(terms, FourierKit.TAU * x / 480))).join(' '));
+      line.setAttribute('stroke', colors[i]);
+      line.setAttribute('stroke-width', i === 3 ? 3 : 2);
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
+      line.setAttribute('fill', 'none');
+      if (!terms.length) line.setAttribute('stroke-dasharray', '4 6');
+      svg.append(line);
+      plot.append(label, svg);
+    }
+    plot.setAttribute('aria-label', 'One cycle of the gold mix. Active waves in hertz: ' + mix.map(w => 220 * w.n).join(', '));
+    document.getElementById('fg-observe').textContent = [
+      'The blue wave repeats 220 times per second (220 Hz). The gold mix follows it exactly.',
+      'The green wave fits two cycles into one blue cycle. Look where their heights add and where they cancel.',
+      'The purple wave fits three cycles into one. Follow the gold line to see all three heights added together.'
+    ][count - 1];
+  }
+
+  playMix.onclick = () => audioMode === 'guide' ? stopStudioAudio() : soundMix();
+  guide.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => {
+    showMix(+b.dataset.mix);
+    soundMix();
+  });
+  guide.querySelectorAll('[data-answer]').forEach(b => b.onclick = () => {
+    result.textContent = b.dataset.answer === 'pitch'
+      ? 'Watch the blue wave. It stays at 220 Hz in every mix. Compare mixes 1 and 3 again.'
+      : 'Yes! Tone color is called timbre. The faster waves are harmonics. Adding waves at whole-number multiples of the base frequency builds a Fourier series. Try changing one bar in the synth.';
+  });
+  document.getElementById('fg-reset').onclick = () => {
+    stopStudioAudio();
+    result.textContent = '';
+    showMix(1);
+  };
+  document.getElementById('fg-next').onclick = () => {
+    synth.importMix(mix);
+    activateMode('synth');
+    document.getElementById('tab-synth').focus();
+  };
+  showMix(1);
+  var MODES = { guide: { draw() {}, step() {} }, epicycles2d: epi, winding: winding, heat: heat, synth: synth };
   var currentMode = 'epicycles2d';
 
   function activateMode(name) {
     if (!MODES[name]) return;
+    if (name !== currentMode) stopStudioAudio();
+    guide.hidden = name !== 'guide';
+    document.getElementById('four-advanced').hidden = !guide.hidden;
     currentMode = name;
     tabs.forEach(function (tab) {
       var active = tab.getAttribute('data-studio-tab') === name;
@@ -1205,6 +1311,7 @@
     panels.forEach(function (panel) {
       panel.hidden = panel.getAttribute('data-studio-panel') !== name;
     });
+    if (!guide.hidden) return;
     var m = MODES[name];
     canvasBox.classList.toggle('is-drawable', !!m.drawable);
     if (hintEl) hintEl.textContent = m.hint;
@@ -1256,5 +1363,5 @@
   });
   window.addEventListener('pagehide', stopStudioAudio);
 
-  activateMode('epicycles2d');
+  activateMode('guide');
 })();

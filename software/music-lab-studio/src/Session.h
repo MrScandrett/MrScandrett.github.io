@@ -127,6 +127,10 @@ public:
     bool has (int index) const                      { return index == masterIndex || juce::isPositiveAndBelow (index, tracks.size()); }
 
     /** The channel's trim and EQ, by the website's names ("trim", "lo", "loF", "phase", "hpf", "eqOn"...). Call checkpoint() first. */
+    static int choirMode (const juce::var&);
+    void setChoir (int index, int mode);
+    void setBoard (int trackIndex, const juce::var& fx, bool after);
+    void setAmp (int trackIndex, const juce::var& fx);
     void setStrip (int trackIndex, const char* key, const juce::var& value);
 
     /** Where a channel's sound goes: the index of another audio track, or masterIndex. */

@@ -45,13 +45,29 @@ function fillList(projects) {
 const compactFrames = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 ||
   (matchMedia('(pointer: coarse)').matches && !navigator.xr);
 
-function thumbTexture(url, onReady) {
+function thumbTexture({ thumbnail: url, name, category }) {
   const c = document.createElement('canvas');
   c.width = compactFrames ? 256 : 512;
   c.height = compactFrames ? 160 : 320;
   const g = c.getContext('2d');
   g.fillStyle = '#16203a';
   g.fillRect(0, 0, c.width, c.height);
+  // Keep a readable exhibit while the preview loads or if it fails.
+  g.save();
+  g.scale(c.width / 512, c.height / 320);
+  g.textAlign = 'center';
+  g.fillStyle = '#f2c780';
+  g.fillRect(212, 60, 88, 5);
+  g.font = 'bold 24px system-ui';
+  g.fillText((category || 'Student project').toUpperCase(), 256, 112, 450);
+  g.fillStyle = '#fff6df';
+  g.font = 'bold 56px system-ui';
+  const words = name.trim().split(/\s+/);
+  const split = Math.ceil(words.length / 2);
+  const lines = g.measureText(name).width > 450 && words.length > 1
+    ? [words.slice(0, split).join(' '), words.slice(split).join(' ')] : [name];
+  lines.forEach((line, i) => g.fillText(line, 256, (lines.length === 1 ? 208 : 182) + i * 62, 456));
+  g.restore();
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   if (!url) return texture;
@@ -61,9 +77,9 @@ function thumbTexture(url, onReady) {
     const w = img.naturalWidth || 512;
     const h = img.naturalHeight || 320;
     const s = Math.min(c.width / w, c.height / h);
+    g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, (c.width - w * s) / 2, (c.height - h * s) / 2, w * s, h * s);
     texture.needsUpdate = true;
-    onReady?.();
   };
   img.src = new URL(url, SITE).href;
   return texture;
@@ -114,7 +130,7 @@ async function boot({ renderer, scene, camera, syncSize }) {
     frame.position.set(x,y,z);
     frame.rotation.y = yaw;
     const border = new THREE.Mesh(new THREE.BoxGeometry(FRAME_W + 0.08, FRAME_H + 0.08, 0.04), new THREE.MeshStandardMaterial({ color: BORDER, roughness: 0.6 }));
-    const picture = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W, FRAME_H), new THREE.MeshBasicMaterial({ map: thumbTexture(p.thumbnail) }));
+    const picture = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_W, FRAME_H), new THREE.MeshBasicMaterial({ map: thumbTexture(p) }));
     picture.position.z = 0.022;
     frame.add(border, picture);
     frame.userData = { project: p, border };

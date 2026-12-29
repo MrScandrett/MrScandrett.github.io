@@ -380,6 +380,21 @@
       .nl-apps     { grid-template-columns: 1fr; }
       .nl-bio      { flex-direction: column; align-items: center; text-align: center; }
     }
+
+    .nl-card summary { cursor:pointer; font-weight:700; padding:.5rem 0 }
+    .ng-path, #ng-route, #ng-options, #ng-steps { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center }
+    .ng-path { margin:.75rem 0; justify-content:space-between }
+    .ng-path select, .ng-path button, #ng-guide button, #ng-guide select {
+      font:inherit; font-size:.9rem; min-height:44px; padding:.45rem .7rem;
+      background:var(--surface-elevated,#fff); color:var(--text,#182534);
+      border:1px solid var(--line,#abbacd); border-radius:.7rem; cursor:pointer }
+    #ng-route [aria-current], #ng-guide .primary { background:#324eae; color:white }
+    #ng-guide { padding:.9rem; line-height:1.45; background:rgba(90,120,220,.08) }
+    #ng-options:not(:empty), #ng-steps:not(:empty) { margin-top:.55rem }
+    #ng-result { margin:.4rem 0 0 }
+    #ng-result:empty { margin:0 }
+    .ng-guided :is(.ng-modes,.ng-controls,.ng-predict), .ng-simple .ng-data { display:none }
+    @media(max-width:600px){.nl-sandbox {padding:.6rem} .ng-path button {padding:.35rem .5rem}}
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -413,226 +428,20 @@
         <section class="hero nl-hero">
           <p class="eyebrow">Physics · Lesson 04</p>
           <h1>Newton's Laws of Motion</h1>
-          <div class="nl-hero-meta">
-            <span>Force &amp; Motion</span>
-            <span class="dot"></span>
-            <span>F = ma</span>
-            <span class="dot"></span>
-            <span>Inertia</span>
-            <span class="dot"></span>
-            <span>Action &amp; Reaction</span>
-            <span class="dot"></span>
-            <span>K–12</span>
-          </div>
-          <p class="nl-lede">In 1687, Isaac Newton published three simple rules that explain how everything moves — from a rolling marble to a rocket heading to the Moon. Over 300 years later, engineers still use these same three laws every day.</p>
-        </section>
-
-        <!-- ── Who Was Newton? ── -->
-        <section class="nl-card" style="--card-accent:#ffcc00;">
-          <h2>Who Was Isaac Newton?</h2>
-          <div class="nl-bio">
-            <div class="nl-bio-portrait">
-              <figure data-zoomable>
-  <img data-lightbox-group="newtons-laws" src="../../../assets/thumbs/isaacnewton.jpg" alt="Engraved portrait of Isaac Newton in a long curly wig, signed Isaacus Newton Eq. Aur.">
-  <figcaption>Isaac Newton, who was knighted by Queen Anne in 1705. The Latin "Isaacus Newton Eq. Aur." means "Sir Isaac Newton, Knight." Mezzotint by John Smith (1712) after a painting by Godfrey Kneller. Public domain.</figcaption>
-</figure>
-            </div>
-            <p class="nl-bio-text">
-              <strong>Isaac Newton (1643–1727)</strong> was an English mathematician and physicist. According to legend, watching an apple fall from a tree made him wonder: why do things fall <em>down</em>? That question led him to develop the laws of gravity and motion. He published his three laws of motion in his masterwork <em>Principia Mathematica</em> in 1687. Newton also invented calculus, designed the first reflecting telescope, and explained why white light contains every color of the rainbow. Scientists consider him one of the most influential people who ever lived.
-            </p>
-          </div>
-        </section>
-
-        <!-- ── Three Laws Summary ── -->
-        <section class="nl-card" style="--card-accent:#5856d6;">
-          <h2>The Three Laws at a Glance</h2>
-          <p>Newton described three rules that govern how objects move and how forces change that motion. Together, they explain almost every motion you can observe with the naked eye.</p>
-          <div class="nl-summary">
-            <div class="nl-sum-card law1">
-              <div class="nl-sum-num">First Law</div>
-              <div class="nl-sum-name">Inertia</div>
-              <div class="nl-sum-short">Objects resist changes in motion — still things stay still, moving things keep moving.</div>
-            </div>
-            <div class="nl-sum-card law2">
-              <div class="nl-sum-num">Second Law</div>
-              <div class="nl-sum-name">F = ma</div>
-              <div class="nl-sum-short">Force equals mass times acceleration — push harder or use less mass to go faster.</div>
-            </div>
-            <div class="nl-sum-card law3">
-              <div class="nl-sum-num">Third Law</div>
-              <div class="nl-sum-name">Action–Reaction</div>
-              <div class="nl-sum-short">Every force has an equal and opposite force pushing back the other way.</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Law 1 ── -->
-        <section class="nl-card" style="--card-accent:#ff9500;">
-          <h2>First Law — The Law of Inertia</h2>
-
-          <div class="nl-law-box">
-            <div class="nl-law-num" style="color:#ff9500;">1</div>
-            <div class="nl-law-body">
-              <p class="nl-law-title">Newton's First Law</p>
-              <p class="nl-law-statement">"An object at rest stays at rest, and an object in motion stays in motion at the same speed and in the same direction, unless acted upon by an unbalanced external force."</p>
-              <p class="nl-law-plain">In plain English: things don't change what they're doing on their own. You need to <em>push or pull</em> something to make it start, stop, speed up, slow down, or turn.</p>
-            </div>
-          </div>
-
-          <h3>What is Inertia?</h3>
-          <p><strong>Inertia</strong> is the tendency of an object to resist any change in its state of motion. The more mass an object has, the more inertia it has — meaning the harder it is to start moving, stop, or change direction.</p>
-          <p>Think about pushing an empty shopping cart versus a full one. The full cart has more mass, so it has more inertia — it is much harder to get moving, and much harder to stop once it is rolling.</p>
-
-          <div class="nl-callout orange">
-            <strong>Everyday test:</strong> Slide a book across a table. It slows down and stops — not because of inertia, but because <strong>friction</strong> is the external force acting against it. In deep space, far from any friction or air resistance, that same book would keep sliding forever at exactly the same speed. That is inertia at work.
-          </div>
-
-          <h3>Real-World Examples of the First Law</h3>
-          <div class="nl-examples">
-            <div class="nl-example">
-              <div class="nl-example-icon">🚗</div>
-              <strong>Seatbelts</strong>
-              <small>When a car brakes hard, your body wants to keep moving forward (inertia). The seatbelt applies the external force that stops you — not the car door.</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🏒</div>
-              <strong>Hockey Puck</strong>
-              <small>A puck on ice has very little friction. Once hit, it glides for a long time — nearly unchanged motion, just like Newton's First Law predicts.</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🧺</div>
-              <strong>Tablecloth Trick</strong>
-              <small>Pull a tablecloth out fast and the dishes stay put. The dishes have inertia — they resist the sudden horizontal force and barely move.</small>
-            </div>
-          </div>
-          <button class="nl-try" type="button" data-ng-scenario="push-ice" style="--try-color:#b35900;">🛒 Try Law 1 in the Force Lab: let go of a cart on frictionless ice ↓</button>
-        </section>
-
-        <!-- ── Law 2 ── -->
-        <section class="nl-card" style="--card-accent:#007aff;">
-          <h2>Second Law — Force, Mass, and Acceleration</h2>
-
-          <div class="nl-law-box">
-            <div class="nl-law-num" style="color:#007aff;">2</div>
-            <div class="nl-law-body">
-              <p class="nl-law-title">Newton's Second Law</p>
-              <p class="nl-law-statement">"The acceleration of an object depends directly on the net force acting on it, and inversely on its mass."</p>
-              <p class="nl-law-plain">The bigger the force you apply, the faster the object accelerates. The heavier the object, the less it accelerates for the same force. This relationship is captured in the most famous equation in mechanics:</p>
-            </div>
-          </div>
-
-          <div class="nl-formula-box" role="img" aria-label="F equals m times a">
-            <span class="nl-formula-sym">F = ma</span>
-            <div class="nl-formula-vars">
-              <div class="nl-formula-var"><strong>F</strong> = Force (measured in Newtons, N)</div>
-              <div class="nl-formula-var"><strong>m</strong> = Mass (measured in kilograms, kg)</div>
-              <div class="nl-formula-var"><strong>a</strong> = Acceleration (measured in m/s²)</div>
-            </div>
-          </div>
-
-          <h3>Understanding the Equation</h3>
-          <p>The equation <strong>F = ma</strong> can be rearranged to find any of the three values:</p>
-          <table class="nl-table" aria-label="F=ma rearrangements">
-            <thead>
-              <tr>
-                <th>To find…</th>
-                <th>Use this formula</th>
-                <th>Example</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="hl">Force (F)</td>
-                <td>F = m × a</td>
-                <td>2 kg × 3 m/s² = <strong>6 N</strong></td>
-              </tr>
-              <tr>
-                <td class="hl">Acceleration (a)</td>
-                <td>a = F ÷ m</td>
-                <td>10 N ÷ 5 kg = <strong>2 m/s²</strong></td>
-              </tr>
-              <tr>
-                <td class="hl">Mass (m)</td>
-                <td>m = F ÷ a</td>
-                <td>12 N ÷ 4 m/s² = <strong>3 kg</strong></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3>Real-World Examples of the Second Law</h3>
-          <div class="nl-examples">
-            <div class="nl-example">
-              <div class="nl-example-icon">⚽</div>
-              <strong>Kicking a Ball</strong>
-              <small>Kick harder (more force) and the ball accelerates faster. The same kick on a bowling ball barely moves it — more mass means less acceleration.</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🚀</div>
-              <strong>Rocket Launch</strong>
-              <small>Rockets burn fuel (reducing mass) while producing thrust (constant force). As mass drops, acceleration increases — that's why rockets speed up as they climb.</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🚲</div>
-              <strong>Cycling</strong>
-              <small>Pedalling harder increases force and accelerates the bike. A loaded cargo bike is harder to accelerate than an empty one — same force, more mass.</small>
-            </div>
-          </div>
-
-          <div class="nl-callout blue">
-            <strong>What is a Newton?</strong> One Newton (1 N) is the force needed to accelerate a 1 kg object at 1 m/s². To feel roughly 1 N, hold a small apple — the Earth pulls it down with about 1 N of gravitational force. The unit is named after Isaac Newton himself.
-          </div>
-          <button class="nl-try" type="button" data-ng-scenario="push-compare" style="--try-color:#0055cc;">🛒 Try Law 2 in the Force Lab: double the force ↓</button>
-        </section>
-
-        <!-- ── Law 3 ── -->
-        <section class="nl-card" style="--card-accent:#34c759;">
-          <h2>Third Law — Action and Reaction</h2>
-
-          <div class="nl-law-box">
-            <div class="nl-law-num" style="color:#34c759;">3</div>
-            <div class="nl-law-body">
-              <p class="nl-law-title">Newton's Third Law</p>
-              <p class="nl-law-statement">"For every action, there is an equal and opposite reaction."</p>
-              <p class="nl-law-plain">Whenever one object pushes or pulls on another, the second object pushes or pulls back with the <em>same amount of force</em> — but in the <em>opposite direction</em>. Forces always come in pairs.</p>
-            </div>
-          </div>
-
-          <h3>The Key Insight: Forces Always Come in Pairs</h3>
-          <p>You can never have just one force. Every force is part of an <strong>action-reaction pair</strong> acting on <em>two different objects</em>. The forces are equal in size but opposite in direction.</p>
-
-          <div class="nl-callout green">
-            <strong>Important:</strong> The two paired forces act on <em>different objects</em>, so they do not cancel each other out. When you push against a wall, you push the wall forward and the wall pushes you backward — those forces act on two different things (you and the wall), so the wall does not move (it is attached to the Earth).
-          </div>
-
-          <h3>The Apple "Bonk" — Law 3 in Action</h3>
-          <p>When the apple reaches Newton's head, the contact force works both ways. The apple pushes down on Newton's head, and Newton's head pushes up on the apple with an equal force in the opposite direction. They do not cancel because each force acts on a different object.</p>
-          <p>The pair also works at a distance. Earth pulls a 0.15 kg apple down with about 1.5 N, so the apple pulls Earth up with 1.5 N too. Earth just has so much mass that its acceleration is about 0.00000000000000000000000025 m/s², far too small to notice.</p>
-          <button class="nl-try" type="button" data-ng-scenario="skate-cart" style="--try-color:#1a7a2e;">⛸️ Try Law 3 in the Force Lab ↓</button>
-
-          <h3>Real-World Examples of the Third Law</h3>
-          <div class="nl-examples">
-            <div class="nl-example">
-              <div class="nl-example-icon">🏊</div>
-              <strong>Swimming</strong>
-              <small>Your hands push backward against the water (action). The water pushes your body forward (reaction). That's how you move through the pool.</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🚤</div>
-              <strong>Jumping Off a Boat</strong>
-              <small>You push backward on the boat (action) as you jump forward. The boat pushes you forward — but also slides backward away from the dock (reaction).</small>
-            </div>
-            <div class="nl-example">
-              <div class="nl-example-icon">🛹</div>
-              <strong>Pushing Off on Skateboards</strong>
-              <small>When two students on skateboards push against each other, each person exerts a force on the other (action). Both riders roll away in opposite directions with equal and opposite forces (reaction).</small>
-            </div>
-          </div>
+          <p class="nl-lede">What changes an object’s motion? Make a prediction, test it in Newton’s Garden, then explain what you saw.</p>
         </section>
 
         <!-- ── Force Lab Simulator ── -->
         <section class="nl-sandbox" id="newton-lab" aria-labelledby="newton-lab-title">
           <h2 id="newton-lab-title">Newton's Garden: The Force Lab</h2>
-          <p class="nl-sandbox-sub">Real physics in real units. Drop apples from Newton's tree, push his apple cart, and shove off on the ice. Make a prediction first, then test it.</p>
+          <div class="ng-path">
+            <label>Level <select id="ng-level">
+              <option>Explorer · K–4</option>
+              <option selected>Investigator · 5–8</option>
+              <option>Physicist · 9–12</option>
+            </select></label>
+            <div id="ng-route" role="group" aria-label="Choose an investigation"></div>
+          </div>
 
           <div class="ng-lab" id="ng-lab">
             <div class="ng-modes" role="tablist" aria-label="Lab mode">
@@ -647,6 +456,12 @@
               </button>
             </div>
 
+            <div id="ng-guide" hidden>
+              <strong id="ng-prompt" tabindex="-1"></strong>
+              <div id="ng-options"></div>
+              <p id="ng-result" role="status"></p>
+              <div id="ng-steps"></div>
+            </div>
             <div class="ng-stage">
               <canvas id="ng-canvas" role="img" aria-label="Animated scene of Isaac Newton in his garden with force arrows. The caption below describes what is happening."></canvas>
               <button class="ng-continue" id="ng-continue" type="button" hidden>▶ Continue</button>
@@ -791,6 +606,208 @@
           </div>
         </section>
 
+        <!-- ── Who Was Newton? ── -->
+        <details class="nl-card" style="--card-accent:#ffcc00;">
+          <summary>Who was Isaac Newton?</summary>
+          <div class="nl-bio">
+            <div class="nl-bio-portrait">
+              <figure data-zoomable>
+  <img data-lightbox-group="newtons-laws" src="../../../assets/thumbs/isaacnewton.jpg" alt="Engraved portrait of Isaac Newton in a long curly wig, signed Isaacus Newton Eq. Aur.">
+  <figcaption>Isaac Newton, who was knighted by Queen Anne in 1705. The Latin "Isaacus Newton Eq. Aur." means "Sir Isaac Newton, Knight." Mezzotint by John Smith (1712) after a painting by Godfrey Kneller. Public domain.</figcaption>
+</figure>
+            </div>
+            <p class="nl-bio-text">
+              <strong>Isaac Newton (1643–1727)</strong> was an English mathematician and physicist. According to legend, watching an apple fall from a tree made him wonder: why do things fall <em>down</em>? That question led him to develop the laws of gravity and motion. He published his three laws of motion in his masterwork <em>Principia Mathematica</em> in 1687. Newton also invented calculus, designed the first reflecting telescope, and explained why white light contains every color of the rainbow. Scientists consider him one of the most influential people who ever lived.
+            </p>
+          </div>
+        </details>
+
+        <!-- ── Three Laws Summary ── -->
+        <section class="nl-card" style="--card-accent:#5856d6;">
+          <h2>The Three Laws at a Glance</h2>
+          <p>Newton described three rules that govern how objects move and how forces change that motion. Together, they explain almost every motion you can observe with the naked eye.</p>
+          <div class="nl-summary">
+            <div class="nl-sum-card law1">
+              <div class="nl-sum-num">First Law</div>
+              <div class="nl-sum-name">Inertia</div>
+              <div class="nl-sum-short">Objects resist changes in motion — still things stay still, moving things keep moving.</div>
+            </div>
+            <div class="nl-sum-card law2">
+              <div class="nl-sum-num">Second Law</div>
+              <div class="nl-sum-name">F = ma</div>
+              <div class="nl-sum-short">Force equals mass times acceleration — push harder or use less mass to go faster.</div>
+            </div>
+            <div class="nl-sum-card law3">
+              <div class="nl-sum-num">Third Law</div>
+              <div class="nl-sum-name">Action–Reaction</div>
+              <div class="nl-sum-short">Every force has an equal and opposite force pushing back the other way.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Law 1 ── -->
+        <section class="nl-card" style="--card-accent:#ff9500;">
+          <h2>First Law — The Law of Inertia</h2>
+
+          <div class="nl-law-box">
+            <div class="nl-law-num" style="color:#ff9500;">1</div>
+            <div class="nl-law-body">
+              <p class="nl-law-title">Newton's First Law</p>
+              <p class="nl-law-statement">"An object at rest stays at rest, and an object in motion stays in motion at the same speed and in the same direction, unless acted upon by an unbalanced external force."</p>
+              <p class="nl-law-plain">In plain English: things don't change what they're doing on their own. You need to <em>push or pull</em> something to make it start, stop, speed up, slow down, or turn.</p>
+            </div>
+          </div>
+
+          <h3>What is Inertia?</h3>
+          <p><strong>Inertia</strong> is the tendency of an object to resist any change in its state of motion. The more mass an object has, the more inertia it has — meaning the harder it is to start moving, stop, or change direction.</p>
+          <p>Think about pushing an empty shopping cart versus a full one. The full cart has more mass, so it has more inertia — it is much harder to get moving, and much harder to stop once it is rolling.</p>
+
+          <div class="nl-callout orange">
+            <strong>Everyday test:</strong> Slide a book across a table. It slows down and stops — not because of inertia, but because <strong>friction</strong> is the external force acting against it. In deep space, far from any friction or air resistance, that same book would keep sliding forever at exactly the same speed. That is inertia at work.
+          </div>
+
+          <h3>Real-World Examples of the First Law</h3>
+          <div class="nl-examples">
+            <div class="nl-example">
+              <div class="nl-example-icon">🚗</div>
+              <strong>Seatbelts</strong>
+              <small>When a car brakes hard, your body wants to keep moving forward (inertia). The seatbelt applies the external force that stops you — not the car door.</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🏒</div>
+              <strong>Hockey Puck</strong>
+              <small>A puck on ice has very little friction. Once hit, it glides for a long time — nearly unchanged motion, just like Newton's First Law predicts.</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🧺</div>
+              <strong>Tablecloth Trick</strong>
+              <small>Pull a tablecloth out fast and the dishes stay put. The dishes have inertia — they resist the sudden horizontal force and barely move.</small>
+            </div>
+          </div>
+          <button class="nl-try" type="button" data-ng-scenario="push-ice" style="--try-color:#b35900;">🛒 Try Law 1 in the Force Lab: let go of a cart on frictionless ice ↑</button>
+        </section>
+
+        <!-- ── Law 2 ── -->
+        <section class="nl-card" style="--card-accent:#007aff;">
+          <h2>Second Law — Force, Mass, and Acceleration</h2>
+
+          <div class="nl-law-box">
+            <div class="nl-law-num" style="color:#007aff;">2</div>
+            <div class="nl-law-body">
+              <p class="nl-law-title">Newton's Second Law</p>
+              <p class="nl-law-statement">"The acceleration of an object depends directly on the net force acting on it, and inversely on its mass."</p>
+              <p class="nl-law-plain">The bigger the force you apply, the faster the object accelerates. The heavier the object, the less it accelerates for the same force. This relationship is captured in the most famous equation in mechanics:</p>
+            </div>
+          </div>
+
+          <div class="nl-formula-box" role="img" aria-label="F equals m times a">
+            <span class="nl-formula-sym">F = ma</span>
+            <div class="nl-formula-vars">
+              <div class="nl-formula-var"><strong>F</strong> = Force (measured in Newtons, N)</div>
+              <div class="nl-formula-var"><strong>m</strong> = Mass (measured in kilograms, kg)</div>
+              <div class="nl-formula-var"><strong>a</strong> = Acceleration (measured in m/s²)</div>
+            </div>
+          </div>
+
+          <h3>Understanding the Equation</h3>
+          <p>The equation <strong>F = ma</strong> can be rearranged to find any of the three values:</p>
+          <table class="nl-table" aria-label="F=ma rearrangements">
+            <thead>
+              <tr>
+                <th>To find…</th>
+                <th>Use this formula</th>
+                <th>Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="hl">Force (F)</td>
+                <td>F = m × a</td>
+                <td>2 kg × 3 m/s² = <strong>6 N</strong></td>
+              </tr>
+              <tr>
+                <td class="hl">Acceleration (a)</td>
+                <td>a = F ÷ m</td>
+                <td>10 N ÷ 5 kg = <strong>2 m/s²</strong></td>
+              </tr>
+              <tr>
+                <td class="hl">Mass (m)</td>
+                <td>m = F ÷ a</td>
+                <td>12 N ÷ 4 m/s² = <strong>3 kg</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Real-World Examples of the Second Law</h3>
+          <div class="nl-examples">
+            <div class="nl-example">
+              <div class="nl-example-icon">⚽</div>
+              <strong>Kicking a Ball</strong>
+              <small>Kick harder (more force) and the ball accelerates faster. The same kick on a bowling ball barely moves it — more mass means less acceleration.</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🚀</div>
+              <strong>Rocket Launch</strong>
+              <small>Rockets burn fuel (reducing mass) while producing thrust (constant force). As mass drops, acceleration increases — that's why rockets speed up as they climb.</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🚲</div>
+              <strong>Cycling</strong>
+              <small>Pedalling harder increases force and accelerates the bike. A loaded cargo bike is harder to accelerate than an empty one — same force, more mass.</small>
+            </div>
+          </div>
+
+          <div class="nl-callout blue">
+            <strong>What is a Newton?</strong> One Newton (1 N) is the force needed to accelerate a 1 kg object at 1 m/s². To feel roughly 1 N, hold a small apple — the Earth pulls it down with about 1 N of gravitational force. The unit is named after Isaac Newton himself.
+          </div>
+          <button class="nl-try" type="button" data-ng-scenario="push-compare" style="--try-color:#0055cc;">🛒 Try Law 2 in the Force Lab: double the force ↑</button>
+        </section>
+
+        <!-- ── Law 3 ── -->
+        <section class="nl-card" style="--card-accent:#34c759;">
+          <h2>Third Law — Action and Reaction</h2>
+
+          <div class="nl-law-box">
+            <div class="nl-law-num" style="color:#34c759;">3</div>
+            <div class="nl-law-body">
+              <p class="nl-law-title">Newton's Third Law</p>
+              <p class="nl-law-statement">"For every action, there is an equal and opposite reaction."</p>
+              <p class="nl-law-plain">Whenever one object pushes or pulls on another, the second object pushes or pulls back with the <em>same amount of force</em> — but in the <em>opposite direction</em>. Forces always come in pairs.</p>
+            </div>
+          </div>
+
+          <h3>The Key Insight: Forces Always Come in Pairs</h3>
+          <p>You can never have just one force. Every force is part of an <strong>action-reaction pair</strong> acting on <em>two different objects</em>. The forces are equal in size but opposite in direction.</p>
+
+          <div class="nl-callout green">
+            <strong>Important:</strong> The two paired forces act on <em>different objects</em>, so they do not cancel each other out. When you push against a wall, you push the wall forward and the wall pushes you backward — those forces act on two different things (you and the wall), so the wall does not move (it is attached to the Earth).
+          </div>
+
+          <h3>The Apple "Bonk" — Law 3 in Action</h3>
+          <p>When the apple reaches Newton's head, the contact force works both ways. The apple pushes down on Newton's head, and Newton's head pushes up on the apple with an equal force in the opposite direction. They do not cancel because each force acts on a different object.</p>
+          <p>The pair also works at a distance. Earth pulls a 0.15 kg apple down with about 1.5 N, so the apple pulls Earth up with 1.5 N too. Earth just has so much mass that its acceleration is about 0.00000000000000000000000025 m/s², far too small to notice.</p>
+          <button class="nl-try" type="button" data-ng-scenario="skate-cart" style="--try-color:#1a7a2e;">⛸️ Try Law 3 in the Force Lab ↑</button>
+
+          <h3>Real-World Examples of the Third Law</h3>
+          <div class="nl-examples">
+            <div class="nl-example">
+              <div class="nl-example-icon">🏊</div>
+              <strong>Swimming</strong>
+              <small>Your hands push backward against the water (action). The water pushes your body forward (reaction). That's how you move through the pool.</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🚤</div>
+              <strong>Jumping Off a Boat</strong>
+              <small>You push backward on the boat (action) as you jump forward. The boat pushes you forward — but also slides backward away from the dock (reaction).</small>
+            </div>
+            <div class="nl-example">
+              <div class="nl-example-icon">🛹</div>
+              <strong>Pushing Off on Skateboards</strong>
+              <small>When two students on skateboards push against each other, each person exerts a force on the other (action). Both riders roll away in opposite directions with equal and opposite forces (reaction).</small>
+            </div>
+          </div>
+        </section>
+
         <!-- ── Real-World Applications ── -->
         <section class="nl-card" style="--card-accent:#ff3b30;">
           <h2>Newton's Laws in the Real World</h2>
@@ -904,7 +921,11 @@
 
           </div>
         </section>
-
+        <section class="nl-card" style="--card-accent:#5856d6">
+          <h2>Engineering challenge · Deliver the apples</h2>
+          <p>Get a 50 kg cart from rest to 6 m/s in two seconds on frictionless ice. Pick a push, test it, then explain why the cart keeps moving after release.</p>
+          <button type="button" class="ng-btn" id="ng-mission">Start the delivery ↑</button>
+        </section>
       </main>
 
       <footer class="site-footer">
@@ -949,8 +970,8 @@
         </div>
 
         <div class="ll-pane" id="nl-pane-guide">
-          <div class="ll-info"><strong>1st Law — Inertia</strong>An object at rest stays at rest unless acted upon by an unbalanced force.</div>
-          <div class="ll-info"><strong>2nd Law — F = ma</strong>Force equals mass times acceleration. Double the force, double the acceleration.</div>
+          <div class="ll-info"><strong>1st Law — Inertia</strong>With zero net force, an object stays at rest or moves at constant velocity.</div>
+          <div class="ll-info"><strong>2nd Law — F = ma</strong>Net force equals mass times acceleration. For the same mass, doubling net force doubles acceleration.</div>
           <div class="ll-info"><strong>3rd Law — Action-Reaction</strong>For every action there is an equal and opposite reaction.</div>
         </div>
 
@@ -1003,5 +1024,6 @@
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/sim-kit.js"></script>
 <script src="newtons-laws-lab.js"></script>
+<script src="../../../assets/js/lessons/newton-guide.js"></script>
 </body>
 </html>

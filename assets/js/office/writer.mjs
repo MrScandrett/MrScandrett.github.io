@@ -1,3 +1,4 @@
+import { assignmentDesk } from './writer-assignments.mjs';
 import { tutor } from './tutor.mjs';
 /* writer.mjs — OfficeOS Writer: a page you type on, saved in this browser,
  * opening and saving Word files. */
@@ -22,7 +23,7 @@ let picture = null;
 const saver = autosave(async () => {
   if (!file) return;
   file.title = title.value.trim();
-  file.data = { html: page.innerHTML.replace(/ class="of-selected"/g, '') };
+  file.data = { ...file.data, html: page.innerHTML.replace(/ class="of-selected"/g, '') };
   file.updated = Date.now();
   await putFile(file);
   localStorage.setItem(LAST, file.id);
@@ -32,6 +33,7 @@ const saver = autosave(async () => {
 
 function show(next) {
   file = next;
+  assignmentPanel.load(file.data.assignment);
   title.value = file.title;
   page.innerHTML = cleanHtml(file.data.html) || '<p><br></p>';
   localStorage.setItem(LAST, file.id);
@@ -40,9 +42,12 @@ function show(next) {
   refresh();
 }
 
-async function create(name, html) {
-  await saver.flush();
-  show({ id: newId(), kind: 'doc', title: name, updated: Date.now(), data: { html } });
+async function create(name, html, assignment) {
+  const saved = await saver.flush();
+  if (assignment && (saved === false || !file)) {
+    throw new Error('Writer could not save this draft. Download a copy before starting another document.');
+  }
+  show({ id: newId(), kind: 'doc', title: name, updated: Date.now(), data: { html, assignment } });
   saver.touch();
   page.focus();
 }
@@ -170,6 +175,7 @@ function reflect() {
 
 let outlineTimer;
 function refresh() {
+  assignmentPanel.refresh();
   const words = page.innerText.trim().split(/\s+/).filter(Boolean).length;
   $('#words').textContent = `${words.toLocaleString()} word${words === 1 ? '' : 's'}`;
   $('#reading').textContent = `About ${Math.max(1, Math.round(words / 200))} min to read`;
@@ -408,6 +414,10 @@ app.addEventListener('keydown', (event) => {
 
 document.execCommand('defaultParagraphSeparator', false, 'p');
 
+const assignmentPanel = assignmentDesk(page,
+  task => guard(() => create(task.name, task.html, task.id)),
+  report => download(new Blob([title.value+'\n'+report], {type:'text/plain;charset=utf-8'}), safeName(title.value+' checklist','txt'))
+);
 const practice = new URLSearchParams(location.search).has('practice');
 const wanted = new URLSearchParams(location.search).get('file') || localStorage.getItem(LAST);
 guard(async () => {

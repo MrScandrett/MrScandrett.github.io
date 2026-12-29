@@ -178,17 +178,119 @@
     };
   };
 
+  const pedals = [
+    ['Honey Drive','driveOn','drive','tone',4,6],
+    ['Velvet Fuzz','fuzzOn','fuzz','level',5,4],
+    ['Pulse Trem','tremOn','rate','depth',4,6],
+    ['Orbit Echo','echoOn','time','repeat',4,4],
+  ];
+  function pedalOrder(route) {
+    const digits = String(route).split('');
+    return [...digits].sort().join('') === '1234' ? digits.map(n => Number(n)-1) : [0,1,2,3];
+  }
+  const board = meta('Guitar Pedalboard','Stomp to switch. Use the arrows to change which pedal feeds the next.');
+  board.controls = [control('route','Signal order',1234,4321,1,1234,''),
+    ...pedals.flatMap(([name,on,a,b,x,y],i) => [
+      control(on,name,0,1,1,i===0?1:0,''),
+      control(a,a.toUpperCase(),0,10,.1,x,''),control(b,b.toUpperCase(),0,10,.1,y,'')])];
+  board.create = (ctx,initial) => {
+    const nodes = [], keep = n => (nodes.push(n),n), gain = () => keep(ctx.createGain());
+    const input = gain(), output = gain(), drive = gain(), fuzz = gain(), level = gain();
+    const tone = keep(ctx.createBiquadFilter()), soft = keep(ctx.createWaveShaper()), hard = keep(ctx.createWaveShaper());
+    soft.curve = makeCurve(x => .42*Math.tanh(3*x),4097);
+    hard.curve = makeCurve(x => x);
+    soft.oversample = hard.oversample = '2x';
+    tone.type = 'lowpass'; tone.Q.value = -3;
+    drive.connect(soft); soft.connect(tone); fuzz.connect(hard); hard.connect(level);
+    const lfo = keep(ctx.createOscillator()), depth = gain(), pulse = gain();
+    lfo.connect(depth); depth.connect(pulse.gain); lfo.start();
+    const send = gain(), echo = keep(ctx.createDelay(1)), feedback = gain(), repeat = gain(), sum = gain();
+    send.connect(sum); send.connect(echo); echo.connect(feedback); feedback.connect(echo);
+    echo.connect(repeat); repeat.gain.value = .45; repeat.connect(sum);
+    const stages = [[drive,tone],[fuzz,level],[pulse,pulse],[send,sum]].map(([first,last]) => {
+      const entry = gain(), dry = gain(), wet = gain(), exit = gain(), feed = gain();
+      entry.connect(dry); dry.connect(exit); entry.connect(feed); feed.connect(first); last.connect(wet); wet.connect(exit);
+      return {entry,exit,dry,wet,feed};
+    });
+    let route;
+    function apply(values,instant) {
+      const p = paramsOf(board,values);
+      if (p.route !== route) {
+        input.disconnect(); stages.forEach(s => s.exit.disconnect());
+        let tail = input;
+        for (const id of pedalOrder(p.route)) { tail.connect(stages[id].entry); tail=stages[id].exit; }
+        tail.connect(output); route = p.route;
+      }
+      const set = (param,x) => instant ? param.value=x : param.setTargetAtTime(x,ctx.currentTime,.005);
+      stages.forEach((s,i) => {
+        const on = Number(p[pedals[i][1]] >= .5);
+        set(s.dry.gain,1-on); set(s.wet.gain,on); set(s.feed.gain,on);
+      });
+      set(drive.gain,(1+1.5*p.drive)/3); set(tone.frequency,Math.min(ctx.sampleRate*.48,500+650*p.tone));
+      set(fuzz.gain,4+5*p.fuzz); set(level.gain,.07*p.level);
+      set(lfo.frequency,.5+.9*p.rate); set(depth.gain,-.05*p.depth); set(pulse.gain,1-.05*p.depth);
+      set(echo.delayTime,.06+.055*p.time); set(feedback.gain,.075*p.repeat);
+    }
+    apply(initial,true);
+    return {input,output,update:p=>apply(p,false),dispose(){ lfo.stop(); nodes.forEach(n=>n.disconnect()); }};
+  };
+  window.AudioEffects.register('browser-pedalboard',board);
+
+  // Voicing, input bass cut, mid centre, speaker rolloff and preamp gain.
+  const amps = [
+    ['Coast Clean', 'Fender Twin Reverb', '2×12', 65, 480, 5800, 1.3, 2, 6, 3, 6, 7],
+    ['Copper Chime', 'Vox AC30', '2×12', 95, 1250, 5500, 2, 4, 4, 6, 7, 5],
+    ['Gold Crunch', 'Marshall Plexi', '4×12', 110, 850, 4500, 3, 6, 5, 7, 5, 4],
+    ['Iron Lead', 'Mesa Dual Rectifier', '4×12', 145, 620, 3900, 6, 8, 7, 3, 6, 4],
+  ];
+  const keys = ['gain', 'bass', 'middle', 'treble', 'master'];
+  const amp = meta('Guitar Amp', 'Four classic amp-inspired voicings with preamp saturation, tone stack and filtered speaker cabinets.');
+  amp.controls = [control('model', 'Amp model', 0, 3, 1, 0, ''),
+    ...keys.map((key,i) => control(key, key[0].toUpperCase()+key.slice(1), 0, 10, .1, amps[0][7+i], ''))];
+  amp.create = (ctx, initial) => {
+    const filter = type => Object.assign(ctx.createBiquadFilter(), {type});
+    const input = filter('highpass'), drive = ctx.createGain(), tube = ctx.createWaveShaper();
+    const low = filter('lowshelf'), mid = filter('peaking'), high = filter('highshelf');
+    const cab = filter('lowpass'), output = ctx.createGain();
+    input.Q.value = cab.Q.value = -3.01;
+    low.frequency.value = 180;
+    mid.Q.value = .8;
+    high.frequency.value = 2400;
+    tube.oversample = '4x';
+    tube.curve = makeCurve(x => Math.tanh(3*x), 4097);
+    const nodes = [input, drive, tube, low, mid, high, cab, output];
+    nodes.slice(1).forEach((node,i) => nodes[i].connect(node));
+    function apply(values, instant) {
+      const v = paramsOf(amp, values);
+      const a = amps[Math.round(v.model)];
+      const set = (p,x) => instant ? p.value = x : p.setTargetAtTime(x,ctx.currentTime,.015);
+      set(input.frequency,a[3]);
+      set(drive.gain,a[6]*10**(v.gain/10)/3);
+      set(low.gain,2*(v.bass-5));
+      set(mid.frequency,a[4]);
+      set(mid.gain,2*(v.middle-5));
+      set(high.gain,2*(v.treble-5));
+      set(cab.frequency,Math.min(ctx.sampleRate*.48,a[5]));
+      set(output.gain,v.master*.06);
+    }
+    apply(initial,true);
+    return {input,output,update: v => apply(v,false),dispose: () => nodes.forEach(n => n.disconnect())};
+  };
+  window.AudioEffects.register('browser-guitar-amp',amp);
   window.AudioEffects.register('browser-opto-2a', opto2a);
   window.AudioEffects.register('browser-pultec-eq', pultecEq);
   window.AudioEffects.register('browser-neve-pre', nevePre);
   if (window.MusicBrowserPlugins?.ids) {
-    for (const id of ['browser-opto-2a', 'browser-pultec-eq', 'browser-neve-pre']) {
+    for (const id of ['browser-opto-2a', 'browser-pultec-eq', 'browser-neve-pre', 'browser-guitar-amp', 'browser-pedalboard']) {
       if (!window.MusicBrowserPlugins.ids.includes(id)) window.MusicBrowserPlugins.ids.push(id);
     }
   }
 
   /* ── Hardware Presets (3–4 per unit) ────────────────────────────────────── */
   const presets = {
+    'browser-guitar-amp': Object.fromEntries(amps.map((a,model) => ['amp'+model, {
+      name:a[0], params:{model,...Object.fromEntries(keys.map((k,i) => [k,a[7+i]]))}
+    }])),
     compressor: {
       'vocal-1176': { name: 'Lead vocal bite', params: { threshold: -22, ratio: 4, knee: 4, attack: 6, release: 120, parallel: 1, makeup: 4, drive: 22 } },
       'drum-crush': { name: 'Parallel drum smash', params: { threshold: -34, ratio: 12, knee: 2, attack: 3, release: 80, parallel: .45, makeup: 6, drive: 45 } },
@@ -322,6 +424,30 @@
     const ctl = (key, short, cls) => renderControl(key, short, effect, params, index, rack, helpers, cls);
     const wet = renderWet(effect, index, rack, helpers);
     const pStrip = presetStrip(type, params);
+    if (type === 'browser-pedalboard') {
+      const p = paramsOf(board,params);
+      return `<div class="hw-face pb-case" data-hw-type="${type}">
+        <div class="pb-head"><b>IN → PEDALBOARD → OUT</b>${wet}</div>
+        <div class="pb-rail">${pedalOrder(p.route).map((id,i) => {
+          const [name,key,a,b] = pedals[id], on = p[key]>=.5;
+          const move = (dir,disabled,label) => `<button type="button" data-pedal="${id}" data-step="${dir}" aria-label="Move ${name} ${label}" ${disabled?'disabled':''}>${dir<0?'←':'→'}</button>`;
+          return `<section class="pb-unit pb-${id}">
+            <div class="pb-dials">${ctl(a)}${ctl(b)}</div>
+            <strong>${name}</strong>
+            <button type="button" class="pb-stomp" data-pedal="${id}" data-step="0" aria-pressed="${on}" aria-label="${name} footswitch">
+              <i aria-hidden="true"></i><span>${on?'ON':'OFF'}</span>
+            </button>
+            <div class="pb-route">${move(-1,!i,'earlier')}<b>0${i+1}</b>${move(1,i===3,'later')}</div>
+          </section>`;
+        }).join('')}</div>
+        <span>Tap a footswitch to toggle. Arrows change the signal order.</span></div>`;
+    }
+    if (type === 'browser-guitar-amp') {
+      const model = Math.round(paramsOf(amp,params).model), a = amps[model];
+      return `<div class="hw-face hw-amp amp-${model}" data-hw-type="${type}">
+        ${pStrip}<div class="amp-panel"><i aria-hidden="true" class="${effect.bypass?'off':''}"></i>${keys.map(k => ctl(k)).join('')}${wet}</div>
+        <div class="amp-grille"><strong>${a[0]}</strong><span>Inspired by ${a[1]} · ${a[2]} cabinet</span></div></div>`;
+    }
 
     if (type === 'compressor') {
       const isAll = params.ratio >= 19.5 && params.drive >= 45;
@@ -497,7 +623,7 @@
     const isAllBtn = button.hasAttribute('data-hw-all');
     const presetId = isAllBtn ? 'all-buttons' : button.dataset.hwPreset;
     const setKey = button.dataset.hwSetKey;
-    if (!presetId && !setKey) return false;
+    if (!presetId && !setKey && button.dataset.pedal === undefined) return false;
     const item = button.closest('[data-insert], [data-fx-index]');
     if (!item) return false;
     const index = Number(item.dataset.insert ?? item.dataset.fxIndex);
@@ -505,6 +631,23 @@
     if (!effect) return false;
     const itemSel = item.hasAttribute('data-insert') ? `[data-insert="${index}"]` : `[data-fx-index="${index}"]`;
 
+    if (effect.type === 'browser-pedalboard' && button.dataset.pedal !== undefined) {
+      const id = Number(button.dataset.pedal), step = Number(button.dataset.step);
+      const p = paramsOf(board,effect.params), order = pedalOrder(p.route), i = order.indexOf(id);
+      if (step) {
+        if (i+step<0 || i+step>3) return false;
+        [order[i],order[i+step]] = [order[i+step],order[i]];
+        p.route = Number(order.map(n=>n+1).join(''));
+      } else {
+        const key = pedals[id][1];
+        p[key] = p[key]>=.5 ? 0 : 1;
+      }
+      effect.params = p;
+      commit();
+      const unit = host.querySelector(`${itemSel} [data-pedal="${id}"][data-step="0"]`)?.closest('.pb-unit');
+      (unit?.querySelector(`[data-step="${step}"]:enabled`) || unit?.querySelector('.pb-stomp'))?.focus();
+      return true;
+    }
     if (presetId) {
       const preset = presets[effect.type]?.[presetId];
       if (!preset) return false;

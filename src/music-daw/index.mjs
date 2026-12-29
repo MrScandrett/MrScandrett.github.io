@@ -1385,6 +1385,8 @@ import { createScheduler } from "./scheduler.mjs";
     const seconds = (toBeat - fromBeat) * spb() + 2.5;
     const oc = RenderEngine.createContext(2, seconds * sr, sr);
     await prepareSamples(oc, tracks);
+    if (project.tracks.some(t=>t.effects?.some(e=>e.type==='browser-live-choir' && !e.bypass)))
+      await window.MusicLabChoir.prepare(oc);
     if ((project.patchConnections || []).some(e => e.from === 'fx:punch-compressor' || e.to === 'fx:punch-compressor') || project.tracks.some(t => t.effects?.some(e => e.type === 'punch-compressor' && !e.bypass)) || (project.returns || []).some(r => r.type === 'punch-compressor')) await window.MusicLabCompressor?.prepare(oc);
     if ((project.patchConnections || []).some(e => e.from === 'fx:studio-reverb' || e.to === 'fx:studio-reverb') || project.tracks.some(t => t.effects?.some(e => e.type === 'studio-reverb' && !e.bypass)) || (project.returns || []).some(r => r.type === 'studio-reverb')) await window.MusicLabReverb?.prepare(oc);
     const mix = createMixer(oc, oc.destination);
@@ -2573,6 +2575,8 @@ import { createScheduler } from "./scheduler.mjs";
   // Compact effect picker + reorder helpers, shared by the channel console and the FX rack.
   const FX_GROUPS = [
     ['Dynamics', ['compressor', 'browser-opto-2a', 'punch-compressor', 'limiter']],
+    ['Vocals', ['browser-live-choir']],
+    ['Guitar', ['browser-pedalboard', 'browser-guitar-amp']],
     ['Tone & Preamp', ['browser-pultec-eq', 'eq', 'browser-neve-pre', 'distortion', 'browser-tape-color']],
     ['Space & Motion', ['delay', 'reverb', 'studio-reverb', 'chorus', 'browser-pulse-tremolo']],
   ];
@@ -2630,7 +2634,7 @@ import { createScheduler } from "./scheduler.mjs";
           <span class="mc-mv"><button type="button" class="mc-mvbtn" data-ch-fx-move="-1" aria-label="Move ${esc(d.name)} earlier" title="Earlier in the chain" ${i === 0 ? 'disabled' : ''}>▲</button><button type="button" class="mc-mvbtn" data-ch-fx-move="1" aria-label="Move ${esc(d.name)} later" title="Later in the chain" ${i === total - 1 ? 'disabled' : ''}>▼</button><button type="button" class="mc-mvbtn mc-mvbtn-x" data-ch-fx-remove aria-label="Remove ${esc(d.name)}" title="Remove">✕</button></span>
           ${MK.sw({ attrs: `data-ch-fx-bypass="${i}"`, on: !e.bypass, tone: 'green', text: 'IN', label: `${d.name} in circuit`, title: 'In circuit (lit) or bypassed (dark), like the bypass switch on a hardware unit' })}</div>
         ${insertPanelHtml(e, params, i)}
-        ${window.MusicHardwareVst?.faceplate(e, params, i, false, { insertKnob, MK, decimalsOf }) || (e.type === 'eq' ? eqFaceHtml(e, params, i) : e.type === 'chorus' ? chorusFaceHtml(e, params, i) : `<div class="mc-knobs">${d.controls.map(c => insertKnob(i, d, c, params)).join('')}${MK.knob({ key: 'wet', label: `${d.name} wet mix`, short: 'Mix', min: 0, max: 1, step: .01, def: 1, value: e.wet ?? 1, fmt: 'pct', size: 'sm', attrs: `data-scope="fxwet" data-fx-i="${i}"` })}</div>`)}</li>`;
+        ${window.MusicLabChoir?.face(e,i) || window.MusicHardwareVst?.faceplate(e, params, i, false, { insertKnob, MK, decimalsOf }) || (e.type === 'eq' ? eqFaceHtml(e, params, i) : e.type === 'chorus' ? chorusFaceHtml(e, params, i) : `<div class="mc-knobs">${d.controls.map(c => insertKnob(i, d, c, params)).join('')}${MK.knob({ key: 'wet', label: `${d.name} wet mix`, short: 'Mix', min: 0, max: 1, step: .01, def: 1, value: e.wet ?? 1, fmt: 'pct', size: 'sm', attrs: `data-scope="fxwet" data-fx-i="${i}"` })}</div>`)}</li>`;
     }).join('');
     return `${fxPickerHtml(track, 'mk-btn mk-btn-primary', 'data-ch-fx-add-picked')}
       ${list ? `<ol class="mc-inserts">${list}</ol>` : '<p class="mc-empty"><strong>Straight wire.</strong> Add a compressor to even out loud and soft notes, or add delay for an echo.</p>'}
@@ -2789,6 +2793,7 @@ import { createScheduler } from "./scheduler.mjs";
   }
   $('tools').addEventListener('click', async e => {
     const b=e.target.closest('button'), t=channelTarget(); if (!b||b.disabled||!t) return;
+    if (window.MusicLabChoir?.handle(b, t, commit, channel=>audio.mix?.strip(channel))) return;
     if (applyCompressorPreset(b, t, $('tools')) || applyReverbPreset(b, t, $('tools')) || window.MusicHardwareVst?.handleClick(b, t, $('tools'), commit)) return;
     if (b.hasAttribute('data-eq-freeze')) { eqDisplay.freeze = !eqDisplay.freeze; b.setAttribute('aria-pressed', String(eqDisplay.freeze)); b.textContent = eqDisplay.freeze ? 'Resume display' : 'Freeze display'; return; }
     if (b.dataset.flowJump) { const target=$('tools').querySelector(`[data-mc-section="${b.dataset.flowJump}"]`);target?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});target?.querySelector('h4')?.focus({preventScroll:true});return; }
@@ -2982,7 +2987,7 @@ import { createScheduler } from "./scheduler.mjs";
           ${d.lesson ? `<a href="${siteURL(`lessons/technical-elements/audio-engineering/${d.lesson}`)}">Learn</a>` : ''}</div>
           ${d.description ? `<p class="daw-plugin-description">${esc(d.description)}</p>` : ''}
           ${insertPanelHtml(e, params, i)}
-          ${window.MusicHardwareVst?.faceplate(e, params, i, true, { insertKnob, MK, decimalsOf }) || (e.type === 'eq' ? eqFaceHtml(e, params, i) : e.type === 'chorus' ? chorusFaceHtml(e, params, i, true) : `<div class="daw-fx-controls"><label class="daw-field"><span>Rack mix (%)</span><input type="number" data-fx-wet min="0" max="100" step="1" value="${Math.round((e.wet ?? 1) * 100)}" aria-label="Insert ${i + 1} wet mix percent"></label>${d.controls.map(c => `<label class="daw-field"><span>${c.label} (${c.unit || 'value'})</span><input type="number" data-fx-param="${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" value="${params[c.key]}" aria-label="Insert ${i + 1} ${c.label}"></label>`).join('')}</div>`)}</li>`;
+          ${window.MusicLabChoir?.face(e,i) || window.MusicHardwareVst?.faceplate(e, params, i, true, { insertKnob, MK, decimalsOf }) || (e.type === 'eq' ? eqFaceHtml(e, params, i) : e.type === 'chorus' ? chorusFaceHtml(e, params, i, true) : `<div class="daw-fx-controls"><label class="daw-field"><span>Rack mix (%)</span><input type="number" data-fx-wet min="0" max="100" step="1" value="${Math.round((e.wet ?? 1) * 100)}" aria-label="Insert ${i + 1} wet mix percent"></label>${d.controls.map(c => `<label class="daw-field"><span>${c.label} (${c.unit || 'value'})</span><input type="number" data-fx-param="${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" value="${params[c.key]}" aria-label="Insert ${i + 1} ${c.label}"></label>`).join('')}</div>`)}</li>`;
       }).join('')}</ol>${(track.effects || []).length ? '' : '<p class="daw-note">No inserts: this channel is unprocessed. Add an EQ or compressor above.</p>'}${vstPanel(track)}`;
     MK.init(host);
   }
@@ -2991,6 +2996,7 @@ import { createScheduler } from "./scheduler.mjs";
     if (b.hasAttribute('data-vst-connect')) { connectVst(); return; }
     if (b.dataset.vstLaunch) { launchVst(b.dataset.vstLaunch); return; }
     if (!track) return;
+    if (window.MusicLabChoir?.handle(b, track, commit, channel=>audio.mix?.strip(channel))) return;
     if (applyCompressorPreset(b, track, $('effects')) || applyReverbPreset(b, track, $('effects')) || window.MusicHardwareVst?.handleClick(b, track, $('effects'), commit)) return;
     if (b.dataset.vstLink) {
       const plugin = vstState.plugins.find(item => item.id === b.dataset.vstLink);

@@ -82,9 +82,17 @@ inside Live, so presets using them are left out, and Live's effects, macros and 
   stores only the preset's name, looked up inside the Ableton folders.
 - `--ableton all` in the self-test loads every preset found.
 
+## Guitar Pedalboard
+
+Click Pedals in the console. Switch on a pedal to add the board to the track. The arrows change the signal order from left to right. With an amp installed, click Before amp or After amp to move the board. The native strip plays the first board and first amp before VST3. Other boards remain saved for the web. Drive and fuzz use different oversampling and tone filters on the two platforms.
+
+## Guitar Amp
+
+In the console click Amp on a track, then Enable or choose a preset. Gain drives the preamp. Master sets the processed level. The first browser guitar amp runs after EQ and before VST3. Additional amps stay in the song for the web. The web uses 4x oversampling while the native version runs at session rate, so driven tones can differ.
+
 ## Not in this version
 
-See [PLAN.md](PLAN.md). In short: step sequencer, fades, sends, website effects and automation (kept in the song, not heard; the app says which
+See [PLAN.md](PLAN.md). In short: step sequencer, fades, sends, other website effects and automation (kept in the song, not heard; the app says which
 tracks), website instruments (macOS's General MIDI sounds stand in), Audio Units, Intel-only
 plugins, and hearing an audio input through plugins while recording. The app is signed for this Mac only.
 
