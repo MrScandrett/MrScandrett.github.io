@@ -69,7 +69,7 @@ artifact. Do not roll back the site using the staging config or vice versa.
 
 ## Worker details
 
-- `worker.js` preserves paths ending in .html, folder URLs, the custom 404 and byte-range media playback.
+- `worker.js` preserves paths ending in .html, forwards `/page` to `/page.html`, and handles folder URLs, the custom 404 and byte-range media playback.
 - `verse.mjs` serves a daily verse via a short cached upstream lookup, falling back to the published copy.
 - `../www/` forwards www.mrscandrett.fun to the corresponding primary URL. Publish only when needed:
   `npx wrangler@4.177.0 deploy --config workers/www/wrangler.jsonc`.

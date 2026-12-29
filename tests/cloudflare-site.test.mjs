@@ -8,6 +8,7 @@ const FILES = {
   "/index.html": "home",
   "/404.html": "lost",
   "/tutorial/index.html": "tutorial",
+  "/vr/exhibition.html": "exhibition",
   "/sound.mp3": "0123456789",
 };
 const env = {
@@ -29,6 +30,15 @@ test("folder addresses open their index page", async () => {
   const bare = await ask("/tutorial?a=1");
   assert.equal(bare.status, 301);
   assert.equal(bare.headers.get("Location"), "/tutorial/?a=1");
+});
+
+test("a page address works without .html", async () => {
+  for (const path of ["/vr/exhibition", "/vr/exhibition/", "//vr/exhibition"]) {
+    const reply = await ask(`${path}?a=1`);
+    assert.equal(reply.status, 301, path);
+    assert.equal(reply.headers.get("Location"), "/vr/exhibition.html?a=1", path);
+  }
+  for (const path of ["/vr/nope", "/vr/exhibition.html/", "//"]) assert.equal((await ask(path)).status, 404, path);
 });
 
 test("a redirect never leaves the site", async () => {
@@ -186,6 +196,7 @@ test("live smoke check catches incorrect routes, indexing, and media handling", 
       if (parsed.protocol === "http:" || parsed.hostname === "www.mrscandrett.fun") return new Response(null, { status: 301, headers: { Location: site + parsed.pathname + parsed.search } });
       if (parsed.pathname === "/") return new Response(`<link rel="canonical" href="${site}/">`, { headers: staging || broken ? { "X-Robots-Tag": "noindex" } : {} });
       if (parsed.pathname === "/tutorial") return new Response(null, { status: 301, headers: { Location: broken ? "//evil.example/" : "/tutorial/?check=1" } });
+      if (parsed.pathname === "/library") return new Response(null, { status: broken ? 404 : 301, headers: { Location: "/library.html?check=1" } });
       if (parsed.pathname === "/api/v1/health") return Response.json({ apiVersion: "v1", data: { status: "ok", access: "read-only" } }, { headers: { "Cache-Control": "no-store" } });
       if (parsed.pathname === "/api/v1/lessons") return Response.json({ apiVersion: "v1", data: [{ id: "test", url: "lessons/test.html" }], meta: { total: 1, limit: 1 } });
       if (parsed.pathname === "/sound.mp3") return new Response("0123", { status: broken ? 200 : 206, headers: { "Content-Range": "bytes 0-3/10" } });
@@ -194,5 +205,5 @@ test("live smoke check catches incorrect routes, indexing, and media handling", 
   }
   assert.deepEqual(await checkCloudflareRoutes({ site, media, request: mock() }), []);
   assert.deepEqual(await checkCloudflareRoutes({ site: "https://example-staging.workers.dev", staging: true, media, request: mock({ staging: true }) }), []);
-  assert.equal((await checkCloudflareRoutes({ site, media, request: mock({ broken: true }) })).length, 4);
+  assert.equal((await checkCloudflareRoutes({ site, media, request: mock({ broken: true }) })).length, 5);
 });

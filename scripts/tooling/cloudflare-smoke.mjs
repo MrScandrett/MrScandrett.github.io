@@ -27,6 +27,12 @@ export async function checkCloudflareRoutes({ site, staging = false, media, notF
     return [301, 308].includes(res.status) && destination &&
       new URL(destination, site).href === site + "/tutorial/?check=1";
   });
+  await check("page route: /library must redirect to /library.html with the query preserved", async () => {
+    const res = await get(site, "/library?check=1");
+    const destination = res.headers.get("Location");
+    return [301, 308].includes(res.status) && destination &&
+      new URL(destination, site).href === site + "/library.html?check=1";
+  });
   await check("404: missing page must return 404", async () => {
     const res = await get(site, "/__classroomos_deployment_check_missing__.html");
     return res.status === 404 && (!notFoundBytes || Buffer.from(await res.arrayBuffer()).equals(notFoundBytes));

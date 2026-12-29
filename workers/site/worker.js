@@ -1,5 +1,6 @@
 // Serves dist/ on Cloudflare the way GitHub Pages does. Cloudflare answers every request that
-// names a real file by itself; this only runs for the rest: folder addresses, missing pages, and
+// names a real file by itself; this only runs for the rest: folder addresses, pages asked for without
+// .html, missing pages, and
 // audio and video, which need partial answers, and the verse of the day (`run_worker_first` in
 // wrangler.jsonc), plus the versioned public catalog API.
 
@@ -113,6 +114,14 @@ async function handleRequest(request, env) {
       const target = `/${url.pathname.replace(/^\/+/, "")}/${url.search}`;
       return new Response(null, { status: 301, headers: { Location: target } });
     }
+  }
+
+  // /vr/exhibition -> /vr/exhibition.html. Forwarded rather than shown here, because saved work is
+  // kept under each page's .html address. One leading slash, so the link stays on this host.
+  const page = `/${url.pathname.replace(/^\/+|\/+$/g, "")}.html`;
+  if (page !== "/.html" && !/\.html?\/*$/i.test(url.pathname)) {
+    const found = await env.ASSETS.fetch(new Request(new URL(page, url.origin), { method: "HEAD" }));
+    if (found.ok) return new Response(null, { status: 301, headers: { Location: `${page}${url.search}` } });
   }
 
   // 404.html also forwards lessons that have moved, so it has to be the page that is shown.
