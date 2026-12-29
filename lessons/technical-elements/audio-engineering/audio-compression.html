@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/audio-compression.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
   <link rel="stylesheet" href="../../../assets/css/audio-workspace.css" />
@@ -40,19 +41,55 @@
     <a href="audio-mixer-signal-flow.html">Next: 6. Analog Mixer Lab →</a>
   </nav>
 
-  <main id="main-content" class="te-shell" data-glossary-root>
+  <main id="main-content" class="te-shell" data-glossary-root data-lesson-levels data-default-level="understand">
     <section id="compressor-workbench" class="te-workbench" data-audio-workspace data-creation-app data-creation-fit aria-labelledby="cmp-title">
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
           <h1 id="cmp-title">5. Audio Compression: Taming Dynamics</h1>
-          <span class="te-wb-sub">Transfer Curve &amp; Timeline · VCA / FET / Opto · Level-Match</span>
+          <span class="te-wb-sub">Try riding an uneven singer by hand first — then let the compressor automate it.</span>
         </div>
         <button type="button" class="te-button audio-rack-toggle" data-dock="cmp-rack" aria-controls="cmp-rack" aria-expanded="true">Rack controls</button>
-        <a class="te-wb-jump" href="#controls-reference">Read the lesson ↓</a>
+        <a class="te-wb-jump" href="#cmp-hook">Read the lesson ↓</a>
       </div>
 
+      <div class="llv-bar is-compact" data-llv-bar></div>
+
       <div class="te-wb-primary" data-creation-primary>
-        <div class="te-wb-split cmp-split">
+        <div class="cmp-mode-tabs" role="tablist" aria-label="Compression learning mode">
+          <button type="button" class="cmp-mode-tab" role="tab" aria-selected="true" data-cmp-mode-tab="rider">1. Ride the Singer (Manual)</button>
+          <button type="button" class="cmp-mode-tab" role="tab" aria-selected="false" tabindex="-1" data-cmp-mode-tab="auto">2. Studio Compressor (Auto)</button>
+          <button type="button" class="cmp-unlock-chip" id="cmp-unlock-engineer" data-level-set="engineer">Unlock Engineer →</button>
+        </div>
+
+        <div id="cmp-mode-rider" class="cmp-rider-grid">
+          <div class="cmp-rider-stage">
+            <div class="cmp-rider-canvas-wrap">
+              <canvas id="rider-canvas" role="img" aria-label="Manual volume rider timeline showing four uneven vocal phrases and a green target zone"></canvas>
+            </div>
+            <div class="cmp-rider-stats" aria-live="polite">
+              <div class="cmp-rider-stat"><span>Smoothness Score</span><strong id="rider-score">—</strong></div>
+              <div class="cmp-rider-stat"><span>Live Level</span><strong id="rider-zone" data-state="idle">Ready</strong></div>
+              <div class="cmp-rider-stat"><span>Target Band</span><strong>−17 to −7 dB</strong></div>
+            </div>
+          </div>
+
+          <div class="cmp-rider-desk">
+            <div class="cmp-rider-fader-wrap">
+              <label for="rider-fader"><span>Your Hand (Volume)</span><output id="rider-fader-out" for="rider-fader">0.0 dB</output></label>
+              <input id="rider-fader" type="range" min="-18" max="18" step="0.5" value="0" />
+              <div class="cmp-rider-scale"><span>Turn down (−18)</span><span>0</span><span>Turn up (+18)</span></div>
+            </div>
+            <div class="cmp-rider-actions">
+              <button type="button" class="te-button primary" id="rider-play" aria-pressed="false">▶ Sing &amp; ride!</button>
+              <button type="button" class="te-button" id="rider-raw" aria-pressed="false">👂 Hear uneven</button>
+              <button type="button" class="te-button" id="rider-reset">Reset</button>
+              <button type="button" class="te-button" id="rider-to-auto">Automate it →</button>
+            </div>
+            <p class="cmp-rider-status" id="rider-status">Hit <strong>Sing &amp; ride!</strong> — push the fader UP on quiet lines and pull DOWN fast on LOUD belted lines to keep the voice inside the green band.</p>
+          </div>
+        </div>
+
+        <div id="cmp-mode-auto" class="te-wb-split cmp-split" hidden>
           <div class="te-wb-stage cmp-scope-deck">
             <div class="cmp-views">
               <div class="cmp-canvas-box cmp-scope-box">
@@ -73,7 +110,7 @@
             <div class="cmp-transport-bar">
               <button class="te-button primary cmp-play-btn" id="play" type="button">▶ Play</button>
               <button class="te-button" id="cmp-level-match" type="button" title="Set Makeup Gain so processed loudness matches dry">Auto Level-Match</button>
-              <div class="cmp-topo-group" role="group" aria-label="Analog circuit topology">
+              <div class="cmp-topo-group" role="group" aria-label="Analog circuit topology" data-min-level="engineer">
                 <button class="cmp-topo-btn" type="button" data-cmp-preset="vca" aria-pressed="true">VCA Bus</button>
                 <button class="cmp-topo-btn" type="button" data-cmp-preset="fet" aria-pressed="false">FET 1176</button>
                 <button class="cmp-topo-btn" type="button" data-cmp-preset="opto" aria-pressed="false">Opto LA-2A</button>
@@ -201,7 +238,7 @@
                   <button class="cmp-ratio-btn" type="button" data-ratio="12" aria-pressed="false">12:1</button>
                   <button class="cmp-ratio-btn" type="button" data-ratio="20" aria-pressed="false">20:1</button>
                 </div>
-                <div class="cmp-sc-row">
+                <div class="cmp-sc-row" data-min-level="engineer">
                   <button class="cmp-mini-toggle" id="cmp-sc-hpf" type="button" aria-pressed="false" title="Ignore sub-100 Hz energy in the compressor detector so bass does not pump the mix">
                     <i aria-hidden="true"></i>
                     <span>SC HPF 100 Hz</span>
@@ -227,9 +264,46 @@
       </div>
     </section>
 
+    <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+      <span class="llv-journey-label">Learning Progression</span>
+      <a href="#compressor-workbench" class="is-seen" aria-current="location">1. Experience</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#cmp-hook">2. Curiosity</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#controls-reference">3. Explanation</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#cmp-challenges">4. Experiment</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#cmp-math">5. Mathematics</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#serial-parallel">6. Mastery</a>
+    </nav>
+
     <div class="te-grid">
       <div class="te-stack">
-        <section class="te-card" id="controls-reference">
+        <section class="te-card" id="cmp-hook">
+          <h2>Why do songs need a compressor?</h2>
+          <p>A real singer doesn't sing at one flat volume: one phrase is a soft whisper, the next is a huge shout. In a loud gym or car, whispers vanish and shouts hurt your ears! A <strong>compressor</strong> is just an automatic hand on the volume fader — it listens for moments that get too loud and turns them down faster than any human could.</p>
+          <div data-only-level="discover explore">
+            <h3>Guess, ride &amp; check</h3>
+            <div class="cmp-predict-grid">
+              <div class="cmp-predict-card">
+                <p><strong>1.</strong> When the singer switches from quiet to <strong>BELT!</strong>, which way must your hand move?</p>
+                <details><summary>Check your guess</summary><p><strong>Down!</strong> Turning loud notes down shrinks the gap between soft and loud.</p></details>
+              </div>
+              <div class="cmp-predict-card">
+                <p><strong>2.</strong> After turning the loudest parts down, does the whole song sound quieter or steadier?</p>
+                <details><summary>Check your guess</summary><p><strong>Steadier — and slightly quieter.</strong> Then you nudge the whole volume back up so every word shines!</p></details>
+              </div>
+              <div class="cmp-predict-card">
+                <p><strong>3.</strong> What happens if a machine pulls the volume down <em>only</em> when the sound crosses a line?</p>
+                <details><summary>Check your guess</summary><p>That's a <strong>compressor</strong>! The line is called the <em>Threshold</em>.</p></details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="controls-reference" data-min-level="understand">
           <h2>1. The six controls &amp; hardware behavior</h2>
           <div class="cmp-types">
             <div class="te-brief"><h3><span data-glossary="compressor threshold">Threshold</span></h3><p>Level where compression begins. Everything below passes unchanged; lowering threshold grabs more signal.</p></div>
@@ -250,7 +324,7 @@
           </div>
         </section>
 
-        <section class="te-card">
+        <section class="te-card" id="cmp-challenges" data-min-level="understand">
           <h2>2. Engineer challenges</h2>
           <div class="cmp-challenge">
             <h3>A. Even out the singer</h3>
@@ -272,7 +346,15 @@
           </div>
         </section>
 
-        <section class="te-card">
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): dB Gain Formula, Analog Topologies &amp; Parallel Compression</strong>
+            <p>Want to compute exact dB output, compare VCA / FET 1176 / Opto LA-2A hardware, use SC HPF 100 Hz, and hear New York parallel compression?</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#cmp-math">Unlock Engineer mode →</button>
+        </div>
+
+        <section class="te-card" id="cmp-math" data-min-level="engineer">
           <h2>3. Do the math</h2>
           <p>Above threshold, only a fraction of the overshoot escapes:</p>
           <code class="te-formula">output = threshold + (input − threshold) ÷ ratio</code>
@@ -285,12 +367,12 @@
           <div class="te-readout" id="quiz-out" aria-live="polite">Work it out, then check.</div>
         </section>
 
-        <section class="te-card" id="level-matching">
+        <section class="te-card" id="level-matching" data-min-level="understand">
           <h2>4. Level matching: EQs and compressors</h2>
           <p><strong>Louder always tricks the ear into sounding "better."</strong> Whether dialing in <a href="eq-problem-frequency.html#level-matching">EQ Output Trim</a> or compressor Makeup Gain, always level-match processed and bypassed loudness before deciding if compression genuinely helped. Click <strong>Auto Level-Match</strong> in the workbench above to hear an honest Bypass A/B.</p>
         </section>
 
-        <section class="te-card" id="serial-parallel">
+        <section class="te-card" id="serial-parallel" data-min-level="engineer">
           <h2>5. Serial vs. parallel (New York) compression</h2>
           <p><strong>Serial</strong> routes output into the next processor (e.g., high-pass EQ → compressor so sub-bass doesn't pump). <strong>Parallel</strong> blends a crushed copy underneath the dry drum track so transients stay explosive while quiet room sustain rises. Audition it live below:</p>
           <div class="cmp-parallel cmp-parallel-rack" data-parallel-compression data-memory-ignore>
@@ -369,11 +451,13 @@
     </nav>
   </main>
 
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/audio-effects.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/audio-lab-synth.js"></script>
   <script src="../../../assets/js/lessons/studio-signal.js"></script>
   <script src="../../../assets/js/lessons/audio-compression.js"></script>
+  <script src="../../../assets/js/lessons/compression-rider.js"></script>
   <script src="../../../assets/js/lessons/parallel-compression.js"></script>
   <script src="../../../assets/js/site-glossary.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>

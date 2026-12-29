@@ -8,16 +8,17 @@
   <meta name="description" content="Watch a 2D coordinate grid bend, rotate, stretch, and shear as you drag basis vectors i-hat and j-hat. Connect 2x2 matrices to determinants, area distortion, and computer graphics." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <style>
     .ll-viewport { --ll-panel-w: 304px; --ll-accent: #2563eb; --ll-tab-active: #2563eb; --ll-tab-active-bg: rgba(37,99,235,0.12); }
     .tc-page { padding-bottom: 3.5rem; --sin: #2563eb; --cos: #c84b0a; --tan: #16a34a; }
 :where(html[data-lighting="night"]) .tc-page { --cos: #f46c26; }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .tc-page { --cos: #ea580c; } }
-    .tc-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
+    .tc-hero { display: block; padding: 0.4rem 0 1.3rem; text-align: left; }
     .tc-hero h1 { max-width: 28ch; margin: 0; font-size: clamp(1.55rem, 3.5vw, 2.35rem); }
     .tc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.55rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .tc-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
-    .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
+    .hero.tc-hero > .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; text-align: left; }
 
     .tc-card { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-left: 3.5px solid var(--card-accent, #2563eb); border-radius: var(--radius, 18px); box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
     .tc-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
@@ -96,21 +97,104 @@
 
   <div class="ll-stage">
     <div class="ll-sim">
-      <main id="main-content" class="tc-page">
+      <main id="main-content" class="tc-page" data-lesson-levels data-default-level="understand">
         <section class="hero tc-hero">
           <p class="eyebrow">Mathematics · Linear Algebra &amp; Transformations</p>
           <h1>Matrix Transformations &amp; Linear Algebra</h1>
           <div class="tc-meta">
-            <span>Basis vectors</span><span class="dot"></span>
+            <span>Stretch &amp; spin</span><span class="dot"></span>
+            <span>Graph paper</span><span class="dot"></span>
             <span>2×2 matrices</span><span class="dot"></span>
             <span>Determinant &amp; area</span><span class="dot"></span>
-            <span>Rotation &amp; shear</span><span class="dot"></span>
             <span>Computer graphics</span>
           </div>
-          <p class="tc-lede">A matrix isn't just a spreadsheet grid of numbers. Geometrically, a 2×2 matrix tells you where the two foundational unit arrows—<strong>i-hat (î)</strong> and <strong>j-hat (ĵ)</strong>—land after you stretch, rotate, or bend 2D space. Every 3D video game engine, robotic arm, and CSS animation runs on this exact geometry.</p>
+          <p class="tc-lede" data-only-level="discover explore">Meet <strong>Graph Bot</strong>! Press the buttons below to stretch, spin, lean, mirror-flip, or squash him flat on graph paper. Every move inside video games and cartoons works this exact way.</p>
+          <p class="tc-lede" data-min-level="understand">First, stretch, spin, lean, and squash <strong>Graph Bot</strong> on graph paper. Then look under the hood: a 2×2 matrix is just a compact recipe telling you where two arrows—<strong>î</strong> and <strong>ĵ</strong>—land, and its determinant measures how much area grows or shrinks.</p>
         </section>
 
-        <section class="tc-card">
+        <div class="llv-bar" data-llv-bar></div>
+
+        <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+          <span class="llv-journey-label">Learning Progression</span>
+          <a href="#matrix-grid-lab" class="is-seen" aria-current="location">1. Experience</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#mat-curiosity">2. Curiosity</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#shape-lab">3. Explanation</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#matrix-grid-lab">4. Experiment</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#inverse-lab">5. Mathematics</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#mat-practice">6. Mastery</a>
+        </nav>
+
+        <!-- Lab 1: Playful Cartoon Transformer first! -->
+        <section class="tc-card" id="matrix-grid-lab" style="--card-accent:#2563eb;">
+          <h2>Lab 1 · Stretch, Spin &amp; Squash Graph Bot</h2>
+          <p data-only-level="discover">Watch the dashed outline of where Graph Bot started, then press any move below! Notice what happens to the bright <strong>orange flag</strong> when you flip him.</p>
+          <p data-min-level="explore">Press any move below, or drag the <strong>blue</strong> and <strong>orange</strong> arrow tips right on the graph paper to warp the whole grid yourself!</p>
+
+          <div class="tc-btns" role="group" aria-label="Preset transformations">
+            <button type="button" class="tc-btn primary" id="btn-ident">Normal</button>
+            <button type="button" class="tc-btn" id="btn-wide">Stretch Wide</button>
+            <button type="button" class="tc-btn" id="btn-tall">Stretch Tall</button>
+            <button type="button" class="tc-btn" id="btn-shear">Lean (Shear)</button>
+            <button type="button" class="tc-btn" id="btn-rot45">Spin 45°</button>
+            <button type="button" class="tc-btn" id="btn-rot90">Spin 90°</button>
+            <button type="button" class="tc-btn" id="btn-scale2">Grow Big</button>
+            <button type="button" class="tc-btn" id="btn-reflx">Mirror Flip</button>
+            <button type="button" class="tc-btn" id="btn-flatten">Squash Flat!</button>
+          </div>
+
+          <p id="mat-story" style="font-weight:700; color:var(--text, #1d1d1f); margin:0.35rem 0 0.55rem;" aria-live="polite">Starting pose: nothing moved yet. Pick a button to stretch, lean, spin, or flip!</p>
+
+          <div class="tc-cv" id="mat-box"><canvas id="mat-canvas" aria-label="Interactive graph paper transforming Graph Bot with draggable basis arrows"></canvas></div>
+
+          <div class="tc-controls">
+            <label>Character / Shape:
+              <select id="shape-sel" style="padding:0.3rem 0.5rem; border-radius:8px; border:1px solid var(--line); font:inherit;">
+                <option value="mascot" selected>Graph Bot (Cartoon Mascot)</option>
+                <option value="square">Unit Square (Area = 1)</option>
+                <option value="f-glyph">Letter "F" (Asymmetry test)</option>
+                <option value="circle">Unit Circle (Circle to Ellipse)</option>
+              </select>
+            </label>
+            <label data-min-level="explore"><input type="checkbox" id="chk-grid" checked /> Show warped grid lines</label>
+          </div>
+
+          <div class="matrix-box-wrap" data-min-level="understand">
+            <div>
+              <span style="font-weight:700; font-size:0.85rem; margin-right:0.6rem;">Matrix A =</span>
+              <div class="matrix-bracket">
+                <div class="matrix-grid">
+                  <input id="mat-a" type="number" step="0.1" value="1.0" aria-label="Matrix a, x-coord of i-hat" />
+                  <input id="mat-b" type="number" step="0.1" value="0.0" aria-label="Matrix b, x-coord of j-hat" />
+                  <input id="mat-c" type="number" step="0.1" value="0.0" aria-label="Matrix c, y-coord of i-hat" />
+                  <input id="mat-d" type="number" step="0.1" value="1.0" aria-label="Matrix d, y-coord of j-hat" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tc-read" data-min-level="explore">
+            <div data-min-level="understand">i-hat lands at<strong id="read-i" style="color:#2563eb;">(1.00, 0.00)</strong></div>
+            <div data-min-level="understand">j-hat lands at<strong id="read-j" style="color:#ea580c;">(0.00, 1.00)</strong></div>
+            <div>Area Scale (det)<strong id="read-det">1.00</strong></div>
+            <div>Orientation<strong id="read-orient">Standard</strong></div>
+          </div>
+        </section>
+
+        <section class="tc-card" id="mat-curiosity" data-only-level="discover explore" style="--card-accent:#f97316;">
+          <h2>Guess &amp; Check!</h2>
+          <ul>
+            <li><strong>1.</strong> Press <strong>Mirror Flip</strong>. Which side did the orange flag move to?</li>
+            <li><strong>2.</strong> Press <strong>Lean (Shear)</strong>. Did Graph Bot get taller, or did his top just slide sideways?</li>
+            <li><strong>3.</strong> Press <strong>Squash Flat!</strong> Could you ever tell how tall he used to be from just that flat line?</li>
+          </ul>
+        </section>
+
+        <section class="tc-card" data-min-level="understand">
           <h2>Learning Targets</h2>
           <ul>
             <li>Trace where the unit arrows <strong>î</strong> = [1, 0] and <strong>ĵ</strong> = [0, 1] land to visualize any linear transformation.</li>
@@ -121,64 +205,23 @@
           <p>Prerequisites: <a href="../geometry-and-trigonometry/unit-circle-waves.html">The Unit Circle &amp; Waves</a> and <a href="../geometry-and-trigonometry/pythagoras.html">Pythagoras &amp; Triangles</a>. Next: <a href="../advanced-and-calculus/fibonacci-sequence.html">Fibonacci Sequence</a> and <a href="../advanced-and-calculus/rubiks-cube-math.html">The Math of the Rubik's Cube</a>.</p>
         </section>
 
-        <!-- Lab 1: Interactive Matrix Transformer -->
-        <section class="tc-card" id="matrix-grid-lab" style="--card-accent:#2563eb;">
-          <h2>Lab 1 · The Grid Transformer</h2>
-          <p>The coordinate grid starts with standard axes. The <span style="color:#2563eb; font-weight:700;">blue vector</span> is <strong>î</strong> (first column) and the <span style="color:#ea580c; font-weight:700;">orange vector</span> is <strong>ĵ</strong> (second column). <strong>Click and drag</strong> their arrow heads on the grid, or type values into the matrix brackets below.</p>
-
-          <div class="matrix-box-wrap">
-            <div>
-              <span style="font-weight:700; font-size:0.85rem; margin-right:0.6rem;">Transformation Matrix A =</span>
-              <div class="matrix-bracket">
-                <div class="matrix-grid">
-                  <input id="mat-a" type="number" step="0.1" value="1.0" aria-label="Matrix a, x-coord of i-hat" />
-                  <input id="mat-b" type="number" step="0.1" value="0.0" aria-label="Matrix b, x-coord of j-hat" />
-                  <input id="mat-c" type="number" step="0.1" value="0.0" aria-label="Matrix c, y-coord of i-hat" />
-                  <input id="mat-d" type="number" step="0.1" value="1.0" aria-label="Matrix d, y-coord of j-hat" />
-                </div>
-              </div>
-            </div>
-
-            <div class="tc-btns" role="group" aria-label="Preset transformations">
-              <button type="button" class="tc-btn primary" id="btn-ident">Identity</button>
-              <button type="button" class="tc-btn" id="btn-rot90">Rotate 90°</button>
-              <button type="button" class="tc-btn" id="btn-rot45">Rotate 45°</button>
-              <button type="button" class="tc-btn" id="btn-shear">Shear X</button>
-              <button type="button" class="tc-btn" id="btn-scale2">Scale ×2</button>
-              <button type="button" class="tc-btn" id="btn-reflx">Reflect X</button>
-              <button type="button" class="tc-btn" id="btn-flatten">Singular (det = 0)</button>
-            </div>
-          </div>
-
-          <div class="tc-cv" id="mat-box"><canvas id="mat-canvas" aria-label="Interactive 2D linear transformation coordinate plane"></canvas></div>
-
-          <div class="tc-read">
-            <div>i-hat lands at<strong id="read-i" style="color:#2563eb;">(1.00, 0.00)</strong></div>
-            <div>j-hat lands at<strong id="read-j" style="color:#ea580c;">(0.00, 1.00)</strong></div>
-            <div>Determinant det(A)<strong id="read-det">1.00</strong></div>
-            <div>Orientation<strong id="read-orient">Standard</strong></div>
-          </div>
-        </section>
-
         <!-- Lab 2: Shape Transformer & Graphics -->
-        <section class="tc-card" id="shape-lab" style="--card-accent:#c84b0a;">
-          <h2>Lab 2 · Transforming Shapes in Computer Graphics</h2>
-          <p>Every sprite in a 2D game or polygon in 3D CAD is simply a list of coordinate points (<i>x</i>, <i>y</i>). When you transform a model, the GPU calculates <span class="inline-mat"><span>a</span><span>b</span><span>c</span><span>d</span></span> <span class="inline-vec"><span>x</span><span>y</span></span> = <span class="inline-vec"><span>ax + by</span><span>cx + dy</span></span> for every single point.</p>
-          <div class="tc-controls">
-            <label>Shape to transform:
-              <select id="shape-sel" style="padding:0.3rem 0.5rem; border-radius:8px; border:1px solid var(--line); font:inherit;">
-                <option value="square" selected>Unit Square (Area = 1)</option>
-                <option value="f-glyph">Letter "F" (Asymmetry test)</option>
-                <option value="circle">Unit Circle (Circle to Ellipse)</option>
-              </select>
-            </label>
-            <label><input type="checkbox" id="chk-grid" checked /> Show warped grid lines</label>
-          </div>
-          <p><strong>Notice the Parallelogram:</strong> The unit square originally has area 1.0. When transformed, it becomes a parallelogram whose area is exactly equal to |det(<i>A</i>)|! If the determinant is negative, the shape has gone through a mirror flip (reversing left and right).</p>
+        <section class="tc-card" id="shape-lab" data-min-level="understand" style="--card-accent:#c84b0a;">
+          <h2>Lab 2 · How Two Arrows Move the Whole Character</h2>
+          <p>Every sprite in a 2D game or polygon in 3D CAD is simply a list of coordinate points (<i>x</i>, <i>y</i>). When you move <strong>î</strong> and <strong>ĵ</strong>, the GPU calculates <span class="inline-mat"><span>a</span><span>b</span><span>c</span><span>d</span></span> <span class="inline-vec"><span>x</span><span>y</span></span> = <span class="inline-vec"><span>ax + by</span><span>cx + dy</span></span> for every single point of Graph Bot.</p>
+          <p><strong>Notice the tile under Graph Bot:</strong> It starts with area 1.0. When warped, its new area equals |det(<i>A</i>)|! If det(<i>A</i>) is negative, the whole character flipped through a mirror — that's why the orange flag jumped sides.</p>
         </section>
+
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): Inverse Matrices &amp; Rewinding Space</strong>
+            <p>Learn how A<sup>−1</sup> undoes any transformation when det(A) ≠ 0 — and why squashing flat (det = 0) destroys reversibility forever.</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#inverse-lab">Unlock Engineer mode →</button>
+        </div>
 
         <!-- Lab 3: The Determinant & Inverses -->
-        <section class="tc-card" id="inverse-lab" style="--card-accent:#12843c;">
+        <section class="tc-card" id="inverse-lab" data-min-level="engineer" style="--card-accent:#12843c;">
           <h2>Lab 3 · Inverses: Can You Rewind Time?</h2>
           <p>If det(<i>A</i>) ≠ 0, the transformation keeps 2D space intact without squashing it flat. That means an <strong>inverse matrix <i>A</i><sup>−1</sup></strong> exists that can undo the transformation exactly.</p>
           <div class="matrix-box-wrap">
@@ -199,9 +242,9 @@
         </section>
 
         <!-- Practice Section -->
-        <section class="tc-card" style="--card-accent:#7c3aed;">
+        <section class="tc-card" id="mat-practice" data-min-level="understand" style="--card-accent:#7c3aed;">
           <h2>Check Your Understanding</h2>
-          <div class="tc-practice-item" data-answer="10" data-hint="det = ad - bc = (4)(3) - (1)(2) = 12 - 2.">
+          <div class="tc-practice-item" data-min-level="engineer" data-answer="10" data-hint="det = ad - bc = (4)(3) - (1)(2) = 12 - 2.">
             <p>Compute the determinant of <span class="inline-mat"><span>4</span><span>1</span><span>2</span><span>3</span></span>.</p>
             <input type="text" placeholder="e.g. 10" />
             <button type="button" class="tc-btn primary">Check</button>
@@ -225,6 +268,7 @@
   </div>
 </div>
 
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/matrix-transformations.js"></script>
   <script src="../../../assets/js/classroom-animations.js"></script>

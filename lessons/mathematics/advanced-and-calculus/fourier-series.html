@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/fourier-series.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam four-page">
@@ -33,71 +34,110 @@
 
     <div class="ll-stage">
       <div class="ll-sim">
-        <main id="main-content" class="four-main">
+        <main id="main-content" class="four-main" data-lesson-levels data-default-level="understand">
 
         <!-- ═══════════════ FIRST-VIEW CREATION WORKSPACE: FOURIER STUDIO ═══════════════ -->
         <section id="fourier-studio" class="four-studio" data-creation-app data-creation-fit aria-labelledby="fourier-studio-title">
           <div class="four-studio-head">
             <div class="four-studio-title-wrap">
-              <p class="four-studio-eyebrow">Mathematics · Lesson 13 · Interactive Fourier Studio</p>
+              <p class="four-studio-eyebrow">Mathematics · Lesson 13 · Sound, Waves &amp; Frequencies</p>
               <h1 id="fourier-studio-title">Fourier Series &amp; the Fourier Transform</h1>
             </div>
             <div class="four-studio-actions-top">
-              <span class="four-studio-badge">Sound experiment + 4 labs</span>
+              <span class="four-studio-badge" id="studio-mode-badge">4 Modes · Progressive Reveal</span>
               <a class="four-studio-jump" href="#intro">Read lesson ↓</a>
             </div>
           </div>
 
+          <div class="llv-bar is-compact" data-llv-bar></div>
+
           <div id="fourier-studio-primary" class="four-studio-primary" data-creation-primary data-no-glossary>
             <div class="four-studio-tabs" role="tablist" aria-label="Fourier Studio modes">
-              <button type="button" class="four-studio-tab" role="tab" id="tab-guide" aria-selected="true" data-studio-tab="guide" aria-controls="four-guide">Start here · Make a sound</button>
-              <button type="button" class="four-studio-tab" role="tab" id="tab-epicycles2d" aria-selected="false" tabindex="-1" data-studio-tab="epicycles2d">1. 2D Epicycles</button>
-              <button type="button" class="four-studio-tab" role="tab" id="tab-winding" aria-selected="false" tabindex="-1" data-studio-tab="winding">2. Complex Winding</button>
-              <button type="button" class="four-studio-tab" role="tab" id="tab-heat" aria-selected="false" tabindex="-1" data-studio-tab="heat">3. Heat Bar 1807</button>
-              <button type="button" class="four-studio-tab" role="tab" id="tab-synth" aria-selected="false" tabindex="-1" data-studio-tab="synth">4. Harmonic Synth</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-threewaves" aria-selected="true" data-studio-tab="threewaves">1. Three Waves</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-synth" aria-selected="false" tabindex="-1" data-studio-tab="synth">2. Sound Builder</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-epicycles2d" aria-selected="false" tabindex="-1" data-studio-tab="epicycles2d">3. 2D Epicycles</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-heat" aria-selected="false" tabindex="-1" data-studio-tab="heat">4. Heat Bar 1807</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-winding" aria-selected="false" tabindex="-1" data-studio-tab="winding" hidden>5. Complex Winding</button>
+              <button type="button" class="four-studio-unlock-chip" id="studio-unlock-engineer" data-level-set="engineer">Unlock Engineer (all 5) →</button>
             </div>
 
-            <div id="four-guide" role="tabpanel" aria-labelledby="tab-guide">
-              <h2>Can one note have three waves?</h2>
-              <p>Play the smooth wave. Predict what adding a faster wave will do, then choose a mix to hear it.</p>
-              <div class="fg-row">
-                <button type="button" data-mix="1" aria-pressed="true">1 · Pure note</button>
-                <button type="button" data-mix="2" aria-pressed="false">2 · Add a faster wave</button>
-                <button type="button" data-mix="3" aria-pressed="false">3 · Add both faster waves</button>
-                <button type="button" id="fg-play">▶ Play mix</button>
-              </div>
-              <div class="four-studio-bezel" id="fg-plot" role="img"></div>
-              <p id="fg-observe" aria-live="polite"></p>
-              <div class="fg-row" role="group" aria-label="Check your prediction">
-                <strong>What changes as you add waves?</strong>
-                <button type="button" data-answer="pitch">The base pitch</button>
-                <button type="button" data-answer="tone">The tone color</button>
-              </div>
-              <p id="fg-result" role="status"></p>
-              <div class="fg-row">
-                <button type="button" id="fg-next">Open my mix in Harmonic Synth →</button>
-                <button type="button" id="fg-reset">Start over</button>
-              </div>
-            </div>
-            <div class="four-studio-bezel" id="four-advanced" hidden>
+            <div class="four-studio-bezel">
               <div class="four-studio-grid">
                 <div class="four-studio-stage-col">
                   <div class="four-studio-canvas-box" id="studio-canvas-box">
-                    <canvas id="studio-canvas" role="img" aria-label="Interactive Fourier Studio canvas for 2D epicycles, complex winding transform, 1D heat diffusion, and harmonic synthesis"></canvas>
-                    <span class="four-studio-canvas-hint" id="studio-canvas-hint">Draw any closed shape directly on the canvas — or pick a preset</span>
+                    <canvas id="studio-canvas" role="img" aria-label="Interactive Fourier Studio canvas for combining three simple waves, 2D epicycles, complex winding transform, 1D heat diffusion, and harmonic synthesis"></canvas>
+                    <span class="four-studio-canvas-hint" id="studio-canvas-hint">Drag across Low, Middle, or High — or use the sliders — to shape a sound</span>
                   </div>
                   <div class="four-studio-tel" aria-live="off">
-                    <div class="four-tel-stat"><span id="studio-tel-1-lbl">Active Circles</span><strong id="studio-tel-1-val">28 / 256</strong></div>
-                    <div class="four-tel-stat"><span id="studio-tel-2-lbl">Energy Captured</span><strong id="studio-tel-2-val">—</strong></div>
-                    <div class="four-tel-stat"><span id="studio-tel-3-lbl">Compression</span><strong id="studio-tel-3-val">—</strong></div>
-                    <div class="four-tel-stat"><span id="studio-tel-4-lbl">Dominant Freq</span><strong id="studio-tel-4-val">—</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-1-lbl">Waves On</span><strong id="studio-tel-1-val">1 of 3</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-2-lbl">Sound Feel</span><strong id="studio-tel-2-val">Pure hum</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-3-lbl">Strongest</span><strong id="studio-tel-3-val">Low (1×)</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-4-lbl">Wave Height</span><strong id="studio-tel-4-val">1.00</strong></div>
                   </div>
-                  <p class="four-studio-summary" id="studio-summary">Stack rotating complex vectors tip-to-tail: the largest circles carry the outline; tiny fast circles carve sharp corners.</p>
+                  <p class="four-studio-summary" id="studio-summary">Add three simple sine waves together to build a new wave shape and hear how its sound changes.</p>
+                  <div class="four-tw-predict" data-studio-panel="threewaves">
+                    <p class="four-tw-predict-note" id="tw-predict-note" role="status"></p>
+                    <div class="four-tw-predict-row">
+                      <div class="four-tw-predict-ask" role="group" aria-labelledby="tw-predict-q">
+                        <strong id="tw-predict-q">What changes as you add waves?</strong>
+                        <button type="button" class="four-studio-btn" data-tw-answer="pitch" aria-pressed="false">The base pitch</button>
+                        <button type="button" class="four-studio-btn" data-tw-answer="tone" aria-pressed="false">The tone color</button>
+                      </div>
+                      <button type="button" class="four-studio-btn" id="tw-to-synth">Open my mix in Sound Builder →</button>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="four-studio-ctrl-col">
+                  <!-- Mode 0 Controls: Three Simple Waves (Intuitive Starter) -->
+                  <div class="four-mode-controls" data-studio-panel="threewaves">
+                    <div class="four-sblock four-tw-sliders">
+                      <div>
+                        <label class="four-shead" for="tw-w1"><span>Low (1× warm hum)</span><output id="tw-w1-val" for="tw-w1">100%</output></label>
+                        <input type="range" id="tw-w1" class="four-studio-range four-tw-slider" data-tw-color="1" min="0" max="100" value="100" step="1" data-range-skin="native" />
+                      </div>
+                      <div>
+                        <label class="four-shead" for="tw-w2"><span>Middle (2× round)</span><output id="tw-w2-val" for="tw-w2">0%</output></label>
+                        <input type="range" id="tw-w2" class="four-studio-range four-tw-slider" data-tw-color="2" min="0" max="100" value="0" step="1" data-range-skin="native" />
+                      </div>
+                      <div>
+                        <label class="four-shead" for="tw-w3"><span>High (3× bright)</span><output id="tw-w3-val" for="tw-w3">0%</output></label>
+                        <input type="range" id="tw-w3" class="four-studio-range four-tw-slider" data-tw-color="3" min="0" max="100" value="0" step="1" data-range-skin="native" />
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Listen &amp; Play</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn is-primary" id="tw-sound" aria-pressed="false">🔊 Hear my sound</button>
+                        <button type="button" class="four-studio-btn" id="tw-animate" aria-pressed="true">⏸ Freeze</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Sound Recipe</span></div>
+                      <div class="four-tw-presets" role="group" aria-label="Three-wave sound presets">
+                        <button type="button" class="four-studio-btn is-chip" data-tw-preset="hum" aria-pressed="true">Hum</button>
+                        <button type="button" class="four-studio-btn is-chip" data-tw-preset="flute" aria-pressed="false">Flute</button>
+                        <button type="button" class="four-studio-btn is-chip" data-tw-preset="organ" aria-pressed="false">Organ</button>
+                        <button type="button" class="four-studio-btn is-chip" data-tw-preset="hollow" aria-pressed="false">Hollow</button>
+                        <button type="button" class="four-studio-btn is-chip" data-tw-preset="buzzy" aria-pressed="false">Buzzy</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Challenge</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn" id="tw-match">🎯 Mystery match</button>
+                        <button type="button" class="four-studio-btn" id="tw-hear-target" aria-pressed="false" hidden>👂 Hear target</button>
+                        <button type="button" class="four-studio-btn" id="tw-reset">Reset</button>
+                      </div>
+                      <p class="four-tw-match-note" id="tw-match-note" hidden></p>
+                    </div>
+                  </div>
+
                   <!-- Mode 1 Controls: 2D Epicycles -->
-                  <div class="four-mode-controls" data-studio-panel="epicycles2d">
+                  <div class="four-mode-controls" data-studio-panel="epicycles2d" hidden>
                     <div class="four-sblock">
                       <label class="four-shead" for="epi-preset"><span>Shape Preset</span></label>
                       <select id="epi-preset" class="four-studio-select" aria-label="2D shape preset">
@@ -264,52 +304,74 @@
 
         <!-- ═══════════════ OVERVIEW ═══════════════ -->
         <section id="intro" class="four-hero">
-          <h2>Inside the Mathematics of Waves &amp; Frequencies</h2>
+          <h2>Big Discovery: Any Sound or Shape Is Built from Simple Waves</h2>
           <div class="four-hero-meta">
-            <span>Mathematics</span>
+            <span>Mathematics · Music · Drawing · Engineering</span>
             <span class="dot"></span>
             <span>Lesson 13</span>
             <span class="dot"></span>
-            <span>Waves &amp; Analysis</span>
+            <span>4 Learning Levels</span>
             <span class="dot"></span>
-            <span>~55 min</span>
-            <span class="dot"></span>
-            <span>Fourier Studio + 6 interactive labs</span>
+            <span>~55 min (full track)</span>
           </div>
-          <p class="four-lede">
-            Fourier methods represent signals using sine and cosine components. They help analyze sound, images,
-            and data from MRI scanners, with different assumptions in each setting. In this lesson you will stack
-            components to approximate a repeating wave, <em>hear</em> harmonics arrive one at a time, draw a wave
-            with your finger and inspect its frequency recipe, then explore an image-compression model.
+          <p class="four-lede" data-only-level="discover explore">
+            Just like three paint colors can mix into thousands of new colors, <strong>three simple smooth waves</strong> can add together to make a whole world of sounds! Press <strong>Hear my sound</strong> above, move the Low, Middle, and High sliders, and watch how the combined orange wave changes shape as the sound changes feel.
+          </p>
+          <p class="four-lede" data-min-level="understand">
+            Fourier discovered something astonishing: even sharp, bumpy sound waves and complex drawings can be built by adding smooth sine waves together. Start in <strong>Three Waves</strong> above to hear and see the idea in seconds, then step through <strong>Curiosity → Explanation → Experiment → Mathematics → Mastery</strong>. Switch levels anytime — nothing is locked forever.
           </p>
           <ul class="four-hero-tags">
-            <li>🎡 Draw 2D epicycles</li>
-            <li>🌀 Wind the complex plane</li>
-            <li>🔥 Watch heat diffuse</li>
-            <li>🔊 Hear each harmonic</li>
-            <li>🔍 Magnify Gibbs</li>
-            <li>🖼️ Compress an image</li>
+            <li>🔊 Mix 3 simple waves</li>
+            <li>🎡 Circle to wave</li>
+            <li>✏️ Draw &amp; hear waves</li>
+            <li>🎡 2D epicycles (6–8+)</li>
+            <li>🔥 Heat diffusion (6–8+)</li>
+            <li>🖼️ JPEG blocks (6–8+)</li>
+            <li>🌀 Complex winding (9–12+)</li>
           </ul>
-          <div class="lesson-download-card">
+          <div class="lesson-download-card" data-min-level="understand">
             <div><strong>Code with waves</strong><p>Use the guided Signal Garden project to turn sine-wave relationships into animated ribbons, flow fields, and demoscene compositions.</p></div>
             <a href="../../../downloads/creative-coding-demoscene-starter-pack.zip" download>Download Creative Coding Pack</a>
           </div>
         </section>
 
-        <nav class="ll-lesson-steps" aria-label="Lesson sections">
+        <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+          <span class="llv-journey-label">Learning Progression — follow the steps in order</span>
+          <a href="#fourier-studio" class="is-seen" aria-current="location">1. Experience</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#hook">2. Curiosity</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#series">3. Explanation</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#lab-builder">4. Experiment</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#coefficients">5. Mathematics</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#quiz">6. Mastery</a>
+        </nav>
+
+        <div class="four-try-card" data-only-level="discover explore">
+          <strong>Try this in Three Waves first:</strong>
+          <ul>
+            <li>Turn <strong>Low</strong> to 100% and keep Middle &amp; High at 0%. What does a single smooth wave sound like?</li>
+            <li>Now slide <strong>High (3×)</strong> up to 60%. What happened to the shape of the orange wave? Does it sound brighter?</li>
+            <li>Tap <strong>Mystery match</strong> and try to copy the yellow dashed wave using only your three sliders!</li>
+          </ul>
+        </div>
+
+        <nav class="ll-lesson-steps" data-min-level="understand" aria-label="Lesson sections">
           <a href="#fourier-studio">Fourier Studio</a>
           <a href="#hook">Circle to Wave</a>
           <a href="#fourier-bio">Who Was Fourier?</a>
           <a href="#series">Fourier Series</a>
           <a href="#lab-builder">Epicycle Builder</a>
-          <a href="#coefficients">Finding Coefficients</a>
-          <a href="#lab-detector">Frequency Detector</a>
           <a href="#lab-draw">Draw a Wave</a>
-          <a href="#gibbs">Gibbs Phenomenon</a>
-          <a href="#lab-gibbs">Magnify Overshoot</a>
-          <a href="#transform">Fourier Transform</a>
+          <a href="#coefficients">Finding Recipes</a>
+          <a href="#lab-detector">Frequency Detector</a>
           <a href="#lab-spectrum">Spectrum Lab</a>
           <a href="#lab-image">Pictures Are Waves</a>
+          <a href="#gibbs">Gibbs Phenomenon</a>
+          <a href="#transform">Fourier Transform</a>
           <a href="#applications">Applications</a>
           <a href="#practice">Practice</a>
           <a href="#quiz">Check Understanding</a>
@@ -336,7 +398,7 @@
         </section>
 
         <!-- ═══════════════ BIOGRAPHY ═══════════════ -->
-        <section id="fourier-bio" class="four-card">
+        <section id="fourier-bio" class="four-card" data-min-level="explore">
           <h2>👨‍🔬 Who Was Joseph Fourier?</h2>
 
           <div class="four-bio-row">
@@ -353,7 +415,7 @@
             </div>
           </div>
 
-          <ol class="four-timeline" data-timeline data-timeline-title="A History of Fourier Series" data-timeline-gaps data-timeline-tour>
+          <ol class="four-timeline" data-min-level="understand" data-timeline data-timeline-title="A History of Fourier Series" data-timeline-gaps data-timeline-tour>
             <li data-when="1807–1829" data-era>Heat Equation &amp; Proofs</li>
             <li data-when="1898–present" data-era>Harmonic Analyzers &amp; FFT</li>
             <li data-when="1807" data-label="Fourier’s heat paper" class="four-tl-item">
@@ -426,19 +488,22 @@
         <!-- ═══════════════ SERIES THEORY ═══════════════ -->
         <section id="series" class="four-card">
           <h2>🔊 What Is a Fourier Series?</h2>
-          <p>
-            A <strong>Fourier Series</strong> expresses a <em>periodic</em> function as a sum of sine and cosine
+          <p data-only-level="discover explore">
+            A <strong>Fourier Series</strong> is just a <em>sound recipe</em>! You mix smooth waves of different speeds — slow (low pitch), medium, and fast (high pitch). Slow waves give a sound its main body; fast waves add brightness and sharp edges.
+          </p>
+          <p data-min-level="understand">
+            A <strong>Fourier Series</strong> expresses a <em>periodic</em> (repeating) wave as a sum of sine and cosine
             waves — each at a whole-number multiple of one base frequency. Think of it as musical harmony: a rich
-            chord is really just several pure tones sounding at once, and your ear is doing the decomposition.
+            instrument note is really just several pure tones sounding at once, and your ear is doing the decomposition.
           </p>
 
-          <div class="four-formula" data-formula="fourier-series-sum">
+          <div class="four-formula" data-formula="fourier-series-sum" data-min-level="engineer">
             <strong>f(x) = a₀/2 + Σₙ [ aₙ·cos(nx) + bₙ·sin(nx) ]</strong>
             <span>a₀/2 is the average level (the "DC offset"); aₙ and bₙ say how much of frequency n is present, and in what mix of cosine and sine</span>
           </div>
 
-          <h3>The vocabulary, in one place</h3>
-          <ul>
+          <h3 data-min-level="understand">The vocabulary, in one place</h3>
+          <ul data-min-level="understand">
             <li><span class="four-term">Fundamental</span> — the slowest wave, n = 1. It sets the pitch you hear and the period of the whole shape.</li>
             <li><span class="four-term">Harmonic</span> — wave number n, spinning n times faster than the fundamental.</li>
             <li><span class="four-term">Amplitude</span> — how tall harmonic n is. Written √(aₙ² + bₙ²).</li>
@@ -447,22 +512,22 @@
             <li><span class="four-term">Partial sum</span> — what you get when you stop after N terms. Every lab on this page draws a partial sum.</li>
           </ul>
 
-          <h3>Building a Square Wave</h3>
-          <p>
+          <h3 data-min-level="explore">Building a Square Wave</h3>
+          <p data-min-level="explore">
             The classic demonstration is the square wave. A perfect square wave jumps instantly between +1 and −1 —
             the complete opposite of a smooth sine. Yet Fourier proved it can be built from sines alone:
           </p>
-          <div class="four-formula" data-formula="fourier-square-wave">
+          <div class="four-formula" data-formula="fourier-square-wave" data-min-level="understand">
             <strong>square(x) = (4/π) · [ sin(x) + sin(3x)/3 + sin(5x)/5 + sin(7x)/7 + … ]</strong>
             <span>odd harmonics only, amplitudes shrinking as 1/n — more terms → sharper corners</span>
           </div>
-          <p>
+          <p data-min-level="explore">
             Each term adds one more harmonic. The <strong>fundamental</strong> (n=1) sets the pitch. The
             <strong>3rd harmonic</strong> (n=3) flattens the tops. The <strong>5th, 7th, 9th…</strong> each sharpen
             the corners a little more. Only with infinitely many terms do you get a perfect square.
           </p>
 
-          <div class="four-harmonic-grid">
+          <div class="four-harmonic-grid" data-min-level="understand">
             <div class="four-harmonic-item">
               <div class="h-label">n = 1</div>
               <div class="h-name">Fundamental</div>
@@ -485,7 +550,7 @@
             </div>
           </div>
 
-          <div class="four-callout">
+          <div class="four-callout" data-min-level="understand">
             <p><strong>Why only odd harmonics?</strong> A square wave has a symmetry: shift it half a period and it
             flips upside-down. Every even harmonic <em>survives</em> that half-period shift unchanged, so it would
             break the symmetry — the only way to respect it is for all even coefficients to be exactly zero. In Lab A,
@@ -494,8 +559,16 @@
           </div>
         </section>
 
+        <div class="llv-teaser" data-only-level="discover" data-teaser-tier="explore">
+          <div class="llv-teaser-body">
+            <strong>Ready to stack up to 30 circles and draw your own wave?</strong>
+            <p>Switch to Explore (3–5) to unlock the Epicycle Waveform Builder and the Draw-a-Wave lab.</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="explore" data-level-scroll="#lab-builder">Unlock Explore →</button>
+        </div>
+
         <!-- ═══════════════ LAB A: WAVEFORM BUILDER ═══════════════ -->
-        <section id="lab-builder" class="four-lab">
+        <section id="lab-builder" class="four-lab" data-min-level="explore">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">🎛️ Lab A · Synthesis</div>
@@ -620,7 +693,7 @@
         </section>
 
         <!-- ═══════════════ COEFFICIENTS THEORY ═══════════════ -->
-        <section id="coefficients" class="four-card">
+        <section id="coefficients" class="four-card" data-min-level="understand">
           <h2>🔎 How Do You <em>Find</em> the Recipe?</h2>
           <p>
             Building a wave out of harmonics you already know is the easy direction. The hard — and far more
@@ -629,7 +702,11 @@
             startlingly simple.
           </p>
 
-          <div class="four-formula" data-formula="fourier-coefficient">
+          <div class="four-try-card" data-only-level="understand">
+            <strong>No calculus needed to get the idea:</strong> Imagine testing a mystery sound with one tuning fork at a time. Multiply the mystery wave by your test wave and check the average height. If the test frequency is <em>not</em> inside the signal, the green (+) and red (−) areas balance out to zero. Only the matching frequencies pile up!
+          </div>
+
+          <div class="four-formula" data-formula="fourier-coefficient" data-min-level="engineer">
             <strong>bₙ = (1/π) ∫₀^2π f(x) · sin(nx) dx</strong>
             <span>multiply your signal by the frequency you are hunting for, then average over one period</span>
           </div>
@@ -648,7 +725,7 @@
             probing by hand.
           </p>
 
-          <div class="four-callout">
+          <div class="four-callout" data-min-level="engineer">
             <p><strong>Worked example — the first coefficient of a square wave.</strong> Take f(x) = +1 on
             (0, π) and −1 on (π, 2π), and probe with sin(x):</p>
             <p class="four-mono">b₁ = (1/π)[ ∫₀^π (1)·sin x dx + ∫_π^2π (−1)·sin x dx ] = (1/π)[ 2 + 2 ] = 4/π ≈ 1.273</p>
@@ -660,7 +737,7 @@
         </section>
 
         <!-- ═══════════════ LAB B: FREQUENCY DETECTOR ═══════════════ -->
-        <section id="lab-detector" class="four-lab">
+        <section id="lab-detector" class="four-lab" data-min-level="understand">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">🕵️ Lab B · Analysis</div>
@@ -751,7 +828,7 @@
         </section>
 
         <!-- ═══════════════ LAB C: DRAW YOUR OWN ═══════════════ -->
-        <section id="lab-draw" class="four-lab">
+        <section id="lab-draw" class="four-lab" data-min-level="explore">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">✏️ Lab C · Your turn</div>
@@ -845,8 +922,16 @@
           </div>
         </section>
 
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): The Stubborn 9% Overshoot &amp; the Fourier Transform</strong>
+            <p>Curious why sharp corners always ring by about 8.95% — or want to see Euler's formula, complex winding, Nyquist aliasing, and the FFT algorithm?</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#gibbs">Unlock Engineer mode →</button>
+        </div>
+
         <!-- ═══════════════ GIBBS THEORY + LAB D ═══════════════ -->
-        <section id="gibbs" class="four-card">
+        <section id="gibbs" class="four-card" data-min-level="engineer">
           <h2>📈 The Stubborn 9%: the Gibbs Phenomenon</h2>
           <p>
             Here is the strangest fact in this whole lesson. Take a square wave and add more and more harmonics.
@@ -870,7 +955,7 @@
           </p>
         </section>
 
-        <section id="lab-gibbs" class="four-lab">
+        <section id="lab-gibbs" class="four-lab" data-min-level="engineer">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">🔍 Lab D · Magnifier</div>
@@ -954,7 +1039,7 @@
         </section>
 
         <!-- ═══════════════ TRANSFORM ═══════════════ -->
-        <section id="transform" class="four-card">
+        <section id="transform" class="four-card" data-min-level="engineer">
           <h2>∫ From Series to Transform</h2>
           <p>
             The Fourier Series works for <em>periodic</em> functions — ones that repeat forever. But what about a
@@ -1033,7 +1118,7 @@
         </section>
 
         <!-- ═══════════════ LAB E: LIVE SPECTRUM ═══════════════ -->
-        <section id="lab-spectrum" class="four-lab">
+        <section id="lab-spectrum" class="four-lab" data-min-level="understand">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">🎤 Lab E · Live signal</div>
@@ -1133,7 +1218,7 @@
         </section>
 
         <!-- ═══════════════ LAB F: IMAGE DCT ═══════════════ -->
-        <section id="lab-image" class="four-lab">
+        <section id="lab-image" class="four-lab" data-min-level="understand">
           <div class="four-lab-head">
             <div>
               <div class="four-lab-kicker">🖼️ Lab F · Two dimensions</div>
@@ -1275,8 +1360,37 @@
           </div>
         </section>
 
+        <!-- ═══════════════ QUICK PREDICTIONS (Discover / Explore) ═══════════════ -->
+        <section class="four-card" data-only-level="discover explore" aria-labelledby="quick-predict-heading">
+          <h2 id="quick-predict-heading">🎯 Guess, Test &amp; Check</h2>
+          <p>Make a prediction before you touch the sliders in <strong>Three Waves</strong>!</p>
+          <div class="four-predict-grid">
+            <div class="four-predict-card">
+              <p><strong>1.</strong> If you turn <strong>only High (3×)</strong> on, how many humps will appear in the same space as 1 Low wave?</p>
+              <details>
+                <summary>Check your guess</summary>
+                <p><strong>Three times as many!</strong> That is why it sounds higher pitched — it wiggles faster.</p>
+              </details>
+            </div>
+            <div class="four-predict-card">
+              <p><strong>2.</strong> What happens to the orange wave when you turn Low AND High up together, with Middle at 0%?</p>
+              <details>
+                <summary>Check your guess</summary>
+                <p>The top starts to <strong>flatten out</strong> like a chunky step — you just built the beginning of a square wave!</p>
+              </details>
+            </div>
+            <div class="four-predict-card">
+              <p><strong>3.</strong> What if all three sliders are at 0%?</p>
+              <details>
+                <summary>Check your guess</summary>
+                <p>A completely flat line — and <strong>total silence</strong>! No wiggle means no sound.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
         <!-- ═══════════════ PRACTICE ═══════════════ -->
-        <section id="practice" class="four-card">
+        <section id="practice" class="four-card" data-min-level="understand">
           <h2>✏️ Practice Problems</h2>
           <p>Work these out on paper first — the labs above will confirm every answer.</p>
 
@@ -1301,7 +1415,7 @@
             </details>
           </div>
 
-          <div class="four-problem">
+          <div class="four-problem" data-min-level="engineer">
             <p><strong>3.</strong> You are recording a bird whose song reaches 9 kHz. Your recorder samples 12,000 times a second. What goes wrong, and what would you change?</p>
             <details>
               <summary>Show answer</summary>
@@ -1337,7 +1451,7 @@
         </section>
 
         <!-- ═══════════════ QUIZ ═══════════════ -->
-        <section id="quiz" class="four-card four-quiz">
+        <section id="quiz" class="four-card four-quiz" data-min-level="understand">
           <h2>✅ Check Your Understanding</h2>
           <div class="four-score">
             <span id="quiz-score" role="status">0 of 12 answered</span>
@@ -1377,7 +1491,7 @@
             <div class="four-q-feedback" id="fb-q3" data-why="Orthogonality. Mismatched frequencies spend equal time positive and negative and cancel to nothing; only the matching one leaves a residue."></div>
           </div>
 
-          <div class="four-q" id="q4">
+          <div class="four-q" id="q4" data-min-level="engineer">
             <p>4. What is the key difference between a Fourier Series and a Fourier Transform?</p>
             <div class="four-options">
               <button type="button" class="four-opt" data-q="q4" data-correct="false"><span class="opt-letter">A</span> The Transform uses cosines; the Series uses sines</button>
@@ -1388,7 +1502,7 @@
             <div class="four-q-feedback" id="fb-q4" data-why="Periodic versus general. Stretch the period to infinity and the series' discrete comb of harmonics fills in to become the transform's continuous spectrum."></div>
           </div>
 
-          <div class="four-q" id="q5">
+          <div class="four-q" id="q5" data-min-level="engineer">
             <p>5. The Gibbs phenomenon describes what behaviour near a sharp jump?</p>
             <div class="four-options">
               <button type="button" class="four-opt" data-q="q5" data-correct="false"><span class="opt-letter">A</span> The series diverges completely and becomes meaningless</button>
@@ -1410,7 +1524,7 @@
             <div class="four-q-feedback" id="fb-q6" data-why="Duty cycle. At exactly 50% the pulse is a square wave and the even harmonics cancel; move off 50% and you break that symmetry, so they grow."></div>
           </div>
 
-          <div class="four-q" id="q7">
+          <div class="four-q" id="q7" data-min-level="engineer">
             <p>7. A signal is a very short click. What does its frequency spectrum look like?</p>
             <div class="four-options">
               <button type="button" class="four-opt" data-q="q7" data-correct="false"><span class="opt-letter">A</span> A single narrow spike</button>
@@ -1421,7 +1535,7 @@
             <div class="four-q-feedback" id="fb-q7" data-why="Brief in time means broad in frequency — the uncertainty principle. That is why a click sounds bright and a long pure tone does not."></div>
           </div>
 
-          <div class="four-q" id="q8">
+          <div class="four-q" id="q8" data-min-level="engineer">
             <p>8. You record a 9 kHz sound while sampling only 12,000 times per second. What happens?</p>
             <div class="four-options">
               <button type="button" class="four-opt" data-q="q8" data-correct="false"><span class="opt-letter">A</span> Nothing — 12,000 is more than 9,000</button>
@@ -1465,7 +1579,7 @@
             <div class="four-q-feedback" id="fb-q11" data-why="Ohm's Acoustic Law: human ears act largely like a spectrum analyser that reads amplitudes, while your eyes see the exact time-domain alignment."></div>
           </div>
 
-          <div class="four-q" id="q12">
+          <div class="four-q" id="q12" data-min-level="engineer">
             <p>12. In Fourier's 1807 heat equation, why do sharp temperature corners smooth out almost instantly?</p>
             <div class="four-options">
               <button type="button" class="four-opt" data-q="q12" data-correct="false"><span class="opt-letter">A</span> Low frequencies carry all the sharp details</button>
@@ -1532,6 +1646,7 @@
 
             <span class="ll-label">Things To Try</span>
             <ul class="four-mini-list">
+              <li>Start in Three Waves and try a Mystery match.</li>
               <li>Mute harmonic 1 in Lab A and listen to what is left.</li>
               <li>Draw a flat line with one spike in Lab C — every harmonic lights up.</li>
               <li>Whistle into Lab E, then say "shhh" and compare.</li>
@@ -1609,6 +1724,7 @@
     </div><!-- /.ll-stage -->
   </div><!-- /.ll-viewport -->
   <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/lessons/fourier-kit.js"></script>
   <script src="../../../assets/js/lessons/fourier-studio.js"></script>
   <script src="../../../assets/js/lessons/fourier-series.js"></script>

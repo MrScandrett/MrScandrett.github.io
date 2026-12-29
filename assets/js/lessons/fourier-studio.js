@@ -47,13 +47,9 @@
 
   /* ── Shared Studio Web Audio ───────────────────────────── */
   var studioOsc = null, studioGain = null, studioOscList = [];
-  var audioMode = null; // 'epicycles2d' | 'winding' | 'synth' | null
+  var audioMode = null; // 'threewaves' | 'target' | 'epicycles2d' | 'winding' | 'synth' | null
 
   function stopStudioAudio() {
-    if (audioMode === 'guide') {
-      clearTimeout(endTone);
-      playMix.textContent = '▶ Play mix';
-    }
     if (studioOscList.length) {
       studioOscList.forEach(function (item) {
         try {
@@ -81,9 +77,21 @@
   }
 
   function updateAudioButtons() {
+    var twBtn = document.getElementById('tw-sound');
+    var twTargetBtn = document.getElementById('tw-hear-target');
     var epiBtn = document.getElementById('epi-sound');
     var windBtn = document.getElementById('wind-sound');
     var synthBtn = document.getElementById('synth-play');
+    if (twBtn) {
+      var on0 = audioMode === 'threewaves';
+      twBtn.setAttribute('aria-pressed', String(on0));
+      twBtn.textContent = on0 ? '⏹ Stop sound' : '🔊 Hear my sound';
+    }
+    if (twTargetBtn) {
+      var onT = audioMode === 'target';
+      twTargetBtn.setAttribute('aria-pressed', String(onT));
+      twTargetBtn.textContent = onT ? '⏹ Stop target' : '👂 Hear target';
+    }
     if (epiBtn) {
       var on1 = audioMode === 'epicycles2d';
       epiBtn.setAttribute('aria-pressed', String(on1));
@@ -100,6 +108,410 @@
       synthBtn.textContent = on3 ? '⏹ Stop synth' : '🔊 Play synth';
     }
   }
+
+  /* ══════════════════════════════════════════════════════
+     MODE 0: THREE SIMPLE WAVES (INTUITIVE STARTER)
+     Build a sound from just 3 pure sine waves: Low, Middle, High.
+  ══════════════════════════════════════════════════════ */
+  var threewaves = (function () {
+    var sliders = [
+      document.getElementById('tw-w1'),
+      document.getElementById('tw-w2'),
+      document.getElementById('tw-w3')
+    ];
+    var outs = [
+      document.getElementById('tw-w1-val'),
+      document.getElementById('tw-w2-val'),
+      document.getElementById('tw-w3-val')
+    ];
+    var presetBtns = Array.prototype.slice.call(studio.querySelectorAll('[data-tw-preset]'));
+    var soundBtn = document.getElementById('tw-sound');
+    var playBtn = document.getElementById('tw-animate');
+    var matchBtn = document.getElementById('tw-match');
+    var hearTargetBtn = document.getElementById('tw-hear-target');
+    var resetBtn = document.getElementById('tw-reset');
+    var matchNote = document.getElementById('tw-match-note');
+    var predictBtns = Array.prototype.slice.call(studio.querySelectorAll('[data-tw-answer]'));
+    var predictNote = document.getElementById('tw-predict-note');
+    var toSynthBtn = document.getElementById('tw-to-synth');
+
+    var PRESETS = {
+      hum:    [1.0, 0.0, 0.0],
+      flute:  [1.0, 0.25, 0.08],
+      organ:  [0.9, 0.65, 0.35],
+      hollow: [1.0, 0.0, 0.55],
+      buzzy:  [0.55, 0.75, 0.9]
+    };
+    var CHALLENGES = [
+      [1.0, 0.0, 0.6],
+      [0.8, 0.6, 0.0],
+      [0.5, 0.9, 0.3],
+      [1.0, 0.3, 0.9],
+      [0.2, 0.8, 0.8]
+    ];
+    var COLORS = ['#38bdf8', '#34d399', '#c084fc'];
+    var NAMES = ['Low (1×)', 'Middle (2×)', 'High (3×)'];
+    var BASE_HZ = 220;
+
+    var phase = 0;
+    var playing = !FourierKit.reduced;
+    var target = null; // [a1, a2, a3] when mystery match is active
+    var challengeIdx = -1;
+    var draggingLane = -1;
+
+    function amps() {
+      return sliders.map(function (s, i) {
+        return s ? parseInt(s.value, 10) / 100 : (i === 0 ? 1 : 0);
+      });
+    }
+
+    function setAmps(vals) {
+      vals.forEach(function (v, i) {
+        if (sliders[i]) sliders[i].value = String(Math.round(Math.max(0, Math.min(1, v)) * 100));
+      });
+      syncGains();
+      syncUI();
+    }
+
+    function soundFeel(a) {
+      var active = a.filter(function (v) { return v > 0.05; }).length;
+      if (active === 0) return 'Silent';
+      if (a[0] > 0.6 && a[1] < 0.15 && a[2] < 0.15) return 'Pure hum';
+      if (a[0] > 0.5 && a[1] < 0.1 && a[2] >= 0.35) return 'Hollow';
+      if (a[2] >= a[0] && a[2] > 0.4) return 'Bright & buzzy';
+      if (a[1] > 0.45 && a[2] < 0.3) return 'Round & warm';
+      return 'Blended tone';
+    }
+
+    function matchError(a) {
+      if (!target) return null;
+      var diff = 0;
+      for (var i = 0; i < 3; i++) diff += Math.abs(a[i] - target[i]);
+      return diff / 3;
+    }
+
+    function startTrio(vals, modeName) {
+      var ac = FourierKit.audio();
+      if (!ac) return;
+      stopStudioAudio();
+      FourierKit.claim('studio', stopStudioAudio);
+      audioMode = modeName;
+      for (var i = 0; i < 3; i++) {
+        var o = ac.createOscillator();
+        var g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.value = BASE_HZ * (i + 1);
+        g.gain.value = 0;
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start();
+        var level = 0.085 * vals[i] / (1 + i * 0.25);
+        g.gain.setTargetAtTime(level, ac.currentTime, 0.03);
+        studioOscList.push({ o: o, g: g });
+      }
+      updateAudioButtons();
+    }
+
+    function syncGains() {
+      if (!studioOscList.length) return;
+      var ac = FourierKit.audio();
+      if (!ac) return;
+      var vals = audioMode === 'target' && target ? target : (audioMode === 'threewaves' ? amps() : null);
+      if (!vals) return;
+      for (var i = 0; i < 3 && i < studioOscList.length; i++) {
+        var level = 0.085 * vals[i] / (1 + i * 0.25);
+        studioOscList[i].g.gain.setTargetAtTime(level, ac.currentTime, 0.03);
+      }
+    }
+
+    function syncUI() {
+      var a = amps();
+      a.forEach(function (v, i) {
+        if (outs[i]) outs[i].textContent = Math.round(v * 100) + '%';
+      });
+      presetBtns.forEach(function (btn) {
+        var p = PRESETS[btn.getAttribute('data-tw-preset')];
+        if (!p) return;
+        var close = Math.abs(a[0] - p[0]) < 0.04 && Math.abs(a[1] - p[1]) < 0.04 && Math.abs(a[2] - p[2]) < 0.04;
+        btn.setAttribute('aria-pressed', String(close));
+      });
+      if (playBtn) {
+        playBtn.setAttribute('aria-pressed', String(playing));
+        playBtn.textContent = playing ? '⏸ Freeze' : '▶ Move';
+      }
+      if (hearTargetBtn) hearTargetBtn.hidden = !target;
+      if (matchBtn) {
+        matchBtn.textContent = target ? '🎲 New mystery' : '🎯 Mystery match';
+      }
+      if (matchNote) {
+        if (!target) {
+          matchNote.hidden = true;
+        } else {
+          matchNote.hidden = false;
+          var err = matchError(a);
+          if (err < 0.08) {
+            matchNote.textContent = 'Exact match! Your three waves build the mystery sound.';
+            matchNote.classList.add('is-matched');
+          } else {
+            matchNote.textContent = 'Slide Low, Middle, and High until your orange wave hugs the dashed target.';
+            matchNote.classList.remove('is-matched');
+          }
+        }
+      }
+    }
+
+    function step(dt) {
+      if (!playing) return;
+      phase += dt * 1.65;
+      if (phase > FourierKit.TAU * 10) phase -= FourierKit.TAU * 10;
+    }
+
+    function draw() {
+      var f = fitStudioCanvas(), ctx = f.ctx, W = f.w, H = f.h;
+      var a = amps();
+      var padL = 78, padR = 14, plotW = Math.max(80, W - padL - padR);
+      if (W < 420) {
+        padL = 54;
+        plotW = Math.max(60, W - padL - padR);
+      }
+
+      var topZoneH = Math.round(H * 0.48);
+      var laneH = topZoneH / 3;
+      var botTop = topZoneH + 14;
+      var botH = H - botTop - 14;
+      var botMid = botTop + botH / 2;
+      var span = FourierKit.TAU * 2;
+      var pts = 220;
+
+      // Top zone: 3 separate simple waves
+      for (var k = 0; k < 3; k++) {
+        var cy = (k + 0.5) * laneH + 4;
+        var ampPx = Math.max(8, laneH * 0.36);
+
+        // Label
+        ctx.fillStyle = a[k] > 0.02 ? COLORS[k] : 'rgba(226,232,240,0.42)';
+        ctx.font = '700 ' + (W < 420 ? '10' : '11') + 'px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(NAMES[k], 10, cy - 2);
+        ctx.fillStyle = 'rgba(226,232,240,0.58)';
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.fillText(Math.round(a[k] * 100) + '%', 10, cy + 12);
+
+        // Zero line
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, cy);
+        ctx.lineTo(padL + plotW, cy);
+        ctx.stroke();
+
+        // Wave curve
+        ctx.strokeStyle = a[k] > 0.02 ? COLORS[k] : 'rgba(148,163,184,0.28)';
+        ctx.lineWidth = a[k] > 0.02 ? 2.2 : 1.2;
+        if (a[k] <= 0.02) ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        for (var i = 0; i <= pts; i++) {
+          var u = (i / pts) * span;
+          var y = cy - a[k] * Math.sin((k + 1) * (u + phase)) * ampPx;
+          var x = padL + (i / pts) * plotW;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Plus / equals divider bar
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(10, topZoneH + 6);
+      ctx.lineTo(W - 10, topZoneH + 6);
+      ctx.stroke();
+
+      // Combined wave header
+      ctx.fillStyle = '#fdba74';
+      ctx.font = '700 ' + (W < 420 ? '10' : '11') + 'px Inter, sans-serif';
+      ctx.fillText('Combined', 10, botMid - 4);
+      ctx.fillStyle = 'rgba(226,232,240,0.6)';
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillText('1 + 2 + 3', 10, botMid + 11);
+
+      // Center axis
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(padL, botMid);
+      ctx.lineTo(padL + plotW, botMid);
+      ctx.stroke();
+
+      // Build wave terms using FourierKit.sumAt (reuses tested math!)
+      var maxAmp = 2.4;
+      var combinedScale = (botH * 0.44) / maxAmp;
+      var myTerms = [
+        { n: 1, amp: a[0], phase: 0 },
+        { n: 2, amp: a[1], phase: 0 },
+        { n: 3, amp: a[2], phase: 0 }
+      ];
+
+      // Target dashed mystery curve
+      if (target) {
+        var tTerms = [
+          { n: 1, amp: target[0], phase: 0 },
+          { n: 2, amp: target[1], phase: 0 },
+          { n: 3, amp: target[2], phase: 0 }
+        ];
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        for (var ti = 0; ti <= pts; ti++) {
+          var tu = (ti / pts) * span;
+          var ty = botMid - FourierKit.sumAt(tTerms, tu + phase, 0) * combinedScale;
+          var tx = padL + (ti / pts) * plotW;
+          if (ti === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Combined waveform glow + main stroke
+      var peak = 0;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (var j = 0; j <= pts; j++) {
+        var ju = (j / pts) * span;
+        var val = FourierKit.sumAt(myTerms, ju + phase, 0);
+        if (Math.abs(val) > peak) peak = Math.abs(val);
+        var jx = padL + (j / pts) * plotW;
+        var jy = botMid - val * combinedScale;
+        if (j === 0) ctx.moveTo(jx, jy); else ctx.lineTo(jx, jy);
+      }
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.28)';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Telemetry (plain language!)
+      var onCount = a.filter(function (v) { return v > 0.05; }).length;
+      var maxIdx = 0;
+      if (a[1] > a[maxIdx]) maxIdx = 1;
+      if (a[2] > a[maxIdx]) maxIdx = 2;
+      var err = matchError(a);
+      setTel([
+        ['Waves On', onCount + ' of 3'],
+        ['Sound Feel', soundFeel(a)],
+        ['Strongest', a[maxIdx] > 0.05 ? NAMES[maxIdx] : 'None'],
+        [target ? 'Match Score' : 'Wave Height', target ? Math.max(0, Math.round((1 - err) * 100)) + '%' : peak.toFixed(2)]
+      ]);
+    }
+
+    function updateLaneFromPointer(ev) {
+      var rect = canvas.getBoundingClientRect();
+      var y = ev.clientY - rect.top;
+      var x = ev.clientX - rect.left;
+      var topZoneH = rect.height * 0.48;
+      if (draggingLane === -1) {
+        if (y > topZoneH) return;
+        draggingLane = Math.max(0, Math.min(2, Math.floor((y / topZoneH) * 3)));
+      }
+      var padL = rect.width < 420 ? 54 : 78;
+      var frac = Math.max(0, Math.min(1, (x - padL) / Math.max(60, rect.width - padL - 14)));
+      if (sliders[draggingLane]) {
+        sliders[draggingLane].value = String(Math.round(frac * 100));
+        syncGains();
+        syncUI();
+        draw();
+      }
+    }
+
+    function onPointerDown(ev) {
+      draggingLane = -1;
+      canvas.setPointerCapture(ev.pointerId);
+      updateLaneFromPointer(ev);
+    }
+    function onPointerMove(ev) {
+      if (draggingLane !== -1) updateLaneFromPointer(ev);
+    }
+    function onPointerUp() { draggingLane = -1; }
+
+    sliders.forEach(function (s) {
+      if (!s) return;
+      s.addEventListener('input', function () {
+        syncGains();
+        syncUI();
+        draw();
+      });
+    });
+    presetBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = PRESETS[btn.getAttribute('data-tw-preset')];
+        if (p) {
+          setAmps(p);
+          draw();
+        }
+      });
+    });
+    if (soundBtn) soundBtn.addEventListener('click', function () {
+      if (audioMode === 'threewaves') stopStudioAudio();
+      else startTrio(amps(), 'threewaves');
+    });
+    if (hearTargetBtn) hearTargetBtn.addEventListener('click', function () {
+      if (!target) return;
+      if (audioMode === 'target') stopStudioAudio();
+      else startTrio(target, 'target');
+    });
+    if (playBtn) playBtn.addEventListener('click', function () {
+      playing = !playing;
+      syncUI();
+    });
+    if (matchBtn) matchBtn.addEventListener('click', function () {
+      challengeIdx = (challengeIdx + 1) % CHALLENGES.length;
+      target = CHALLENGES[challengeIdx].slice();
+      syncUI();
+      draw();
+    });
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      target = null;
+      if (audioMode === 'target') stopStudioAudio();
+      setAmps([1.0, 0.0, 0.0]);
+      if (predictNote) predictNote.textContent = '';
+      predictBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      draw();
+    });
+    predictBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        predictBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        predictNote.textContent = btn.getAttribute('data-tw-answer') === 'pitch'
+          ? 'Not quite. Low stays at 220 Hz in every mix. Play Hum, then Organ, and listen again.'
+          : 'Yes! Tone color is called timbre. The faster waves are harmonics, and adding them up builds a Fourier series.';
+      });
+    });
+    if (toSynthBtn) toSynthBtn.addEventListener('click', function () {
+      var mix = amps().map(function (amp, i) { return { n: i + 1, amp: amp }; });
+      // The synth tab is hidden at the Discover level, so step up to the first level that has it.
+      if (window.LessonLevels && !window.LessonLevels.atLeast(window.LessonLevels.get(), 'explore')) {
+        window.LessonLevels.set('explore', { source: 'unlock' });
+      }
+      synth.importMix(mix);
+      activateMode('synth');
+      document.getElementById('tab-synth').focus();
+    });
+
+    syncUI();
+
+    return {
+      step: step,
+      draw: draw,
+      onPointerDown: onPointerDown,
+      onPointerMove: onPointerMove,
+      onPointerUp: onPointerUp,
+      drawable: false,
+      hint: 'Drag across Low, Middle, or High — or use the sliders — to shape a sound',
+      summary: 'Add three simple sine waves together to build a new wave shape and hear how its sound changes.'
+    };
+  })();
 
   /* ══════════════════════════════════════════════════════
      MODE 1: 2D COMPLEX EPICYCLES
@@ -715,7 +1127,7 @@
       onPointerUp: onPointerUp,
       drawable: false,
       hint: 'Click or drag anywhere on the right spectrum graph to tune the winding frequency',
-      summary: 'Wrap a signal around the origin at frequency f: mismatched frequencies cancel around zero; true harmonics pull the center of mass outward.'
+      summary: 'Wrap a signal at frequency f: mismatched speeds cancel to 0; true frequencies pull the center outward.'
     };
   })();
 
@@ -1209,99 +1621,40 @@
   /* ══════════════════════════════════════════════════════
      MODE DISPATCHER & STUDIO LIFECYCLE
   ══════════════════════════════════════════════════════ */
-  const guide = document.getElementById('four-guide');
-  const playMix = document.getElementById('fg-play');
-  const result = document.getElementById('fg-result');
-  const plot = document.getElementById('fg-plot');
-  const waves = [1, 0.55, 0.35].map((amp, i) => ({ n: i + 1, amp, phase: 0 }));
-  let mix = waves.slice(0, 1);
-  let endTone;
+  var MODES = { threewaves: threewaves, epicycles2d: epi, winding: winding, heat: heat, synth: synth };
+  var currentMode = 'threewaves';
 
-  function soundMix() {
-    stopStudioAudio();
-    const ac = FourierKit.audio();
-    if (!ac) {
-      result.textContent = 'Audio is unavailable. Compare the gold curves instead.';
-      return;
-    }
-    FourierKit.claim('studio', stopStudioAudio);
-    audioMode = 'guide';
-    studioOsc = ac.createOscillator();
-    studioGain = ac.createGain();
-    const coefficients = new Float32Array([0, ...mix.map(w => w.amp)]);
-    studioOsc.setPeriodicWave(ac.createPeriodicWave(new Float32Array(coefficients.length), coefficients));
-    studioOsc.frequency.value = 220;
-    studioGain.gain.value = 0;
-    studioOsc.connect(studioGain);
-    studioGain.connect(ac.destination);
-    studioOsc.start();
-    studioGain.gain.setTargetAtTime(0.12, ac.currentTime, 0.015);
-    playMix.textContent = '■ Stop mix';
-    endTone = setTimeout(stopStudioAudio, 4000);
-  }
-
-  function showMix(count) {
-    mix = waves.slice(0, count);
-    guide.querySelectorAll('[data-mix]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mix === count)));
-    plot.replaceChildren();
-    const colors = ['#72dcff', '#93efb7', '#d8acff', '#ffce72'];
-    const ns = 'http://www.w3.org/2000/svg';
-    for (let i = 0; i < 4; i++) {
-      const label = document.createElement('span');
-      label.textContent = i === 3 ? '= Mix' : (i + 1) * 220 + ' Hz' + (i >= count ? ' · off' : '');
-      label.style.color = colors[i];
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('viewBox', '0 0 480 100');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      const line = document.createElementNS(ns, 'polyline');
-      const terms = i === 3 ? mix : mix.slice(i, i + 1);
-      line.setAttribute('points', Array.from({ length: 481 }, (_, x) =>
-        x + ',' + (50 - (i === 3 ? 24 : 42) * FourierKit.sumAt(terms, FourierKit.TAU * x / 480))).join(' '));
-      line.setAttribute('stroke', colors[i]);
-      line.setAttribute('stroke-width', i === 3 ? 3 : 2);
-      line.setAttribute('vector-effect', 'non-scaling-stroke');
-      line.setAttribute('fill', 'none');
-      if (!terms.length) line.setAttribute('stroke-dasharray', '4 6');
-      svg.append(line);
-      plot.append(label, svg);
-    }
-    plot.setAttribute('aria-label', 'One cycle of the gold mix. Active waves in hertz: ' + mix.map(w => 220 * w.n).join(', '));
-    document.getElementById('fg-observe').textContent = [
-      'The blue wave repeats 220 times per second (220 Hz). The gold mix follows it exactly.',
-      'The green wave fits two cycles into one blue cycle. Look where their heights add and where they cancel.',
-      'The purple wave fits three cycles into one. Follow the gold line to see all three heights added together.'
-    ][count - 1];
-  }
-
-  playMix.onclick = () => audioMode === 'guide' ? stopStudioAudio() : soundMix();
-  guide.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => {
-    showMix(+b.dataset.mix);
-    soundMix();
-  });
-  guide.querySelectorAll('[data-answer]').forEach(b => b.onclick = () => {
-    result.textContent = b.dataset.answer === 'pitch'
-      ? 'Watch the blue wave. It stays at 220 Hz in every mix. Compare mixes 1 and 3 again.'
-      : 'Yes! Tone color is called timbre. The faster waves are harmonics. Adding waves at whole-number multiples of the base frequency builds a Fourier series. Try changing one bar in the synth.';
-  });
-  document.getElementById('fg-reset').onclick = () => {
-    stopStudioAudio();
-    result.textContent = '';
-    showMix(1);
+  /* Progressive tab availability per learning level (LessonLevels). */
+  var LEVEL_TABS = {
+    discover: ['threewaves'],
+    explore: ['threewaves', 'synth'],
+    understand: ['threewaves', 'synth', 'epicycles2d', 'heat'],
+    engineer: ['threewaves', 'epicycles2d', 'winding', 'heat', 'synth']
   };
-  document.getElementById('fg-next').onclick = () => {
-    synth.importMix(mix);
-    activateMode('synth');
-    document.getElementById('tab-synth').focus();
-  };
-  showMix(1);
-  var MODES = { guide: { draw() {}, step() {} }, epicycles2d: epi, winding: winding, heat: heat, synth: synth };
-  var currentMode = 'epicycles2d';
+  var unlockChip = document.getElementById('studio-unlock-engineer');
+  var studioBadge = document.getElementById('studio-mode-badge');
+
+  function applyStudioLevel(level) {
+    var allowed = LEVEL_TABS[level] || LEVEL_TABS.understand;
+    tabs.forEach(function (tab) {
+      var id = tab.getAttribute('data-studio-tab');
+      tab.hidden = allowed.indexOf(id) === -1;
+    });
+    if (unlockChip) unlockChip.hidden = level === 'engineer';
+    if (studioBadge) {
+      studioBadge.textContent = level === 'discover' ? 'Starter Lab · 3 Simple Waves'
+        : level === 'explore' ? '2 Modes · Listen & Build'
+        : level === 'understand' ? '4 Modes · Progressive Reveal'
+        : 'All 5 Modes · Full DFT & Heat Lab';
+    }
+    if (allowed.indexOf(currentMode) === -1) {
+      activateMode(allowed[0]);
+    }
+  }
 
   function activateMode(name) {
     if (!MODES[name]) return;
     if (name !== currentMode) stopStudioAudio();
-    guide.hidden = name !== 'guide';
-    document.getElementById('four-advanced').hidden = !guide.hidden;
     currentMode = name;
     tabs.forEach(function (tab) {
       var active = tab.getAttribute('data-studio-tab') === name;
@@ -1311,7 +1664,6 @@
     panels.forEach(function (panel) {
       panel.hidden = panel.getAttribute('data-studio-panel') !== name;
     });
-    if (!guide.hidden) return;
     var m = MODES[name];
     canvasBox.classList.toggle('is-drawable', !!m.drawable);
     if (hintEl) hintEl.textContent = m.hint;
@@ -1324,15 +1676,18 @@
       activateMode(tab.getAttribute('data-studio-tab'));
     });
     tab.addEventListener('keydown', function (ev) {
+      var visibleTabs = tabs.filter(function (t) { return !t.hidden; });
+      var vIdx = visibleTabs.indexOf(tab);
+      if (vIdx === -1) return;
       var next = null;
-      if (ev.key === 'ArrowRight') next = (idx + 1) % tabs.length;
-      else if (ev.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      if (ev.key === 'ArrowRight') next = (vIdx + 1) % visibleTabs.length;
+      else if (ev.key === 'ArrowLeft') next = (vIdx - 1 + visibleTabs.length) % visibleTabs.length;
       else if (ev.key === 'Home') next = 0;
-      else if (ev.key === 'End') next = tabs.length - 1;
+      else if (ev.key === 'End') next = visibleTabs.length - 1;
       if (next !== null) {
         ev.preventDefault();
-        tabs[next].focus();
-        activateMode(tabs[next].getAttribute('data-studio-tab'));
+        visibleTabs[next].focus();
+        activateMode(visibleTabs[next].getAttribute('data-studio-tab'));
       }
     });
   });
@@ -1363,5 +1718,14 @@
   });
   window.addEventListener('pagehide', stopStudioAudio);
 
-  activateMode('guide');
+  document.addEventListener('lesson-level-change', function (ev) {
+    var lvl = ev.detail && ev.detail.level;
+    if (lvl) applyStudioLevel(lvl);
+  });
+
+  var initialLevel = (window.LessonLevels && window.LessonLevels.get && document.querySelector('[data-llv-ready="1"]'))
+    ? window.LessonLevels.get()
+    : 'understand';
+  applyStudioLevel(initialLevel);
+  activateMode('threewaves');
 })();
