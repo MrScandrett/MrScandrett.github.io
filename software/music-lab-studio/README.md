@@ -82,6 +82,16 @@ inside Live, so presets using them are left out, and Live's effects, macros and 
   stores only the preset's name, looked up inside the Ableton folders.
 - `--ableton all` in the self-test loads every preset found.
 
+## Live Choir
+
+Click Choir in the console, or Track > Live Choir. `ChoirView` is the lesson's harmonizer screen for that channel, in its own window. The first change turns the effect on.
+
+- `LiveChoir.h` is `assets/js/choir-processor.js` line for line. Change both together, then run `node software/music-lab-studio/tests/choir.mjs`
+  (a few seconds, no app needed): it sings one take through each and compares them.
+- Settings are the website's insert (`browser-live-choir`), always saved as mode 0 with its notes written out, so the web plays the same chord.
+- **Use MIDI keys** sings what is held on a keyboard. Those notes are never saved or exported; `Session::playChoir()` only lays them over the song's chord.
+- The demo vowel, microphone and loop are played by `ChoirAudition` beside the song, not through the track. Its takes go in the song's recordings folder.
+
 ## Guitar Pedalboard
 
 Click Pedals in the console. Switch on a pedal to add the board to the track. The arrows change the signal order from left to right. With an amp installed, click Before amp or After amp to move the board. The native strip plays the first board and first amp before VST3. Other boards remain saved for the web. Drive and fuzz use different oversampling and tone filters on the two platforms.

@@ -522,6 +522,7 @@ struct MainView::Strip : juce::Component
             addAndMakeVisible (controls.pan);
             panel = std::make_unique<ChannelPanel> (o.session, i);
             panel->onChange = [this] { owner.refreshButtons(); };
+            panel->onChoir = [this] { owner.showChoir (index); };
             topHolder.addAndMakeVisible (*panel);
             topHolder.addAndMakeVisible (inButton);
             inButton.setWantsKeyboardFocus (false);
@@ -967,6 +968,7 @@ void MainView::refreshButtons()
     settingsButton.setButtonText (SongSettings::summary (session));
     if (score != nullptr && choseNotes() && (chosenClip != score->view.clipId() || selected != score->view.trackIndex())) score->view.open (selected, chosenClip);
     if (score != nullptr && ! score->view.follow()) score.reset();
+    if (choir != nullptr && ! choir->view.follow()) choir.reset();
     scoreButton.setEnabled (free && (score != nullptr || choseNotes()));
     scoreButton.setToggleState (score != nullptr, juce::dontSendNotification);
     for (auto* r : rows) r->refresh();
@@ -1125,6 +1127,20 @@ void MainView::showScore()
     };
     score->view.onKey = [this] (const juce::KeyPress& k) { return keyPressed (k); };
     refreshButtons();
+}
+
+void MainView::showChoir (int row)
+{
+    select (row);
+    if (choir != nullptr) { choir->view.open (row); choir->toFront (true); return; }
+    choir = std::make_unique<ChoirWindow> (session, row, *this);
+    choir->onClose = [this]
+    {
+        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<MainView> (this)] { if (safe != nullptr) safe->choir.reset(); });
+    };
+    choir->view.onChange = [this] { refreshButtons(); };
+    choir->view.onPlay = [this] { playButton.triggerClick(); };
+    choir->view.onKey = [this] (const juce::KeyPress& k) { return keyPressed (k); };
 }
 
 void MainView::showSettings()

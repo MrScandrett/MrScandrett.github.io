@@ -22,14 +22,13 @@ public:
         std::array<float, numValues> value {};
         GuitarAmp::State amp;
         Pedalboard::State board;
-        int choirMode = 0;
+        LiveChoir::Settings choir;
         bool phase = false, lowCut = false, eqOn = true, lowpass = false;
         Settings()    { for (size_t i = 0; i < numValues; ++i) value[i] = ranges[i].normal; }
         explicit Settings (const juce::var& strip) : Settings()
         {
             for (size_t i = 0; i < numValues; ++i)
                 if (const auto v = strip[ranges[i].key]; ! v.isVoid() && std::isfinite ((double) v)) value[i] = juce::jlimit (ranges[i].low, ranges[i].high, (float) (double) v);
-            choirMode = juce::jlimit (0,4,(int) strip["choirMode"]);
             phase = strip["phase"]; lowCut = strip["hpf"]; lowpass = strip["lowpass"];
             eqOn = ! strip.hasProperty ("eqOn") || (bool) strip["eqOn"];
         }
@@ -55,6 +54,9 @@ public:
         return juce::Decibels::gainToDecibels (gain, -60.0);
     }
 
+    /** The pitch Live Choir hears on this channel now, or 0. */
+    double choirHears() const                               { return choir.heard(); }
+
     juce::String getName() const override                   { return getPluginName(); }
     juce::String getPluginType() override                   { return xmlTypeName; }
     juce::String getSelectableDescription() override        { return getPluginName(); }
@@ -64,7 +66,7 @@ public:
     int getNumOutputChannelsGivenInputs (int n) override    { return n; }
     void initialise (const te::PluginInitialisationInfo& i) override
     {
-        choir = {};
+        choir.reset();
         amp.reset();
         rate = i.sampleRate;
         { const juce::SpinLock::ScopedLockType sl (lock); now = wanted; }
@@ -102,7 +104,7 @@ public:
                 if (used (now, i)) filters[(size_t) ch][i].processSamples (c.destBuffer->getWritePointer (ch, c.bufferStartSample), c.bufferNumSamples);
         choir.render (c.destBuffer->getWritePointer (0,c.bufferStartSample),
                       c.destBuffer->getNumChannels()>1 ? c.destBuffer->getWritePointer (1,c.bufferStartSample) : nullptr,
-                      c.bufferNumSamples,rate,to.choirMode);
+                      c.bufferNumSamples,rate,to.choir);
         if (! now.board.after) board.render (now.board,rate,c);
         amp.render (now.amp, rate, c);
         if (now.board.after) board.render (now.board,rate,c);

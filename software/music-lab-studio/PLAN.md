@@ -9,7 +9,7 @@ recordings. A song always opens in both. The look stays Music Lab's: its themes,
 |---|---|---|
 | 1 | One song, one interface, one VST (built) | A VST is heard, exported and restored on reopening |
 | 2 | Recording you can trust | 16 inputs for an hour with no gaps; a crash loses almost nothing |
-| 3 | Live Choir (channel insert) | Hard tune and fixed C major, minor and major seventh voicings built. Live MIDI, per-voice controls, formant preservation, throat length, humanize and breath remain web-only. |
+| 3 | Live Choir (channel insert) | Built: the lesson's whole screen and sound, with MIDI chords and takes. Left: chords that change along the song. |
 | 3 | Plugins and instruments | Every VST3 on this Mac works or says why not; search and favorites; chains; Audio Units |
 | 4 | Mixer (faders, pan, meters and inserts built) | The web strip, sends and patch bay, plus groups, sidechains and oversampling for any plugin |
 | 5 | Fast editing (move, trim, split, copy, snap, zoom and undo built) | Everything the web editor does, without the mouse if you like |

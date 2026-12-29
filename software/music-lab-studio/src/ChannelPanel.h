@@ -266,23 +266,8 @@ struct ChannelPanel : juce::Component
             };
         }
         addAndMakeVisible (choirButton);
-        choirButton.setTooltip ("Live Choir on a solo voice, before pedals and amp");
-        choirButton.onClick = [this] {
-            juce::PopupMenu menu;
-            int id=1;
-            for (auto title : {"Off","Hard tune","C major","C minor","Cmaj7"})
-            {
-                menu.addItem (id,title,true,id==settings.choirMode+1);
-                ++id;
-            }
-            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choirButton),
-                [p=juce::Component::SafePointer<ChannelPanel>(this)] (int item) {
-                    if (!p || !item) return;
-                    p->session.setChoir (p->track,item-1);
-                    p->settings.choirMode=Session::choirMode(p->session.tracks[p->track]->json);
-                    p->choirButton.setToggleState (p->settings.choirMode!=0,juce::dontSendNotification);
-                });
-        };
+        choirButton.setTooltip ("Live Choir: sings harmonies from one voice, before pedals and amp. Lit when it is on.");
+        choirButton.onClick = [this] { if (onChoir) onChoir(); };
         addAndMakeVisible (boardButton);
         boardButton.onClick = [this] {
             juce::CallOutBox::launchAsynchronously (std::make_unique<BoardPanel> (*this),boardButton.getScreenBounds(),nullptr);
@@ -313,11 +298,9 @@ struct ChannelPanel : juce::Component
             k->setTitle (name + " " + k->getProperties()["what"].toString());
             k->setEnabled (may);
         }
-        settings.choirMode=Session::choirMode(json);
-        bool room=!json["effects"].isArray() || json["effects"].getArray()->size()<8;
-        if (!room) for (const auto& e:*json["effects"].getArray()) room |= e["type"]=="browser-live-choir";
+        const bool room = Session::hasChoir (json) || ! json["effects"].isArray() || json["effects"].getArray()->size() < 8;
         choirButton.setEnabled (may && room);
-        choirButton.setToggleState (settings.choirMode!=0,juce::dontSendNotification);
+        choirButton.setToggleState (Session::choirSettings (json).on, juce::dontSendNotification);
         phase.setToggleState (settings.phase, juce::dontSendNotification);
         lowCut.setToggleState (settings.lowCut, juce::dontSendNotification);
         eq.setToggleState (settings.eqOn, juce::dontSendNotification);
@@ -392,7 +375,7 @@ struct ChannelPanel : juce::Component
         g.strokePath (p, juce::PathStrokeType (1.6f));
     }
 
-    std::function<void()> onChange;
+    std::function<void()> onChange, onChoir;
     Session& session;
     const int track;
     ChannelStrip::Settings settings;

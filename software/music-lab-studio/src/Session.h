@@ -127,11 +127,21 @@ public:
     bool has (int index) const                      { return index == masterIndex || juce::isPositiveAndBelow (index, tracks.size()); }
 
     /** The channel's trim and EQ, by the website's names ("trim", "lo", "loF", "phase", "hpf", "eqOn"...). Call checkpoint() first. */
-    static int choirMode (const juce::var&);
-    void setChoir (int index, int mode);
+    void setStrip (int trackIndex, const char* key, const juce::var& value);
     void setBoard (int trackIndex, const juce::var& fx, bool after);
     void setAmp (int trackIndex, const juce::var& fx);
-    void setStrip (int trackIndex, const char* key, const juce::var& value);
+
+    /** Live Choir on a channel, kept in the song as the website's insert. setChoir() is false when all eight inserts are in use. Call checkpoint() first. */
+    static bool hasChoir (const juce::var& track);
+    static LiveChoir::Settings choirSettings (const juce::var& track);
+    bool setChoir (int trackIndex, const LiveChoir::Settings&);
+    /** Notes held on a keyboard take the place of the track's own chord until this is called with no track. Never saved or exported. */
+    void playChoir (const juce::String& trackId, const std::vector<int>& notes);
+    double choirHears (int trackIndex) const;       // in Hz; 0 for nothing it can follow
+    /** Every message from a connected keyboard, on the message thread. */
+    std::function<void (const juce::MidiMessage&)> onMidi;
+    /** Puts a sound file on a new audio track at the playhead, and gives back the track's index. */
+    int addTake (const juce::File&, const juce::String& name);
 
     /** Where a channel's sound goes: the index of another audio track, or masterIndex. */
     int output (int trackIndex) const;
@@ -215,6 +225,7 @@ public:
     void rewind();
     bool isPlaying() const;
     bool isRecording() const;
+    bool isExporting() const                        { return edit->isRendering(); }
     double position() const;
     /** What is coming out of the speakers now: a little behind position() by the sound card's delay. */
     double heard() const;
@@ -277,6 +288,8 @@ private:
     std::shared_ptr<bool> alive = std::make_shared<bool> (true);
 
     Track masterTrack;
+    juce::String choirTrack;                        // the track a keyboard is singing through, and what it holds
+    std::vector<int> choirNotes;
     double sigPart (int i) const                    { const auto v = song.project["sig"]; return v.size() == 2 && (double) v[i] > 0 ? (double) v[i] : 4.0; }
     te::PluginList& pluginsOf (Track& t) const      { return t.track != nullptr ? t.track->pluginList : edit->getMasterPluginList(); }
     juce::Array<Track*> allTracks();                // the master last
@@ -325,10 +338,17 @@ private:
     /** Notices the notes one keyboard sends, for the lights in the MIDI window. */
     struct Watch : te::PhysicalMidiInputDevice::Listener
     {
-        explicit Watch (std::shared_ptr<te::MidiInputDevice> d) : device (std::move (d))    { physical().addListener (this); }
+        Watch (Session& s, std::shared_ptr<te::MidiInputDevice> d) : session (s), alive (s.alive), device (std::move (d))    { physical().addListener (this); }
         ~Watch() override                                                                   { physical().removeListener (this); }
         te::PhysicalMidiInputDevice& physical() const                                       { return static_cast<te::PhysicalMidiInputDevice&> (*device); }
-        void handleIncomingMidiMessage (const juce::MidiMessage& m) override                { if (m.isNoteOn()) { note = m.getNoteNumber(); at = juce::Time::getMillisecondCounterHiRes(); } }
+        void handleIncomingMidiMessage (const juce::MidiMessage& m) override
+        {
+            if (m.isNoteOn()) { note = m.getNoteNumber(); at = juce::Time::getMillisecondCounterHiRes(); }
+            if (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())
+                juce::MessageManager::callAsync ([&s = session, still = std::weak_ptr<bool> (alive), m] { if (! still.expired() && s.onMidi) s.onMidi (m); });
+        }
+        Session& session;
+        std::weak_ptr<bool> alive;
         std::shared_ptr<te::MidiInputDevice> device;
         std::atomic<int> note { -1 };
         std::atomic<double> at { 0 };

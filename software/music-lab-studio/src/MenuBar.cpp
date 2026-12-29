@@ -107,6 +107,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         const int row = selected;
         m.add ("Choose a Sound...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, false, mixerButton); }, free && here && session.tracks[row]->isInstrument());
         m.add ("Add an Effect...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, true, mixerButton); }, free && here);
+        m.add ("Live Choir...", [this, row] { if (row < session.tracks.size()) showChoir (row); }, free && here);
         m.add ("Add an Effect to the Master...", [this] { select (Session::masterIndex); choosePlugin (Session::masterIndex, true, mixerButton); }, free);
         m.line();
         m.add ("Arm for Recording", [this, row] { session.setArmed (row, ! session.tracks[row]->isArmed()); }, free && here, json["armed"]);

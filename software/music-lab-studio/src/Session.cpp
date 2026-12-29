@@ -305,7 +305,13 @@ void Session::applyMix (Track& t)
 
     if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get())) {
         ChannelStrip::Settings settings (t.json["strip"]);
-        settings.choirMode = choirMode (t.json);
+        settings.choir = choirSettings (t.json);
+        if (choirTrack.isNotEmpty() && choirTrack == t.json["id"].toString())       // a chord held on a keyboard
+        {
+            settings.choir.hard = settings.choir.tunesLead();
+            settings.choir.mode = 0;
+            for (size_t i = 0; i < settings.choir.note.size(); ++i) settings.choir.note[i] = i < choirNotes.size() ? choirNotes[i] : -1;
+        }
         settings.board = Pedalboard::State (t.json);
         settings.amp = GuitarAmp::State (GuitarAmp::find (t.json));
         strip->use (settings);
@@ -314,43 +320,137 @@ void Session::applyMix (Track& t)
     t.track->setSolo ((bool) t.json["solo"]);
 }
 
-int Session::choirMode (const var& json)
+static constexpr const char* choirType = "browser-live-choir";
+
+bool Session::hasChoir (const var& json)
 {
-    if (auto* list=json["effects"].getArray())
-        for (const auto& fx : *list)
-            if (fx["type"] == "browser-live-choir")
-            {
-                const int mode=fx["params"]["mode"];
-                return ! (bool)fx["bypass"] && mode>=1 && mode<=4 ? mode : 0;
-            }
-    return juce::jlimit (0,4,(int)json["strip"]["choirMode"]);
+    if (auto* list = json["effects"].getArray())
+        for (const auto& fx : *list) if (fx["type"] == choirType) return true;
+    return (int) json["strip"]["choirMode"] > 0;
 }
 
-void Session::setChoir (int index, int mode)
+/** The first Live Choir on the track, read and limited as assets/js/music-lab-choir.js does. */
+LiveChoir::Settings Session::choirSettings (const var& json)
 {
-    auto& t=*tracks[index];
-    if (!t.json["effects"].isArray()) set (t.json,"effects",juce::Array<var>());
-    auto& list=*t.json["effects"].getArray();
-    int i=0;
-    while (i<list.size() && list.getReference(i)["type"]!="browser-live-choir") ++i;
-    if (i==list.size() && !mode && !choirMode(t.json)) return;
-    if (i==list.size() && list.size()>=8) return;
-    if (i==list.size())
+    LiveChoir::Settings s;
+    if (auto* list = json["effects"].getArray())
+        for (const auto& fx : *list)
+            if (fx["type"] == choirType)
+            {
+                const auto p = fx["params"];
+                const auto get = [&p] (const String& key, double low, double high, double normal)
+                {
+                    const double v = SongFile::number (p, key.toRawUTF8(), normal);
+                    return std::isfinite (v) ? juce::jlimit (low, high, v) : normal;
+                };
+                s.on = ! (bool) fx["bypass"];
+                s.wet = juce::jlimit (0.0, 1.0, SongFile::number (fx, "wet", 1));
+                s.mode = juce::roundToInt (get ("mode", 0, 4, 2));
+                s.mix = get ("mix", 0, 100, 100);
+                s.glide = get ("glide", 1, 400, 20);
+                s.width = get ("width", 0, 100, 50);
+                s.throat = get ("throat", 70, 140, 100);
+                s.human = get ("human", 0, 100, 0);
+                s.breath = get ("breath", 0, 100, 100);
+                s.hard = get ("hard", 0, 1, 0) >= 0.5;
+                s.preserve = get ("preserve", 0, 1, 0) >= 0.5;
+                for (int i = 0; i < LiveChoir::maxVoices; ++i)
+                {
+                    const auto n = (size_t) i;
+                    s.note[n] = juce::roundToInt (get ("note" + String (i), -1, 127, -1));
+                    s.level[n] = get ("level" + String (i), 0, 100, 100);
+                    s.pan[n] = get ("pan" + String (i), -100, 100, 0);
+                    s.cents[n] = get ("cents" + String (i), -50, 50, 0);
+                }
+                return s;
+            }
+    s.mode = juce::jlimit (0, 4, (int) json["strip"]["choirMode"]);      // songs from the first version of this app
+    s.on = s.mode > 0;
+    return s;
+}
+
+bool Session::setChoir (int index, const LiveChoir::Settings& s)
+{
+    auto& t = *tracks[index];
+    if (! t.json["effects"].isArray()) set (t.json, "effects", juce::Array<var>());
+    auto& list = *t.json["effects"].getArray();
+    int i = 0;
+    while (i < list.size() && list.getReference (i)["type"] != choirType) ++i;
+    if (i == list.size())
     {
-        var fx(new juce::DynamicObject());
-        set(fx,"type","browser-live-choir");
-        set(fx,"params",var(new juce::DynamicObject()));
-        set(fx,"wet",1.0);
-        list.insert(0,fx);
-        i=0;
+        if (list.size() >= 8) return false;
+        var fx (new juce::DynamicObject());
+        set (fx, "type", choirType);
+        list.insert (0, fx);
+        i = 0;
     }
-    auto& fx=list.getReference(i);
-    if (!fx["params"].isObject()) set(fx,"params",var(new juce::DynamicObject()));
-    if (mode) set(fx["params"],"mode",mode);
-    set(fx,"bypass",mode==0);
-    if (auto* strip=t.json["strip"].getDynamicObject()) strip->removeProperty("choirMode");
-    applyMix(t);
-    dirty=true;
+    auto& fx = list.getReference (i);
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    const auto params = fx["params"];
+    set (fx, "wet", s.wet);
+    set (fx, "bypass", ! s.on);
+    set (params, "mode", s.mode);
+    set (params, "mix", s.mix);
+    set (params, "glide", s.glide);
+    set (params, "width", s.width);
+    set (params, "throat", s.throat);
+    set (params, "human", s.human);
+    set (params, "breath", s.breath);
+    set (params, "hard", s.hard ? 1 : 0);
+    set (params, "preserve", s.preserve ? 1 : 0);
+    for (int v = 0; v < LiveChoir::maxVoices; ++v)
+    {
+        const auto n = (size_t) v;
+        params.getDynamicObject()->setProperty ("note" + String (v), s.note[n]);
+        params.getDynamicObject()->setProperty ("level" + String (v), s.level[n]);
+        params.getDynamicObject()->setProperty ("pan" + String (v), s.pan[n]);
+        params.getDynamicObject()->setProperty ("cents" + String (v), s.cents[n]);
+    }
+    if (auto* strip = t.json["strip"].getDynamicObject()) strip->removeProperty ("choirMode");
+    applyMix (t);
+    dirty = true;
+    return true;
+}
+
+void Session::playChoir (const String& trackId, const std::vector<int>& notes)
+{
+    if (edit->isRendering()) return;
+    const auto before = choirTrack;
+    choirTrack = trackId;
+    choirNotes = notes;
+    for (auto* t : tracks)
+        if (const auto id = t->json["id"].toString(); id == before || id == trackId) applyMix (*t);
+}
+
+double Session::choirHears (int index) const
+{
+    if (auto* strip = juce::isPositiveAndBelow (index, tracks.size()) ? dynamic_cast<ChannelStrip*> (tracks[index]->strip.get()) : nullptr) return strip->choirHears();
+    return 0;
+}
+
+int Session::addTake (const File& file, const String& name)
+{
+    if (isRecording()) return -1;
+    checkpoint();
+    const te::AudioFile audio (engine, file);
+    auto json = song.addTrack (false, name);
+    auto* c = new juce::DynamicObject();
+    c->setProperty ("id", SongFile::newId());
+    c->setProperty ("type", "audio");
+    c->setProperty ("name", name);
+    c->setProperty ("bufferId", song.addRecording (file, name, audio.getSampleRate()));
+    c->setProperty ("start", position() / song.secondsPerBeat());
+    c->setProperty ("offset", 0.0);
+    c->setProperty ("duration", audio.getLength());
+    c->setProperty ("gain", 1.0);
+    json["clips"].getArray()->add (var (c));
+    addTrack (json);
+    applyRouting();
+    edit->restartPlayback();
+    dirty = true;
+    refreshNotes();
+    changed();
+    return tracks.size() - 1;
 }
 
 void Session::setBoard (int index, const var& fx, bool after)
@@ -687,7 +787,7 @@ void Session::refreshNotes()
             bool ampSeen = false, boardSeen = false, choirSeen = false;
             for (auto& e : *list)
             {
-                if (e["type"] == "browser-live-choir" && !std::exchange(choirSeen,true) && choirMode(t->json)) continue;
+                if (e["type"] == "browser-live-choir" && ! std::exchange (choirSeen,true)) continue;
                 if (e["type"] == Pedalboard::type && ! std::exchange (boardSeen,true)) continue;
                 if (e["type"] == "browser-guitar-amp" && ! std::exchange (ampSeen,true)) continue;
                 processed |= ! (bool) e["bypass"];
@@ -919,7 +1019,7 @@ void Session::changeListenerCallback (juce::ChangeBroadcaster*)
     watches.clear();
     for (auto& d : engine.getDeviceManager().getMidiInDevices())
         if (dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()) != nullptr)
-            watches.add (new Watch (d));
+            watches.add (new Watch (*this, d));
 
     turnKeyboardsOn();
     setKeysTrack (keysTrack);       // the list was rebuilt, so the track has to be connected again
@@ -2303,6 +2403,7 @@ Result Session::exportWav (const File& file)
 
 Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master)
 {
+    playChoir ({}, {});             // the chord in the song, not the one under someone's fingers
     if (song.lengthSeconds() <= 0)
         return Result::fail ("There is nothing in the song to export yet.");
 

@@ -4,6 +4,7 @@
 #include "DeviceView.h"
 #include "Icons.h"
 #include "ScoreView.h"
+#include "ChoirView.h"
 
 extern "C" { void classroomUpdaterStart(); void classroomUpdaterCheck(); }      // ../shared/AppUpdater.swift
 
@@ -74,6 +75,7 @@ private:
     bool mixerOpen = true, onRuler = false;
     bool consoleOpen = false;           // the channels take the whole window, and the timeline waits
     std::unique_ptr<ScoreWindow> score;
+    std::unique_ptr<ChoirWindow> choir;
     PianoRoll roll { session };
     bool rollOpen = false;              // in the mixer's place
 
@@ -117,6 +119,7 @@ private:
     void showNotes (bool);
     void showConsole (bool);
     void showScore();
+    void showChoir (int row);
     void showSettings();
     /** Where a channel goes, and printing it. */
     juce::PopupMenu outputMenu (int row);

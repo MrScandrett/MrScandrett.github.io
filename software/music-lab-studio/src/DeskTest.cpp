@@ -179,6 +179,25 @@ int runDeskTest (const juce::StringArray& args)
             report ("strip: curve", true, v.joinIntoString (" "));
         }
 
+        // Live Choir. Noise has no pitch, so the choir sends it on as breath.
+        {
+            LiveChoir::Settings c;
+            c.on = true; c.breath = 0;
+            s.checkpoint();
+            s.setChoir (2, c);
+            const double held = burst();
+            report ("choir: its settings reach the export", plain - held > 25, show (plain, held));
+            c.mode = 0;                                             // no notes of its own: only the dry voice
+            s.setChoir (2, c);
+            s.playChoir (s.tracks[2]->json["id"].toString(), { 60, 64 });
+            report ("choir: a chord under someone's fingers is not exported", near (burst(), plain, 0.05));
+            c.note = { 55, 62, 70, -1, -1, -1 }; c.level[1] = 40; c.pan[2] = -30; c.cents[0] = 7; c.throat = 120; c.human = 35; c.preserve = true;
+            s.setChoir (2, c);
+            report ("choir: every setting is read back", Session::choirSettings (s.tracks[2]->json) == c);
+            s.undo();
+            report ("choir: undo takes it off", ! Session::hasChoir (s.tracks[2]->json) && near (burst(), plain, 0.01));
+        }
+
         const int bus = s.addBus();
         report ("routing: a bus starts empty and feeds the master", bus == 3 && s.output (bus) == Session::masterIndex && ! s.tracks[bus]->isInstrument());
         s.setOutput (2, bus);
@@ -316,6 +335,52 @@ int runDeskTest (const juce::StringArray& args)
             report ("live: the channel it records can't be fed by it", ! s.canFeed (bus, to) || ! s.channelInputs (bus).isEmpty());
         }
 
+        // The Live Choir screen, with the sound card closed so nothing is heard
+        {
+            auto& card = s.getEngine().getDeviceManager().deviceManager;
+            card.closeAudioDevice();
+            ChoirView page (s, 2);
+            const auto saved = [&] { return Session::choirSettings (s.tracks[2]->json); };
+            const auto push = [&] (const juce::String& words) { auto* b = findChild<juce::Button> (page, [&] (auto& c) { return c.getButtonText() == words && c.isEnabled(); }); if (b != nullptr) b->triggerClick(); wait (150); return b != nullptr; };
+            report ("choir screen: opening it changes nothing", ! Session::hasChoir (s.tracks[2]->json) && ! page.settings().on);
+            report ("choir screen: a chord turns it on", push ("Cmaj7") && saved().on && saved().chord() == std::vector<int> { 60, 64, 67, 71 });
+            report ("choir screen: a character keeps the chord", push ("Giants") && saved().throat == 135 && saved().preserve && saved().chord().size() == 4);
+            for (const int n : { 48, 50, 52 }) page.toggleNote (n);
+            report ("choir screen: six voices, the oldest makes room", saved().chord() == std::vector<int> { 48, 50, 52, 64, 67, 71 });
+            page.setMidi (true);
+            page.midi (juce::MidiMessage::noteOn (1, 57, 0.8f)); page.midi (juce::MidiMessage::noteOn (1, 64, 0.8f)); page.midi (juce::MidiMessage::noteOff (1, 57));
+            const bool sings = page.singing() == std::vector<int> { 64 } && saved().chord().size() == 6;
+            page.setMidi (false);
+            report ("choir screen: MIDI keys sing and leave the song's chord alone", sings && page.singing().size() == 6);
+            report ("choir screen: off keeps the settings", push ("On") && ! saved().on && saved().throat == 135);
+            s.undo(); s.undo(); page.follow();
+            report ("choir screen: undo shows on the screen", page.singing() == std::vector<int> { 48, 50, 60, 64, 67, 71 } && page.settings().on, juce::String ((int) page.singing().size()) + " voices");
+            push ("Natural choir"); push ("C major");
+
+            auto& trial = page.audition();
+            trial.prepare (48000, 512, {});
+            page.start (ChoirAudition::vowel);
+            page.record();
+            std::vector<float> l (512), r (512);
+            float* outs[] { l.data(), r.data() };
+            for (int i = 0; i < 188; ++i) trial.render (nullptr, 0, outs, 2, 512);
+            const double hz = trial.heard();
+            wait (200);
+            picture (page, "desk-choir-1");
+            page.record();
+            report ("choir screen: the demo vowel is heard as A3", std::abs (hz - 220) < 1, juce::String (hz, 1) + " Hz");
+            const int count = s.tracks.size();
+            report ("choir screen: a take goes on a new track", push ("Add to song") && s.tracks.size() == count + 1 && loudness (s.song.audioFile ((*s.tracks[count]->json["clips"].getArray())[0]["bufferId"].toString()), 1, 1.9) > -40);
+            page.stop();
+            s.undo();
+            page.follow();
+            page.setSize (900, 680);
+            picture (page, "desk-choir-2-small");
+            push ("Off"); push ("Clear");
+            s.setChoir (2, LiveChoir::Settings());
+            card.restartLastAudioDevice();
+        }
+
         // The windows
         picture (view, "desk-3-mixer");
         view.select (Session::masterIndex);
@@ -327,6 +392,22 @@ int runDeskTest (const juce::StringArray& args)
         view.select (2);
         wait (200);
         picture (view, "desk-5-console");
+        {
+            const auto window = [] { ChoirWindow* w = nullptr; for (int i = 0; i < juce::TopLevelWindow::getNumTopLevelWindows(); ++i) if (auto* c = dynamic_cast<ChoirWindow*> (juce::TopLevelWindow::getTopLevelWindow (i))) w = c; return w; };
+            const bool pressed = press ("Choir");
+            const int on = window() != nullptr ? window()->view.trackIndex() : -1;
+            report ("choir screen: the Choir button opens it for its channel", pressed && on >= 0, "track " + juce::String (on + 1));
+            if (window() != nullptr) window()->closeButtonPressed();
+            wait (200);
+            report ("choir screen: closes", window() == nullptr);
+            press ("Choir");
+            if (window() != nullptr) s.removeTrack (window()->view.trackIndex());
+            wait (300);
+            report ("choir screen: goes away with its track", window() == nullptr);
+            s.undo();
+            wait (300);
+            view.select (2);
+        }
         auto* knob = findChild<juce::Slider> (view, [&] (auto& c) { return c.getTitle() == s.tracks[2]->json["name"].toString() + " high gain" && c.isShowing() == view.isShowing(); });
         if (knob != nullptr) { s.checkpoint(); knob->setValue (6, juce::sendNotificationSync); }
         report ("console: an EQ knob turns the channel's EQ", knob != nullptr && (double) s.tracks[2]->json["strip"]["hi"] == 6);
