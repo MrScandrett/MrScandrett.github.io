@@ -157,6 +157,23 @@
   if (structure && sevenDetail) {
     var svgNS = 'http://www.w3.org/2000/svg';
     var interactiveNodes = Array.prototype.slice.call(structure.querySelectorAll('circle[data-series]'));
+    // On narrow screens the circles shrink to about 10px, so these buttons take over.
+    var sevenPick = el('div', { class: 'rv-seven-pick' });
+    Object.keys(SEVENS).forEach(function (series) {
+      var name = series.charAt(0).toUpperCase() + series.slice(1);
+      var row = el('div', { class: 'rv-seven-row', role: 'group', 'aria-label': name });
+      row.appendChild(el('span', { 'aria-hidden': 'true' }, name));
+      SEVENS[series].items.forEach(function (item) {
+        var b = el('button', {
+          type: 'button', 'data-pick': series + item.n, 'aria-pressed': 'false',
+          'aria-label': name.slice(0, -1) + ' ' + item.n + ': ' + item.title
+        }, String(item.n));
+        b.addEventListener('click', function () { showSeven(series, item.n); });
+        row.appendChild(b);
+      });
+      sevenPick.appendChild(row);
+    });
+    sevenDetail.parentNode.insertBefore(sevenPick, sevenDetail);
     function showSeven(series, n) {
       var data = SEVENS[series];
       if (!data) return;
@@ -166,6 +183,9 @@
         var on = c.getAttribute('data-series') === series && Number(c.getAttribute('data-n')) === n;
         c.classList.toggle('is-active', on);
         c.setAttribute('aria-pressed', String(on));
+      });
+      sevenPick.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-pick') === series + n));
       });
       structure.querySelectorAll('.rv-sv-dot-n').forEach(function (t) {
         t.classList.toggle('is-active', t.getAttribute('data-series') === series && Number(t.getAttribute('data-n')) === n);
@@ -204,6 +224,16 @@
       });
     });
     showSeven('seals', 1);
+    // Only one set of controls is in the keyboard and screen-reader order at a time.
+    var narrow = window.matchMedia('(max-width:860px)');
+    var syncControls = function () {
+      interactiveNodes.forEach(function (c) {
+        c.setAttribute('tabindex', narrow.matches ? '-1' : '0');
+        if (narrow.matches) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
+      });
+    };
+    narrow.addEventListener('change', syncControls);
+    syncControls();
   }
 
   /* Echo finder */
