@@ -8,16 +8,17 @@
   <meta name="description" content="Position, velocity, acceleration, jerk, snap, crackle, pop: climb the ladder of time derivatives, tune an elevator ride by limiting jerk, and watch every derivative of circular motion turn another 90 degrees." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <style>
     .ll-viewport { --ll-panel-w: 304px; --ll-accent: #2563eb; --ll-tab-active: #2563eb; --ll-tab-active-bg: rgba(37,99,235,0.12); }
     .tc-page { padding-bottom: 3.5rem; --sin: #2563eb; --cos: #c84b0a; --tan: #16a34a; }
 :where(html[data-lighting="night"]) .tc-page { --cos: #f46c26; }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .tc-page { --cos: #ea580c; } }
-    .tc-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
+    .tc-hero { display: block; padding: 0.4rem 0 1.3rem; text-align: left; }
     .tc-hero h1 { max-width: 28ch; margin: 0; font-size: clamp(1.55rem, 3.5vw, 2.35rem); }
     .tc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.55rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .tc-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
-    .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
+    .hero.tc-hero > .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; text-align: left; }
 
     .tc-card { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-left: 3.5px solid var(--card-accent, #2563eb); border-radius: var(--radius, 18px); box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
     .tc-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
@@ -146,21 +147,48 @@
 
   <div class="ll-stage">
     <div class="ll-sim">
-      <main id="main-content" class="tc-page">
+      <main id="main-content" class="tc-page" data-lesson-levels data-default-level="understand">
         <section class="hero tc-hero">
           <p class="eyebrow">Mathematics · Calculus · Physics</p>
           <h1>Snap, Crackle, Pop: The Ladder of Time Derivatives</h1>
           <div class="tc-meta">
-            <span>d/dt</span><span class="dot"></span>
+            <span>Feel motion first</span><span class="dot"></span>
             <span>Velocity &amp; acceleration</span><span class="dot"></span>
-            <span>Jerk</span><span class="dot"></span>
-            <span>Snap, crackle, pop</span><span class="dot"></span>
-            <span>Where engineers use them</span>
+            <span>Jerk (elevator!)</span><span class="dot"></span>
+            <span>Snap, crackle, pop</span>
           </div>
-          <p class="tc-lede">A <strong>time derivative</strong> answers one question: how fast is this thing changing, per second? Take it once and position becomes velocity. Take it again and you get acceleration. Keep going and the names turn into a cereal commercial. Some of those names are real engineering vocabulary, some are a joke, and some are internet folklore. This lesson sorts out which is which, and shows why a few of those “extra” derivatives decide whether an elevator ride feels smooth.</p>
+          <p class="tc-lede" data-only-level="discover explore">Ever felt an elevator lurch when it starts moving? That sudden jolt has a real math name: <strong>jerk</strong>! Climb one step at a time from <em>where you are</em> → <em>how fast you move</em> → <em>how fast your speed changes</em> → <em>how smooth the push feels</em>.</p>
+          <p class="tc-lede" data-min-level="understand">A <strong>time derivative</strong> asks one simple question: <em>how fast is this changing per second?</em> Start with the elevator ride to <strong>feel</strong> jerk, sort out which silly cereal names are real engineering, and unlock formal calculus notation &amp; 90° circular derivatives when you're ready.</p>
         </section>
 
-        <section class="tc-card">
+        <div class="llv-bar" data-llv-bar></div>
+
+        <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+          <span class="llv-journey-label">Learning Progression</span>
+          <a href="#elevator" class="is-seen" aria-current="location">1. Experience</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#names">2. Curiosity</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#notation">3. Explanation</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#ladder">4. Experiment</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#circle">5. Mathematics</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#practice">6. Mastery</a>
+        </nav>
+
+        <section class="tc-card" data-only-level="discover explore" style="--card-accent:#f97316;">
+          <h2>Start With What Your Body Feels</h2>
+          <ul>
+            <li><strong>Position:</strong> Where are you right now? (Floor 1… Floor 5!)</li>
+            <li><strong>Velocity (Speed):</strong> How fast are you moving right now?</li>
+            <li><strong>Acceleration:</strong> Did the floor just push your feet harder or lighter?</li>
+            <li><strong>Jerk:</strong> Did that push happen <em>suddenly</em> (ouch, spill your cocoa!) or <em>gently</em>?</li>
+          </ul>
+        </section>
+
+        <section class="tc-card" data-min-level="understand">
           <h2>Learning Targets</h2>
           <ul>
             <li>Define a time derivative and write it in Leibniz (dⁿx/dtⁿ), Lagrange (f′, f″, f⁽ⁿ⁾) and Newton (ẋ, ẍ) notation.</li>
@@ -172,7 +200,15 @@
           <p>Prerequisite: <a href="slope-of-a-curve.html">Slope of a Curve</a> (the power rule). Related: <a href="../../physics/mechanics/kinematics.html">Kinematics</a>.</p>
         </section>
 
-        <section class="tc-card" id="notation" style="--card-accent:#2563eb;">
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): Formal Notation &amp; Circular Motion Derivatives</strong>
+            <p>Ready for Leibniz (dⁿx/dtⁿ), Lagrange (f⁽ⁿ⁾), Newton (ẋ), and why every derivative of circular motion turns 90°?</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#notation">Unlock Engineer mode →</button>
+        </div>
+
+        <section class="tc-card" id="notation" data-min-level="engineer" style="--card-accent:#2563eb;">
           <h2>What Is a Time Derivative?</h2>
           <p>Take any quantity that changes with time, call it <span class="tc-mono">x(t)</span>. Its time derivative is how quickly it changes at an instant: the slope of its graph against time, the limit of (x(t+h) − x(t)) ÷ h as h → 0. Time is almost always written <em>t</em>, and a derivative of a vector is taken one component at a time.</p>
           <div class="td-wrap">
@@ -186,7 +222,7 @@
           <div class="td-note"><strong>Spot the sloppy part.</strong> The famous board writes f(x) = position and then f′(x), f″(x)… But these are <em>time</em> derivatives, so the input should be time: f(t). If x were distance along a road, f′(x) would be a slope in metres per metre, not a velocity. The names only make sense when the variable is time.</div>
         </section>
 
-        <section class="tc-card" id="ladder" style="--card-accent:#c84b0a;">
+        <section class="tc-card" id="ladder" data-min-level="understand" style="--card-accent:#c84b0a;">
           <h2>Lab 1 · Climb the Ladder</h2>
           <p>Pick a motion. The graph on top is position. Each strip below is the derivative of the strip above it, so you can see the slope of one graph become the height of the next. Drag the time slider (or press Play) and read all ten derivatives in the table at once.</p>
           <div class="tc-btns" id="ld-fns" role="group" aria-label="Choose a motion"></div>
@@ -205,7 +241,7 @@
           <p><strong>Notice:</strong> with a polynomial, every derivative drops the power by one. Try <em>Constant pop</em>: position is a 6th-power curve, so pop is a flat line, and the 7th derivative onward is exactly zero. The ladder never ends, but for smooth polynomial motion it runs out of things to say.</p>
         </section>
 
-        <section class="tc-card" id="names" style="--card-accent:#7c3aed;">
+        <section class="tc-card" id="names" data-min-level="explore" style="--card-accent:#7c3aed;">
           <h2>Who Named These? Real vs. Joke vs. Folklore</h2>
           <p>Not every rung of the ladder is equal. Check the status column in the table above against this sort:</p>
           <ul>
@@ -235,7 +271,7 @@
           <p><strong>Same idea, different machines:</strong> roller coasters and railways use clothoid (Euler spiral) transitions so jerk, rather than acceleration, changes gently. Limiting jerk and snap keeps cam followers from jumping, reduces wear on cutting tools, and gives smoother surface finishes. Quadcopter planners use <em>minimum-snap trajectories</em> to reduce control effort.</p>
         </section>
 
-        <section class="tc-card" id="circle" style="--card-accent:#db2777;">
+        <section class="tc-card" id="circle" data-min-level="engineer" style="--card-accent:#db2777;">
           <h2>Lab 3 · Every Derivative Turns 90°</h2>
           <p>A particle circles at constant speed: <span class="tc-mono">r(t) = R(cos ωt, sin ωt)</span>. Differentiate a vector component by component and each derivative is the previous one rotated a quarter turn and multiplied by ω. The speed is constant, yet velocity is not zero, and acceleration points straight at the centre: <span class="tc-mono">a = −ω²r</span>.</p>
           <div class="tc-cv" id="ci-box" style="height:380px;"><canvas id="ci-canvas" aria-label="Position and its first six derivatives drawn as rotating arrows"></canvas></div>
@@ -259,7 +295,7 @@
           </ul>
         </section>
 
-        <section class="tc-card" id="practice" style="--card-accent:#0ea5e9;">
+        <section class="tc-card" id="practice" data-min-level="understand" style="--card-accent:#0ea5e9;">
           <h2>Practice</h2>
           <p>Position x(t) is in metres and t in seconds. Answers within 0.05 count.</p>
           <div id="tc-practice">
@@ -274,7 +310,7 @@
           </div>
         </section>
 
-        <section class="tc-card" style="--card-accent:#dc2626;">
+        <section class="tc-card" data-min-level="engineer" style="--card-accent:#dc2626;">
           <h2>Exit Ticket</h2>
           <ul>
             <li>A car drives at a perfectly constant 20 m/s. What are its acceleration, jerk and snap, and why?</li>
@@ -327,6 +363,7 @@
 
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script>
   (function () {

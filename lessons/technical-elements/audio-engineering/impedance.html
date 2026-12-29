@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/impedance-lab.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
 </head>
@@ -39,21 +40,24 @@
     <a href="wireless-mic-rf-coordination.html">Next: Wireless Mics &amp; RF →</a>
   </nav>
 
-  <main id="main-content" class="te-shell">
+  <main id="main-content" class="te-shell" data-lesson-levels data-default-level="understand">
     <section id="imp-workbench" class="te-workbench" data-creation-app data-creation-fit data-no-glossary aria-labelledby="imp-title">
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
           <h1 id="imp-title">Impedance</h1>
-          <span class="te-wb-sub">Resistance that changes with frequency, and why it decides what you can plug into what.</span>
+          <span class="te-wb-sub">Why does the same guitar sound different when plugged into different equipment?</span>
         </div>
-        <a class="te-wb-jump" href="#imp-guide">Read the lesson ↓</a>
+        <a class="te-wb-jump" href="#imp-hook">Read the lesson ↓</a>
       </div>
+
+      <div class="llv-bar is-compact" data-llv-bar></div>
 
       <div class="te-wb-primary" data-creation-primary>
         <div class="te-wb-tabs" role="tablist" aria-label="Views">
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-view="curve">Impedance curve</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="load">Speaker load</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="cable">Cable &amp; input</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-view="cable">1. Guitar &amp; Inputs</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="load">2. Speaker load</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="curve">3. Impedance curve</button>
+          <button type="button" class="imp-unlock-chip" id="imp-unlock-engineer" data-level-set="engineer">Unlock Engineer →</button>
         </div>
 
         <div class="te-wb-split">
@@ -102,7 +106,7 @@
           </div>
 
           <div class="te-wb-controls imp-controls" data-memory-ignore>
-            <div class="te-control">
+            <div class="te-control" data-min-level="understand">
               <label for="imp-mission"><span>Challenge</span><output id="imp-mission-prog" for="imp-mission">0 / 6 solved</output></label>
               <select id="imp-mission">
                 <option value="sandbox" selected>Free play</option>
@@ -212,13 +216,13 @@
             <div class="imp-seg-group" data-for="cable">
               <span class="imp-seg-label" id="imp-in-label">Plugged into</span>
               <div class="imp-seg-row imp-seg-row--2" role="group" aria-labelledby="imp-in-label">
-                <button type="button" class="imp-seg-btn" data-input="mic" aria-pressed="false">Mic preamp<small>2 kΩ</small></button>
+                <button type="button" class="imp-seg-btn" data-input="mic" aria-pressed="true">Mic preamp<small>2 kΩ</small></button>
                 <button type="button" class="imp-seg-btn" data-input="line" aria-pressed="false">Line input<small>10 kΩ</small></button>
-                <button type="button" class="imp-seg-btn" data-input="hiz" aria-pressed="true">Hi-Z / amp<small>1 MΩ</small></button>
+                <button type="button" class="imp-seg-btn" data-input="hiz" aria-pressed="false">Hi-Z / amp<small>1 MΩ</small></button>
                 <button type="button" class="imp-seg-btn" data-input="di" aria-pressed="false">DI box<small>→ mic preamp</small></button>
               </div>
             </div>
-            <div class="imp-seg-group" data-for="cable">
+            <div class="imp-seg-group" data-for="cable" data-min-level="understand">
               <span class="imp-seg-label" id="imp-ctype-label">Cable type</span>
               <div class="imp-seg-row" role="group" aria-labelledby="imp-ctype-label">
                 <button type="button" class="imp-seg-btn" data-cabletype="low" aria-pressed="false">Low-cap<small>60 pF/m</small></button>
@@ -230,7 +234,7 @@
               <label for="imp-cable"><span>Long cable</span><output id="imp-cable-out" for="imp-cable">6 m</output></label>
               <input id="imp-cable" type="range" min="1" max="60" step="1" value="6" />
             </div>
-            <div class="te-control" data-for="cable">
+            <div class="te-control" data-for="cable" data-min-level="engineer">
               <label for="imp-cable-f"><span>Probe freq</span><output id="imp-cable-f-out" for="imp-cable-f">Off</output></label>
               <input id="imp-cable-f" type="range" min="0" max="1000" step="1" value="0" />
             </div>
@@ -239,9 +243,48 @@
       </div>
     </section>
 
+    <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+      <span class="llv-journey-label">Learning Progression</span>
+      <a href="#imp-workbench" class="is-seen" aria-current="location">1. Experience</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#imp-hook">2. Curiosity</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#imp-bridging">3. Explanation</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#imp-speakers">4. Experiment</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#imp-phase">5. Mathematics</a>
+      <span class="llv-journey-arrow" aria-hidden="true">→</span>
+      <a href="#imp-practice">6. Mastery</a>
+    </nav>
+
     <div class="te-grid">
       <div class="te-stack">
-        <section class="te-card" id="imp-guide">
+        <section class="te-card" id="imp-hook">
+          <div class="imp-hook-banner">
+            <strong>Start by listening: Why does the same guitar change sound?</strong>
+            <p>Hit <strong>Loop</strong> and <strong>▶ Listen</strong> in the lab above with the guitar plugged into a <strong>Mic preamp</strong>. It sounds quiet and muffled! Now switch to <strong>Hi-Z / amp</strong> or <strong>DI box</strong> — the sparkle comes right back. Nothing changed on the guitar itself. What changed is how hard the input "pushes back" on the guitar's signal — that electrical pushback is called <strong>impedance</strong>.</p>
+          </div>
+          <div data-only-level="discover explore">
+            <h3>Guess, listen &amp; check</h3>
+            <div class="imp-predict-grid">
+              <div class="imp-predict-card">
+                <p><strong>1.</strong> Drag <strong>Long cable</strong> from 6 m to 40 m on a guitar plugged into Hi-Z. Does it get brighter or darker?</p>
+                <details><summary>Check your guess</summary><p><strong>Darker!</strong> Long cables soak up high notes like a blanket over a speaker.</p></details>
+              </div>
+              <div class="imp-predict-card">
+                <p><strong>2.</strong> Now switch Source to <strong>Dynamic mic</strong> on a 50 m cable. Does it lose its high notes too?</p>
+                <details><summary>Check your guess</summary><p><strong>No!</strong> Mics push with very low impedance, so even a huge stage snake keeps them crisp.</p></details>
+              </div>
+              <div class="imp-predict-card">
+                <p><strong>3.</strong> What box fixes a guitar going down a long stage cable into a mic preamp?</p>
+                <details><summary>Check your guess</summary><p>A <strong>DI box</strong> — it acts like an adapter between the guitar and the long cable.</p></details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="te-card" id="imp-guide" data-min-level="understand">
           <h2>1. Resistance that depends on frequency</h2>
           <p>Ohm's law says a resistor pushes back on current the same amount whatever you send through it: 8 Ω is 8 Ω. Audio is <strong>alternating current</strong>: the voltage swings back and forth 20 to 20,000 times a second. Two parts push back differently depending on how fast it swings. Their opposition is called <strong>reactance</strong> (X), and resistance and reactance together are <strong>impedance</strong> (Z). Both are measured in ohms.</p>
           <div class="imp-concept-grid">
@@ -271,7 +314,15 @@
           </div>
         </section>
 
-        <section class="te-card" id="imp-phase">
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): Phase Angle, Reactance Formulas &amp; R-L-C Resonance</strong>
+            <p>Ready for X<sub>L</sub> = 2πfL, X<sub>C</sub> = 1/(2πfC), the impedance triangle, and why matching differs from bridging?</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#imp-phase">Unlock Engineer mode →</button>
+        </div>
+
+        <section class="te-card" id="imp-phase" data-min-level="engineer">
           <h2>2. Phase, the impedance triangle and resonance</h2>
           <p>Reactance doesn't burn energy; it stores it and hands it back a moment later. That makes the current fall out of step with the voltage. In a coil the current <strong>lags</strong> (up to 90° behind); in a capacitor it <strong>leads</strong>. The angle between them is the <strong>phase angle</strong> φ.</p>
           <p>Because resistance and reactance are a quarter-cycle apart, they don't simply add. They add like the two short sides of a right triangle, and impedance is the long side:</p>
@@ -295,7 +346,7 @@
           </div>
         </section>
 
-        <section class="te-card" id="imp-speakers">
+        <section class="te-card" id="imp-speakers" data-min-level="explore">
           <h2>3. "8 Ω" speakers and amplifier loads</h2>
           <p>A loudspeaker is a coil of wire (the <strong>voice coil</strong>) in a magnet, glued to a cone on a springy suspension. So its impedance is not one number. At its <strong>resonant frequency</strong> (f<sub>s</sub>) the cone moves so freely that it generates a voltage back against the amp, and the impedance shoots up, often past 50 Ω. Above that it settles near the coil's resistance, then rises again in the treble because the voice coil is an inductor.</p>
           <p>A <strong>ported (bass-reflex) cabinet</strong> adds a tuned air mass in the port at f<sub>b</sub>. Right at that tuning frequency the port air does the work and holds the cone nearly still, creating a deep valley between <em>two</em> bass peaks. The <strong>nominal impedance</strong> printed on the back (4, 8 or 16 Ω) is roughly the lowest value in its working range (by IEC rules, never dipping below 80% of nominal). It's a label for matching boxes to amplifiers, not a measurement at every note.</p>
@@ -335,7 +386,7 @@
           </div>
         </section>
 
-        <section class="te-card" id="imp-bridging">
+        <section class="te-card" id="imp-bridging" data-min-level="understand">
           <h2>4. Sources, cables and inputs: bridging</h2>
           <p>Every source has an <strong>output impedance</strong> (Z<sub>out</sub>) inside it, and every input has an <strong>input impedance</strong> (Z<sub>in</sub>). Plug one into the other and they form a voltage divider: the signal is shared between them, and the input only gets its part.</p>
           <code class="te-formula imp-formula">V<sub>in</sub> = V<sub>source</sub> × Z<sub>in</sub> ÷ (Z<sub>out</sub> + Z<sub>in</sub>)</code>
@@ -380,7 +431,7 @@
           </div>
         </section>
 
-        <section class="te-card" id="imp-matching">
+        <section class="te-card" id="imp-matching" data-min-level="engineer">
           <h2>5. Matching or bridging?</h2>
           <p>You'll hear people say impedances must "match." In audio that's usually wrong, and the reason is worth knowing.</p>
           <ul>
@@ -391,7 +442,7 @@
           <p class="imp-note">The lab's loudspeakers use the standard Thiele–Small model: the voice coil's resistance and inductance in series with the cone's resonance, which looks to the amp like a parallel resistor, coil and capacitor. Real drivers add a box resonance or two (a ported box has a double hump) and a gentler treble rise, but the shape and numbers are realistic.</p>
         </section>
 
-        <section class="te-card" id="imp-history">
+        <section class="te-card" id="imp-history" data-min-level="understand">
           <h2>Where the idea came from</h2>
           <ol data-timeline data-timeline-title="Impedance">
             <li data-when="1827" data-label="Ohm's law"><strong>Georg Ohm</strong> publishes that the current through a wire is proportional to the voltage across it, for direct current.</li>
@@ -402,31 +453,31 @@
           </ol>
         </section>
 
-        <section class="te-card" id="imp-practice">
+        <section class="te-card" id="imp-practice" data-min-level="understand">
           <div class="imp-quiz-head">
             <h2>6. Check your understanding</h2>
             <div class="imp-quiz-head-right">
-              <span class="imp-quiz-score" id="imp-quiz-score">0 / 10 right</span>
+              <span class="imp-quiz-score" id="imp-quiz-score">0 / 4 right</span>
               <button type="button" class="imp-quick-btn" id="imp-quiz-reset">Reset quiz</button>
             </div>
           </div>
           <div class="imp-quiz">
-            <fieldset class="imp-q" data-answer="c"><legend>1. You double the frequency through a coil. Its reactance…</legend>
+            <fieldset class="imp-q" data-answer="c" data-min-level="engineer"><legend>1. You double the frequency through a coil. Its reactance…</legend>
               <button type="button" data-choice="a">halves</button><button type="button" data-choice="b">stays the same</button><button type="button" data-choice="c">doubles</button><button type="button" data-choice="d">drops to zero</button>
               <p class="imp-why" hidden><b></b>X<sub>L</sub> = 2πfL, so reactance is proportional to frequency.</p></fieldset>
             <fieldset class="imp-q" data-answer="b"><legend>2. Which part goes in front of a tweeter to keep bass out of it?</legend>
               <button type="button" data-choice="a">A coil</button><button type="button" data-choice="b">A capacitor</button><button type="button" data-choice="c">A resistor</button><button type="button" data-choice="d">A longer cable</button>
               <p class="imp-why" hidden><b></b>A capacitor's reactance is high at low frequencies and low at high ones, so it blocks bass and passes treble.</p></fieldset>
-            <fieldset class="imp-q" data-answer="a"><legend>3. A circuit has R = 3 Ω and a net reactance of 4 Ω. What is |Z|?</legend>
+            <fieldset class="imp-q" data-answer="a" data-min-level="engineer"><legend>3. A circuit has R = 3 Ω and a net reactance of 4 Ω. What is |Z|?</legend>
               <button type="button" data-choice="a">5 Ω</button><button type="button" data-choice="b">7 Ω</button><button type="button" data-choice="c">1 Ω</button><button type="button" data-choice="d">12 Ω</button>
               <p class="imp-why" hidden><b></b>√(3² + 4²) = √25 = 5 Ω. Resistance and reactance add like the sides of a right triangle.</p></fieldset>
-            <fieldset class="imp-q" data-answer="d"><legend>4. At a series R-L-C circuit's resonant frequency, the impedance equals…</legend>
+            <fieldset class="imp-q" data-answer="d" data-min-level="engineer"><legend>4. At a series R-L-C circuit's resonant frequency, the impedance equals…</legend>
               <button type="button" data-choice="a">zero</button><button type="button" data-choice="b">X<sub>L</sub> + X<sub>C</sub></button><button type="button" data-choice="c">infinity</button><button type="button" data-choice="d">just R</button>
               <p class="imp-why" hidden><b></b>The coil's and capacitor's reactances are equal and opposite, so they cancel and only the resistance is left.</p></fieldset>
             <fieldset class="imp-q" data-answer="b"><legend>5. Three 8 Ω cabinets are daisy-chained on one channel of an amp rated down to 4 Ω. What happens?</legend>
               <button type="button" data-choice="a">16 Ω, a little quiet</button><button type="button" data-choice="b">2.7 Ω, below the minimum: the amp overheats or shuts down</button><button type="button" data-choice="c">24 Ω, perfectly safe</button><button type="button" data-choice="d">8 Ω, no change</button>
               <p class="imp-why" hidden><b></b>Parallel: 8 ÷ 3 ≈ 2.7 Ω. Use two boxes per channel, or wire four series-parallel.</p></fieldset>
-            <fieldset class="imp-q" data-answer="c"><legend>6. An amp makes 400 W into 8 Ω. About how much does it try to make into 4 Ω?</legend>
+            <fieldset class="imp-q" data-answer="c" data-min-level="engineer"><legend>6. An amp makes 400 W into 8 Ω. About how much does it try to make into 4 Ω?</legend>
               <button type="button" data-choice="a">200 W</button><button type="button" data-choice="b">400 W</button><button type="button" data-choice="c">800 W</button><button type="button" data-choice="d">1,600 W</button>
               <p class="imp-why" hidden><b></b>Same voltage, half the impedance: P = V² ÷ Z doubles. (Real amps manage a bit less, which is why their specs list both.)</p></fieldset>
             <fieldset class="imp-q" data-answer="a"><legend>7. A bass guitar plugged straight into a mic input sounds quiet and dull. Best fix?</legend>
@@ -435,10 +486,10 @@
             <fieldset class="imp-q" data-answer="b"><legend>8. Why can a mic run 50 m down a snake with no loss of treble, but a guitar can't?</legend>
               <button type="button" data-choice="a">Mic cables have no capacitance</button><button type="button" data-choice="b">The mic's output impedance is low, so the cable's capacitance can't form a low-pass in the audio band</button><button type="button" data-choice="c">Guitars make more treble</button><button type="button" data-choice="d">XLR connectors amplify the signal</button>
               <p class="imp-why" hidden><b></b>Corner frequency = 1 ÷ (2πRC). With R = 150 Ω and 5 nF of cable that's over 200 kHz. With a pickup's kilohms and henries it lands right in the audio band.</p></fieldset>
-            <fieldset class="imp-q" data-answer="c"><legend>9. A ported (bass-reflex) PA cabinet shows two bass peaks with a deep valley at 45 Hz. What happens at 45 Hz?</legend>
+            <fieldset class="imp-q" data-answer="c" data-min-level="engineer"><legend>9. A ported (bass-reflex) PA cabinet shows two bass peaks with a deep valley at 45 Hz. What happens at 45 Hz?</legend>
               <button type="button" data-choice="a">The speaker wire is shorted</button><button type="button" data-choice="b">The tweeter crossover opens</button><button type="button" data-choice="c">The port air resonates and holds the cone nearly still, so back-EMF drops</button><button type="button" data-choice="d">The amplifier turns into a current source</button>
               <p class="imp-why" hidden><b></b>At the box tuning frequency f<sub>b</sub> the port radiates the bass and keeps cone motion small, lowering motional impedance into the valley between the two peaks.</p></fieldset>
-            <fieldset class="imp-q" data-answer="d"><legend>10. When do engineers actually match impedances (Z<sub>in</sub> = Z<sub>out</sub>) instead of bridging?</legend>
+            <fieldset class="imp-q" data-answer="d" data-min-level="engineer"><legend>10. When do engineers actually match impedances (Z<sub>in</sub> = Z<sub>out</sub>) instead of bridging?</legend>
               <button type="button" data-choice="a">Plugging a guitar into a combo amp</button><button type="button" data-choice="b">Connecting a dynamic mic to a console</button><button type="button" data-choice="c">Wiring a 16 Ω speaker to an 8 Ω amp</button><button type="button" data-choice="d">RF antennas (50 Ω) and video cables (75 Ω), where wavelengths are short relative to the cable</button>
               <p class="imp-why" hidden><b></b>At radio and video frequencies, mismatched lines reflect energy back down the cable; audio cables are tiny compared to audio wavelengths, so bridging is used for maximum voltage.</p></fieldset>
           </div>
@@ -446,7 +497,7 @@
       </div>
 
       <aside class="te-stack">
-        <section class="te-card">
+        <section class="te-card" data-min-level="engineer">
           <h2>Numbers to know</h2>
           <div class="te-brief"><h3>X<sub>L</sub> = 2πfL</h3><p>A coil's reactance rises with frequency.</p></div>
           <div class="te-brief"><h3>X<sub>C</sub> = 1 ÷ 2πfC</h3><p>A capacitor's reactance falls with frequency.</p></div>
@@ -484,6 +535,7 @@
     </nav>
   </main>
 
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/impedance-model.js"></script>
   <script src="../../../assets/js/lessons/impedance-lab.js"></script>

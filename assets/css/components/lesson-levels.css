@@ -1,0 +1,347 @@
+/* ══════════════════════════════════════════════════════
+   LESSON LEVELS — Reusable 4-Level Comprehension Framework
+   Tiers:
+     discover   · K–2   (Play, observe, and predict)
+     explore    · 3–5   (Guided experiments & analogies)
+     understand · 6–8   (Mechanisms, vocabulary & challenges)
+     engineer   · 9–12+ (Full simulators, math & pro controls)
+
+   Uses ClassroomOS surface/text tokens so every theme and
+   skin works out of the box. In print, all tiers are shown
+   so handouts remain complete teacher references.
+══════════════════════════════════════════════════════ */
+
+.llv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem 0.65rem;
+  padding: 0.36rem 0.55rem;
+  margin: 0 0 0.48rem;
+  border-radius: 10px;
+  border: 1px solid var(--line, #d2d2d7);
+  background: var(--surface-2, #f8fafc);
+  color: var(--text, #1d1d1f);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.llv-bar.is-compact {
+  padding: 0.26rem 0.45rem;
+  margin-bottom: 0.36rem;
+  gap: 0.3rem 0.55rem;
+}
+
+.llv-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #55657a);
+  white-space: nowrap;
+}
+
+.llv-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+  align-items: center;
+}
+
+.llv-btn {
+  --llv-dot: #7c3aed;
+  --llv-bg-on: #5b21b6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 30px;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 999px;
+  background: var(--surface-1, #ffffff);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.llv-bar.is-compact .llv-btn {
+  min-height: 26px;
+  padding: 0.16rem 0.52rem;
+  font-size: 0.71rem;
+}
+
+.llv-btn[data-llv-pick="discover"] { --llv-dot: #16a34a; --llv-bg-on: #15803d; }
+.llv-btn[data-llv-pick="explore"] { --llv-dot: #2563eb; --llv-bg-on: #1d4ed8; }
+.llv-btn[data-llv-pick="understand"] { --llv-dot: #7c3aed; --llv-bg-on: #6d28d9; }
+.llv-btn[data-llv-pick="engineer"] { --llv-dot: #ea580c; --llv-bg-on: #c2410c; }
+
+.llv-dot {
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 50%;
+  background: var(--llv-dot);
+  flex-shrink: 0;
+}
+
+.llv-band {
+  font-weight: 600;
+  font-size: 0.66rem;
+  opacity: 0.8;
+}
+
+.llv-btn:hover {
+  border-color: var(--llv-dot);
+}
+
+.llv-btn:focus-visible,
+.llv-unlock:focus-visible,
+.llv-journey a:focus-visible {
+  outline: 2px solid var(--llv-dot, #7c3aed);
+  outline-offset: 2px;
+}
+
+.llv-btn[aria-pressed="true"] {
+  background: var(--llv-bg-on);
+  border-color: var(--llv-bg-on);
+  color: #ffffff;
+}
+
+.llv-btn[aria-pressed="true"] .llv-dot {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.llv-btn[aria-pressed="true"] .llv-band {
+  opacity: 0.92;
+}
+
+.llv-note {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted, #55657a);
+  line-height: 1.3;
+}
+
+.llv-bar.is-compact .llv-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Dark lighting tweaks ────────────────────────────── */
+html[data-lighting="night"] .llv-bar {
+  background: var(--surface-2, #1f2430);
+  border-color: var(--line, rgba(255, 255, 255, 0.16));
+}
+html[data-lighting="night"] .llv-btn {
+  background: var(--surface-1, #2a303d);
+  border-color: var(--line, rgba(255, 255, 255, 0.2));
+  color: var(--text, #f5f5f7);
+}
+html[data-lighting="night"] .llv-btn[aria-pressed="true"] {
+  background: var(--llv-bg-on);
+  border-color: var(--llv-bg-on);
+  color: #ffffff;
+}
+
+/* ── Pedagogical 6-step progression strip ────────────── */
+.llv-journey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.22rem;
+  margin: 0 0 1rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--line, #d2d2d7);
+  background: var(--surface-1, #ffffff);
+  font-size: 0.76rem;
+}
+
+.llv-journey-label {
+  width: 100%;
+  margin-bottom: 0.16rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #55657a);
+}
+
+.llv-journey a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 28px;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d2d2d7);
+  background: var(--surface-2, #f8fafc);
+  color: var(--text, #1d1d1f);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.llv-journey a:hover {
+  border-color: var(--ll-accent, #7c3aed);
+}
+
+.llv-journey a[aria-current="location"] {
+  background: var(--ll-accent, #7c3aed);
+  border-color: var(--ll-accent, #7c3aed);
+  color: #ffffff;
+}
+
+.llv-journey a.is-seen:not([aria-current="location"])::before {
+  content: "✓";
+  font-weight: 900;
+  color: #16a34a;
+}
+
+.llv-journey-arrow {
+  color: var(--muted, #64748b);
+  font-size: 0.72rem;
+  user-select: none;
+  padding: 0 0.06rem;
+}
+
+/* ── Level-gated teaser / unlock CTA ─────────────────── */
+.llv-teaser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--line, #cbd5e1);
+  border-left: 3.5px solid var(--llv-teaser-accent, #7c3aed);
+  background: var(--surface-2, #f8fafc);
+  color: var(--text, #1d1d1f);
+}
+
+.llv-teaser[data-teaser-tier="engineer"] { --llv-teaser-accent: #ea580c; }
+.llv-teaser[data-teaser-tier="understand"] { --llv-teaser-accent: #7c3aed; }
+.llv-teaser[data-teaser-tier="explore"] { --llv-teaser-accent: #2563eb; }
+
+.llv-teaser-body {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.llv-teaser-body strong {
+  display: block;
+  font-size: 0.9rem;
+  margin-bottom: 0.16rem;
+  color: var(--text, #1d1d1f);
+}
+
+.llv-teaser-body p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted, #475569);
+}
+
+.llv-unlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 34px;
+  padding: 0.36rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid var(--llv-teaser-accent, #6d28d9);
+  background: var(--llv-teaser-accent, #6d28d9);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.llv-unlock:hover {
+  filter: brightness(1.08);
+}
+
+/* ── Tier visibility (JS also sets [hidden]) ─────────── */
+[data-level-hidden="true"] {
+  display: none !important;
+}
+
+.llv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Mobile & coarse touch targets ───────────────────── */
+@media (max-width: 760px) {
+  .llv-bar {
+    gap: 0.34rem 0.45rem;
+    padding: 0.38rem 0.5rem;
+  }
+  .llv-bar.is-compact .llv-note {
+    display: none;
+  }
+  .llv-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.28rem;
+  }
+  .llv-btn,
+  .llv-bar.is-compact .llv-btn {
+    justify-content: center;
+    min-height: 34px;
+    padding: 0.24rem 0.44rem;
+    font-size: 0.72rem;
+  }
+  .llv-journey {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .llv-journey::-webkit-scrollbar { display: none; }
+  .llv-journey-label {
+    display: none;
+  }
+  .llv-journey a {
+    min-height: 34px;
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llv-btn,
+  .llv-journey a {
+    transition: none;
+  }
+}
+
+/* ── Print: show every level as a complete handout ───── */
+@media print {
+  .llv-bar,
+  .llv-journey,
+  .llv-teaser {
+    display: none !important;
+  }
+  [data-level-hidden="true"] {
+    display: block !important;
+  }
+}

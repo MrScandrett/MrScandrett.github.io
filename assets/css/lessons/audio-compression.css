@@ -1,4 +1,226 @@
 /* Audio Compression & Parallel Compression Workbench — Analog Outboard Rack UX */
+.cmp-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem;
+  margin-bottom: 0.42rem;
+}
+
+.cmp-mode-tab {
+  appearance: none;
+  border: 1px solid var(--te-line, #cbd5e1);
+  border-radius: 999px;
+  padding: 0.28rem 0.72rem;
+  min-height: 30px;
+  background: var(--te-tint, rgba(0, 0, 0, 0.04));
+  color: var(--te-text, #1d1d1f);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.cmp-mode-tab[aria-selected="true"] {
+  background: var(--te-accent, #c2410c);
+  border-color: var(--te-accent, #c2410c);
+  color: #ffffff;
+}
+
+.cmp-unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0.2rem 0.62rem;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px dashed var(--te-accent, #c2410c);
+  background: color-mix(in srgb, var(--te-accent, #c2410c) 12%, transparent);
+  color: var(--te-text, #1d1d1f);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cmp-unlock-chip:hover { border-style: solid; }
+
+/* ── Manual Volume Rider starter panel ───────────────────────────────────── */
+.cmp-rider-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.75fr);
+  gap: 0.68rem;
+  align-items: stretch;
+}
+
+.cmp-rider-stage {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.cmp-rider-canvas-wrap {
+  position: relative;
+  height: 256px;
+  border: 1.5px solid #2b3440;
+  border-radius: 10px;
+  background: #070d12;
+  overflow: hidden;
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+#rider-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.cmp-rider-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.36rem;
+}
+
+.cmp-rider-stat {
+  border-radius: 9px;
+  border: 1px solid var(--te-line, #cbd5e1);
+  background: var(--te-tint, rgba(0, 0, 0, 0.04));
+  padding: 0.34rem 0.5rem;
+}
+
+.cmp-rider-stat span {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--te-muted, #64748b);
+}
+
+.cmp-rider-stat strong {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.92rem;
+  color: var(--te-text, #1d1d1f);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-rider-stat strong[data-state="good"] { color: #16a34a; }
+.cmp-rider-stat strong[data-state="hot"] { color: #dc2626; }
+.cmp-rider-stat strong[data-state="low"] { color: #ca8a04; }
+
+.cmp-rider-desk {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.72rem 0.82rem;
+  border-radius: 12px;
+  border: 1px solid var(--te-line, #cbd5e1);
+  background: var(--te-panel, #f8fafc);
+  align-content: start;
+}
+
+.cmp-rider-fader-wrap {
+  display: grid;
+  gap: 0.28rem;
+}
+
+.cmp-rider-fader-wrap label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--te-text, #1d1d1f);
+}
+
+.cmp-rider-fader-wrap output {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  color: var(--te-accent, #c2410c);
+}
+
+#rider-fader {
+  width: 100%;
+  min-height: 36px;
+  accent-color: #16a34a;
+  cursor: pointer;
+}
+
+.cmp-rider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.66rem;
+  color: var(--te-muted, #64748b);
+  font-weight: 600;
+}
+
+.cmp-rider-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.34rem;
+}
+
+.cmp-rider-status {
+  margin: 0;
+  padding: 0.48rem 0.62rem;
+  border-radius: 8px;
+  border: 1px solid var(--te-line, #cbd5e1);
+  background: var(--te-tint, rgba(0, 0, 0, 0.03));
+  font-size: 0.76rem;
+  line-height: 1.44;
+  color: var(--te-text, #1d1d1f);
+}
+
+.cmp-predict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+
+.cmp-predict-card {
+  border: 1px solid var(--te-line, #cbd5e1);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  background: var(--te-tint, rgba(0, 0, 0, 0.03));
+}
+
+.cmp-predict-card p {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--te-text, #1d1d1f);
+}
+
+.cmp-predict-card summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--te-accent, #c2410c);
+}
+
+#compressor-workbench[data-cmp-mode="rider"] .audio-rack-toggle {
+  display: none;
+}
+
+/* Simplify Auto Compressor in Explore mode (2 core controls: Threshold & Ratio) */
+#compressor-workbench[data-cmp-level="explore"] :is(.cmp-topo-group, .cmp-switch-bay, .cmp-challenge-bar, .cmp-rack-head .cmp-brand small) {
+  display: none;
+}
+
+#compressor-workbench[data-cmp-level="explore"] .cmp-knob-ctl:nth-child(n+3) {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .cmp-rider-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmp-rider-canvas-wrap {
+    height: 220px;
+  }
+}
+
 .cmp-split {
   grid-template-columns: minmax(0, 1.06fr) minmax(365px, 0.94fr);
   gap: 0.65rem;

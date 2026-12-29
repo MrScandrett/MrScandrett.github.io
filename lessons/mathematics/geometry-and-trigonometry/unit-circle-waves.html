@@ -8,16 +8,17 @@
   <meta name="description" content="Trigonometry from the ground up: drag a point around the unit circle, watch sine and cosine become waves, learn radians, SOH-CAH-TOA, and build waves that lead to Fourier series." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
   <style>
     .ll-viewport { --ll-panel-w: 304px; --ll-accent: #2563eb; --ll-tab-active: #2563eb; --ll-tab-active-bg: rgba(37,99,235,0.12); }
     .tc-page { padding-bottom: 3.5rem; --sin: #2563eb; --cos: #c84b0a; --tan: #12843c; }
 :where(html[data-lighting="night"]) .tc-page { --cos: #f46c26; --tan: #17ac4e; }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .tc-page { --cos: #ea580c; --tan: #16a34a; } }
-    .tc-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
+    .tc-hero { display: block; padding: 0.4rem 0 1.3rem; text-align: left; }
     .tc-hero h1 { max-width: 28ch; margin: 0; font-size: clamp(1.55rem, 3.5vw, 2.35rem); }
     .tc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.55rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .tc-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
-    .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
+    .hero.tc-hero > .tc-lede { max-width: 70ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; text-align: left; }
 
     .tc-card { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-left: 3.5px solid var(--card-accent, #2563eb); border-radius: var(--radius, 18px); box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
     .tc-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
@@ -106,28 +107,45 @@
 
   <div class="ll-stage">
     <div class="ll-sim">
-      <main id="main-content" class="tc-page">
+      <main id="main-content" class="tc-page" data-lesson-levels data-default-level="understand">
         <section class="hero tc-hero">
           <p class="eyebrow">Mathematics · Trigonometry</p>
           <h1>The Unit Circle &amp; Waves</h1>
           <div class="tc-meta">
-            <span>Unit circle</span><span class="dot"></span>
-            <span>Radians</span><span class="dot"></span>
-            <span>SOH-CAH-TOA</span><span class="dot"></span>
-            <span>Sine waves</span><span class="dot"></span>
-            <span>Toward Fourier</span>
+            <span>Circle to wave</span><span class="dot"></span>
+            <span>Triangles</span><span class="dot"></span>
+            <span>Radians (9–12+)</span><span class="dot"></span>
+            <span>Fourier preview (9–12+)</span>
           </div>
-          <p class="tc-lede">Spin a point around a circle and its height traces a sine wave. The picture connects right triangles, rotation, and many periodic models used for sound and light. Build the connection, then use it.</p>
+          <p class="tc-lede" data-only-level="discover explore">Spin a dot around a circle and watch its <strong>height</strong> draw a smooth wave on the right! We'll take one step at a time — first just the dot and the wave.</p>
+          <p class="tc-lede" data-min-level="understand">Spin a point around a circle and its height traces a sine wave. Build one connection at a time: <strong>circle → wave → right triangle → wave builder</strong>, then unlock <strong>radians</strong> and the <strong>Fourier preview</strong> when you're ready.</p>
         </section>
 
-        <section class="tc-card">
+        <div class="llv-bar" data-llv-bar></div>
+
+        <nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+          <span class="llv-journey-label">Learning Progression — one connection at a time</span>
+          <a href="#unit-circle" class="is-seen" aria-current="location">1. Experience</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#uc-curiosity">2. Curiosity</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#triangles">3. Explanation</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#waves">4. Experiment</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#radians">5. Mathematics</a>
+          <span class="llv-journey-arrow" aria-hidden="true">→</span>
+          <a href="#practice">6. Mastery</a>
+        </nav>
+
+        <section class="tc-card" data-min-level="understand">
           <h2>Learning Targets</h2>
           <ul>
             <li>Read <span class="tc-cos">cosine</span> as the x-coordinate and <span class="tc-sin">sine</span> as the y-coordinate of a point on the unit circle.</li>
             <li>Explain why <span class="tc-mono">sin²θ + cos²θ = 1</span> using the Pythagorean theorem.</li>
-            <li>Convert between degrees and radians and say what a radian actually measures.</li>
             <li>Use SOH-CAH-TOA to find a missing side of a right triangle.</li>
             <li>Write a wave as <span class="tc-mono">y = A sin(B(x − C)) + D</span> and say what each letter does.</li>
+            <li data-min-level="engineer">Convert between degrees and radians and explain what a radian measures.</li>
           </ul>
           <p>Prerequisites: <a href="pythagoras.html">Pythagoras &amp; Triangles</a> and <a href="pi.html">Pi &amp; Circles</a>.</p>
         </section>
@@ -141,23 +159,23 @@
           </div>
           <div class="tc-controls">
             <label>Angle <input id="uc-slider" type="range" min="0" max="360" step="1" value="45" aria-label="Angle in degrees" /></label>
-            <label><input id="uc-tan" type="checkbox" /> Show <span class="tc-tan">tangent</span></label>
+            <label data-min-level="understand"><input id="uc-tan" type="checkbox" /> Show <span class="tc-tan">tangent</span></label>
             <button class="tc-btn primary" id="uc-play" type="button">▶ Spin</button>
           </div>
-          <div class="tc-btns" id="uc-snaps" aria-label="Special angles"></div>
+          <div class="tc-btns" id="uc-snaps" data-min-level="explore" aria-label="Special angles"></div>
           <div class="tc-read">
             <div>Angle<strong id="uc-deg">45°</strong></div>
-            <div>Radians<strong id="uc-rad">π/4</strong></div>
+            <div data-min-level="engineer">Radians<strong id="uc-rad">π/4</strong></div>
             <div><span class="tc-cos">cos θ</span> (x)<strong id="uc-cos">0.707</strong></div>
             <div><span class="tc-sin">sin θ</span> (y)<strong id="uc-sin">0.707</strong></div>
-            <div><span class="tc-tan">tan θ</span> (sin ÷ cos)<strong id="uc-tanv">1.000</strong></div>
-            <div>sin² + cos²<strong id="uc-id">1.000</strong></div>
+            <div data-min-level="understand"><span class="tc-tan">tan θ</span> (sin ÷ cos)<strong id="uc-tanv">1.000</strong></div>
+            <div data-min-level="understand">sin² + cos²<strong id="uc-id">1.000</strong></div>
           </div>
-          <p class="tc-mono" id="uc-exact" aria-live="polite"></p>
-          <h3>Why sin² + cos² = 1</h3>
-          <p>The point, its shadow on the x-axis, and the origin make a right triangle. Its legs are cos θ and sin θ. Its hypotenuse is the radius, which is 1. Pythagoras says <span class="tc-mono">cos²θ + sin²θ = 1²</span>. Try any angle: the last readout never leaves 1.</p>
-          <p><strong>Notice:</strong> Which quadrants make cosine negative? Which make sine negative? Drag around and write down the pattern before you read the table below.</p>
-          <table class="tc-table" aria-label="Signs by quadrant">
+          <p class="tc-mono" id="uc-exact" data-min-level="understand" aria-live="polite"></p>
+          <h3 data-min-level="understand">Why sin² + cos² = 1</h3>
+          <p data-min-level="understand">The point, its shadow on the x-axis, and the origin make a right triangle. Its legs are cos θ and sin θ. Its hypotenuse is the radius, which is 1. Pythagoras says <span class="tc-mono">cos²θ + sin²θ = 1²</span>. Try any angle: the last readout never leaves 1.</p>
+          <p data-min-level="understand"><strong>Notice:</strong> Which quadrants make cosine negative? Which make sine negative? Drag around and write down the pattern before you read the table below.</p>
+          <table class="tc-table" data-min-level="understand" aria-label="Signs by quadrant">
             <tr><th>Quadrant</th><th>Angle</th><th>cos (x)</th><th>sin (y)</th><th>tan</th></tr>
             <tr><td>I</td><td>0°–90°</td><td>+</td><td>+</td><td>+</td></tr>
             <tr><td>II</td><td>90°–180°</td><td>−</td><td>+</td><td>−</td></tr>
@@ -166,7 +184,24 @@
           </table>
         </section>
 
-        <section class="tc-card" id="radians" style="--card-accent:#ea580c;">
+        <section class="tc-card" id="uc-curiosity" data-only-level="discover explore" style="--card-accent:#f97316;">
+          <h2>Notice &amp; Predict!</h2>
+          <ul>
+            <li><strong>1.</strong> Drag the dot to the <strong>very top</strong> of the circle (90°). How high is it? How far right is it?</li>
+            <li><strong>2.</strong> Where is the dot when the wave crosses <strong>0</strong> going downward?</li>
+            <li><strong>3.</strong> Press <strong>Spin</strong> and follow just the blue line — it looks like a Ferris wheel seat's height over time!</li>
+          </ul>
+        </section>
+
+        <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+          <div class="llv-teaser-body">
+            <strong>Deep Dive (Engineer · 9–12+): Radians &amp; How Waves Add Up (Fourier Preview)</strong>
+            <p>Ready to measure angles in radius-lengths (radians) and stack odd sine waves to build a square wave?</p>
+          </div>
+          <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#radians">Unlock Engineer mode →</button>
+        </div>
+
+        <section class="tc-card" id="radians" data-min-level="engineer" style="--card-accent:#ea580c;">
           <h2>Lab 2 · What Is a Radian?</h2>
           <p>Degrees are a human choice (360 came from the Babylonians). Radians come from the circle itself: <strong>one radian is the angle whose arc is exactly as long as the radius.</strong> Slide the angle and watch radius-length pieces peel off the arc onto the ruler below. The full circle takes a little more than six of them: 2π ≈ 6.28.</p>
           <div class="tc-cv" id="rad-box" style="height:340px;"><canvas id="rad-canvas" aria-label="Arc length in radius units"></canvas></div>
@@ -182,7 +217,7 @@
           <p><strong>The conversion:</strong> a half circle is π radians = 180°, so <span class="tc-mono">radians = degrees × π/180</span> and <span class="tc-mono">degrees = radians × 180/π</span>. Arc length is simply <span class="tc-mono">s = rθ</span>, with no extra constants, which is why science and engineering use radians.</p>
         </section>
 
-        <section class="tc-card" id="triangles" style="--card-accent:#12843c;">
+        <section class="tc-card" id="triangles" data-min-level="explore" style="--card-accent:#12843c;">
           <h2>Lab 3 · SOH-CAH-TOA</h2>
           <p>Any right triangle is a scaled copy of a unit-circle triangle. That is why the ratios of its sides depend only on the angle, not the size. Change the angle and the hypotenuse; the ratios barely notice the size.</p>
           <div class="tc-cv short" id="tri-box"><canvas id="tri-canvas" aria-label="Right triangle with adjustable angle and hypotenuse"></canvas></div>
@@ -204,7 +239,7 @@
           <p><strong>Use it:</strong> to find a side, pick the ratio that contains the side you know and the side you want, then solve. Opposite = hyp × sin θ. Adjacent = hyp × cos θ. Opposite = adjacent × tan θ.</p>
         </section>
 
-        <section class="tc-card" id="waves" style="--card-accent:#7c3aed;">
+        <section class="tc-card" id="waves" data-min-level="explore" style="--card-accent:#7c3aed;">
           <h2>Lab 4 · Build a Wave</h2>
           <p>Every repeating pattern can be written as <span class="tc-mono">y = A sin(B(x − C)) + D</span>. Each letter changes one visible thing:</p>
           <ul>
@@ -228,7 +263,7 @@
           <p class="tc-status" id="wv-status" aria-live="polite">Press “New target wave”, then match the dashed wave with your four sliders.</p>
         </section>
 
-        <section class="tc-card" id="fourier" style="--card-accent:#db2777;">
+        <section class="tc-card" id="fourier" data-min-level="engineer" style="--card-accent:#db2777;">
           <h2>Lab 5 · Waves Add Up (a Preview of Fourier)</h2>
           <p>Here is the surprise that makes trig matter: add sine waves of different sizes and you can build almost any shape. Start with the recipe below and watch a square wave appear from nothing but curves.</p>
           <div class="tc-cv short" id="sum-box"><canvas id="sum-canvas" aria-label="Sum of odd harmonics"></canvas></div>
@@ -250,7 +285,7 @@
           </ul>
         </section>
 
-        <section class="tc-card" id="practice" style="--card-accent:#0ea5e9;">
+        <section class="tc-card" id="practice" data-min-level="understand" style="--card-accent:#0ea5e9;">
           <h2>Practice</h2>
           <p>Round to two decimal places where needed. Answers within 0.05 count.</p>
           <div id="tc-practice">
@@ -259,12 +294,12 @@
             <div class="tc-practice-item" data-answer="6.93" data-hint="The wall is opposite the 60° angle at the ground; the ladder is the hypotenuse."><p>3. An 8 m ladder leans against a wall at 60° to the ground. How high up the wall does it touch (m)?</p><input type="number" step="any" aria-label="Answer 3" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
             <div class="tc-practice-item" data-answer="20" data-hint="tan 45° = 1."><p>4. The Sun is 45° above the horizon and a tree casts a 20 m shadow. How tall is the tree (m)?</p><input type="number" step="any" aria-label="Answer 4" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
             <div class="tc-practice-item" data-answer="0.8" data-hint="sin² + cos² = 1, so sin² = 1 − 0.36. Take the positive root (quadrant I)."><p>5. In quadrant I, cos θ = 0.6. What is sin θ?</p><input type="number" step="any" aria-label="Answer 5" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
-            <div class="tc-practice-item" data-answer="270" data-hint="Multiply by 180/π: (3π/2) × 180/π."><p>6. Convert 3π/2 radians to degrees.</p><input type="number" step="any" aria-label="Answer 6" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
-            <div class="tc-practice-item" data-answer="3.14" data-hint="Period = 2π ÷ B."><p>7. What is the period of y = sin(2x)? (Give a decimal.)</p><input type="number" step="any" aria-label="Answer 7" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-min-level="engineer" data-answer="270" data-hint="Multiply by 180/π: (3π/2) × 180/π."><p>6. Convert 3π/2 radians to degrees.</p><input type="number" step="any" aria-label="Answer 6" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-min-level="engineer" data-answer="3.14" data-hint="Period = 2π ÷ B."><p>7. What is the period of y = sin(2x)? (Give a decimal.)</p><input type="number" step="any" aria-label="Answer 7" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
           </div>
         </section>
 
-        <section class="tc-card" style="--card-accent:#dc2626;">
+        <section class="tc-card" data-min-level="understand" style="--card-accent:#dc2626;">
           <h2>Exit Ticket</h2>
           <ul>
             <li>Explain in a sentence why the point at 90° has cos θ = 0 and sin θ = 1.</li>
@@ -316,6 +351,7 @@
 
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/unit-circle-waves.js"></script>
   <script src="../../../assets/js/classroom-animations.js"></script>

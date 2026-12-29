@@ -17,10 +17,10 @@
   var F_MIN = 20, F_MAX = 20000;
 
   var DEFAULTS = {
-    view: 'curve',
+    view: 'cable',
     device: 'speaker', R: 8, L: 1, C: 100, speaker: 'woofer8', f: 1000,
     cab: 'woofer8', n: 2, wiring: 'parallel', ampMin: 4, spkCable: 'awg12',
-    source: 'pickup', input: 'hiz', cableType: 'std', cableM: 6,
+    source: 'pickup', input: 'mic', cableType: 'std', cableM: 6,
     mission: 'sandbox',
     loadProbeF: null,
     cableProbeF: null,
@@ -1849,16 +1849,49 @@
     pulseTimer = setTimeout(function () { root.classList.remove('is-pulsed'); }, 900);
   });
 
-  changed();
+  /* ── Progressive level integration (LessonLevels) ─────────────────────── */
+  var IMP_LEVEL_VIEWS = {
+    discover: ['cable'],
+    explore: ['cable', 'load'],
+    understand: ['cable', 'load', 'curve'],
+    engineer: ['cable', 'load', 'curve']
+  };
+  var impUnlockChip = $('imp-unlock-engineer');
+
+  function applyImpLevel(lvl) {
+    var allowed = IMP_LEVEL_VIEWS[lvl] || IMP_LEVEL_VIEWS.understand;
+    root.querySelectorAll('.te-wb-tab[data-view]').forEach(function (b) {
+      b.hidden = allowed.indexOf(b.dataset.view) === -1;
+    });
+    if (impUnlockChip) impUnlockChip.hidden = lvl === 'engineer';
+    if (allowed.indexOf(state.view) === -1) {
+      stopAudioAll();
+      state.view = allowed[0];
+    }
+    changed();
+  }
+
+  document.addEventListener('lesson-level-change', function (ev) {
+    var lvl = ev.detail && ev.detail.level;
+    if (lvl) applyImpLevel(lvl);
+  });
+
+  if (window.LessonLevels && document.querySelector('[data-llv-ready="1"]')) {
+    applyImpLevel(window.LessonLevels.get());
+  } else {
+    changed();
+  }
   SimKit.theme.onChange(function () { draw(); });
 
   /* ── Check your understanding ──────────────────────────────────────────── */
-  var quiz = document.querySelectorAll('.imp-q');
+  var quiz = Array.prototype.slice.call(document.querySelectorAll('.imp-q'));
   function score() {
-    var right = document.querySelectorAll('.imp-q.is-right').length;
+    var visible = quiz.filter(function (q) { return !q.hidden; });
+    var right = visible.filter(function (q) { return q.classList.contains('is-right'); }).length;
     var s = $('imp-quiz-score');
-    if (s) s.textContent = right + ' / ' + quiz.length + ' right';
+    if (s) s.textContent = right + ' / ' + visible.length + ' right';
   }
+  document.addEventListener('lesson-level-change', score);
   quiz.forEach(function (q) {
     q.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-choice]');

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../../../assets/css/creation-app.css">
   <link rel="stylesheet" href="../../../assets/css/music-notation.css">
   <link rel="stylesheet" href="../../../assets/css/harmony-deck.css">
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css">
   <link rel="stylesheet" href="../../../assets/css/lessons/harmony.css">
 <link rel="stylesheet" href="../../../assets/css/components/worksheet-builder.css">
 </head>
@@ -44,12 +45,24 @@
         <div class="ch-levels" id="ch-levels" role="group" aria-label="Lesson level"></div>
       </div>
       <p id="ch-level-note" class="ch-level-note" aria-live="polite"></p>
+      <section class="ch-ear-starter" id="ch-ear-starter" data-no-glossary aria-label="Build a chord one note at a time">
+        <div class="ch-ear-head">
+          <p class="ch-ear-title">Ear-first warm-up: Build a chord one note at a time <span>— tap to hear how its emotion changes</span></p>
+          <button type="button" class="ch-ear-grow" id="ch-ear-grow" aria-pressed="false">▶ Hear it grow (1→4)</button>
+        </div>
+        <div class="ch-ear-pills" id="ch-ear-pills" role="group" aria-label="Chord building steps"></div>
+        <div class="ch-ear-readout" aria-live="polite">
+          <span class="ch-ear-notes" id="ch-ear-notes"></span>
+          <p class="ch-ear-story" id="ch-ear-story"></p>
+          <button type="button" class="ch-ear-load" id="ch-ear-load">Inspect C below ↓</button>
+        </div>
+      </section>
       <div class="controls">
         <label>Home note<select id="key"></select></label>
         <label>Scale / Mode<select id="mode"></select></label>
         <label>Chord type<select id="quality"></select></label>
         <label data-ch-min="2">Bass / Inversion<select id="bass"></select></label>
-        <form id="type" class="ch-type"><label for="type-in">Or type a chord</label><span><input id="type-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Cmaj9, F#m7b5, G/B"><button type="submit">Show</button></span></form>
+        <form id="type" class="ch-type" data-ch-min="2"><label for="type-in">Or type a chord</label><span><input id="type-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Cmaj9, F#m7b5, G/B"><button type="submit">Show</button></span></form>
       </div>
       <div class="cl-row"><p id="prompt"></p>
         <div id="size" class="ch-sizes" role="group" aria-label="Notes in each scale chord" data-ch-min="2"></div>
@@ -69,6 +82,20 @@
     </div>
   </section>
   <div class="cp-shell">
+<nav class="llv-journey" data-llv-journey aria-label="Learning progression">
+  <span class="llv-journey-label">Learning Progression</span>
+  <a href="#ch-ear-starter" class="is-seen" aria-current="location">1. Experience</a>
+  <span class="llv-journey-arrow" aria-hidden="true">→</span>
+  <a href="#chord-library">2. Curiosity</a>
+  <span class="llv-journey-arrow" aria-hidden="true">→</span>
+  <a href="#extensions">3. Explanation</a>
+  <span class="llv-journey-arrow" aria-hidden="true">→</span>
+  <a href="#playground">4. Experiment</a>
+  <span class="llv-journey-arrow" aria-hidden="true">→</span>
+  <a href="#decode">5. Mathematics</a>
+  <span class="llv-journey-arrow" aria-hidden="true">→</span>
+  <a href="#check">6. Mastery</a>
+</nav>
 <nav class="cp-nav" aria-label="Explore"><a href="#chord-library">Chord builder</a><a href="#playground">♪ Progression studio</a><a href="#voicing" data-ch-min="3">▥ Voicings</a><a href="#reference" data-ch-min="2">Chord reference</a><a href="#stacked" data-ch-min="3">Two chords at once</a><a href="#extensions" data-ch-min="2">How chords stack</a><a href="#patterns" data-ch-min="2">♫ Listening library</a><a href="#secondary" data-ch-min="3">↗ Secondary dominants</a><a href="#modulation" data-ch-min="3">⇢ Change keys</a><a href="#transcribe">Explore a song</a><a href="#decode">Name tags</a><a href="#arrange" data-ch-min="2">✦ Band plan</a></nav>
 <section id="playground"><div class="cp-section-heading"><div><p class="eyebrow">MAKE SOMETHING FIRST</p><h2>Progression studio</h2></div>
 <div class="cp-keyrow"><label>Key<select id="cp-loop-key"></select></label><label>Major or minor<select id="cp-loop-mode"><option value="major">Major</option><option value="minor">Minor</option></select></label></div></div>
@@ -235,6 +262,7 @@
 <script src="../../../assets/js/lessons/harmony-map.js"></script>
 <script src="../../../assets/js/harmony-deck.js"></script>
 <script src="../../../assets/js/lessons/harmony.js"></script>
+<script src="../../../assets/js/lessons/harmony-ear-starter.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>
 
 <script src="../../../assets/js/lessons/chord-progressions.js"></script>

@@ -1908,12 +1908,26 @@
     var questions = Array.prototype.slice.call(document.querySelectorAll('.four-q'));
     var answered = 0, correct = 0;
 
-    function updateScore() {
-      scoreEl.textContent = answered === 0
-        ? '0 of ' + questions.length + ' answered'
-        : correct + ' correct out of ' + answered + ' answered' +
-          (answered === questions.length ? ' — all done!' : '');
+    function visibleQuestions() {
+      return questions.filter(function (q) { return !q.hidden; });
     }
+
+    function updateScore() {
+      var list = visibleQuestions();
+      var done = list.filter(function (q) { return q.dataset.answered; }).length;
+      var right = list.filter(function (q) {
+        if (!q.dataset.answered) return false;
+        var chosen = q.querySelector('.four-opt.correct');
+        var wrong = q.querySelector('.four-opt.wrong');
+        return !!chosen && !wrong;
+      }).length;
+      scoreEl.textContent = done === 0
+        ? '0 of ' + list.length + ' answered'
+        : right + ' correct out of ' + done + ' answered' +
+          (done === list.length ? ' — all done!' : '');
+    }
+
+    document.addEventListener('lesson-level-change', updateScore);
 
     document.querySelectorAll('.four-opt').forEach(function (btn) {
       btn.addEventListener('click', function () {

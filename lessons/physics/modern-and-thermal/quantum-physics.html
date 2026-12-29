@@ -8,6 +8,42 @@
   <meta name="description" content="A complete quantum physics lesson with six interactive labs: the photoelectric effect, double-slit interference, energy levels, the qubit Bloch sphere, entanglement and the Bell test, and quantum tunneling." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/lesson-levels.css" />
+  <style>
+    .llv-bar, .llv-journey, .llv-teaser {
+      background: rgba(9, 20, 34, 0.82);
+      border-color: rgba(136, 196, 255, 0.22);
+      color: #e6f2ff;
+    }
+    .llv-label, .llv-note, .llv-journey-label, .llv-journey-arrow, .llv-teaser-body p {
+      color: rgba(215, 238, 255, 0.78);
+    }
+    .llv-btn, .llv-journey a {
+      background: rgba(20, 42, 68, 0.85);
+      border-color: rgba(136, 196, 255, 0.26);
+      color: #eef8ff;
+    }
+    .llv-teaser-body strong { color: #f4fbff; }
+    .llv-btn[aria-pressed="true"] { color: #ffffff; }
+    .llv-journey a[aria-current="location"] { background: #2563eb; border-color: #60a5fa; color: #ffffff; }
+    .qp-predict-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .qp-predict-card {
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      border: 1px solid rgba(136, 196, 255, 0.18);
+      background: rgba(10, 24, 42, 0.72);
+      color: rgba(228, 241, 255, 0.88);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .qp-predict-card p { margin: 0 0 0.45rem; }
+    .qp-predict-card summary { cursor: pointer; font-weight: 700; color: #7fe3ff; font-size: 0.82rem; }
+  </style>
   <style>
     :root { color-scheme: dark; }
     body {
@@ -589,25 +625,40 @@
     </div>
   </header>
 
-  <main id="main-content" class="quantum-shell">
+  <main id="main-content" class="quantum-shell" data-lesson-levels data-default-level="understand">
     <section class="quantum-hero">
-      <span class="quantum-eyebrow">Physics · Modern Physics · Quantum Mechanics · Quantum Computing</span>
+      <span class="quantum-eyebrow">Physics · Modern Physics · Progressive Discovery</span>
       <h1>Quantum Physics: From Light Quanta to Qubits</h1>
-      <p>At the scale of atoms, nature stops behaving like tiny billiard balls. Energy comes in <strong>packets</strong>, particles spread out like <strong>waves</strong>, outcomes are decided by <strong>probability</strong>, and distant particles can share <strong>entangled</strong> fates. This lesson walks the whole story in six parts, each with a simulator you can poke: <strong>light as quanta</strong>, <strong>wave&ndash;particle duality</strong>, <strong>quantization</strong>, the <strong>qubit and Bloch sphere</strong>, <strong>entanglement</strong>, and <strong>tunneling</strong>.</p>
-      <span class="quantum-pill">Start with Part 1, or jump straight to the qubit lab in Part 4</span>
-      <ul class="qp-nav" aria-label="Lesson parts">
+      <p data-only-level="discover explore">Start with <strong>one single experiment</strong>: shining light on a metal plate! Does making red light super bright knock electrons loose — or does <strong>color</strong> matter more? Unlock the next discoveries as you go.</p>
+      <p data-min-level="understand">Six giant ideas are too much all at once. Start with <strong>Discovery 1 (Single Photons)</strong>, then unlock <strong>Wave–Particle Duality</strong> and <strong>Energy Levels</strong>. When you're ready, switch to <strong>Engineer (9–12+)</strong> to unlock <strong>Qubits &amp; Bloch Sphere</strong>, <strong>Entanglement</strong>, and <strong>Quantum Tunneling</strong>.</p>
+      <div class="llv-bar" data-llv-bar></div>
+      <nav class="llv-journey" data-llv-journey aria-label="Quantum discovery progression">
+        <span class="llv-journey-label">Unlock one discovery at a time</span>
+        <a href="#part-quanta" class="is-seen" aria-current="location">1. Photons</a>
+        <span class="llv-journey-arrow" aria-hidden="true">→</span>
+        <a href="#part-duality">2. Double Slit</a>
+        <span class="llv-journey-arrow" aria-hidden="true">→</span>
+        <a href="#part-levels">3. Energy Levels</a>
+        <span class="llv-journey-arrow" aria-hidden="true">→</span>
+        <a href="#part-qubit">4. Qubits (9–12+)</a>
+        <span class="llv-journey-arrow" aria-hidden="true">→</span>
+        <a href="#part-entangle">5. Entanglement</a>
+        <span class="llv-journey-arrow" aria-hidden="true">→</span>
+        <a href="#part-tunnel">6. Tunneling</a>
+      </nav>
+      <ul class="qp-nav" data-min-level="understand" aria-label="Lesson parts">
         <li><a href="#part-quanta">1 · Light Quanta</a></li>
-        <li><a href="#part-duality">2 · Wave–Particle</a></li>
-        <li><a href="#part-levels">3 · Quantization</a></li>
-        <li><a href="#part-qubit">4 · The Qubit</a></li>
-        <li><a href="#part-entangle">5 · Entanglement</a></li>
-        <li><a href="#part-tunnel">6 · Tunneling</a></li>
+        <li><a href="#part-duality" data-min-level="explore">2 · Wave–Particle</a></li>
+        <li><a href="#part-levels" data-min-level="understand">3 · Quantization</a></li>
+        <li><a href="#part-qubit" data-min-level="engineer">4 · The Qubit</a></li>
+        <li><a href="#part-entangle" data-min-level="engineer">5 · Entanglement</a></li>
+        <li><a href="#part-tunnel" data-min-level="engineer">6 · Tunneling</a></li>
         <li><a href="#part-world">Real World</a></li>
         <li><a href="#quiz-heading">Quiz</a></li>
       </ul>
     </section>
 
-    <section class="qp-part" id="part-bigideas" aria-labelledby="bigideas-heading" style="margin-top:0.6rem;">
+    <section class="qp-part" id="part-bigideas" data-min-level="understand" aria-labelledby="bigideas-heading" style="margin-top:0.6rem;">
       <div class="qp-part-head">
         <h2 id="bigideas-heading">The Five Big Ideas</h2>
         <p>Every simulator below demonstrates one of these. By the end you should be able to explain each in your own words, with evidence.</p>
@@ -674,8 +725,38 @@
       <div class="qp-think"><strong>Think:</strong> A wave model predicts that a bright enough red beam should eventually eject electrons. Which observation in the simulator contradicts that, and how does the photon model fix it?</div>
     </section>
 
+    <!-- ══ Discover-level prediction prompts ══ -->
+    <section class="qp-part" data-only-level="discover explore" aria-label="Single photon predictions">
+      <div class="qp-part-head">
+        <span class="quantum-eyebrow">Before You Poke the Lab</span>
+        <h2>Predict What Happens First!</h2>
+      </div>
+      <div class="qp-predict-grid">
+        <div class="qp-predict-card">
+          <p><strong>1.</strong> Turn <strong>Intensity</strong> all the way up on <strong>red light (650 nm)</strong>. Will any electrons pop off Sodium?</p>
+          <details><summary>Check your guess</summary><p><strong>Nope! Zero!</strong> Each red light packet is too weak, no matter how many arrive.</p></details>
+        </div>
+        <div class="qp-predict-card">
+          <p><strong>2.</strong> Now switch to <strong>dim blue light (450 nm)</strong>. What happens?</p>
+          <details><summary>Check your guess</summary><p><strong>Electrons pop right off!</strong> Color controls each photon's punch.</p></details>
+        </div>
+        <div class="qp-predict-card">
+          <p><strong>3.</strong> What does turning up <strong>Intensity</strong> change when the light already works?</p>
+          <details><summary>Check your guess</summary><p><strong>More electrons</strong> fly off — but each one isn't any faster!</p></details>
+        </div>
+      </div>
+    </section>
+
+    <div class="llv-teaser" data-only-level="discover" data-teaser-tier="explore">
+      <div class="llv-teaser-body">
+        <strong>Unlock Discovery 2: Wave–Particle Duality</strong>
+        <p>Ready to fire single electrons through two slits and watch a wild wave pattern appear one dot at a time?</p>
+      </div>
+      <button type="button" class="llv-unlock" data-level-set="explore" data-level-scroll="#part-duality">Unlock Explore →</button>
+    </div>
+
     <!-- ══ Part 2: Double slit ══ -->
-    <section class="qp-part" id="part-duality" aria-labelledby="duality-heading">
+    <section class="qp-part" id="part-duality" data-min-level="explore" aria-labelledby="duality-heading">
       <div class="qp-part-head">
         <span class="quantum-eyebrow">Part 2</span>
         <h2 id="duality-heading">Waves, Particles, or Both? The Double-Slit Experiment</h2>
@@ -708,7 +789,7 @@
     </section>
 
     <!-- ══ Part 3: Quantization ══ -->
-    <section class="qp-part" id="part-levels" aria-labelledby="levels-heading">
+    <section class="qp-part" id="part-levels" data-min-level="understand" aria-labelledby="levels-heading">
       <div class="qp-part-head">
         <span class="quantum-eyebrow">Part 3</span>
         <h2 id="levels-heading">Trapped Waves Make Energy Levels: Particle in a Box</h2>
@@ -747,8 +828,16 @@
       <div class="qp-think"><strong>Think:</strong> Use the simulator to find an electron transition that gives <em>visible</em> light (about 400–700 nm). Which L, n, and drop level did you use? Why can&rsquo;t a continuous-energy classical particle emit just one specific color?</div>
     </section>
 
+    <div class="llv-teaser" data-only-level="understand" data-teaser-tier="engineer">
+      <div class="llv-teaser-body">
+        <strong>Unlock Discoveries 4–6 (Engineer · 9–12+): Qubits, Entanglement &amp; Quantum Tunneling</strong>
+        <p>Ready for the 3D Bloch sphere, Bell's inequality entanglement test, and particles leaking through solid barriers?</p>
+      </div>
+      <button type="button" class="llv-unlock" data-level-set="engineer" data-level-scroll="#part-qubit">Unlock Discoveries 4–6 →</button>
+    </div>
+
     <!-- ══ Part 4 heading ══ -->
-    <section class="qp-part" id="part-qubit" aria-labelledby="qubit-heading" style="margin-bottom:0.9rem;">
+    <section class="qp-part" id="part-qubit" data-min-level="engineer" aria-labelledby="qubit-heading" style="margin-bottom:0.9rem;">
       <div class="qp-part-head">
         <span class="quantum-eyebrow">Part 4</span>
         <h2 id="qubit-heading">The Qubit: Superposition You Can Steer</h2>
@@ -756,7 +845,7 @@
       </div>
     </section>
 
-    <section class="quantum-layout" aria-label="Bloch sphere lab">
+    <section class="quantum-layout" data-min-level="engineer" aria-label="Bloch sphere lab">
       <article class="quantum-card">
         <div class="quantum-stage">
           <section class="quantum-canvas-panel">
@@ -843,7 +932,7 @@
     </section>
 
     <!-- ══ Analogy bridge ══ -->
-    <section aria-labelledby="analogy-heading" style="margin-top:1rem;">
+    <section aria-labelledby="analogy-heading" data-min-level="explore" style="margin-top:1rem;">
       <h2 id="analogy-heading" style="margin:0 0 0.2rem;color:#f4fbff;font-size:1.25rem;letter-spacing:-0.03em;">Before You Start — Real-World Analogies</h2>
       <p style="margin:0 0 0;color:rgba(225,239,255,0.7);font-size:0.9rem;">Quantum ideas sound abstract until you connect them to something physical. Use these before touching the simulator.</p>
       <div class="quantum-analogy">
@@ -869,7 +958,7 @@
     </section>
 
     <!-- ══ Guided missions ══ -->
-    <section aria-labelledby="missions-heading" style="margin-top:1.5rem;">
+    <section aria-labelledby="missions-heading" data-min-level="understand" style="margin-top:1.5rem;">
       <h2 id="missions-heading" style="margin:0 0 0.2rem;color:#f4fbff;font-size:1.25rem;letter-spacing:-0.03em;">Lab Missions — Do These in Order</h2>
       <p style="margin:0;color:rgba(225,239,255,0.7);font-size:0.9rem;">Open the simulator above and work through each mission. Write down what you observe before reading ahead.</p>
       <div class="quantum-missions">
@@ -930,7 +1019,7 @@
     </section>
 
     <!-- ══ Part 5: Entanglement ══ -->
-    <section class="qp-part" id="part-entangle" aria-labelledby="entangle-heading">
+    <section class="qp-part" id="part-entangle" data-min-level="engineer" aria-labelledby="entangle-heading">
       <div class="qp-part-head">
         <span class="quantum-eyebrow">Part 5</span>
         <h2 id="entangle-heading">Entanglement: One Shared State, Two Places</h2>
@@ -983,7 +1072,7 @@
     </section>
 
     <!-- ══ Part 6: Tunneling ══ -->
-    <section class="qp-part" id="part-tunnel" aria-labelledby="tunnel-heading">
+    <section class="qp-part" id="part-tunnel" data-min-level="engineer" aria-labelledby="tunnel-heading">
       <div class="qp-part-head">
         <span class="quantum-eyebrow">Part 6</span>
         <h2 id="tunnel-heading">Tunneling: Leaking Through Walls</h2>
@@ -1019,7 +1108,7 @@
     </section>
 
     <!-- ══ Real-world + Can/Can't ══ -->
-    <section aria-labelledby="realworld-heading" style="margin-top:1.5rem;">
+    <section aria-labelledby="realworld-heading" data-min-level="engineer" style="margin-top:1.5rem;">
       <h2 id="realworld-heading" style="margin:0 0 0.2rem;color:#f4fbff;font-size:1.25rem;letter-spacing:-0.03em;">Quantum Computers Right Now</h2>
       <p style="margin:0;color:rgba(225,239,255,0.7);font-size:0.9rem;">The Bloch sphere you just used describes real qubits inside real machines.</p>
       <div class="quantum-real-grid">
@@ -1061,7 +1150,7 @@
     </section>
 
     <!-- ══ Quantum is already in your pocket + timeline ══ -->
-    <section class="qp-part" id="part-world" aria-labelledby="pocket-heading">
+    <section class="qp-part" id="part-world" data-min-level="explore" aria-labelledby="pocket-heading">
       <div class="qp-part-head">
         <h2 id="pocket-heading">Quantum Physics Is Already in Your Pocket</h2>
         <p>Quantum computing is the newest application. The older ones are everywhere. Match each device to the big idea behind it.</p>
@@ -1103,7 +1192,7 @@
     </section>
 
     <!-- ══ Glossary ══ -->
-    <section class="qp-part" aria-labelledby="gloss-heading" style="margin-top:1.5rem;">
+    <section class="qp-part" data-min-level="understand" aria-labelledby="gloss-heading" style="margin-top:1.5rem;">
       <div class="qp-part-head"><h2 id="gloss-heading">Vocabulary Checklist</h2></div>
       <div class="qp-table-wrap">
         <table class="qp-table" aria-label="Quantum physics vocabulary">
@@ -1126,14 +1215,14 @@
     </section>
 
     <!-- ══ Quiz ══ -->
-    <section aria-labelledby="quiz-heading" style="margin-top:1.5rem;">
+    <section aria-labelledby="quiz-heading" data-min-level="understand" style="margin-top:1.5rem;">
       <h2 id="quiz-heading" style="margin:0 0 0.2rem;color:#f4fbff;font-size:1.25rem;letter-spacing:-0.03em;">Check Your Understanding</h2>
       <p style="margin:0;color:rgba(225,239,255,0.7);font-size:0.9rem;">Answer all ten before comparing with a classmate.</p>
       <div class="quantum-quiz" id="quizContainer"></div>
     </section>
 
     <!-- ══ Exit ticket ══ -->
-    <section style="margin-top:1rem;">
+    <section data-min-level="understand" style="margin-top:1rem;">
       <div class="quantum-info-card" style="padding:1.1rem;">
         <h2 style="margin:0 0 0.5rem;color:#f4fbff;letter-spacing:-0.02em;">Exit Ticket</h2>
         <p style="margin:0 0 0.7rem;color:rgba(225,239,255,0.8);line-height:1.65;"><strong>Part A (3–4 sentences).</strong> Explain the difference between a qubit before measurement and a classical bit. Your answer must use the words <em>superposition</em>, <em>probability</em>, and <em>phase</em>. Bonus: describe what the H gate does in the spinning-coin analogy.</p>
@@ -1143,6 +1232,7 @@
     </section>
   </main>
 
+  <script src="../../../assets/js/lesson-levels.js"></script>
   <script src="../../../assets/js/lessons/quantum-physics.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
