@@ -30,7 +30,7 @@
     ${studio ? '<p>Changes affect this insert and save on close. Custom voices play in the web studio. The sources below audition separately.</p>' : ''}
     <div class="lc-row">
       <button id="lc-demo">Demo vowel</button><button id="lc-mic">Microphone</button>
-      <button id="lc-open">Loop audio</button><input type="file" accept="audio/*" hidden>
+      <button id="lc-open">Loop audio</button><input type="file" aria-label="Loop audio file" accept="audio/*" hidden>
       <button id="lc-stop">Stop</button>
       <button id="lc-midi">Connect MIDI</button>
       <button id="lc-rec" disabled>Record take</button><a hidden id="lc-save" download="Live Choir.wav">Save WAV</a>

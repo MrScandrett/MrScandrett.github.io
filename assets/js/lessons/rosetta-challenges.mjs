@@ -2,7 +2,7 @@ const $=id=>document.getElementById('tc-'+id);
 const ink='#63e1cc', gold='#ffc76e';
 const line=(x,y,a,b,color,width=2)=>`<line x1="${x}" y1="${y}" x2="${a}" y2="${b}" stroke="${color}" stroke-width="${width}"/>`;
 const dot=(x,y,color)=>`<circle cx="${x}" cy="${y}" r="5" fill="${color}"/>`;
-const label=(x,y,text)=>`<text x="${x}" y="${y}" fill="white" font-size="13">${text}</text>`;
+const label=(x,y,text)=>`<text x="${x}" y="${y}" fill="currentColor" font-size="13">${text}</text>`;
 
 const tasks=[
   {
