@@ -584,9 +584,15 @@ struct MainView::Strip : juce::Component
             b->setEnabled (may);
             b->onClick = [this, b, id = slot.id, add]
             {
-                owner.select (index);
-                if (add) owner.choosePlugin (index, true, *b);
-                else owner.devices.reveal (id), owner.slotMenu (index, id).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b));
+                // select() refreshes this strip, which replaces this very function: everything needed after it is copied out first.
+                auto& main = owner;
+                auto* const button = b;
+                const int row = index;
+                const bool adding = add;
+                const auto slotId = id;
+                main.select (row);
+                if (adding) main.choosePlugin (row, true, *button);
+                else main.devices.reveal (slotId), main.slotMenu (row, slotId).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (button));
             };
         }
         resized();
