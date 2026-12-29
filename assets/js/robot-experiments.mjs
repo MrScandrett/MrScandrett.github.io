@@ -30,7 +30,7 @@ export function experiment(kind, settings) {
       break;
     default: throw new Error('Unknown experiment');
   }
-  const state={bot,boxes,step:0,done:false,hit:false,trigger:null};
+  const state={bot,boxes,points:[{x:bot.x,z:bot.z}],step:0,done:false,hit:false,trigger:null};
   let ticks=0,accumulator=0;
   state.update=seconds=>{
     accumulator+=seconds*120;
@@ -46,6 +46,7 @@ export function experiment(kind, settings) {
         state.hit=state.done=true;
         bot.left=bot.right=0;
       } else if(braking && !bot.left && !bot.right){
+        state.points.push({x:bot.x,z:bot.z});
         ticks=0;
         if(state.step+1===steps.length) state.done=true;
         else state.step++;
@@ -53,4 +54,48 @@ export function experiment(kind, settings) {
     }
   };
   return state;
+}
+
+// Remove stationary turns and merge consecutive moves along the same side.
+function squareSide(points) {
+  const sides=[];
+  for(let i=1;i<points.length;i++){
+    const dx=Math.round((points[i].x-points[i-1].x)*100);
+    const dz=Math.round((points[i].z-points[i-1].z)*100);
+    if(!dx && !dz) continue;
+    const direction=Math.atan2(dz,dx);
+    const length=Math.hypot(dx,dz);
+    if(sides.at(-1)?.direction===direction) sides.at(-1).length+=length;
+    else sides.push({direction,length});
+  }
+  if(sides.length!==4 || !sides.every(s=>s.length===sides[0].length)) return 0;
+  const turns=sides.map((s,i)=>Math.sin(sides[(i+1)%4].direction-s.direction));
+  return turns.every(t=>Math.abs(t)>.99 && t===turns[0]) ? sides[0].length : 0;
+}
+
+export const goals={
+  movement:['Center within 2 cm at 60 cm/s','Center within 2 cm at 100 cm/s'],
+  sensors:['Stop 20 ± 2 cm away at 50 cm/s','Repeat at 90 cm/s'],
+  steering:['Pivot right 90° ± 2° in place','Turn right 90° ± 2° while moving forward'],
+  motors:['Travel 113 ± 1 cm with 1:1 gearing','Match that distance with 2:1 gearing'],
+  programming:['Close a 50 cm square facing forward','Close a 100 cm square facing forward']
+};
+
+export function assess(kind,state,settings){
+  const {bot,boxes,done,hit,points}=state;
+  if(!done || hit) return -1;
+  const cm=bot.distance*100;
+  const angle=bot.yaw*180/Math.PI;
+  switch(kind){
+    case 'movement': return Math.abs(cm-300)<=2 ? [60,100].indexOf(settings.speed) : -1;
+    case 'motors': return Math.abs(cm-113)<=1 ? [1,2].indexOf(settings.ratio) : -1;
+    case 'sensors': return Math.abs(clearance(bot,boxes)*100-20)<=2 ? [50,90].indexOf(settings.speed) : -1;
+    case 'steering':
+      if(Math.abs(angle-90)>2) return -1;
+      return cm<.01 ? 0 : settings.left+settings.right>0 ? 1 : -1;
+    case 'programming':
+      if(Math.hypot(bot.x,bot.z-1.5)>.02 || Math.cos(bot.yaw)<.9999) return -1;
+      return [50,100].indexOf(squareSide(points));
+    default: return -1;
+  }
 }

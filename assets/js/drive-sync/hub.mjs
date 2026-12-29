@@ -1,3 +1,4 @@
+import { progressSummary } from '../vr/scene-progress.mjs';
 import { saveLabel, storageEstimate, previewButton } from "./recovery.mjs";
 import { projectShelf } from './project-shelf.mjs';
 import { appIcon } from "./app-icon.mjs";
@@ -171,7 +172,7 @@ function card(t, v) {
   const li = el("li", { className: "mw-card" },
     el("h3", {}, appIcon(t.icon, t.id), t.name),
     el("strong", { className: "mw-signal", textContent: saveLabel(v.state, books?.state) }),
-    el("p", { textContent: t.what }),
+    el("p", { textContent: progressSummary(t.id) || t.what }),
     el("p", { className: "mw-where", textContent: where(v) }));
   li.dataset.tool = t.id;
   li.dataset.state = v.state;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Liquid Engine Benchmark · ClassroomOS</title>
+  <title>Liquid Engine Lab · ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
@@ -38,6 +38,15 @@
     .le-note { color:var(--muted); font-size:.78rem; line-height:1.55; }
     @media(max-width:800px) { .le-grid { grid-template-columns:1fr; } #le-canvas, #le-2d-canvas { height:360px; } }
     @media(prefers-reduced-motion:reduce) { #le-canvas { cursor:default; } }
+    .le-page [hidden] { display:none!important }
+    .le-page button { min-height:44px }
+    .le-stage { align-self:start }
+    .le-lab button[aria-pressed=true] { background:#86edff; color:#052337 }
+    .le-lab { padding:1rem; border-top:1px solid var(--line); line-height:1.5 }
+    .le-lab p { margin:.55rem 0 }
+    #le-feedback { color:#8de9ff }
+    .le-lab code { overflow-wrap:anywhere; color:#ffda94 }
+    @media(max-width:800px){ #le-canvas,#le-2d-canvas { height:clamp(215px,36svh,360px) } }
   </style>
 </head>
 <body>
@@ -60,14 +69,31 @@
 
   <main class="le-page">
     <header class="le-hero">
-      <span class="le-badge">LiquidEngine · CGI water benchmark</span>
-      <h1>One liquid model, several visual truths</h1>
-      <p>Change the material, wave scale, detail, and camera. The engine shares lightweight motion and material vocabulary across water, lava, honey, and oil while the renderer adds geometry displacement, analytical normals, depth color, highlights, and caustic hints.</p>
+      <span class="le-badge">Computer graphics · Grades 9–12</span>
+      <h1>Liquid Engine Lab</h1>
+      <p>What makes water look rough? Drag to orbit the tank, then test how a shader builds a surface from five waves.</p>
     </header>
     <div class="le-grid">
       <section class="le-stage" aria-label="Interactive liquid engine benchmark">
         <canvas id="le-canvas" aria-label="Interactive 3D liquid surface. Drag to orbit and scroll to zoom."></canvas>
         <canvas id="le-2d-canvas" hidden aria-label="Interactive 2D side view of a liquid surface with depth, reflected light, caustics, and foam."></canvas>
+        <div class="le-lab">
+          <div class="le-buttons" id="le-trials" aria-label="Experiments">
+            <button>1 · Height</button><button>2 · Ripples</button><button>3 · Time</button><button>Free play</button>
+          </div>
+          <div id="le-guide">
+            <p id="le-task"></p>
+            <div class="le-buttons"><button id="le-a">Setting A</button><button id="le-b">Setting B</button></div>
+            <p id="le-question"></p>
+            <div class="le-buttons" id="le-answers"></div>
+          </div>
+          <p id="le-feedback" role="status"></p>
+          <details><summary>Inside the shader</summary>
+            <p><code>height = 1.8 × displacement × (a + b + detail × (c + d + chop))</code></p>
+            <p>Each letter represents a sine wave. Two broad waves carry three smaller ones. Where peaks meet they add. Where a peak meets a trough they can cancel. The shader samples nearby heights to estimate the surface tilt, which changes the reflected light.</p>
+            <p>Exit challenge · Design a rough sea in slow motion. Give your three settings and explain which one controls time. Could you infer real viscosity from these images alone?</p>
+          </details>
+        </div>
       </section>
       <aside class="le-panel" aria-label="Liquid engine controls">
         <h2>Material</h2>
@@ -81,8 +107,9 @@
         <div class="le-control"><label for="le-detail">Fine detail <output id="le-detail-value">1.0</output></label><input id="le-detail" type="range" min="0" max="2" step="0.1" value="1" /></div>
         <div class="le-control"><label for="le-flow">Flow speed <output id="le-flow-value">1.0</output></label><input id="le-flow" type="range" min="0" max="2" step="0.05" value="1" /></div>
         <div class="le-buttons"><button type="button" id="le-view">Underwater view</button><button type="button" id="le-renderer" aria-pressed="false">2D side view</button><button type="button" id="le-motion" aria-pressed="true">Pause motion</button></div>
-        <div class="le-readout"><div><small>Renderer</small><strong>WebGL / shader</strong></div><div><small>Quality</small><strong id="le-quality">Balanced</strong></div><div><small>Wave layers</small><strong>4 analytical</strong></div><div><small>Model</small><strong>Approximation</strong></div></div>
-        <p class="le-note">The moving surface is an educational real-time approximation. It is designed to make displacement, normals, lighting, depth, and motion visible without pretending to solve every molecule.</p>
+        <div class="le-readout"><div><small>Model</small><strong id="le-model">3D shader</strong></div><div><small id="le-stat">Wave terms</small><strong id="le-count">5</strong></div></div>
+        <p class="le-note" id="le-note"></p>
+        <button id="le-drop" hidden>Drop a pulse</button>
       </aside>
     </div>
   </main>
@@ -125,7 +152,7 @@
     }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color:0x11232e, roughness:1 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.75; scene.add(ground);
-    let running = true; let submerged = false;
+    let running = !matchMedia("(prefers-reduced-motion: reduce)").matches; let submerged = false;
     const wave = document.getElementById('le-wave'), detail = document.getElementById('le-detail'), flow = document.getElementById('le-flow');
     const updateLabels = () => { document.getElementById('le-wave-value').textContent = (+wave.value).toFixed(2); document.getElementById('le-detail-value').textContent = (+detail.value).toFixed(1); document.getElementById('le-flow-value').textContent = (+flow.value).toFixed(2); };
     [wave,detail,flow].forEach(input => input.addEventListener('input', () => { surface.uniforms.uWaveHeight.value=+wave.value; surface.uniforms.uDetail.value=+detail.value; surface.uniforms.uFlow.value=+flow.value; updateLabels(); }));
@@ -170,10 +197,96 @@
       sideCtx.restore();
       sideCtx.fillStyle = 'rgba(12,43,57,.65)'; sideCtx.font = `${Math.max(12, height * .025)}px system-ui`; sideCtx.fillText('2D shallow-water view', 18, 28);
     }
-    updateLabels();
+    const el = id => document.getElementById('le-' + id);
+    const tabs = [...el('trials').children];
+    const sliders = [wave,detail,flow];
+    const trials = [
+      ['Predict what doubling displacement will do. Compare A and B at the same frozen instant.', .2, .4,
+       'What happens to the height of each crest above the resting level?', ['It doubles','It stays the same','It quadruples'],0,
+       'Displacement multiplies the whole sum. Twice the multiplier gives twice the height.'],
+      ['Predict what will remain when fine detail reaches zero. Look along the far rim.', 1.5, 0,
+       'Which waves remain in B?', ['None','Two broad waves','All five'],1,
+       'Detail scales the three short waves. The two broad waves keep their shape.'],
+      ['Compare both flow speeds. Use Resume motion if you started paused. Watch how fast a crest passes the rim.', .5, 1.5,
+       'How fast does wave time advance in B compared with A?', ['Half as fast','Twice as fast','Three times as fast'],2,
+       'The shader uses time × flow. Dividing 1.5 by 0.5 gives 3. The height multiplier stays fixed.']
+    ];
+    const done = new Set();
+    let trial = 3;
+    function refresh() {
+      el('motion').textContent = running ? 'Pause motion' : 'Resume motion';
+      el('motion').setAttribute('aria-pressed',running);
+      el('view').disabled = sideMode;
+      detail.disabled = flow.disabled = sideMode;
+      el('drop').hidden = !sideMode;
+      el('model').textContent = sideMode ? '2D ripples' : '3D shader';
+      el('stat').textContent = sideMode ? 'Columns' : 'Active wave terms';
+      el('count').textContent = sideMode ? 96 : +wave.value === 0 ? 0 : +detail.value ? 5 : 2;
+      el('note').textContent = sideMode ? 'A separate model passes motion between neighboring columns. Displacement changes the next pulse. Try dropping a pulse in water, then honey.' : 'The 3D presets change appearance and starting height. Flow controls wave time. These settings do not measure viscosity.';
+      wave.labels[0].firstChild.textContent = sideMode ? 'Pulse strength ' : 'Geometry displacement ';
+    }
+    function select(i) {
+      trial = i;
+      tabs.forEach((tab,j) => tab.setAttribute('aria-pressed',i===j));
+      el('guide').hidden = i===3;
+      el('feedback').textContent = i===3 ? 'Explore freely or choose an experiment above.' : '';
+      if (i===3) return;
+      if (sideMode) el('renderer').click();
+      if (submerged) el('view').click();
+      document.querySelector('[data-material="water"]').click();
+      running = i===2 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const [task,a,b,question,choices,key,why] = trials[i];
+      el('task').textContent = task;
+      el('question').textContent = question;
+      const seen = new Set();
+      const answers = el('answers');
+      answers.replaceChildren();
+      choices.forEach((choice,j) => {
+        const button = document.createElement('button');
+        button.textContent = choice;
+        button.onclick = () => {
+          if (seen.size<2) { el('feedback').textContent = 'Compare A and B first.'; return; }
+          if (j!==key) {
+            el('feedback').textContent = ['Look for the multiplier outside the parentheses.','Which terms are outside the detail multiplier?','Divide the B speed by the A speed.'][i];
+            return;
+          }
+          done.add(i);
+          tabs[i].textContent = tabs[i].textContent.replace(/ ✓$/, '') + ' ✓';
+          el('feedback').textContent = 'Correct. ' + why + ' ' + done.size + '/3 complete. ' + (done.size===3 ? 'Open Inside the shader for your exit challenge.' : 'Choose another experiment.');
+        };
+        answers.append(button);
+      });
+      [a,b].forEach((value,j) => {
+        const button = el(j ? 'b':'a');
+        button.textContent = (j ? 'B · ':'A · ') + ['Height','Detail','Flow'][i] + ' ' + value;
+        button.onclick = () => {
+          seen.add(j);
+          if (i!==2) running=false;
+          surface.uniforms.uTime.value = 1;
+          sliders.forEach((slider,k) => slider.value = k===i ? value : [.34,1,1][k]);
+          wave.dispatchEvent(new Event('input'));
+          el('a').setAttribute('aria-pressed',!j);
+          el('b').setAttribute('aria-pressed',!!j);
+          refresh();
+        };
+      });
+      el('a').click();
+    }
+    tabs.forEach((tab,i) => tab.onclick = () => select(i));
+    function free() { if (trial!==3) select(3); refresh(); }
+    sliders.forEach(input => input.addEventListener('input', event => event.isTrusted ? free() : refresh()));
+    el('materials').addEventListener('click',free);
+    el('renderer').addEventListener('click',free);
+    el('motion').addEventListener('click',() => trial<2 ? free() : refresh());
+    el('drop').onclick = () => {
+      sideSurface.impulse(sideCanvas.width/2,-(12 + Number(wave.value)*22),42);
+      if (!running) el('motion').click();
+    };
+    wave.dispatchEvent(new Event('input'));
+    select(3);
     let last = performance.now();
     const raf = SimKit.raf(SimKit.stage(canvas, sideCanvas)); // both views pause off-screen
-    function animate(now) { raf(animate); syncSize(); const dt = Math.min(.05, (now-last)/1000); last=now; if(running && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { surface.update(dt); sideSurface.update(dt); sidePhase += dt; if (sideMode && sidePhase > nextSideImpulse) { const width = sideCanvas.clientWidth || 800; sideSurface.impulse(width * (.18 + ((sidePhase * .13) % .62)), -(5 + Number(wave.value) * 18), 34); nextSideImpulse = sidePhase + 1.1 + ((sidePhase * 7) % 1.3); } } controls.update(); if (sideMode) drawSideView(); else renderer.render(scene,camera); }
+    function animate(now) { raf(animate); if (!sideMode) syncSize(); const dt = Math.min(.05, (now-last)/1000); last=now; if(running) { surface.update(dt); sideSurface.update(dt); sidePhase += dt; if (sideMode && sidePhase > nextSideImpulse) { const width = sideCanvas.width; sideSurface.impulse(width * (.18 + ((sidePhase * .13) % .62)), -(5 + Number(wave.value) * 18), 34); nextSideImpulse = sidePhase + 1.1 + ((sidePhase * 7) % 1.3); } } controls.update(); if (sideMode) drawSideView(); else renderer.render(scene,camera); }
     raf(animate);
   </script>
 <script src="../../../assets/js/theme-registry.js"></script>

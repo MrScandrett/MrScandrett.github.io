@@ -84,7 +84,7 @@ const PUBLIC_ROOT_PAGES = [
   "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
   "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",
   "updates.html", "video-library.html", "vr.html", "vr/showcase-gallery.html",
-  "vr/solar-system.html", "watch.html", "workbench.html",
+  "vr/exhibition.html", "vr/solar-system.html", "watch.html", "workbench.html",
 ];
 
 function escapeXml(value) {

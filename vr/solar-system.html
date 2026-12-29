@@ -11,9 +11,6 @@
   <script src="../assets/js/theme-registry.js"></script>
   <script src="../assets/js/theme-lighting.js"></script>
   <script src="../assets/js/vr-mode.js" defer></script>
-  <script src="../assets/vendor/d3-geo-runtime.min.js"></script>
-  <script src="../assets/geodata/world/world-data.js"></script>
-  <script src="../assets/js/earth-engine.js"></script>
   <script type="module" src="../assets/js/vr/solar-system.mjs"></script>
 </head>
 <body class="vr-experience">
@@ -32,6 +29,7 @@
   <header class="vr-bar">
     <h1>Solar System Walk</h1>
     <div class="vr-bar-actions">
+      <button type="button" class="vr-button is-quiet" id="scene-sound" aria-pressed="false">Sound off</button>
       <button type="button" class="vr-button" id="vr-enter" disabled>Enter VR</button>
       <a class="vr-button is-quiet" href="../vr.html">← VR Lab</a>
     </div>
@@ -39,22 +37,39 @@
   <p class="vr-status" id="vr-status" role="status">Checking this device for VR…</p>
 
   <main>
+    <div class="vr-bar-actions" id="solar-tools" style="padding:.5rem 1rem;flex-wrap:wrap;background:#0e1a2e">
+      <button class="vr-button" id="home-orbit">Orbit map</button>
+      <button class="vr-button is-quiet" id="phase-light" hidden>Light from side</button>
+      <button class="vr-button" id="tour">Start expedition</button>
+      <button class="vr-button is-quiet" id="walk">Walkway</button>
+      <select class="vr-button is-quiet" id="visit" aria-label="Visit a planet"><option value="">Visit a planet…</option></select>
+      <button class="vr-button is-quiet" id="scale">True distances</button>
+      <button class="vr-button is-quiet" id="motion">Pause</button>
+      <select class="vr-button is-quiet" id="speed" aria-label="Orbit speed">
+        <option value="1">1 day / second</option><option value="10" selected>10 days / second</option><option value="100">100 days / second</option>
+      </select>
+    </div>
+    <p class="vr-status" role="status" id="field-log" hidden></p>
     <div class="vr-stage" data-vr-stage>
-      <canvas id="vr-canvas" aria-label="Three-dimensional solar system. The Sun is behind you and the planets stand in a line ahead, left and right of a walkway. The same facts are in the table below."></canvas>
-      <p class="vr-hint" aria-hidden="true">Drag to look · click the floor to move · click a planet</p>
+      <canvas id="vr-canvas" aria-label="Three-dimensional solar system. Select the orbit map to change scale or start an expedition. The Sun is behind you and the planets stand in a line ahead, left and right of a walkway. The same facts are in the table below."></canvas>
+      <p class="vr-hint" aria-hidden="true">Drag to look · select the map, a planet or the floor</p>
     </div>
 
     <div class="vr-flat">
       <h2>How to explore</h2>
+      <p>During an expedition, change the light angle to compare a bright disk, a half-lit world and a crescent. Can you find the boundary between day and night? Sound cues are optional interface effects.</p>
+      <p>Choose <strong>Start expedition</strong> for eight spacecraft views. In VR, select the expedition sign beside the map. Look for the question at each stop, then select Next. Select Walkway to return. The planet menu jumps directly to a spacecraft view.</p>
+      <p>Select the map to cycle through even spacing, true orbital distances and true relative diameters. The dotted belt represents asteroids between Mars and Jupiter. The spacecraft shows a sample of moons with compressed orbits. Only Earth’s Moon has its own surface map. Moons advance about 29 simulated minutes per second, independent of map speed. Lighting and atmospheric glow are illustrative.</p>
       <p><strong>In a headset:</strong> point at the floor and pull the trigger (or pinch) to teleport. Point at a planet and select it to read about it. Flick a thumbstick to turn 30°.</p>
       <p><strong>Wrist menu</strong> — point at Menu above your left hand with your other hand, or press A or X. Choose Seated to adjust eye height, Recenter to return to the start, or Exit VR.</p>
       <p><strong>Inspect a planet</strong> — aim and hold the grip button or pinch to bring out a copy. Twist to rotate. Hold with both hands and spread them to enlarge it. Release to leave it floating. Choose Put away in the wrist menu to remove it.</p>
       <p><strong>On a screen:</strong> drag to look around, click the floor to move there, click a planet, or use the <em>Go</em> buttons below. With the scene focused, the arrow keys turn and step.</p>
 
       <h2>Is this to scale?</h2>
-      <p>No, and it can’t be. If Earth were the size of a marble, the Sun would be a beach ball 150 m away and Neptune would be 4.5 km down the road. This walk squashes the distances so all eight planets fit in a big room, and it swells the small planets so you can see them. The <strong>order</strong> is right, the <strong>size ranking</strong> is right, and the facts below are real.</p>
+      <p>The entrance map uses circular orbits with real year lengths and illustrative starting positions. Select the map to switch between evenly spaced tracks and proportional distances. One astronomical unit (AU) is the average Earth–Sun distance. Planet markers are enlarged and globe rotation is slowed separately.</p>
+      <p>If Earth were 1.27 cm wide, the Sun would be 1.39 m wide and 150 m away. Neptune would be 4.5 km away. This walk squashes the distances so all eight planets fit in a big room, and it swells the small planets so you can see them. The <strong>order</strong> is right, the <strong>size ranking</strong> is right, and the facts below are real.</p>
 
-<p>Earth surface: NASA Blue Marble historical composite (public domain). Offline geography: Natural Earth v5.1.2, 50m (public domain). Other planet colors remain teaching illustrations.</p>
+<p>Earth imagery from NASA Blue Marble and Black Marble. Night lights are a composite, not a live view. Other planets, cloud maps and rings adapted from <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Venus shows cloud tops. The background uses a dimmed GigaGalaxy Zoom Milky Way panorama by ESO / S. Brunier (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
       <h2>The planets</h2>
       <div class="vr-table-wrap">
         <table>

@@ -1,0 +1,47 @@
+:root { color-scheme: dark; --ink: #fffaf0; --quiet: #e3d9cf; --glass: rgba(26, 16, 34, .84); --edge: rgba(255, 255, 255, .26); --gold: #ffc44d; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #1a1022; color: var(--ink); font: 16px/1.35 Arial, Helvetica, sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: 0; }
+#view:active { cursor: grabbing; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; }
+a { color: #ffe08a; }
+h1, p, dl, dd { margin: 0; }
+h1 { font-size: clamp(1.25rem, 3.2vw, 2.2rem); font-weight: 900; line-height: 1.05; text-shadow: 0 2px 8px #000; }
+button, summary { min-height: 44px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--glass); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+button:hover, summary:hover { background: #43294f; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+#main, #throw { border-color: transparent; background: var(--gold); color: #2b1605; }
+#main:hover, #throw:hover { background: #ffd883; }
+
+#top { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; }
+#top a, #top summary, #top button { pointer-events: auto; }
+#credit { margin-top: 5px; font-size: .95rem; font-weight: 700; text-shadow: 0 1px 5px #000; }
+#facts { display: flex; gap: 6px; }
+#facts > div { min-width: 68px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--glass); text-align: center; }
+#facts dt { color: var(--quiet); font-size: .8rem; font-weight: 700; }
+#facts dd { font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+#bottom { position: fixed; bottom: 0; left: 0; right: 0; display: grid; justify-items: center; gap: 8px; padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
+#bottom > * { pointer-events: auto; }
+#message { max-width: 760px; padding: 7px 16px; border-radius: 8px; background: rgba(255, 250, 240, .95); color: #172033; font-weight: 700; text-align: center; pointer-events: none; }
+.row { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#levers button { min-width: 96px; touch-action: none; user-select: none; -webkit-user-select: none; }
+nav { display: grid; grid-template-columns: repeat(6, auto); gap: 6px; }
+nav button[aria-pressed="true"] { background: #fffaf0; color: #2b1022; }
+#more { position: relative; }
+#more summary { display: flex; align-items: center; list-style: none; }
+#more summary::-webkit-details-marker { display: none; }
+#more:not([open]) > div { display: none; }
+#more > div { position: absolute; right: 0; bottom: calc(100% + 8px); display: grid; gap: 10px; width: min(300px, calc(100vw - 24px)); padding: 14px; border: 1px solid var(--edge); border-radius: 10px; background: #26172f; font-size: .95rem; }
+
+@media (max-width: 760px) {
+  nav { grid-template-columns: repeat(3, 1fr); width: 100%; }
+  nav button { padding: 6px 4px; font-size: .88rem; }
+  .row { gap: 6px; } .row button, .row summary { padding: 6px 10px; font-size: .9rem; }
+  #message { font-size: .92rem; padding: 6px 12px; }
+  #facts > div { min-width: 58px; padding: 4px 8px; }
+}
+@media (max-height: 480px) {   /* a phone on its side */
+  #bottom { gap: 5px; padding-bottom: 6px; } button, summary { min-height: 36px; padding: 4px 9px; font-size: .82rem; } #message { font-size: .82rem; padding: 3px 12px; } h1 { font-size: 1.15rem; } nav { grid-template-columns: repeat(6, auto); width: auto; } #facts dd { font-size: .95rem; } #facts > div { padding: 2px 8px; }
+}

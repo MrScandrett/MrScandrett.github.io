@@ -376,3 +376,56 @@
   font-size: 0.85rem;
   opacity: 0.75;
 }
+
+/* Scene titles and field progress. Keep the center free for picking objects. */
+.vr-experience .mission-strip {
+  --accent:#8ddcff;
+  background:#0b1729; color:#e3f3ff; display:flex; align-items:center;
+  gap:1rem; padding:.45rem 1rem; font-size:.82rem; font-variant-numeric:tabular-nums;
+}
+.vr-experience #museum-nav ~ .mission-strip { --accent:#89e1c4; }
+.vr-experience .mission-strip.earned { --accent:#ffdc89; color:var(--accent); }
+.mission-track { display:flex; flex:1; gap:4px; max-width:30rem; }
+.mission-track span { flex:1; height:6px; background:#34455d; border-radius:3px; }
+.mission-track .started { background:linear-gradient(90deg,var(--accent) var(--portion),#34455d var(--portion)); }
+.mission-track .complete { background:var(--accent); }
+.vr-stage .mission-slate {
+  position:absolute; inset:0 0 auto; pointer-events:none; color:#fff;
+  padding:clamp(14px,3vw,38px); padding-bottom:3rem;
+  background:linear-gradient(180deg,#030b18f5, #071328bf 58%, transparent);
+  text-shadow:0 2px 6px #000;
+}
+.mission-slate strong {display:block; font-size:clamp(1.35rem,3vw,2.6rem); letter-spacing:-.025em; line-height:1.15;}
+.mission-slate span {display:block; margin-top:.35rem; font-size:clamp(.85rem,1.4vw,1rem);color:#d6eeff;}
+#museum-nav ~ .vr-stage .mission-slate strong {font-family:Georgia,serif;}
+.vr-stage .mission-slate.earned strong {color:#ffe09c;}
+.vr-experience .mission-strip[hidden], .vr-stage .mission-slate[hidden] {display:none;}
+@media(prefers-reduced-motion:no-preference) {
+  .mission-slate:not([hidden]) {animation:scene-title .6s ease-out both;}
+  @keyframes scene-title {from {opacity:0;transform:translateY(-6px)} to {opacity:1;transform:none}}
+}
+
+/* Keep the experience title and headset status above animated site backgrounds. */
+body.vr-experience > .vr-bar,
+body.vr-experience > #vr-status {
+  position:relative;
+  z-index:1;
+  background:#0b1424;
+  color:#eef3fb;
+}
+body.vr-experience > .vr-bar h1 {color:#eef3fb;}
+
+/* Compact controls keep the scene in view on narrow displays. */
+@media (max-width:760px), (max-height:530px) {
+  .vr-experience:has(.mission-strip) :is(.vr-bar-actions,#solar-tools,#museum-nav) {
+    flex-wrap:nowrap !important; overflow-x:auto; max-width:100%; min-width:0;
+    gap:.4rem; scrollbar-width:thin; scroll-padding-inline:.5rem;
+  }
+  .vr-experience:has(.mission-strip) .vr-button {
+    flex:none; white-space:nowrap; padding-inline:.85rem; font-size:.875rem;
+  }
+  .vr-experience:has(.mission-strip) .vr-bar {gap:.45rem; padding:.45rem .8rem;}
+  .vr-experience:has(.mission-strip) .vr-status {font-size:.84rem;line-height:1.35;padding:.42rem .8rem;}
+  .vr-experience:has(.mission-strip) .vr-hint {font-size:.76rem;right:12px;width:fit-content;}
+  .vr-experience:has(.mission-strip) .vr-stage canvas {height:clamp(275px,55svh,590px);}
+}

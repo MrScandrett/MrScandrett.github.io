@@ -39,7 +39,7 @@ const say = text => { status.textContent = text; };
 
 /* ── The page, running in a hidden frame ─────────────────────────── */
 let source = safeSource(new URLSearchParams(location.search).get('src') || 'index.html', SITE.href, location.origin);
-const frame = document.createElement('iframe');
+let frame = document.createElement('iframe');
 frame.name = FRAME_NAME;
 frame.title = 'Page shown in the 360° sphere';
 frame.tabIndex = -1;
@@ -49,6 +49,7 @@ Object.assign(frame.style, {
   border: '0', opacity: '0', pointerEvents: 'none'
 });
 
+let navigate;
 let view = null;
 try {
   view = createScene(canvas, {
@@ -86,8 +87,10 @@ function boot({ renderer, scene, camera, syncSize }) {
   const currentTheme = () => (registry ? registry.get(document.documentElement.dataset.theme || 'day') : { id: 'day', swatch: ['#dff1ff', '#6eb6ff'], accentRGB: [0, 113, 227] });
   const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
   const styled = []; // panels that wear the theme's colours (the Exit button keeps its red)
+  const world = document.getElementById('desk-world');
+  world.onchange = applyTheme;
   function applyTheme() {
-    const theme = currentTheme();
+    const theme = world.value && registry ? registry.get(world.value) : currentTheme();
     const look = env.setTheme(theme);
     sound.setLook(look.look);
     const dark = theme.tone === 'dark';
@@ -115,7 +118,7 @@ function boot({ renderer, scene, camera, syncSize }) {
   soundSelect.value = sound.mode;
   soundSelect.addEventListener('change', () => setSound(soundSelect.value));
   const session = () => renderer.xr.getSession && renderer.xr.getSession();
-  const worldOnTile = (plan, u, v) => sphere.localToWorld(pointOnTile(plan, u, v, RADIUS));
+  const worldOnTile = (plan, u, v) => sphere.localToWorld(pointOnTile(plan, u, v, active.meters));
 
   /* Screens: one canvas, texture and patch each. */
   const tiles = []; // { plan, canvas, ctx, texture, mesh }
@@ -364,25 +367,138 @@ function boot({ renderer, scene, camera, syncSize }) {
       t.mesh.material.map = texture;
     } catch { /* The normal texture remains usable if the larger viewport fails. */ }
   }
+  const picker = document.getElementById('desk-window');
+  const distance = document.getElementById('desk-distance');
+  const close = document.getElementById('desk-close');
+  const add = document.getElementById('desk-add');
+  let desktop = false;
+  let active = { frame, meters: 3 };
+  const windows = [active];
+  const sides = [-58, 58].map(yaw => {
+    const image = document.createElement('canvas');
+    image.width = TILE_W;
+    image.height = TILE_H;
+    const map = new THREE.CanvasTexture(image);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3 * TILE_H / TILE_W),
+      new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+    const caption = createPanel(THREE, { width: 2.3, height: 0.22, title: '' });
+    styled.push(caption);
+    floatOnSphere(mesh, yaw, 0, 3);
+    floatOnSphere(caption, yaw, 15, 3);
+    for (const item of [mesh, caption]) {
+      item.visible = false;
+      item.userData.action = () => activate(mesh.userData.entry);
+      buttons.push(item);
+    }
+    return { mesh, caption, image, map };
+  });
+  function updateDesk() {
+    picker.replaceChildren(...windows.map((w, i) => new Option((i + 1) + ' · ' + (w.title || 'Loading…'), i, false, w === active)));
+    distance.value = String(active.meters);
+    close.disabled = windows.length === 1;
+    add.disabled = windows.length >= 3 || !shot;
+    const others = windows.filter(w => w !== active);
+    sides.forEach(({ mesh, caption, image, map }, i) => {
+      const w = others[i];
+      mesh.visible = caption.visible = desktop && !!w?.preview;
+      if (!mesh.visible) {
+        mesh.userData.entry = mesh.userData.preview = null;
+        return;
+      }
+      if (mesh.userData.entry === w && mesh.userData.preview === w.preview) return;
+      mesh.userData.entry = w;
+      mesh.userData.preview = w.preview;
+      image.getContext('2d').drawImage(w.preview, 0, 0);
+      map.needsUpdate = true;
+      caption.userData.setText(w.title.slice(0, 36));
+    });
+  }
+  function activate(next, discard = false) {
+    if (!next || next === active) return;
+    if (discard) {
+      windows.splice(windows.indexOf(active), 1);
+      frame.remove();
+    } else {
+      const tile = tiles[reader.index];
+      if (tile && shot) {
+        active.preview = tile.canvas.cloneNode();
+        active.preview.getContext('2d').drawImage(tile.canvas, 0, 0);
+      }
+      active.reader = reader;
+      frameDoc()?.querySelectorAll('audio, video').forEach(el => el.pause());
+    }
+    active = next;
+    frame = next.frame;
+    desktop = true;
+    shot = null;
+    revision++;
+    keyboard.close();
+    showHotspot(-1, null);
+    ensureTiles(0);
+    counter.textContent = 'Loading…';
+    say('Opening ' + (next.title || 'window') + '…');
+    modeSelect.value = 'Desktop';
+    updateDesk();
+    if (frame.isConnected) onFrameLoad();
+    else document.body.append(frame);
+  }
+  navigate = (url, extra) => {
+    const href = safeSource(url, SITE.href, location.origin);
+    if (!href) return notify('Choose a page on this site.');
+    if (!extra) { frame.src = href; return; }
+    if (!shot || windows.length >= 3) return notify('Wait for loading or close a window first.');
+    const next = { frame: frame.cloneNode(false), meters: 3 };
+    next.frame.addEventListener('load', onFrameLoad);
+    next.frame.src = href;
+    windows.push(next);
+    activate(next);
+  };
+  picker.onchange = () => activate(windows[Number(picker.value)]);
+  close.onclick = () => activate(windows.find(w => w !== active), true);
+  distance.onchange = () => { active.meters = Number(distance.value); layout(); };
+  const cycle = select => {
+    select.selectedIndex = (select.selectedIndex + 1) % select.length;
+    select.onchange();
+  };
+  const deskTools = [
+    ['Add next', () => document.getElementById('walk-next').dispatchEvent(new Event('desk-add'))],
+    ['Window', () => cycle(picker)], ['Distance', () => cycle(distance)],
+    ['World', () => cycle(world)], ['Close', () => close.click()]
+  ].map(([title, run], i) => {
+    const panel = createPanel(THREE, { width: 0.72, height: 0.22, title });
+    panel.userData.action = run;
+    styled.push(panel);
+    buttons.push(panel);
+    return floatOnSphere(panel, (i - 2) * 19, -35, 2.45);
+  });
+  updateDesk();
   function layout() {
     revision++;
-    const plans = readerPlan(reader, tiles.length);
+    const state = desktop ? { ...reader, mode: 'Focus' } : reader;
+    const plans = readerPlan(state, tiles.length);
+    reader.index = state.index;
+    const scale = active.meters / RADIUS;
+    hoverOutline.scale.setScalar(scale);
+    updateDesk();
+    deskTools[2].userData.setText(active.meters + ' m');
     showHotspot(-1, null);
     tiles.forEach((t, i) => {
       if (t.mesh.material.map !== t.texture) t.mesh.material.map.dispose();
       t.mesh.material.map = t.texture;
       t.mesh.visible = !!plans[i];
       if (!plans[i]) return;
+      t.mesh.scale.setScalar(scale);
       t.plan = plans[i];
       geometry(t.mesh, t.plan);
-      if (reader.mode === 'Focus') sharpenFocus(t, revision);
+      if (state.mode === 'Focus') sharpenFocus(t, revision);
     });
-    modeSelect.value = reader.mode;
+    modeSelect.value = desktop ? 'Desktop' : reader.mode;
     if (frameDoc()) placeMedia(frameDoc(), findMainScroller(frameDoc()));
     counter.textContent = tiles.length ? (reader.index + 1) + ' / ' + tiles.length : 'Loading…';
-    modePanel.userData.setText(reader.mode);
+    modePanel.userData.setText(modeSelect.value);
     titlePanel.userData.setText(counter.textContent + (reader.mark == null ? '' : '   ★ ' + (reader.mark + 1)));
-    const focus = reader.mode === 'Focus';
+    const focus = state.mode === 'Focus';
     for (const panel of [...buttons.slice(0, 5), titlePanel]) {
       const pitch = focus ? 26 : 19;
       panel.position.set(...spherePoint(panel.userData.yaw, pitch, RADIUS - 0.06));
@@ -396,7 +512,10 @@ function boot({ renderer, scene, camera, syncSize }) {
   function action(label) {
     if (!tiles.length) return;
     if (label === 'Model') return toggleModel();
-    if (label === 'View') reader.mode = modes[(modes.indexOf(reader.mode) + 1) % modes.length];
+    if (label === 'View') {
+      modeSelect.selectedIndex = (modeSelect.selectedIndex + 1) % modeSelect.length;
+      return modeSelect.dispatchEvent(new Event('change'));
+    }
     if (label === 'Reset') reader = readerState({ mode: reader.mode, index: reader.index, mark: reader.mark });
     if (label === 'Mark') { reader.mark = reader.index; notify('Saved panel ' + (reader.index + 1), 1800); }
     if (label === 'Recall') {
@@ -410,7 +529,7 @@ function boot({ renderer, scene, camera, syncSize }) {
     }
     if (label === 'Larger' || label === 'Smaller') {
       const delta = label === 'Larger' ? 4 : -4;
-      if (reader.mode === 'Workspace') reader.slots[tiles[reader.index].plan.slot].size += delta;
+      if (!desktop && reader.mode === 'Workspace') reader.slots[tiles[reader.index].plan.slot].size += delta;
       else { reader.mode = 'Focus'; reader.zoom += delta; }
       reader = readerState(reader);
     }
@@ -427,13 +546,13 @@ function boot({ renderer, scene, camera, syncSize }) {
   const modePanel = tools[0];
   const modelPanel = tools.at(-1);
   modelPanel.visible = false;
-  modeSelect.addEventListener('change', () => { reader.mode = modeSelect.value; layout(); });
+  modeSelect.addEventListener('change', () => { desktop = modeSelect.value === 'Desktop'; if (!desktop) reader.mode = modeSelect.value; layout(); });
   for (const button of document.querySelectorAll('[data-reader]')) {
     button.addEventListener('click', () => action(button.dataset.reader));
   }
   function beginDrag(hit) {
     const t = tiles[hit.object.userData.tile];
-    if (!t || reader.mode !== 'Workspace') return;
+    if (!t || desktop || reader.mode !== 'Workspace') return;
     const index = t.plan.index;
     const slot = reader.slots[t.plan.slot];
     const start = sphere.worldToLocal(hit.point.clone()).normalize();
@@ -529,7 +648,8 @@ function boot({ renderer, scene, camera, syncSize }) {
     try { return frame.contentDocument; } catch { return null; }
   }
 
-  function onFrameLoad() {
+  function onFrameLoad(event) {
+    if (event && event.target !== frame) return;
     let href = 'about:blank';
     try { href = frame.contentWindow.location.href; } catch { /* cross-origin */ }
     if (href === 'about:blank') return; // the empty document every new iframe starts with
@@ -547,7 +667,18 @@ function boot({ renderer, scene, camera, syncSize }) {
     modelPanel.visible = false;
     reader = readerState();
     try { reader = readerState(JSON.parse(localStorage.getItem(key()))); } catch {}
-    for (const type of ['input', 'change', 'toggle']) doc.addEventListener(type, refresh, true);
+    if (!event && active.reader) reader = active.reader;
+    if (event) {
+      ensureTiles(0);
+      counter.textContent = 'Loading…';
+      showHotspot(-1, null);
+    }
+    active.title = doc.title || here || 'Page';
+    updateDesk();
+    if (event) for (const type of ['input', 'change', 'toggle']) doc.addEventListener(type, () => {
+      if (frameDoc() === doc) refresh();
+    }, true);
+    else refresh();
     normalLink.href = source;
     pageName.textContent = doc.title || here || 'this page';
     titlePanel.userData.setText((doc.title || 'Page').slice(0, 44));
@@ -634,7 +765,7 @@ function boot({ renderer, scene, camera, syncSize }) {
     canvas,
     sound,
     beginDrag,
-    targets: () => keyboard.mesh.visible ? [keyboard.mesh] : [...buttons, ...(model?.visible ? [model] : []), ...tiles.filter(t => t.mesh.visible).map(t => t.mesh)],
+    targets: () => keyboard.mesh.visible ? [keyboard.mesh] : [...buttons.filter(b => b.visible), ...(model?.visible ? [model] : []), ...tiles.filter(t => t.mesh.visible).map(t => t.mesh)],
     onAim: hit => {
       if (!hit || !hit.uv || hit.object.userData.tile === undefined) { showHotspot(-1, null); return; }
       const tileIndex = hit.object.userData.tile;
@@ -781,7 +912,7 @@ function boot({ renderer, scene, camera, syncSize }) {
   const input = document.getElementById('walk-input');
   const list = document.getElementById('walk-pages');
   const pos = document.getElementById('walk-pos');
-  const here = source ? sourceParam(source, SITE.href) : null;
+
   let pages = [{ url: 'index.html', title: 'Home page' }];
   try {
     const res = await fetch(new URL('data/lessons.json', SITE));
@@ -790,17 +921,26 @@ function boot({ renderer, scene, camera, syncSize }) {
     pages = pages.concat(lessons.map(l => ({ url: l.url, title: l.title })));
   } catch { /* the home page alone still works */ }
   list.replaceChildren(...pages.map(p => Object.assign(document.createElement('option'), { value: p.url, label: p.title })));
-  const at = pages.findIndex(p => p.url === (here || '').replace(/[?#].*$/, ''));
+  const current = () => pages.findIndex(p => p.url === (sourceParam(source || '', SITE.href) || '').replace(/[?#].*$/, ''));
+  const at = current();
   if (at >= 0) pos.textContent = `${at + 1} of ${pages.length}`;
-  const go = url => { location.search = `?src=${encodeURIComponent(url)}`; };
-  const step = dir => go(pages[((at < 0 ? 0 : at + dir) + pages.length) % pages.length].url);
+  const go = (url, extra) => {
+    if (navigate) navigate(url, extra);
+    else location.search = '?src=' + encodeURIComponent(url);
+    pos.textContent = (pages.findIndex(p => p.url === url) + 1) + ' of ' + pages.length;
+  };
+  const step = (dir, extra = false) => go(pages[(current() + dir + pages.length) % pages.length].url, extra);
+  document.getElementById('walk-next').addEventListener('desk-add', () => step(1, true));
   document.getElementById('walk-prev').addEventListener('click', () => step(-1));
   document.getElementById('walk-next').addEventListener('click', () => step(1));
   form.addEventListener('submit', e => {
     e.preventDefault();
     const q = input.value.trim().toLowerCase();
-    if (!q) return;
+    if (!q) { pos.textContent = 'Choose a lesson first.'; input.focus(); return; }
     const hit = pages.find(p => p.url.toLowerCase() === q) || pages.find(p => p.title.toLowerCase().includes(q) || p.url.toLowerCase().includes(q));
-    if (hit) go(hit.url); else pos.textContent = 'No page matches that.';
+    if (hit) {
+      go(hit.url, e.submitter?.id === 'desk-add');
+      input.value = '';
+    } else pos.textContent = 'No page matches that.';
   });
 }());

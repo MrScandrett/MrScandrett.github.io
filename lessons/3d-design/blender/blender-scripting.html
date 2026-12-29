@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Python in Blender · Soundstage | ClassroomOS</title>
+  <meta name="description" content="Build a concert stage with a Python loop, then light and render the scene in Blender.">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
+
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css"><link rel="stylesheet" href="../../../assets/css/lesson-print.css"><link rel="stylesheet" href="../../../assets/css/lessons/blender-scripting.css">
+</head>
+<body class="theme-liquid-woodland theme-steam"><a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+<main id="main-content" class="soundstage">
+  <a href="blender-workspaces-pathway.html">← 3D workspaces</a>
+  <h1>Python in Blender</h1>
+  <p>Build a concert backdrop with one loop. Predict which column will move when you change the rise, then test your idea.</p>
+  <section class="rig" aria-label="Column designer">
+    <div>
+      <svg id="stage-preview" viewBox="0 0 640 360" role="img" aria-labelledby="stage-caption"></svg>
+      <p id="stage-caption"></p>
+    </div>
+    <div class="rack">
+      <h2>Shape the skyline</h2>
+      <label>Columns <output id="count-out"></output><input id="count" type="range" min="3" max="16" value="8"></label>
+      <label>Center spacing <output id="spacing-out"></output><input id="spacing" type="range" min="1" max="2" step=".1" value="1.2"></label>
+      <label>Rise per step <output id="rise-out"></output><input id="rise" type="range" min="0" max=".8" step=".05" value=".35"></label>
+      <label>Inspect loop index <output id="index-out"></output><input id="index" type="range" min="0" max="7" value="3"></label>
+      <div id="trace" role="status"></div>
+    </div>
+  </section>
+  <section class="pair">
+    <div>
+      <h2>Read the loop</h2>
+      <p><code>range(count)</code> starts at zero and stops just before count. Each pass adds a cube. Its width stays at 0.8 units. Its height grows by one rise per index.</p>
+      <p>The origin of a cube is its center. Setting Z to half the height keeps the base on the floor. Move the index slider to trace one pass in gold.</p>
+      <form id="challenge">
+        <h3>Design check</h3>
+        <p>Fit eight columns into exactly 7.8 units of total width. Make the final column 4.5 units tall. Include the outside edges.</p>
+        <button>Check my design</button>
+        <p id="feedback" role="status"></p>
+      </form>
+    </div>
+    <div>
+      <h2>Run it in Blender</h2>
+      <pre tabindex="0"><code id="python"></code></pre>
+      <button id="download">Download soundstage.py</button>
+      <p>The preview illustrates the math. Blender runs the Python. In a new file, remove the default cube, switch to Scripting, open the downloaded file in the Text Editor and choose Run Script in Object Mode. Frame all with Home in the viewport.</p>
+      <p>Each run adds another set. Undo before retrying. If you see <code>No module named bpy</code>, open the script inside Blender.</p>
+    </div>
+  </section>
+  <section id="capstone" class="lesson-section">
+    <h2>Capstone · A stage for a live performance</h2>
+    <p>Design for a solo performer. Keep a clear space at center stage and make the performer visible against the columns. Choose a quiet recital or an energetic opening act.</p>
+    <ol>
+      <li><a href="blender-interface-basics.html">Layout</a> · Add a wide cube as a platform with its top at Z = 0. Place a cylinder in front of the backdrop as a performer stand-in.</li>
+      <li><a href="blender-sculpting.html">Sculpting</a> · Shape a subdivided sphere into a centerpiece. Compare its curves with the straight columns.</li>
+      <li><a href="blender-geometry-nodes.html">Geometry Nodes</a> · Use Mesh Line and Instance on Points with a small cube to repeat footlights along the front edge. How does changing Count differ from rerunning Python?</li>
+      <li><a href="blender-materials-render.html">Shading and rendering</a> · Give the backdrop and performer contrasting materials. Aim an area light at the performer. Frame the entire stage and render two lighting choices.</li>
+      <li><a href="blender-compositing.html">Compositing</a> · Adjust exposure on your preferred shot. Compare it with the original at thumbnail size. Can a classmate locate the performer immediately?</li>
+    </ol>
+    <h3>Portfolio check · one point each</h3>
+    <div class="checklist">
+      <label><input type="checkbox"> My .py file reproduces the backdrop. I can explain why the last index is count − 1.</label>
+      <label><input type="checkbox"> My .blend file includes the stage, sculpture, performer and procedural lights.</label>
+      <label><input type="checkbox"> Two PNG renders show a deliberate change in lighting or exposure.</label>
+      <label><input type="checkbox"> My caption names the audience, describes peer feedback and explains my revision.</label>
+    </div>
+    <p data-check-status role="status">0/4 checked</p>
+    <button data-complete-lesson="4">Mark lesson complete</button>
+  </section>
+</main>
+<script src="../../../assets/js/lessons/blender-scripting.js"></script>
+<script src="../../../assets/js/lessons/blender-workspaces.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body></html>

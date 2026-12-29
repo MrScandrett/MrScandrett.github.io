@@ -1,3 +1,6 @@
+import { neighborhood, floorAt } from "./neighborhood.js";
+import { landscape } from "./park.js";
+import { createLightView } from "../../../assets/js/rosetta3d/light-view.mjs";
 import { THREE } from "../../../assets/vendor/three-bundle.min.js";
 
 function hasWebGL() {
@@ -132,6 +135,9 @@ function runGame() {
       if (!raw) return def;
       const p = JSON.parse(raw);
       return {
+        tagReturned: p.tagReturned === true,
+        carrying: p.carrying === true && p.tagReturned !== true,
+        agility: p.agility === true,
         treats: typeof p.treats === "number" ? p.treats : 0,
         levels: { ...def.levels, ...(p.levels || {}) },
         unlocked: {
@@ -176,7 +182,7 @@ function runGame() {
       osc.connect(g); g.connect(this.master);
       osc.start(t0); osc.stop(t0 + duration + 0.02);
     }
-    noiseBurst({ duration = 0.25, gain = 0.3, filterFreq = 1200, filterType = "bandpass", q = 1 }) {
+    noiseBurst({ duration = 0.25, gain = 0.3, filterFreq = 1200, filterType = "bandpass", q = 1, pan = 0 }) {
       if (!this.ctx || this.muted) return;
       const t0 = this.ctx.currentTime;
       const bufferSize = Math.floor(this.ctx.sampleRate * duration);
@@ -188,7 +194,12 @@ function runGame() {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(gain, t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-      src.connect(filt); filt.connect(g); g.connect(this.master);
+      src.connect(filt); filt.connect(g);
+      if (pan && this.ctx.createStereoPanner) {
+        const stereo = this.ctx.createStereoPanner();
+        stereo.pan.value = pan;
+        g.connect(stereo).connect(this.master);
+      } else g.connect(this.master);
       src.start(t0);
     }
     bark() { this.noiseBurst({ duration: 0.12, gain: 0.5, filterFreq: 900, q: 0.7 }); this.tone({ freq: 220, duration: 0.14, type: "square", gain: 0.18, glideTo: 140 }); }
@@ -219,7 +230,8 @@ function runGame() {
       const src = this.ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
       const filt = this.ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 500;
       const g = this.ctx.createGain(); g.gain.value = 0.05;
-      src.connect(filt); filt.connect(g); g.connect(this.master); src.start();
+      src.connect(filt); filt.connect(g);
+      g.connect(this.master); src.start();
       const padFreqs = [130.8, 164.8, 196];
       this.padOscs = padFreqs.map((f) => {
         const o = this.ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
@@ -261,33 +273,35 @@ function runGame() {
 
   // -------------------------------------------------------- renderer/scene
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8fd4f7);
-  scene.fog = new THREE.Fog(0x8fd4f7, 40, 105);
+  const constrained = matchMedia("(pointer: coarse)").matches || navigator.hardwareConcurrency <= 4;
+  const lights = createLightView(THREE, { scene, renderer, constrained });
+  // Outdoor level with sunlight only. Keep the park bright for spotting frisbees.
+  const sky = { time: 14, turn: 25, fog: 126, fill: 1.13, day: 0 };
+  lights.sync({ name: "Bark Park", objects: [], sky });
 
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 200);
   camera.position.set(0, 5, 12);
   camera.lookAt(0, 1, 0);
 
-  scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x6f8a4c, 1.0));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-  const sun = new THREE.DirectionalLight(0xfff4dd, 1.35);
-  sun.position.set(30, 42, 18);
-  scene.add(sun);
-
+  let lastWidth = 0, lastHeight = 0;
   function resize() {
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
+    const budget = constrained ? 1280 * 720 : 1920 * 1080;
+    const ratio = Math.min(window.devicePixelRatio || 1, constrained ? 1.5 : 2,
+      Math.sqrt(budget / (width * height)));
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    if (width === lastWidth && height === lastHeight) return;
+    lastWidth = width;
+    lastHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(canvas);
 
   // -------------------------------------------------------------- shadows
   const shadowGeo = new THREE.CircleGeometry(1, 16);
@@ -301,36 +315,16 @@ function runGame() {
   function updateBlobShadow(shadow, worldPos) {
     shadow.mesh.position.x = worldPos.x;
     shadow.mesh.position.z = worldPos.z;
-    const height = Math.max(0, worldPos.y);
+    const surface = floorAt(worldPos);
+    shadow.mesh.position.y = surface < 0 ? -.02 : surface + .02;
+    const height = Math.max(0, worldPos.y-surface);
     const scaleMul = Math.max(0.3, 1 - height * 0.12);
     shadow.mesh.scale.set(shadow.baseRadius * scaleMul, shadow.baseRadius * scaleMul, 1);
-    shadow.mesh.material.opacity = 0.34 * scaleMul;
+    shadow.mesh.material.opacity = 0.18 * scaleMul;
   }
 
   // ---------------------------------------------------------------- world
-  function makeGrassTexture() {
-    const size = 32;
-    const c = document.createElement("canvas"); c.width = size; c.height = size;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#5fae4a"; ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 140; i++) {
-      ctx.fillStyle = Math.random() < 0.5 ? "#4f9c3d" : "#6fc158";
-      ctx.fillRect(Math.floor(Math.random() * size), Math.floor(Math.random() * size), 1, 1);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(24, 24);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(PARK_HALF * 3, PARK_HALF * 3),
-    new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  const ground = landscape(scene, PARK_HALF, constrained);
 
   function createFence() {
     const group = new THREE.Group();
@@ -369,7 +363,7 @@ function runGame() {
     group.add(trunk);
     for (let i = 0; i < 3; i++) {
       const leaf = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.75 - i * 0.08, 0),
+        new THREE.IcosahedronGeometry(0.94 - i * 0.1, 1),
         new THREE.MeshStandardMaterial({ color: leafColors[i % leafColors.length], flatShading: true })
       );
       leaf.position.set((Math.random() - 0.5) * 0.3, 1.5 + i * 0.5, (Math.random() - 0.5) * 0.3);
@@ -377,14 +371,19 @@ function runGame() {
     }
     return group;
   }
-  for (let i = 0; i < 18; i++) {
+  const trees = [];
+  for (let i = 0; i < 26; i++) {
     const tree = createTree();
-    const angle = (i / 18) * Math.PI * 2 + rand(-0.12, 0.12);
+    const angle = (i / 26) * Math.PI * 2 + rand(-0.12, 0.12);
     const r = PARK_HALF + rand(2, 7);
     tree.position.set(Math.sin(angle) * r, 0, Math.cos(angle) * r);
-    tree.scale.setScalar(rand(0.85, 1.25));
+    tree.scale.setScalar(rand(1.45, 2.25));
+    if (Math.abs(tree.position.z)>36) tree.position.z=Math.sign(tree.position.z)*35.7;
+    trees.push(tree);
     scene.add(tree);
   }
+
+  const tickTown = neighborhood(scene,ground,trees,sky);
 
   function createBench() {
     const mat = new THREE.MeshStandardMaterial({ color: 0x8a5a34, flatShading: true });
@@ -402,6 +401,7 @@ function runGame() {
   const bench = createBench();
   bench.position.set(OWNER_POS.x + 2.4, 0, OWNER_POS.z + 0.5);
   bench.rotation.y = -0.4;
+  bench.position.y=floorAt(bench.position);
   scene.add(bench);
 
   function createHydrant() {
@@ -415,6 +415,7 @@ function runGame() {
   }
   const hydrant = createHydrant();
   hydrant.position.set(10, 0, -6);
+  hydrant.position.y=floorAt(hydrant.position);
   scene.add(hydrant);
 
   function createSign() {
@@ -444,110 +445,117 @@ function runGame() {
     }
     return group;
   }
+  BEE_HOME.y=floorAt(BEE_HOME);
   scene.add(createFlowerPatch(BEE_HOME));
 
   const clouds = [];
-  function createCloud() {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true });
-    const group = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(rand(1.6, 2.6), rand(0.8, 1.2), rand(1.4, 2.2)), mat);
-      box.position.set(rand(-1.4, 1.4), rand(-0.2, 0.2), rand(-0.8, 0.8));
-      group.add(box);
+  const puff = new THREE.SphereGeometry(1, 14, 10);
+  const vapor = new THREE.MeshStandardMaterial({ color: 0xfffaf3, emissive: 0xb4c8e2, emissiveIntensity: .77, roughness: 1 });
+  for (let i = 0; i < 18; i++) {
+    const cloud = new THREE.Group();
+    for (let j = -2; j <= 2; j++) {
+      const lobe = new THREE.Mesh(puff, vapor);
+      const height = (3 - Math.abs(j)) * rand(.65, 1.25);
+      lobe.scale.set(rand(2.5, 4), height, 2.7);
+      lobe.position.set(j * 2.6, height * .65, rand(-1, 1));
+      cloud.add(lobe);
     }
-    return group;
-  }
-  for (let i = 0; i < 6; i++) {
-    const cloud = createCloud();
-    cloud.position.set(rand(-60, 60), rand(16, 23), rand(-55, 55));
+    cloud.position.set(rand(-85,85), rand(10,17), Math.sin(i*2.4)*66);
     scene.add(cloud);
-    clouds.push({ mesh: cloud, speed: rand(0.4, 1.2) });
+    clouds.push({ mesh: cloud, speed: rand(.18,.42) });
   }
   function updateClouds(dt) {
     for (const c of clouds) {
       c.mesh.position.x += c.speed * dt;
-      if (c.mesh.position.x > 70) c.mesh.position.x = -70;
+      if (c.mesh.position.x > 120) c.mesh.position.x = -120;
     }
   }
 
   // ----------------------------------------------------------- dog builder
-  const legGeo = new THREE.BoxGeometry(0.2, 0.5, 0.2);
-  const bodyGeo = new THREE.BoxGeometry(0.95, 0.6, 1.6);
-  const headGeo = new THREE.BoxGeometry(0.5, 0.42, 0.46);
-  const snoutGeo = new THREE.BoxGeometry(0.28, 0.24, 0.32);
-  const noseGeo = new THREE.BoxGeometry(0.08, 0.08, 0.05);
-  const earGeo = new THREE.BoxGeometry(0.16, 0.22, 0.06);
-  const tailGeo = new THREE.BoxGeometry(0.13, 0.13, 0.5);
-  const eyeGeo = new THREE.SphereGeometry(0.045, 6, 6);
-  const bandanaGeo = new THREE.BoxGeometry(0.58, 0.16, 0.5);
-  const hatCapGeo = new THREE.BoxGeometry(0.34, 0.14, 0.34);
+  const oval = new THREE.SphereGeometry(1, 16, 12);
+  const cream = new THREE.MeshStandardMaterial({ color: 0xffedce });
+  const tongue = new THREE.MeshStandardMaterial({ color: 0xef7780 });
+  const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  function part(parent, mat, x, y, z, width, height, depth) {
+    const mesh = new THREE.Mesh(oval, mat);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(width,height,depth);
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  const bandanaGeo = new THREE.CylinderGeometry(.33,.39,.15,24);
+  const hatCapGeo = new THREE.SphereGeometry(.27,16,8,0,Math.PI*2,0,Math.PI/2);
   const hatPartyGeo = new THREE.ConeGeometry(0.2, 0.34, 8);
 
   function buildDog(opts) {
     const coat = (opts && opts.coat) || "#c88a4a";
-    const bodyMat = new THREE.MeshStandardMaterial({ color: coat, flatShading: true, roughness: 0.9 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: shade(coat, -0.25), flatShading: true, roughness: 0.9 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: coat, roughness: 0.86 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: shade(coat, -0.25), roughness: 0.86 });
     const noseMat = new THREE.MeshStandardMaterial({ color: 0x2b2320, flatShading: true });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x171310 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x171310, roughness: .18 });
     const bandanaMat = new THREE.MeshStandardMaterial({ color: 0xe2453c, flatShading: true });
     const hatMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, flatShading: true });
 
     const root = new THREE.Group();
     const legHeight = 0.5;
-    const legSpecs = [["FL", 0.34, 0.55], ["FR", -0.34, 0.55], ["BL", 0.34, -0.55], ["BR", -0.34, -0.55]];
+    const legSpecs = [["FL", 0.255, 0.51], ["FR", -0.255, 0.51], ["BL", 0.255, -0.51], ["BR", -0.255, -0.51]];
     const legs = {};
     for (const [name, x, z] of legSpecs) {
       const hip = new THREE.Object3D();
       hip.position.set(x, legHeight, z);
-      const leg = new THREE.Mesh(legGeo, darkMat);
-      leg.position.y = -legHeight / 2;
-      hip.add(leg);
+      part(hip, bodyMat, 0,-.12,0,.126,.29,.14);
+      part(hip, cream, 0,-.41,.045,.13,.095,.175);
       root.add(hip);
       legs[name] = hip;
     }
 
-    const bodyY = legHeight + 0.3;
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
-    body.position.set(0, bodyY, 0);
-    root.add(body);
 
+    part(root, bodyMat, 0,.74,0,.39,.355,.86);
+    part(root, bodyMat, 0,.75,-.48,.405,.37,.405);
+    part(root, bodyMat, 0,.89,.54,.398,.485,.41).rotation.x = .32;
+    part(root, cream, 0,.78,.755,.27,.345,.22);
     const headPivot = new THREE.Object3D();
-    headPivot.position.set(0, bodyY + 0.28, 0.95);
+    headPivot.position.set(0,1.32,.78);
     root.add(headPivot);
-    headPivot.add(new THREE.Mesh(headGeo, bodyMat));
-    const snout = new THREE.Mesh(snoutGeo, bodyMat);
-    snout.position.set(0, -0.06, 0.36);
-    headPivot.add(snout);
-    const nose = new THREE.Mesh(noseGeo, noseMat);
-    nose.position.set(0, -0.02, 0.53);
-    headPivot.add(nose);
-    const earL = new THREE.Mesh(earGeo, darkMat); earL.position.set(0.2, 0.24, -0.05); earL.rotation.z = 0.3; headPivot.add(earL);
-    const earR = new THREE.Mesh(earGeo, darkMat); earR.position.set(-0.2, 0.24, -0.05); earR.rotation.z = -0.3; headPivot.add(earR);
-    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(0.15, 0.06, 0.24); headPivot.add(eyeL);
-    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(-0.15, 0.06, 0.24); headPivot.add(eyeR);
+    part(headPivot, bodyMat, 0,0,0,.425,.39,.395);
+    part(headPivot, noseMat, 0,-.177,.39,.163,.085,.147);
+    const tongueTip = part(headPivot, tongue, 0,-.22,.478,.092,.1,.046);
+    part(headPivot, cream, 0,-.085,.396,.222,.146,.194);
+    part(headPivot, noseMat, 0,-.016,.555,.105,.072,.065);
+    const ears = [], eyes = [], highlights = [];
+    for (const side of [-1,1]) {
+      const ear = part(headPivot,darkMat,side*.376,.055,-.044,.136,.299,.17);
+      ear.rotation.z = side*.38;
+      ears.push(ear);
+      eyes.push(part(headPivot,eyeMat,side*.174,.065,.352,.065,.079,.049));
+      highlights.push(part(headPivot,glint,side*.174-.014,.091,.396,.017,.018,.012));
+      part(headPivot,cream,side*.19,.184,.29,.072,.032,.032);
+    }
 
     const hatCap = new THREE.Mesh(hatCapGeo, hatMat);
-    hatCap.position.set(0, 0.24, 0.02); hatCap.visible = false; headPivot.add(hatCap);
+    part(hatCap,hatMat,0,0,.21,.265,.025,.22);
+    hatCap.position.set(0, .302, .02); hatCap.visible = false; headPivot.add(hatCap);
     const hatParty = new THREE.Mesh(hatPartyGeo, hatMat);
-    hatParty.position.set(0, 0.35, 0.02); hatParty.visible = false; headPivot.add(hatParty);
+    hatParty.position.set(0, .51, 0.02); hatParty.visible = false; headPivot.add(hatParty);
 
     const tailPivot = new THREE.Object3D();
-    tailPivot.position.set(0, bodyY + 0.18, -0.82);
+    tailPivot.position.set(0,.91,-.75);
     root.add(tailPivot);
-    const tail = new THREE.Mesh(tailGeo, darkMat);
-    tail.position.set(0, 0, -0.22);
-    tail.rotation.x = -0.4;
-    tailPivot.add(tail);
+    part(tailPivot,bodyMat,0,.14,-.19,.105,.11,.32).rotation.x = .61;
+    part(tailPivot,cream,0,.36,-.424,.097,.204,.092).rotation.x = -.56;
 
     const bandana = new THREE.Mesh(bandanaGeo, bandanaMat);
-    bandana.position.set(0, bodyY + 0.18, 0.62);
+    bandana.position.set(0, 1.1, .625);
+    bandana.rotation.x = .28;
     bandana.visible = false;
     root.add(bandana);
 
     const shadow = makeBlobShadow(0.55);
 
     return {
-      root, legs, headPivot, tailPivot, shadow, walkPhase: 0, tailPhase: 0,
+      root, legs, ears, eyes, highlights, tongueTip, headPivot, tailPivot, shadow,
+      walkPhase: 0, tailPhase: 0, breath: rand(0,6.28), blink: rand(1,5),
       setCoat(color) { bodyMat.color.set(color); darkMat.color.set(shade(color, -0.25)); },
       setBandana(color) { if (!color) { bandana.visible = false; } else { bandana.visible = true; bandanaMat.color.set(color); } },
       setHat(type, color) {
@@ -565,19 +573,40 @@ function runGame() {
   }
   function updateDogAnim(dog, state, dt) {
     dog.walkPhase += dt * (state.moving ? 8 + (state.speedFactor || 1) * 2 : 2);
-    const swing = state.moving ? 0.5 : 0.06;
-    dog.legs.FL.rotation.x = Math.sin(dog.walkPhase) * swing;
-    dog.legs.BR.rotation.x = Math.sin(dog.walkPhase) * swing;
-    dog.legs.FR.rotation.x = Math.sin(dog.walkPhase + Math.PI) * swing;
-    dog.legs.BL.rotation.x = Math.sin(dog.walkPhase + Math.PI) * swing;
+    // Diagonal pairs trot together. Lift the paw on recovery and plant it on contact.
+    const swing = state.moving ? .56 : 0;
+    const stride = Math.sin(dog.walkPhase)*swing;
+    dog.legs.FL.rotation.x = dog.legs.BR.rotation.x = stride;
+    dog.legs.FR.rotation.x = dog.legs.BL.rotation.x = -stride;
+    const lift = state.moving && !state.jumping ? Math.cos(dog.walkPhase)*.105 : 0;
+    const hip = .5 - .4*(1-Math.cos(stride));
+    dog.legs.FL.position.y = dog.legs.BR.position.y = hip + Math.max(0,-lift);
+    dog.legs.FR.position.y = dog.legs.BL.position.y = hip + Math.max(0,lift);
     if (state.jumping) {
       dog.legs.FL.rotation.x = -0.4; dog.legs.FR.rotation.x = -0.4;
       dog.legs.BL.rotation.x = 0.5; dog.legs.BR.rotation.x = 0.5;
     }
     dog.tailPhase += dt * (state.excited ? 13 : 4.5);
-    dog.tailPivot.rotation.y = Math.sin(dog.tailPhase) * (state.excited ? 0.85 : 0.35);
-    if (state.barking) dog.headPivot.rotation.x = THREE.MathUtils.lerp(dog.headPivot.rotation.x, -0.35, 0.4);
-    else dog.headPivot.rotation.x = THREE.MathUtils.lerp(dog.headPivot.rotation.x, 0, 0.15);
+    const bounce = state.moving && !state.jumping ? Math.abs(Math.sin(dog.walkPhase)) : 0;
+    const calm = calmWater.matches;
+    dog.breath += dt * (state.excited ? 10 : state.moving ? 6 : 2.5);
+    dog.blink -= dt;
+    if (dog.blink < 0) dog.blink = rand(2.4,6);
+    const open = calm ? 1 : THREE.MathUtils.clamp(Math.abs(dog.blink-.085)/.075,.09,1);
+    const pant = calm ? 0 : Math.sin(dog.breath);
+    dog.tongueTip.position.y = -.22 + pant*(state.moving ? .032 : .012);
+    dog.headPivot.position.y = 1.32 + bounce*.045 + .013*pant;
+    for (let i=0;i<2;i++) {
+      dog.eyes[i].scale.y = .079*open;
+      dog.highlights[i].visible = open > .65;
+      const ear = dog.ears[i];
+      const flutter = calm || !state.moving ? 0 : .16*Math.sin(2*dog.walkPhase-.55+i*.3);
+      ear.rotation.x = THREE.MathUtils.damp(ear.rotation.x, bounce*.46+flutter+(state.jumping ? .75 : 0),16,dt);
+    }
+    dog.tailPivot.rotation.y = Math.sin(dog.tailPhase) * (state.excited ? .85 : .35);
+    const pitch = state.barking ? -.35 : state.sniff ? .48+.065*pant : state.chasing ? -.19 : 0;
+    dog.headPivot.rotation.x = THREE.MathUtils.damp(dog.headPivot.rotation.x,pitch,state.barking?27:10,dt);
+    dog.headPivot.rotation.z = THREE.MathUtils.damp(dog.headPivot.rotation.z,state.sniff ? .28 : 0,9,dt);
   }
 
   // --------------------------------------------------------- human builder
@@ -610,6 +639,7 @@ function runGame() {
     };
   }
   const owner = buildHuman();
+  OWNER_POS.y=floorAt(OWNER_POS);
   owner.root.position.copy(OWNER_POS);
   scene.add(owner.root);
 
@@ -660,7 +690,7 @@ function runGame() {
   applyCosmetics();
 
   // -------------------------------------------------------------- camera
-  const camState = { yawOffset: 0, distance: 6.5, height: 3.1, targetHeight: 1.05 };
+  const camState = { yawOffset: 0, distance: 6.5, height: 2.52, targetHeight: 1.47 };
   const camLookCurrent = new THREE.Vector3(0, 1, 6);
   let dragging = false;
   let lastPointerX = 0;
@@ -736,6 +766,7 @@ function runGame() {
     const dog = buildDog({ coat: NPC_COATS[i % NPC_COATS.length] });
     addDogToScene(dog, randomParkPoint(6));
     return {
+      pace: [1.55, 3.8, 2.5][i], curiosity: [.23, .1, .95][i],
       dog, heading: Math.random() * Math.PI * 2, state: "wander", stateTimer: rand(1, 3),
       wanderTarget: randomParkPoint(4), sniffCooldown: rand(4, 9), targetFrisbeeId: null, moving: true,
     };
@@ -790,18 +821,19 @@ function runGame() {
         npc.wanderTarget = randomParkPoint(4);
         npc.stateTimer = rand(3, 6);
       }
-      steerTowards(npc, npc.wanderTarget, dt, 2.7);
+      steerTowards(npc, npc.wanderTarget, dt, npc.pace);
 
       npc.sniffCooldown -= dt;
       if (npc.sniffCooldown <= 0) {
         npc.sniffCooldown = rand(7, 12);
-        if (pos.distanceTo(player.dog.root.position) < 15 && Math.random() < 0.45) {
+        if (pos.distanceTo(player.dog.root.position) < 15 && Math.random() < npc.curiosity) {
           npc.state = "sniff"; npc.stateTimer = 8;
         }
       }
     }
 
-    updateDogAnim(npc.dog, { moving: npc.moving, speedFactor: 1, excited: npc.state === "flee", jumping: false, barking: false }, dt);
+    pos.y=floorAt(pos);
+    updateDogAnim(npc.dog, { sniff:npc.state==="sniff", chasing:npc.state==="chase", moving: npc.moving, speedFactor: npc.pace/2.7, excited: npc.state === "flee" || npc.state==="chase", jumping: false, barking: false }, dt);
     updateBlobShadow(npc.dog.shadow, pos);
   }
 
@@ -831,10 +863,12 @@ function runGame() {
     const m = PARK_HALF - 4;
     const tx = THREE.MathUtils.clamp(player.dog.root.position.x + Math.sin(biasAngle) * biasR, -m, m);
     const tz = THREE.MathUtils.clamp(player.dog.root.position.z + Math.cos(biasAngle) * biasR, -m, m);
-    const targetY = 1.0;
+    const targetY = floorAt({x:tx,z:tz})+1;
     const t = tier.flightTime;
     const vel = new THREE.Vector3((tx - origin.x) / t, 0, (tz - origin.z) / t);
     vel.y = (targetY - origin.y - 0.5 * FRISBEE_GRAVITY * t * t) / t;
+    const pan = camera.worldToLocal(origin.clone()).normalize().x;
+    soundEngine.noiseBurst({duration:.32, gain:.16, filterFreq:1800, pan});
     const mesh = makeFrisbeeMesh(tier);
     mesh.position.copy(origin);
     scene.add(mesh);
@@ -890,8 +924,8 @@ function runGame() {
         const mouth = player.dog.root.position.clone(); mouth.y += 0.85;
         if (mouth.distanceTo(fb.pos) <= player.catchRadius + fb.tier.radius * 0.7) { catchFrisbee(fb); continue; }
 
-        if (fb.pos.y <= 0.06 && fb.vel.y <= 0) {
-          fb.pos.y = 0.06; fb.vel.set(0, 0, 0); fb.mesh.position.copy(fb.pos);
+        if (fb.pos.y <= Math.max(0,floorAt(fb.pos))+.06 && fb.vel.y <= 0) {
+          fb.pos.y = Math.max(0,floorAt(fb.pos))+.06; fb.vel.set(0, 0, 0); fb.mesh.position.copy(fb.pos);
           fb.state = "landed"; fb.landedTimer = 5;
         } else if (Math.abs(fb.pos.x) > PARK_HALF + 10 || Math.abs(fb.pos.z) > PARK_HALF + 10 || fb.pos.y < -4) {
           despawnFrisbee(fb);
@@ -910,7 +944,7 @@ function runGame() {
       if (Math.random() < dt * 0.4) {
         const idle = npcs.filter((n) => n.state === "wander");
         if (idle.length) {
-          const npc = idle[Math.floor(Math.random() * idle.length)];
+          const npc = idle.find(n => n.pace > 3) || idle[Math.floor(Math.random() * idle.length)];
           npc.state = "chase"; npc.stateTimer = 6; npc.targetFrisbeeId = fb.id; fb.claimed = true;
         }
       }
@@ -931,7 +965,7 @@ function runGame() {
       s.position.set((Math.random() - 0.5) * 0.1, 0.05 + i * 0.08, (Math.random() - 0.5) * 0.1);
       group.add(s);
     }
-    group.position.copy(pos); group.position.y = 0;
+    group.position.copy(pos); group.position.y = Math.max(0,floorAt(pos));
     scene.add(group);
     doodoos.push({ mesh: group, pos, radius: 0.5 });
   }
@@ -943,7 +977,7 @@ function runGame() {
     }
   }
   function checkDoodooContact() {
-    if (player.dog.root.position.y > 0.6) return;
+    if (player.dog.root.position.y > floorAt(player.dog.root.position)+0.6) return;
     for (let i = doodoos.length - 1; i >= 0; i--) {
       const d = doodoos[i];
       const dist = Math.hypot(player.dog.root.position.x - d.pos.x, player.dog.root.position.z - d.pos.z);
@@ -1027,7 +1061,7 @@ function runGame() {
     return group;
   }
   function spawnButterflySwarm() {
-    const center = randomParkPoint(6); center.y = 1.4;
+    const center = randomParkPoint(6); center.y = floorAt(center)+1.4;
     const count = 6 + Math.floor(Math.random() * 3);
     const flies = [];
     for (let i = 0; i < count; i++) {
@@ -1118,9 +1152,87 @@ function runGame() {
     const near = dist < INTERACT_RADIUS;
     if (near) owner.wave(t); else owner.idle(t);
   }
+  // A lost tag on the first bridge leads new players to the owner's shop.
+  const trail = document.getElementById("tagTrail");
+  const tag = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({color:0xffbd26, emissive:0x6a3400});
+  tag.add(new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.09,8).rotateX(Math.PI/2), gold));
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,20),gold);
+  loop.position.y = .41;
+  tag.add(loop);
+  const paw = new THREE.MeshBasicMaterial({color:0x503219});
+  for (const [x,y,r] of [[0,-.07,.12],[-.14,.07,.052],[0,.14,.052],[.14,.07,.052]]) {
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(r,10,8),paw);
+    mark.position.set(x,y,-.047);
+    tag.add(mark);
+  }
+  tag.position.set(0,1.24,15);
+  if (save.tagReturned) {
+    document.getElementById("parkMission").textContent = "Welcome back! Turn around and clear all three striped rails for 30 treats.";
+  }
+  const medal = document.getElementById("parkMedal");
+  let medalTimer;
+  function celebrate(title, treats) {
+    clearTimeout(medalTimer);
+    medal.textContent = "★  " + title + "  ·  +" + treats + " treats";
+    medal.hidden = false;
+    medalTimer = setTimeout(() => { medal.hidden = true; }, 3800);
+  }
+  tag.visible = !save.tagReturned;
+  scene.add(tag);
+  let carrying = save.carrying === true;
+  function markOwner() {
+    tag.position.copy(OWNER_POS);
+    tag.position.y += 2.85;
+  }
+  if (carrying) {
+    markOwner();
+    document.getElementById("parkMission").textContent = "You still have the tag! Follow the directions to the owner and press E or Talk.";
+  }
+  const badges = document.createElement("span");
+  badges.setAttribute("role","status");
+  document.querySelector(".park-tools").append(badges);
+  function showBadges() {
+    badges.textContent = [save.tagReturned && "★ Tag hero", save.agility && "★ Agility champion"].filter(Boolean).join(" · ");
+    badges.hidden = !badges.textContent;
+  }
+  showBadges();
+  function trackTag(t) {
+    if (save.tagReturned) { tag.visible = false; return; }
+    const pos = player.dog.root.position;
+    if (!carrying && pos.distanceTo(tag.position) < 2) {
+      carrying = true;
+      save.carrying = true;
+      persistSave();
+      markOwner();
+      flashScreen("good");
+    }
+    const goal = carrying ? OWNER_POS : tag.position;
+    const dx = goal.x-pos.x, dz = goal.z-pos.z;
+    const angle = Math.atan2(dx,dz)-player.heading;
+    const direction = Math.cos(angle) > .97 ? "Ahead" : Math.sin(angle)<0 ? "Turn right" : "Turn left";
+    const message = carrying && pos.distanceTo(OWNER_POS)<INTERACT_RADIUS
+      ? "Talk to the owner to return the tag"
+      : (carrying ? "Return the tag" : "Find the lost tag on the bridge") + " · " + direction + " · " + Math.ceil(Math.hypot(dx,dz)) + " m";
+    if (trail.textContent !== message) trail.textContent = message;
+    trail.hidden = false;
+    tag.rotation.y = Math.atan2(dx,dz) + (calmWater.matches ? 0 : .18*Math.sin(t*2));
+  }
   function onInteractPressed() {
     if (shopOpen) { closeShop(); return; }
-    if (player.dog.root.position.distanceTo(OWNER_POS) < INTERACT_RADIUS) openShop();
+    if (player.dog.root.position.distanceTo(OWNER_POS) >= INTERACT_RADIUS) return;
+    if (carrying) {
+      carrying = false;
+      save.tagReturned = true;
+      save.carrying = false;
+      showBadges();
+      tag.visible = false;
+      addPoints(40, OWNER_POS.clone());
+      trail.hidden = true;
+      celebrate("Tag returned", 40);
+      return;
+    }
+    openShop();
   }
 
   // --------------------------------------------------------------- shop
@@ -1254,7 +1366,7 @@ function runGame() {
     const sniffing = npcs.some((n) => n.state === "sniff" && n.dog.root.position.distanceTo(player.dog.root.position) < 2.2);
     const nearOwner = player.dog.root.position.distanceTo(OWNER_POS) < INTERACT_RADIUS;
     if (sniffing) { promptEl.hidden = false; promptEl.textContent = "A dog is sniffing you! Press B to bark it off."; }
-    else if (nearOwner) { promptEl.hidden = false; promptEl.textContent = "Press E to open the shop"; }
+    else if (nearOwner) { promptEl.hidden = false; promptEl.textContent = carrying ? "E · Return tag" : "Press E to open the shop"; }
     else promptEl.hidden = true;
   }
   function updateHud() {
@@ -1296,9 +1408,17 @@ function runGame() {
   }
 
   // ------------------------------------------------------------- physics
+  const wake = new THREE.Mesh(new THREE.RingGeometry(.94,1,40),
+    new THREE.MeshBasicMaterial({color:0xe0ffff, transparent:true, depthWrite:false}));
+  wake.rotation.x = -Math.PI/2;
+  wake.visible = false;
+  scene.add(wake);
+  const calmWater = matchMedia("(prefers-reduced-motion: reduce)");
+  let splashAge = 1, wading = false;
   function updatePlayer(dt) {
     const turnInput = ((keyHeld("KeyD") || keyHeld("ArrowRight")) ? 1 : 0) - ((keyHeld("KeyA") || keyHeld("ArrowLeft")) ? 1 : 0);
-    player.heading += turnInput * player.turnSpeed * dt;
+    // Forward is +Z, so a right turn decreases yaw.
+    player.heading -= turnInput * player.turnSpeed * dt;
     player.dog.root.rotation.y = player.heading;
 
     const moveInput = ((keyHeld("KeyW") || keyHeld("ArrowUp")) ? 1 : 0) - ((keyHeld("KeyS") || keyHeld("ArrowDown")) ? 1 : 0);
@@ -1326,17 +1446,31 @@ function runGame() {
       player.velY += GRAVITY * dt;
     }
     player.dog.root.position.y += player.velY * dt;
-    if (player.dog.root.position.y <= 0) {
-      player.dog.root.position.y = 0;
-      player.velY = 0;
-      player.onGround = true;
-    }
-
     player.dog.root.position.x += player.knockback.x * dt;
     player.dog.root.position.z += player.knockback.z * dt;
     player.knockback.multiplyScalar(Math.max(0, 1 - 6 * dt));
     clampToBounds(player.dog.root.position);
+    const feet = player.dog.root.position;
+    const surface = floorAt(feet);
+    if (feet.y <= surface || (player.onGround && !player.flying)) {
+      feet.y = surface;
+      player.velY = 0;
+      player.onGround = true;
+    } else player.onGround = false;
 
+    const wet = feet.y < -.04 && surface < -.04;
+    splashAge += dt;
+    if (wet && (!wading || (player.moving && splashAge > .48))) {
+      splashAge = 0;
+      wake.position.set(feet.x,-.019,feet.z);
+      soundEngine.noiseBurst({duration:.24, gain: wading ? .12 : .26, filterFreq:950, q:.6});
+    }
+    wading = wet;
+    wake.visible = !calmWater.matches && splashAge < .65;
+    if (wake.visible) {
+      wake.scale.setScalar(.22 + splashAge*1.65);
+      wake.material.opacity = .72*(1-splashAge/.65);
+    }
     player.dirtyTimer = Math.max(0, player.dirtyTimer - dt);
     player.stingCooldown = Math.max(0, player.stingCooldown - dt);
     player.barkCooldown = Math.max(0, player.barkCooldown - dt);
@@ -1373,34 +1507,54 @@ function runGame() {
     snapCamera();
   });
 
+  // Exclude the sky, clouds and transparent landing markers from the shadow pass.
+  ground.receiveShadow = true;
+  scene.traverse(mesh => {
+    if (mesh.isMesh && mesh !== ground && !mesh.isInstancedMesh && mesh.material.isMeshStandardMaterial &&
+        !mesh.material.transparent && !clouds.some(c => c.mesh === mesh.parent || c.mesh === mesh)) {
+      mesh.castShadow = true;
+    }
+  });
   resize();
   snapCamera();
 
+  let inView = true;
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    if (!inView) keys.clear();
+  }).observe(canvas);
+  window.addEventListener("blur", () => keys.clear());
   let running = !document.hidden;
   document.addEventListener("visibilitychange", () => { running = !document.hidden; });
   let last = null;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!running) return;
+    if (!running || !inView) { last = null; return; }
     if (last === null) last = now;
     let dt = (now - last) / 1000;
     last = now;
     dt = Math.min(dt, 1 / 20);
-    resize();
 
     const t = now / 1000;
     if (!shopOpen) {
-      updatePlayer(dt);
+      if (gameStarted) { updatePlayer(dt); trackTag(t); }
+      tickTown(dt, player.dog.root.position, gameStarted, () => {
+        save.agility = true;
+        showBadges();
+        addPoints(30, player.dog.root.position.clone());
+        celebrate("Agility champion", 30);
+        flashScreen("good");
+      });
       updateCamera(dt);
-      updateFrisbeeSpawner(dt);
+      if (gameStarted) updateFrisbeeSpawner(dt);
       updateFrisbees(dt);
       maybeAssignFrisbeeChasers(dt);
       updateDoodooSpawner(dt);
-      checkDoodooContact();
+      if (gameStarted) checkDoodooContact();
       updateBees(dt);
-      checkBeeContact(dt);
+      if (gameStarted) checkBeeContact(dt);
       for (const npc of npcs) updateNpc(npc, dt);
-      maybeSpawnButterflies(dt);
+      if (gameStarted) maybeSpawnButterflies(dt);
       updateButterflies(dt);
       updateOwner(dt, t);
       updateClouds(dt);
@@ -1409,6 +1563,7 @@ function runGame() {
       updateHud();
     }
 
+    lights.update(dt, { focus: player.dog.root.position.toArray(), seconds: t });
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);

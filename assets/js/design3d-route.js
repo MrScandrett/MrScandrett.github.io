@@ -32,7 +32,8 @@
       ['sculpture/pottery.html', 'Throw or coil a vessel'],
       ['sculpture/clay-sculpture.html', 'Model a clay sculpture'],
       ['blender/blender-geometry-nodes.html', 'Geometry nodes'],
-      ['blender/blender-compositing.html', 'Compositing & presentation']
+      ['blender/blender-compositing.html', 'Compositing & presentation'],
+      ['blender/blender-scripting.html', 'Python stage capstone']
     ], [
       ['game-asset-studio/game-asset-textures.html', 'Create textures'],
       ['game-asset-studio/game-asset-furniture.html', 'Build a prop'],

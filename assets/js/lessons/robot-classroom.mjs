@@ -1,3 +1,4 @@
+import { calibrationPanel } from './robot-calibration.mjs';
 import { transfer } from '../robot-transfer.mjs';
 import { actions } from '../robot-missions.mjs';
 
@@ -30,6 +31,7 @@ function download(name,program){
 }
 export function classroom(){
   let mission,route,passed,parts;
+  const floor=calibrationPanel(refresh);
   function refresh(){
     const id=$('kit').value,kit=kits[id],cell=Number($('cell').value);
     $('nxt-cal').hidden=id!=='nxt';
@@ -57,8 +59,10 @@ export function classroom(){
         if(key!=='right') test.spin=1;
         if(key!=='forward') test.drive=1;
         try {
+          floor.clear();
           const [leg]=transfer([key],id,cell,test);
           download('test-'+key+'-'+cell+'cm.'+id+'.json',leg.program);
+          floor.start({kit:id,name:kit.name,key,cell,cal:test});
           $('test-note').textContent='Open the test file in '+kit.name+'. Preview it before running on the floor.';
         } catch(e){$('test-note').textContent=e.message;}
       };
@@ -88,9 +92,9 @@ export function classroom(){
       }
     }
   }
-  $('kit').onchange=refresh;
-  $('cell').onchange=()=>{ $('drive').value=$('slow').value='';refresh(); };
-  for(const input of document.querySelectorAll('#hardware input')) input.oninput=refresh;
+  $('kit').onchange=()=>{floor.clear();refresh();};
+  $('cell').onchange=()=>{ floor.clear(); $('drive').value=$('slow').value='';refresh(); };
+  for(const input of document.querySelectorAll('#nxt-cal input,#car-cal input')) input.oninput=()=>{floor.clear();refresh();};
   $('print-mat').onclick=()=>{
     const frame=document.createElement('iframe');
     frame.title='Printable mission mat';

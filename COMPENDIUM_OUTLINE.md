@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 598 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 599 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -283,7 +283,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 133 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 134 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -479,23 +479,24 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **D3D-16** — Light and present your model · Material properties and directional lighting
 - **D3D-17** — Build a repeatable design · Parameter-driven repetition
 - **D3D-18** — Compose a finished image · Exposure and foreground/background decisions
+- **D3D-19** — Python in Blender · Concert stage capstone
 
 ### Make It Play · Game Asset Studio
 
-- **D3D-19** — Game Asset Studio
-- **D3D-20** — Design a repeating surface · Texture repetition and scale
-- **D3D-21** — Game Assets: Build a Chair Prop
-- **D3D-22** — Game Assets: Modular Room Kit
-- **D3D-23** — Map and export a surface · UV coordinates and texture density
-- **D3D-24** — Bind a bending mesh · Joint position and skin weights
-- **D3D-25** — Author a looping action · Keyframes and interpolation
+- **D3D-20** — Game Asset Studio
+- **D3D-21** — Design a repeating surface · Texture repetition and scale
+- **D3D-22** — Game Assets: Build a Chair Prop
+- **D3D-23** — Game Assets: Modular Room Kit
+- **D3D-24** — Map and export a surface · UV coordinates and texture density
+- **D3D-25** — Bind a bending mesh · Joint position and skin weights
+- **D3D-26** — Author a looping action · Keyframes and interpolation
 
 ### Optional Blender Walkthroughs & Workspace Reference
 
-- **D3D-26** — 3D Modeling Field Guide
-- **D3D-27** — 3D Workflow & Techniques
-- **D3D-28** — Blender: Model a Chair
-- **D3D-29** — Blender: Build a Modular Room
+- **D3D-27** — 3D Modeling Field Guide
+- **D3D-28** — 3D Workflow & Techniques
+- **D3D-29** — Blender: Model a Chair
+- **D3D-30** — Blender: Build a Modular Room
 
 # Volume V — Computer Science, AI & Interactive Media
 
@@ -537,7 +538,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-18** — Perlin Noise
 - **CSC-19** — The Demoscene
 - **CSC-20** — CGI Water: From Physics to Pixels
-- **CSC-21** — Liquid Engine Benchmark
+- **CSC-21** — Liquid Engine Lab
 
 ### OfficeOS · Digital Productivity
 

@@ -1,6 +1,6 @@
 (() => {
   const key = 'classroomos-blender-workspaces';
-  const totalLessons = 3;
+  const totalLessons = 4;
   const readProgress = () => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
   const saveProgress = value => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 

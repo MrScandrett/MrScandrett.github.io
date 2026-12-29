@@ -138,9 +138,13 @@ const checks = {
     ensure((await page.locator("body").innerText()).includes("Patch Tester"), "resident was not created");
   },
   "interactive-virtual-fishtank": async (page) => {
-    const before = await page.locator(".fish").count();
+    // The reef is drawn on a canvas, so the fish total on the page is what a click can be checked against.
+    const total = async () => Number(await page.locator("#count").textContent());
+    await page.waitForFunction(() => Number(document.querySelector("#count")?.textContent) > 0);
+    const before = await total();
     await page.locator("#addFishBtn").click();
-    ensure(await page.locator(".fish").count() === before + 1, "fish was not added");
+    await page.waitForTimeout(300);
+    ensure(await total() === before + 1, "fish was not added");
   },
   "red-shark-escape": async (page) => {
     const before = await canvasHash(page);

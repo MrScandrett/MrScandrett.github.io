@@ -17,7 +17,7 @@
     { label: "Rendering", color: "#c98a2c", href: "blender/blender-materials-render.html#render" },
     { label: "Compositing", color: "#4f8fc0", href: "blender/blender-compositing.html" },
     { label: "Geometry Nodes", color: "#5c8f6b", href: "blender/blender-geometry-nodes.html" },
-    { label: "Scripting", color: "#8a8a8a", href: null }
+    { label: "Scripting", color: "#328c89", href: "blender/blender-scripting.html" }
   ];
 
   function resolve(href) {

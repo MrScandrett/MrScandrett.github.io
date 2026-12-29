@@ -283,6 +283,7 @@ const PROJECT_EXTRA_SKIP_DIRS = {
 const PROJECT_EXTRA_SKIP_FILES = {
   thomas: new Set(["server.py"]),
   asteroids: new Set(["assets.js"]),
+  "bark-park": new Set(["neighborhood.js", "park.js"]),   // bundled in app.min.js
   crawlspace: new Set(["assets.js", "engine.js", "expedition.js", "renderer.js", "scenery.js", "stone.js", "tactics.js", "satchel.js", "pack-panel.js", "hud.js", "input.js", "menu.js", "save.js"]),
   "gaia-earth": new Set(["sim.mjs", "render.mjs", "script.js", "style.css"]),
   "oddkin-wild-worlds": new Set(["game.js", "player-body.mjs", "pushables.mjs"]),   // bundled in game.bundle.js

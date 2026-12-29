@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Student Showcase Hall · VR Lab</title>
+  <title>Student STEAM Museum · VR Lab</title>
   <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg" />
   <meta name="description" content="A WebXR gallery hung with every project in the class showcase. Point at a frame to read about it and open it from the headset." />
   <link rel="stylesheet" href="../assets/css/pages/vr.css" />
@@ -27,8 +27,11 @@
     </div>
   </header>
   <header class="vr-bar">
-    <h1>Student Showcase Hall</h1>
+    <h1>Student STEAM Museum</h1>
     <div class="vr-bar-actions">
+      <button type="button" class="vr-button is-quiet" id="surface-mode">Show triangles</button>
+      <button type="button" class="vr-button is-quiet" id="turntables" aria-pressed="false">Rotate sculptures</button>
+      <button type="button" class="vr-button is-quiet" id="scene-sound" aria-pressed="false">Sound off</button>
       <button type="button" class="vr-button" id="vr-enter" disabled>Enter VR</button>
       <a class="vr-button is-quiet" href="../vr.html">← VR Lab</a>
     </div>
@@ -36,18 +39,24 @@
   <p class="vr-status" id="vr-status" role="status">Checking this device for VR…</p>
 
   <main>
+    <nav class="vr-bar-actions vr-status" id="museum-nav" aria-label="Teleport to a museum wing">
+      <a class="vr-button is-quiet" href="#project-count">Project directory</a>
+    </nav>
+    <p class="vr-status" id="curator-log" role="status" hidden></p>
     <div class="vr-stage" data-vr-stage>
-      <canvas id="vr-canvas" aria-label="Round gallery with student projects framed on the walls. The same projects are listed with links below."></canvas>
-      <p class="vr-hint" aria-hidden="true">Drag to look · click the floor to move · click a frame</p>
+      <canvas id="vr-canvas" aria-label="Museum atrium with sculptures and four exhibition wings. Use the arrow keys to turn and step. The same projects are listed with links below."></canvas>
+      <p class="vr-hint" aria-hidden="true">Drag to look · select a work · click the floor to move</p>
     </div>
 
     <div class="vr-flat">
       <h2>How to explore</h2>
+      <p>Use the turntables to examine both atrium sculptures. Choose Show triangles to see the mesh, then Show normals to see which way each face points. In VR, grip a sculpture to hold a copy. Use both hands to resize it. Turn on sound before entering VR for directional selection cues.</p>
+      <p>Select a wing sign to teleport. In the atrium, select a sculpture to meet its maker or the name beneath the spotlight to cycle through featured work.</p>
       <p><strong>In a headset:</strong> point at a frame and select it to read about the project, then select <strong>Open project</strong> to leave VR and play it. Point at the floor to teleport; flick a thumbstick to turn.</p>
       <p><strong>Wrist menu</strong> — point at Menu above your left hand with your other hand, or press A or X. Choose Seated to adjust eye height, Recenter to return to the start, or Exit VR.</p>
-      <p><strong>On a screen:</strong> drag to look, click a frame, or use the list below.</p>
-      <h2>Projects in the hall</h2>
-      <p id="project-count">Loading the showcase…</p>
+      <p><strong>On a screen:</strong> drag to look or use the arrow keys to turn and step. Press Escape to close a card. The directory links directly to every project.</p>
+      <h2>Project directory</h2>
+      <p id="project-count" tabindex="-1">Loading the showcase…</p>
       <ul id="project-list"></ul>
       <p>The full showcase, with search and filters, is on the <a href="../showcase.html">Showcase</a> page.</p>
     </div>

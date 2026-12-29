@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bark Park</title>
+<title>Bark Park by Aria</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,6 +11,10 @@
     <h1>🐾 Bark Park</h1>
     <p class="subtitle">You're a very good dog at the very best park. Catch frisbees, dodge doodoo and bees, bark off the sniffers, and don't miss the butterflies &mdash; they let you fly.</p>
 
+    <div class="park-tools">
+      <label>Season <select id="season"><option>Spring</option><option selected>Summer</option><option>Autumn</option><option>Winter</option></select></label>
+      <span id="course" role="status">Jump 3 striped rails in a row · +30 treats</span>
+    </div>
     <div class="stage" id="stage">
       <canvas id="game"></canvas>
       <div class="flash" id="flash"></div>
@@ -24,6 +28,7 @@
           <div class="combo" id="combo" hidden>Combo x<span id="stat-combo">1</span></div>
         </div>
 
+        <div id="tagTrail" role="status" hidden></div>
         <div class="buffs" id="buffs">
           <div class="buff buff-fly" id="buff-fly" hidden><span>🦋 Flying</span><div class="buff-bar"><div id="buff-fly-bar"></div></div></div>
           <div class="buff buff-dirty" id="buff-dirty" hidden><span>💩 Yuck!</span></div>
@@ -40,17 +45,22 @@
         </div>
       </div>
 
+      <div id="parkMedal" role="status" hidden></div>
       <div class="boot-overlay" id="bootOverlay">
         <div class="boot-card">
-          <h2>Welcome to the park!</h2>
+          <strong class="park-byline">A game by Aria</strong>
+          <h2>Bark Park</h2>
+          <p id="parkMission">A pup lost a golden tag on the bridge. Bring it back to the owner for 40 treats.</p>
+          <button id="startBtn" type="button">Let's go, good dog!</button>
+          <details><summary>Controls and park tips</summary>
           <ul>
             <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows &mdash; run</li>
             <li><kbd>Space</kbd> &mdash; jump to snag a frisbee out of the air</li>
             <li><kbd>B</kbd> &mdash; bark (scares off dogs sniffing you)</li>
             <li><kbd>E</kbd> &mdash; talk to your Owner to open the shop</li>
           </ul>
-          <p>Green frisbees are easy, yellow are trickier, red are fast, and the rare rainbow one is chaos. Avoid the doodoo piles and the bees. Catch a butterfly if you're lucky &mdash; eat enough and you'll fly!</p>
-          <button id="startBtn" type="button">Let's go, good dog!</button>
+          <p>Cross the bridge ahead or turn around and jump all three striped rails for 30 treats. Avoid the doodoo piles and the bees. Catch a butterfly if you're lucky &mdash; eat enough and you'll fly!</p>
+          </details>
         </div>
       </div>
 
@@ -74,7 +84,7 @@
       </div>
     </div>
 
-    <p class="credit">A 3D dog park built from boxes and imagination. Progress and upgrades are saved to this browser. See <code>script.js</code>.</p>
+    <p class="credit">By Aria · Powered by Game Studio 3D. Progress and upgrades are saved to this browser. See <code>script.js</code>.</p>
   </div>
 
   <script type="module" src="script.js"></script>
