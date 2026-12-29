@@ -330,6 +330,22 @@ int runDeskTest (const juce::StringArray& args)
         auto* knob = findChild<juce::Slider> (view, [&] (auto& c) { return c.getTitle() == s.tracks[2]->json["name"].toString() + " high gain" && c.isShowing() == view.isShowing(); });
         if (knob != nullptr) { s.checkpoint(); knob->setValue (6, juce::sendNotificationSync); }
         report ("console: an EQ knob turns the channel's EQ", knob != nullptr && (double) s.tracks[2]->json["strip"]["hi"] == 6);
+        // Choosing a channel refreshes its buttons while the click is still being handled, so each menu has to open on the right one.
+        for (int row = -1; row < s.tracks.size(); ++row)
+        {
+            const int channel = row < 0 ? Session::masterIndex : row;
+            const auto title = s.at (channel).json["name"].toString() + " channel";
+            auto* strip = findChild<juce::Component> (view, [&] (auto& c) { return c.getTitle() == title; });
+            auto* insert = strip == nullptr ? nullptr : findChild<juce::TextButton> (*strip, [] (auto& b) { return b.getButtonText() == "+ Insert"; });
+            if (insert != nullptr) insert->onClick();
+            auto& desktop = juce::Desktop::getInstance();
+            auto* menu = desktop.getNumComponents() > 0 ? desktop.getComponent (desktop.getNumComponents() - 1) : nullptr;
+            if (menu != nullptr && menu != view.getTopLevelComponent()) picture (*menu, "desk-insert-" + juce::String (row + 1));
+            const bool open = juce::PopupMenu::dismissAllActiveMenus();         // at once: a menu closes by itself while another app is in front
+            wait (200);
+            report ("console: + Insert opens its menu on " + title, insert != nullptr && open);
+        }
+        view.select (2);
         const auto size = view.getBounds();
         view.setSize (960, 560); wait (100);
         picture (view, "desk-6-console-small");

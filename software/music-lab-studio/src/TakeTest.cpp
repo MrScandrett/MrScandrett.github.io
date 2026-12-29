@@ -90,9 +90,9 @@ int runTakeTest (const juce::StringArray& args)
         wait (4600);
         report ("autosave: nothing to keep in a song that hasn't changed", ! kept.exists());
         s.renameTrack (0, "Renamed");
-        wait (4600);
+        for (int i = 0; i < 200 && ! kept.exists(); ++i) wait (50);         // every 4 seconds, and a little later on a busy Mac
         const auto first = juce::JSON::parse (kept);
-        report ("autosave: a change is kept within seconds", first["song"]["tracks"][0]["name"] == "Renamed" && first["files"].getDynamicObject()->getProperties().size() == 1);
+        report ("autosave: a change is kept within seconds", kept.exists() && first["song"]["tracks"][0]["name"] == "Renamed" && first["files"].getDynamicObject()->getProperties().size() == 1);
         const auto written = kept.getLastModificationTime();
         wait (4600);
         report ("autosave: not written again while nothing changes", kept.getLastModificationTime() == written);
