@@ -27,6 +27,53 @@ export function getCategoryIcon(category) {
 const CHANNEL_EPSILON = 0.025;
 const SMOOTHING_EPSILON = 0.005;
 
+export const GUESS_THRESHOLDS = {
+  confidentProb: 0.78,
+  leadProb: 0.62,
+  runnerUpMaxProb: 0.14,
+  entropyBits: 0.40,
+  maxQuestions: 20,
+  maxGuessesAfterLimit: 3,
+  oodMinQuestions: 10,
+  oodMinContradictions: 3,
+  oodEarlyContradictions: 4,
+  oodMaxTopProb: 0.45,
+  oodEarlyMaxTopProb: 0.35,
+  oodMinEntropy: 1.8,
+  oodEarlyMinEntropy: 2.2
+};
+
+// Map deprecated duplicate character trait IDs onto unified base questions
+const CHARACTER_TRAIT_ALIASES = {
+  q_character_water: 'q_water',
+  q_character_flight: 'q_flight',
+  q_character_electric: 'q_electric',
+  q_character_female: 'q_female',
+  q_character_ice: 'q_ice_cold'
+};
+
+// Taxonomy traits applied when teaching a new item from its selected category
+const CATEGORY_DEFAULT_TRAITS = {
+  Animals: { q_alive: 1, q_animal: 1, q_human: 0, q_fictional: 0, q_invention: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0, q_landmark_monument: 0 },
+  'Thinkers & Figures': { q_alive: 1, q_human: 1, q_animal: 0, q_fictional: 0, q_invention: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0, q_landmark_monument: 0 },
+  'Fictional Characters': { q_alive: 0, q_fictional: 1, q_animal: 0, q_human: 0, q_invention: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0, q_landmark_monument: 0 },
+  'Tech & Inventions': { q_alive: 0, q_invention: 1, q_animal: 0, q_human: 0, q_fictional: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0 },
+  'Cosmos & Earth': { q_alive: 0, q_animal: 0, q_human: 0, q_fictional: 0, q_invention: 0, q_plant_flora: 0, q_landmark_monument: 0 },
+  'Monuments & Places': { q_alive: 0, q_invention: 1, q_landmark_monument: 1, q_animal: 0, q_human: 0, q_fictional: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0 },
+  'Everyday Objects': { q_alive: 0, q_invention: 1, q_animal: 0, q_human: 0, q_fictional: 0, q_plant_flora: 0, q_space_object: 0, q_geological_wonder: 0, q_landmark_monument: 0 },
+  'Plants & Food': { q_animal: 0, q_human: 0, q_fictional: 0, q_space_object: 0, q_geological_wonder: 0, q_landmark_monument: 0 }
+};
+
+function migrateTraitKeys(traits) {
+  if (!traits || typeof traits !== 'object') return {};
+  const out = {};
+  for (const [key, val] of Object.entries(traits)) {
+    const mapped = CHARACTER_TRAIT_ALIASES[key] || key;
+    out[mapped] = val;
+  }
+  return out;
+}
+
 export const QUESTIONS = [
   // Top-level real-world taxonomy
   { id: 'q_alive', text: 'Is it a real living (or once-living) biological organism (animal, human, plant, or fungus)?', category: 'taxonomy' },
@@ -41,7 +88,7 @@ export const QUESTIONS = [
   { id: 'q_science_thinker', text: 'Is this person famous for science, mathematics, computing, astronomy, or invention?', category: 'people' },
   { id: 'q_arts_literature', text: 'Is this person famous for literature, painting, or musical composition?', category: 'people' },
   { id: 'q_leader', text: 'Is this person known for political leadership, presidency, or civil rights courage?', category: 'people' },
-  { id: 'q_female', text: 'Is this historical figure female?', category: 'people' },
+  { id: 'q_female', text: 'Is it female (a real person or fictional character)?', category: 'people' },
 
   // Animals
   { id: 'q_mammal', text: 'Is it a mammal?', category: 'nature' },
@@ -67,12 +114,12 @@ export const QUESTIONS = [
   { id: 'q_metal', text: 'Is it built primarily out of metal?', category: 'physical' },
   { id: 'q_paper_wood', text: 'Is it made primarily of wood, paper, or plant fibers?', category: 'physical' },
   { id: 'q_extreme_heat_fire', text: 'Does it involve extreme heat, fire, lava, lightning, or baking?', category: 'physical' },
-  { id: 'q_ice_cold', text: 'Is it naturally associated with extreme cold, snow, or ice?', category: 'physical' },
+  { id: 'q_ice_cold', text: 'Is it naturally associated with extreme cold, snow, or ice (or ice powers)?', category: 'physical' },
   { id: 'q_sound_music', text: 'Is it famous for music, singing, howling, thunder, or voice/audio?', category: 'physical' },
 
   // Technology & Everyday
   { id: 'q_edible', text: 'Is it a food or fruit that humans commonly eat?', category: 'everyday' },
-  { id: 'q_electric', text: 'Does its primary job rely on electricity, batteries, or electronic chips?', category: 'tech' },
+  { id: 'q_electric', text: 'Does it run on electricity, batteries, chips, or generate electric power?', category: 'tech' },
   { id: 'q_screen_digital', text: 'Does it feature an interactive digital screen?', category: 'tech' },
   { id: 'q_vehicle', text: 'Is it a vehicle built to carry people or cargo?', category: 'tech' },
   { id: 'q_spacecraft', text: 'Is it built to launch into outer space or orbit Earth?', category: 'tech' },
@@ -139,7 +186,7 @@ const RAW_NON_CHARACTERS = [
   {
     id: 'tyrannosaurus_rex', name: 'Tyrannosaurus Rex', category: 'Animals',
     desc: 'The iconic bipedal apex carnivore dinosaur of the Late Cretaceous period.',
-    traits: { q_alive: 1, q_animal: 1, q_extinct: 1, q_reptile_amphibian: 1, q_carnivore: 1, q_larger_than_car: 1, q_fits_hand: 0, q_ancient_times: 1 }
+    traits: { q_alive: 1, q_animal: 1, q_extinct: 1, q_reptile_amphibian: 1, q_carnivore: 1, q_larger_than_car: 1, q_fits_hand: 0, q_ancient_times: 0 }
   },
   {
     id: 'platypus', name: 'Platypus', category: 'Animals',
@@ -169,7 +216,7 @@ const RAW_NON_CHARACTERS = [
   {
     id: 'bat', name: 'Bat', category: 'Animals',
     desc: 'The only mammal capable of sustained flight, navigating night skies with echolocation.',
-    traits: { q_alive: 1, q_animal: 1, q_mammal: 1, q_flight: 1, q_wings: 1, q_fur: 1, q_fits_hand: 1, q_sound_music: 1, q_larger_than_car: 0 }
+    traits: { q_alive: 1, q_animal: 1, q_mammal: 1, q_flight: 1, q_wings: 1, q_fur: 1, q_fits_hand: 1, q_sound_music: 1, q_carnivore: 0.5, q_larger_than_car: 0 }
   },
   {
     id: 'dolphin', name: 'Dolphin', category: 'Animals',
@@ -194,7 +241,7 @@ const RAW_NON_CHARACTERS = [
   {
     id: 'dog', name: 'Domestic Dog', category: 'Animals',
     desc: 'Humanity’s loyal four-legged companion with an extraordinary sense of smell.',
-    traits: { q_alive: 1, q_animal: 1, q_mammal: 1, q_domestic_pet: 1, q_fur: 1, q_four_legs: 1, q_sound_music: 1, q_fits_hand: 0, q_larger_than_car: 0 }
+    traits: { q_alive: 1, q_animal: 1, q_mammal: 1, q_domestic_pet: 1, q_fur: 1, q_four_legs: 1, q_sound_music: 1, q_carnivore: 0.5, q_fits_hand: 0, q_larger_than_car: 0 }
   },
   {
     id: 'cat', name: 'Domestic Cat', category: 'Animals',
@@ -624,16 +671,15 @@ const CHARACTER_ROWS = [
   ['sponge_bob', 'SpongeBob SquarePants', 'A cheerful yellow sea sponge who flips Krabby Patties underwater.', 'water animal']
 ];
 
+// Character-only traits; shared traits (water, flight, electric, female, ice) map onto unified base questions
 const CHARACTER_FEATURES = {
   magic: 'Does this character cast magic spells or powers?',
   glasses: 'Does this character famously wear glasses?',
   school: 'Does this character attend Hogwarts?',
-  female: 'Is this character female?',
   beard: 'Does this character have a long wizard beard?',
   ring: 'Is this character on a quest to destroy a powerful ring?',
   detective: 'Is this character famous for detective work and solving mysteries?',
   hero: 'Is this character a superhero or main savior hero?',
-  flight: 'Can this character fly without an airplane or broomstick?',
   cape: 'Does this character famously wear a cape?',
   alien: 'Is this character originally from another planet?',
   webs: 'Does this character shoot spider webs?',
@@ -645,11 +691,24 @@ const CHARACTER_FEATURES = {
   mustache: 'Does this character have a prominent mustache?',
   animal: 'Is this character an animal or cartoon creature rather than a human?',
   speed: 'Is this character famous for supersonic running speed?',
-  electric: 'Does this character generate electric lightning attacks?',
-  ice: 'Does this character command ice and snow?',
   toy: 'Is this character a toy that comes to life when humans leave?',
-  cowboy: 'Does this character dress as a Wild West cowboy?',
-  water: 'Does this character live underwater?'
+  cowboy: 'Does this character dress as a Wild West cowboy?'
+};
+
+// Map shared character feature tags directly to unified base question IDs
+const SHARED_CHARACTER_TAGS = {
+  water: 'q_water',
+  flight: 'q_flight',
+  electric: 'q_electric',
+  female: 'q_female',
+  ice: 'q_ice_cold'
+};
+
+// Scale hints for fictional characters where physical size is unambiguous
+const CHARACTER_SIZE_HINTS = {
+  woody: 1,
+  buzz: 1,
+  pikachu: 1
 };
 
 // Specific follow-up questions separating similar items cleanly
@@ -758,11 +817,19 @@ Object.entries(CHARACTER_FEATURES).forEach(([feat, text]) => {
   assembledEntities.forEach(e => { e.traits[qId] = 0; });
 });
 
-// Add Fictional Characters with complete crisp 0/1 traits across ALL questions
+// Add Fictional Characters with unified base traits across shared attributes
 CHARACTER_ROWS.forEach(([id, name, desc, features]) => {
   const tags = new Set(features.split(' '));
   const traits = Object.fromEntries(ALL_REAL_QUESTION_IDS.map(qId => [qId, 0]));
   traits.q_fictional = 1;
+  Object.entries(SHARED_CHARACTER_TAGS).forEach(([tag, baseQId]) => {
+    traits[baseQId] = tags.has(tag) ? 1 : 0;
+  });
+  if (CHARACTER_SIZE_HINTS[id] !== undefined) {
+    traits.q_fits_hand = CHARACTER_SIZE_HINTS[id];
+  } else if (id === 'sponge_bob') {
+    delete traits.q_fits_hand; // Cartoon sponge size is ambiguous (unknown = 0.5)
+  }
   Object.keys(CHARACTER_FEATURES).forEach(feat => {
     traits[`q_character_${feat}`] = tags.has(feat) ? 1 : 0;
   });
@@ -775,11 +842,17 @@ CHARACTER_ROWS.forEach(([id, name, desc, features]) => {
   });
 });
 
-// Add FOLLOW_UPS cleanly across ALL entities (real + fictional)
+// Add FOLLOW_UPS cleanly across ALL entities (real + fictional), marking single-item clues as tiebreakers
 FOLLOW_UPS.forEach(([id, text, members]) => {
   const qId = `q_detail_${id}`;
-  QUESTIONS.push({ id: qId, text, category: 'detail' });
   const yesSet = new Set(members.split(' '));
+  QUESTIONS.push({
+    id: qId,
+    text,
+    category: 'detail',
+    isTiebreaker: yesSet.size === 1,
+    yesCount: yesSet.size
+  });
   assembledEntities.forEach(e => {
     e.traits[qId] = yesSet.has(e.id) ? 1 : 0;
   });
@@ -925,7 +998,7 @@ export class InformationTheoryEngine {
                 ...p,
                 category: normalizeCategory(p.category),
                 isCustom: true,
-                traits: { ...p.traits }
+                traits: migrateTraitKeys(p.traits)
               });
             }
           });
@@ -959,19 +1032,25 @@ export class InformationTheoryEngine {
       if (corrections && typeof corrections === 'object') {
         this.entities.forEach(e => {
           if (corrections[e.id] && typeof corrections[e.id] === 'object') {
-            Object.assign(e.traits, corrections[e.id]);
+            Object.assign(e.traits, migrateTraitKeys(corrections[e.id]));
           }
         });
       }
     } catch { /* Storage unavailable */ }
 
     this.questionCount = 0;
-    this.maxQuestions = 20;
+    this.maxQuestions = GUESS_THRESHOLDS.maxQuestions;
+    this.maxGuessesAfterLimit = GUESS_THRESHOLDS.maxGuessesAfterLimit;
+    this.guessesMade = 0;
     this.askedQuestions = [];
     this.undoStack = [];
+    this.entropyRebounds = 0;
+    this.isOutOfKB = false;
+    this.outOfKBReason = null;
 
     const n = this.entities.length;
     this.beliefs = new Float64Array(n);
+    this.contradictionCounts = new Uint16Array(n);
     for (let i = 0; i < n; i++) {
       this.beliefs[i] = 1.0 / n;
     }
@@ -1076,20 +1155,40 @@ export class InformationTheoryEngine {
     }
 
     scored.sort((a, b) => b.informationGain - a.informationGain);
+
+    // Defer single-entity giveaway tiebreakers while the candidate space is still broad
+    let ordered = scored;
+    if (
+      this.getActiveCandidateCount() > 6 &&
+      this.questionCount < 8 &&
+      this.currentEntropy > 2.4
+    ) {
+      const broad = scored.filter(item => !item.question.isTiebreaker);
+      if (broad.length > 0 && broad[0].informationGain >= 0.15) {
+        const tiebreakers = scored.filter(item => item.question.isTiebreaker);
+        ordered = broad.concat(tiebreakers);
+      }
+    }
+
     this.questionCache = {
       beliefs: this.beliefs,
       count: this.questionCount,
       rejectedSize: this.rejectedIds.size,
-      ranked: scored
+      ranked: ordered
     };
-    return scored.slice(0, limit);
+    return ordered.slice(0, limit);
   }
 
   _pushUndoSnapshot() {
     this.undoStack.push({
       beliefs: new Float64Array(this.beliefs),
+      contradictionCounts: new Uint16Array(this.contradictionCounts),
       rejectedIds: new Set(this.rejectedIds),
       questionCount: this.questionCount,
+      guessesMade: this.guessesMade,
+      entropyRebounds: this.entropyRebounds,
+      isOutOfKB: this.isOutOfKB,
+      outOfKBReason: this.outOfKBReason,
       askedQuestions: this.askedQuestions.map(item => ({ ...item })),
       currentEntropy: this.currentEntropy,
       isGuessing: this.isGuessing,
@@ -1103,6 +1202,7 @@ export class InformationTheoryEngine {
     if (
       this.isGameOver ||
       this.isGuessing ||
+      this.isOutOfKB ||
       !this.questions.some(q => q.id === qId) ||
       this.askedQuestions.some(q => q.qId === qId) ||
       !['yes', 'no', 'probably', 'rarely', 'unsure'].includes(answer)
@@ -1129,9 +1229,15 @@ export class InformationTheoryEngine {
       yesWeight = 0.22; noWeight = 0.78;
     }
 
+    const isCrispAnswer = answer === 'yes' || answer === 'no';
+    const expectedTrait = answer === 'yes' ? 1 : 0;
+
     for (let i = 0; i < n; i++) {
       const prior = this.beliefs[i];
       const traitProb = this.getEntityTraitProb(this.entities[i], qId);
+      if (isCrispAnswer && (traitProb === 0 || traitProb === 1) && traitProb !== expectedTrait) {
+        this.contradictionCounts[i]++;
+      }
       const likelihood = traitProb * yesWeight + (1.0 - traitProb) * noWeight;
       const posterior = prior * (likelihood + SMOOTHING_EPSILON);
       newBeliefs[i] = posterior;
@@ -1151,6 +1257,9 @@ export class InformationTheoryEngine {
     this.questionCache = null;
 
     const entropyDelta = prevEntropy - this.currentEntropy;
+    if (entropyDelta < -0.05) {
+      this.entropyRebounds++;
+    }
     this.askedQuestions.push({
       qId,
       answer,
@@ -1168,8 +1277,13 @@ export class InformationTheoryEngine {
     if (this.undoStack.length === 0) return false;
     const prev = this.undoStack.pop();
     this.beliefs = prev.beliefs;
+    this.contradictionCounts = prev.contradictionCounts;
     this.rejectedIds = prev.rejectedIds;
     this.questionCount = prev.questionCount;
+    this.guessesMade = prev.guessesMade;
+    this.entropyRebounds = prev.entropyRebounds;
+    this.isOutOfKB = prev.isOutOfKB;
+    this.outOfKBReason = prev.outOfKBReason;
     this.askedQuestions = prev.askedQuestions;
     this.currentEntropy = prev.currentEntropy;
     this.isGuessing = prev.isGuessing;
@@ -1212,18 +1326,99 @@ export class InformationTheoryEngine {
     return series;
   }
 
+  assessKnowledgeBaseFit() {
+    let minContradictions = Infinity;
+    let bestMatchId = null;
+    for (let i = 0; i < this.entities.length; i++) {
+      if (this.rejectedIds.has(this.entities[i].id)) continue;
+      const c = this.contradictionCounts[i];
+      if (c < minContradictions) {
+        minContradictions = c;
+        bestMatchId = this.entities[i].id;
+      }
+    }
+    if (!Number.isFinite(minContradictions)) {
+      minContradictions = this.askedQuestions.length;
+    }
+
+    const top = this.getTopCandidates(1);
+    const bestProb = top[0]?.probability || 0;
+    const atLimit = this.questionCount >= this.maxQuestions || this.rankQuestions(1).length === 0;
+
+    let reason = null;
+    if (top.length === 0) {
+      reason = 'exhausted';
+    } else if (
+      this.questionCount >= GUESS_THRESHOLDS.oodMinQuestions &&
+      minContradictions >= GUESS_THRESHOLDS.oodEarlyContradictions &&
+      bestProb < GUESS_THRESHOLDS.oodEarlyMaxTopProb &&
+      this.currentEntropy > GUESS_THRESHOLDS.oodEarlyMinEntropy
+    ) {
+      reason = 'contradictions';
+    } else if (
+      atLimit &&
+      (bestProb < GUESS_THRESHOLDS.oodMaxTopProb ||
+        this.currentEntropy > GUESS_THRESHOLDS.oodMinEntropy ||
+        minContradictions >= GUESS_THRESHOLDS.oodMinContradictions)
+    ) {
+      reason = minContradictions >= GUESS_THRESHOLDS.oodMinContradictions ? 'contradictions' : 'high_entropy_end';
+    }
+
+    return {
+      isOutOfKB: Boolean(reason),
+      reason,
+      minContradictions,
+      bestMatchId,
+      bestMatchProb: bestProb,
+      entropy: this.currentEntropy,
+      entropyRebounds: this.entropyRebounds
+    };
+  }
+
+  getCurrentGuessProbability() {
+    if (!this.currentGuess) return 0;
+    const idx = this.entities.findIndex(e => e.id === this.currentGuess.id);
+    return idx >= 0 ? this.beliefs[idx] : 0;
+  }
+
+  revealClosestGuess() {
+    const top = this.getTopCandidates(1);
+    if (!top[0]) return null;
+    this.isOutOfKB = false;
+    this.isGuessing = true;
+    this.currentGuess = top[0].entity;
+    return this.currentGuess;
+  }
+
   checkGuessConditions() {
     const top = this.getTopCandidates(2);
     const topP = top[0]?.probability || 0;
     const runnerUpP = top[1]?.probability || 0;
+    const fit = this.assessKnowledgeBaseFit();
 
     if (
-      topP >= 0.78 ||
-      (topP >= 0.62 && runnerUpP <= 0.14) ||
-      this.currentEntropy <= 0.40 ||
-      this.questionCount >= this.maxQuestions ||
-      this.rankQuestions(1).length === 0
+      topP >= GUESS_THRESHOLDS.confidentProb ||
+      (topP >= GUESS_THRESHOLDS.leadProb && runnerUpP <= GUESS_THRESHOLDS.runnerUpMaxProb) ||
+      this.currentEntropy <= GUESS_THRESHOLDS.entropyBits
     ) {
+      if (top[0]) {
+        this.isOutOfKB = false;
+        this.outOfKBReason = null;
+        this.isGuessing = true;
+        this.currentGuess = top[0].entity;
+      }
+      return;
+    }
+
+    if (fit.isOutOfKB) {
+      this.isOutOfKB = true;
+      this.outOfKBReason = fit.reason;
+      this.isGuessing = false;
+      this.currentGuess = null;
+      return;
+    }
+
+    if (this.questionCount >= this.maxQuestions || this.rankQuestions(1).length === 0) {
       if (top[0]) {
         this.isGuessing = true;
         this.currentGuess = top[0].entity;
@@ -1237,6 +1432,7 @@ export class InformationTheoryEngine {
     this.questionCache = null;
     this.lastRejectedGuess = this.currentGuess;
     this.rejectedIds.add(this.currentGuess.id);
+    this.guessesMade++;
 
     const guessIndex = this.entities.findIndex(e => e.id === this.currentGuess.id);
     if (guessIndex >= 0) {
@@ -1252,8 +1448,20 @@ export class InformationTheoryEngine {
     this.currentGuess = null;
     this.currentEntropy = this.computeEntropy(this.beliefs);
 
-    if (this.questionCount >= this.maxQuestions || this.getTopCandidates(1).length === 0) {
+    const remaining = this.getTopCandidates(1);
+    if (remaining.length === 0) {
       this.isGameOver = true;
+      return;
+    }
+
+    // After Q20, allow follow-up guesses up to maxGuessesAfterLimit before ending
+    if (this.questionCount >= this.maxQuestions) {
+      if (this.guessesMade < this.maxGuessesAfterLimit && remaining[0].probability >= 0.15) {
+        this.isGuessing = true;
+        this.currentGuess = remaining[0].entity;
+      } else {
+        this.isGameOver = true;
+      }
     }
   }
 
@@ -1262,6 +1470,7 @@ export class InformationTheoryEngine {
     const trimmedQ = String(distinguishingQ || '').trim();
     if (!trimmedName || !trimmedQ) return null;
 
+    const normalizedCat = normalizeCategory(category);
     const stamp = Date.now();
     const newId = `custom_${stamp}_${Math.random().toString(36).slice(2, 8)}`;
     const newQId = `q_custom_${stamp}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1274,17 +1483,19 @@ export class InformationTheoryEngine {
     this.questions.push(newQuestion);
 
     const answerTraitMap = { yes: 1, no: 0, probably: 0.78, rarely: 0.22 };
+    const categoryDefaults = CATEGORY_DEFAULT_TRAITS[normalizedCat] || {};
+    const answeredTraits = Object.fromEntries(
+      this.askedQuestions
+        .filter(r => r.answer !== 'unsure')
+        .map(r => [r.qId, answerTraitMap[r.answer]])
+    );
     const newEntity = {
       id: newId,
       name: trimmedName,
-      category: normalizeCategory(category),
+      category: normalizedCat,
       isCustom: true,
       desc: `Taught in lab. Distinguishing clue: "${trimmedQ}"`,
-      traits: Object.fromEntries(
-        this.askedQuestions
-          .filter(r => r.answer !== 'unsure')
-          .map(r => [r.qId, answerTraitMap[r.answer]])
-      )
+      traits: { ...categoryDefaults, ...answeredTraits }
     };
     newEntity.traits[newQId] = userAnsIsYes ? 1.0 : 0.0;
 

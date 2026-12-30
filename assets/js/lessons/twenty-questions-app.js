@@ -186,10 +186,17 @@ class TwentyQuestionsStudioApp {
     this.btnGuessNow = document.getElementById('tq-btn-guess-now');
 
     this.revealBanner = document.getElementById('tq-reveal-banner');
+    this.revealTitle = document.getElementById('tq-reveal-title');
     this.revealTarget = document.getElementById('tq-reveal-target');
     this.revealDesc = document.getElementById('tq-reveal-desc');
     this.btnGuessCorrect = document.getElementById('tq-btn-guess-correct');
     this.btnGuessWrong = document.getElementById('tq-btn-guess-wrong');
+
+    this.oodBanner = document.getElementById('tq-ood-banner');
+    this.oodDesc = document.getElementById('tq-ood-desc');
+    this.btnOodTeach = document.getElementById('tq-btn-ood-teach');
+    this.btnOodClosest = document.getElementById('tq-btn-ood-closest');
+    this.btnOodUndo = document.getElementById('tq-btn-ood-undo');
 
     this.teachBox = document.getElementById('tq-teach-box');
     this.teachForm = document.getElementById('tq-teach-form');
@@ -317,6 +324,10 @@ class TwentyQuestionsStudioApp {
 
     this.btnGuessCorrect?.addEventListener('click', () => this.handleVictory());
     this.btnGuessWrong?.addEventListener('click', () => this.handleGuessWrong());
+
+    this.btnOodTeach?.addEventListener('click', () => this.openTeachDrawer());
+    this.btnOodClosest?.addEventListener('click', () => this.handleOodClosestGuess());
+    this.btnOodUndo?.addEventListener('click', () => this.handleUndo());
 
     this.teachForm?.addEventListener('submit', e => {
       e.preventDefault();
@@ -688,7 +699,10 @@ class TwentyQuestionsStudioApp {
     this.engine.rejectCurrentGuess();
     this.forcedQuestionId = null;
 
-    if (!this.engine.isGameOver && this.engine.questionCount < this.engine.maxQuestions) {
+    if (this.engine.isGuessing || (!this.engine.isGameOver && !this.engine.isOutOfKB && this.engine.questionCount < this.engine.maxQuestions)) {
+      if (this.engine.isGuessing) this.synth.revealChime();
+      this.renderPlayTab();
+    } else if (this.engine.isOutOfKB) {
       this.renderPlayTab();
     } else {
       this.engine.isGameOver = true;
@@ -696,11 +710,21 @@ class TwentyQuestionsStudioApp {
     }
   }
 
+  handleOodClosestGuess() {
+    if (!this.engine.revealClosestGuess()) {
+      this.openTeachDrawer();
+      return;
+    }
+    this.synth.revealChime();
+    this.renderPlayTab();
+  }
+
   openTeachDrawer() {
     clearTimeout(this.pendingAnswer);
     this.pendingAnswer = null;
     this.engine.lastRejectedGuess =
       (this.engine.isGuessing && this.engine.currentGuess) || this.engine.lastRejectedGuess || null;
+    this.engine.isOutOfKB = false;
     this.engine.isGameOver = true;
     this.engine.isGuessing = false;
     this.renderStumpedState();
@@ -793,15 +817,20 @@ class TwentyQuestionsStudioApp {
   }
 
   renderPlayTab() {
+    const showOod = Boolean(this.engine.isOutOfKB && !this.engine.isGuessing && !this.engine.isGameOver);
     if (this.revealBanner) this.revealBanner.hidden = !this.engine.isGuessing;
+    if (this.oodBanner) this.oodBanner.hidden = !showOod;
     if (this.teachBox) this.teachBox.hidden = true;
-    if (this.controlsCluster) this.controlsCluster.hidden = this.engine.isGuessing || this.engine.isGameOver;
+    if (this.controlsCluster) this.controlsCluster.hidden = this.engine.isGuessing || this.engine.isGameOver || showOod;
 
     if (this.btnUndo) {
       this.btnUndo.disabled = this.engine.undoStack.length === 0;
     }
+    if (this.btnOodUndo) {
+      this.btnOodUndo.disabled = this.engine.undoStack.length === 0;
+    }
     if (this.btnGuessNow) {
-      this.btnGuessNow.disabled = this.engine.isGuessing || this.engine.isGameOver;
+      this.btnGuessNow.disabled = this.engine.isGuessing || this.engine.isGameOver || showOod;
     }
 
     const qNum = this.engine.questionCount + 1;
@@ -816,7 +845,10 @@ class TwentyQuestionsStudioApp {
       this.lcdMeterFill.style.width = `${pct.toFixed(1)}%`;
     }
 
-    if (this.engine.isGuessing) {
+    if (showOod) {
+      if (this.lcdFace) this.lcdFace.textContent = '( o _ o )';
+      if (this.lcdStatusMsg) this.lcdStatusMsg.textContent = 'OUT OF KNOWLEDGE BASE';
+    } else if (this.engine.isGuessing) {
       if (this.lcdFace) this.lcdFace.textContent = '( ★ _ ★ )';
       if (this.lcdStatusMsg) this.lcdStatusMsg.textContent = 'SYNAPSE LOCKED: GUESSING';
     } else if (currentH < 1.2) {
@@ -833,12 +865,30 @@ class TwentyQuestionsStudioApp {
     const { active, ranked } = this.getActiveQuestionData();
     this.currentActiveQId = active?.question?.id || null;
 
-    // Update click handlers so active override question is answered when user clicks Orb buttons!
-    // Wait: override handleAnswer uses currentActiveQId if present.
-    if (this.engine.isGuessing) {
+    if (showOod) {
+      const fit = this.engine.assessKnowledgeBaseFit();
+      const total = this.engine.entities.length;
+      const topPct = (fit.bestMatchProb * 100).toFixed(1);
+      if (this.lcdText) this.lcdText.textContent = `NOT IN MY ${total}-ITEM BRAIN?`;
+      if (this.lcdSubtext) {
+        this.lcdSubtext.textContent = `H = ${currentH.toFixed(2)} bits · Best match ${topPct}% · ${fit.minContradictions} mismatch${fit.minContradictions === 1 ? '' : 'es'}`;
+      }
+      if (this.oodDesc) {
+        this.oodDesc.textContent = fit.reason === 'contradictions'
+          ? `Even the closest stored item conflicts with ${fit.minContradictions} of your clues (top belief ${topPct}%, entropy ${currentH.toFixed(2)} bits).`
+          : `After ${this.engine.questionCount} questions, uncertainty is still high (${currentH.toFixed(2)} bits; top belief ${topPct}%). Your item is likely outside my ${total}-item list.`;
+      }
+    } else if (this.engine.isGuessing) {
       const guess = this.engine.currentGuess;
+      const guessPct = (this.engine.getCurrentGuessProbability() * 100).toFixed(1);
+      const isFollowUp = this.engine.guessesMade > 0 && this.engine.questionCount >= this.engine.maxQuestions;
       if (this.lcdText) this.lcdText.textContent = `ARE YOU THINKING OF: ${guess ? guess.name.toUpperCase() : 'UNKNOWN'}?`;
-      if (this.lcdSubtext) this.lcdSubtext.textContent = 'Confirm below (Y or N)';
+      if (this.lcdSubtext) this.lcdSubtext.textContent = `${guessPct}% belief · H = ${currentH.toFixed(2)} bits (Y or N)`;
+      if (this.revealTitle) {
+        this.revealTitle.textContent = isFollowUp
+          ? `Follow-up Guess ${this.engine.guessesMade + 1}/${this.engine.maxGuessesAfterLimit} · ${guessPct}%`
+          : `Oracle Guess · ${guessPct}% confidence`;
+      }
       if (this.revealTarget) this.revealTarget.textContent = guess?.name || '';
       if (this.revealDesc) this.revealDesc.textContent = guess?.desc || '';
     } else if (active) {
@@ -872,9 +922,11 @@ class TwentyQuestionsStudioApp {
     if (this.inspectorTab === 'library') this.renderLibrary();
 
     if (this.statusLive) {
-      this.statusLive.textContent = this.engine.isGuessing
-        ? `The AI guesses: ${this.engine.currentGuess?.name || 'unknown'}`
-        : `Question ${qNum}: ${this.lcdText?.textContent || ''}`;
+      this.statusLive.textContent = showOod
+        ? `Item may not be in the ${this.engine.entities.length}-item knowledge base.`
+        : this.engine.isGuessing
+          ? `The AI guesses: ${this.engine.currentGuess?.name || 'unknown'}`
+          : `Question ${qNum}: ${this.lcdText?.textContent || ''}`;
     }
   }
 
@@ -890,6 +942,7 @@ class TwentyQuestionsStudioApp {
     if (this.lcdFace) this.lcdFace.textContent = '( ^ ▽ ^ )';
     if (this.lcdStatusMsg) this.lcdStatusMsg.textContent = 'TARGET CONFIRMED';
     if (this.revealBanner) this.revealBanner.hidden = true;
+    if (this.oodBanner) this.oodBanner.hidden = true;
     if (this.controlsCluster) this.controlsCluster.hidden = true;
     if (this.btnUndo) this.btnUndo.disabled = this.engine.undoStack.length === 0;
     this.showRestart();
@@ -902,6 +955,7 @@ class TwentyQuestionsStudioApp {
     if (this.lcdFace) this.lcdFace.textContent = '( × _ × )';
     if (this.lcdStatusMsg) this.lcdStatusMsg.textContent = 'NEW KNOWLEDGE NEEDED';
     if (this.revealBanner) this.revealBanner.hidden = true;
+    if (this.oodBanner) this.oodBanner.hidden = true;
     if (this.controlsCluster) this.controlsCluster.hidden = true;
     if (this.teachBox) this.teachBox.hidden = false;
     this.showRestart();
@@ -1011,6 +1065,7 @@ class TwentyQuestionsStudioApp {
           <div class="tq-ig-q-text">${isSelected ? '★ ' : ''}${escapeHTML(item.question.text)}</div>
           <div class="tq-ig-meta">
             ${idx === 0 ? '<span class="tq-ig-chosen-badge">Best Split</span>' : ''}
+            ${item.question.isTiebreaker ? '<span class="tq-ig-tiebreak-badge" title="Single-item tiebreaker clue">Tiebreaker</span>' : ''}
             ${isSelected ? '<span class="tq-ig-active-badge">Active</span>' : `<button type="button" class="tq-ig-ask-btn" data-tq-ask-qid="${escapeHTML(item.question.id)}">Ask this</button>`}
             <span class="tq-ig-pill">+${item.informationGain.toFixed(2)} b</span>
           </div>
@@ -1060,7 +1115,12 @@ class TwentyQuestionsStudioApp {
       const qText = qMap.get(rec.qId) || 'Clue';
       const deltaSign = rec.entropyDelta >= 0 ? '−' : '+';
       const deltaAbs = Math.abs(rec.entropyDelta).toFixed(2);
-      const surprise = rec.entropyDelta > 1.0 ? '<span class="tq-surprise-pill">High surprise</span>' : '';
+      const isRebound = rec.entropyDelta < -0.05;
+      const surprise = isRebound
+        ? '<span class="tq-rebound-pill" title="Uncertainty rose — clue conflicted with top guesses">Mismatch</span>'
+        : rec.entropyDelta > 1.0
+          ? '<span class="tq-surprise-pill">High surprise</span>'
+          : '';
       item.innerHTML = `
         <div class="tq-history-q"><strong>Q${idx + 1}:</strong> ${escapeHTML(qText)}</div>
         <div class="tq-history-tags">

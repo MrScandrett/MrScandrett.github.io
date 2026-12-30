@@ -167,12 +167,23 @@
 
                 <!-- Guess Reveal Banner -->
                 <div id="tq-reveal-banner" class="tq-reveal-banner" hidden>
-                  <p class="tq-reveal-title">Oracle Guess</p>
+                  <p id="tq-reveal-title" class="tq-reveal-title">Oracle Guess</p>
                   <h2 id="tq-reveal-target" class="tq-reveal-target">Albert Einstein</h2>
                   <p id="tq-reveal-desc" class="tq-reveal-desc">Theoretical physicist.</p>
                   <div class="tq-reveal-actions">
                     <button type="button" id="tq-btn-guess-correct" class="tq-btn-correct">&#10003; Yes, that's it!</button>
                     <button type="button" id="tq-btn-guess-wrong" class="tq-btn-wrong">&#10007; No, wrong</button>
+                  </div>
+                </div>
+
+                <!-- Out-of-Knowledge-Base Banner -->
+                <div id="tq-ood-banner" class="tq-ood-banner" hidden>
+                  <p class="tq-ood-title">Outside My Knowledge Base</p>
+                  <p id="tq-ood-desc" class="tq-ood-desc">Your clues do not closely match any stored item.</p>
+                  <div class="tq-reveal-actions">
+                    <button type="button" id="tq-btn-ood-teach" class="tq-btn-correct">Teach my item</button>
+                    <button type="button" id="tq-btn-ood-closest" class="tq-mini-btn">See closest guess</button>
+                    <button type="button" id="tq-btn-ood-undo" class="tq-mini-btn">&#8617; Undo</button>
                   </div>
                 </div>
 
@@ -415,7 +426,7 @@
           <figure class="tq-plate" data-zoomable data-lightbox-group="information-theory">
             <img src="../../../assets/images/lessons/twenty-questions/bayesian-shannon-pipeline.svg" alt="Flow diagram of the 5-stage 20Q Bayesian Shannon loop: Prior Beliefs, Score Information Gain, Ask Optimal Split, Soft Bayes Update, and Confidence Gate." loading="lazy" />
             <figcaption>
-              <strong>How This Lab&rsquo;s 20Q Engine Thinks:</strong> Each turn scores all unasked clues by expected bit reduction, updates candidate beliefs softly with Bayes&rsquo; Theorem so one noisy answer never causes a fatal dead-end, and reveals a guess once confidence passes 78% or entropy falls to 0.40 bits.
+              <strong>How This Lab&rsquo;s 20Q Engine Thinks:</strong> Each turn scores all unasked clues by expected bit reduction (holding single-item tiebreakers back while the pool is still broad), updates candidate beliefs softly with Bayes&rsquo; Theorem so one noisy answer never causes a fatal dead-end, reveals a guess once belief passes <strong>78%</strong> (or <strong>62%</strong> with the runner-up at &le;14%) or entropy falls to <strong>0.40 bits</strong>, and flags likely out-of-knowledge-base items instead of forcing a random guess.
               <span class="credit">ClassroomOS Original Diagram (CC0 1.0).</span>
             </figcaption>
           </figure>
