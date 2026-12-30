@@ -1,6 +1,6 @@
 # Music Lab processors
 
-Music Lab includes 14 Web Audio processors (7 built-in, 5 curated browser plugins, and 2 AudioWorklet studio engines). Twelve of these are designed and modeled after legendary studio hardware—with authentic signal-flow topologies, vintage faceplates, live VU/GR metering, and classic presets—while preserving full backward compatibility with saved `.mlab.zip` projects and offline WAV export.
+Music Lab includes 15 Web Audio processors (7 built-in, 5 curated browser plugins, and 3 AudioWorklet studio engines). Twelve of these are designed and modeled after legendary studio hardware—with authentic signal-flow topologies, vintage faceplates, live VU/GR metering, and classic presets—while preserving full backward compatibility with saved `.mlab.zip` projects and offline WAV export.
 
 - **1176-LN FET Compressor (`compressor`):** Fast FET-style dynamics inspired by the UREI 1176LN Rev D Blackface, featuring 4:1 / 8:1 / 12:1 / 20:1 / All-Buttons-In ratio modes, parallel compressed blend, and a 2× oversampled Class-A FET output saturation stage.
 - **LA-2A Optical Leveler (`browser-opto-2a`):** Tube optical leveling amplifier inspired by the Teletronix LA-2A, combining HF pre-emphasis/de-emphasis, program-dependent soft-knee optical compression (Compress / Limit modes), and warm 12AX7/12BH7 triode saturation.
@@ -16,8 +16,9 @@ Music Lab includes 14 Web Audio processors (7 built-in, 5 curated browser plugin
 - **Studio Reverb (`studio-reverb`):** Custom eight-line feedback delay network (SR-2016 digital style). Compatibility convolution disables browser impulse normalization to retain the algorithm's gain.
 - **CE-1 / Juno Analog Chorus (`chorus`):** Stereo BBD-inspired modulation with switchable CE-1 Classic, Juno-60 Twin, and CE-1 Vibrato modes, opposite-polarity sine modulation, 100 Hz wet high-pass, and adjustable low-pass.
 - **'65 Opto-Tremolo (`browser-pulse-tremolo`):** Switchable modulation circuits: ’65 Blackface Opto, ’61 Brownface Harmonic dual-band (700 Hz crossover modulated 180° out of phase), Vox Bias (triangle LFO), and Rhodes Stereo Auto-Pan.
+- **Kaleido 8 (`browser-kaleido`):** Our own two-engine multi-effects unit, in the spirit of flagship studio pitch and effects processors but not a copy of one. Each engine runs one of eight algorithms, in series, side by side or one per channel, with an LFO and a loudness follower that can turn most knobs. The sound is `assets/js/kaleido-dsp.js`, run by `kaleido-worklet.js`; the Mac app's port must match it (`node software/music-lab-studio/tests/kaleido.mjs`).
 - **Channel EQ:** Separate four-band console strip EQ with optional 24 dB/oct resonant low-pass.
 
 Existing projects retain their saved controls; new controls use defaults. Live playback and WAV export use these same processor definitions.
 
-Run `npm run test:daw`, `node tests/pages/music-effects.mjs`, and `node tests/pages/music-hardware-vst.mjs` with the local server running. The browser audio checks render actual `OfflineAudioContext` output rather than inspecting node wiring alone.
+Run `npm run test:daw`, `node tests/pages/music-effects.mjs`, `node tests/pages/music-kaleido.mjs`, and `node tests/pages/music-hardware-vst.mjs` with the local server running. The browser audio checks render actual `OfflineAudioContext` output rather than inspecting node wiring alone.

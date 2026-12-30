@@ -1,4 +1,8 @@
+#include "StudioUpdates.h"
+#include "RoutingPanel.h"
+#include "TakeRange.h"
 #include "MainView.h"
+#include "ConsoleDeck.h"
 #include "ChannelPanel.h"
 #include "SongSettings.h"
 
@@ -16,7 +20,9 @@ struct MainView::Scale
         const auto* sig = s.song.project["sig"].getArray();
         beat = s.song.secondsPerBeat();
         bar = beat * (sig != nullptr && sig->size() == 2 ? (double) (*sig)[0] * 4 / juce::jmax (1.0, (double) (*sig)[1]) : 4.0);
-        const double end = juce::jmax (s.song.lengthSeconds(), s.isPlaying() || s.isRecording() ? s.position() : 0.0);
+        double end = juce::jmax (s.song.lengthSeconds(), s.isPlaying() || s.isRecording() ? s.position() : 0.0);
+        if (auto* markers = s.song.project["markers"].getArray())
+            for (auto& marker : *markers) end = std::max (end, SongFile::number (marker, "b", 0) * beat);
         total = juce::jmax (8.0, std::ceil (end / bar + 1.5)) * bar;
         perSecond = juce::jmax (1, v.laneWidth) / total * v.zoom;
         start = juce::jlimit (0.0, total - total / v.zoom, v.viewStart);
@@ -252,8 +258,21 @@ struct MainView::Row : juce::Component
         if (e.x < headWidth) { if (e.mods.isPopupMenu()) owner.showTrackMenu (index); return; }
 
         const auto c = clipAt (e.getPosition());
-        owner.chosenClip = c.isObject() ? c["id"].toString() : juce::String();
+        const auto hit = c.isObject() ? c["id"].toString() : juce::String();
+        if (hit.isNotEmpty() && e.mods.isShiftDown() && ! e.mods.isPopupMenu())
+        {
+            if (owner.chosenClip.isNotEmpty()) owner.selection.addIfNotAlreadyThere (owner.chosenClip);
+            if (owner.selection.contains (hit)) owner.selection.removeString (hit);
+            else owner.selection.add (hit);
+            owner.chosenClip = owner.selection.isEmpty() ? juce::String() : owner.selection[owner.selection.size() - 1];
+            owner.refreshButtons();
+            owner.repaint();
+            return;
+        }
+        if (! owner.selection.contains (hit)) owner.selection.clear();
+        owner.chosenClip = hit;
         owner.refreshButtons();
+        repaint();
         const Scale scale (owner);
         const double beat = scale.at (e.x - headWidth) / scale.beat;
         if (! c.isObject())
@@ -274,7 +293,7 @@ struct MainView::Row : juce::Component
         auto& d = owner.drag;
         d.id = owner.chosenClip;
         d.track = d.toTrack = index;
-        d.edge = edgeAt (c, e.x);
+        d.edge = owner.selection.size() > 1 ? 0 : edgeAt (c, e.x);
         d.start = d.wasStart = SongFile::number (c, "start", 0);
         d.length = d.wasLength = owner.session.clipLength (c);
         d.limits = owner.session.clipLimits (index, d.id);
@@ -304,7 +323,13 @@ struct MainView::Row : juce::Component
         {
             d.start = juce::jmax (0.0, owner.snap (d.wasStart + by, e.mods));
             const int over = juce::jlimit (0, owner.rows.size() - 1, (getY() + e.y) / rowHeight);
-            if (owner.session.tracks[over]->isInstrument() == track().isInstrument()) d.toTrack = over;
+            if (owner.selection.size() > 1)
+            {
+                double first = d.wasStart;
+                for (auto& id : owner.selection) first = std::min (first, SongFile::number (owner.session.clip (index, id), "start", first));
+                d.start = std::max (d.start, d.wasStart - first);
+            }
+            else if (owner.session.tracks[over]->isInstrument() == track().isInstrument()) d.toTrack = over;
         }
         for (auto* r : owner.rows) r->repaint();
     }
@@ -319,7 +344,8 @@ struct MainView::Row : juce::Component
         }
         const auto d = std::exchange (owner.drag, {});
         if (d.id.isEmpty() || ! d.moved) return;
-        if (d.edge != 0) owner.session.trimClip (d.track, d.id, d.start, d.start + d.length);
+        if (owner.selection.size() > 1) owner.session.batch (index, owner.selection, Session::Batch::move, d.start - d.wasStart);
+        else if (d.edge != 0) owner.session.trimClip (d.track, d.id, d.start, d.start + d.length);
         else if (owner.session.moveClip (d.track, d.id, d.toTrack, d.start)) owner.select (d.toTrack);
     }
 
@@ -349,7 +375,7 @@ struct MainView::Row : juce::Component
         const auto box = boxOf (start, length, scale);
         const auto seen = box.getIntersection (lane().toFloat().expanded (4, 0));
         if (seen.isEmpty()) return;
-        const bool muted = c["muted"], chosen = c["id"].toString() == owner.chosenClip;
+        const bool muted = c["muted"], chosen = c["id"].toString() == owner.chosenClip || (owner.selected == index && owner.selection.contains (c["id"].toString()));
         const auto ink = muted ? tint (theme::now().quiet) : colour.brighter (0.9f);
 
         g.setColour (colour.withAlpha (muted ? 0.15f : 0.42f));
@@ -381,6 +407,16 @@ struct MainView::Row : juce::Component
                             juce::jmax (2.0f, (float) (SongFile::number (n, "duration", 0.25) * scale.beat * scale.perSecond) - 1), juce::jmax (2.0f, step - 1));
         }
 
+        if (c["type"] == "audio")
+        {
+            g.setColour (theme::on.withAlpha (0.9f));
+            for (bool left : { true, false })
+            {
+                const float w = std::min (box.getWidth() / 2, (float) (SongFile::number (c, left ? "fadeIn" : "fadeOut", 0) * scale.perSecond));
+                const float x = left ? box.getX() : box.getRight();
+                if (w > 0) g.drawLine (x, box.getBottom() - 2, x + (left ? w : -w), box.getY() + 14, 1.5f);
+            }
+        }
         g.setColour (tint (theme::now().text).withAlpha (muted ? 0.6f : 1.0f));
         g.setFont (juce::FontOptions (11.0f));
         g.drawText (c["name"].toString() + (muted ? " (muted)" : ""), box.withX (juce::jmax (box.getX(), (float) headWidth)).withRight (box.getRight()).reduced (5, 0).withHeight (14), juce::Justification::centredLeft, true);
@@ -461,11 +497,16 @@ struct MainView::Row : juce::Component
             }
 
             const auto& d = owner.drag;
+            const bool groupDrag = d.moved && d.track == index && owner.selection.size() > 1;
             if (auto* clips = track().json["clips"].getArray())
                 for (const bool loud : { false, true })
                     for (auto& c : *clips)
                         if ((bool) c["muted"] != loud && ! (d.moved && c["id"].toString() == d.id))
-                            paintClip (g, c, SongFile::number (c, "start", 0), owner.session.clipLength (c), SongFile::number (c, "start", 0), colour, scale);
+                        {
+                            double at = SongFile::number (c, "start", 0);
+                            if (groupDrag && owner.selection.contains (c["id"].toString())) at += d.start - d.wasStart;
+                            paintClip (g, c, at, owner.session.clipLength (c), at, colour, scale);
+                        }
             if (d.moved && d.toTrack == index) paintClip (g, owner.session.clip (d.track, d.id), d.start, d.length, d.wasStart, colour, scale);
             if (track().live.on && owner.session.isRecording()) paintLive (g, scale);
 
@@ -523,6 +564,7 @@ struct MainView::Strip : juce::Component
             panel = std::make_unique<ChannelPanel> (o.session, i);
             panel->onChange = [this] { owner.refreshButtons(); };
             panel->onChoir = [this] { owner.showChoir (index); };
+            panel->onVu = [this] (const juce::String& id) { owner.showVu (index, id); };
             topHolder.addAndMakeVisible (*panel);
             topHolder.addAndMakeVisible (inButton);
             inButton.setWantsKeyboardFocus (false);
@@ -551,7 +593,7 @@ struct MainView::Strip : juce::Component
             panel->refresh (may);
             const int to = owner.session.output (index);
             outButton.setButtonText ("Out: " + owner.session.at (to).json["name"].toString());
-            outButton.setTooltip ("Where this channel goes: the master, or another channel. Printing is here too.");
+            outButton.setTooltip ("Sends, shared effects, sidechain compression, groups, output and printing.");
             outButton.setToggleState (to != masterRow, juce::dontSendNotification);
             auto& t = track();
             inButton.setButtonText (t.isInstrument() ? (t.plugin == nullptr ? juce::String ("Choose a sound") : t.ableton.isNotEmpty() ? juce::File::createFileWithoutCheckingPath (t.ableton).getFileNameWithoutExtension() : t.plugin->getName())
@@ -570,7 +612,10 @@ struct MainView::Strip : juce::Component
 
         const auto slots = owner.session.slots (index);
         while (buttons.size() > slots.size() + 1) buttons.removeLast();
-        while (buttons.size() < slots.size() + 1) { slotHolder.addAndMakeVisible (buttons.add (new juce::TextButton())); buttons.getLast()->setWantsKeyboardFocus (false); }
+        while (buttons.size() < slots.size() + 1) { slotHolder.addAndMakeVisible (buttons.add (new VuButton())); buttons.getLast()->setWantsKeyboardFocus (false); }
+        while (lights.size() > slots.size()) lights.removeLast();
+        while (lights.size() < slots.size()) slotHolder.addAndMakeVisible (lights.add (new LevelLight()));
+        for (int i = 0; i < slots.size(); ++i) lights[i]->onOpen = [this, id = slots[i].id] { owner.showVu (index, id); };
 
         for (int i = 0; i < buttons.size(); ++i)
         {
@@ -581,8 +626,9 @@ struct MainView::Strip : juce::Component
             b->setToggleState (! add && slot.on && slot.loaded, juce::dontSendNotification);
             b->setColour (juce::TextButton::buttonOnColourId, tint (theme::now().accent).withAlpha (0.45f));
             b->setColour (juce::TextButton::textColourOnId, tint (theme::now().text));
-            b->setTooltip (add ? juce::String (isMaster() ? "Add an effect to the whole mix" : "Add an effect plugin") : ! slot.loaded ? slot.name + " isn't open on this Mac" : slot.name + (slot.on ? "" : " (off)") + ". Click for its window, on and off, order and remove.");
+            b->setTooltip (add ? juce::String (isMaster() ? "Add an effect to the whole mix" : "Add an effect plugin") : ! slot.loaded ? slot.name + " isn't open on this Mac" : slot.name + (slot.on ? "" : " (off)") + ". Click for its window, on and off, order and remove. Right-click for its VU meters.");
             b->setEnabled (may);
+            b->onVu = [this, id = slot.id] { owner.showVu (index, id); };
             b->onClick = [this, b, id = slot.id, add]
             {
                 // select() refreshes this strip, which replaces this very function: everything needed after it is copied out first.
@@ -600,6 +646,14 @@ struct MainView::Strip : juce::Component
         repaint();
     }
 
+    void showLevels()
+    {
+        const auto stages = owner.session.stages (index);
+        if (panel != nullptr) panel->showLevels (stages);
+        int i = 0;
+        for (auto& s : stages) if (s.plugin && i < lights.size()) lights[i++]->show (s.in);
+    }
+
     juce::Rectangle<int> meterArea() const    { return { getWidth() - (owner.consoleOpen ? 38 : 34), controls.fader.getY() + 6, owner.consoleOpen ? 22 : 16, controls.fader.getHeight() - 12 }; }
 
     void resized() override
@@ -609,7 +663,7 @@ struct MainView::Strip : juce::Component
         r.removeFromBottom (24);                 // name
 
         // On the console the channel's front end sits above the effects, and scrolls when the window is short.
-        const bool front = console && ! isMaster();
+        const bool front = console && ! isMaster() && getHeight() >= 410;
         top.setVisible (front);
         if (front)
         {
@@ -625,7 +679,7 @@ struct MainView::Strip : juce::Component
         slotView.setBounds (r.removeFromTop (console ? (isMaster() ? juce::jmax (100, r.getHeight() - 420) : juce::jlimit (49, 124, r.getHeight() - 270)) : isMaster() ? 112 : 74));
         const int width = slotView.getWidth() - (buttons.size() * 25 > slotView.getHeight() + 3 ? 6 : 0);
         slotHolder.setSize (width, buttons.size() * 25);
-        for (int i = 0; i < buttons.size(); ++i) buttons[i]->setBounds (0, i * 25, width, 22);
+        for (int i = 0; i < buttons.size(); ++i) { const int in = i < lights.size() ? 15 : 0; buttons[i]->setBounds (in, i * 25, width - in, 22); if (in > 0) lights[i]->setBounds (0, i * 25, 14, 22); }
         r.removeFromTop (4);
         outButton.setBounds (r.removeFromTop (22));
         r.removeFromTop (4);
@@ -699,13 +753,14 @@ struct MainView::Strip : juce::Component
     std::unique_ptr<Switches> switches;
     juce::Viewport slotView;
     juce::Component slotHolder;
-    juce::OwnedArray<juce::TextButton> buttons;
+    juce::OwnedArray<VuButton> buttons;
+    juce::OwnedArray<LevelLight> lights;         // one beside each plugin
 };
 
 //==============================================================================
 MainView::MainView (Session& s) : session (s)
 {
-    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton, &undoButton, &redoButton, &mixerButton, &consoleButton, &notesButton, &scoreButton, &settingsButton, &splitButton, &copyButton, &deleteButton, &zoomOut, &zoomIn, &zoomFit, &midiButton, &audioButton, &startButton, &playButton, &recordButton, &clickButton, &loopButton })
+    for (auto* b : { &newButton, &openButton, &saveButton, &exportButton, &undoButton, &redoButton, &mixerButton, &consoleButton, &rackButton, &notesButton, &scoreButton, &settingsButton, &splitButton, &copyButton, &deleteButton, &zoomOut, &zoomIn, &zoomFit, &midiButton, &audioButton, &startButton, &playButton, &recordButton, &clickButton, &loopButton })
     {
         addAndMakeVisible (b);
         b->setWantsKeyboardFocus (false);       // so Space always plays and stops
@@ -724,7 +779,7 @@ MainView::MainView (Session& s) : session (s)
         { &startButton, "start", "Back to the start (Return)" }, { &playButton, "play", "Play (Space)" }, { &recordButton, "record", "Record (R)" },
         { &clickButton, "click", "Metronome: a click on every beat" }, { &loopButton, "loop", "" },
         { &midiButton, "midi", "" }, { &audioButton, "audio", "Audio settings: speakers, inputs and delay" },
-        { &mixerButton, "mixer", "" }, { &consoleButton, "console", "" }, { &notesButton, "notes", "" }, { &scoreButton, "score", "" }, { &splitButton, "split", "" }, { &copyButton, "duplicate", "" }, { &deleteButton, "delete", "" },
+        { &mixerButton, "mixer", "" }, { &consoleButton, "console", "" }, { &rackButton, "rack", "" }, { &notesButton, "notes", "" }, { &scoreButton, "score", "" }, { &splitButton, "split", "" }, { &copyButton, "duplicate", "" }, { &deleteButton, "delete", "" },
         { &zoomFit, "fit", "" } };
     for (auto& [button, icon, tip] : pictured) { icons::put (*button, icon); button->setTooltip (tip); }
     icons::put (themeBox, "theme");
@@ -744,6 +799,7 @@ MainView::MainView (Session& s) : session (s)
     view.setViewedComponent (&rowsHolder, false);
     view.setScrollBarsShown (true, false);
 
+    deck = std::make_unique<ConsoleDeck> (*this);
     addAndMakeVisible (mixerView);
     mixerView.setViewedComponent (&stripsHolder, false);
     mixerView.setScrollBarsShown (false, true);
@@ -760,7 +816,9 @@ MainView::MainView (Session& s) : session (s)
     addChildComponent (devices);
     devices.onChoose = [this] (int row, bool asEffect, juce::Component& near) { choosePlugin (row, asEffect, near); };
     devices.onTouch = [this] { grabKeyboardFocus(); };
+    devices.onVu = [this] (int row, const juce::String& id) { showVu (row, id); };
     devices.say = [this] (const juce::String& words) { say (words); };
+    devices.onRack = [this] (const juce::String& id) { showRack (selected, id); };
     devices.trackAt = [this] (juce::Point<int> screen)
     {
         for (int i = 0; i < rows.size(); ++i)
@@ -782,13 +840,20 @@ MainView::MainView (Session& s) : session (s)
     notesButton.setTooltip ("Notes: edit the chosen clip. Double-clicking the clip does the same.");
     mixerButton.onClick = [this] { mixerOpen = rollOpen || consoleOpen || ! mixerOpen; consoleOpen = false; showNotes (false); };
     mixerButton.setTooltip ("Mixer: show or hide it");
+    rackButton.onClick = [this] { if (rack != nullptr) rack->onClose(); else showRack (selected); };
+    rackButton.setTooltip ("Rack: the channel's inserts one under another, with every plugin's own screen");
     undoButton.onClick = [this] { travel (false); };
     redoButton.onClick = [this] { travel (true); };
     splitButton.onClick = [this] { splitChosen(); };
     splitButton.setTooltip ("Split: cut the chosen clip where the playhead is (Command-E)");
     copyButton.onClick = [this] { duplicateChosen(); };
     copyButton.setTooltip ("Duplicate: copy the chosen clip right after itself (Command-D)");
-    deleteButton.onClick = [this] { session.deleteClip (selected, chosenClip); };
+    deleteButton.onClick = [this]
+    {
+        if (selection.size() > 1) session.batch (selected, selection, Session::Batch::erase);
+        else session.deleteClip (selected, chosenClip);
+        selection.clear();
+    };
     deleteButton.setTooltip ("Delete the chosen clip (Delete key)");
     zoomIn.onClick = [this] { zoomBy (1.5, laneWidth / 2); };
     zoomOut.onClick = [this] { zoomBy (1 / 1.5, laneWidth / 2); };
@@ -890,7 +955,7 @@ MainView::~MainView()
 void MainView::say (const juce::String& text)
 {
     auto lines = session.notes;
-    if (text.isNotEmpty()) lines.insert (0, text);
+    if (text.isNotEmpty()) { lines.removeString (text); lines.insert (0, text); }
     message.setText (lines.joinIntoString ("\n"), juce::dontSendNotification);
 }
 
@@ -956,19 +1021,27 @@ void MainView::refreshButtons()
     }
     const bool free = ! recording && ! busy;
     if (! session.clip (selected, chosenClip).isObject()) chosenClip = {};
+    if (! selection.contains (chosenClip)) selection.clear();
+    for (int i = selection.size(); --i >= 0;) if (! session.clip (selected, selection[i]).isObject()) selection.remove (i);
     undoButton.setEnabled (free && session.canUndo());
     redoButton.setEnabled (free && session.canRedo());
     for (auto* b : { &splitButton, &copyButton, &deleteButton }) b->setEnabled (free && chosenClip.isNotEmpty());
+    if (selection.size() > 1) splitButton.setEnabled (false);
     if (rollOpen && choseNotes() && chosenClip != roll.clipId()) roll.open (selected, chosenClip);
     if (rollOpen && ! roll.follow()) { rollOpen = false; resized(); }
     notesButton.setEnabled (free && (rollOpen || choseNotes()));
     notesButton.setToggleState (rollOpen, juce::dontSendNotification);
     mixerButton.setToggleState (mixerOpen && ! rollOpen && ! consoleOpen, juce::dontSendNotification);
+    if (deck) deck->sync();
     consoleButton.setToggleState (consoleOpen, juce::dontSendNotification);
     settingsButton.setButtonText (SongSettings::summary (session));
     if (score != nullptr && choseNotes() && (chosenClip != score->view.clipId() || selected != score->view.trackIndex())) score->view.open (selected, chosenClip);
     if (score != nullptr && ! score->view.follow()) score.reset();
     if (choir != nullptr && ! choir->view.follow()) choir.reset();
+    if (vu != nullptr && ! vu->view.follow()) vu.reset();
+    if (rack != nullptr) { if (rack->view.trackIndex() != selected && session.has (selected)) rack->view.open (selected); else rack->view.follow(); }
+    rackButton.setEnabled (rack != nullptr || session.has (selected));
+    rackButton.setToggleState (rack != nullptr, juce::dontSendNotification);
     scoreButton.setEnabled (free && (score != nullptr || choseNotes()));
     scoreButton.setToggleState (score != nullptr, juce::dontSendNotification);
     for (auto* r : rows) r->refresh();
@@ -1080,6 +1153,7 @@ void MainView::splitChosen()
 
 void MainView::duplicateChosen()
 {
+    if (selection.size() > 1) return session.batch (selected, selection, Session::Batch::duplicate);
     const auto c = session.clip (selected, chosenClip);
     if (const auto id = session.pasteClip (selected, c, SongFile::number (c, "start", 0) + session.clipLength (c)); id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
 }
@@ -1143,6 +1217,45 @@ void MainView::showChoir (int row)
     choir->view.onKey = [this] (const juce::KeyPress& k) { return keyPressed (k); };
 }
 
+void MainView::showVu (int row, const juce::String& id)
+{
+    if (! session.has (row)) return;
+    if (vu == nullptr)
+    {
+        vu = std::make_unique<VuWindow> (session, *this);
+        vu->onClose = [this]
+        {
+            juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<MainView> (this)] { if (safe != nullptr) safe->vu.reset(); });
+        };
+        vu->view.onKey = [this] (const juce::KeyPress& k) { return keyPressed (k); };
+        vu->view.onMenu = [this] (int at, const juce::String& device) { if (busy || session.isRecording()) return; select (at); devices.showMenu (device); };
+    }
+    vu->view.open (row, id);
+    if (isShowing()) vu->toFront (true);
+}
+
+void MainView::showRack (int row, const juce::String& id)
+{
+    if (! session.has (row)) return;
+    if (rack == nullptr)
+    {
+        rack = std::make_unique<RackWindow> (session, row, *this);
+        rack->onClose = [this]
+        {
+            juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<MainView> (this)] { if (safe != nullptr) { safe->rack.reset(); safe->refreshButtons(); safe->resized(); } });
+        };
+        rack->view.onSelect = [this] (int to) { select (to); };
+        rack->view.onChange = [this] { refreshButtons(); };
+        rack->view.onChoir = [this] (int to) { showChoir (to); };
+        rack->view.onChoose = [this] (int to, bool asEffect, juce::Component& near) { choosePlugin (to, asEffect, near); };
+        rack->view.onKey = [this] (const juce::KeyPress& k) { return keyPressed (k); };
+    }
+    else { rack->view.open (row); rack->toFront (true); }
+    if (consoleOpen) resized();
+    if (id.isNotEmpty()) rack->view.reveal (id);
+    refreshButtons();
+}
+
 void MainView::showSettings()
 {
     juce::CallOutBox::launchAsynchronously (std::make_unique<SongSettings> (session), settingsButton.getScreenBounds(), nullptr);
@@ -1161,6 +1274,46 @@ juce::PopupMenu MainView::outputMenu (int row)
     juce::PopupMenu menu;
     const int now = session.output (row);
     const bool may = ! busy && ! session.isRecording();
+    menu.addItem ("Sends, returns and sidechain…", may, false, [this, row]
+    {
+        juce::DialogWindow::LaunchOptions o;
+        o.content.setOwned (new RoutingPanel (session, row));
+        o.dialogTitle = session.at (row).json["name"].toString() + " • Routing";
+        o.dialogBackgroundColour = tint (theme::now().panel);
+        o.componentToCentreAround = this;
+        o.useNativeTitleBar = true;
+        o.resizable = false;
+        o.launchAsync();
+    });
+    menu.addItem ("Group channels on a new bus…", may && session.tracks.size() > 1, false, [this, row]
+    {
+        auto* box = new juce::AlertWindow ("Group channels", "Choose channels to route through one new fader. This replaces their current outputs.", juce::MessageBoxIconType::NoIcon, this);
+        auto list = std::make_shared<juce::Component>();
+        auto checks = std::make_shared<juce::OwnedArray<juce::ToggleButton>>();
+        auto view = std::make_shared<juce::Viewport>();
+        for (int i = 0; i < session.tracks.size(); ++i)
+        {
+            auto* button = checks->add (new juce::ToggleButton (session.tracks[i]->json["name"].toString()));
+            button->setToggleState (i == row, juce::dontSendNotification);
+            button->setBounds (0, i * 30, 288, 30);
+            list->addAndMakeVisible (button);
+        }
+        list->setSize (288, checks->size() * 30);
+        view->setSize (310, juce::jmin (260, list->getHeight()));
+        view->setViewedComponent (list.get(), false);
+        box->addCustomComponent (view.get());
+        box->addButton ("Group", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        box->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<MainView> (this), list, checks, view] (int answer)
+        {
+            if (! safe || ! answer) return;
+            juce::Array<int> chosen;
+            for (int i = 0; i < checks->size(); ++i) if ((*checks)[i]->getToggleState()) chosen.add (i);
+            if (chosen.size() < 2) return safe->say ("Choose at least two channels to group.");
+            safe->session.groupChannels (chosen);
+            safe->select (safe->session.tracks.size() - 1);
+        }), true);
+    });
     menu.addSectionHeader ("Send this channel to");
     menu.addItem ("Master", may, now == masterRow, [this, row] { session.setOutput (row, masterRow); });
     for (int i = 0; i < session.tracks.size(); ++i)
@@ -1214,12 +1367,69 @@ void MainView::showClipMenu()
     const auto c = session.clip (selected, chosenClip);
     const bool muted = c["muted"];
     juce::PopupMenu menu;
+    if (selection.size() > 1)
+    {
+        menu.addSectionHeader (juce::String (selection.size()) + " clips selected");
+        menu.addItem ("Duplicate selection", [this] { duplicateChosen(); });
+        menu.addItem ("Mute selection", [this] { session.batch (selected, selection, Session::Batch::mute); });
+        menu.addItem ("Unmute selection", [this] { session.batch (selected, selection, Session::Batch::unmute); });
+        menu.addItem ("Delete selection", [this] { deleteButton.triggerClick(); });
+        menu.showMenuAsync (juce::PopupMenu::Options());
+        return;
+    }
+    if (c["type"] == "audio")
+    {
+        menu.addItem ("Clip gain and fades…", [this] { editAudio(); });
+        menu.addItem ("Crossfade into next clip", [this]
+        {
+            const auto r = session.crossfade (selected, chosenClip);
+            say (r.wasOk() ? "Crossfade applied." : r.getErrorMessage());
+        });
+        juce::PopupMenu stretch;
+        for (int percent : { 50, 75, 90, 95, 105, 110, 125, 150, 200 })
+            stretch.addItem (juce::String (percent) + "% length", [this, percent]
+            {
+                busy = true; refreshButtons();
+                const auto result = session.stretchAudio (selected, chosenClip, percent / 100.0);
+                busy = false; refreshButtons();
+                say (result.wasOk() ? "Stretched a new copy. Undo restores the original." : result.getErrorMessage());
+            });
+        menu.addSubMenu ("Stretch without changing pitch", stretch);
+        menu.addSeparator();
+    }
     if (choseNotes()) menu.addItem ("Edit notes", [this] { showNotes (true); });
     if (choseNotes()) menu.addItem ("Sheet music", [this] { showScore(); });
     juce::PopupMenu again;
     for (const int times : { 2, 4, 8, 16 }) again.addItem (juce::String (times) + " times", [this, times] { session.repeatClip (selected, chosenClip, times); });
     menu.addItem ("Loop this clip", [this, c] { session.setLoop ({ true, SongFile::number (c, "start", 0), SongFile::number (c, "start", 0) + session.clipLength (c) }); });
     menu.addSubMenu ("Repeat", again);
+    if (c["type"] == "audio")
+    {
+        const double at = SongFile::number (c, "start", 0);
+        TakeRange part { at, at + session.clipLength (c) };
+        const auto loop = session.loop();
+        const auto inside = part.intersect ({ loop.start, loop.end });
+        const bool limited = loop.on && inside.valid();
+        if (limited) part = inside;
+        juce::PopupMenu passes;
+        int n = 0;
+        for (auto& other : *session.tracks[selected]->json["clips"].getArray())
+        {
+            if (other["type"] != "audio") continue;
+            const double from = SongFile::number (other, "start", 0);
+            const auto overlap = part.intersect ({ from, from + session.clipLength (other) });
+            if (! overlap.valid()) continue;
+            const auto id = other["id"].toString();
+            passes.addItem (juce::String (++n) + ". " + other["name"].toString() + " (" +
+                juce::String ((overlap.end - overlap.start) * session.song.secondsPerBeat(), 2) + " s)",
+                true, ! (bool) other["muted"], [this, row = selected, id, overlap]
+                {
+                    session.chooseTake (row, id, overlap.start, overlap.end);
+                    chosenClip = id;
+                });
+        }
+        if (n > 1) menu.addSubMenu (limited ? "Use take inside loop" : "Use overlapping take", passes);
+    }
     menu.addSeparator();
     menu.addItem ("Split at the playhead", [this] { splitChosen(); });
     menu.addItem ("Duplicate", [this] { duplicateChosen(); });
@@ -1262,6 +1472,24 @@ void MainView::showTimelineMenu (int row, double beat)
     const auto l = session.loop();
     juce::PopupMenu menu;
 
+    menu.addItem ("Add section marker here…", [this, at = snap (beat, {})] { editMarker (at, {}); });
+    if (auto* list = session.song.project["markers"].getArray(); list && ! list->isEmpty())
+    {
+        juce::PopupMenu jump, rename, remove;
+        for (auto m : *list)
+        {
+            const double b = SongFile::number (m, "b", 0);
+            const auto name = m["name"].toString();
+            const auto title = juce::String (1 + b / bar, 2) + "   " + name;
+            jump.addItem (title, [this, b] { const double at = b * session.song.secondsPerBeat(); session.setPosition (at); scrollTo (std::max (0.0, at - 0.5)); });
+            rename.addItem (title, [this, b, name] { editMarker (b, name); });
+            remove.addItem (title, [this, b] { session.marker (b, {}); });
+        }
+        menu.addSubMenu ("Go to marker", jump);
+        menu.addSubMenu ("Rename marker", rename);
+        menu.addSubMenu ("Remove marker", remove);
+    }
+    menu.addSeparator();
     if (row >= 0)
     {
         menu.addItem (instrument ? "New clip in the piano roll" : "New clip in the piano roll (instrument tracks only)", instrument, false, [this, row, start, length] { newNotesClip (row, start, length); });
@@ -1299,6 +1527,7 @@ void MainView::showTrackMenu (int row)
 {
     juce::PopupMenu menu;
     const bool may = ! busy && ! session.isRecording();
+    menu.addItem ("VU meters", [this, row] { showVu (row); });
     if (row == masterRow)
     {
         menu.addItem ("Print the mix to a new track", may, false, [this] { printChannel (masterRow); });
@@ -1322,6 +1551,7 @@ juce::PopupMenu MainView::slotMenu (int row, const juce::String& id)
         {
             menu.addItem ("Open", slot.loaded, false, [this, row, id] { session.showSlot (row, id); });
             menu.addItem ("On", slot.loaded, slot.on, [this, row, id, on = slot.on] { session.setSlotOn (row, id, ! on); });
+            menu.addItem ("VU meters", [this, row, id] { showVu (row, id); });
             menu.addItem ("Move up", i > 0, false, [this, row, id] { session.moveSlot (row, id, -1); });
             menu.addItem ("Move down", i < slots.size() - 1, false, [this, row, id] { session.moveSlot (row, id, 1); });
             menu.addSeparator();
@@ -1336,6 +1566,7 @@ void MainView::showInserts (int row, juce::Component& near)
     if (slots.isEmpty()) return choosePlugin (row, true, near);
 
     juce::PopupMenu menu;
+    presetMenu (menu, row);
     for (auto& slot : slots) menu.addSubMenu (slot.name + (slot.on ? "" : " (off)"), slotMenu (row, slot.id));
     menu.addSeparator();
     menu.addItem ("Add another...", [this, row, safe = juce::Component::SafePointer<juce::Component> (&near)] { if (safe != nullptr) choosePlugin (row, true, *safe); });
@@ -1425,7 +1656,7 @@ void MainView::chooseNew()
         {
             selected = 0;
             session.makeNew (choice > 1 ? starters[choice - 2] : juce::String());
-            if (auto* w = getTopLevelComponent()) w->setName (session.song.name() + " - Music Lab Studio");
+            if (auto* w = getTopLevelComponent()) w->setName (session.song.name() + " - " + studioTitle());
             say ("Ready. Choose a sound for each track, or press Record.");
         });
     });
@@ -1436,7 +1667,7 @@ void MainView::openFile (const juce::File& f)
     selected = 0;
     auto r = session.open (f);
     say (r.wasOk() ? "Opened " + session.song.name() + "." : r.getErrorMessage());
-    if (auto* w = getTopLevelComponent(); r.wasOk() && w != nullptr) w->setName (session.song.name() + " - Music Lab Studio");
+    if (auto* w = getTopLevelComponent(); r.wasOk() && w != nullptr) w->setName (session.song.name() + " - " + studioTitle());
 }
 
 void MainView::whenSafe (std::function<void()> action)
@@ -1480,7 +1711,7 @@ void MainView::offerRecovery (bool askedFor)
                 if (safe == nullptr) return;
                 safe->selected = 0;
                 const auto r = safe->session.recover (found.folder);
-                if (auto* w = safe->getTopLevelComponent(); r.wasOk() && w != nullptr) w->setName (safe->session.song.name() + " - Music Lab Studio");
+                if (auto* w = safe->getTopLevelComponent(); r.wasOk() && w != nullptr) w->setName (safe->session.song.name() + " - " + studioTitle());
                 safe->say (r.wasOk() ? found.name + " is back. Save it to keep it." : r.getErrorMessage());
             });
         }));
@@ -1508,7 +1739,14 @@ void MainView::exportSong()
         [this] (const juce::FileChooser& c)
         {
             if (c.getResult() == juce::File()) return;
-            working ([&] { return session.exportWav (c.getResult()); }, "Exporting", "Exported " + c.getResult().getFileName() + ".");
+            juce::String report;
+            working ([&]
+            {
+                const auto result = session.exportWav (c.getResult());
+                if (result.wasOk()) report = Session::measureMix (c.getResult());
+                return result;
+            }, "Exporting", "WAV exported.");
+            if (report.isNotEmpty()) say ("Exported " + c.getResult().getFileName() + "  •  " + report);
         });
 }
 
@@ -1632,17 +1870,114 @@ void MainView::toggleRecord()
     refreshButtons();
 }
 
-void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
+static void pluginPrompt (MainView& view, juce::String title, juce::String initial, std::function<void (juce::String)> accept)
 {
-    juce::PopupMenu menu, plugins;
-    const auto files = Session::pluginFiles();
+    auto* box = new juce::AlertWindow (title, {}, juce::MessageBoxIconType::NoIcon, &view);
+    box->addTextEditor ("value", initial);
+    box->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    box->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<MainView> (&view), box, accept] (int answer)
+    {
+        if (safe && answer == 1) accept (box->getTextEditorContents ("value").trim());
+    }), true);
+}
+
+void MainView::presetMenu (juce::PopupMenu& menu, int row)
+{
+    const auto folder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+        .getChildFile ("Application Support/Music Lab Studio/Insert Presets");
+    auto safe = juce::Component::SafePointer<MainView> (this);
+    auto save = [safe, folder, row] (juce::String id, juce::String label)
+    {
+        if (! safe || safe->busy) return;
+        const auto data = safe->session.captureChain (row, id);
+        if (! data.size()) return safe->say ("Open all the effects before saving this preset.");
+        pluginPrompt (*safe, "Name this insert preset", label, [safe, folder, data] (juce::String value)
+        {
+            const auto name = juce::File::createLegalFileName (value).substring (0, 80);
+            if (name.isEmpty()) return safe->say ("Enter a preset name.");
+            if (auto r = folder.createDirectory(); r.failed()) return safe->say (r.getErrorMessage());
+            const auto file = folder.getNonexistentChildFile (name, ".json");
+            safe->say (file.replaceWithText (juce::JSON::toString (data)) ? "Saved " + file.getFileNameWithoutExtension() : "Could not save the preset.");
+        });
+    };
+    juce::PopupMenu singles, saved;
+    for (auto& device : session.devices (row))
+        if (! device.sound && device.plugin != nullptr)
+            singles.addItem (device.name, [save, id = device.id, name = device.name] { save (id, name); });
+    if (singles.getNumItems())
+    {
+        menu.addSubMenu ("Save effect preset", singles);
+        menu.addItem ("Save insert chain…", [save] { save ({}, "My chain"); });
+    }
+    auto files = folder.findChildFiles (juce::File::findFiles, false, "*.json");
+    files.sort();
+    for (auto file : files)
+        saved.addItem (file.getFileNameWithoutExtension(), [safe, file, row]
+        {
+            if (! safe || safe->busy || safe->session.isRecording()) return;
+            safe->busy = true;
+            safe->refreshButtons();
+            safe->say ("Loading " + file.getFileNameWithoutExtension() + "…");
+            safe->session.appendChain (row, juce::JSON::parse (file), [safe] (juce::Result r)
+            {
+                if (! safe) return;
+                safe->busy = false;
+                safe->refreshButtons();
+                safe->say (r.wasOk() ? "Preset added after the existing inserts. Undo removes it." : r.getErrorMessage());
+            });
+        });
+    if (! files.isEmpty())
+    {
+        menu.addSubMenu ("Append preset or chain", saved);
+        menu.addItem ("Manage presets in Finder", [folder] { folder.revealToUser(); });
+    }
+    menu.addSeparator();
+}
+
+void MainView::choosePlugin (int row, bool asEffect, juce::Component& near, juce::String filter)
+{
+    juce::PopupMenu menu, plugins, units, favorites, editStars, vstStars, auStars;
+    const auto files = session.catalog();
     const auto presets = abletonReady ? session.ableton.presets() : juce::Array<AbletonLibrary::Preset>();
-    static constexpr int firstPreset = 10000;
+    const int firstPreset = files.size() + 1;
+    auto safe = juce::Component::SafePointer<MainView> (this);
+    menu.addItem ("Search plugins…", [safe, row, asEffect, filter]
+    {
+        if (! safe) return;
+        pluginPrompt (*safe, "Search VST3 and Audio Units", filter, [safe, row, asEffect] (juce::String text)
+        {
+            if (safe->session.has (row)) safe->choosePlugin (row, asEffect, *safe, text);
+        });
+    });
+    if (filter.isNotEmpty())
+    {
+        menu.addSectionHeader ("Results for “" + filter + "”");
+        menu.addItem ("Show all plugins", [safe, row, asEffect] { if (safe && safe->session.has (row)) safe->choosePlugin (row, asEffect, *safe); });
+    }
+    for (int i = 0; i < files.size(); ++i)
+    {
+        const auto item = files[i];
+        if (filter.isNotEmpty() && ! item.name.containsIgnoreCase (filter)) continue;
+        const auto name = item.name + (item.au ? "  ·  AU" : "  ·  VST3");
+        if (item.favorite) favorites.addItem (i + 1, name);
+        (item.au ? units : plugins).addItem (i + 1, item.name);
+        (item.au ? auStars : vstStars).addItem (item.name, true, item.favorite, [safe, item]
+        {
+            if (! safe) return;
+            safe->session.favorite (item.identifier, ! item.favorite);
+            safe->say (item.name + (item.favorite ? " removed from favorites." : " added to favorites."));
+        });
+    }
+    if (favorites.getNumItems()) menu.addSubMenu ("Favorites", favorites);
+    if (plugins.getNumItems()) { menu.addSubMenu ("VST3", plugins); editStars.addSubMenu ("VST3", vstStars); }
+    if (units.getNumItems()) { menu.addSubMenu ("Audio Units", units); editStars.addSubMenu ("Audio Units", auStars); }
+    if (! units.getNumItems() && filter.isEmpty()) menu.addItem (-1, "No compatible Audio Units registered", false);
+    if (editStars.getNumItems()) menu.addSubMenu ("Edit favorites", editStars);
+    else menu.addItem (-1, "No plugins found", false);
+    if (asEffect && filter.isEmpty()) presetMenu (menu, row);
 
-    for (int i = 0; i < files.size(); ++i) plugins.addItem (i + 1, files[i].getFileNameWithoutExtension());
-    if (files.isEmpty()) plugins.addItem (-1, "No VST3 plugins found on this Mac", false);
-
-    if (! asEffect && session.at (row).isInstrument())
+    if (filter.isEmpty() && ! asEffect && session.at (row).isInstrument())
     {
         std::map<juce::String, juce::PopupMenu> groups;
         for (int i = 0; i < presets.size(); ++i) groups[presets.getReference (i).group].addItem (firstPreset + i, presets.getReference (i).name);
@@ -1651,14 +1986,11 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
         if (groups.empty()) menu.addItem (-1, abletonReady ? "No Ableton Live library on this Mac" : "Still looking through your Ableton library...", false);
         if (auto kits = groups.find ("Drum kits"); kits != groups.end()) { menu.addSubMenu (kits->first, kits->second); groups.erase (kits); }
         for (auto& [name, sounds] : groups) menu.addSubMenu (name, sounds);
-        menu.addSectionHeader ("Plugins");
-        menu.addSubMenu ("VST3", plugins);
     }
-    else menu = plugins;
 
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (near), [this, row, files, presets, asEffect] (int choice)
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (near), [this, safe, row, files, presets, asEffect, firstPreset] (int choice)
     {
-        if (choice <= 0 || busy || ! session.has (row)) return;
+        if (! safe || choice <= 0 || busy || session.isRecording() || ! session.has (row)) return;
 
         if (choice >= firstPreset)
         {
@@ -1672,13 +2004,20 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
         const auto file = files[choice - 1];
         busy = true;
         refreshButtons();
-        say ("Checking " + file.getFileNameWithoutExtension() + "...");
-        session.loadPlugin (row, file, [this, row, file, asEffect] (juce::Result r)
+        say ("Checking " + file.name + "...");
+        session.loadInstalled (row, file, asEffect, [this, safe, row, file, asEffect] (juce::Result r)
         {
+            if (! safe) return;
             busy = false;
             refreshButtons();
-            say (r.wasOk() ? file.getFileNameWithoutExtension() + (row == masterRow ? " is on the master." : " is on the track.") : file.getFileNameWithoutExtension() + ": " + r.getErrorMessage());
+            say (r.wasOk() ? file.name + (row == masterRow ? " is on the master." : " is on the track.") : file.name + ": " + r.getErrorMessage());
             if (r.failed() || ! session.has (row)) return;
+            if (rack != nullptr)                // its screen appears there
+            {
+                select (row);
+                if (const auto slots = session.slots (row); asEffect && ! slots.isEmpty()) rack->view.reveal (slots.getLast().id);
+                return;
+            }
             if (devices.isVisible())            // its controls are already in the chain
             {
                 select (row);
@@ -1687,7 +2026,7 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near)
             }
             if (const auto slots = session.slots (row); (asEffect || ! session.at (row).isInstrument()) && ! slots.isEmpty()) session.showSlot (row, slots.getLast().id);
             else session.showPlugin (row);
-        }, asEffect);
+        });
     });
 }
 
@@ -1743,6 +2082,7 @@ bool MainView::keyPressed (const juce::KeyPress& k)
     if (command ('n', true) || command ('N', true))     { scoreButton.triggerClick(); return true; }
     if (command ('c') || command ('x'))
     {
+        if (selection.size() > 1) { say ("Use Command-D to duplicate selected clips together."); return true; }
         const auto c = session.clip (selected, chosenClip);
         if (c.isObject()) copied = juce::JSON::parse (juce::JSON::toString (c));
         if (c.isObject() && command ('x')) deleteButton.triggerClick();
@@ -1837,6 +2177,8 @@ void MainView::timerCallback()
     session.followTakes();
     drawFrame();                        // screens that are asleep or hidden send no frames
     const double t = session.position();
+    if (session.isRecording() && session.punchLoop && t >= session.loop().end * session.song.secondsPerBeat())
+        session.stop();
     time.setText (placeName (clock.shown()), juce::dontSendNotification);
 
     // Stop by itself a moment after the last clip, unless a take is running.
@@ -1854,6 +2196,15 @@ void MainView::timerCallback()
     repaint (meterArea);
     for (auto* tr : session.tracks) tr->levels.update();
     session.masterLevels.update();
+    deck->tick();
+    session.readProbes();
+    if (mixerView.isVisible()) { for (auto* s : strips) s->showLevels(); if (master != nullptr) master->showLevels(); }
+    if (vu != nullptr)
+    {
+        // Above the plugins' own windows, but not above other apps
+        if (const bool front = juce::Process::isForegroundProcess(); isShowing() && vu->isAlwaysOnTop() != front) vu->setAlwaysOnTop (front);
+        vu->view.tick();
+    }
     for (auto* r : rows) r->repaint (r->meterArea());
     if (mixerView.isVisible()) { for (auto* s : strips) s->repaint (s->meterArea()); if (master != nullptr) master->repaint (master->meterArea()); }
     devices.tick();
@@ -1908,6 +2259,18 @@ void MainView::paint (juce::Graphics& g)
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
             g.drawText (juce::String (bar + 1), (int) x + 5, lane.getY(), 40, lane.getHeight(), juce::Justification::centredLeft);
         }
+        if (auto* markers = session.song.project["markers"].getArray())
+            for (int i = 0; i < markers->size(); ++i)
+            {
+                const auto marker = (*markers)[i];
+                const int x = juce::roundToInt (scale.x (lane, SongFile::number (marker, "b", 0) * scale.beat));
+                const int next = i + 1 == markers->size() ? lane.getRight() : juce::roundToInt (scale.x (lane, SongFile::number ((*markers)[i+1], "b", 0) * scale.beat));
+                const int w = juce::jlimit (1, 108, next - x - 1);
+                g.setColour (theme::on);
+                g.fillRect (x, lane.getY(), w, 16);
+                g.setColour (juce::Colours::black);
+                g.drawText (marker["name"].toString(), x + 4, lane.getY(), juce::jmax (0, w - 6), 16, juce::Justification::centredLeft);
+            }
         if (const auto l = session.loop(); l.on)
         {
             const auto band = juce::Rectangle<float>::leftTopRightBottom (scale.x (lane, l.start * scale.beat), (float) lane.getBottom() - 9, scale.x (lane, l.end * scale.beat), (float) lane.getBottom() - 2);
@@ -1978,16 +2341,18 @@ void MainView::resized()
                                 (juce::Component*) &splitButton, (juce::Component*) &copyButton, (juce::Component*) &deleteButton }) c->setVisible (! consoleOpen);
     addChannel.setVisible (consoleOpen);
     tools = tools.withSizeKeepingCentre (tools.getWidth(), 34);
-    for (auto* b : { &mixerButton, &consoleButton, &notesButton, &scoreButton, &splitButton, &copyButton, &deleteButton })
+    for (auto* b : { &mixerButton, &consoleButton, &rackButton, &notesButton, &scoreButton, &splitButton, &copyButton, &deleteButton })
         if (b->isVisible()) { b->setBounds (tools.removeFromLeft (42)); tools.removeFromLeft (b == &scoreButton ? 16 : 4); }
     settingsButton.setBounds (tools.removeFromRight (218)); tools.removeFromRight (10);
+    if (deck) deck->layout (tools, r);
     message.setBounds (tools.withTrimmedLeft (8).expanded (0, 5));
 
     if (consoleOpen)
     {
         rulerArea = {};
         mixerView.setVisible (true);
-        devices.setVisible (false);
+        devices.setVisible (deck && deck->dock.getToggleState() && ! rack);
+        if (devices.isVisible()) devices.setBounds (r.removeFromRight (juce::jmin (480, r.getWidth() / 2)));
         if (master != nullptr) { master->setVisible (true); master->setBounds (r.removeFromRight (consoleWidth + 14)); r.removeFromRight (8); }
         mixerView.setBounds (r);
         const int wide = strips.size() * consoleWidth + 46, high = r.getHeight() - (wide > r.getWidth() ? mixerView.getScrollBarThickness() : 0);
@@ -2034,4 +2399,78 @@ void MainView::resized()
     addBusButton.setBounds (232, rows.size() * rowHeight + 9, 80, 28);
     head.setBounds (rulerArea.withTrimmedLeft (headWidth).withWidth (laneWidth).withBottom (view.getBottom()));
     scrollTo (viewStart);
+}
+
+bool MainView::isInterestedInFileDrag (const juce::StringArray& files)
+{
+    if (busy || session.isRecording()) return false;
+    for (auto& path : files)
+        if (juce::File (path).hasFileExtension ("wav;wave;aif;aiff;flac;mp3;mid;midi")) return true;
+    return false;
+}
+
+void MainView::filesDropped (const juce::StringArray& paths, int x, int y)
+{
+    const auto lane = rulerArea.withTrimmedLeft (headWidth);
+    const Scale scale (*this);
+    const double beat = ! consoleOpen && y >= lane.getY() && x >= lane.getX() && x < lane.getRight()
+        ? scale.at (x - lane.getX()) / scale.beat : session.position() / scale.beat;
+    importFiles (paths, snap (beat, {}));
+}
+
+void MainView::importFiles (const juce::StringArray& paths, double beat)
+{
+    if (busy || session.isRecording() || paths.isEmpty()) return;
+    busy = true;
+    refreshButtons();
+    int count = 0;
+    juce::StringArray failures;
+    for (auto& path : paths)
+    {
+        const juce::File file (path);
+        const auto r = session.importMedia (file, beat);
+        if (r.wasOk()) ++count;
+        else failures.add (file.getFileName() + ": " + r.getErrorMessage());
+    }
+    busy = false;
+    refreshButtons();
+    if (count) select (session.tracks.size() - 1);
+    say (juce::String (count) + (count == 1 ? " track imported. " : " tracks imported. ") + failures.joinIntoString ("  "));
+}
+
+void MainView::editMarker (double beat, juce::String name)
+{
+    if (auto* list = session.song.project["markers"].getArray(); list && name.isEmpty())
+    {
+        for (auto m : *list) if (std::abs (SongFile::number (m, "b", 0) - beat) < 1.e-6) name = m["name"].toString();
+        if (name.isEmpty() && list->size() >= 64) return say ("Remove a marker before adding another. Songs support 64 markers.");
+    }
+    pluginPrompt (*this, "Section name", name.isEmpty() ? "Section" : name, [this, beat] (juce::String text)
+    {
+        if (text.isNotEmpty()) session.marker (beat, text);
+    });
+}
+
+void MainView::editAudio()
+{
+    const auto c = session.clip (selected, chosenClip);
+    if (c["type"] != "audio") return;
+    auto* box = new juce::AlertWindow ("Clip gain and fades", "Fades can extend to the middle of the clip.", juce::MessageBoxIconType::NoIcon, this);
+    box->addTextEditor ("gain", juce::String (100 * SongFile::number (c, "gain", 1), 2), "Gain (%)   100 = unchanged");
+    for (auto* field : { "fadeIn", "fadeOut" })
+        box->addTextEditor (field, juce::String (1000 * SongFile::number (c, field, 0), 2), juce::String (field) == "fadeIn" ? "Fade in (ms)" : "Fade out (ms)");
+    box->addButton ("Apply", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    box->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<MainView> (this), box, row = selected, id = chosenClip] (int ok)
+    {
+        if (! safe || ! ok) return;
+        for (auto* field : { "gain", "fadeIn", "fadeOut" })
+        {
+            const auto text = box->getTextEditorContents (field).trim();
+            if (! text.containsAnyOf ("0123456789") || ! text.containsOnly ("0123456789.") || text.indexOfChar ('.') != text.lastIndexOfChar ('.'))
+                return safe->say ("Enter positive numbers or zero. No changes applied.");
+        }
+        safe->session.clipLevel (row, id, box->getTextEditorContents ("gain").getDoubleValue() / 100,
+            box->getTextEditorContents ("fadeIn").getDoubleValue() / 1000, box->getTextEditorContents ("fadeOut").getDoubleValue() / 1000);
+    }), true);
 }

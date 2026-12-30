@@ -61,21 +61,21 @@ struct Pedalboard
         cursor = 0; phase = 0; tone[0] = tone[1] = 0;
         for (size_t i=0;i<4;++i) mix[i] = s.on[i] ? 1.f : 0.f;
     }
-    void render (const State& s, double hz, const te::PluginRenderContext& c)
+    void render (const State& s, double hz, float* left, float* right, int frames)
     {
         if (s.wet<=0 || ! delay.getNumSamples()) return;
         const auto& v = s.values;
         const int length = delay.getNumSamples(), lag = (int)(hz*(.06+.055*v[6]));
         const float alpha = (float)(1-std::exp (-6.283185*(500+650*v[1])/hz));
         const auto step = (float)(1/(.005*hz));
-        for (int n=0;n<c.bufferNumSamples;++n)
+        for (int n=0;n<frames;++n)
         {
             for (size_t i=0;i<4;++i) mix[i] = juce::jlimit (0.f,1.f,mix[i]+(s.on[i]?step:-step));
             const float trem = 1-v[5]*.05f*(1+(float)std::sin (phase));
             phase = std::fmod (phase+6.283185*(.5+.9*v[4])/hz,6.283185);
-            for (int ch=0;ch<juce::jmin (2,c.destBuffer->getNumChannels());++ch)
+            for (int ch=0;ch<(right ? 2 : 1);++ch)
             {
-                auto& sample = c.destBuffer->getWritePointer (ch,c.bufferStartSample)[n];
+                auto& sample = (ch ? right : left)[n];
                 float x = sample;
                 for (auto id : s.order)
                 {

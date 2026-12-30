@@ -3,6 +3,7 @@
 #include "AbletonLibrary.h"
 #include "Tap.h"
 #include "ChannelStrip.h"
+#include "InsertUnit.h"
 #include <deque>
 
 /** Runs a render while the window stays alive; plugins may need the message thread. */
@@ -13,6 +14,10 @@ struct StudioUI : te::UIBehaviour
     void showWarningMessage (const juce::String& m) override                        { lastWarning = m; }
     void showWarningAlert (const juce::String&, const juce::String& m) override     { lastWarning = m; }
     std::function<void (float)> onProgress;
+    /** A plugin has one screen. Whoever shows it inside another window hears here that it must let go of it now: its own window
+        is opening, or the plugin is going away. Null means every plugin. */
+    std::function<void (te::Plugin*)> letGo;
+    void release (te::Plugin* p)                                                    { if (letGo) letGo (p); }
     juce::String lastWarning;
 };
 
@@ -82,16 +87,18 @@ public:
         juce::String soundId;            // that sound's id in the song's pluginChain
         juce::String ableton;            // the preset, when it is an Ableton sound
         struct Insert { juce::String id; te::Plugin::Ptr plugin, tap; };
-        std::vector<Insert> inserts;     // effects, in the order the sound goes through them
+        std::vector<Insert> inserts;     // VST3s and InsertUnits, in the order the sound goes through them
+        te::Plugin::Ptr sends[2], ducker;
         te::Plugin::Ptr strip;           // trim and EQ, between the sound and the effects
         Live live;
         te::Plugin::Ptr soundTap;        // after the sound; every effect has its own
+        te::Plugin::Ptr entryTap;        // before the master's first effect; a track's strip measures there
         Levels levels;
         te::Plugin::Ptr standIn;         // macOS's General MIDI synth, for sounds that only exist on the website
         Input input;                     // where an audio track records from; channel -1 until one is chosen
         bool isInstrument() const        { return json["kind"] != "audio"; }
         bool isArmed() const             { return json["armed"]; }
-        te::Plugin::Ptr firstPlugin() const    { return plugin != nullptr ? plugin : inserts.empty() ? te::Plugin::Ptr() : inserts.front().plugin; }
+        te::Plugin::Ptr firstPlugin() const    { if (plugin != nullptr) return plugin; for (auto& i : inserts) if (dynamic_cast<InsertUnit*> (i.plugin.get()) == nullptr) return i.plugin; return {}; }
     };
 
 
@@ -107,6 +114,15 @@ public:
     std::function<void (const juce::String&)> onProblem;
     /** A song that is ready to play: "Band", "Beat", "Singer-songwriter", "Podcast", or anything else for the default. */
     void makeNew (const juce::String& starter = {});
+    struct Lane { juce::String device, key, label; };
+    juce::Array<Lane> lanes (int) const;
+    juce::var lanePoints (int, const Lane&) const;
+    void writeLane (int, const Lane&, juce::var);
+    void syncLanes (int);
+    juce::Result exportLoop (const juce::File&);
+    juce::Result exportMidi (const juce::File&);
+    juce::Result exportStems (const juce::File&);
+    static juce::String measureMix (const juce::File&);
     int addTrack (bool instrument);
     void setMute (int trackIndex, bool);
     void setSolo (int trackIndex, bool);
@@ -120,7 +136,7 @@ public:
     void setMasterVolume (double gain);
     double masterVolume() const                     { return SongFile::number (song.project, "masterVolume", 0.85); }
     Levels masterLevels;                            // before the master fader
-    int masterInserts() const                       { return (int) masterTrack.inserts.size(); }     // the ones that are loaded
+    int masterInserts() const                       { return (int) masterTrack.inserts.size(); }     // the ones that are loaded; the master has VST3s only
     /** A track, or the master for masterIndex. */
     Track& at (int index)                           { return index == masterIndex ? masterTrack : *tracks[index]; }
     const Track& at (int index) const               { return index == masterIndex ? masterTrack : *tracks[index]; }
@@ -138,6 +154,22 @@ public:
     /** Notes held on a keyboard take the place of the track's own chord until this is called with no track. Never saved or exported. */
     void playChoir (const juce::String& trackId, const std::vector<int>& notes);
     double choirHears (int trackIndex) const;       // in Hz; 0 for nothing it can follow
+    /** Kaleido 8 on a channel, in the same way. */
+    static bool hasUnit (const juce::var& track, const juce::String& type);
+    static Kaleido::Settings kaleidoSettings (const juce::var& track);
+    static Fet76::Settings fetSettings (const juce::var&);
+    void setFet (int, int, double);
+    float fetReduction (int) const;
+    static TubePre::Settings tubeSettings (const juce::var&);
+    void setTube (int, int, double);
+    bool setKaleido (int trackIndex, const Kaleido::Settings&);
+    Kaleido::Meter kaleidoMeter (int trackIndex);
+    /** Puts one of the app's own units (InsertUnit::types) at the end of the channel, switched on, as one undo step.
+        False when it has one already, or eight effects. */
+    int oversampling() const;
+    void setOversampling (int);
+    bool addUnit (int trackIndex, const juce::String& type);
+    bool canAddUnit (int trackIndex, const juce::String& type) const;
     /** Every message from a connected keyboard, on the message thread. */
     std::function<void (const juce::MidiMessage&)> onMidi;
     /** Puts a sound file on a new audio track at the playhead, and gives back the track's index. */
@@ -147,6 +179,18 @@ public:
     int output (int trackIndex) const;
     /** Whether it may go there: only into an audio track, and never round in a circle. */
     bool canFeed (int from, int to) const;
+    bool canTrigger (int source, int target) const;
+    int trigger (int target) const;
+    struct MixRoute
+    {
+        double send[2] {}, level[2] { 0.8, 0.8 };
+        juce::String type[2] { "reverb", "delay" };
+        int source = -1;
+        double threshold = -24, ratio = 4;
+    };
+    MixRoute mixRoute (int) const;
+    void setMixRoute (int, const MixRoute&, bool saveStep = true);
+    void groupChannels (const juce::Array<int>&);
     void setOutput (int trackIndex, int to);
     /** An audio track to send other channels to. */
     int addBus();
@@ -174,6 +218,13 @@ public:
 
     // Clips are found by the id the song gives them; times are in beats.
     juce::var clip (int trackIndex, const juce::String& id) const;
+    juce::Result importMedia (const juce::File&, double beat);
+    juce::Result stretchAudio (int, juce::String, double ratio);
+    juce::Result crossfade (int, juce::String);
+    void clipLevel (int, juce::String, double gain, double fadeIn, double fadeOut);
+    void marker (double beat, const juce::String& name);
+    enum class Batch { move, duplicate, erase, mute, unmute };
+    void batch (int, const juce::StringArray&, Batch, double by = 0);
     double clipLength (const juce::var& clip) const;
     /** How far a clip's edges can go: a recording can't grow past its own sound. */
     juce::Range<double> clipLimits (int trackIndex, const juce::String& id);
@@ -211,6 +262,9 @@ public:
     void setInput (int trackIndex, const Input&);
     int armedCount() const;
     /** Records every armed track at once, each audio track from its own input. */
+    int countBars = 0;
+    bool punchLoop = false, monitorTake = false;
+    void chooseTake (int row, const juce::String& id, double start, double end);
     juce::Result recordArmed();
 
     /** A connected MIDI keyboard, as the MIDI window shows it. */
@@ -239,6 +293,12 @@ public:
     void watchInput (const Input&);
 
     static juce::Array<juce::File> pluginFiles();
+    struct Installed { juce::String identifier, name; bool au, favorite; };
+    juce::Array<Installed> catalog();
+    void favorite (const juce::String&, bool);
+    void loadInstalled (int, const Installed&, bool, std::function<void (juce::Result)>);
+    juce::var captureChain (int, const juce::String& only = {});
+    void appendChain (int, juce::var, std::function<void (juce::Result)>);
     /** Checks the plugin in a separate process, then loads it. Calls back on the message thread. */
     void loadPlugin (int trackIndex, const juce::File&, std::function<void (juce::Result)>, bool asEffect = false);
     juce::Result loadAbleton (int trackIndex, const juce::String& id);
@@ -254,10 +314,18 @@ public:
     void moveSlot (int trackIndex, const juce::String& id, int by);
     void removeSlot (int trackIndex, const juce::String& id);
 
-    /** A track's whole path as the device view draws it: the sound first, then the effects.
+    /** A track's whole path as the device view and the rack draw it: the sound first, then the effects, the app's own units among the VST3s.
         The pointers are only good until the song next changes, so ask again rather than keeping them. */
-    struct Device { juce::String id, name; bool on = true, sound = false, standIn = false; te::Plugin* plugin = nullptr; Tap* tap = nullptr; };
+    struct Device { juce::String id, name; bool on = true, sound = false, standIn = false; te::Plugin* plugin = nullptr; Tap* tap = nullptr; juce::String unit; };        // unit: its type, for the app's own effects
     juce::Array<Device> devices (int trackIndex) const;
+
+    /** Every step of a channel with the level going in and coming out, for the VU meters: its sound, trim and EQ, the built-in effects ("choir",
+        "pedals", "amp"), each plugin by its id, then the fader. An instrument has no `in`. The pointers last as long as a Device's. */
+    struct Stage { juce::String id, name; bool on = true, plugin = false, optional = false; Probe* in = nullptr; Probe* out = nullptr; };
+    juce::Array<Stage> stages (int trackIndex) const;
+    void readProbes();                              // 30 times a second
+    void clearProbes();
+    int trackWith (const juce::String& id) const;   // its index, masterIndex, or -1
     /** Puts an effect at a place among the track's effects, counted from 0. */
     void moveDevice (int trackIndex, const juce::String& id, int place);
     /** Copies an effect with its settings to a place on any track; -1 for the end. Without keep it moves. */
@@ -296,10 +364,13 @@ private:
     Track* findTrack (const juce::String& id);
     int indexOf (const Track*) const;
     int trackWithId (const juce::String& id) const;
+    struct ReturnBus { te::AudioTrack::Ptr track; te::Plugin::Ptr effect; juce::String type; };
+    ReturnBus returns[2];
+    void applyAux();
     void applyRouting();
     void applyTime();
     bool adoptChain (Track&, const juce::var& next);        // whether anything changed places
-    juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master);
+    juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master, bool loopOnly = false);
     void build();
     void closeEdit();
     void addTrack (const juce::var&);
@@ -309,17 +380,29 @@ private:
     void restorePlugins();
     /** A plugin the song already names: which entry it is and how it was set. */
     struct Saved { juce::String id, data; int uid = 0; bool bypass = false; };
-    void load (int trackIndex, const juce::File&, std::function<void (juce::Result)>, bool asEffect, const Saved&);
+    void load (int trackIndex, juce::String, std::function<void (juce::Result)>, bool asEffect, const Saved&, bool snapshotFirst = true);
     juce::Result attach (Track&, const juce::PluginDescription&, const Saved&);
     void place (Track&, te::Plugin::Ptr, bool isInstrument, juce::String id);
     void orderInserts (Track&);
+    /** One thing the sound goes through after the strip: an entry of the track's effects, or a VST3 of its pluginChain.
+        A VST3 keeps how many effects come before it in its state's "place"; without one it comes after them all. */
+    struct Step { bool effect = false; int at = 0; juce::String id; bool played = false; };
+    static std::vector<Step> path (const Track&);
+    static void writePath (Track&, const std::vector<Step>&);
+    static juce::StringArray played (const Track&);         // the ids this app plays, in order
+    static void putAt (Track&, const juce::String& id, int place);
+    static void insertEffect (Track&, int at, const juce::var&);
+    static void removeEffect (Track&, int at);
+    static int effectIndex (const juce::var& track, const juce::String& type);
+    InsertUnit* unit (int trackIndex, const juce::String& type) const;
+    void useUnits (Track&);
     void takeOffSound (Track&);
     te::AutomatableParameter::Ptr control (int trackIndex, const juce::String& id, int parameter) const;
-    static void order (juce::Array<juce::var>& chain, const juce::StringArray& effects, const juce::String& id, int place);
     void storePlugin (Track&, te::Plugin&, const juce::String& id, const juce::String& ableton);
     void storePlugins();
     std::deque<std::function<void()>> toRestore;    // one plugin check at a time
     void restoreNext();
+    void appendNext (int, juce::var, int, std::function<void (juce::Result)>);
     juce::StringArray problems;
 
     juce::StringArray past, future;
@@ -332,8 +415,10 @@ private:
     te::InputDeviceInstance* connect (te::InputDevice&, Track&, bool recording);
     void disconnectInputs();
     te::InputDeviceInstance* addTarget (te::InputDevice&, Track&, bool recording);
+    juce::StringArray monitoredInputs;
+    void finishTakeSetup();
     void prepareTake (te::WaveInputDevice&);
-    juce::Result startRecording();
+    juce::Result startRecording (bool sound);
 
     /** Notices the notes one keyboard sends, for the lights in the MIDI window. */
     struct Watch : te::PhysicalMidiInputDevice::Listener
@@ -358,6 +443,16 @@ private:
     struct Ticker : juce::Timer { std::function<void()> tick; void timerCallback() override { tick(); } };
     Ticker ticker;
     void tick();
+    /** Clips recorded at another sample rate than the interface's go through the engine's clean converter; the rest are played as they are. */
+    void matchRates();
+    void matchRate (te::WaveAudioClip&);
+    double outputRate() const;
+    double matchedRate = 0;
+    /** Counts the interface's dropouts while sound is recorded, and says so in `notes` until the next take. */
+    void watchForGaps();
+    bool watchingTake = false;
+    int dropoutsSeen = 0, dropouts = 0;
+    juce::String gapNote, firstGap;
     double nextAutosave = 0;
     bool autosaveFailed = false;
     std::map<juce::String, juce::var> settings;     // each plugin's, from the last time it could be asked

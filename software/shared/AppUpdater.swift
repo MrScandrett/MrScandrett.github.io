@@ -53,8 +53,21 @@ public final class AppUpdater: NSObject {
 
     @objc func checkForUpdates(_ sender: Any?) { check(asked: true) }
 
-    private func check(asked: Bool) {
-        guard !busy else { return }
+    private var manualInstall = false
+    private var status = "No successful check this session"
+
+    fileprivate func studioStatus() -> String {
+        if Self.ready != nil { return "Update ready on quit" }
+        if busy { return progress == nil ? "Checking for updates…" : "Downloading update…" }
+        return status
+    }
+
+    fileprivate func check(asked: Bool, install: Bool = false) {
+        guard !busy else {
+            if asked { tell("Update in progress", studioStatus()) }
+            return
+        }
+        manualInstall = install
         guard Self.ready == nil else { return quitToInstall() }
         busy = true
         let feed = testFeed ?? Self.site.appendingPathComponent("downloads/app-updates.json")
@@ -92,12 +105,17 @@ public final class AppUpdater: NSObject {
         switch answer {
         case .failure(let error):
             note("refused: \(error.localizedDescription)")
+            status = "Last update check failed"
             if asked { tell("Couldn’t check for updates.", error.localizedDescription) }
         case .success(let release):
             memory.set(Date(), forKey: "UpdateChecked")
-            guard release.version.compare(version, options: .numeric) == .orderedDescending else {
+            let ordering = release.version.compare(version, options: .numeric)
+            status = ordering == .orderedSame ? "Up to date • " + version
+                : ordering == .orderedAscending ? "Ahead of public release " + release.version
+                : "Update available • " + release.version
+            guard ordering == .orderedDescending else {
                 note("current: \(version)")
-                if asked { tell("You have the newest version.", "\(release.name) \(version)") }
+                if asked { tell(status, "\(release.name) \(version)") }
                 return
             }
             if !asked, memory.string(forKey: "UpdateSkipped") == release.version || NSApp.modalWindow != nil { return }
@@ -116,7 +134,7 @@ public final class AppUpdater: NSObject {
         guard release.url != nil, canReplaceItself else {
             return offerPage(title, "\(news)\n\nThis copy can’t update itself where it is. Download the new one, or move the app to Applications and open it again.", page: release.page)
         }
-        if testFeed != nil { return download(release) }
+        if testFeed != nil || manualInstall { return download(release) }
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = news
@@ -293,3 +311,21 @@ private final class ProgressWindow: NSObject {
 // Music Lab Studio is written in C++ and calls these.
 @_cdecl("classroomUpdaterStart") public func classroomUpdaterStart() { AppUpdater.shared.start() }
 @_cdecl("classroomUpdaterCheck") public func classroomUpdaterCheck() { AppUpdater.shared.checkForUpdates(nil) }
+
+// Music Lab supplies its save-aware quit path. A background check still requires consent.
+@_cdecl("studioStartUpdates") public func studioStartUpdates(_ quit: @escaping @convention(c) () -> Void) {
+    AppUpdater.shared.start(quit: { quit() })
+}
+@_cdecl("studioInstallUpdate") public func studioInstallUpdate() {
+    AppUpdater.shared.check(asked: true, install: true)
+}
+@_cdecl("studioUpdateText") public func studioUpdateText(_ field: Int32, _ buffer: UnsafeMutablePointer<CChar>, _ capacity: Int32) {
+    let info = Bundle.main.infoDictionary
+    let text: String
+    switch field {
+    case 0: text = info?["CFBundleShortVersionString"] as? String ?? ""
+    case 1: text = String((info?["StudioSourceID"] as? String ?? "").prefix(12))
+    default: text = AppUpdater.shared.studioStatus()
+    }
+    if capacity > 0 { _ = text.withCString { strlcpy(buffer, $0, Int(capacity)) } }
+}

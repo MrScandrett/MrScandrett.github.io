@@ -204,7 +204,7 @@ static juce::var makeTrack (bool instrument, const juce::String& name, const juc
 void SongFile::makeNew (const juce::String& starter)
 {
     clear();
-    project = juce::JSON::parse (R"({"version":3,"name":"My Song","bpm":100,"sig":[4,4],"masterVolume":0.85,"tracks":[]})");
+    project = juce::JSON::parse (R"({"version":3,"name":"My Song","studioOversampling":4,"bpm":100,"sig":[4,4],"masterVolume":0.85,"tracks":[]})");
     auto& list = *tracks();
     double bpm = 100;
 

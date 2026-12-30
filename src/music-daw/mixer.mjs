@@ -75,8 +75,9 @@ function mixerTools(getProject, ChannelEQ, ProjectModel, PluginHost, diagnostics
       }
       // Keep the delay line and oscillator alive when stomping or turning knobs.
       const inserts = track.effects || [];
-      const signature = JSON.stringify(inserts.map(e => ['browser-pedalboard','browser-live-choir'].includes(e.type) ? {...e, params: null} : e));
-      const boardSettings = JSON.stringify(inserts.map(e => ['browser-pedalboard','browser-live-choir'].includes(e.type) ? e.params : null));
+      const keepsPlaying = e => ['browser-pedalboard', 'browser-live-choir', 'browser-kaleido', 'browser-tube-pre'].includes(e.type);
+      const signature = JSON.stringify(inserts.map(e => keepsPlaying(e) ? {...e, params: null} : e));
+      const boardSettings = JSON.stringify(inserts.map(e => keepsPlaying(e) ? e.params : null));
       if (signature !== s.signature) {
         s.inserts.disconnect(); s.effects.forEach(e => e.dispose());
         const chain = PluginHost.createChain(c, s.inserts, track.effects, window.AudioEffects.registry, window.AudioEffects.parameters, {isPatched:index => (getProject().patchConnections || []).some(e => e.to === track.id+'@fx'+index+'-in')});
@@ -87,7 +88,7 @@ function mixerTools(getProject, ChannelEQ, ProjectModel, PluginHost, diagnostics
       } else if (s.boardSettings !== boardSettings) {
         for (const fx of s.effects) {
           const e = inserts[fx.insertIndex];
-          if (['browser-pedalboard','browser-live-choir'].includes(e.type)) fx.update(window.AudioEffects.parameters(e.type,e.params));
+          if (keepsPlaying(e)) fx.update(window.AudioEffects.parameters(e.type,e.params));
         }
       }
       s.boardSettings = boardSettings;

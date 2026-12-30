@@ -199,9 +199,19 @@
     next.pan = clamp(source.pan, -1, 1, 0);
     next.patchMain = source.patchMain !== false;
     next.mixSafe = !!source.mixSafe;
+    // Studio's compressor listens to another channel. Keep the key when resaving on the web.
+    const duck = object(source.studioDuck);
+    if (typeof duck.source === 'string' && duck.source && duck.source !== next.id) {
+      next.studioDuck = { source: duck.source, threshold: clamp(duck.threshold, -40, 0, -24), ratio: clamp(duck.ratio, 1, 20, 4) };
+    }
     next.mute = !!source.mute; next.solo = !!source.solo; next.armed = false;
     next.strip = normalizeStrip(source.strip);
     next.automation = normalizeAutomation(source.automation);
+    // Keep native plugin lanes when a Studio song travels through the browser.
+    if (Array.isArray(source.studioLanes)) next.studioLanes = source.studioLanes
+      .filter(l => typeof l?.device === 'string' && l.device && typeof l.key === 'string' && l.key)
+      .map(l => ({ device: l.device, key: l.key, points: normalizeAutomation({volume:l.points}).volume
+        .map(p => ({b:p.b, v:Math.min(1,p.v)})) }));
     next.sends = [0, 1].map(i => clamp(Array.isArray(source.sends) ? source.sends[i] : 0, 0, 1, 0));
     next.clips = Array.isArray(source.clips) ? clone(source.clips) : [];
     next.effects = Array.isArray(source.effects) ? source.effects.map(normalizeEffect).filter(e => e.type) : [];
@@ -238,6 +248,8 @@
     base.patchParameters = clone(object(source.patchParameters));
     // The Mac app's effects on the master channel. Kept, not heard here.
     if (Array.isArray(source.masterPluginChain)) base.masterPluginChain = source.masterPluginChain.map(normalizeExternalPlugin).filter(Boolean);
+    // Preserve the desktop render setting without changing the browser graph.
+    if ([1, 2, 4, 8].includes(source.studioOversampling)) base.studioOversampling = source.studioOversampling;
     base.punch = !!source.punch;
     base.exportNormalize = !!source.exportNormalize;
     base.mixSnapshots = (Array.isArray(source.mixSnapshots) ? source.mixSnapshots : []).slice(0, 6).map(m => ({

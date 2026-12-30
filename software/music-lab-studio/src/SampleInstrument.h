@@ -31,6 +31,7 @@ public:
     static juce::ValueTree create();
 
     /** Loads every recording into memory, then swaps them in. Fails without changing the sound if any can't be read. */
+    void loadFallback (bool drums);
     juce::Result load (const juce::Array<SampleZone>&);
 
     juce::String getName() const override                   { return getPluginName(); }

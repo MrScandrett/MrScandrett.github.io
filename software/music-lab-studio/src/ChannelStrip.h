@@ -1,8 +1,6 @@
 #pragma once
 #include "Common.h"
-#include "GuitarAmp.h"
-#include "Pedalboard.h"
-#include "LiveChoir.h"
+#include "Probe.h"
 
 /** The front end of every channel, before its effects: trim, polarity, low cut, a four-band EQ and a low-pass.
     The same filters in the same order as applyStrip() in src/music-daw/mixer.mjs, so a song sounds alike in both. */
@@ -20,9 +18,6 @@ public:
     struct Settings
     {
         std::array<float, numValues> value {};
-        GuitarAmp::State amp;
-        Pedalboard::State board;
-        LiveChoir::Settings choir;
         bool phase = false, lowCut = false, eqOn = true, lowpass = false;
         Settings()    { for (size_t i = 0; i < numValues; ++i) value[i] = ranges[i].normal; }
         explicit Settings (const juce::var& strip) : Settings()
@@ -54,8 +49,9 @@ public:
         return juce::Decibels::gainToDecibels (gain, -60.0);
     }
 
-    /** The pitch Live Choir hears on this channel now, or 0. */
-    double choirHears() const                               { return choir.heard(); }
+    /** The level as it comes in, and after trim and EQ. */
+    enum Point { arrives, leaves, numPoints };
+    std::array<Probe, numPoints> probes;
 
     juce::String getName() const override                   { return getPluginName(); }
     juce::String getPluginType() override                   { return xmlTypeName; }
@@ -66,11 +62,8 @@ public:
     int getNumOutputChannelsGivenInputs (int n) override    { return n; }
     void initialise (const te::PluginInitialisationInfo& i) override
     {
-        choir.reset();
-        amp.reset();
         rate = i.sampleRate;
         { const juce::SpinLock::ScopedLockType sl (lock); now = wanted; }
-        board.prepare (rate,now.board);
         gain = (now.phase ? -1.0f : 1.0f) * juce::Decibels::decibelsToGain (now.value[trim]);
         for (auto& channel : filters) for (auto& f : channel) f.reset();
         setFilters();
@@ -79,6 +72,12 @@ public:
     void applyToBuffer (const te::PluginRenderContext& c) override
     {
         if (c.destBuffer == nullptr || c.destBuffer->getNumChannels() < 1) return;
+        const auto look = [&] (Point p)
+        {
+            const auto* l = c.destBuffer->getReadPointer (0, c.bufferStartSample);
+            probes[p].measure (l, c.destBuffer->getNumChannels() > 1 ? c.destBuffer->getReadPointer (1, c.bufferStartSample) : l, c.bufferNumSamples, rate);
+        };
+        look (arrives);
         Settings to = now;
         if (const juce::SpinLock::ScopedTryLockType sl (lock); sl.isLocked()) to = wanted;
 
@@ -91,8 +90,6 @@ public:
             v = std::abs (to.value[i] - v) < 1.0e-3f * (ranges[i].high - ranges[i].low) ? to.value[i] : v + (to.value[i] - v) * step;
             moved = true;
         }
-        now.amp = to.amp;
-        now.board = to.board;
         now.phase = to.phase; now.lowCut = to.lowCut; now.eqOn = to.eqOn; now.lowpass = to.lowpass;
         if (moved) setFilters();
 
@@ -102,18 +99,10 @@ public:
         for (int ch = 0; ch < juce::jmin (2, c.destBuffer->getNumChannels()); ++ch)
             for (size_t i = 0; i < filters[0].size(); ++i)
                 if (used (now, i)) filters[(size_t) ch][i].processSamples (c.destBuffer->getWritePointer (ch, c.bufferStartSample), c.bufferNumSamples);
-        choir.render (c.destBuffer->getWritePointer (0,c.bufferStartSample),
-                      c.destBuffer->getNumChannels()>1 ? c.destBuffer->getWritePointer (1,c.bufferStartSample) : nullptr,
-                      c.bufferNumSamples,rate,to.choir);
-        if (! now.board.after) board.render (now.board,rate,c);
-        amp.render (now.amp, rate, c);
-        if (now.board.after) board.render (now.board,rate,c);
+        look (leaves);
     }
 
 private:
-    LiveChoir choir;
-    GuitarAmp amp;
-    Pedalboard board;
     using Shape = juce::IIRCoefficients;
     struct Curve : Shape { double getMagnitudeForFrequency (double hz, double rate) const
     {

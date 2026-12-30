@@ -1,3 +1,4 @@
+#include "StudioUpdates.h"
 #include "MainView.h"
 #include "SelfTest.h"
 
@@ -5,7 +6,7 @@ class StudioApp : public juce::JUCEApplication
 {
 public:
     const juce::String getApplicationName() override       { return "Music Lab Studio"; }
-    const juce::String getApplicationVersion() override    { return JUCE_APPLICATION_VERSION_STRING; }
+    const juce::String getApplicationVersion() override    { return studioVersion(); }
     bool moreThanOneInstanceAllowed() override             { return true; }      // the plugin checker is a second copy of this app
 
     void initialise (const juce::String& commandLine) override
@@ -14,8 +15,8 @@ public:
             return;
 
         const auto words = getCommandLineParameterArray();
-        const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest },
-                                                                                   { "--uitest", runWindowTest }, { "--miditest", runMidiTest }, { "--taketest", runTakeTest } };
+        const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest }, { "--racktest", runRackTest },
+                                                                                   { "--uitest", runWindowTest }, { "--miditest", runMidiTest }, { "--taketest", runTakeTest }, { "--vutest", runVuTest } };
         for (auto& [name, run] : tests)
             if (words.contains (name))
             {
@@ -24,6 +25,13 @@ public:
                 return;
             }
 
+        if (juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() == nullptr)
+        {
+            juce::Logger::writeToLog ("Music Lab Studio needs a desktop display.");
+            setApplicationReturnValue (1);
+            quit();
+            return;
+        }
         theme::use (theme::saved());
         look.apply();
         juce::LookAndFeel::setDefaultLookAndFeel (&look);
@@ -32,7 +40,12 @@ public:
         window = std::make_unique<Window> (*session);
         anotherInstanceStarted (commandLine);
         window->main().offerRecovery();
-        classroomUpdaterStart();
+        studioStartUpdates ([]
+        {
+            if (auto* app = dynamic_cast<StudioApp*> (getInstance()))
+                if (app->session && ! app->session->isRecording())
+                    app->systemRequestedQuit();
+        });
     }
 
     void anotherInstanceStarted (const juce::String& commandLine) override
@@ -58,7 +71,7 @@ public:
 private:
     struct Window : juce::DocumentWindow
     {
-        explicit Window (Session& s) : DocumentWindow ("Music Lab Studio", juce::Colour (theme::now().back), allButtons)
+        explicit Window (Session& s) : DocumentWindow (studioTitle(), juce::Colour (theme::now().back), allButtons)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainView (s), true);

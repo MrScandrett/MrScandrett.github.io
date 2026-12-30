@@ -42,6 +42,24 @@ int runSelfTest (const juce::StringArray& args)
         return 0;
     }
 
+    // The fixture overlaps a muted take with an audible one between beats 2 and 5.
+    if (s.clip (audioTrack, "muted").isObject() && s.clip (audioTrack, "plays").isObject())
+    {
+        s.chooseTake (audioTrack, "muted", 3, 4);
+        auto passes = s.tracks[audioTrack]->json["clips"];
+        bool left = false, right = false;
+        for (auto& c : *passes.getArray())
+            if (! (bool) c["muted"])
+            {
+                left |= (double) c["start"] == 2 && (double) c["duration"] == 0.5;
+                right |= (double) c["start"] == 4 && (double) c["offset"] == 1.25;
+            }
+        report ("comp: both sides keep their timing", passes.size() == 6 && left && right
+                && ! (bool) s.clip (audioTrack, "muted")["muted"] && (bool) s.clip (audioTrack, "plays")["muted"]);
+        report ("comp: undo restores both originals", s.undo() && s.tracks[audioTrack]->json["clips"].size() == 2
+                && (bool) s.clip (audioTrack, "muted")["muted"]);
+    }
+
     r = s.exportWav (out.getChildFile ("dry.wav"));
     report ("export dry", r.wasOk(), r.getErrorMessage());
 
@@ -220,6 +238,29 @@ int runSelfTest (const juce::StringArray& args)
     report ("reopen", r.wasOk() && restored() && lost.isEmpty(), lost.isEmpty() ? s.notes.joinIntoString (" | ") : lost.joinIntoString ("; "));
     r = s.exportWav (out.getChildFile ("reopened.wav"));
     report ("export reopened", r.wasOk(), r.getErrorMessage());
+
+    const int imported = s.tracks.size();
+    const auto added = s.importMedia (out.getChildFile ("dry.wav"), 4);
+    report ("editing: WAV imports to a new track", added.wasOk() && s.tracks.size() == imported + 1, added.getErrorMessage());
+    if (added.wasOk())
+    {
+        const auto first = s.tracks[imported]->json["clips"][0]["id"].toString();
+        s.clipLevel (imported, first, 0.75, 0.1, 0.1);
+        const bool split = s.splitClip (imported, first, 6);
+        const auto fade = s.crossfade (imported, first);
+        const auto clips = s.tracks[imported]->json["clips"];
+        report ("editing: crossfade uses trimmed source", split && fade.wasOk() && clips.size() == 2
+                && (double) clips[0]["gain"] == 0.75 && (double) clips[0]["fadeOut"] > 0
+                && clips[0]["fadeOut"] == clips[1]["fadeIn"], fade.getErrorMessage());
+        if (clips.size() == 2)
+        {
+            s.batch (imported, { first, clips[1]["id"].toString() }, Session::Batch::duplicate);
+            report ("editing: duplicate a pair and undo", s.tracks[imported]->json["clips"].size() == 4
+                    && s.undo() && s.tracks[imported]->json["clips"].size() == 2);
+        }
+        s.marker (4, "Verse");
+        report ("editing: add marker", s.song.project["markers"].size() > 0);
+    }
     return 0;
 }
 

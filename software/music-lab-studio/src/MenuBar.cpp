@@ -1,3 +1,7 @@
+#include "StudioUpdates.h"
+#include "AutomationPanel.h"
+#include "BeatRoom.h"
+#include <cmath>
 #include "MainView.h"
 
 /** The menus at the top of the Mac's screen. Every item does what a button or a key already does, and is grey when that is.
@@ -61,9 +65,55 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     {
         m.press (newButton, "New Song...", key ('n'));
         m.press (openButton, "Open Song...", key ('o'));
+        m.add ("Import Audio or MIDI…", [this]
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Import onto new tracks", juce::File(), "*.wav;*.wave;*.aif;*.aiff;*.flac;*.mp3;*.mid;*.midi");
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                [this, beat = session.position() / session.song.secondsPerBeat()] (const juce::FileChooser& dialog)
+                {
+                    juce::StringArray paths;
+                    for (auto file : dialog.getResults()) paths.add (file.getFullPathName());
+                    importFiles (paths, beat);
+                });
+        }, free);
         m.line();
         m.press (saveButton, "Save Song...", key ('s'));
         m.add ("Recover Unsaved Song...", [this] { offerRecovery (true); }, free);
+        m.add ("Export loop as WAV…", [this]
+        {
+            const auto f = juce::File::getSpecialLocation (juce::File::userMusicDirectory)
+                .getChildFile (juce::File::createLegalFileName (session.song.name()) + " Loop.wav");
+            chooser = std::make_unique<juce::FileChooser> ("Export active loop", f, "*.wav");
+            chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                [this] (const juce::FileChooser& dialog)
+                {
+                    const auto dest = dialog.getResult();
+                    if (dest != juce::File()) working ([&] { return session.exportLoop (dest); }, "Rendering loop", "Saved " + dest.getFileName());
+                });
+        }, free && session.loop().on);
+        m.add ("Export MIDI…", [this]
+        {
+            const auto f = juce::File::getSpecialLocation (juce::File::userMusicDirectory)
+                .getChildFile (juce::File::createLegalFileName (session.song.name()) + ".mid");
+            chooser = std::make_unique<juce::FileChooser> ("Export MIDI tracks", f, "*.mid");
+            chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                [this] (const juce::FileChooser& dialog)
+                {
+                    const auto dest = dialog.getResult();
+                    if (dest != juce::File()) working ([&] { return session.exportMidi (dest); }, "Writing MIDI", "Saved " + dest.getFileName());
+                });
+        }, free);
+        m.add ("Export stems by output…", [this]
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Choose a folder for the new stems subfolder", juce::File::getSpecialLocation (juce::File::userMusicDirectory));
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                [this] (const juce::FileChooser& dialog)
+                {
+                    if (! dialog.getResult().isDirectory()) return;
+                    const auto dir = dialog.getResult().getNonexistentChildFile (juce::File::createLegalFileName (session.song.name()) + " Stems", "");
+                    working ([&] { return session.exportStems (dir); }, "Rendering stems", "Saved stems in " + dir.getFullPathName());
+                });
+        }, free);
         m.press (exportButton, "Export WAV...", key ('e', cmd | shift));
     }
     else if (name == "Edit")
@@ -98,6 +148,68 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "Track")
     {
+        m.add ("Automation lanes…", [this]
+        {
+            if (! juce::isPositiveAndBelow (selected, session.tracks.size())) return;
+            juce::DialogWindow::LaunchOptions o;
+            o.content.setOwned (new AutomationPanel (session, selected));
+            o.dialogTitle = "Automation  /  " + session.tracks[selected]->json["name"].toString();
+            o.componentToCentreAround = this;
+            o.useNativeTitleBar = true;
+            o.resizable = false;
+            o.launchAsync();
+        }, free && here);
+        m.add ("Beat Room…", [this]
+        {
+            int target = -1;
+            for (int i = 0; i < session.tracks.size(); ++i)
+                if (session.tracks[i]->isInstrument() && session.tracks[i]->json["instrument"] == "drums"
+                    && (target < 0 || selected == i)) target = i;
+            if (target < 0 && juce::isPositiveAndBelow (selected, session.tracks.size()) && session.tracks[selected]->isInstrument())
+                target = selected;
+            if (target < 0) return say ("Select a drum instrument or open the Beat starter.");
+            if (session.isPlaying()) session.stop();
+            select (target);
+            juce::DialogWindow::LaunchOptions options;
+            options.content.setOwned (new BeatRoom (session, target));
+            options.dialogTitle = "Beat Room  /  " + session.tracks[target]->json["name"].toString();
+            options.componentToCentreAround = this;
+            options.useNativeTitleBar = true;
+            options.resizable = false;
+            options.launchAsync();
+        }, free);
+        const auto editable = free && here && session.clip (selected, chosenClip)["notes"].isArray();
+        auto transform = [this] (int semitones, double scale, bool quantize)
+        {
+            const auto c = session.clip (selected, chosenClip);
+            if (! c["notes"].isArray() || session.isRecording()) return;
+            if (c.hasProperty ("score")) return say ("Edit this scored clip in Sheet Music to preserve notation.");
+            auto notes = c["notes"].clone();
+            const double length = session.clipLength (c);
+            for (auto& n : *notes.getArray())
+            {
+                auto* obj = n.getDynamicObject();
+                if (obj == nullptr) return;
+                const int pitch = (int) n["pitch"] + semitones;
+                if (pitch < 0 || pitch > 127) return say ("A note would be out of range. Clip unchanged.");
+                if (semitones) obj->setProperty ("pitch", pitch);
+                if (scale != 1) obj->setProperty ("velocity", juce::jlimit (0.0, 1.0, scale * SongFile::number (n, "velocity", 0.8)));
+                if (quantize)
+                {
+                    const double old = SongFile::number (n, "start", 0);
+                    const double t = std::round (old * 4) / 4;
+                    if (t >= 0 && t + SongFile::number (n, "duration", 0) <= length)
+                        obj->setProperty ("start", t);
+                }
+            }
+            session.setNotes (selected, chosenClip, *notes.getArray());
+        };
+        m.add ("MIDI • Quantize to sixteenths", [transform] { transform (0, 1, true); }, editable);
+        m.add ("MIDI • Velocity +10%", [transform] { transform (0, 1.1, false); }, editable);
+        m.add ("MIDI • Velocity −10%", [transform] { transform (0, 0.9, false); }, editable);
+        m.add ("MIDI • Octave up", [transform] { transform (12, 1, false); }, editable);
+        m.add ("MIDI • Octave down", [transform] { transform (-12, 1, false); }, editable);
+        m.line();
         m.press (addInstrument, "Add Instrument Track");
         m.press (addAudio, "Add Audio Track");
         m.press (addBusButton, "Add Bus");
@@ -108,6 +220,8 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.add ("Choose a Sound...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, false, mixerButton); }, free && here && session.tracks[row]->isInstrument());
         m.add ("Add an Effect...", [this, row] { if (row < session.tracks.size()) choosePlugin (row, true, mixerButton); }, free && here);
         m.add ("Live Choir...", [this, row] { if (row < session.tracks.size()) showChoir (row); }, free && here);
+        m.add ("VU Meters", [this, row] { showVu (row); }, here || selected == Session::masterIndex);
+        m.add ("Insert Rack...", [this] { showRack (selected); }, session.has (selected));
         m.add ("Add an Effect to the Master...", [this] { select (Session::masterIndex); choosePlugin (Session::masterIndex, true, mixerButton); }, free);
         m.line();
         m.add ("Arm for Recording", [this, row] { session.setArmed (row, ! session.tracks[row]->isArmed()); }, free && here, json["armed"]);
@@ -130,6 +244,34 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.line();
         m.press (loopButton, "Loop", key ('l'), true);
         m.press (clickButton, "Metronome", {}, true);
+        MenuMaker quality { *this, {} };
+        for (int n : { 1, 2, 4, 8 })
+        {
+            const juce::String label = n == 1 ? "Legacy" : n == 2 ? "2x  Low CPU" : n == 4 ? "4x  Balanced" : "8x  High quality";
+            quality.add (label, [this, n]
+            {
+                if (! busy) session.setOversampling (n);
+                refreshButtons();
+            }, ! busy && ! session.isPlaying() && ! session.isRecording(), session.oversampling() == n);
+        }
+        m.menu.addSubMenu ("Insert oversampling", quality.menu);
+        m.line();
+        const bool ready = ! busy && ! session.isRecording();
+        for (int bars : { 0, 1, 2 })
+            m.add (bars == 0 ? "No Count-in" : bars == 1 ? "Count In One Bar" : "Count In Two Bars",
+                   [this, bars] { session.countBars = bars; menusOld = true; }, ready, session.countBars == bars);
+        m.add ("Punch In and Out at Loop", [this]
+        {
+            session.punchLoop = ! session.punchLoop;
+            menusOld = true;
+            say (session.punchLoop ? "Drag across the section, turn on Loop, then press R for one pass." : "Punch recording off.");
+        }, ready, session.punchLoop);
+        m.add ("Monitor While Recording (Headphones Only)", [this]
+        {
+            session.monitorTake = ! session.monitorTake;
+            menusOld = true;
+            say (session.monitorTake ? "Use headphones. Turn off interface direct monitoring to avoid hearing yourself twice." : "Input monitoring off.");
+        }, ready, session.monitorTake);
     }
     else if (name == "Window")
     {
@@ -137,6 +279,10 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "Help")
     {
+        m.add (studioTitle(), [] {}, false);
+        m.add (studioInfo (2), [] {}, false);
+        m.add ("Update and Restart", [] { studioInstallUpdate(); }, ! busy && ! session.isRecording());
+        m.line();
         m.add ("Keyboard Shortcuts", [this] { showShortcuts(); });
         m.add ("Music Lab on the Web", [] { juce::URL ("https://mrscandrett.github.io/music-lab.html").launchInDefaultBrowser(); });
     }
@@ -147,12 +293,17 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
 juce::PopupMenu MainView::appMenu()
 {
     MenuMaker m { *this, {} };
-    m.add ("About Music Lab Studio", [this]
+    m.add ("About " + studioTitle(), [this]
     {
         juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Music Lab Studio " + juce::JUCEApplication::getInstance()->getApplicationVersion(),
-            "The desktop companion to Music Lab. Songs open in both.\n\nFree software under the AGPL. Built with JUCE and Tracktion Engine.", "OK", this);
+            "Build " + studioInfo (1) + "\n" + studioInfo (2) + "\n\nThe desktop companion to Music Lab. Songs open in both.\n\nFree software under the AGPL. Built with JUCE and Tracktion Engine.", "OK", this);
     });
     m.add ("Check for Updates...", [] { classroomUpdaterCheck(); });
+    m.add ("Update and Restart", [this]
+    {
+        if (busy || session.isRecording()) { say ("Finish recording or exporting before updating."); return; }
+        studioInstallUpdate();
+    });
     m.line();
     m.add ("Audio Settings...", [this] { if (audioButton.isEnabled()) audioButton.triggerClick(); }, true, false, juce::KeyPress (',', cmd, 0));
     m.add ("MIDI Keyboards...", [this] { midiButton.triggerClick(); });

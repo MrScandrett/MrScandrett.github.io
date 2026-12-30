@@ -1,0 +1,175 @@
+#include "Session.h"
+#include "MixMeter.h"
+using juce::var;
+using juce::String;
+using juce::Result;
+using juce::File;
+
+juce::Array<Session::Lane> Session::lanes (int row) const
+{
+    juce::Array<Lane> list;
+    list.add (Lane { {}, "volume", "Volume" });
+    list.add (Lane { {}, "pan", "Pan" });
+    for (auto d : devices (row))
+        if (d.plugin && ! d.standIn && d.unit.isEmpty())
+            for (auto* p : d.plugin->getAutomatableParameters())
+                if (p->paramID.isNotEmpty()) list.add (Lane {d.id, p->paramID, d.name + " / " + p->getParameterName()});
+    return list;
+}
+
+var Session::lanePoints (int row, const Lane& lane) const
+{
+    const auto& t = tracks[row]->json;
+    if (lane.device.isEmpty()) return t["automation"][juce::Identifier(lane.key)];
+    if (auto* list=t["studioLanes"].getArray())
+        for (auto& l:*list) if (l["device"]==lane.device && l["key"]==lane.key) return l["points"];
+    return {};
+}
+
+void Session::writeLane (int row, const Lane& lane, var points)
+{
+    if (isRecording() || ! juce::isPositiveAndBelow(row,tracks.size()) || !points.isArray()) return;
+    checkpoint();
+    auto& t=tracks[row]->json;
+    if (lane.device.isEmpty())
+    {
+        if (!t["automation"].isObject()) t.getDynamicObject()->setProperty("automation",var(new juce::DynamicObject()));
+        t["automation"].getDynamicObject()->setProperty(juce::Identifier(lane.key),points.clone());
+    }
+    else
+    {
+        juce::Array<var> list;
+        if(auto* old=t["studioLanes"].getArray())
+            for(auto l:*old) if(l["device"]!=lane.device || l["key"]!=lane.key) list.add(l);
+        if(points.size()){
+            var l(new juce::DynamicObject());
+            l.getDynamicObject()->setProperty("device",lane.device);
+            l.getDynamicObject()->setProperty("key",lane.key);
+            l.getDynamicObject()->setProperty("points",points.clone());
+            list.add(l);
+        }
+        t.getDynamicObject()->setProperty("studioLanes",list);
+    }
+    syncLanes(row);
+    applyMix(*tracks[row]);
+    dirty=true;
+    edit->restartPlayback();
+    changed();
+}
+
+void Session::syncLanes (int row)
+{
+    if (!juce::isPositiveAndBelow(row,tracks.size())) return;
+    auto& t=*tracks[row];
+    auto apply=[&](te::AutomatableParameter& parameter, const Lane& lane)
+    {
+        const auto points=lanePoints(row,lane);
+        auto& curve=parameter.getCurve();
+        if(curve.getNumPoints()) curve.clear();
+        if (!points.isArray() || !points.size()) return;
+        const bool volume=lane.device.isEmpty() && lane.key=="volume";
+        double previous=-1, value=0;
+        auto add=[&](double b,double v){
+            const auto x=volume?te::decibelsToVolumeFaderPosition(juce::Decibels::gainToDecibels((float)v)):
+                lane.device.isEmpty()?(float)v:parameter.valueRange.convertFrom0to1((float)v);
+            curve.addPoint(tracktion::TimePosition::fromSeconds(b*song.secondsPerBeat()),x,0);
+        };
+        for (auto& point:*points.getArray())
+        {
+            double beat=SongFile::number(point,"b",-1);
+            if(beat<0 || beat<=previous)continue;
+            double v=juce::jlimit(lane.device.isEmpty()&&!volume?-1.:0.,volume?1.2:1.,SongFile::number(point,"v",0));
+            if(previous<0 && beat>0) add(0,v);
+            // The engine interpolates fader position. Subdivide gain ramps to follow the web's linear amplitudes.
+            if(volume && previous>=0){
+                int steps=(int)std::ceil(std::abs(v-value)*32);
+                for(int k=1;k<steps;k++)add(previous+(beat-previous)*k/steps,value+(v-value)*k/steps);
+            }
+            add(beat,v);previous=beat;value=v;
+        }
+        if(previous>=0) add(previous+1,value);
+    };
+    if(auto* f=t.track->getVolumePlugin()){
+        apply(*f->volParam,{{},"volume",{}});
+        apply(*f->panParam,{{},"pan",{}});
+    }
+    for(auto d:devices(row))if(d.plugin && !d.standIn && d.unit.isEmpty())
+        for(auto* p:d.plugin->getAutomatableParameters())
+            if(p->hasAutomationPoints() || t.json["studioLanes"].size())apply(*p,{d.id,p->paramID,{}});
+}
+
+String Session::measureMix(const File& file)
+{
+    juce::AudioFormatManager formats;formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
+    if(!reader)return "WAV saved. Meter could not open file.";
+    MixMeter meter(reader->sampleRate);
+    juce::AudioBuffer<float> samples(2,8192);
+    for(juce::int64 at=0;at<reader->lengthInSamples;at+=8192){
+        int count=(int)std::min<juce::int64>(8192,reader->lengthInSamples-at);
+        if(!reader->read(&samples,0,count,at,true,true))return "WAV saved. Meter read failed.";
+        for(int i=0;i<count;i++)meter.push(samples.getSample(0,i),reader->numChannels>1?samples.getSample(1,i):0);
+    }
+    return (std::isfinite(meter.integrated())?String(meter.integrated(),1)+" LUFS integrated":"Below gate or under 400 ms")
+        +"  •  "+(std::isfinite(meter.peakDb())?String(meter.peakDb(),1)+" dBFS sample peak":String("Silent"))
+        +(meter.peakDb()>=-0.01?"  •  Check for clipping":"");
+}
+
+Result Session::exportMidi(const File& dest)
+{
+    constexpr int ppq=960;
+    juce::MidiFile midi; midi.setTicksPerQuarterNote(ppq);
+    juce::MidiMessageSequence map;
+    map.addEvent(juce::MidiMessage::tempoMetaEvent((int)std::round(song.secondsPerBeat()*1.e6)));
+    map.addEvent(juce::MidiMessage::timeSignatureMetaEvent(beatsInBar(),beatUnit()));
+    midi.addTrack(map);
+    int count=0;
+    for(auto* t:tracks){
+        if(!t->isInstrument())continue;
+        const int channel=t->json["instrument"]=="drums"?10:1+count%15+(count%15>=9?1:0);
+        juce::MidiMessageSequence part;
+        const auto name=t->json["name"].toString();
+        part.addEvent(juce::MidiMessage::textMetaEvent(3,name));
+        if(auto* clips=t->json["clips"].getArray())for(auto& c:*clips){
+            if((bool)c["muted"])continue;
+            if(auto* notes=c["notes"].getArray()) for(auto& n:*notes){
+                const double begin=SongFile::number(n,"start",0),duration=std::min(clipLength(c)-begin,SongFile::number(n,"duration",0));
+                const int pitch=(int)n["pitch"];
+                const float velocity=juce::jlimit(0.f,1.f,(float)SongFile::number(n,"velocity",0.8));
+                if(duration<=0 || velocity<=0 || pitch<0 || pitch>127)continue;
+                const double tick=std::round((SongFile::number(c,"start",0)+begin)*ppq);
+                part.addEvent(juce::MidiMessage::noteOn(channel,pitch,velocity),tick);
+                part.addEvent(juce::MidiMessage::noteOff(channel,pitch),tick+std::max(1.,std::round(duration*ppq)));
+            }
+        }
+        if(part.getNumEvents()>1){midi.addTrack(part);++count;}
+    }
+    if(!count)return Result::fail("No MIDI notes to export.");
+    juce::TemporaryFile temp(dest);
+    {
+        juce::FileOutputStream stream(temp.getFile());
+        if(!stream.openedOk() || !midi.writeTo(stream,1))return Result::fail("MIDI write failed.");
+        stream.flush();if(stream.getStatus().failed())return stream.getStatus();
+    }
+    return temp.overwriteTargetFileWithTemporary()?Result::ok():Result::fail("Could not save MIDI.");
+}
+
+Result Session::exportStems(const File& folder)
+{
+    if(isRecording() || tracks.isEmpty())return Result::fail("Stop recording and choose a song with tracks.");
+    if(folder.exists())return Result::fail("Choose a new stems folder.");
+    if(auto r=folder.createDirectory();r.failed())return r;
+    for(int root=0;root<tracks.size();++root){
+        if(output(root)>=0)continue;
+        juce::Array<te::Track*> members;
+        for(int i=0;i<tracks.size();++i){
+            int current=i;
+            for(int n=0;n<tracks.size() && current>=0;++n,current=output(current))
+                if(current==root){members.add(tracks[i]->track.get());break;}
+        }
+        const auto name=File::createLegalFileName(tracks[root]->json["name"].toString()).substring(0,80);
+        const auto file=folder.getChildFile(String(root+1).paddedLeft('0',2)+" - "+name+".wav");
+        if(auto r=render(file,members,false);r.failed())return Result::fail(file.getFileName()+": "+r.getErrorMessage());
+    }
+    return Result::ok();
+}

@@ -77,6 +77,56 @@ juce::Result SampleInstrument::load (const juce::Array<SampleZone>& zones)
     return juce::Result::ok();      // the old recordings are freed here, off the audio thread
 }
 
+// Keep MIDI audible when the system General MIDI Audio Unit is unavailable.
+// Build once on the message thread. Voices only read these shared samples.
+void SampleInstrument::loadFallback (bool drums)
+{
+    static std::shared_ptr<Sounds> cache[2];
+    auto& bank = cache[drums ? 1 : 0];
+    if (! bank)
+    {
+        auto next = std::make_shared<Sounds>();
+        juce::Random noise (4861);
+        for (int key = 0; key < 128; key += drums ? 1 : 12)
+        {
+            Sound s;
+            auto& z = s.zone;
+            z.lowKey = key;
+            z.highKey = drums ? key : std::min (127, key + 11);
+            z.rootKey = drums ? key : key + 5;
+            z.oneShot = drums;
+            z.release = 0.16;
+            const bool kick = key == 35 || key == 36;
+            const bool hat = key == 42 || key == 44 || key == 46;
+            if (drums && hat) z.chokeGroup = 1;
+            const double hz = drums ? (kick ? 54.0 : 95.0 + key * 2.0) : juce::MidiMessage::getMidiNoteInHertz ((int) z.rootKey);
+            const int count = drums ? 22050 : 132300;
+            z.end = count;
+            s.audio = std::make_shared<juce::AudioBuffer<float>> (1, count);
+            for (int i = 0; i < count; ++i)
+            {
+                const double t = i / s.rate;
+                const double phase = juce::MathConstants<double>::twoPi * hz * t;
+                double value;
+                if (drums)
+                {
+                    const double tone = std::sin (phase - 10 * std::exp (-65 * t));
+                    const double mix = hat ? 1.0 : kick ? 0.02 : 0.65;
+                    value = ((1 - mix) * tone + mix * (2 * noise.nextDouble() - 1)) * std::exp (-(hat && key != 46 ? 48 : 13) * t);
+                }
+                else
+                    value = std::sin (phase) * std::exp (-1.6 * t) + (hz < 5500 ? 0.26 * std::sin (2 * phase) * std::exp (-4 * t) : 0);
+                s.audio->setSample (0, i, (float) (0.35 * value * std::min (1.0, (count - i) / 256.0)));
+            }
+            next->push_back (std::move (s));
+        }
+        bank = std::move (next);
+    }
+    const juce::SpinLock::ScopedLockType guard (lock);
+    for (auto& v : voices) v.sound = nullptr;
+    sounds = bank;
+}
+
 void SampleInstrument::noteOn (int key, float velocity)
 {
     const int v127 = juce::jlimit (1, 127, juce::roundToInt (velocity * 127.0f));
@@ -135,7 +185,7 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
     {
         if (v.sound == nullptr) continue;
         auto& z = v.sound->zone;
-        const float* in[] = { v.sound->audio->getReadPointer (0), v.sound->audio->getReadPointer (1) };
+        const float* in[] = { v.sound->audio->getReadPointer (0), v.sound->audio->getReadPointer (v.sound->audio->getNumChannels() > 1 ? 1 : 0) };
         const int last = v.sound->audio->getNumSamples() - 1;
         const float up = (float) (1.0 / juce::jmax (1.0, (z.attack + slower) * sampleRate));
         const float fall = z.decay > 0 ? (float) std::exp (-5.0 / (z.decay * sampleRate)) : 0.0f, held_ = (float) z.sustain;

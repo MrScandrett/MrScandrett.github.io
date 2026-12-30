@@ -1,3 +1,4 @@
+#include "TakeRange.h"
 #include "Session.h"
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -60,6 +61,7 @@ Session::Session (const String& settingsName, int inputsToOpen)
     engine.getPluginManager().createBuiltInType<SampleInstrument>();
     engine.getPluginManager().createBuiltInType<Tap>();
     engine.getPluginManager().createBuiltInType<ChannelStrip>();
+    engine.getPluginManager().createBuiltInType<InsertUnit>();
     engine.getDeviceManager().initialise (inputsToOpen, 2);
     lookOften (true);
     keyboardsOff.addLines (engine.getPropertyStorage().getPropertiesFile().getValue ("keyboardsOff"));
@@ -95,6 +97,7 @@ void Session::closeEdit()
 
     edit->getTransport().stop (true, true);
     edit->getTransport().removeListener (this);
+    studioUI->release (nullptr);
 
     for (auto* t : allTracks())
     {
@@ -105,7 +108,9 @@ void Session::closeEdit()
     toRestore.clear();
     masterLevels.attach (nullptr);
     masterTrack.inserts.clear();
+    masterTrack.entryTap = nullptr;
     tracks.clear();
+    for (auto& bus : returns) bus = {};
     edit.reset();
 }
 
@@ -176,12 +181,55 @@ Result Session::autosave()
 
 void Session::tick()
 {
+    watchForGaps();
+    if (outputRate() != matchedRate && ! isRecording() && ! edit->isRendering()) matchRates();
     const double now = juce::Time::getMillisecondCounterHiRes();
     if (now < nextAutosave) return;
     const auto r = autosave();
     const double took = juce::Time::getMillisecondCounterHiRes() - now;
     nextAutosave = now + took + juce::jmax (isRecording() ? 2000.0 : 4000.0, took * 25);      // a huge song is kept less often rather than felt
     if (std::exchange (autosaveFailed, r.failed()) != r.failed() && r.failed() && onProblem) onProblem (r.getErrorMessage());
+}
+
+double Session::outputRate() const
+{
+    const double rate = engine.getDeviceManager().getSampleRate();
+    return rate > 8000 ? rate : 48000.0;
+}
+
+/** The engine's default converter rounds every block to whole samples, which wobbles the pitch, and lets sound above half the new
+    rate fold back down. At the clip's own rate it changes nothing and costs nothing, so only the others get the clean one. */
+void Session::matchRate (te::WaveAudioClip& clip)
+{
+    const bool same = std::abs (te::AudioFile (engine, clip.getOriginalFile()).getSampleRate() - outputRate()) < 0.5;
+    const auto quality = same ? te::ResamplingQuality::lagrange : te::ResamplingQuality::sincMedium;
+    if (clip.getResamplingQuality() != quality) clip.setResamplingQuality (quality);
+}
+
+void Session::matchRates()
+{
+    matchedRate = outputRate();
+    for (auto* t : tracks)
+        for (auto* c : t->track->getClips())
+            if (auto* wave = dynamic_cast<te::WaveAudioClip*> (c)) matchRate (*wave);
+}
+
+void Session::watchForGaps()
+{
+    if (! watchingTake) return;
+    watchingTake = isRecording();           // one more look after the end, for a dropout reported late
+    auto* device = engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
+    if (device == nullptr) return;
+
+    const int count = device->getXRunCount(), more = count - std::exchange (dropoutsSeen, count);
+    if (more <= 0) return;                  // the count starts again when the interface restarts
+    if (dropouts == 0) { const int s = (int) position(); firstGap = String (s / 60) + ":" + String (s % 60).paddedLeft ('0', 2); }
+    const bool first = dropouts == 0;
+    dropouts += more;
+    gapNote = "Some sound was lost while recording, first near " + firstGap + " (" + String (dropouts) + (dropouts == 1 ? " dropout" : " dropouts")
+                + "). Listen to the take before you keep it. A larger buffer size in Audio settings helps.";
+    refreshNotes();
+    if ((first || ! watchingTake) && onProblem) onProblem (gapNote);
 }
 
 Result Session::recover (const File& folder)
@@ -244,8 +292,11 @@ void Session::build()
         edit->deleteTrack (t);
 
     applyTime();
+    edit->getAutomationRecordManager().setReadingAutomation (true);
 
     problems.clear();
+    gapNote = {};
+    watchingTake = false;
     edit->setMasterVolumeSliderPos (te::decibelsToVolumeFaderPosition ((float) juce::Decibels::gainToDecibels (masterVolume())));
     if (auto p = edit->getPluginCache().createNewPlugin (te::LevelMeterPlugin::xmlTypeName, {}))
     {
@@ -303,30 +354,208 @@ void Session::applyMix (Track& t)
         v->setPan ((float) SongFile::number (t.json, "pan", 0));
     }
 
-    if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get())) {
-        ChannelStrip::Settings settings (t.json["strip"]);
-        settings.choir = choirSettings (t.json);
-        if (choirTrack.isNotEmpty() && choirTrack == t.json["id"].toString())       // a chord held on a keyboard
-        {
-            settings.choir.hard = settings.choir.tunesLead();
-            settings.choir.mode = 0;
-            for (size_t i = 0; i < settings.choir.note.size(); ++i) settings.choir.note[i] = i < choirNotes.size() ? choirNotes[i] : -1;
-        }
-        settings.board = Pedalboard::State (t.json);
-        settings.amp = GuitarAmp::State (GuitarAmp::find (t.json));
-        strip->use (settings);
+    if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get()))
+    {
+        strip->use (ChannelStrip::Settings (t.json["strip"]));
+
+        // A unit was added, taken away or moved. Not during a take, which it would cut short: stop() comes back to it.
+        juce::StringArray now;
+        for (auto& i : t.inserts) now.add (i.id);
+        auto wanted = played (t);
+        for (int i = wanted.size(); --i >= 0;) if (! InsertUnit::plays (wanted[i]) && ! now.contains (wanted[i])) wanted.remove (i);       // a VST3 that isn't open
+        if (now != wanted && ! isRecording()) { orderInserts (t); edit->restartPlayback(); }
+        else useUnits (t);
     }
     t.track->setMute ((bool) t.json["mute"]);
     t.track->setSolo ((bool) t.json["solo"]);
 }
 
-static constexpr const char* choirType = "browser-live-choir";
+void Session::useUnits (Track& t)
+{
+    InsertUnit::Settings settings;
+    settings.choir = choirSettings (t.json);
+    if (choirTrack.isNotEmpty() && choirTrack == t.json["id"].toString())       // a chord held on a keyboard
+    {
+        settings.choir.hard = settings.choir.tunesLead();
+        settings.choir.mode = 0;
+        for (size_t i = 0; i < settings.choir.note.size(); ++i) settings.choir.note[i] = i < choirNotes.size() ? choirNotes[i] : -1;
+    }
+    settings.board = Pedalboard::State (t.json);
+    settings.fet = fetSettings (t.json);
+    settings.tube = tubeSettings (t.json);
+    settings.amp = GuitarAmp::State (GuitarAmp::find (t.json));
+    settings.kaleido = kaleidoSettings (t.json);
+    for (auto& i : t.inserts) if (auto* u = dynamic_cast<InsertUnit*> (i.plugin.get())) u->use (settings);
+}
+
+static constexpr auto* choirType = InsertUnit::choirType;
+
+int Session::effectIndex (const var& json, const String& type)
+{
+    if (auto* list = json["effects"].getArray())
+        for (int i = 0; i < list->size(); ++i) if (list->getReference (i)["type"].toString() == type) return i;
+    return -1;
+}
 
 bool Session::hasChoir (const var& json)
 {
-    if (auto* list = json["effects"].getArray())
-        for (const auto& fx : *list) if (fx["type"] == choirType) return true;
-    return (int) json["strip"]["choirMode"] > 0;
+    return effectIndex (json, choirType) >= 0 || (int) json["strip"]["choirMode"] > 0;
+}
+
+bool Session::hasUnit (const var& json, const String& type)    { return type == choirType ? hasChoir (json) : effectIndex (json, type) >= 0; }
+
+InsertUnit* Session::unit (int index, const String& type) const
+{
+    if (juce::isPositiveAndBelow (index, tracks.size()))
+        for (auto& i : tracks[index]->inserts) if (i.id == type) return dynamic_cast<InsertUnit*> (i.plugin.get());
+    return nullptr;
+}
+
+/** The first Kaleido 8 on the track, read as normalize() in assets/js/kaleido-dsp.js does. */
+Kaleido::Settings Session::kaleidoSettings (const var& json)
+{
+    Kaleido::Settings s;
+    const int at = effectIndex (json, InsertUnit::kaleidoType);
+    if (at < 0) return s;
+    const auto fx = json["effects"][at], params = fx["params"];
+    for (int key = 0; key < kaleido::numKeys; ++key)
+    {
+        const double missing = key == kaleido::kAType ? 2 : key == kaleido::kBType ? 5 : std::numeric_limits<double>::quiet_NaN();
+        const double v = SongFile::number (params, kaleido::keys[key], missing);
+        s.v[(size_t) key] = std::isfinite (v) ? v : missing;
+    }
+    s.tidy();
+    s.on = ! (bool) fx["bypass"];
+    s.wet = juce::jlimit (0.0, 1.0, SongFile::number (fx, "wet", 1));
+    return s;
+}
+
+TubePre::Settings Session::tubeSettings (const var& json)
+{
+    TubePre::Settings s;
+    const int i = effectIndex (json, InsertUnit::tubeType);
+    if (i < 0) return s;
+    const auto fx = json["effects"][i];
+    s.on = ! (bool) fx["bypass"];
+    for (int k=0;k<5;++k)
+        s.value[k] = juce::jlimit (TubePre::low[k], TubePre::high[k], SongFile::number (k == 4 ? fx : fx["params"], TubePre::keys[k], s.value[k]));
+    return s;
+}
+
+void Session::setTube (int index, int key, double value)
+{
+    auto& t = at (index);
+    const int i = effectIndex (t.json, InsertUnit::tubeType);
+    if (i < 0) return;
+    const auto fx = t.json["effects"][i];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    set (key == 4 ? fx : fx["params"], TubePre::keys[key], value);
+    applyMix (t);
+    dirty = true;
+}
+
+Fet76::Settings Session::fetSettings (const var& json)
+{
+    Fet76::Settings s;
+    const int i = effectIndex (json, InsertUnit::fetType);
+    if (i < 0) return s;
+    const auto fx = json["effects"][i];
+    s.on = ! (bool) fx["bypass"];
+    for (int k=0;k<6;++k)
+        s.value[k] = juce::jlimit (Fet76::low[k], Fet76::high[k], SongFile::number (k == 4 ? fx : fx["params"], Fet76::keys[k], s.value[k]));
+    return s;
+}
+
+void Session::setFet (int index, int key, double value)
+{
+    auto& t = at (index);
+    const int i = effectIndex (t.json, InsertUnit::fetType);
+    if (i < 0) return;
+    const auto fx = t.json["effects"][i];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    set (key == 4 ? fx : fx["params"], Fet76::keys[key], value);
+    applyMix (t);
+    dirty = true;
+}
+
+float Session::fetReduction (int index) const
+{
+    auto* u = unit (index, InsertUnit::fetType);
+    return u ? u->gainReduction() : 0;
+}
+
+bool Session::setKaleido (int index, const Kaleido::Settings& s)
+{
+    auto& t = *tracks[index];
+    int at = effectIndex (t.json, InsertUnit::kaleidoType);
+    if (at < 0)
+    {
+        at = t.json["effects"].size();
+        if (at >= 8) return false;
+        var fx (new juce::DynamicObject());
+        set (fx, "type", InsertUnit::kaleidoType);
+        insertEffect (t, at, fx);
+    }
+    const auto fx = t.json["effects"][at];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    for (int key = 0; key < kaleido::numKeys; ++key) set (fx["params"], kaleido::keys[key], s.v[(size_t) key]);
+    set (fx, "wet", s.wet);
+    set (fx, "bypass", ! s.on);
+    applyMix (t);
+    dirty = true;
+    return true;
+}
+
+Kaleido::Meter Session::kaleidoMeter (int index)
+{
+    auto* u = unit (index, InsertUnit::kaleidoType);
+    return u != nullptr ? u->meter() : Kaleido::Meter();
+}
+
+bool Session::canAddUnit (int index, const String& type) const
+{
+    return ! isRecording() && juce::isPositiveAndBelow (index, tracks.size()) && ! hasUnit (tracks[index]->json, type) && tracks[index]->json["effects"].size() < 8;
+}
+
+int Session::oversampling() const
+{
+    return FilteredDrive::valid ((int) song.project["studioOversampling"]);
+}
+
+void Session::setOversampling (int n)
+{
+    if (isPlaying() || isRecording() || edit->isRendering() || n != FilteredDrive::valid (n) || n == oversampling()) return;
+    checkpoint();
+    set (song.project, "studioOversampling", n);
+    // Replace the affected processors rather than resizing a running audio graph.
+    for (auto* t : allTracks())
+        if (std::any_of (t->inserts.begin(), t->inserts.end(), [] (const auto& i) { return InsertUnit::usesDrive (i.id); }))
+            orderInserts (*t);
+    edit->restartPlayback();
+    dirty = true;
+    changed();
+}
+
+bool Session::addUnit (int index, const String& type)
+{
+    if (! canAddUnit (index, type)) return false;
+    checkpoint();
+    auto& t = *tracks[index];
+    const int end = played (t).size();
+    if (type == choirType) { LiveChoir::Settings s; s.on = true; setChoir (index, s); }
+    else if (type == InsertUnit::kaleidoType) { Kaleido::Settings s; s.on = true; setKaleido (index, s); }
+    else
+    {
+        var fx (new juce::DynamicObject());
+        set (fx, "type", type); set (fx, "params", var (new juce::DynamicObject())); set (fx, "wet", 1); set (fx, "bypass", false);
+        insertEffect (t, t.json["effects"].size(), fx);
+    }
+    putAt (t, type, end);
+    applyMix (t);
+    dirty = true;
+    refreshNotes();
+    changed();
+    return true;
 }
 
 /** The first Live Choir on the track, read and limited as assets/js/music-lab-choir.js does. */
@@ -381,7 +610,7 @@ bool Session::setChoir (int index, const LiveChoir::Settings& s)
         if (list.size() >= 8) return false;
         var fx (new juce::DynamicObject());
         set (fx, "type", choirType);
-        list.insert (0, fx);
+        insertEffect (t, 0, fx);
         i = 0;
     }
     auto& fx = list.getReference (i);
@@ -424,8 +653,8 @@ void Session::playChoir (const String& trackId, const std::vector<int>& notes)
 
 double Session::choirHears (int index) const
 {
-    if (auto* strip = juce::isPositiveAndBelow (index, tracks.size()) ? dynamic_cast<ChannelStrip*> (tracks[index]->strip.get()) : nullptr) return strip->choirHears();
-    return 0;
+    auto* u = unit (index, choirType);
+    return u != nullptr ? u->heard() : 0;
 }
 
 int Session::addTake (const File& file, const String& name)
@@ -465,13 +694,11 @@ void Session::setBoard (int index, const var& fx, bool after)
         if (amp<0 && list.getReference(i)["type"] == "browser-guitar-amp") amp=i;
     }
     if (board<0 && list.size()>=8) return;
-    const bool wasAfter = board>amp;
-    if (board>=0) list.remove (board);
-    if (board>=0 && board<amp) --amp;
-    if (! fx.isVoid())
+    if (board>=0 && ! fx.isVoid() && (amp<0 || (board>amp)==after)) list.set (board,fx);        // it stays where it is
+    else
     {
-        if (amp>=0 && (board<0 || wasAfter!=after)) board=amp+(after?1:0);
-        list.insert (board<0 ? list.size() : board,fx);
+        if (board>=0) { removeEffect (t,board); if (board<amp) --amp; }
+        if (! fx.isVoid()) insertEffect (t, amp>=0 ? amp+(after?1:0) : list.size(), fx);
     }
     applyMix (t);
     dirty = true;
@@ -484,9 +711,9 @@ void Session::setAmp (int index, const var& fx)
     auto& list = *t.json["effects"].getArray();
     int slot = 0;
     while (slot < list.size() && list.getReference(slot)["type"] != "browser-guitar-amp") ++slot;
-    if (fx.isVoid()) { if (slot < list.size()) list.remove (slot); }
+    if (fx.isVoid()) { if (slot < list.size()) removeEffect (t,slot); }
     else if (slot < list.size()) list.set (slot,fx);
-    else if (list.size() < 8) list.add (fx);
+    else if (list.size() < 8) insertEffect (t,list.size(),fx);
     else return;
     applyMix (t);
     dirty = true;
@@ -540,7 +767,30 @@ bool Session::canFeed (int from, int to) const
 {
     if (to == masterIndex) return true;
     if (from == to || ! juce::isPositiveAndBelow (from, tracks.size()) || ! juce::isPositiveAndBelow (to, tracks.size()) || tracks[to]->isInstrument()) return false;
-    for (int at = to, steps = 0; at >= 0 && steps <= tracks.size(); at = output (at), ++steps) if (at == from) return false;
+    return canTrigger (from, to);
+}
+
+int Session::trigger (int target) const
+{
+    const auto id = tracks[target]->json["studioDuck"]["source"].toString();
+    return id.isEmpty() ? -1 : trackWithId (id);
+}
+
+// Walk outgoing audio and detector connections. A key signal must never depend on its own compressor.
+bool Session::canTrigger (int source, int target) const
+{
+    if (! juce::isPositiveAndBelow (source, tracks.size()) || ! juce::isPositiveAndBelow (target, tracks.size())) return false;
+    juce::Array<int> pending { target };
+    juce::BigInteger seen;
+    while (! pending.isEmpty())
+    {
+        const int i = pending.removeAndReturn (pending.size() - 1);
+        if (i == source) return false;
+        if (seen[i]) continue;
+        seen.setBit (i);
+        if (const int next = output (i); next >= 0) pending.add (next);
+        for (int j = 0; j < tracks.size(); ++j) if (trigger (j) == i) pending.add (j);
+    }
     return true;
 }
 
@@ -571,8 +821,171 @@ void Session::setOutput (int index, int to)
     changed();
 }
 
+Session::MixRoute Session::mixRoute (int row) const
+{
+    MixRoute r;
+    const auto& json = tracks[row]->json;
+    for (int b : { 0, 1 })
+    {
+        if (json["sends"].size() > b) r.send[b] = juce::jlimit (0.0, 1.0, (double) json["sends"][b]);
+        if (song.project["returns"].size() <= b) continue;
+        const auto bus = song.project["returns"][b];
+        r.level[b] = juce::jlimit (0.0, 1.2, SongFile::number (bus, "volume", 0.8));
+        const auto type = bus["type"].toString();
+        if (type == "delay" || type == "chorus" || type == "reverb" || type == "studio-reverb") r.type[b] = type;
+    }
+    r.source = trigger (row);
+    r.threshold = juce::jlimit (-40.0, 0.0, SongFile::number (json["studioDuck"], "threshold", -24));
+    r.ratio = juce::jlimit (1.0, 20.0, SongFile::number (json["studioDuck"], "ratio", 4));
+    return r;
+}
+
+void Session::setMixRoute (int row, const MixRoute& r, bool saveStep)
+{
+    // Return faders belong to the master. Leave individual channel settings intact.
+    const bool shared = row == masterIndex;
+    if (isRecording() || (! shared && (! juce::isPositiveAndBelow (row, tracks.size()) || (r.source >= 0 && ! canTrigger (r.source, row))))) return;
+    if (saveStep) checkpoint();
+    auto& json = at (row).json;
+    if (! shared) set (json, "sends", juce::Array<var> { r.send[0], r.send[1] });
+    juce::Array<var> list;
+    for (int b : { 0, 1 })
+    {
+        var bus = song.project["returns"].size() > b ? song.project["returns"][b].clone() : var();
+        if (! bus.isObject()) bus = var (new juce::DynamicObject());
+        set (bus, "id", b ? "B" : "A");
+        if (bus["type"].toString() != r.type[b])
+        {
+            set (bus, "params", var (new juce::DynamicObject()));
+            set (bus, "name", r.type[b] == "delay" ? "Echo" : r.type[b] == "chorus" ? "Chorus" : "Reverb");
+        }
+        set (bus, "type", r.type[b]);
+        set (bus, "volume", r.level[b]);
+        list.add (bus);
+    }
+    set (song.project, "returns", list);
+    if (shared) { applyAux(); dirty = true; changed(); return; }
+    if (r.source < 0) json.getDynamicObject()->removeProperty ("studioDuck");
+    else
+    {
+        var duck (new juce::DynamicObject());
+        set (duck, "source", tracks[r.source]->json["id"]);
+        set (duck, "threshold", r.threshold);
+        set (duck, "ratio", r.ratio);
+        set (json, "studioDuck", duck);
+    }
+    applyAux();
+    dirty = true;
+    changed();
+}
+
+void Session::groupChannels (const juce::Array<int>& rows)
+{
+    if (isRecording() || rows.isEmpty()) return;
+    for (int row : rows) if (! juce::isPositiveAndBelow (row, tracks.size())) return;
+    const int bus = addBus(); // one checkpoint for the bus and all its connections
+    for (int row : rows) route (song.project, tracks[row]->json, tracks[bus]->json["id"].toString());
+    applyRouting();
+    changed();
+}
+
+void Session::applyAux()
+{
+    bool rebuild = false;
+    const auto make = [this] (const char* name) { return edit->getPluginCache().createNewPlugin (name, {}); };
+    bool active[2] {};
+    for (int i = 0; i < tracks.size(); ++i)
+    {
+        auto& t = *tracks[i];
+        const auto r = mixRoute (i);
+        auto& plugins = t.track->pluginList;
+        for (int b : { 0, 1 })
+        {
+            auto& send = t.sends[b];
+            if (r.send[b] <= 0)
+            {
+                if (send) { send->removeFromParent(); send = nullptr; rebuild = true; }
+                continue;
+            }
+            active[b] = true;
+            if (! send)
+            {
+                send = make (te::AuxSendPlugin::xmlTypeName);
+                if (! send) continue;
+                static_cast<te::AuxSendPlugin*> (send.get())->busNumber = b;
+                plugins.insertPlugin (send, -1, nullptr); // after volume and pan
+                rebuild = true;
+            }
+            static_cast<te::AuxSendPlugin*> (send.get())->setGainDb (juce::Decibels::gainToDecibels ((float) r.send[b]));
+        }
+        const bool keyed = r.source >= 0 && canTrigger (r.source, i);
+        if (! keyed)
+        {
+            if (t.ducker) { t.ducker->removeFromParent(); t.ducker = nullptr; rebuild = true; }
+            continue;
+        }
+        if (! t.ducker)
+        {
+            t.ducker = make (te::CompressorPlugin::xmlTypeName);
+            if (! t.ducker) continue;
+            plugins.insertPlugin (t.ducker, plugins.indexOf (t.track->getVolumePlugin()), nullptr);
+            t.ducker->guessSidechainRouting();
+            rebuild = true;
+        }
+        auto& comp = *static_cast<te::CompressorPlugin*> (t.ducker.get());
+        const auto key = tracks[r.source]->track->itemID;
+        if (comp.getSidechainSourceID() != key) { comp.setSidechainSourceID (key); rebuild = true; }
+        comp.useSidechainTrigger = true;
+        comp.setThreshold (juce::Decibels::decibelsToGain ((float) r.threshold));
+        comp.setRatio (1.0f / (float) r.ratio);
+    }
+    for (int b : { 0, 1 })
+    {
+        auto& bus = returns[b];
+        if (! active[b])
+        {
+            if (bus.track) { edit->deleteTrack (bus.track.get()); bus = {}; rebuild = true; }
+            continue;
+        }
+        const auto r = mixRoute (0);
+        if (! bus.track)
+        {
+            bus.track = edit->insertNewAudioTrack (te::TrackInsertPoint (nullptr, te::getAllTracks (*edit).getLast()), nullptr);
+            bus.track->setName (b ? "Return B" : "Return A");
+            auto receiver = make (te::AuxReturnPlugin::xmlTypeName);
+            if (! receiver) continue;
+            static_cast<te::AuxReturnPlugin*> (receiver.get())->busNumber = b;
+            bus.track->pluginList.insertPlugin (receiver, 0, nullptr);
+        }
+        if (bus.type != r.type[b])
+        {
+            if (bus.effect) bus.effect->removeFromParent();
+            bus.type = r.type[b];
+            bus.effect = make (bus.type == "delay" ? te::DelayPlugin::xmlTypeName : bus.type == "chorus" ? te::ChorusPlugin::xmlTypeName : te::ReverbPlugin::xmlTypeName);
+            if (auto* delay = dynamic_cast<te::DelayPlugin*> (bus.effect.get()))
+            {
+                delay->lengthMs = 300;
+                delay->mixProportion->setParameter (1.0f, juce::sendNotification);
+                delay->feedbackDb->setParameter (-10.0f, juce::sendNotification);
+            }
+            if (auto* chorus = dynamic_cast<te::ChorusPlugin*> (bus.effect.get())) chorus->mixProportion = 1.0f;
+            if (auto* verb = dynamic_cast<te::ReverbPlugin*> (bus.effect.get()))
+            {
+                verb->setDry (0); verb->setWet (0.34f);
+                verb->setRoomSize (bus.type == "studio-reverb" ? 0.38f : 0.76f);
+            }
+            if (bus.effect) bus.track->pluginList.insertPlugin (bus.effect, 1, nullptr);
+            rebuild = true;
+        }
+        if (auto* fader = bus.track->getVolumePlugin()) fader->setVolumeDb (juce::Decibels::gainToDecibels ((float) r.level[b]));
+    }
+    if (rebuild) edit->restartPlayback();
+}
+
 void Session::applyRouting()
 {
+    for (int i=0; i<tracks.size(); ++i) syncLanes (i);
+    applyAux();
     juce::Array<Track*> toMove;
     const auto goesTo = [&] (int i) -> te::AudioTrack* { const int to = output (i); return to >= 0 ? tracks[to]->track.get() : nullptr; };
     for (int i = 0; i < tracks.size(); ++i)
@@ -620,6 +1033,7 @@ void Session::setTempo (double bpm)
     set (song.project, "bpm", bpm);
     applyTime();
     for (auto* t : tracks) addClips (*t);
+    for (int i=0; i<tracks.size(); ++i) syncLanes (i);
     applyLoop();
     setPosition (beat * song.secondsPerBeat());
     dirty = true;
@@ -696,9 +1110,19 @@ void Session::addStandIn (Track& t)
             engine.getPluginManager().knownPluginList.addType (*desc);
             t.standIn = edit->getPluginCache().createNewPlugin (te::ExternalPlugin::xmlTypeName, *desc);
 
-            if (t.standIn != nullptr)
+            auto* synth = dynamic_cast<te::ExternalPlugin*> (t.standIn.get());
+            if (synth && synth->getAudioPluginInstance())
+            {
                 t.track->pluginList.insertPlugin (t.standIn, 0, nullptr);
+                return;
+            }
         }
+    }
+    t.standIn = edit->getPluginCache().createNewPlugin (SampleInstrument::create());
+    if (auto* synth = dynamic_cast<SampleInstrument*> (t.standIn.get()))
+    {
+        synth->loadFallback (t.json["instrument"] == "drums");
+        t.track->pluginList.insertPlugin (t.standIn, 0, nullptr);
     }
 }
 
@@ -733,6 +1157,7 @@ void Session::addClips (Track& t)
             clip->setUsesProxy (false);
             clip->setAutoTempo (false);
             clip->setAutoPitch (false);
+            matchRate (*clip);
             clip->setGainDB ((float) juce::Decibels::gainToDecibels (SongFile::number (c, "gain", 1)));
             // The website's shortest fade is 6 ms, which stops clicks where a clip is cut.
             clip->setFadeIn (TimeDuration::fromSeconds (juce::jlimit (0.006, juce::jmax (0.006, length / 2), SongFile::number (c, "fadeIn", 0))));
@@ -773,37 +1198,36 @@ void Session::addClips (Track& t)
 void Session::refreshNotes()
 {
     notes.clear();
-    juce::StringArray standIns, effects, automated;
+    if (gapNote.isNotEmpty()) notes.add (gapNote);
+    juce::StringArray standIns, fallbackSounds, effects;
 
     for (auto* t : tracks)
     {
         const auto name = t->json["name"].toString();
 
-        if (t->isInstrument() && t->plugin == nullptr)          standIns.add (name);
+        if (t->isInstrument() && t->plugin == nullptr)
+            (dynamic_cast<SampleInstrument*> (t->standIn.get()) ? fallbackSounds : standIns).add (name);
 
         bool processed = false;
         if (auto* list = t->json["effects"].getArray())
         {
-            bool ampSeen = false, boardSeen = false, choirSeen = false;
+            juce::StringArray heard;            // the first of each of the app's own units
             for (auto& e : *list)
             {
-                if (e["type"] == "browser-live-choir" && ! std::exchange (choirSeen,true)) continue;
-                if (e["type"] == Pedalboard::type && ! std::exchange (boardSeen,true)) continue;
-                if (e["type"] == "browser-guitar-amp" && ! std::exchange (ampSeen,true)) continue;
+                if (const auto type = e["type"].toString(); InsertUnit::plays (type) && heard.addIfNotAlreadyThere (type)) continue;
                 processed |= ! (bool) e["bypass"];
             }
         }
-        if (auto* list = t->json["sends"].getArray())           for (auto& s : *list) processed |= (double) s > 0;
+
 
         if (processed) effects.add (name);
 
-        for (auto* key : { "volume", "pan" })
-            if (auto* points = t->json["automation"][key].getArray(); points != nullptr && ! points->isEmpty())
-                automated.addIfNotAlreadyThere (name);
+
     }
 
+    if (! fallbackSounds.isEmpty()) notes.add ("Mac sounds unavailable. Using basic Studio keys or drums for: " + fallbackSounds.joinIntoString (", "));
     if (! standIns.isEmpty())   notes.add ("Using the Mac's built-in sounds for: " + standIns.joinIntoString (", ") + ". Website instruments aren't in this app yet.");
-    if (! effects.isEmpty())    notes.add ("Website effects and sends are kept in the song but not heard here: " + effects.joinIntoString (", ") + ".");
+    if (! effects.isEmpty())    notes.add ("Website effects are kept in the song but not heard here: " + effects.joinIntoString (", ") + ".");
     notes.addArray (problems);
     if (auto* cables = song.project["patchConnections"].getArray())
         for (auto& c : *cables)
@@ -812,12 +1236,12 @@ void Session::refreshNotes()
                 notes.add ("Some of the website's patch cables are kept in the song but not heard here. Only a channel plugged into one other channel is.");
                 break;
             }
-    if (! automated.isEmpty())  notes.add ("Volume and pan automation isn't played yet: " + automated.joinIntoString (", ") + ".");
 }
 
 //==============================================================================
 void Session::play()
 {
+    if (! isPlaying()) clearProbes();
     if (const auto l = loop(); l.on && position() >= l.end * song.secondsPerBeat() - 0.01) setPosition (l.start * song.secondsPerBeat());
     edit->getTransport().play (false);
     changed();
@@ -826,9 +1250,10 @@ void Session::stop()
 {
     const bool wasRecording = isRecording();
     edit->getTransport().stop (false, false);
-    if (wasRecording) applyLoop();
+    if (wasRecording) finishTakeSetup();
     if (wasRecording) setKeysTrack (keysTrack);     // recording borrowed the keys
     if (wasRecording) { lookOften (true); lookForKeyboards(); }
+    if (wasRecording) for (auto* t : tracks) applyMix (*t);     // units put in during the take
     changed();
 }
 bool Session::isPlaying() const     { return edit->getTransport().isPlaying(); }
@@ -1095,7 +1520,7 @@ Result Session::recordKeys (int index)
     auto* device = keys();
     if (device == nullptr || connect (*device, *tracks[index], true) == nullptr) return Result::fail ("The keyboard couldn't be connected to the track.");
 
-    return startRecording();
+    return startRecording (false);
 }
 
 void Session::setArmed (int index, bool on)
@@ -1140,11 +1565,42 @@ void Session::prepareTake (te::WaveInputDevice& d)
     d.setRecordTriggerDb (-100.0f);
 }
 
-Result Session::startRecording()
+void Session::finishTakeSetup()
 {
+    edit->recordingPunchInOut = false;
+    edit->setCountInMode (te::Edit::CountIn::none);
+    if (! monitoredInputs.isEmpty())
+        for (auto* device : engine.getDeviceManager().getWaveInputDevices())
+            if (monitoredInputs.contains (device->getDeviceID()))
+                device->setMonitorMode (te::InputDevice::MonitorMode::off);
+    monitoredInputs.clear();
+    applyLoop();
+}
+
+Result Session::startRecording (bool sound)
+{
+    const auto region = loop();
+    if (punchLoop && (! region.on || region.end <= region.start))
+        return Result::fail ("Select a range and turn Loop on before punch recording.");
+    gapNote = {};
+    dropouts = 0;
+    refreshNotes();
     checkpoint();
     autosave();                                 // the last quiet moment to ask the plugins how they are set
     for (auto* t : tracks) t->live = {};
+    if (punchLoop) setPosition (region.start * song.secondsPerBeat());
+    edit->recordingPunchInOut = punchLoop;
+    using Count = te::Edit::CountIn;
+    edit->setCountInMode (countBars == 2 ? Count::twoBar : countBars == 1 ? Count::oneBar : Count::none);
+    if (sound && monitorTake)
+        for (auto* instance : edit->getAllInputDevices())
+            if (auto* wave = dynamic_cast<te::WaveInputDevice*> (&instance->getInputDevice()))
+                for (auto* device : engine.getDeviceManager().getWaveInputDevices())
+                    if (device == wave && ! instance->getTargets().isEmpty())
+                        monitoredInputs.addIfNotAlreadyThere (wave->getDeviceID());
+    for (auto* device : engine.getDeviceManager().getWaveInputDevices())
+        if (monitoredInputs.contains (device->getDeviceID()))
+            device->setMonitorMode (te::InputDevice::MonitorMode::automatic);
     edit->getTransport().looping = false;       // a take runs straight on; the loop comes back when it stops
     // Arming an input reaches the engine a moment later, and if that moment falls inside the take it ends it: a note played
     // straight away was the whole recording. Fresh connections have the arming in them and nothing left to come.
@@ -1152,7 +1608,9 @@ Result Session::startRecording()
     edit->getTransport().ensureContextAllocated();
     lookOften (false);
     edit->getTransport().record (false);
-    if (! isRecording()) lookOften (true);
+    if (! isRecording()) { finishTakeSetup(); lookOften (true); }
+    watchingTake = sound && isRecording();
+    if (auto* device = engine.getDeviceManager().deviceManager.getCurrentAudioDevice()) dropoutsSeen = device->getXRunCount();
     nextAutosave = 0;
     changed();
     return isRecording() ? Result::ok() : Result::fail (studioUI->lastWarning.isNotEmpty() ? studioUI->lastWarning : String ("Recording couldn't start."));
@@ -1205,7 +1663,7 @@ Result Session::recordArmed()
         if (auto* device = keys(); device == nullptr || addTarget (*device, *tracks[instrument], true) == nullptr)
             return Result::fail ("The keyboard couldn't be connected to the track.");
 
-    return startRecording();
+    return startRecording (! audio.isEmpty());
 }
 
 //==============================================================================
@@ -1216,6 +1674,7 @@ void Session::removeTrack (int index)
     setKeysTrack (-1);
 
     auto& t = *tracks[index];
+    studioUI->release (nullptr);
     if (t.plugin != nullptr) t.plugin->windowState->closeWindowExplicitly();
     for (auto& i : t.inserts) i.plugin->windowState->closeWindowExplicitly();
     te::Track::Ptr gone = t.track.get();
@@ -1223,6 +1682,7 @@ void Session::removeTrack (int index)
     for (auto* other : tracks)                      // what fed it goes to the master instead
     {
         if (output (tracks.indexOf (other)) == index) route (song.project, other->json, {});
+        if (other->json["studioDuck"]["source"].toString() == id) other->json.getDynamicObject()->removeProperty ("studioDuck");
         if (other->input.from == id) other->input = {};
     }
     if (auto* cables = song.project["patchConnections"].getArray())
@@ -1270,7 +1730,7 @@ void Session::setMasterVolume (double gain)
 }
 
 //==============================================================================
-static constexpr const char* snapshotKeys[] { "masterPluginChain", "patchConnections", "bpm", "sig", "key" };
+static constexpr const char* snapshotKeys[] { "masterPluginChain", "patchConnections", "bpm", "sig", "key", "returns", "markers", "studioOversampling" };
 
 String Session::snapshot() const
 {
@@ -1339,6 +1799,8 @@ bool Session::adoptChain (Track& t, const var& next)
         ordered.add (entry);
         if (entry["state"]["host"] != hostMark) continue;
         set (entry["state"], "bypass", was["state"]["bypass"]);
+        if (was["state"].hasProperty ("place")) set (entry["state"], "place", was["state"]["place"]);
+        else entry["state"].getDynamicObject()->removeProperty ("place");
         if (t.plugin != nullptr && t.soundId == entry["id"].toString()) t.plugin->setEnabled (! (bool) was["state"]["bypass"]);
         for (auto& insert : t.inserts) if (insert.id == entry["id"].toString()) insert.plugin->setEnabled (! (bool) was["state"]["bypass"]);
     }
@@ -1390,6 +1852,7 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
     };
     auto list = there["tracks"];
     const auto chainShape = [&] (const var& chain) { auto* o = new juce::DynamicObject(); o->setProperty ("pluginChain", chain); return shape (juce::Array<var> { var (o) }); };
+    const bool qualityChanged = there["studioOversampling"] != song.project["studioOversampling"];
     const bool newTime = there["bpm"] != song.project["bpm"] || juce::JSON::toString (there["sig"]) != juce::JSON::toString (song.project["sig"]);
     const auto bringBack = [&]
     {
@@ -1412,7 +1875,7 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
         bool again = masterMoved || newTime;
         set (masterTrack.json, "pluginChain", wanted["pluginChain"]);
         set (song.project, "masterPluginChain", masterTrack.json["pluginChain"]);
-        if (masterMoved) orderInserts (masterTrack);
+        if (masterMoved || qualityChanged) orderInserts (masterTrack);
         for (int i = 0; i < tracks.size(); ++i)
         {
             auto& t = *tracks[i];
@@ -1424,7 +1887,7 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
             t.track->setName (next["name"].toString());
             applyMix (t);
             if (newClips || newTime) addClips (t);
-            if (moved) { orderInserts (t); again = true; }
+            if (moved || qualityChanged) { orderInserts (t); again = true; }
         }
         set (song.project, "tracks", list);
         applyRouting();
@@ -1745,7 +2208,7 @@ Result Session::record (int index, const Input& input)
     if (connect (*watched, target, true) == nullptr)
         return Result::fail ("That input couldn't be connected to the track.");
 
-    return startRecording();
+    return startRecording (true);
 }
 
 /** In whole bars, as on the website, with the notes counted from the clip's start. */
@@ -1769,17 +2232,56 @@ void Session::addNotesTake (Track& t, juce::Array<var> notes)
     dirty = true;
 }
 
+// Only the overlap changes mute state. Keep each side at its original source time.
+static void selectPass (juce::Array<var>& clips, const String& selected, TakeRange range, double spb)
+{
+    for (int i = clips.size(); --i >= 0;)
+    {
+        const auto c = clips[i];
+        if (c["type"] != "audio") continue;
+        const bool mute = selected.isEmpty() || c["id"].toString() != selected;
+        if ((bool) c["muted"] == mute) continue;
+        const double start = SongFile::number (c, "start", 0);
+        const TakeRange full { start, start + SongFile::number (c, "duration", 0) / spb };
+        const auto middle = full.intersect (range);
+        if (! middle.valid()) continue;
+        auto piece = [&] (var part, TakeRange bounds)
+        {
+            setEdges (part, bounds.start, bounds.end, spb);
+            if (bounds.start > full.start) set (part, "fadeIn", 0);
+            if (bounds.end < full.end) set (part, "fadeOut", 0);
+        };
+        for (auto side : { TakeRange { start, middle.start }, TakeRange { middle.end, full.end } })
+            if (side.valid())
+            {
+                auto part = copyOf (c);
+                piece (part, side);
+                clips.add (part);
+            }
+        piece (c, middle);
+        set (c, "muted", mute);
+    }
+}
+
+void Session::chooseTake (int row, const String& id, double start, double end)
+{
+    const auto c = clip (row, id);
+    if (isRecording() || c["type"] != "audio") return;
+    const double at = SongFile::number (c, "start", 0);
+    const auto range = TakeRange { at, at + clipLength (c) }.intersect ({ start, end });
+    if (! range.valid()) return;
+    checkpoint();
+    selectPass (*tracks[row]->json["clips"].getArray(), id, range, song.secondsPerBeat());
+    clipsChanged (row);
+}
+
 void Session::addWaveTake (Track& t, const File& file, double from, double offset, double length)
 {
     const double spb = song.secondsPerBeat(), start = from / spb, end = (from + length) / spb;
     const auto name = t.json["name"].toString() + " take";
     const auto id = song.addRecording (file, name, te::AudioFile (engine, file).getSampleRate());
 
-    // As on the website, a new take plays and the older ones under it go quiet, not away.
-    for (auto& old : *t.json["clips"].getArray())
-        if (SongFile::number (old, "start", 0) < end
-             && SongFile::number (old, "start", 0) + SongFile::number (old, "duration", 0) / spb > start)
-            set (old, "muted", true);
+    selectPass (*t.json["clips"].getArray(), {}, { start, end }, spb);
 
     auto* c = new juce::DynamicObject();
     c->setProperty ("id", SongFile::newId());
@@ -1849,10 +2351,17 @@ juce::Array<File> Session::pluginFiles()
     juce::Array<File> files;
     juce::StringArray seen;
 
-    for (auto& folder : pluginFolders())
-        for (auto& f : folder.findChildFiles (File::findFilesAndDirectories, false, "*.vst3"))
-            if (seen.addIfNotAlreadyThere (f.getFileName()))
-                files.add (f);
+    // Search vendor subfolders, stopping at bundles and avoiding directory symlink cycles.
+    auto folders = pluginFolders();
+    for (int i = 0; i < folders.size(); ++i)
+        for (auto& f : folders[i].findChildFiles (File::findFilesAndDirectories | File::ignoreHiddenFiles, false))
+        {
+            if (f.hasFileExtension ("vst3"))
+            {
+                if (seen.addIfNotAlreadyThere (f.getFileName())) files.add (f);
+            }
+            else if (f.isDirectory() && ! f.isSymbolicLink()) folders.add (f);
+        }
 
     std::sort (files.begin(), files.end(), [] (auto& a, auto& b) { return a.getFileName().compareIgnoreCase (b.getFileName()) < 0; });
     return files;
@@ -1888,23 +2397,57 @@ String Session::unsupportedArchitecture (const File& file)
 
 void Session::loadPlugin (int index, const File& file, std::function<void (Result)> done, bool asEffect)
 {
-    load (index, file, std::move (done), asEffect, {});
+    load (index, file.getFullPathName(), std::move (done), asEffect, {});
 }
 
-void Session::load (int index, const File& file, std::function<void (Result)> done, bool asEffect, const Saved& saved)
+juce::Array<Session::Installed> Session::catalog()
+{
+    juce::StringArray stars;
+    stars.addLines (engine.getPropertyStorage().getPropertiesFile().getValue ("studioFavorites"));
+    juce::Array<Installed> items;
+    for (auto& file : pluginFiles())
+        items.add ({ file.getFullPathName(), file.getFileNameWithoutExtension(), false, stars.contains (file.getFullPathName()) });
+    for (auto* format : engine.getPluginManager().pluginFormatManager.getFormats())
+        if (format->getName() == "AudioUnit")
+            for (auto& key : format->searchPathsForPlugins ({}, false, false))
+                items.add ({ key, format->getNameOfPluginFromIdentifier (key), true, stars.contains (key) });
+    std::sort (items.begin(), items.end(), [] (const auto& a, const auto& b) { return a.name.compareIgnoreCase (b.name) < 0; });
+    return items;
+}
+
+void Session::favorite (const String& key, bool on)
+{
+    auto& storage = engine.getPropertyStorage();
+    auto& props = storage.getPropertiesFile();
+    juce::StringArray stars;
+    stars.addLines (props.getValue ("studioFavorites"));
+    stars.removeString (key);
+    if (on) stars.add (key);
+    props.setValue ("studioFavorites", stars.joinIntoString ("\n"));
+    storage.flushSettingsToDisk();
+}
+
+void Session::loadInstalled (int index, const Installed& item, bool effect, std::function<void (Result)> done)
+{
+    load (index, item.identifier, std::move (done), effect, {});
+}
+
+void Session::load (int index, String identifier, std::function<void (Result)> done, bool asEffect, const Saved& saved, bool snapshotFirst)
 {
     if (! has (index))
         return done (Result::fail ("Choose a track first."));
 
-    if (auto problem = unsupportedArchitecture (file); problem.isNotEmpty())
+    const bool au = identifier.startsWith ("AudioUnit:");
+    const String kind = au ? "AudioUnit" : "VST3";
+    if (auto problem = au ? String() : unsupportedArchitecture (File (identifier)); problem.isNotEmpty())
         return done (Result::fail (problem));
 
     auto& manager = engine.getPluginManager();
-    juce::AudioPluginFormat* vst3 = nullptr;
+    juce::AudioPluginFormat* format = nullptr;
     for (auto* f : manager.pluginFormatManager.getFormats())
-        if (f->getName() == "VST3") vst3 = f;
+        if (f->getName() == kind) format = f;
 
-    const auto finish = [this, stillHere = alive, which = generation, track = at (index).json["id"].toString(), done, asEffect, saved] (juce::Array<juce::PluginDescription> found, bool timedOut)
+    const auto finish = [this, stillHere = alive, which = generation, track = at (index).json["id"].toString(), done, asEffect, saved, snapshotFirst] (juce::Array<juce::PluginDescription> found, bool timedOut)
     {
         if (! *stillHere) return;
 
@@ -1923,16 +2466,17 @@ void Session::load (int index, const File& file, std::function<void (Result)> do
         if (saved.uid != 0 && pick.uniqueId != saved.uid)
             return done (Result::fail ("a different version is installed."));
 
-        if (saved.id.isEmpty()) checkpoint (true);
+        if (asEffect && pick.isInstrument) return done (Result::fail ("Choose an effect here. Add instruments through the track sound menu."));
+        if (saved.id.isEmpty() && snapshotFirst) checkpoint (true);
         done (attach (*home, pick, saved));
     };
 
-    if (vst3 == nullptr)
-        return done (Result::fail ("VST3 support is missing from this build."));
+    if (format == nullptr)
+        return done (Result::fail (kind + " support is missing from this build."));
 
     // Checking runs the plugin's own code in a child process, so a crash there can't take the song down.
     ++checksRunning;
-    std::thread ([this, &manager, vst3, file, finish]
+    std::thread ([this, &manager, format, identifier, finish]
     {
         juce::OwnedArray<juce::PluginDescription> found;
         std::atomic<bool> finished { false }, timedOut { false };
@@ -1942,7 +2486,7 @@ void Session::load (int index, const File& file, std::function<void (Result)> do
             if (! finished) { timedOut = true; manager.abortCurrentPluginScan(); }
         });
 
-        manager.knownPluginList.scanAndAddFile (file.getFullPathName(), true, found, *vst3);
+        manager.knownPluginList.scanAndAddFile (identifier, true, found, *format);
         finished = true;
         watchdog.join();
         manager.knownPluginList.scanFinished();
@@ -1971,6 +2515,7 @@ Result Session::attach (Track& t, const juce::PluginDescription& d, const Saved&
     plugin->setEnabled (! saved.bypass);
     const bool before = dirty;
     place (t, plugin, d.isInstrument, saved.id);
+    syncLanes (indexOf (&t));
     if (saved.id.isNotEmpty()) dirty = before;          // opening what the song already had is no change
     return Result::ok();
 }
@@ -2012,6 +2557,7 @@ void Session::takeOffSound (Track& t)
 {
     if (t.plugin == nullptr) return;
 
+    studioUI->release (t.plugin.get());
     t.plugin->windowState->closeWindowExplicitly();
     t.plugin->removeFromParent();
     t.plugin = nullptr;
@@ -2054,11 +2600,115 @@ void Session::place (Track& t, te::Plugin::Ptr plugin, bool isInstrument, String
     changed();
 }
 
+//==============================================================================
+std::vector<Session::Step> Session::path (const Track& t)
+{
+    std::vector<Step> all;
+    juce::StringArray seen;
+    auto *effects = t.track != nullptr ? t.json["effects"].getArray() : nullptr, *chain = t.json["pluginChain"].getArray();
+    const int count = effects != nullptr ? effects->size() : 0;
+    if (t.track != nullptr && hasChoir (t.json) && effectIndex (t.json, choirType) < 0) all.push_back ({ true, -1, choirType, true });      // songs from the first version of this app
+    int next = 0;
+    const auto effectsUpTo = [&] (int place)
+    {
+        for (; next < juce::jmin (place, count); ++next)
+        {
+            const auto type = effects->getReference (next)["type"].toString();
+            const bool mine = InsertUnit::plays (type) && seen.addIfNotAlreadyThere (type);
+            all.push_back ({ true, next, mine ? type : String(), mine });
+        }
+    };
+    if (chain != nullptr)
+        for (int i = 0; i < chain->size(); ++i)
+        {
+            const auto& p = chain->getReference (i);
+            if (p["state"]["host"] != hostMark || p["id"].toString() == t.soundId || p["state"]["kind"] == "ableton") continue;
+            effectsUpTo (p["state"].hasProperty ("place") ? (int) p["state"]["place"] : count);
+            all.push_back ({ false, i, p["id"].toString(), true });
+        }
+    effectsUpTo (count);
+    return all;
+}
+
+juce::StringArray Session::played (const Track& t)
+{
+    juce::StringArray ids;
+    for (auto& s : path (t)) if (s.played) ids.add (s.id);
+    return ids;
+}
+
+/** Puts the effects and the VST3s in this order. Whatever else the song has in its pluginChain stays where it is. */
+void Session::writePath (Track& t, const std::vector<Step>& steps)
+{
+    auto *effects = t.json["effects"].getArray(), *chain = t.json["pluginChain"].getArray();
+    juce::Array<var> newEffects, plugins;
+    std::vector<int> slots;
+    for (auto& s : steps)
+    {
+        if (s.effect) { newEffects.add (effects->getReference (s.at)); continue; }
+        const auto p = chain->getReference (s.at);
+        set (p["state"], "place", newEffects.size());
+        plugins.add (p);
+        slots.push_back (s.at);
+    }
+    std::sort (slots.begin(), slots.end());
+    for (size_t i = 0; i < slots.size(); ++i) chain->set (slots[i], plugins[(int) i]);
+    if (effects != nullptr) *effects = newEffects;
+}
+
+/** Moves an effect to a place among the ones this app plays, counted from 0. */
+void Session::putAt (Track& t, const String& id, int place)
+{
+    auto steps = path (t);
+    const auto from = std::find_if (steps.begin(), steps.end(), [&] (auto& s) { return s.played && s.id == id; });
+    if (from == steps.end()) return;
+    const auto moving = *from;
+    steps.erase (from);
+    auto to = steps.begin(), last = steps.begin();
+    int passed = 0;
+    for (; to != steps.end() && passed < place; ++to) if (to->played) { ++passed; last = to + 1; }
+    if (place > 0) to = last;
+    steps.insert (to, moving);
+    writePath (t, steps);
+}
+
+void Session::insertEffect (Track& t, int at, const var& fx)
+{
+    if (! t.json["effects"].isArray()) set (t.json, "effects", juce::Array<var>());
+    t.json["effects"].getArray()->insert (at, fx);
+    if (auto* chain = t.json["pluginChain"].getArray())
+        for (auto& p : *chain) if (const auto place = p["state"]["place"]; ! place.isVoid() && (int) place >= at) set (p["state"], "place", (int) place + 1);
+}
+
+void Session::removeEffect (Track& t, int at)
+{
+    t.json["effects"].getArray()->remove (at);
+    if (auto* chain = t.json["pluginChain"].getArray())
+        for (auto& p : *chain) if (const auto place = p["state"]["place"]; ! place.isVoid() && (int) place > at) set (p["state"], "place", (int) place - 1);
+}
+
 /** Lays the plugins out in the song's order: the sound, the channel strip, then each effect, with a tap after every device. */
 void Session::orderInserts (Track& t)
 {
-    if (auto* chain = t.json["pluginChain"].getArray())
-        std::stable_sort (t.inserts.begin(), t.inserts.end(), [&] (auto& a, auto& b) { return entryIndex (*chain, a.id) < entryIndex (*chain, b.id); });
+    const auto ids = played (t);
+    for (size_t i = t.inserts.size(); i-- > 0;)         // units that left the song
+        if (auto& gone = t.inserts[i]; InsertUnit::plays (gone.id)
+            && (! ids.contains (gone.id) || (InsertUnit::usesDrive (gone.id)
+                && static_cast<InsertUnit*> (gone.plugin.get())->multiplier() != oversampling())))
+        {
+            gone.plugin->removeFromParent();
+            if (gone.tap != nullptr) gone.tap->removeFromParent();
+            t.inserts.erase (t.inserts.begin() + (long) i);
+        }
+    for (auto& id : ids)
+        if (InsertUnit::plays (id) && std::none_of (t.inserts.begin(), t.inserts.end(), [&] (auto& i) { return i.id == id; }))
+            if (auto made = edit->getPluginCache().createNewPlugin (InsertUnit::create()))
+            {
+                if (auto* u = dynamic_cast<InsertUnit*> (made.get())) u->become (id, oversampling());
+                t.inserts.push_back ({ id, made, nullptr });
+            }
+    useUnits (t);
+    std::stable_sort (t.inserts.begin(), t.inserts.end(), [&] (auto& a, auto& b) { return ids.indexOf (a.id) < ids.indexOf (b.id); });
 
     const auto tapped = [&] (te::Plugin::Ptr& tap, int at)
     {
@@ -2077,7 +2727,13 @@ void Session::orderInserts (Track& t)
         else t.strip->removeFromParent();
         if (t.strip != nullptr) t.track->pluginList.insertPlugin (t.strip, at++, nullptr);
     }
+    else if (! t.inserts.empty())
+    {
+        if (t.entryTap != nullptr) t.entryTap->removeFromParent();
+        tapped (t.entryTap, at++);
+    }
     for (auto& i : t.inserts) { pluginsOf (t).insertPlugin (i.plugin, at++, nullptr); tapped (i.tap, at++); }
+    for (auto& s : stages (indexOf (&t))) for (auto* p : { s.in, s.out }) if (p != nullptr) p->clear();       // each one may follow something else now
 }
 
 void Session::removePlugin (int index)
@@ -2132,35 +2788,85 @@ juce::Array<Session::Device> Session::devices (int index) const
     else if (t.isInstrument())
         list.add ({ "sound of " + t.json["id"].toString(), "Built-in sound", true, true, true, t.standIn.get(), dynamic_cast<Tap*> (t.soundTap.get()) });
 
-    for (auto& s : slots (index))
+    const auto plugins = slots (index);
+    for (auto& id : played (t))
     {
-        Device d { s.id, s.name, s.on };
-        for (auto& i : t.inserts) if (i.id == s.id) { d.plugin = i.plugin.get(); d.tap = dynamic_cast<Tap*> (i.tap.get()); }
+        Device d { id };
+        if (InsertUnit::plays (id))
+        {
+            d.name = InsertUnit::nameOf (id); d.unit = id;
+            const int at = effectIndex (t.json, id);
+            d.on = at < 0 || ! (bool) t.json["effects"][at]["bypass"];
+        }
+        else for (auto& s : plugins) if (s.id == id) { d.name = s.name; d.on = s.on; }
+        for (auto& i : t.inserts) if (i.id == id) { d.plugin = i.plugin.get(); d.tap = dynamic_cast<Tap*> (i.tap.get()); }
         list.add (d);
     }
     return list;
 }
 
-void Session::order (juce::Array<var>& chain, const juce::StringArray& effects, const String& id, int place)
+juce::Array<Session::Stage> Session::stages (int index) const
 {
-    int from = effects.indexOf (id);
-    place = juce::jlimit (0, effects.size() - 1, place);
-    auto now = effects;
-    for (const int step = place > from ? 1 : -1; from != place; from += step)
+    juce::Array<Stage> list;
+    if (! has (index)) return list;
+    auto& t = at (index);
+    const auto probeOf = [] (te::Plugin* p) { auto* tap = dynamic_cast<Tap*> (p); return tap != nullptr ? &tap->probe : nullptr; };
+    Probe* last = probeOf (t.entryTap.get());
+    const auto all = devices (index);
+
+    for (auto& d : all) if (d.sound) list.add ({ d.id, d.name, d.on, false, false, nullptr, d.tap != nullptr ? &d.tap->probe : nullptr });
+    if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get()))
     {
-        chain.swap (entryIndex (chain, id), entryIndex (chain, now[from + step]));
-        now.move (from, from + step);
+        using S = ChannelStrip;
+        auto& p = strip->probes;
+        list.add ({ "strip", "Trim and EQ", true, false, false, &p[S::arrives], &p[S::leaves] });
+        last = &p[S::leaves];
+        // Units the channel doesn't have yet: they would hear what leaves the strip
+        for (auto* type : InsertUnit::types)
+            if (std::none_of (all.begin(), all.end(), [&] (auto& d) { return d.unit == type; }))
+                list.add ({ type, InsertUnit::nameOf (type), false, false, true, last, last });
     }
+    for (auto& d : all)
+        if (! d.sound)
+        {
+            auto* out = d.tap != nullptr ? &d.tap->probe : nullptr;
+            list.add ({ d.id, d.name, d.on, d.unit.isEmpty(), d.unit.isNotEmpty(), d.plugin != nullptr ? last : nullptr, out });
+            if (out != nullptr) last = out;
+        }
+    list.add ({ "fader", index == masterIndex ? "Master fader" : "Fader", true, false, false, last, nullptr });
+    return list;
+}
+
+void Session::readProbes()
+{
+    for (auto* t : allTracks())
+    {
+        std::set<Probe*> each;              // one step's way out is the next one's way in
+        for (auto& s : stages (indexOf (t))) for (auto* p : { s.in, s.out }) if (p != nullptr) each.insert (p);
+        for (auto* p : each) p->read();
+    }
+}
+
+void Session::clearProbes()
+{
+    for (auto* t : allTracks())
+        for (auto& s : stages (indexOf (t))) for (auto* p : { s.in, s.out }) if (p != nullptr) p->clear();
+}
+
+int Session::trackWith (const String& id) const
+{
+    return id == "master" ? masterIndex : trackWithId (id);
 }
 
 void Session::moveDevice (int index, const String& id, int place)
 {
-    juce::StringArray ids;
-    for (auto& s : slots (index)) ids.add (s.id);
-    if (isRecording() || ! ids.contains (id) || ids.indexOf (id) == juce::jlimit (0, ids.size() - 1, place)) return;
+    const auto ids = played (at (index));
+    place = juce::jlimit (0, juce::jmax (0, ids.size() - 1), place);
+    if (isRecording() || ! ids.contains (id) || ids.indexOf (id) == place) return;
 
     checkpoint();
-    order (*at (index).json["pluginChain"].getArray(), ids, id, place);
+    if (id == choirType && effectIndex (at (index).json, choirType) < 0) setChoir (index, choirSettings (at (index).json));
+    putAt (at (index), id, place);
     orderInserts (at (index));
     dirty = true;
     edit->restartPlayback();
@@ -2170,6 +2876,26 @@ void Session::moveDevice (int index, const String& id, int place)
 Result Session::copyDevice (int index, const String& id, int toTrack, int place, bool keep)
 {
     if (isRecording() || ! has (toTrack)) return Result::fail ("Stop recording first.");
+    if (InsertUnit::plays (id))
+    {
+        if (toTrack == masterIndex) return Result::fail (InsertUnit::nameOf (id) + " works on channels, not on the master.");
+        if (index == toTrack || hasUnit (at (toTrack).json, id)) return Result::fail ("A channel can have one " + InsertUnit::nameOf (id) + ".");
+        if (at (toTrack).json["effects"].size() >= 8) return Result::fail ("All eight inserts on that channel are in use.");
+        checkpoint();
+        if (id == choirType && effectIndex (at (index).json, choirType) < 0) setChoir (index, choirSettings (at (index).json));
+        auto &from = at (index), &to = at (toTrack);
+        const int source = effectIndex (from.json, id);
+        const int end = played (to).size();
+        insertEffect (to, to.json["effects"].size(), from.json["effects"][source].clone());
+        putAt (to, id, place < 0 ? end : place);
+        if (! keep) removeEffect (from, source);
+        applyMix (from);
+        applyMix (to);
+        dirty = true;
+        refreshNotes();
+        changed();
+        return Result::ok();
+    }
     te::ExternalPlugin* source = nullptr;
     for (auto& i : at (index).inserts) if (i.id == id) source = dynamic_cast<te::ExternalPlugin*> (i.plugin.get());
     if (source == nullptr || source->getAudioPluginInstance() == nullptr) return Result::fail ("That effect isn't open on this Mac, so it can't be copied.");
@@ -2182,9 +2908,7 @@ Result Session::copyDevice (int index, const String& id, int toTrack, int place,
 
     if (place >= 0)
     {
-        juce::StringArray ids;
-        for (auto& s : slots (toTrack)) ids.add (s.id);
-        order (*to.json["pluginChain"].getArray(), ids, ids[ids.size() - 1], place);
+        putAt (to, slots (toTrack).getLast().id, place);
         orderInserts (to);
         edit->restartPlayback();
     }
@@ -2205,6 +2929,17 @@ void Session::showSlot (int index, const String& id)
 void Session::setSlotOn (int index, const String& id, bool on)
 {
     auto& t = at (index);
+    if (InsertUnit::plays (id))
+    {
+        if (! hasUnit (t.json, id)) return;
+        checkpoint();
+        if (id == choirType) { auto s = choirSettings (t.json); s.on = on; setChoir (index, s); }
+        else set (t.json["effects"][effectIndex (t.json, id)], "bypass", ! on);
+        applyMix (t);
+        dirty = true;
+        refreshNotes();
+        return changed();
+    }
     auto* chain = t.json["pluginChain"].getArray();
     const int at = chain != nullptr ? entryIndex (*chain, id) : -1;
     if (at < 0) return;
@@ -2224,14 +2959,7 @@ void Session::moveSlot (int index, const String& id, int by)
     for (int i = 0; i < list.size(); ++i) if (list[i].id == id) from = i;
     if (from < 0 || ! juce::isPositiveAndBelow (from + by, list.size()) || isRecording()) return;
 
-    checkpoint();
-    auto& t = at (index);
-    auto* chain = t.json["pluginChain"].getArray();
-    chain->swap (entryIndex (*chain, id), entryIndex (*chain, list[from + by].id));
-    orderInserts (t);
-    dirty = true;
-    edit->restartPlayback();
-    changed();
+    moveDevice (index, id, played (at (index)).indexOf (list[from + by].id));
 }
 
 void Session::removeSlot (int index, const String& id)
@@ -2240,9 +2968,20 @@ void Session::removeSlot (int index, const String& id)
     checkpoint (true);
     auto& t = at (index);
 
+    if (InsertUnit::plays (id))
+    {
+        if (const int at = effectIndex (t.json, id); at >= 0) removeEffect (t, at);
+        if (id == choirType) if (auto* strip = t.json["strip"].getDynamicObject()) strip->removeProperty ("choirMode");
+        applyMix (t);
+        dirty = true;
+        refreshNotes();
+        return changed();
+    }
+
     for (size_t i = 0; i < t.inserts.size(); ++i)
         if (t.inserts[i].id == id)
         {
+            studioUI->release (t.inserts[i].plugin.get());
             t.inserts[i].plugin->windowState->closeWindowExplicitly();
             t.inserts[i].plugin->removeFromParent();
             if (t.inserts[i].tap != nullptr) t.inserts[i].tap->removeFromParent();
@@ -2292,7 +3031,12 @@ void Session::storePlugin (Track& t, te::Plugin& plugin, const String& id, const
     {
         juce::MemoryBlock data;
         external->getAudioPluginInstance()->getStateInformation (data);
-        state->setProperty ("file", File (external->desc.fileOrIdentifier).getFileName());
+        if (external->desc.pluginFormatName == "AudioUnit")
+        {
+            state->setProperty ("kind", "au");
+            state->setProperty ("file", external->desc.fileOrIdentifier);
+        }
+        else state->setProperty ("file", File (external->desc.fileOrIdentifier).getFileName());
         state->setProperty ("uid", external->desc.uniqueId);
         state->setProperty ("data", data.toBase64Encoding());
         p->setProperty ("pluginId", external->desc.createIdentifierString());
@@ -2304,7 +3048,12 @@ void Session::storePlugin (Track& t, te::Plugin& plugin, const String& id, const
 
     // In its old place; else a sound goes first and an effect after this app's other plugins.
     auto* chain = t.json["pluginChain"].getArray();
-    if (const int at = entryIndex (*chain, id); at >= 0) { chain->set (at, var (p)); return; }
+    if (const int at = entryIndex (*chain, id); at >= 0)
+    {
+        if (const auto place = chain->getReference (at)["state"]["place"]; ! place.isVoid()) state->setProperty ("place", place);
+        chain->set (at, var (p));
+        return;
+    }
 
     int at = 0;
     if (id != t.soundId) for (int i = 0; i < chain->size(); ++i) if (chain->getReference (i)["state"]["host"] == hostMark) at = i + 1;
@@ -2328,9 +3077,104 @@ void Session::restoreNext()
     next();
 }
 
+// Never pass paths from an imported project to a scanner.
+static String installedKey (const juce::Array<Session::Installed>& list, const var& state)
+{
+    const bool au = state["kind"] == "au";
+    for (auto& item : list)
+        if (item.au == au && (au ? item.identifier : File (item.identifier).getFileName()) == state["file"].toString())
+            return item.identifier;
+    return {};
+}
+
+var Session::captureChain (int row, const String& only)
+{
+    if (! has (row) || isRecording()) return {};
+    auto& t = at (row);
+    storePlugins();
+    juce::Array<var> result;
+    for (auto& device : devices (row))
+    {
+        if (device.sound || (only.isNotEmpty() && device.id != only)) continue;
+        if (device.unit.isNotEmpty())
+        {
+            const int n = effectIndex (t.json, device.id);
+            if (n < 0) return {};
+            result.add (t.json["effects"][n].clone());
+        }
+        else
+        {
+            if (device.plugin == nullptr || ! t.json["pluginChain"].isArray()) return {};
+            const int n = entryIndex (*t.json["pluginChain"].getArray(), device.id);
+            if (n < 0) return {};
+            result.add (t.json["pluginChain"][n].clone());
+        }
+    }
+    return result;
+}
+
+void Session::appendChain (int row, var items, std::function<void (Result)> done)
+{
+    if (! has (row) || isRecording() || ! items.isArray() || items.size() == 0 || items.size() > 128)
+        return done (Result::fail ("Choose a valid insert preset while recording is stopped."));
+    const auto installed = catalog();
+    juce::StringArray units;
+    items = items.clone();
+    for (auto& entry : *items.getArray())
+    {
+        if (! entry.isObject()) return done (Result::fail ("Invalid preset entry."));
+        const auto type = entry["type"].toString();
+        if (InsertUnit::plays (type))
+        {
+            if (row == masterIndex || hasUnit (at (row).json, type) || ! units.addIfNotAlreadyThere (type))
+                return done (Result::fail ("Choose a channel without " + InsertUnit::nameOf (type) + "."));
+            if (at (row).json["effects"].size() + units.size() > 8)
+                return done (Result::fail ("This chain needs more free built-in inserts."));
+        }
+        else
+        {
+            const auto key = installedKey (installed, entry["state"]);
+            if (key.isEmpty()) return done (Result::fail ("Missing plugin: " + entry["name"].toString()));
+            set (entry, "resolved", key);
+        }
+    }
+    checkpoint (true);
+    appendNext (row, items, 0, std::move (done));
+}
+
+void Session::appendNext (int row, var items, int pos, std::function<void (Result)> done)
+{
+    auto& t = at (row);
+    for (; pos < items.size(); ++pos)
+    {
+        const auto item = items[pos];
+        if (const auto type = item["type"].toString(); InsertUnit::plays (type))
+        {
+            const int end = played (t).size();
+            insertEffect (t, t.json["effects"].size(), item);
+            putAt (t, type, end);
+            applyMix (t);
+            dirty = true;
+            changed();
+            continue;
+        }
+        const auto state = item["state"];
+        load (row, item["resolved"].toString(), [this, items, pos, done, home = t.json["id"].toString()] (Result r)
+        {
+            if (r.failed()) return done (Result::fail (r.getErrorMessage() + (pos > 0 ? " Undo removes the partial chain." : "")));
+            auto* track = findTrack (home);
+            if (! track || isRecording()) return done (Result::fail ("Track changed during loading."));
+            appendNext (indexOf (track), items, pos + 1, done);
+        }, true, { {}, state["data"].toString(), (int) state["uid"], (bool) state["bypass"] }, false);
+        return;
+    }
+    done (Result::ok());
+}
+
 void Session::restorePlugins()
 {
-    const auto installed = pluginFiles();
+    juce::Array<Installed> installed;
+    bool scanned = false;
 
     for (auto* t : allTracks())
     {
@@ -2351,13 +3195,9 @@ void Session::restorePlugins()
                 continue;
             }
 
-            // Only a file name is trusted from the song, and only inside the Mac's own plugin folders.
-            const auto fileName = File::createLegalFileName (saved["file"].toString());
-            File file;
-            for (auto& f : installed)
-                if (f.getFileName() == fileName) file = f;
-
-            if (file == File())
+            if (! scanned) { installed = catalog(); scanned = true; }
+            const auto file = installedKey (installed, saved);
+            if (file.isEmpty())
             {
                 problems.add (name + " isn't installed on this Mac. Its settings are kept in the song.");
                 continue;
@@ -2401,7 +3241,13 @@ Result Session::exportWav (const File& file)
     return render (file, te::getAllTracks (*edit), true);
 }
 
-Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master)
+Result Session::exportLoop (const File& file)
+{
+    if (! loop().on) return Result::fail ("Choose a loop first.");
+    return render (file, te::getAllTracks (*edit), true, true);
+}
+
+Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master, bool loopOnly)
 {
     playChoir ({}, {});             // the chord in the song, not the one under someone's fingers
     if (song.lengthSeconds() <= 0)
@@ -2417,8 +3263,15 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
     p.bitDepth = 24;
     p.canRenderInMono = false;
     p.useMasterPlugins = master;
-    p.sampleRateForAudio = engine.getDeviceManager().getSampleRate() > 8000 ? engine.getDeviceManager().getSampleRate() : 48000.0;
+    p.sampleRateForAudio = outputRate();
+    matchRates();
     p.time = TimeRange (TimePosition(), TimeDuration::fromSeconds (song.lengthSeconds() + 2.0));     // room for echoes to ring out
+    if (loopOnly)
+    {
+        const auto range = loop();
+        const auto beat = song.secondsPerBeat();
+        p.time = TimeRange (TimePosition::fromSeconds (range.start * beat), TimePosition::fromSeconds (range.end * beat));
+    }
     p.tracksToDo = te::toBitSet (list);
 
     bool ok = false;

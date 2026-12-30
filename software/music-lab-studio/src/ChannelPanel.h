@@ -1,4 +1,5 @@
 #pragma once
+#include "VuView.h"
 #include "Session.h"
 #include "Theme.h"
 
@@ -118,8 +119,10 @@ struct ChannelPanel : juce::Component
             }
         }
     };
-    juce::TextButton choirButton {"Choir"};
-    juce::TextButton boardButton {"Pedals"};
+    VuButton choirButton {"Choir"};
+    VuButton boardButton {"Pedals"};
+    LevelLight choirLight, boardLight, ampLight;
+    std::function<void (const juce::String& stage)> onVu;
 
     struct AmpPanel : juce::Component
     {
@@ -208,7 +211,7 @@ struct ChannelPanel : juce::Component
             g.drawText ("GUITAR AMP   /   " + model.getText(),118,163,210,32,juce::Justification::centred);
         }
     };
-    juce::TextButton ampButton {"Amp"};
+    VuButton ampButton {"Amp"};
 
     struct Knob : juce::Slider
     {
@@ -276,7 +279,22 @@ struct ChannelPanel : juce::Component
         ampButton.onClick = [this] {
             juce::CallOutBox::launchAsynchronously (std::make_unique<AmpPanel> (*this),ampButton.getScreenBounds(),nullptr);
         };
+        for (auto& [button, light, id] : builtIn())
+        {
+            addChildComponent (light);
+            button->onVu = light->onOpen = [this, id = juce::String (id)] { if (onVu) onVu (id); };
+        }
         refresh (true);
+    }
+
+    std::array<std::tuple<VuButton*, LevelLight*, const char*>, 3> builtIn()    { return { { { &choirButton, &choirLight, InsertUnit::choirType }, { &boardButton, &boardLight, InsertUnit::boardType }, { &ampButton, &ampLight, InsertUnit::ampType } } }; }
+
+    /** The lights show only on what is switched on. */
+    void showLevels (const juce::Array<Session::Stage>& stages)
+    {
+        for (auto& [button, light, id] : builtIn())
+            for (auto& s : stages)
+                if (s.id == id) { light->setVisible (s.on); light->show (s.in); }
     }
 
     void refresh (bool may)
@@ -337,6 +355,7 @@ struct ChannelPanel : juce::Component
         ampButton.setBounds (band ({ ChannelStrip::lo, ChannelStrip::loF }).reduced (0,3));
         band ({ ChannelStrip::cutoff, ChannelStrip::resonance });
         lowpass.setBounds (knobs[ChannelStrip::resonance]->getBounds().translated (getWidth() / 3, 0).withSizeKeepingCentre (juce::jmin (34, getWidth() / 3), 22));
+        for (auto& [button, light, id] : builtIn()) light->setBounds (button->getRight() - 13, button->getY() + 1, 12, 12);
     }
 
     void paint (juce::Graphics& g) override

@@ -19,6 +19,8 @@ fi
 BUILD="$CACHE/build"; ARCHS="$(uname -m)"; FLAGS=""
 if [ "${1:-}" = "--share" ]; then BUILD="$CACHE/share/build"; ARCHS="arm64;x86_64"; FLAGS="-ffile-prefix-map=$HOME=."; ENGINE="$(cd -P "$ENGINE" && pwd)"; fi
 
+SOURCE_ID="$(python3 "$HERE/tools/version.py" --fingerprint)"
+
 # The updater every Mac app here shares is Swift, so it is built first and linked in.
 UPDATER="$BUILD/updater"; mkdir -p "$UPDATER"; PARTS=()
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
@@ -37,6 +39,7 @@ cmake --build "$BUILD" --target MusicLabStudio
 APP="$BUILD/MusicLabStudio_artefacts/Release/Music Lab Studio.app"
 if [ "${1:-}" = "--share" ]; then strip -x "$APP/Contents/MacOS/Music Lab Studio"; fi
 "$HERE/../shared/stamp.sh" "$APP" music-lab-studio "${1:-}"
+python3 "$HERE/tools/version.py" "$APP" "$CACHE" "$SOURCE_ID"
 # A local signature ties the microphone permission to this app. Without a Developer ID, other Macs ask before opening it.
 codesign --force --sign - --identifier org.classroomos.musiclabstudio "$APP"
 echo "Built: $APP"
