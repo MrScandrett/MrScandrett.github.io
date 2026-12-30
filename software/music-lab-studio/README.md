@@ -384,6 +384,6 @@ Open Console with Shift–Command–C. Choose Faders to hide the front end and i
 - **Console → Monitor** (Control Room): listening level, Dim (−20 dB), Mono and Mute, with levels for A, B and Phones. These never reach the song or an export. B plays on outputs 3–4 and replaces what was there, so keep that pair for the second speakers.
 - **Transport → JOG**: one turn moves two beats. Hold Shift for 10 ms steps. It locks while recording.
 
-Known issue, older than these phases: `selftest.mjs --rack` fails "tracking export matches fixed playback sample for sample"; the two exports differ by up to 0.009.
+Every export starts from silence, so exporting twice gives the same file. macOS's General MIDI synth keeps its reverb and chorus through a plugin reset, so `Session::quietInstruments` starts it again. An export cut short by a full disk fails and leaves the earlier file alone.
 
 Never keep an `AutomatableParameter::Ptr` past its song. The parameter outlives its plugin, and its 10 ms curve timer then reads freed memory (`AutomationCurveSource::updateInterpolatedPoints`). The join test did this and crashed; the app only holds one within a single call.

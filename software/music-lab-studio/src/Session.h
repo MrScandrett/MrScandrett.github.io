@@ -434,6 +434,7 @@ private:
     void applyRouting();
     void applyTime();
     bool adoptChain (Track&, const juce::var& next);        // whether anything changed places
+    void quietInstruments();
     juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master, bool loopOnly = false);
     void build();
     void closeEdit();

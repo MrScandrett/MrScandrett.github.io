@@ -148,6 +148,8 @@ int runRackTest (const juce::StringArray& args)
         const auto fixedFile = out.getChildFile ("fixed.wav");
         const auto trackingFile = out.getChildFile ("tracking.wav");
         report ("quality: fixed export", s.exportWav (fixedFile).wasOk());
+        const auto againFile = out.getChildFile ("fixed-again.wav");
+        report ("export: a second one is the same as the first", s.exportWav (againFile).wasOk() && againFile.hasIdenticalContentTo (fixedFile));
         s.setPlaybackMode (PlaybackQuality::tracking);
         report ("quality: tracking is local", s.performanceSummary (2).contains ("2x live   4x export")
                 && versioned == juce::JSON::toString (s.song.project));

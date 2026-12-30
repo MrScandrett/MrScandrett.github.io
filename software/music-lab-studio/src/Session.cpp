@@ -3582,6 +3582,18 @@ Result Session::exportLoop (const File& file)
     return render (file, te::getAllTracks (*edit), true, true);
 }
 
+/** An export starts from silence: nothing still rings from playback or from the export before it. */
+void Session::quietInstruments()
+{
+    for (auto* plugin : te::getAllPlugins (*edit, true)) plugin->reset();
+
+    // macOS's General MIDI synth keeps its reverb and chorus through a reset. Only starting it again clears them.
+    for (auto* t : tracks)
+        if (auto* synth = dynamic_cast<te::ExternalPlugin*> (t->standIn.get()))
+            if (auto* unit = synth->getAudioPluginInstance(); unit != nullptr && unit->getSampleRate() > 0)
+                unit->prepareToPlay (unit->getSampleRate(), unit->getBlockSize());
+}
+
 Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master, bool loopOnly)
 {
     playChoir ({}, {});             // the chord in the song, not the one under someone's fingers
@@ -3616,6 +3628,7 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
         // shut down here and kept from coming back until the file is written.
         const te::Edit::ScopedRenderStatus rendering (*edit, true);
         edit->getTransport().freePlaybackContext();
+        quietInstruments();
         ok = te::Renderer::renderToFile ("Export", p).existsAsFile();
         ok = ok && ! edit->getTransport().isPlayContextActive();
     }
@@ -3624,6 +3637,14 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
 
     if (! ok)
         return Result::fail (studioUI->lastWarning.isNotEmpty() ? studioUI->lastWarning : String ("The export didn't finish."));
+
+    // A full disk cuts the file short without an error. Keep whatever was there before.
+    {
+        std::unique_ptr<juce::AudioFormatReader> made (wav.createReaderFor (new juce::FileInputStream (temp.getFile()), true));
+        const auto frames = (juce::int64) (p.time.getLength().inSeconds() * p.sampleRateForAudio) - 4096;
+        if (made == nullptr || made->lengthInSamples < frames || temp.getFile().getSize() < frames * (juce::int64) made->numChannels * p.bitDepth / 8)
+            return Result::fail ("The export was cut short. Make some room on the disk and try again.");
+    }
 
     return temp.overwriteTargetFileWithTemporary() ? Result::ok() : Result::fail ("The export couldn't be saved there.");
 }
