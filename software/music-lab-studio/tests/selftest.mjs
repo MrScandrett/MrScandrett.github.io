@@ -214,6 +214,22 @@ async function exporting() {
     const differs = a && b && a.ch[0].some((v, i) => Math.abs(v - (b.ch[0][i] || 0)) > 0.01);
     add('it waits for the song\'s own instrument', played.code === 0 && told.missing.length === 0 && !stem.silent && differs, `${played.code} ${told.error || ''}`);
   } else console.warn('SKIP export: a song with its own instrument (add --instrument)');
+
+  // Closed for the first two beats, open for the last two: the same chord has to come out brighter the second time.
+  if (option('--ableton')) {
+    const file = option('--ableton').replace(/^ableton:/, ''), sound = { ...plugin(file), id: 'cli-ableton', pluginId: `ableton:${file}` };
+    Object.assign(sound.state, { kind: 'ableton', file });
+    const swept = await copy('swept.mlab.zip', d => {
+      const chord = start => [60, 64, 67].map(pitch => ({ pitch, start, duration: 1.5, velocity: 0.9 }));
+      Object.assign(d.tracks[0], { pluginChain: [sound], clips: [{ id: 'k', type: 'midi', name: 'Keys', start: 0, length: 4, notes: [...chord(0), ...chord(2)] }],
+        studioLanes: [{ device: 'cli-ableton', key: 'bright', points: [{ b: 0, v: 0.2 }, { b: 1.9, v: 0.2 }, { b: 2, v: 1 }] }] });
+    });
+    const ran = await run('--export', swept, '--stems', at('swept'), '--report', at('swept.json')), told = await report('swept.json');
+    const first = told.files?.find(f => path.basename(f.file).startsWith('01')), w = first && await wav(path.relative(out, first.file));
+    const level = from => { const x = w.ch[0].slice(Math.round(from * w.rate), Math.round((from + 0.7) * w.rate)); return Math.sqrt(x.reduce((t, v) => t + v * v, 0) / x.length); };
+    const [shut, open] = w ? [level(0), level(1)] : [NaN, NaN];
+    add('a reopened Ableton sound follows its brightness automation', ran.code === 0 && open > 1e-4 && open > shut * 3, `${ran.code} closed ${shut} open ${open} ${told.error || ''}`);
+  } else console.warn('SKIP export: automation on an Ableton sound (add --ableton)');
   return results;
 }
 if (args.includes('--export')) {

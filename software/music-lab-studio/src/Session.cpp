@@ -2857,6 +2857,7 @@ Result Session::loadAbleton (int index, const String& id)
     takeOffSound (t);
     t.ableton = id;
     place (t, plugin, true, entry);
+    syncLanes (index);              // its automation was read before the sound was there
     return Result::ok();
 }
 
