@@ -203,6 +203,7 @@ void Session::tick()
 
 double Session::outputRate() const
 {
+    if (exportRate > 0) return exportRate;
     const double rate = engine.getDeviceManager().getSampleRate();
     return rate > 8000 ? rate : 48000.0;
 }
@@ -1390,6 +1391,8 @@ void Session::refreshNotes()
 
     }
 
+    missing = problems;
+    if (! fallbackSounds.isEmpty()) missing.add ("Mac sounds unavailable for: " + fallbackSounds.joinIntoString (", "));
     if (! fallbackSounds.isEmpty()) notes.add ("Mac sounds unavailable. Using basic Studio keys or drums for: " + fallbackSounds.joinIntoString (", "));
     if (! standIns.isEmpty())   notes.add ("Using the Mac's built-in sounds for: " + standIns.joinIntoString (", ") + ". Website instruments aren't in this app yet.");
     if (! effects.isEmpty())    notes.add ("Website effects are kept in the song but not heard here: " + effects.joinIntoString (", ") + ".");
@@ -3373,6 +3376,13 @@ void Session::storePlugin (Track& t, te::Plugin& plugin, const String& id, const
     chain->insert (at, var (p));
 }
 
+bool Session::hostsPlugins() const
+{
+    const auto external = [] (const te::Plugin::Ptr& p) { return dynamic_cast<te::ExternalPlugin*> (p.get()) != nullptr; };
+    const auto any = [&] (const Track& t) { return external (t.plugin) || std::any_of (t.inserts.begin(), t.inserts.end(), [&] (auto& i) { return external (i.plugin); }); };
+    return any (masterTrack) || std::any_of (tracks.begin(), tracks.end(), [&] (auto* t) { return any (*t); });
+}
+
 void Session::storePlugins()
 {
     for (auto* t : allTracks())
@@ -3589,7 +3599,8 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
         const auto beat = song.secondsPerBeat();
         p.time = TimeRange (TimePosition::fromSeconds (range.start * beat), TimePosition::fromSeconds (range.end * beat));
     }
-    p.tracksToDo = te::toBitSet (list);
+    const auto everything = te::getAllTracks (*edit);        // the engine's toBitSet picks every track, whatever it is given
+    for (auto* t : list) p.tracksToDo.setBit (everything.indexOf (t));
 
     bool ok = false;
     {

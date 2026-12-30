@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
  * then measures the audio it wrote. Needs a built app (../build.sh).
- *   node software/music-lab-studio/tests/selftest.mjs [--desk | --join | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ *   node software/music-lab-studio/tests/selftest.mjs [--desk | --join | --export | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
  * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
 import { createRequire } from 'node:module';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -141,6 +141,84 @@ if (args.includes('--vu')) {
 if (args.includes('--desk') || args.includes('--join')) {
   const results = await (args.includes('--join') ? join() : desk()), bad = results.filter(r => !r.ok).length;
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
+  console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
+
+// ── Exporting from the command line (--export runs only this). With --instrument, a song that plays it.
+async function exporting() {
+  const results = [], add = (step, ok, detail = '') => results.push({ step: `export: ${step}`, ok: !!ok, detail: String(detail) });
+  const at = name => path.join(out, name), bytes = async name => (await readFile(at(name))).toString('base64');
+  const run = (...flags) => new Promise(resolve => execFile(app, flags, { timeout: 180000, maxBuffer: 1 << 26 }, (error, stdout, stderr) =>
+    resolve({ code: error ? error.code ?? error.signal : 0, stdout, stderr })));
+  const report = async name => { try { return JSON.parse(await readFile(at(name), 'utf8')); } catch { return {}; } };
+  const copy = async (name, change) => {
+    const z = await JSZip.loadAsync(await readFile(songFile)), data = JSON.parse(await z.file('project.json').async('string'));
+    change(data);
+    z.file('project.json', JSON.stringify(data));
+    await writeFile(at(name), await z.generateAsync({ type: 'nodebuffer' }));
+    return at(name);
+  };
+  const plugin = file => ({ id: 'cli-plugin', format: 'native', compatibility: 'desktop-app', pluginId: file, name: path.basename(file, '.vst3'), vendor: 'Test', latencySamples: 0,
+    state: { host: 'music-lab-studio', bypass: false, wet: 1, parameters: {}, file: path.basename(file), uid: 0, data: '' } });
+  const [looped, holed] = await Promise.all([copy('looped.mlab.zip', d => { d.loop = { on: true, start: 2, end: 4 }; }),
+    copy('holed.mlab.zip', d => { d.tracks[0].pluginChain = [plugin('No Such Plugin.vst3')]; })]);
+  await Promise.all([writeFile(at('broken.mlab.zip'), 'not a song'), writeFile(at('kept.wav'), 'mine')]);
+  const before = await bytes('song.mlab.zip');
+
+  // The window's own export, for comparison, at whatever rate this Mac's sound card has.
+  const window = run('--selftest', '--song', songFile, '--out', out, '--audio-track', '2', '--midi-track', '0', '--repeat', '1');
+  const main = await run('--export', looped, '--wav', at('cli.wav'), '--loop', at('cli-loop.wav'), '--stems', at('cli-stems'), '--midi', at('cli.mid'), '--report', at('cli.json'));
+  const said = await report('cli.json'), mix = await wav('cli.wav'), loop = await wav('cli-loop.wav');
+  add('one run writes the mix, loop, stems and MIDI', main.code === 0 && said.ok && mix && loop && existsSync(at('cli.mid')) && said.files.filter(f => f.kind === 'stem').length === 3, `${main.code} ${main.stderr.slice(-300)}`);
+  const [keysOnly, drumsOnly, vocalsOnly] = await Promise.all(['01 - Keys', '02 - Drums', '03 - Vocals'].map(n => wav(`cli-stems/${n}.wav`)));
+  const loud = (w, from, to) => w.ch[0].slice(from * w.rate, to * w.rate).some(v => Math.abs(v) > 0.005);           // noise at 1.5 s, chord at 3 s, drums at 6 s
+  const heard = [keysOnly, drumsOnly, vocalsOnly].map(w => w ? [loud(w, 1.5, 1.6), loud(w, 3.05, 3.5), loud(w, 6, 6.2)].map(Number).join('') : 'missing').join(' ');
+  add('each stem has its own channel and no other', heard === '010 001 100', heard);
+  add('48 kHz unless told otherwise', mix?.rate === 48000 && said.files?.find(f => f.kind === 'wav')?.rate === 48000);
+  add('the loop is exactly two beats', loop && Math.abs(loop.ch[0].length / loop.rate - 1) < 0.001, loop && loop.ch[0].length / loop.rate);
+  add('the report says how loud each file is', said.files?.filter(f => f.kind !== 'midi').every(f => Number.isFinite(f.peakDb) && f.silent === false));
+  const last = main.stdout.split('\n').filter(l => l.startsWith('{')).at(-1);
+  add('the last line it prints is the same report', last && JSON.stringify(JSON.parse(last)) === JSON.stringify(said));
+
+  await window;
+  const own = await wav('repeat-0.wav');
+  const [same, other, refused, holedRun, holedAllowed, broken, unknown, nothing, itself] = await Promise.all([
+    run('--export', songFile, '--wav', at('same.wav'), '--rate', String(own?.rate || 48000)),
+    run('--export', songFile, '--wav', at('other.wav'), '--rate', '44100'),
+    run('--export', songFile, '--wav', at('kept.wav')),
+    run('--export', holed, '--wav', at('holed.wav'), '--report', at('holed.json')),
+    run('--export', holed, '--wav', at('allowed.wav'), '--report', at('allowed.json'), '--allow-missing'),
+    run('--export', at('broken.mlab.zip'), '--wav', at('broken.wav'), '--report', at('broken.json')),
+    run('--export', songFile, '--wav', at('x.wav'), '--louder'), run('--export', songFile), run('--export', songFile, '--wav', songFile, '--force')]);
+  const mine = await wav('same.wav'), low = await wav('other.wav');
+  const apart = own && mine && own.ch[0].length === mine.ch[0].length ? Math.max(...own.ch.map((c, k) => c.reduce((m, v, i) => Math.max(m, Math.abs(v - mine.ch[k][i])), 0))) : NaN;
+  add('sounds the same as File, Export WAV', same.code === 0 && own.ch[0].some(v => Math.abs(v) > 0.01) && apart < 1e-4, `largest difference ${apart}`);
+  add('--rate is used', other.code === 0 && low?.rate === 44100 && Math.abs(low.ch[0].length / 44100 - mix.ch[0].length / 48000) < 0.01);
+  add('a file that is there is left alone', refused.code === 2 && await readFile(at('kept.wav'), 'utf8') === 'mine', refused.code);
+  const forced = await run('--export', songFile, '--wav', at('kept.wav'), '--force');
+  add('--force replaces it', forced.code === 0 && (await wav('kept.wav'))?.ch.length === 2);
+  const hole = await report('holed.json'), allowed = await report('allowed.json');
+  add('a missing plugin stops it, and nothing is written', holedRun.code === 3 && !hole.ok && hole.missing?.some(m => m.includes('No Such Plugin')) && !existsSync(at('holed.wav')), holedRun.code);
+  add('--allow-missing exports and still says so', holedAllowed.code === 0 && allowed.ok && allowed.missing?.length === 1 && existsSync(at('allowed.wav')), holedAllowed.code);
+  const bad = await report('broken.json');
+  add('a file that is no song fails with a reason', broken.code === 1 && bad.ok === false && !!bad.error, bad.error);
+  add('wrong options explain themselves', unknown.code === 2 && unknown.stderr.includes('--louder') && unknown.stderr.includes('Usage') && nothing.code === 2);
+  add('the song itself is never written to', itself.code === 2 && before === await bytes('song.mlab.zip'));
+  add('no working folders are left behind', !(await readdir(tmpdir())).some(f => f.startsWith('music-lab-export-')));
+
+  if (option('--instrument')) {
+    const file = await copy('played.mlab.zip', d => { d.tracks[0].pluginChain = [plugin(option('--instrument'))]; });
+    const played = await run('--export', file, '--stems', at('played'), '--report', at('played.json')), told = await report('played.json');
+    const stem = (told.files || []).find(f => path.basename(f.file).startsWith('01')), a = stem && await wav(path.relative(out, stem.file)), b = await wav(path.relative(out, said.files.find(f => path.basename(f.file).startsWith('01')).file));
+    const differs = a && b && a.ch[0].some((v, i) => Math.abs(v - (b.ch[0][i] || 0)) > 0.01);
+    add('it waits for the song\'s own instrument', played.code === 0 && told.missing.length === 0 && !stem.silent && differs, `${played.code} ${told.error || ''}`);
+  } else console.warn('SKIP export: a song with its own instrument (add --instrument)');
+  return results;
+}
+if (args.includes('--export')) {
+  const results = await exporting(), bad = results.filter(r => !r.ok).length;
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail && !r.ok ? ` (${r.detail})` : ''}`);
   console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
   process.exit(bad ? 1 : 0);
 }

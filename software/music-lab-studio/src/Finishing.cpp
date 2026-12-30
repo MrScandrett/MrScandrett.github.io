@@ -106,21 +106,28 @@ void Session::syncLanes (int row)
             if(p->hasAutomationPoints() || t.json["studioLanes"].size())apply(*p,{d.id,p->paramID,{}});
 }
 
-String Session::measureMix(const File& file)
+Session::Loudness Session::loudness(const File& file)
 {
     juce::AudioFormatManager formats;formats.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
-    if(!reader)return "WAV saved. Meter could not open file.";
+    if(!reader)return {};
     MixMeter meter(reader->sampleRate);
     juce::AudioBuffer<float> samples(2,8192);
     for(juce::int64 at=0;at<reader->lengthInSamples;at+=8192){
         int count=(int)std::min<juce::int64>(8192,reader->lengthInSamples-at);
-        if(!reader->read(&samples,0,count,at,true,true))return "WAV saved. Meter read failed.";
+        if(!reader->read(&samples,0,count,at,true,true))return {};
         for(int i=0;i<count;i++)meter.push(samples.getSample(0,i),reader->numChannels>1?samples.getSample(1,i):0);
     }
-    return (std::isfinite(meter.integrated())?String(meter.integrated(),1)+" LUFS integrated":"Below gate or under 400 ms")
-        +"  •  "+(std::isfinite(meter.peakDb())?String(meter.peakDb(),1)+" dBFS sample peak":String("Silent"))
-        +(meter.peakDb()>=-0.01?"  •  Check for clipping":"");
+    return {true,meter.integrated(),meter.peakDb(),reader->lengthInSamples/reader->sampleRate,reader->sampleRate};
+}
+
+String Session::measureMix(const File& file)
+{
+    const auto m=loudness(file);
+    if(!m.read)return "WAV saved. Meter could not read file.";
+    return (std::isfinite(m.lufs)?String(m.lufs,1)+" LUFS integrated":"Below gate or under 400 ms")
+        +"  •  "+(std::isfinite(m.peak)?String(m.peak,1)+" dBFS sample peak":String("Silent"))
+        +(m.peak>=-0.01?"  •  Check for clipping":"");
 }
 
 Result Session::exportMidi(const File& dest)

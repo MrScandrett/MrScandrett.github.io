@@ -59,6 +59,29 @@ Shared returns and master processing are excluded. Cross-group sidechains may di
 **Export MIDI** writes Type 1 at 960 ticks per quarter with tempo, meter and instrument notes. Muted clips are skipped.
 Channel mute and solo are mixer settings. Audio and plugin states are outside the MIDI file.
 
+### From the command line
+
+```bash
+"$HOME/Applications/Music Lab Studio.app/Contents/MacOS/Music Lab Studio" --export song.mlab.zip --wav mix.wav --report report.json
+```
+
+Opens the song without a window, waits for its plugins, and writes what you ask for with the same code as the File menu. It can run
+while the app is open, unpacks the song in a temporary folder, and never writes to the song. The Mac has to be logged in.
+
+| Option | |
+|---|---|
+| `--wav FILE`, `--loop FILE`, `--stems FOLDER`, `--midi FILE` | What to write; at least one. The stems folder must be new. |
+| `--report FILE` | How it went, as JSON: files with length, LUFS and peak, `notes`, and `missing` sounds |
+| `--rate HZ` | 48000 unless given. The File menu uses the sound card's rate instead. |
+| `--settle SECONDS` | Extra time after plugins open, for those that load sounds late: 2 unless given |
+| `--timeout SECONDS` | How long plugins may take to open: 300 unless given |
+| `--allow-missing` | Export even if a sound or plugin is missing |
+| `--force` | Replace files that are already there |
+
+Exit codes: 0 done, 1 failed, 2 wrong options or a file in the way, 3 a sound or plugin is missing and nothing was written.
+Use `--report` in scripts, because plugins print their own messages too. `notes` also lists website instruments and effects this app plays differently
+or not at all; those don't stop an export. `selftest.mjs --export` tests only this; add `--instrument Y.vst3` for a song that plays a plugin.
+
 ## Editing the arrangement
 
 Drag audio or MIDI files onto the timeline to add one track per file at the snapped drop position.

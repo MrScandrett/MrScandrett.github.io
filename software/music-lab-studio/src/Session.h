@@ -140,6 +140,15 @@ public:
     juce::Result exportMidi (const juce::File&);
     juce::Result exportStems (const juce::File&);
     static juce::String measureMix (const juce::File&);
+    /** What the meter reads in a sound file. Nothing loud enough gives minus infinity. */
+    struct Loudness { bool read = false; double lufs = 0, peak = 0, seconds = 0, rate = 0; };
+    static Loudness loudness (const juce::File&);
+    /** Exports use this sample rate instead of the sound card's. 0 goes back to the sound card's. */
+    void setExportRate (double rate)                { exportRate = rate; matchRates(); }
+    /** False while the plugins of a song that was just opened are still coming back. An export then would play stand-ins. */
+    bool isReady() const                            { return ! restoring && checksRunning == 0; }
+    /** Whether any VST3 or Audio Unit is open in the song. */
+    bool hostsPlugins() const;
     int addTrack (bool instrument);
     /** A copy right below: clips, sound, effects, automation and output. Returns its index, or -1. */
     int duplicateTrack (int trackIndex);
@@ -382,6 +391,7 @@ public:
     SongFile song;
     juce::OwnedArray<Track> tracks;
     juce::StringArray notes;                        // what this app can't play yet, in plain words
+    juce::StringArray missing;                      // the notes about sounds and plugins this Mac should have and doesn't
     std::function<void()> onChange;
     bool dirty = false;
 
@@ -492,6 +502,7 @@ private:
     void matchRates();
     void matchRate (te::WaveAudioClip&);
     double outputRate() const;
+    double exportRate = 0;
     double matchedRate = 0;
     /** Counts the interface's dropouts while sound is recorded, and says so in `notes` until the next take. */
     void watchForGaps();
