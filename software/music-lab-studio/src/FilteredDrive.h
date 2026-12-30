@@ -71,21 +71,21 @@ class FilteredDrive
         Stage<24> b, c;
         float x[block*8] {}, temp[block*4] {}, original[block*8] {}, dry[82] {};
         int cursor = 0;
+        float* samples (int factor) { return factor == 4 ? temp : x; }
         void up (float* input, int n, int factor)
         {
             a.interpolate (input, x, n);
             if (factor >= 4) b.interpolate (x, temp, 2*n);
             if (factor == 8) c.interpolate (temp, x, 4*n);
-            if (factor == 4) std::copy_n (temp, n*4, x);
-            std::copy_n (x, n*factor, original);
+            std::copy_n (samples (factor), n*factor, original);
         }
         void down (float* input, int n, int factor)
         {
             // Filter only the change. A dry insert is an exact integer delay,
             // including near Nyquist, and stays aligned with parallel branches.
-            for (int i = 0; i < n*factor; ++i) x[i] -= original[i];
+            auto* processed = samples (factor);
+            for (int i = 0; i < n*factor; ++i) processed[i] -= original[i];
             if (factor == 8) c.decimate (x, temp, 4*n);
-            if (factor == 4) std::copy_n (x, n*4, temp);
             if (factor >= 4) b.decimate (temp, x, 2*n);
             a.decimate (x, temp, n);
             for (int i = 0; i < n; ++i)
@@ -109,7 +109,7 @@ public:
             int n = std::min (block, frames-start);
             ch[0].up (l+start, n, factor);
             if (r) ch[1].up (r+start, n, factor);
-            process (ch[0].x, r ? ch[1].x : nullptr, n*factor);
+            process (ch[0].samples (factor), r ? ch[1].samples (factor) : nullptr, n*factor);
             ch[0].down (l+start, n, factor);
             if (r) ch[1].down (r+start, n, factor);
         }

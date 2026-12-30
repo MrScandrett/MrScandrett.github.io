@@ -50,6 +50,8 @@ private:
     struct Glyph;
     struct Unit;
     struct StripFace;
+    struct TapeFace;
+    struct ConsoleFace;
     struct FetFace;
     struct TubeFace;
     struct KaleidoFace;

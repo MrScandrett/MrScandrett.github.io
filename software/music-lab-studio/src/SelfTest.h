@@ -14,6 +14,8 @@ int runMidiTest (const juce::StringArray& args);
 
 /** The console, printing, live takes and sheet music. */
 int runDeskTest (const juce::StringArray& args);
+/** Joining clips. Runs beside the desk test, in its own program, to save time. */
+int runJoinTest (const juce::StringArray& args);
 /** Part of the desk test, and alone with --vutest: the level going into every step of a channel, its lights and the VU window. */
 int runVuTest (const juce::StringArray& args);
 /** Part of the desk test: clips at other sample rates, and dropouts while recording. */

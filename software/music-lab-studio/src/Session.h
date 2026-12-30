@@ -4,6 +4,8 @@
 #include "Tap.h"
 #include "ChannelStrip.h"
 #include "InsertUnit.h"
+#include "PlaybackQuality.h"
+#include "AutomationPass.h"
 #include <deque>
 
 /** Runs a render while the window stays alive; plugins may need the message thread. */
@@ -119,11 +121,30 @@ public:
     juce::var lanePoints (int, const Lane&) const;
     void writeLane (int, const Lane&, juce::var);
     void syncLanes (int);
+    AutomationPass pass;
+    Lane armedLane;
+    juce::String armedTrack;
+    double initial = 0;
+    int armedRow() const;
+    bool armed (int, const Lane&) const;
+    void armLane (int, const Lane&, AutomationPass::Mode);
+    double laneValue (int, const Lane&, double beat) const;
+    te::AutomatableParameter::Ptr laneParameter (int,const Lane&) const;
+    void ride (double beat,double value);
+    void followPass (double beat);
+    void finishPass (bool disarm=true);
+    void releaseLane (int row,const Lane& lane);
+    void storeLane (int,const Lane&,juce::var);
+    int laneRevision = 0;
     juce::Result exportLoop (const juce::File&);
     juce::Result exportMidi (const juce::File&);
     juce::Result exportStems (const juce::File&);
     static juce::String measureMix (const juce::File&);
     int addTrack (bool instrument);
+    /** A copy right below: clips, sound, effects, automation and output. Returns its index, or -1. */
+    int duplicateTrack (int trackIndex);
+    /** Puts a track at another place in the list. The sound goes on. */
+    bool moveTrack (int from, int to);
     void setMute (int trackIndex, bool);
     void setSolo (int trackIndex, bool);
     void setClick (bool);
@@ -157,6 +178,10 @@ public:
     /** Kaleido 8 on a channel, in the same way. */
     static bool hasUnit (const juce::var& track, const juce::String& type);
     static Kaleido::Settings kaleidoSettings (const juce::var& track);
+    static TapeMachine::Settings tapeSettings (const juce::var&);
+    void setTape (int, int, double);
+    static ConsoleSum::Settings consoleSettings (const juce::var&);
+    void setConsole (int, int, double);
     static Fet76::Settings fetSettings (const juce::var&);
     void setFet (int, int, double);
     float fetReduction (int) const;
@@ -168,6 +193,11 @@ public:
         False when it has one already, or eight effects. */
     int oversampling() const;
     void setOversampling (int);
+    PlaybackQuality::Mode playbackMode() const { return quality.mode; }
+    void setPlaybackMode (PlaybackQuality::Mode);
+    void setInsertQuality (int row, const juce::String&, int);
+    static int pinnedQuality (const juce::var&, const juce::String&);
+    juce::String performanceSummary (int row) const;
     bool addUnit (int trackIndex, const juce::String& type);
     bool canAddUnit (int trackIndex, const juce::String& type) const;
     /** Every message from a connected keyboard, on the message thread. */
@@ -221,7 +251,13 @@ public:
     juce::Result importMedia (const juce::File&, double beat);
     juce::Result stretchAudio (int, juce::String, double ratio);
     juce::Result crossfade (int, juce::String);
+    /** Makes one clip of several on a track, sounding the same. Audio is mixed to a new recording; the old ones stay for Undo. */
+    juce::Result joinClips (int, const juce::StringArray& ids, juce::String* joined = nullptr);
     void clipLevel (int, juce::String, double gain, double fadeIn, double fadeOut);
+    /** Fades on several audio clips in one step, in seconds; below zero leaves that end alone. Returns how many changed. */
+    int fadeClips (int, const juce::StringArray& ids, double fadeIn, double fadeOut);
+    /** The same, from each clip's edge to a beat inside it. */
+    int fadeTo (int, const juce::StringArray& ids, double beat, bool in);
     void marker (double beat, const juce::String& name);
     enum class Batch { move, duplicate, erase, mute, unmute };
     void batch (int, const juce::StringArray&, Batch, double by = 0);
@@ -230,6 +266,8 @@ public:
     juce::Range<double> clipLimits (int trackIndex, const juce::String& id);
     bool moveClip (int trackIndex, const juce::String& id, int toTrack, double start);
     bool trimClip (int trackIndex, const juce::String& id, double start, double end);
+    /** Cuts the start or the end of each clip off at a beat, in one step. Returns how many the beat was inside. */
+    int trimTo (int trackIndex, const juce::StringArray& ids, double beat, bool start);
     bool splitClip (int trackIndex, const juce::String& id, double at);
     /** An empty clip to write notes in; returns its id, or nothing on an audio track. */
     juce::String addNotesClip (int trackIndex, double start, double length);
@@ -249,6 +287,8 @@ public:
     void deleteClip (int trackIndex, const juce::String& id);
     /** Adds a copy and returns its id, or nothing when the clip doesn't suit the track. */
     juce::String pasteClip (int trackIndex, const juce::var& clip, double start);
+    /** Several at once: the earliest lands on `start` and the rest keep their distance. Returns the new ids. */
+    juce::StringArray pasteClips (int trackIndex, const juce::Array<juce::var>& clips, double start);
     bool clickIsOn() const;
 
     /** Computer keys and every connected MIDI keyboard play this track. -1 for none. */
@@ -346,6 +386,9 @@ public:
     bool dirty = false;
 
 private:
+    PlaybackQuality quality;
+    void updateQuality();
+    bool qualityMismatch (const Track&) const;
     StudioUI* studioUI;                             // owned by the engine
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
@@ -377,7 +420,8 @@ private:
     void addClips (Track&);
     void addStandIn (Track&);
     void refreshNotes();
-    void restorePlugins();
+    void restorePlugins (Track* only = nullptr);
+    void reorder (int from, int to);
     /** A plugin the song already names: which entry it is and how it was set. */
     struct Saved { juce::String id, data; int uid = 0; bool bypass = false; };
     void load (int trackIndex, juce::String, std::function<void (juce::Result)>, bool asEffect, const Saved&, bool snapshotFirst = true);
@@ -400,6 +444,7 @@ private:
     te::AutomatableParameter::Ptr control (int trackIndex, const juce::String& id, int parameter) const;
     void storePlugin (Track&, te::Plugin&, const juce::String& id, const juce::String& ableton);
     void storePlugins();
+    bool restoring = false;
     std::deque<std::function<void()>> toRestore;    // one plugin check at a time
     void restoreNext();
     void appendNext (int, juce::var, int, std::function<void (juce::Result)>);

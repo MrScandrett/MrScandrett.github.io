@@ -3,6 +3,7 @@
 #include "TakeRange.h"
 #include "MainView.h"
 #include "ConsoleDeck.h"
+#include "AutomationPanel.h"
 #include "ChannelPanel.h"
 #include "SongSettings.h"
 
@@ -72,12 +73,12 @@ struct MainView::Controls
         fader.setSkewFactorFromMidPoint (0.35);
         fader.setDoubleClickReturnValue (true, 1.0);
         fader.textFromValueFunction = [] (double g) { return decibels (g); };
-        fader.onValueChange = [this] { if (index < 0) owner.session.setMasterVolume (fader.getValue()); else owner.session.setVolume (index, fader.getValue()); owner.refreshControls(); };
+        fader.onValueChange = [this] { if (write(fader)) { if(!fader.isMouseButtonDown()) owner.session.releaseLane(index,target(fader)); return; } if (index < 0) owner.session.setMasterVolume (fader.getValue()); else owner.session.setVolume (index, fader.getValue()); owner.refreshControls(); };
         pan.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         pan.setRange (-1, 1, 0);
         pan.setDoubleClickReturnValue (true, 0.0);
         pan.textFromValueFunction = [] (double p) { const int n = juce::roundToInt (std::abs (p) * 100); return n == 0 ? juce::String ("Centre") : (p < 0 ? "Left " : "Right ") + juce::String (n); };
-        pan.onValueChange = [this] { owner.session.setPan (index, pan.getValue()); owner.refreshControls(); };
+        pan.onValueChange = [this] { if (write(pan)) { if(!pan.isMouseButtonDown()) owner.session.releaseLane(index,target(pan)); return; } owner.session.setPan (index, pan.getValue()); owner.refreshControls(); };
         pan.setTooltip ("Pan: left or right. Double-click for the middle.");
         fader.setTooltip ("Volume. Double-click for 0 dB.");
 
@@ -87,10 +88,40 @@ struct MainView::Controls
             s->setPopupDisplayEnabled (true, false, &owner);
             s->setScrollWheelEnabled (false);           // so scrolling the page can't change the mix
             s->setWantsKeyboardFocus (false);
-            s->onDragStart = [this] { owner.session.checkpoint(); };
-            s->onDragEnd = [this] { owner.refreshButtons(); };
+            s->onDragStart = [this,s] { if (!write(*s)) owner.session.checkpoint(); };
+            s->onDragEnd = [this,s] {
+                owner.session.releaseLane(index,target(*s));
+                owner.refreshButtons();
+            };
         }
         refresh();
+    }
+
+    Session::Lane target (juce::Slider& slider) const
+    {
+        return {{},&slider==&pan ? "pan" : "volume",{}};
+    }
+    bool write (juce::Slider& slider)
+    {
+        auto& session=owner.session;
+        if (index<0 || !session.isPlaying() || session.isRecording()) return false;
+        const auto lane=target(slider);
+        if (session.armed(index,lane))
+        {
+            session.ride(session.position()/session.song.secondsPerBeat(),slider.getValue());
+            return true;
+        }
+        return session.lanePoints(index,lane).size()>0;
+    }
+    void motor (double beat)
+    {
+        if (index<0) return;
+        for (auto* slider : {&fader,&pan})
+        {
+            const auto lane=target(*slider);
+            if (!slider->isMouseButtonDown() && (owner.session.lanePoints(index,lane).size() || owner.session.armed(index,lane)))
+                slider->setValue(owner.session.laneValue(index,lane,beat),juce::dontSendNotification);
+        }
     }
 
     void refresh()
@@ -155,7 +186,7 @@ struct MainView::Row : juce::Component
         name.setColour (juce::Label::textColourId, juce::Colour (0xff141414));
         name.setColour (juce::Label::textWhenEditingColourId, juce::Colour (0xff141414));
         name.setColour (juce::Label::backgroundWhenEditingColourId, juce::Colours::white);
-        name.setTooltip ("Double-click to rename. Right-click for more.");
+        name.setTooltip ("Drag up or down to reorder. Double-click to rename. Right-click for more.");
         name.addMouseListener (this, false);
         name.onTextChange = [this] { owner.session.renameTrack (index, name.getText()); owner.grabKeyboardFocus(); };
 
@@ -234,6 +265,15 @@ struct MainView::Row : juce::Component
         return {};
     }
 
+    /** The clips a dragged box touches. */
+    juce::StringArray clipsIn (double from, double to) const
+    {
+        juce::StringArray ids;
+        for (auto& c : *track().json["clips"].getArray())
+            if (const double start = SongFile::number (c, "start", 0); start < to - 1.0e-6 && start + owner.session.clipLength (c) > from + 1.0e-6) ids.add (c["id"].toString());
+        return ids;
+    }
+
     /** -1 for the left edge, 1 for the right, 0 for the middle. */
     int edgeAt (const juce::var& c, int x) const
     {
@@ -255,7 +295,12 @@ struct MainView::Row : juce::Component
         owner.select (index);
         if (owner.busy || owner.session.isRecording()) return;
 
-        if (e.x < headWidth) { if (e.mods.isPopupMenu()) owner.showTrackMenu (index); return; }
+        if (e.x < headWidth)
+        {
+            if (e.mods.isPopupMenu()) owner.showTrackMenu (index);
+            else carrying = ! name.isBeingEdited();
+            return;
+        }
 
         const auto c = clipAt (e.getPosition());
         const auto hit = c.isObject() ? c["id"].toString() : juce::String();
@@ -304,11 +349,23 @@ struct MainView::Row : juce::Component
     {
         auto& d = owner.drag;
         const auto e = event.getEventRelativeTo (this);
+        if (carrying)
+        {
+            if (owner.dropSlot < 0 && std::abs (e.getDistanceFromDragStartY()) < 8) return;
+            const auto at = event.getEventRelativeTo (&owner.view).getPosition();
+            owner.view.autoScroll (owner.view.getWidth() / 2, at.y, 30, 10);
+            owner.dropSlot = juce::jlimit (0, owner.rows.size(), juce::roundToInt ((getY() + e.y) / (double) rowHeight));
+            for (auto* r : owner.rows) r->repaint();
+            return;
+        }
         if (choosing)
         {
             const Scale scale (owner);
             owner.range.to = owner.snap (scale.at (e.x - headWidth) / scale.beat, e.mods);
             if (owner.range.on()) owner.session.setPosition (owner.range.start() * scale.beat);
+            const auto inside = owner.range.on() ? clipsIn (owner.range.start(), owner.range.end()) : juce::StringArray();
+            owner.selection = inside.size() > 1 ? inside : juce::StringArray();
+            owner.chosenClip = inside.isEmpty() ? juce::String() : inside[inside.size() - 1];
             owner.repaint();
             return;
         }
@@ -336,9 +393,22 @@ struct MainView::Row : juce::Component
 
     void mouseUp (const juce::MouseEvent&) override
     {
+        if (std::exchange (carrying, false))
+        {
+            const int slot = std::exchange (owner.dropSlot, -1);
+            for (auto* r : owner.rows) r->repaint();
+            if (slot >= 0) owner.moveTrack (index, slot > index ? slot - 1 : slot);
+            return;
+        }
         if (std::exchange (choosing, false))
         {
-            if (owner.range.on()) owner.say ("Right-click the chosen part to add a clip or loop it.");
+            owner.refreshButtons();
+            if (owner.range.on() && owner.chosenClip.isNotEmpty())
+            {
+                const int count = juce::jmax (1, owner.selection.size());
+                owner.say (juce::String (count) + (count == 1 ? " clip" : " clips") + " chosen. Right-click an empty spot in the box to loop it.");
+            }
+            else if (owner.range.on()) owner.say ("Right-click the chosen part to add a clip or loop it.");
             else owner.range = {};
             return;
         }
@@ -524,10 +594,21 @@ struct MainView::Row : juce::Component
         g.fillRect (headWidth - 1, 0, 1, getHeight());
     }
 
+    /** Where a track being dragged would land. */
+    void paintOverChildren (juce::Graphics& g) override
+    {
+        if (owner.dropSlot < 0) return;
+        if (carrying) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillAll(); }
+        g.setColour (tint (theme::now().accent));
+        if (owner.dropSlot == index) g.fillRect (0, 0, getWidth(), 3);
+        if (owner.dropSlot == index + 1) g.fillRect (0, getHeight() - 3, getWidth(), 3);
+    }
+
     MainView& owner;
     const int index;
     Controls controls;
     Switches switches;
+    bool carrying = false;              // dragging the whole track by its head
     bool choosing = false;              // dragging out a range
     juce::Label name;
     juce::TextButton soundButton, removeButton { "x" }, fxButton;
@@ -540,6 +621,18 @@ struct MainView::Strip : juce::Component
     Strip (MainView& o, int i) : owner (o), index (i), controls (o, i, true)
     {
         addAndMakeVisible (controls.fader);
+        addChildComponent (automation);
+        automation.setTitle ("Automation lanes");
+        automation.setTooltip ("Edit automation or arm a parameter for the next playback pass.");
+        automation.onClick = [this] {
+            owner.select(index);
+            AutomationPanel::open(owner.session,index,owner);
+        };
+        addChildComponent (rackAccess);
+        rackAccess.onClick = [this] {
+            owner.select (index);
+            owner.showRack (index);
+        };
         addAndMakeVisible (slotView);
         slotView.setViewedComponent (&slotHolder, false);
         slotView.setScrollBarsShown (true, false);
@@ -578,6 +671,19 @@ struct MainView::Strip : juce::Component
         refresh();
     }
 
+    ~Strip() override { setLookAndFeel (nullptr); }
+    juce::TextButton rackAccess, automation { "Auto" };
+    void motor (double beat)
+    {
+        if (isMaster()) return;
+        const bool armed=owner.session.armedRow()==index;
+        const char* names[] {"","Read","Touch","Latch","Write"};
+        automation.setButtonText (armed ? names[int(owner.session.pass.mode)] : "Auto");
+        automation.setToggleState (armed,juce::dontSendNotification);
+        controls.motor(beat);
+        repaint(0,controls.fader.getY()-22,getWidth(),22);
+    }
+    bool hardware = false;
     bool isMaster() const            { return index == masterRow; }
     Session::Track& track() const    { return owner.session.at (index); }
 
@@ -610,6 +716,15 @@ struct MainView::Strip : juce::Component
         outButton.setTitle (name + (isMaster() ? " print" : " output"));
         outButton.setEnabled (may);
 
+        juce::StringArray chain;
+        for (const auto& d : owner.session.devices (index))
+            if (!d.sound) chain.add (d.name + (d.on ? "" : " (off)"));
+        rackAccess.setTitle (name + " rack");
+        rackAccess.setButtonText (chain.isEmpty() ? "Rack" : "Rack " + juce::String(chain.size()));
+        rackAccess.setToggleState (!chain.isEmpty(), juce::dontSendNotification);
+        rackAccess.setEnabled (may);
+        automation.setEnabled (may);
+        rackAccess.setTooltip (chain.isEmpty() ? "Open this channel's insert rack" : chain.joinIntoString (" → "));
         const auto slots = owner.session.slots (index);
         while (buttons.size() > slots.size() + 1) buttons.removeLast();
         while (buttons.size() < slots.size() + 1) { slotHolder.addAndMakeVisible (buttons.add (new VuButton())); buttons.getLast()->setWantsKeyboardFocus (false); }
@@ -659,16 +774,26 @@ struct MainView::Strip : juce::Component
     void resized() override
     {
         const bool console = owner.consoleOpen;
+        const bool focus = console && owner.deck->faders.getToggleState();
+        if (hardware!=console)
+        {
+            hardware=console;
+            controls.fader.getProperties().set ("masterCap",isMaster());
+            setLookAndFeel (console ? &owner.deck->hardware : nullptr);
+        }
+        rackAccess.setVisible(console);
+        automation.setVisible(console && !isMaster());
+        slotView.setVisible(!focus);
         auto r = getLocalBounds().reduced (6, 6);
         r.removeFromBottom (24);                 // name
 
         // On the console the channel's front end sits above the effects, and scrolls when the window is short.
-        const bool front = console && ! isMaster() && getHeight() >= 410;
+        const bool front = console && !focus && ! isMaster() && getHeight() >= 410;
         top.setVisible (front);
         if (front)
         {
             constexpr int wanted = 28 + ChannelPanel::height;
-            top.setBounds (r.removeFromTop (juce::jlimit (110, wanted, r.getHeight() - 320)));
+            top.setBounds (r.removeFromTop (juce::jlimit (110, wanted, r.getHeight() - 363)));
             const int width = top.getWidth() - (top.getHeight() < wanted ? 6 : 0);
             topHolder.setSize (width, wanted);
             inButton.setBounds (0, 0, width, 24);
@@ -676,16 +801,20 @@ struct MainView::Strip : juce::Component
             r.removeFromTop (6);
         }
 
-        slotView.setBounds (r.removeFromTop (console ? (isMaster() ? juce::jmax (100, r.getHeight() - 420) : juce::jlimit (49, 124, r.getHeight() - 270)) : isMaster() ? 112 : 74));
+        slotView.setBounds (r.removeFromTop (focus ? 0 : console ? (isMaster() ? juce::jmax (100, r.getHeight() - 420) : juce::jlimit (49, 124, r.getHeight() - 270)) : isMaster() ? 112 : 74));
         const int width = slotView.getWidth() - (buttons.size() * 25 > slotView.getHeight() + 3 ? 6 : 0);
         slotHolder.setSize (width, buttons.size() * 25);
         for (int i = 0; i < buttons.size(); ++i) { const int in = i < lights.size() ? 15 : 0; buttons[i]->setBounds (in, i * 25, width - in, 22); if (in > 0) lights[i]->setBounds (0, i * 25, 14, 22); }
         r.removeFromTop (4);
-        outButton.setBounds (r.removeFromTop (22));
+        auto routing = r.removeFromTop (24);
+        if (console) rackAccess.setBounds (routing.removeFromRight (51).withTrimmedLeft(2));
+        outButton.setBounds (routing);
         r.removeFromTop (4);
         if (! isMaster())
         {
-            controls.pan.setBounds (r.removeFromTop (console ? 42 : 34));
+            auto p = r.removeFromTop (console ? 42 : 34);
+            if (console) automation.setBounds (p.removeFromLeft (60).reduced(0,7));
+            controls.pan.setBounds (p);
             r.removeFromTop (4);
             switches->setBounds (r.removeFromTop (24), (r.getWidth() - 8) / 3);
         }
@@ -708,13 +837,24 @@ struct MainView::Strip : juce::Component
     {
         const auto& t = theme::now();
         const bool chosen = owner.selected == index;
-        g.fillAll (tint (chosen ? t.raised : t.panel));
+        const auto base = tint (chosen ? t.raised : t.panel);
+        g.fillAll (base);
+        if (owner.consoleOpen)
+        {
+            g.setGradientFill (juce::ColourGradient(base.brighter(.09f),0,0,base.darker(.24f),float(getWidth()),0,false));
+            g.fillRect (getLocalBounds());
+            g.setColour (juce::Colours::black.withAlpha(.18f));
+            g.fillRoundedRectangle (6,float(controls.fader.getY()-21),float(getWidth()-12),float(controls.fader.getHeight()+21),4);
+            g.setColour (chosen ? theme::on : tint(t.line));
+            g.fillRect (0,0,getWidth(),3);
+        }
         const auto bottom = getLocalBounds().removeFromBottom (24);
         g.setColour (isMaster() ? tint (t.accent) : colourOf (track().json));
         g.fillRect (bottom);
         g.setColour (juce::Colour (0xff141414));
         g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
-        g.drawText (track().json["name"].toString(), bottom.reduced (6, 0), juce::Justification::centred, true);
+        const auto prefix = owner.consoleOpen && !isMaster() ? juce::String(index+1).paddedLeft('0',2)+"   " : juce::String();
+        g.drawText (prefix + track().json["name"].toString(), bottom.reduced (6, 0), juce::Justification::centred, true);
         g.setColour (tint (t.text));
         g.setFont (juce::FontOptions (12.0f));
         g.drawText (decibels (controls.fader.getValue()), 0, controls.fader.getY() - 21, getWidth(), 20, juce::Justification::centred);
@@ -727,14 +867,14 @@ struct MainView::Strip : juce::Component
             {
                 const float y = (float) m.getBottom() - (float) (db + 60) / 63 * (float) m.getHeight();
                 g.setColour (tint (t.quiet));
-                g.drawText (juce::String (-db), m.getX() - 22, juce::roundToInt (y) - 6, 18, 12, juce::Justification::centredRight);
+                g.drawText (juce::String (db), m.getX() - 22, juce::roundToInt (y) - 6, 18, 12, juce::Justification::centredRight);
                 g.setColour (tint (t.line));
                 g.fillRect ((float) m.getX() - 3, y, 3.0f, 1.0f);
             }
         }
         drawMeter (g, meterArea().toFloat(), isMaster() ? s.masterLevels : track().levels, isMaster() ? (float) juce::Decibels::gainToDecibels (s.masterVolume()) : 0);
-        g.setColour (tint (chosen ? t.accent : t.line));
-        g.drawRect (getLocalBounds());
+        g.setColour (chosen && owner.consoleOpen ? theme::on : tint (chosen ? t.accent : t.line));
+        g.drawRect (getLocalBounds(), chosen && owner.consoleOpen ? 2 : 1);
     }
 
     struct Front : juce::Viewport
@@ -978,9 +1118,12 @@ void MainView::rebuild()
 
     if (selected != masterRow)
     {
+        // The same track stays chosen when tracks change places.
+        if (selectedId.isNotEmpty()) for (int i = 0; i < session.tracks.size(); ++i) if (session.tracks[i]->json["id"].toString() == selectedId) selected = i;
         if (! juce::isPositiveAndBelow (selected, rows.size())) selected = -1;
         if (selected < 0 && ! rows.isEmpty()) selected = 0;
     }
+    selectedId = juce::isPositiveAndBelow (selected, session.tracks.size()) ? session.tracks[selected]->json["id"].toString() : juce::String();
     session.setKeysTrack (selected);
     showInput();
     refreshButtons();
@@ -1149,6 +1292,182 @@ void MainView::splitChosen()
 {
     if (! session.splitClip (selected, chosenClip, session.position() / session.song.secondsPerBeat()))
         say ("Put the playhead inside the clip first: click the numbers above the tracks.");
+}
+
+juce::StringArray MainView::chosenClips() const    { return selection.size() > 1 ? selection : chosenClip.isEmpty() ? juce::StringArray() : juce::StringArray (chosenClip); }
+double MainView::playheadBeat() const              { return session.position() / session.song.secondsPerBeat(); }
+
+void MainView::trimChosen (bool start)
+{
+    if (busy || session.isRecording()) return;
+    const int count = session.trimTo (selected, chosenClips(), playheadBeat(), start);
+    if (count == 0) return say (chosenClip.isEmpty() ? "Choose a clip first." : "Put the playhead inside the chosen clip first.");
+    say (juce::String (start ? "Start" : "End") + " trimmed to the playhead" + (count > 1 ? " on " + juce::String (count) + " clips." : juce::String (".")) + " Drag the edge to bring it back.");
+}
+
+void MainView::fadeChosen (bool in)
+{
+    if (busy || session.isRecording()) return;
+    if (choseNotes()) return say ("Fades are for audio clips.");
+    const int count = session.fadeTo (selected, chosenClips(), playheadBeat(), in);
+    if (count == 0) return say (chosenClip.isEmpty() ? "Choose an audio clip first." : "Put the playhead inside the chosen clip first.");
+    say (juce::String (in ? "Fade in to the playhead" : "Fade out from the playhead") + (count > 1 ? " on " + juce::String (count) + " clips." : juce::String (".")) + " A fade can reach the middle of the clip.");
+}
+
+void MainView::crossfadeChosen()
+{
+    if (busy || session.isRecording()) return;
+    const auto r = session.crossfade (selected, chosenClip);
+    say (r.wasOk() ? "Crossfade applied." : r.getErrorMessage());
+}
+
+/** The same fades for every chosen clip. */
+void MainView::editFades()
+{
+    if (busy || session.isRecording()) return;
+    const auto ids = chosenClips();
+    const auto c = session.clip (selected, chosenClip);
+    if (c["type"] != "audio") return say (choseNotes() ? "Fades are for audio clips." : "Choose one or more audio clips first.");
+    auto* box = new juce::AlertWindow (ids.size() == 1 ? juce::String ("Fades") : "Fades on " + juce::String (ids.size()) + " clips", "Fades can extend to the middle of each clip. 0 means no fade.", juce::MessageBoxIconType::NoIcon, this);
+    for (auto* field : { "fadeIn", "fadeOut" })
+    {
+        const double now = 1000 * SongFile::number (c, field, 0);
+        box->addTextEditor (field, juce::String (now > 0 ? now : 10.0, 0), juce::String (field) == "fadeIn" ? "Fade in (ms)" : "Fade out (ms)");
+    }
+    box->addButton ("Apply", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    box->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<MainView> (this), box, row = selected, ids] (int ok)
+    {
+        if (! safe || ! ok) return;
+        for (auto* field : { "fadeIn", "fadeOut" })
+        {
+            const auto text = box->getTextEditorContents (field).trim();
+            if (! text.containsAnyOf ("0123456789") || ! text.containsOnly ("0123456789.") || text.indexOfChar ('.') != text.lastIndexOfChar ('.'))
+                return safe->say ("Enter positive numbers or zero. No changes applied.");
+        }
+        const int count = safe->session.fadeClips (row, ids, box->getTextEditorContents ("fadeIn").getDoubleValue() / 1000, box->getTextEditorContents ("fadeOut").getDoubleValue() / 1000);
+        if (count > 0) safe->say ("Fades set on " + juce::String (count) + (count == 1 ? " clip." : " clips."));
+    }), true);
+}
+
+/** M, also while the song plays: a marker on the grid nearest to what is heard. */
+void MainView::dropMarker()
+{
+    if (busy || session.isRecording()) return;
+    const double beat = juce::jmax (0.0, snap ((session.isPlaying() ? session.heard() : session.position()) / session.song.secondsPerBeat(), {}));
+    juce::StringArray names;
+    if (auto* list = session.song.project["markers"].getArray())
+    {
+        for (auto& m : *list)
+        {
+            if (std::abs (SongFile::number (m, "b", 0) - beat) < 1.0e-6) return say ("There is a marker here already: " + m["name"].toString() + ". Right-click the ruler to rename it.");
+            names.add (m["name"].toString());
+        }
+        if (list->size() >= 64) return say ("Remove a marker before adding another. Songs support 64 markers.");
+    }
+    int n = 1;
+    while (names.contains ("Marker " + juce::String (n))) ++n;
+    session.marker (beat, "Marker " + juce::String (n));
+    say ("Marker " + juce::String (n) + " added. Right-click the ruler to rename it.");
+}
+
+void MainView::goTo (double seconds)
+{
+    session.setPosition (seconds);
+    if (! sees (seconds)) scrollTo (juce::jmax (0.0, seconds - Scale (*this).total / zoom / 2));
+    drawFrame();
+}
+
+void MainView::goToMarker (int way)
+{
+    if (busy || session.isRecording()) return;
+    const double now = playheadBeat(), slack = session.isPlaying() && way < 0 ? 1.0 : 1.0e-3;       // while it plays, a second press goes further back
+    double best = -1;
+    juce::String name;
+    if (auto* list = session.song.project["markers"].getArray())
+        for (auto& m : *list)
+            if (const double b = SongFile::number (m, "b", 0); way > 0 ? b > now + slack && (best < 0 || b < best) : b < now - slack && b > best) { best = b; name = m["name"].toString(); }
+    if (best < 0) return say (way > 0 ? "No marker after the playhead. Press M to add one." : "No marker before the playhead. Press M to add one.");
+    goTo (best * session.song.secondsPerBeat());
+    say (name);
+}
+
+void MainView::chooseImport()
+{
+    if (busy || session.isRecording()) return;
+    chooser = std::make_unique<juce::FileChooser> ("Import onto new tracks", juce::File(), "*.wav;*.wave;*.aif;*.aiff;*.flac;*.mp3;*.mid;*.midi");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+        [this, beat = playheadBeat()] (const juce::FileChooser& dialog)
+        {
+            juce::StringArray paths;
+            for (auto file : dialog.getResults()) paths.add (file.getFullPathName());
+            importFiles (paths, beat);
+        });
+}
+
+void MainView::chooseClips (const juce::StringArray& ids)
+{
+    selection = ids.size() > 1 ? ids : juce::StringArray();
+    chosenClip = ids.isEmpty() ? juce::String() : ids[ids.size() - 1];
+    refreshButtons();
+    repaint();
+}
+
+void MainView::chooseAllClips()
+{
+    if (busy || session.isRecording() || ! juce::isPositiveAndBelow (selected, session.tracks.size())) return;
+    juce::StringArray ids;
+    for (auto& c : *session.tracks[selected]->json["clips"].getArray()) ids.add (c["id"].toString());
+    range = {};
+    chooseClips (ids);
+    say (ids.isEmpty() ? juce::String ("There are no clips on this track.") : juce::String (ids.size()) + (ids.size() == 1 ? " clip chosen." : " clips chosen."));
+}
+
+void MainView::copyChosen()
+{
+    juce::Array<juce::var> list;
+    for (auto& id : selection.size() > 1 ? selection : juce::StringArray (chosenClip))
+        if (const auto c = session.clip (selected, id); c.isObject()) list.add (juce::JSON::parse (juce::JSON::toString (c)));
+    if (list.isEmpty()) return;
+    copied = list;
+    menusOld = true;
+    if (list.size() > 1) say (juce::String (list.size()) + " clips copied.");
+}
+
+void MainView::pasteCopied (int row, double start)
+{
+    if (copied.isEmpty() || busy || session.isRecording()) return;
+    const auto ids = session.pasteClips (row, copied, start);
+    if (ids.isEmpty()) return say ("Those clips belong on the other kind of track.");
+    if (selected != row) select (row);
+    range = {};
+    chooseClips (ids);
+}
+
+void MainView::duplicateTrack (int row)
+{
+    if (busy) return;
+    if (const int made = session.duplicateTrack (row); made >= 0) { select (made); say ("Track duplicated. Undo takes the copy away."); }
+}
+
+void MainView::moveTrack (int from, int to)
+{
+    if (busy || ! session.moveTrack (from, to)) return;
+    reveal (to);
+    repaint();
+}
+
+void MainView::joinChosen()
+{
+    if (busy || session.isRecording()) return;
+    if (selection.size() < 2) return say ("Shift-click two or more clips on one track, then join them.");
+    juce::String joined;
+    working ([this, ids = selection, &joined] { return session.joinClips (selected, ids, &joined); }, "Joining clips",
+             juce::String (selection.size()) + " clips are now one. Undo brings them back.");
+    if (joined.isEmpty()) return;
+    selection.clear();
+    chosenClip = joined;
+    refreshButtons();
 }
 
 void MainView::duplicateChosen()
@@ -1370,6 +1689,9 @@ void MainView::showClipMenu()
     if (selection.size() > 1)
     {
         menu.addSectionHeader (juce::String (selection.size()) + " clips selected");
+        menu.addItem ("Join clips", [this] { joinChosen(); });
+        if (c["type"] == "audio") menu.addItem ("Fades...", [this] { editFades(); });
+        menu.addItem ("Copy selection", [this] { copyChosen(); });
         menu.addItem ("Duplicate selection", [this] { duplicateChosen(); });
         menu.addItem ("Mute selection", [this] { session.batch (selected, selection, Session::Batch::mute); });
         menu.addItem ("Unmute selection", [this] { session.batch (selected, selection, Session::Batch::unmute); });
@@ -1380,11 +1702,9 @@ void MainView::showClipMenu()
     if (c["type"] == "audio")
     {
         menu.addItem ("Clip gain and fades…", [this] { editAudio(); });
-        menu.addItem ("Crossfade into next clip", [this]
-        {
-            const auto r = session.crossfade (selected, chosenClip);
-            say (r.wasOk() ? "Crossfade applied." : r.getErrorMessage());
-        });
+        menu.addItem ("Crossfade into next clip", [this] { crossfadeChosen(); });
+        menu.addItem ("Fade in to the playhead", [this] { fadeChosen (true); });
+        menu.addItem ("Fade out from the playhead", [this] { fadeChosen (false); });
         juce::PopupMenu stretch;
         for (int percent : { 50, 75, 90, 95, 105, 110, 125, 150, 200 })
             stretch.addItem (juce::String (percent) + "% length", [this, percent]
@@ -1432,8 +1752,10 @@ void MainView::showClipMenu()
     }
     menu.addSeparator();
     menu.addItem ("Split at the playhead", [this] { splitChosen(); });
+    menu.addItem ("Trim start to the playhead", [this] { trimChosen (true); });
+    menu.addItem ("Trim end to the playhead", [this] { trimChosen (false); });
     menu.addItem ("Duplicate", [this] { duplicateChosen(); });
-    menu.addItem ("Copy", [this] { copied = session.clip (selected, chosenClip); });
+    menu.addItem ("Copy", [this] { copyChosen(); });
     menu.addItem (muted ? "Unmute" : "Mute", [this, muted] { session.muteClip (selected, chosenClip, ! muted); });
     menu.addSeparator();
     menu.addItem ("Delete", [this] { session.deleteClip (selected, chosenClip); });
@@ -1493,10 +1815,8 @@ void MainView::showTimelineMenu (int row, double beat)
     if (row >= 0)
     {
         menu.addItem (instrument ? "New clip in the piano roll" : "New clip in the piano roll (instrument tracks only)", instrument, false, [this, row, start, length] { newNotesClip (row, start, length); });
-        menu.addItem ("Paste clip here", copied.isObject() && (copied["type"] == "audio") != instrument, false, [this, row, start]
-        {
-            if (const auto id = session.pasteClip (row, copied, start); id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
-        });
+        menu.addItem (copied.size() > 1 ? "Paste " + juce::String (copied.size()) + " clips here" : juce::String ("Paste clip here"), ! copied.isEmpty() && (copied[0]["type"] == "audio") != instrument, false,
+                      [this, row, start] { pasteCopied (row, start); });
         menu.addSeparator();
     }
     menu.addItem (part ? "Loop this part" : "Loop this bar", [this, start, length] { session.setLoop ({ true, start, start + length }); });
@@ -1535,6 +1855,9 @@ void MainView::showTrackMenu (int row)
         return;
     }
     menu.addItem ("Rename", [this, row] { renameTrack (row); });
+    menu.addItem ("Duplicate track", may, false, [this, row] { duplicateTrack (row); });
+    menu.addItem ("Move up", may && row > 0, false, [this, row] { moveTrack (row, row - 1); });
+    menu.addItem ("Move down", may && row < session.tracks.size() - 1, false, [this, row] { moveTrack (row, row + 1); });
     menu.addSubMenu ("Output", outputMenu (row));
     menu.addItem ("Print to a new track", may, false, [this, row] { printChannel (row); });
     menu.addSeparator();
@@ -1601,6 +1924,7 @@ void MainView::select (int row)
 {
     if (session.isRecording()) return;
     selected = row;
+    selectedId = juce::isPositiveAndBelow (row, session.tracks.size()) ? session.tracks[row]->json["id"].toString() : juce::String();
     session.setKeysTrack (row);
     showInput();
     refreshButtons();
@@ -2066,6 +2390,13 @@ bool MainView::keyStateChanged (bool)
 bool MainView::keyPressed (const juce::KeyPress& k)
 {
     if (busy) return false;
+    // Before the piano roll, whose arrows move notes
+    const auto held = k.getModifiers().withoutMouseButtons();
+    if (held == juce::ModifierKeys (juce::ModifierKeys::altModifier))
+    {
+        if (k.isKeyCode (juce::KeyPress::rightKey) || k.isKeyCode (juce::KeyPress::leftKey)) { goToMarker (k.isKeyCode (juce::KeyPress::rightKey) ? 1 : -1); return true; }
+        if (k.isKeyCode (juce::KeyPress::returnKey)) { if (! session.isRecording()) goTo (session.song.lengthSeconds()); return true; }
+    }
     if (rollOpen && roll.handleKey (k)) return true;
     if (! k.getModifiers().isAnyModifierKeyDown() && keysAreChosen())
     {
@@ -2077,22 +2408,35 @@ bool MainView::keyPressed (const juce::KeyPress& k)
     if (command ('z', true) || command ('Z', true))     { travel (true); return true; }
     if (command ('z'))                                  { travel (false); return true; }
     if (command ('e'))                                  { splitButton.triggerClick(); return true; }
+    if (command ('a'))                                  { chooseAllClips(); return true; }
+    if (command ('d', true) || command ('D', true))     { duplicateTrack (selected); return true; }
+    for (const int way : { -1, 1 })
+        if (k == juce::KeyPress (way < 0 ? juce::KeyPress::upKey : juce::KeyPress::downKey, juce::ModifierKeys::commandModifier | juce::ModifierKeys::altModifier, 0)) { moveTrack (selected, selected + way); return true; }
+    // Shift turns [ into { on many keyboards.
+    if (held.isCommandDown() && ! held.isAltDown())
+    {
+        const bool open = k.isKeyCode ('[') || k.isKeyCode ('{'), close = k.isKeyCode (']') || k.isKeyCode ('}');
+        if (open || close) { if (held.isShiftDown()) fadeChosen (open); else trimChosen (open); return true; }
+    }
+    if (command ('f', true) || command ('F', true))     { crossfadeChosen(); return true; }
+    if (command ('f'))                                  { editFades(); return true; }
+    if (command ('i', true) || command ('I', true))     { chooseImport(); return true; }
+    if (k == juce::KeyPress ('a', juce::ModifierKeys::commandModifier | juce::ModifierKeys::altModifier, 0)) { addAudio.triggerClick(); return true; }
+    if (k == juce::KeyPress ('s', juce::ModifierKeys::commandModifier | juce::ModifierKeys::altModifier, 0)) { addInstrument.triggerClick(); return true; }
+    if (k == juce::KeyPress ('m'))                      { dropMarker(); return true; }
+    if (command ('j'))                                  { joinChosen(); return true; }
     if (command ('d'))                                  { copyButton.triggerClick(); return true; }
     if (command ('c', true) || command ('C', true))     { consoleButton.triggerClick(); return true; }
     if (command ('n', true) || command ('N', true))     { scoreButton.triggerClick(); return true; }
     if (command ('c') || command ('x'))
     {
-        if (selection.size() > 1) { say ("Use Command-D to duplicate selected clips together."); return true; }
-        const auto c = session.clip (selected, chosenClip);
-        if (c.isObject()) copied = juce::JSON::parse (juce::JSON::toString (c));
-        if (c.isObject() && command ('x')) deleteButton.triggerClick();
+        copyChosen();
+        if (command ('x') && session.clip (selected, chosenClip).isObject()) deleteButton.triggerClick();
         return true;
     }
     if (command ('v'))
     {
-        const auto id = session.pasteClip (selected, copied, snap (session.position() / session.song.secondsPerBeat(), {}));
-        if (id.isNotEmpty()) { chosenClip = id; refreshButtons(); }
-        else if (copied.isObject()) say ("That clip belongs on the other kind of track.");
+        pasteCopied (selected, snap (session.position() / session.song.secondsPerBeat(), {}));
         return true;
     }
     if (command ('l'))                                  { toggleLoop(); return true; }
@@ -2175,6 +2519,11 @@ void MainView::timerCallback()
     if (menusOld && ! juce::ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown()) { menusOld = false; menuItemsChanged(); }      // not on every step of a fader
 
     session.followTakes();
+    if (session.isPlaying() && !session.isRecording()) session.followPass(session.position()/session.song.secondsPerBeat());
+    else if (session.pass.active()) session.finishPass();
+    const double beat=session.heard()/session.song.secondsPerBeat();
+    for (auto* row:rows) row->controls.motor(beat);
+    for (auto* strip:strips) strip->motor(beat);
     drawFrame();                        // screens that are asleep or hidden send no frames
     const double t = session.position();
     if (session.isRecording() && session.punchLoop && t >= session.loop().end * session.song.secondsPerBeat())

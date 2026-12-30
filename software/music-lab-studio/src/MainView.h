@@ -87,12 +87,15 @@ private:
     std::unique_ptr<ChoirWindow> choir;
     std::unique_ptr<VuWindow> vu;
     std::unique_ptr<RackWindow> rack;
+    std::unique_ptr<juce::DocumentWindow> performance;
     PianoRoll roll { session };
     bool rollOpen = false;              // in the mixer's place
 
     juce::StringArray selection;
     juce::String chosenClip;            // on the selected track
-    juce::var copied;
+    juce::Array<juce::var> copied;      // clips, all of one kind
+    juce::String selectedId;            // the chosen track, wherever it moves to
+    int dropSlot = -1;                  // where a dragged track would land: before this row
     struct Drag { juce::String id; int track = -1, toTrack = -1, edge = 0; double start = 0, length = 0, wasStart = 0, wasLength = 0; juce::Range<double> limits; bool moved = false; };
     Drag drag;
     /** Time chosen by dragging across an empty part of a track, in beats. */
@@ -149,6 +152,23 @@ private:
     void showShortcuts();
     bool menusOld = true, wasTyping = false;    // macOS keeps a copy of the menus, so timerCallback() tells it when they change
     void splitChosen();
+    void joinChosen();
+    juce::StringArray chosenClips() const;
+    double playheadBeat() const;
+    void trimChosen (bool start);
+    void fadeChosen (bool in);
+    void editFades();
+    void crossfadeChosen();
+    void dropMarker();
+    void goToMarker (int way);
+    void goTo (double seconds);
+    void chooseImport();
+    void chooseClips (const juce::StringArray&);
+    void chooseAllClips();
+    void copyChosen();
+    void pasteCopied (int row, double start);
+    void duplicateTrack (int row);
+    void moveTrack (int from, int to);
     void duplicateChosen();
     void travel (bool forward);
     void refreshControls();

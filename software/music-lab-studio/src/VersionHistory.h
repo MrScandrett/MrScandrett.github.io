@@ -1,0 +1,129 @@
+#pragma once
+#include "StudioUpdates.h"
+#include "Theme.h"
+
+// Newest first. Earlier development phases shared the same bundle version.
+struct VersionHistory : juce::Component
+{
+    struct Entry { const char* version; const char* topic; const char* detail; };
+    static constexpr Entry entries[] {
+        { "0.2.12", "Trim and fade keys", "Command-[ and ] trim the chosen clips to the playhead. With Shift they fade in to it or out from it. Command-F sets fades on every chosen clip, and Shift-Command-F crossfades into the next one." },
+        { "0.2.12", "Markers and getting around", "Press M to add a marker, also while the song plays. Option-Left and Right jump between markers, and Option-Return goes to the end. Option-Command-A and S add tracks, and Shift-Command-I imports." },
+        { "0.2.11", "Tracks: duplicate and reorder", "Drag a track by its name to a new place, or press Option-Command-Up or Down. Shift-Command-D copies a track with its clips, sound, effects, automation and output." },
+        { "0.2.11", "Clips: choose, copy and paste several", "Command-A chooses every clip on the track. Drag across an empty part of a lane to choose the clips it touches. Copy, cut and paste keep the spacing between them." },
+        { "0.2.9", "Join clips", "Shift-click clips on one track, then choose Join clips (Command-J). Audio becomes one recording with its levels, fades and gaps. Notes and sheet music marks become one clip. Undo brings the clips back." },
+        { "0.2.9", "Phase 19   /   Mix automation", "Open Auto on a console strip to draw or smooth a lane. Choose Touch, Latch or Write and press Play to record one parameter. Stop returns to Read. Volume and pan follow the playhead." },
+        { "0.2.8", "Phase 18   /   Mixing console", "Open Console and choose Faders for longer travel. Each strip has a Rack shortcut. Patch shows available output jacks. The stereo bridge holds peak markers and follows the master fader." },
+        { "0.2.7", "Phase 17   /   Analog rack hardware", "Tape Machine, Console Sum, 1176 and 6SN7 now show stereo output VU meters. Zero VU is -18 dBFS. Tape reels follow playback and tape speed. Bypass dims the meters and stops the reels." },
+        { "0.2.6", "Phase 16   /   Tape Machine", "Add Tape Machine to a track or bus. Choose 7.5, 15 or 30 ips, adjust drive, bias and head bump, then dial in wow, flutter and hiss. Motion and noise start off." },
+        { "0.2.5", "Phase 15   /   Console Sum", "Add Console Sum to a track or group bus. Drive saturates the combined signal, Bleed couples left and right, and Tolerance gives each channel repeatable gain and tone differences. Use Trim to match levels." },
+        { "0.2.4", "Phase 14   /   Transformer saturation", "Rack > 6SN7 Tube Pre > Core adds bass-sensitive output saturation with magnetic hysteresis in all three triode modes. Set Core to zero for the original signal path." },
+        { "0.2.3", "Phase 13   /   Playback quality", "Transport > Playback quality offers Fixed, Adaptive and Tracking modes. Adaptive waits for a stop before changing the live limit. Exports keep the saved quality." },
+        { "0.2.3", "Performance and latency", "Transport > Audio Performance shows device load, dropouts and the selected channel's oversampling delay. Use Insert oversampling to pin an individual processor." },
+        { "0.2.2", "Phase 12   /   Dynamic tube preamp", "Rack > 6SN7 Tube Pre now has Classic, Dynamic and Dynamic + ADAA modes. Set Bias and Shift to shape asymmetric clipping, then adjust Sag and Recovery for loud passages." },
+        { "0.2.2", "Drive and fuzz", "Open the pedalboard to switch antiderivative antialiasing (ADAA) on Honey Drive and Velvet Fuzz. Older songs retain their original processing." },
+        { "0.2.2", "Version history", "Find changes by version, phase, feature or instrument from Help or About. This list is available offline." },
+        { "0.2.1", "Automatic versions and updates", "The title shows the installed version. About includes its build ID. Update and Restart checks the signed release list and asks about unsaved work before quitting." },
+        { "0.2.0", "Phase 11   /   Insert oversampling", "Stop playback and open Transport > Insert oversampling. Choose Legacy, 2x, 4x or 8x for the preamp, amp, pedals and FET compressor. Both playback and export use the song setting." },
+        { "0.2.0", "Phase 10   /   Harmonic measurements", "Added a developer test for tube harmonics and non-harmonic energy at 44.1, 48 and 96 kHz. It runs outside the audio engine." },
+        { "0.2.0", "Phase 9   /   Modular console", "Bridge holds stereo peaks. Patch routes outputs, sends and sidechain triggers. Returns A and B control shared effects. Dock rack places the device chain beside the mixer." },
+        { "0.2.0", "Phase 8   /   Mac compatibility", "Added backup keys and drum sounds when the Mac synth is unavailable, fixed mono sample playback and checked earlier project files." },
+        { "0.2.0", "Phase 7   /   Automation and finishing", "Draw volume, pan and plugin automation. Check loudness and peak levels, export a loop or separate stems, or save the arrangement as MIDI." },
+        { "0.2.0", "Phase 6   /   Beat Room and notation", "Build patterns with drum pads, edit notes in the piano roll and write dynamics, articulations and slurs on the staff." },
+        { "0.2.0", "Phase 5   /   Editing", "Trim and split clips, duplicate selections, crossfade audio and compare recorded takes. Time-stretch audio without changing pitch." },
+        { "0.2.0", "Phase 4   /   Mixer and routing", "Route tracks to a bus, share time-based effects, duck one channel from another and print a channel or mix to audio." },
+        { "0.2.0", "Phase 3   /   Insert rack", "Arrange built-in effects and hosted plugins in a channel rack. Explore Kaleido 8, Live Choir, the 1176 FET compressor, tube preamp, guitar amps and pedals." },
+        { "0.2.0", "Phase 2   /   Recording and recovery", "Record audio and MIDI, manage takes and recover unsaved work after an interrupted session." },
+        { "0.1.0", "Phase 1   /   Music Lab Studio for Mac", "Open Music Lab song archives, arrange tracks, host plugins and render a WAV mix." }
+    };
+
+    juce::Label heading, result;
+    juce::TextEditor search;
+    juce::Component list;
+    juce::Viewport scroll;
+    juce::OwnedArray<juce::Label> lines;
+    juce::TextButton close { "Done" };
+
+    VersionHistory()
+    {
+        addAndMakeVisible (heading);
+        heading.setText (studioTitle(), juce::dontSendNotification);
+        heading.setFont (juce::Font (juce::FontOptions (21.f, juce::Font::bold)));
+        addAndMakeVisible (result);
+        addAndMakeVisible (search);
+        search.setTitle ("Search version history");
+        search.setTextToShowWhenEmpty ("Search versions, phases and features", juce::Colour (theme::now().quiet));
+        search.onTextChange = [this] { refresh(); };
+        addAndMakeVisible (scroll);
+        scroll.setViewedComponent (&list, false);
+        scroll.setScrollBarsShown (true, false);
+        addAndMakeVisible (close);
+        close.onClick = [this] { if (auto* dialog = findParentComponentOfClass<juce::DialogWindow>()) dialog->exitModalState (0); };
+        setSize (680, 520);
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (18, 14);
+        auto bar = r.removeFromTop (36);
+        close.setBounds (bar.removeFromRight (84));
+        heading.setBounds (bar);
+        r.removeFromTop (10);
+        search.setBounds (r.removeFromTop (34));
+        result.setBounds (r.removeFromTop (32));
+        scroll.setBounds (r);
+        refresh();
+    }
+    void refresh()
+    {
+        lines.clear();
+        int y = 0, matches = 0;
+        const int width = juce::jmax (1, scroll.getWidth()-scroll.getScrollBarThickness()-8);
+        const auto query = search.getText().trim();
+        const bool wholeVersion = query.containsOnly ("0123456789.") && juce::StringArray::fromTokens (query, ".", {}).size() == 3 && ! query.endsWithChar ('.');
+        auto line = [&] (const juce::String& content, int height, bool title, bool banner)
+        {
+            auto* l = lines.add (new juce::Label ({}, content));
+            l->setFont (juce::Font (juce::FontOptions (banner ? 18.f : 15.f, title ? juce::Font::bold : juce::Font::plain)));
+            l->setColour (juce::Label::textColourId, banner ? theme::onInk : juce::Colour (theme::now().text));
+            if (banner) l->setColour (juce::Label::backgroundColourId, theme::on);
+            l->setJustificationType (juce::Justification::centredLeft);
+            l->setMinimumHorizontalScale (1.f);
+            l->setBounds (0, y, width, height);
+            list.addAndMakeVisible (l);
+            y += height;
+        };
+        juce::String group;
+        for (const auto& e : entries)
+        {
+            if (wholeVersion && query != e.version) continue;       // 0.2.1 isn't 0.2.10
+            if (query.isNotEmpty() && ! (juce::String (e.version) + " " + e.topic + " " + e.detail).containsIgnoreCase (query)) continue;
+            if (group != e.version)
+            {
+                group = e.version;
+                line ("  Version " + group, 33, true, true);
+            }
+            line (e.topic, 30, true, false);
+            line (e.detail, width < 510 ? 100 : 68, false, false);
+            y += 10;
+            ++matches;
+        }
+        result.setText (matches ? juce::String (matches) + (matches == 1 ? " change" : " changes") : "No matches. Try a version number or another feature.", juce::dontSendNotification);
+        list.setSize (width, y);
+        scroll.setViewPosition (0, 0);
+    }
+    static void show (juce::Component* parent)
+    {
+        juce::DialogWindow::LaunchOptions options;
+        auto* panel = new VersionHistory();
+        if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (parent->getScreenBounds()))
+            panel->setSize (juce::jmin (680, display->userArea.getWidth()-48), juce::jmin (620, display->userArea.getHeight()-92));
+        options.content.setOwned (panel);
+        options.componentToCentreAround = parent;
+        options.dialogTitle = "Version History";
+        options.dialogBackgroundColour = juce::Colour (theme::now().panel);
+        options.useNativeTitleBar = true;
+        options.escapeKeyTriggersCloseButton = true;
+        options.resizable = false;
+        options.launchAsync();
+    }
+};

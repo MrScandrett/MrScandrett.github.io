@@ -11,11 +11,12 @@ int main()
 {
     constexpr int n = 16384;
     const double tau = 2 * std::acos (-1.);
-    std::printf ("Rate,Hz,Drive dB,Factor,H2 dBc,H3 dBc,Residual dBc\n");
+    std::printf ("Rate,Hz,Drive dB,Factor,Model,H2 dBc,H3 dBc,Residual dBc\n");
     for (int rate : { 44100, 48000, 96000 })
         for (int hz : { 1000, 7000 })
             for (int drive : { 0, 12, 24 })
             for (int factor : { 1, 2, 4, 8 })
+            for (int mode : { 0, 1, 2 })
             {
                 const int bin = int (std::round (double (hz) * n / rate)) | 1;
                 const double step = tau * bin / n;
@@ -25,6 +26,7 @@ int main()
                 TubePre::Settings settings;
                 settings.on = true;
                 settings.value[0] = drive;
+                settings.value[TubePre::model] = mode;
                 FilteredDrive bank;
                 bank.run (x.data(), nullptr, rate+n, factor, [&] (float* l, float* r, int frames) {
                     pre.render (l, r, frames, rate*factor, settings, factor > 1);
@@ -48,6 +50,6 @@ int main()
                 for (auto v : residual) rest += v*v/n;
                 if (! std::isfinite (rest) || ! (power[1] > 1.e-8)) return 1;
                 auto db = [&] (double v) { return 10*std::log10 (std::max (1.e-20, v/power[1])); };
-                std::printf ("%d,%.1f,%d,%d,%.1f,%.1f,%.1f\n", rate, double (bin)*rate/n, drive, factor, db (power[2]), db (power[3]), db (rest));
+                std::printf ("%d,%.1f,%d,%d,%s,%.1f,%.1f,%.1f\n", rate, double (bin)*rate/n, drive, factor, mode == 0 ? "Classic" : mode == 1 ? "Dynamic" : "Dynamic + ADAA", db (power[2]), db (power[3]), db (rest));
             }
 }

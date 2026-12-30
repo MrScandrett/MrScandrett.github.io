@@ -29,7 +29,16 @@ var Session::lanePoints (int row, const Lane& lane) const
 void Session::writeLane (int row, const Lane& lane, var points)
 {
     if (isRecording() || ! juce::isPositiveAndBelow(row,tracks.size()) || !points.isArray()) return;
+    finishPass();
     checkpoint();
+    storeLane(row,lane,points);
+    applyMix(*tracks[row]);
+    edit->restartPlayback();
+    changed();
+}
+
+void Session::storeLane (int row,const Lane& lane,var points)
+{
     auto& t=tracks[row]->json;
     if (lane.device.isEmpty())
     {
@@ -51,10 +60,8 @@ void Session::writeLane (int row, const Lane& lane, var points)
         t.getDynamicObject()->setProperty("studioLanes",list);
     }
     syncLanes(row);
-    applyMix(*tracks[row]);
     dirty=true;
-    edit->restartPlayback();
-    changed();
+    ++laneRevision;
 }
 
 void Session::syncLanes (int row)
@@ -63,6 +70,7 @@ void Session::syncLanes (int row)
     auto& t=*tracks[row];
     auto apply=[&](te::AutomatableParameter& parameter, const Lane& lane)
     {
+        if (pass.active() && armed(row,lane)) return;
         const auto points=lanePoints(row,lane);
         auto& curve=parameter.getCurve();
         if(curve.getNumPoints()) curve.clear();
@@ -172,4 +180,108 @@ Result Session::exportStems(const File& folder)
         if(auto r=render(file,members,false);r.failed())return Result::fail(file.getFileName()+": "+r.getErrorMessage());
     }
     return Result::ok();
+}
+
+int Session::armedRow() const
+{
+    return pass.mode==AutomationPass::read ? -1 : trackWithId(armedTrack);
+}
+
+bool Session::armed (int row,const Lane& lane) const
+{
+    return row>=0 && row==armedRow() && lane.device==armedLane.device && lane.key==armedLane.key;
+}
+
+te::AutomatableParameter::Ptr Session::laneParameter (int row,const Lane& lane) const
+{
+    if (!juce::isPositiveAndBelow(row,tracks.size())) return {};
+    if (lane.device.isEmpty())
+    {
+        if (auto* f=tracks[row]->track->getVolumePlugin())
+        {
+            if (lane.key=="pan") return f->panParam;
+            if (lane.key=="volume") return f->volParam;
+        }
+    }
+    else for (const auto& d:devices(row))
+        if (d.id==lane.device && d.plugin) return d.plugin->getAutomatableParameterByID(lane.key);
+    return {};
+}
+
+double Session::laneValue (int row,const Lane& lane,double beat) const
+{
+    if (pass.active() && armed(row,lane)) return pass.value;
+    const auto points=lanePoints(row,lane);
+    if (points.size()) return AutomationPass::at(points,beat,0);
+    if (lane.device.isEmpty()) return SongFile::number(tracks[row]->json,lane.key.toRawUTF8(),lane.key=="pan"?0.:.8);
+    if (auto param=laneParameter(row,lane)) return param->getCurrentNormalisedValue();
+    return 0;
+}
+
+void Session::armLane (int row,const Lane& lane,AutomationPass::Mode mode)
+{
+    finishPass();
+    if (mode==AutomationPass::read || isRecording() || !laneParameter(row,lane)) return;
+    armedTrack=tracks[row]->json["id"].toString();
+    armedLane=lane;
+    pass.mode=mode;
+    if (isPlaying()) followPass(position()/song.secondsPerBeat());
+}
+
+void Session::ride (double beat,double value)
+{
+    const int row=armedRow();
+    if (row<0 || isRecording() || !std::isfinite(value)) return;
+    if (pass.active() && beat<pass.last-.01) { finishPass(); return; }
+    auto param=laneParameter(row,armedLane);
+    if (!param) { finishPass(); return; }
+    if (!pass.active())
+    {
+        initial=laneValue(row,armedLane,beat);
+        checkpoint();
+        // Suspend only this lane while the hand is driving it.
+        param->getCurve().clear();
+    }
+    const bool external=armedLane.device.isNotEmpty();
+    const bool pan=!external && armedLane.key=="pan";
+    pass.sample(std::max(beat,pass.last),juce::jlimit(pan?-1.:0.,external||pan?1.:1.2,value));
+    if (external) param->setNormalisedParameter(float(pass.value),juce::sendNotificationSync);
+    else if (auto* f=tracks[row]->track->getVolumePlugin())
+    {
+        if (pan) f->setPan(float(pass.value));
+        else f->setVolumeDb(juce::Decibels::gainToDecibels(float(pass.value)));
+    }
+    dirty=true;
+}
+
+void Session::followPass (double beat)
+{
+    if (pass.mode==AutomationPass::read) return;
+    const int row=armedRow();
+    if (row<0 || isRecording() || (pass.active() && beat<pass.last-.01)) { finishPass(); return; }
+    if (pass.active()) pass.sample(std::max(pass.last,beat),pass.value);
+    else if (pass.mode==AutomationPass::write) ride(beat,laneValue(row,armedLane,beat));
+}
+
+void Session::releaseLane (int row,const Lane& lane)
+{
+    if (armed(row,lane) && pass.mode==AutomationPass::touch) finishPass(false);
+}
+
+void Session::finishPass (bool disarm)
+{
+    const int row=armedRow();
+    if (pass.active() && row>=0)
+    {
+        auto points=pass.merge(lanePoints(row,armedLane),initial,.08/song.secondsPerBeat());
+        pass.take.clear();
+        pass.last=0;
+        if (points.size()<=2000) storeLane(row,armedLane,points);
+        else
+        {
+            syncLanes(row);
+            if (onProblem) onProblem("Lane exceeds 2,000 points. Original automation kept.");
+        }
+    }
+    if (disarm) { pass={}; armedTrack.clear(); }
 }

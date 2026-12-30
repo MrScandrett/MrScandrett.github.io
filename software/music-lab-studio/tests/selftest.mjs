@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
  * then measures the audio it wrote. Needs a built app (../build.sh).
- *   node software/music-lab-studio/tests/selftest.mjs [--desk | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ *   node software/music-lab-studio/tests/selftest.mjs [--desk | --join | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
  * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
 import { createRequire } from 'node:module';
 import { execFile, execFileSync, spawn } from 'node:child_process';
@@ -82,8 +82,26 @@ function webCurve(v, hz, rate = 48000) {
   return filter('highpass', 80, 0.707) + filter('lowshelf', v.loF, 1, v.lo) + filter('peaking', v.midF, v.midQ, v.mid) + filter('peaking', v.upperF, v.upperQ, v.upper) + filter('highshelf', v.hiF, 1, v.hi)
     + filter('lowpass', v.cutoff, 20 * Math.log10(v.resonance)) + filter('lowpass', v.cutoff, 20 * Math.log10(Math.SQRT1_2));
 }
+async function join() {
+  const run = await launch('--jointest'), results = run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+  const add = (step, ok, detail = '') => results.push({ step, ok, detail });
+  add('join: app finished', !run.error, run.error ? `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` : '');
+  const joinedFile = path.join(out, 'join.mlab.zip');
+  if (existsSync(joinedFile)) {
+    const z = await JSZip.loadAsync(await readFile(joinedFile)), raw = JSON.parse(await z.file('project.json').async('string')), song = Project.migrate(raw);
+    const clip = song.tracks.at(-3).clips[0], sound = raw.audio?.find(a => a.id === clip.bufferId);
+    add('join: website opens the joined clip', song.tracks.at(-3).clips.length === 1 && clip.type === 'audio' && !!z.file(sound?.file || '-'));
+  } else add('join: saved song exists', false);
+  const arranged = path.join(out, 'arrange.mlab.zip');
+  if (existsSync(arranged)) {
+    const raw = JSON.parse(await (await JSZip.loadAsync(await readFile(arranged))).file('project.json').async('string')), song = Project.migrate(raw), [first, copy] = song.tracks.slice(2);
+    const ids = song.tracks.flatMap(t => [t.id, ...t.clips.map(c => c.id), ...(t.pluginChain || []).filter(p => p.id !== 'insert-0').map(p => p.id)]);        // the website's own name for its first effect, on every track
+    add('arrange: website opens the copied track', copy.name === 'Vocals copy' && copy.clips.length === first.clips.length && new Set(ids).size === ids.length && song.patchConnections.filter(c => c.from === copy.id).length === 1);
+  } else add('arrange: saved song exists', false);
+  return results;
+}
 async function desk() {
-  const run = await launch('--desktest'), results = [];
+  const [run, joining] = await Promise.all([launch('--desktest'), join()]), results = [...joining];
   const add = (step, ok, detail = '') => results.push({ step, ok, detail });
   for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) {
     const s = JSON.parse(line);
@@ -95,6 +113,12 @@ async function desk() {
   }
   for (const line of run.stderr.split('\n')) if (line.includes('No display:')) console.warn('SKIP', line);
   add('desk: app finished', !run.error, run.error ? `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` : '');
+  const passFile = path.join(out, 'touch.mlab.zip');
+  if (existsSync(passFile)) {
+    const data = JSON.parse(await (await JSZip.loadAsync(await readFile(passFile))).file('project.json').async('string'));
+    const points = Project.migrate(data).tracks[2].automation.volume;
+    add('automation: website preserves touch and return', Project.automationAt(points,3,0) === .5 && Project.automationAt(points,4,0) === 1);
+  } else add('automation: captured pass archive', false);
   const file = path.join(out, 'desk.mlab.zip');
   if (existsSync(file)) {
     const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
@@ -114,8 +138,8 @@ if (args.includes('--vu')) {
   console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
   process.exit(bad ? 1 : 0);
 }
-if (args.includes('--desk')) {
-  const results = await desk(), bad = results.filter(r => !r.ok).length;
+if (args.includes('--desk') || args.includes('--join')) {
+  const results = await (args.includes('--join') ? join() : desk()), bad = results.filter(r => !r.ok).length;
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
   console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
   process.exit(bad ? 1 : 0);
@@ -125,6 +149,36 @@ if (args.includes('--desk')) {
 if (args.includes('--rack')) {
   const run = await launch('--racktest'), results = run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l)), file = path.join(out, 'rack.mlab.zip');
   if (run.error) results.push({ step: 'app finished', ok: false, detail: `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` });
+  const fixed = await wav('fixed.wav'), tracking = await wav('tracking.wav');
+  results.push({ step: 'tracking export matches fixed playback sample for sample',
+    ok: !!(fixed && tracking && fixed.rate === tracking.rate && fixed.ch.length === tracking.ch.length &&
+      fixed.ch[0].some(v => Math.abs(v) > 0.0001) &&
+      fixed.ch.every((ch, c) => ch.length === tracking.ch[c].length && ch.every((v, i) => v === tracking.ch[c][i]))) });
+  const pinFile = path.join(out, 'pinned.mlab.zip');
+  if (existsSync(pinFile)) {
+    const project = JSON.parse(await (await JSZip.loadAsync(await readFile(pinFile))).file('project.json').async('string'));
+    const params = Project.migrate(project).tracks[2].effects.find(e => e.type === 'browser-tube-pre')?.params;
+    results.push({ step: 'website keeps pinned insert quality', ok: params?.studioQuality === 8 });
+  } else results.push({ step: 'pin archive exists', ok: false });
+  const tapeFile = path.join(out, 'tape.mlab.zip');
+  if (existsSync(tapeFile)) {
+    const song = JSON.parse(await (await JSZip.loadAsync(await readFile(tapeFile))).file('project.json').async('string'));
+    const params = Project.migrate(song).tracks[2].effects.find(e => e.type === 'studio-tape')?.params;
+    results.push({ step: 'website preserves Tape Machine', ok: params?.speed === 0 && params.wow === 20 && params.flutter === 10 && params.hiss === -70 && params.trim === -12 });
+  } else results.push({ step: 'tape archive exists', ok: false });
+  const sumFile = path.join(out, 'console.mlab.zip');
+  if (existsSync(sumFile)) {
+    const song = JSON.parse(await (await JSZip.loadAsync(await readFile(sumFile))).file('project.json').async('string'));
+    const bus = Project.migrate(song).tracks.find(t => t.effects.some(e => e.type === 'studio-console'));
+    const params = bus?.effects.find(e => e.type === 'studio-console')?.params;
+    results.push({ step: 'website preserves Console Sum', ok: params?.drive === 18 && params.trim === -9 });
+  } else results.push({ step: 'console archive exists', ok: false });
+  const tubeFile = path.join(out, 'tube.mlab.zip');
+  if (existsSync(tubeFile)) {
+    const project = JSON.parse(await (await JSZip.loadAsync(await readFile(tubeFile))).file('project.json').async('string'));
+    const params = Project.migrate(project).tracks[2].effects.find(e => e.type === 'browser-tube-pre')?.params;
+    results.push({ step: 'website keeps analog controls', ok: params?.studioBias === -26 && params.studioCore === 65 && params.studioSag === 85 && params.studioModel === 2 });
+  } else results.push({ step: 'triode: archive exists', ok: false });
   if (existsSync(file)) {
     const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
     results.push({ step: 'website keeps insert oversampling', ok: data.studioOversampling === 4 && back.studioOversampling === 4 });

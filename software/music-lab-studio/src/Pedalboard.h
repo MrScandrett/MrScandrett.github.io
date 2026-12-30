@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "AnalogCurve.h"
 
 // One serial board per track. Route digits identify pedals, from input to output.
 struct Pedalboard
@@ -20,7 +21,7 @@ struct Pedalboard
         std::array<float,8> values {4,6,5,4,4,6,4,4};
         std::array<bool,4> on {true,false,false,false};
         std::array<int,4> order {0,1,2,3};
-        bool after = false;
+        bool after = false, adaa = false;
         float wet = 0;
         State() = default;
         explicit State (const juce::var& track)
@@ -33,6 +34,7 @@ struct Pedalboard
                 if (e["type"] == "browser-guitar-amp") after = true;
             }
             const auto& p = fx["params"];
+            adaa = (bool) p["studioADAA"];
             wet = (bool)fx["bypass"] ? 0 : juce::jlimit (0.f,1.f,(float)(double)fx.getProperty ("wet",1.));
             for (size_t i=0;i<8;++i) values[i] = juce::jlimit (0.f,10.f,(float)(double)p.getProperty (keys[i],values[i]));
             for (size_t i=0;i<4;++i) on[i] = (double)p.getProperty (switches[i],(int)on[i]) >= .5;
@@ -51,19 +53,26 @@ struct Pedalboard
     };
     juce::AudioBuffer<float> delay;
     int cursor = 0;
-    double phase = 0;
+    double phase = 0, aa = 0;
+    AnalogCurve driveCurve[2], fuzzCurve[2];
     float tone[2] {};
     std::array<float,4> mix {};
     void prepare (double hz, const State& s)
     {
         delay.setSize (2,(int)hz+1);
         delay.clear();
+        aa = s.adaa ? 1 : 0;
+        for (int c : {0,1}) { driveCurve[c] = {}; fuzzCurve[c] = {}; }
         cursor = 0; phase = 0; tone[0] = tone[1] = 0;
         for (size_t i=0;i<4;++i) mix[i] = s.on[i] ? 1.f : 0.f;
     }
     void render (const State& s, double hz, float* left, float* right, int frames)
     {
-        if (s.wet<=0 || ! delay.getNumSamples()) return;
+        if (s.wet<=0 || ! delay.getNumSamples())
+        {
+            for (int c : {0,1}) driveCurve[c].ready = fuzzCurve[c].ready = false;
+            return;
+        }
         const auto& v = s.values;
         const int length = delay.getNumSamples(), lag = (int)(hz*(.06+.055*v[6]));
         const float alpha = (float)(1-std::exp (-6.283185*(500+650*v[1])/hz));
@@ -71,6 +80,7 @@ struct Pedalboard
         for (int n=0;n<frames;++n)
         {
             for (size_t i=0;i<4;++i) mix[i] = juce::jlimit (0.f,1.f,mix[i]+(s.on[i]?step:-step));
+            aa = std::clamp (aa + (s.adaa ? step : -step), 0., 1.);
             const float trem = 1-v[5]*.05f*(1+(float)std::sin (phase));
             phase = std::fmod (phase+6.283185*(.5+.9*v[4])/hz,6.283185);
             for (int ch=0;ch<(right ? 2 : 1);++ch)
@@ -83,9 +93,9 @@ struct Pedalboard
                     switch (id)
                     {
                         case 0:
-                            tone[ch] += alpha*(.42f*std::tanh (x*(1+1.5f*v[0]))-tone[ch]);
+                            tone[ch] += alpha*(.42f*(aa == 0 ? std::tanh (x*(1+1.5f*v[0])) : (float) driveCurve[ch].process (x*(1+1.5f*v[0]),0,aa))-tone[ch]);
                             y = tone[ch]; break;
-                        case 1: y = juce::jlimit (-1.f,1.f,x*(4+5*v[2]))*.07f*v[3]; break;
+                        case 1: y = (aa == 0 ? juce::jlimit (-1.f,1.f,x*(4+5*v[2])) : (float) fuzzCurve[ch].process (x*(4+5*v[2]),0,aa,true))*.07f*v[3]; break;
                         case 2: y *= trem; break;
                         case 3:
                             auto* line = delay.getWritePointer (ch);

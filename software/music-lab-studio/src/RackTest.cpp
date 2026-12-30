@@ -1,3 +1,5 @@
+#include "VersionHistory.h"
+#include "RackHardware.h"
 #include <iostream>
 #include <CoreGraphics/CoreGraphics.h>
 #include "SelfTest.h"
@@ -76,9 +78,35 @@ int runRackTest (const juce::StringArray& args)
             return there == here;
         };
         const double plain = burst();
+        {
+            VersionHistory history;
+            const auto full = history.lines.size();
+            report ("history: grouped entries scroll", full >= 30 && history.list.getHeight() > history.scroll.getHeight());
+            history.search.setText ("0.2.1", false);
+            history.refresh();
+            report ("history: version filter", history.lines.size() == 3);
+            history.search.setText ("sag", false);
+            history.refresh();
+            report ("history: feature search", history.lines.size() >= 3 && history.lines.size() < full);
+            history.search.setText ("no-such-feature", false);
+            history.refresh();
+            report ("history: no matches", history.lines.isEmpty());
+        }
 
         const auto tube = InsertUnit::tubeType;
         report ("6SN7: add to track", s.addUnit (2,tube));
+        const auto settings = [&] { return Session::tubeSettings (s.tracks[2]->json); };
+        report ("triode: new units use dynamic ADAA", settings().value[TubePre::model] == 2);
+        s.checkpoint();
+        s.setTube (2, TubePre::sag, 85);
+        s.setTube (2, TubePre::core, 65);
+        s.setTube (2, TubePre::bias, -26);
+        const auto tubeFile = out.getChildFile ("tube.mlab.zip");
+        report ("triode: saves and reopens", s.save (tubeFile).wasOk() && s.open (tubeFile).wasOk()
+                && settings().value[TubePre::core] == 65 && settings().value[TubePre::sag] == 85 && settings().value[TubePre::bias] == -26);
+        s.checkpoint();
+        s.setTube (2, TubePre::model, 0);
+        report ("triode: model change and undo", settings().value[TubePre::model] == 0 && s.undo() && settings().value[TubePre::model] == 2);
         const int originalQuality = s.oversampling();
         const int trial = originalQuality == 4 ? 2 : 4;
         s.setOversampling (trial);
@@ -92,12 +120,88 @@ int runRackTest (const juce::StringArray& args)
         report ("oversampling: graph rebuilt", qualityOK (trial));
         report ("oversampling: undo", s.undo() && qualityOK (originalQuality));
         report ("oversampling: redo", s.redo() && qualityOK (trial));
+        const auto versioned = juce::JSON::toString (s.song.project);
+        const auto fixedFile = out.getChildFile ("fixed.wav");
+        const auto trackingFile = out.getChildFile ("tracking.wav");
+        report ("quality: fixed export", s.exportWav (fixedFile).wasOk());
+        s.setPlaybackMode (PlaybackQuality::tracking);
+        report ("quality: tracking is local", s.performanceSummary (2).contains ("2x live   4x export")
+                && versioned == juce::JSON::toString (s.song.project));
+        report ("quality: tracking export", s.exportWav (trackingFile).wasOk());
+        s.setInsertQuality (2,tube,8);
+        report ("quality: pin survives tracking ceiling", s.performanceSummary (2).contains ("8x live   8x export   pinned"));
+        report ("quality: undo pin", s.undo() && Session::pinnedQuality (s.at (2).json,tube) == 0);
+        report ("quality: redo pin", s.redo() && Session::pinnedQuality (s.at (2).json,tube) == 8);
+        const auto pinned = out.getChildFile ("pinned.mlab.zip");
+        report ("quality: pin survives reopen", s.save (pinned).wasOk() && s.open (pinned).wasOk()
+                && Session::pinnedQuality (s.at (2).json,tube) == 8);
+        s.setInsertQuality (2,tube,0);
+        s.setPlaybackMode (PlaybackQuality::fixed);
+        report ("quality: follow song", qualityOK (trial));
         s.setTube (2,3,-12);
         const double coloured = burst();
         report ("6SN7: audible on export", coloured < plain-9 && coloured > plain-40, show (plain,coloured));
         s.setSlotOn (2,tube,false);
         report ("6SN7: bypass", near (burst(),plain,.01));
         s.removeSlot (2,tube);
+
+        const auto console = InsertUnit::consoleType;
+        const auto original = out.getChildFile ("before-console.mlab.zip");
+        report ("console: save dry project", s.save (original).wasOk());
+        const int sumBus = s.addBus();
+        s.setOutput (2,sumBus);
+        report ("console: bus insert", s.addUnit (sumBus,console));
+        const double cleanBus = [&] { s.setSlotOn (sumBus,console,false); return burst(); }();
+        s.setSlotOn (sumBus,console,true);
+        s.setConsole (sumBus,0,18);
+        s.setConsole (sumBus,3,-9);
+        const auto sumFile = out.getChildFile ("console.mlab.zip");
+        const double driven = burst();
+        report ("console: bus reaches export", driven < cleanBus-8 && driven > cleanBus-50, show (cleanBus,driven));
+        report ("console: repeatable after reopen", s.save (sumFile).wasOk() && s.open (sumFile).wasOk()
+                && Session::consoleSettings (s.at (sumBus).json).value[0] == 18 && near (burst(),driven,.01));
+        s.setSlotOn (sumBus,console,false);
+        report ("console: bypass", near (burst(),cleanBus,.01));
+        report ("console: restore dry routing", s.open (original).wasOk() && near (burst(),plain,.01));
+
+        const auto tape = InsertUnit::tapeType;
+        report ("tape: add", s.addUnit (2,tape));
+        s.setTape (2,TapeMachine::trim,-12);
+        s.setTape (2,TapeMachine::speed,0);
+        s.setTape (2,TapeMachine::wow,20);
+        s.setTape (2,TapeMachine::flutter,10);
+        s.setTape (2,TapeMachine::hiss,-70);
+        const double printed = burst();
+        report ("tape: reaches export", printed < plain-7 && printed > plain-45, show (plain,printed));
+        const auto tapeFile = out.getChildFile ("tape.mlab.zip");
+        report ("tape: repeatable after reopen", s.save (tapeFile).wasOk() && s.open (tapeFile).wasOk()
+                && Session::tapeSettings (s.at (2).json).value[TapeMachine::speed] == 0 && near (burst(),printed,.01));
+        {
+            RackView rack (s,2);
+            rack.setSize (1240,800);
+            rack.reveal (tape);
+            rack.sync();
+            auto* panel = findChild<rackart::Face> (rack, [] (auto& face) { return face.tape; });
+            report ("rack: tape panel present",panel!=nullptr);
+            if (panel)
+            {
+                Probe probe;
+                probe.level[0]=-18;
+                probe.level[1]=-24;
+                panel->update (&probe,true,15,1);
+                panel->update (&probe,true,15,1.04);
+                const auto turn = panel->phase;
+                report ("rack: independent VU and tape transport", panel->levels[0]==-18 && panel->levels[1]==-24 && near(turn,.6,.001));
+                savePng (panel->createComponentSnapshot (panel->getLocalBounds(),true,1.5f),out.getChildFile ("Tape-Rack.png"));
+                panel->update (&probe,false,15,1.08);
+                report ("rack: bypass parks reels and meters",panel->phase==turn && panel->levels[0]==-100 && panel->levels[1]==-100);
+                panel->update (&probe,true,30,1.12);
+                report ("rack: double speed",near(panel->phase-turn,1.2,.001));
+            }
+        }
+        s.setSlotOn (2,tape,false);
+        report ("tape: bypass", near (burst(),plain,.01));
+        s.removeSlot (2,tape);
 
         const auto fet = InsertUnit::fetType;
         report ("1176: add to track", s.addUnit (2,fet));
@@ -272,7 +376,7 @@ int runRackTest (const juce::StringArray& args)
         for (auto& type : InsertUnit::types) s.addUnit (0, type);
         rack.sync(); wait (300);
         snap ("rack-5-units");
-        report ("rack window: all built-ins on an instrument, after its sound", rack.units().size() == InsertUnit::count + 2 && rack.units()[1] == "strip" && order (0) == "kaleido choir pedalboard amp pre fet76", order (0));
+        report ("rack window: all built-ins on an instrument, after its sound", rack.units().size() == InsertUnit::count + 2 && rack.units()[1] == "strip" && order (0) == "kaleido choir pedalboard amp pre fet76 console tape", order (0));
         rack.reveal (board); wait (300); snap ("rack-6-pedals");
         {
             // A light theme while the rack is open, with the first units folded and one bypassed

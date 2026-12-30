@@ -3,6 +3,8 @@
 #include "TubePre.h"
 #include "FilteredDrive.h"
 #include "Fet76.h"
+#include "ConsoleSum.h"
+#include "TapeMachine.h"
 #include <atomic>
 #include "GuitarAmp.h"
 #include "Kaleido.h"
@@ -15,19 +17,21 @@ class InsertUnit : public te::Plugin
 {
 public:
     static constexpr const char *tubeType = "browser-tube-pre", *choirType = "browser-live-choir", *ampType = "browser-guitar-amp", *kaleidoType = "browser-kaleido", *boardType = Pedalboard::type;
-    static constexpr const char* fetType = "studio-fet76";
-    static constexpr const char* types[] { kaleidoType, choirType, boardType, ampType, tubeType, fetType };
+    static constexpr const char* fetType = "studio-fet76", *consoleType = "studio-console", *tapeType = "studio-tape";
+    static constexpr const char* types[] { kaleidoType, choirType, boardType, ampType, tubeType, fetType, consoleType, tapeType };
     static constexpr int count = int (std::size (types));
     static bool plays (const juce::String& type)            { return std::any_of (std::begin (types), std::end (types), [&] (auto* t) { return type == t; }); }
     static juce::String nameOf (const juce::String& type)
     {
-        return type == fetType ? "1176 FET" : type == tubeType ? "6SN7 Tube Pre" : type == choirType ? "Live Choir" : type == ampType ? "Guitar Amp" : type == boardType ? "Pedalboard" : "Kaleido 8";
+        return type == tapeType ? "Tape Machine" : type == consoleType ? "Console Sum" : type == fetType ? "1176 FET" : type == tubeType ? "6SN7 Tube Pre" : type == choirType ? "Live Choir" : type == ampType ? "Guitar Amp" : type == boardType ? "Pedalboard" : "Kaleido 8";
     }
 
     struct Settings
     {
         TubePre::Settings tube;
         Fet76::Settings fet;
+        ConsoleSum::Settings console;
+        TapeMachine::Settings tape;
         LiveChoir::Settings choir;
         Pedalboard::State board;
         GuitarAmp::State amp;
@@ -41,11 +45,17 @@ public:
     static juce::ValueTree create()                         { juce::ValueTree v (te::IDs::PLUGIN); v.setProperty (te::IDs::type, xmlTypeName, nullptr); return v; }
 
     /** Once, before it is put in a channel. */
-    void become (const juce::String& type, int quality = 1)
+    void become (const juce::String& type, int quality = 1, int live = 0)
     {
         name = nameOf (type);
-        if (usesDrive (type)) factor = FilteredDrive::valid (quality);
-        if (type == fetType) fet = std::make_unique<Fet76>();
+        if (usesDrive (type))
+        {
+            renderFactor = FilteredDrive::valid (quality);
+            factor = liveFactor = live ? FilteredDrive::valid (live) : renderFactor;
+        }
+        if (type == tapeType) tape = std::make_unique<TapeMachine>();
+        else if (type == consoleType) console = std::make_unique<ConsoleSum>();
+        else if (type == fetType) fet = std::make_unique<Fet76>();
         else if (type == tubeType) tube = std::make_unique<TubePre>();
         else if (type == choirType) choir = std::make_unique<LiveChoir>();
         else if (type == ampType) amp = std::make_unique<GuitarAmp>();
@@ -54,9 +64,10 @@ public:
     }
     static bool usesDrive (const juce::String& type)
     {
-        return type == tubeType || type == fetType || type == ampType || type == boardType;
+        return type == tapeType || type == consoleType || type == tubeType || type == fetType || type == ampType || type == boardType;
     }
-    int multiplier() const { return factor; }
+    int multiplier() const { return liveFactor; }
+    int exportMultiplier() const { return renderFactor; }
     double getLatencySeconds() override { return FilteredDrive::latency (factor) / rate; }
     /** From the message thread. */
     void use (const Settings& s)                            { const juce::SpinLock::ScopedLockType sl (lock); wanted = s; }
@@ -76,10 +87,14 @@ public:
     void initialise (const te::PluginInitialisationInfo& i) override
     {
         rate = i.sampleRate;
+        factor = edit.isRendering() ? renderFactor : liveFactor;
         if (factor > 1) filters = std::make_unique<FilteredDrive>();
+        else filters.reset();
         { const juce::SpinLock::ScopedLockType sl (lock); now = wanted; }
         if (choir != nullptr) choir->reset();
         if (fet) { *fet = Fet76{}; gr.store (0); }
+        if (console) *console = ConsoleSum{};
+        if (tape) *tape = TapeMachine{};
         if (tube) *tube = TubePre{};
         if (amp != nullptr) amp->reset();
         if (board != nullptr) board->prepare (rate * factor, now.board);
@@ -98,6 +113,8 @@ public:
             const double hz = rate * factor;
             if (board) board->render (now.board, hz, l, r, count);
             if (fet) { fet->render (l, r, count, hz, now.fet); gr.store (float (fet->reduction)); }
+            if (console) console->render (l,r,count,hz,now.console);
+            if (tape) tape->render (l,r,count,hz,now.tape);
             if (tube) tube->render (l, r, count, hz, now.tube, factor > 1);
             if (amp) amp->render (now.amp, hz, l, r, count);
         };
@@ -110,6 +127,8 @@ private:
     std::unique_ptr<LiveChoir> choir;
     std::atomic<float> gr {0};
     std::unique_ptr<Fet76> fet;
+    std::unique_ptr<ConsoleSum> console;
+    std::unique_ptr<TapeMachine> tape;
     std::unique_ptr<TubePre> tube;
     std::unique_ptr<GuitarAmp> amp;
     std::unique_ptr<Pedalboard> board;
@@ -117,7 +136,7 @@ private:
     juce::String name { "Insert unit" };
     juce::SpinLock lock;
     Settings wanted, now;
-    int factor = 1;
+    int factor = 1, liveFactor = 1, renderFactor = 1;
     std::unique_ptr<FilteredDrive> filters;
     double rate = 44100;
 };

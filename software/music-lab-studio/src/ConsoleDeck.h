@@ -1,8 +1,32 @@
 #pragma once
+#include "ConsoleHardware.h"
 
 // Views of the existing session. Only the layout is stored outside the song.
 struct MainView::ConsoleDeck : juce::Component
 {
+    ConsoleHardware hardware;
+    const Theme* palette = &theme::now();
+    juce::TextButton faders { "Faders" };
+    juce::Component sockets;
+    juce::Viewport patchView;
+    struct Jack : juce::TextButton
+    {
+        void paintButton (juce::Graphics& g, bool hover, bool pressed) override
+        {
+            const auto active = getToggleState();
+            g.setColour (juce::Colour (hover || pressed ? 0xff343c41 : 0xff181d21));
+            g.fillRoundedRectangle (getLocalBounds().toFloat().reduced(1),4);
+            g.setColour (active ? theme::on : juce::Colour (0xff949b99));
+            g.fillEllipse (8,6,16,16);
+            g.setColour (juce::Colours::black);
+            g.fillEllipse (11,9,10,10);
+            g.setColour (active ? theme::on : juce::Colours::white);
+            if (active) g.fillEllipse (13,11,6,6);
+            g.setFont (juce::FontOptions (13.f,juce::Font::bold));
+            g.drawText (getButtonText(),31,0,getWidth()-36,28,juce::Justification::centredLeft,true);
+        }
+    };
+    juce::OwnedArray<Jack> jacks;
     MainView& host;
     Session& s;
     juce::TextButton meters { "Bridge" }, returns { "Returns" }, patch { "Patch" }, dock { "Dock rack" }, clear { "Clear peaks" };
@@ -25,16 +49,24 @@ struct MainView::ConsoleDeck : juce::Component
 
     explicit ConsoleDeck (MainView& h) : host (h), s (h.session)
     {
+        sends.setLookAndFeel (&hardware);
+        cables.setLookAndFeel (&hardware);
+        cables.addAndMakeVisible (patchView);
+        patchView.setViewedComponent (&sockets,false);
+        patchView.setScrollBarsShown (true,false);
+        patchView.setScrollBarThickness (8);
+        faders.setTooltip ("Hide the input and EQ section for longer fader travel.");
+        patch.setTooltip ("Choose the selected channel's output jack, sends and sidechain.");
         h.addChildComponent (*this);
         h.addChildComponent (sends);
         h.addChildComponent (cables);
         const auto saved = file().loadFileAsString();
         int i = 0;
-        for (auto* b : { &meters, &returns, &patch, &dock })
+        for (auto* b : { &meters, &returns, &patch, &dock, &faders })
         {
             h.addChildComponent (*b);
             b->setClickingTogglesState (true);
-            b->setToggleState (saved.length() == 4 ? saved[i] == '1' : i < 2, juce::dontSendNotification);
+            b->setToggleState (saved.length() > i ? saved[i] == '1' : i < 2, juce::dontSendNotification);
             ++i;
             b->onClick = [this, b]
             {
@@ -42,7 +74,7 @@ struct MainView::ConsoleDeck : juce::Component
                     (b == &dock ? patch : dock).setToggleState (false, juce::dontSendNotification);
                 if (dock.getToggleState() && host.rack) host.rack->onClose();
                 juce::String state;
-                for (auto* item : { &meters, &returns, &patch, &dock }) state += item->getToggleState() ? "1" : "0";
+                for (auto* item : { &meters, &returns, &patch, &dock, &faders }) state += item->getToggleState() ? "1" : "0";
                 file().getParentDirectory().createDirectory();
                 file().replaceWithText (state);
                 host.resized();
@@ -107,11 +139,42 @@ struct MainView::ConsoleDeck : juce::Component
         };
     }
 
+    ~ConsoleDeck() override
+    {
+        sends.setLookAndFeel (nullptr);
+        cables.setLookAndFeel (nullptr);
+    }
+    void patchJacks()
+    {
+        if (!cables.isVisible()) return;
+        const int count = output.getNumItems();
+        while (jacks.size()<count) sockets.addAndMakeVisible (jacks.add (new Jack()));
+        const int width = juce::jmax (1,patchView.getWidth()-10);
+        sockets.setSize (width,count*28);
+        for (int i=0;i<jacks.size();++i)
+        {
+            auto& jack = *jacks[i];
+            jack.setVisible (i<count);
+            if (i>=count) continue;
+            const int id=output.getItemId(i);
+            jack.setBounds (0,i*28,width,28);
+            jack.setButtonText (output.getItemText(i));
+            jack.setTitle ("Patch to " + jack.getButtonText());
+            jack.setTooltip ("Route " + title.getText() + " to " + jack.getButtonText());
+            jack.setToggleState (output.getSelectedId()==id,juce::dontSendNotification);
+            jack.onClick = [this,id] {
+                if (valid() && !host.busy && !s.isRecording())
+                    s.setOutput (host.selected,id==1 ? Session::masterIndex : id-2);
+            };
+        }
+    }
+
     bool valid() const { return juce::isPositiveAndBelow (host.selected, s.tracks.size()); }
 
     void sync()
     {
         if (! host.consoleOpen) return;
+        if (palette!=&theme::now()) { palette=&theme::now(); hardware.apply(); }
         const bool free = ! s.isRecording() && ! host.busy && ! s.tracks.isEmpty();
         sends.setEnabled (free);
         cables.setEnabled (free && valid());
@@ -145,12 +208,13 @@ struct MainView::ConsoleDeck : juce::Component
             output.setSelectedId (s.output (row) < 0 ? 1 : s.output (row) + 2, juce::dontSendNotification);
             trigger.setSelectedId (r.source + 2, juce::dontSendNotification);
         }
+        patchJacks();
         arrangePads();
     }
 
     void layout (juce::Rectangle<int>& tools, juce::Rectangle<int>& area)
     {
-        for (auto* b : { &meters, &returns, &patch, &dock })
+        for (auto* b : { &meters, &returns, &patch, &dock, &faders })
         {
             b->setVisible (host.consoleOpen);
             if (host.consoleOpen) b->setBounds (tools.removeFromLeft (b == &dock ? 86 : 72).reduced (2, 1));
@@ -179,6 +243,7 @@ struct MainView::ConsoleDeck : juce::Component
             title.setBounds (r.removeFromTop (28));
             outLabel.setBounds (r.removeFromTop (24));
             output.setBounds (r.removeFromTop (30));
+            patchView.setBounds (r.removeFromTop (juce::jlimit (0,196,r.getHeight()-162)));
             for (int b : { 0, 1 })
             {
                 sendLabels[b].setBounds (r.removeFromTop (21));
@@ -190,6 +255,10 @@ struct MainView::ConsoleDeck : juce::Component
         sync();
     }
 
+    float offset (int row) const
+    {
+        return row < 0 ? float(juce::Decibels::gainToDecibels(s.masterVolume())) : 0.f;
+    }
     int index (int i) const { return i == pads.size() - 1 ? Session::masterIndex : first + i; }
     void arrangePads()
     {
@@ -224,7 +293,7 @@ struct MainView::ConsoleDeck : juce::Component
         {
             const auto& l = i < 0 ? s.masterLevels : s.at (i).levels;
             auto id = i < 0 ? juce::String ("master") : s.at (i).json["id"].toString();
-            auto peak = juce::jmax (l.left, l.right);
+            auto peak = juce::jmax (l.left, l.right) + offset(i);
             if (peaks.count (id) == 0 || peak > peaks[id]) peaks[id] = peak;
         }
         repaint();
@@ -239,22 +308,31 @@ struct MainView::ConsoleDeck : juce::Component
             auto id = row < 0 ? juce::String ("master") : s.at (row).json["id"].toString();
             float peak = peaks.count (id) ? peaks.at (id) : -100;
             auto r = pads[i]->getBounds().reduced (3, 3);
+            const auto accent = row<0 ? theme::on : juce::Colour::fromString ("ff" + s.at(row).json["color"].toString().trimCharactersAtStart("#"));
             g.setColour (juce::Colour (0xff101915));
             g.fillRect (r);
-            auto line = r.removeFromTop (20);
+            g.setColour (accent);
+            g.fillRect (r.removeFromTop (3));
+            auto line = r.removeFromTop (19);
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
             g.setColour (peak >= 0 ? theme::red : theme::on);
             g.drawText (peak < -90 ? "--" : juce::String (peak, 1), line.removeFromRight (42), juce::Justification::centred);
             g.setColour (juce::Colours::white);
             g.drawText (row < 0 ? "MASTER" : s.at (row).json["name"].toString(), line.reduced (4, 0), juce::Justification::centredLeft);
             const int height = r.getHeight() / 2;
+            int channel = 0;
             for (float db : { l.left, l.right })
             {
                 auto lane = r.removeFromTop (height).reduced (4, 2);
+                db += offset(row);
+                g.setColour (juce::Colour(0xffcedbd4));
+                g.setFont (juce::FontOptions (10.f,juce::Font::bold));
+                g.drawText (channel++==0 ? "L" : "R",lane.removeFromLeft(12),juce::Justification::centred);
                 for (int k = 0; k < 24; ++k)
                 {
                     auto colour = k >= 23 ? theme::red : k >= 19 ? theme::on : theme::green;
-                    g.setColour (colour.withAlpha (db >= (k - 23) * 2.0f ? 1.0f : 0.15f));
+                    const bool held = peak>=-46 && juce::jlimit(0,23,int((peak+46)/2))==k;
+                    g.setColour (held ? juce::Colours::ivory : colour.withAlpha (db >= (k - 23) * 2.0f ? 1.0f : 0.15f));
                     int x = lane.getWidth() * k / 24;
                     g.fillRect (lane.getX() + x, lane.getY(), lane.getWidth() * (k + 1) / 24 - x - 1, lane.getHeight());
                 }

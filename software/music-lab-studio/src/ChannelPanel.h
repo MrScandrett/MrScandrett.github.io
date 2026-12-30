@@ -12,7 +12,7 @@ struct ChannelPanel : juce::Component
         Pedalboard::State state;
         std::array<juce::Slider,8> knobs;
         std::array<juce::TextButton,4> stomps, left, right;
-        juce::TextButton position, remove {"Remove"}, bypass;
+        juce::TextButton position, remove {"Remove"}, bypass, anti {"Drive / Fuzz ADAA"};
         bool off = false;
         float wet = 1;
         explicit BoardPanel (ChannelPanel& p) : owner (&p), state (p.session.tracks[p.track]->json)
@@ -23,6 +23,11 @@ struct ChannelPanel : juce::Component
             off = (bool)fx["bypass"];
             wet = (float)(double)fx.getProperty ("wet",1.);
             addAndMakeVisible (position); addAndMakeVisible (remove); addAndMakeVisible (bypass);
+            if (! fx.isObject()) state.adaa = true;
+            addAndMakeVisible (anti);
+            anti.setBounds (181,8,168,28);
+            anti.setTooltip ("Antiderivative antialiasing smooths the clipping of Honey Drive and Velvet Fuzz.");
+            anti.onClick = [this] { state.adaa = ! state.adaa; save(); };
             position.setBounds (10,8,165,28);
             position.setEnabled (GuitarAmp::find (track).isObject());
             position.onClick = [this] { state.after=!state.after; save(); };
@@ -62,6 +67,7 @@ struct ChannelPanel : juce::Component
         }
         void sync()
         {
+            anti.setToggleState (state.adaa, juce::dontSendNotification);
             position.setButtonText (state.after ? "After amp" : "Before amp");
             bypass.setButtonText (off ? "Enable board" : "Bypass board");
             for (size_t i=0;i<4;++i)
@@ -91,6 +97,7 @@ struct ChannelPanel : juce::Component
             }
             for (size_t i=0;i<8;++i) p.setProperty (Pedalboard::keys[i],state.values[i]);
             p.setProperty ("route",route);
+            p.setProperty ("studioADAA", (int)state.adaa);
             auto& obj=*fx.getDynamicObject();
             obj.setProperty ("type",Pedalboard::type); obj.setProperty ("params",params);
             obj.setProperty ("wet",wet); obj.setProperty ("bypass",off);
@@ -102,7 +109,7 @@ struct ChannelPanel : juce::Component
         {
             g.fillAll (juce::Colour (0xff1b1b1c));
             g.setColour (juce::Colours::wheat);
-            g.drawText ("IN  >  PEDALS  >  OUT",176,8,178,28,juce::Justification::centred);
+
             for (int i=0;i<4;++i)
             {
                 int x=10+140*i;

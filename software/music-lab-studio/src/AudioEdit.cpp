@@ -10,12 +10,12 @@ namespace
 void put (const var& obj, const char* key, const var& value) { obj.getDynamicObject()->setProperty (key, value); }
 double number (const var& obj, const char* key) { return SongFile::number (obj, key, 0); }
 
-std::unique_ptr<juce::AudioFormatWriter> writer (const File& file, double rate, unsigned channels)
+std::unique_ptr<juce::AudioFormatWriter> writer (const File& file, double rate, unsigned channels, int bits = 24)
 {
     auto stream = file.createOutputStream();
     if (! stream || ! stream->openedOk()) return {};
     juce::WavAudioFormat wav;
-    std::unique_ptr<juce::AudioFormatWriter> out (wav.createWriterFor (stream.get(), rate, channels, 24, {}, 0));
+    std::unique_ptr<juce::AudioFormatWriter> out (wav.createWriterFor (stream.get(), rate, channels, bits, {}, 0));
     if (out) stream.release();
     return out;
 }
@@ -84,6 +84,38 @@ void Session::clipLevel (int row, String id, double gain, double in, double out)
     clipsChanged (row);
 }
 
+int Session::fadeClips (int row, const juce::StringArray& ids, double in, double out)
+{
+    juce::Array<var> hit;
+    for (auto& id : ids) if (const auto c = clip (row, id); c["type"] == "audio") hit.add (c);
+    if (isRecording() || hit.isEmpty() || (in < 0 && out < 0)) return 0;
+    checkpoint();
+    for (auto& c : hit)
+    {
+        const double max = number (c, "duration") / 2;
+        if (in >= 0)  put (c, "fadeIn", juce::jmin (max, in));
+        if (out >= 0) put (c, "fadeOut", juce::jmin (max, out));
+    }
+    clipsChanged (row);
+    return hit.size();
+}
+
+int Session::fadeTo (int row, const juce::StringArray& ids, double beat, bool in)
+{
+    juce::Array<var> hit;
+    for (auto& id : ids)
+        if (const auto c = clip (row, id); c["type"] == "audio" && beat > number (c, "start") && beat < number (c, "start") + clipLength (c)) hit.add (c);
+    if (isRecording() || hit.isEmpty()) return 0;
+    checkpoint();
+    for (auto& c : hit)
+    {
+        const double from = (beat - number (c, "start")) * song.secondsPerBeat(), length = number (c, "duration");
+        put (c, in ? "fadeIn" : "fadeOut", juce::jmin (length / 2, in ? from : length - from));
+    }
+    clipsChanged (row);
+    return hit.size();
+}
+
 Result Session::crossfade (int row, String id)
 {
     const auto left = clip (row, id);
@@ -117,6 +149,208 @@ Result Session::crossfade (int row, String id)
     put (right, "duration", number (right, "duration") + before);
     put (left, "fadeOut", fade);
     put (right, "fadeIn", fade);
+    clipsChanged (row);
+    return Result::ok();
+}
+
+namespace
+{
+/** One clip on its way into a joined recording. Positions are samples at the new file's rate. */
+struct Piece
+{
+    var clip;
+    std::shared_ptr<juce::AudioFormatReader> reader;
+    juce::AudioBuffer<float> converted;     // only when the clip's file has another sample rate
+    juce::int64 at = 0, first = 0, length = 0;
+    double gain = 1, in = 0, out = 0;
+    juce::int64 end() const { return at + length; }
+
+    void convert (double rate)
+    {
+        const double ratio = reader->sampleRate / rate;
+        if (std::abs (ratio - 1) < 1.e-9) return;
+        // The filter needs sound from before and after the cut, and answers a little late.
+        juce::Interpolators::WindowedSinc sinc;
+        const auto from = std::llround (SongFile::number (clip, "offset", 0) * reader->sampleRate);
+        // Start where that lateness comes out nearest to whole samples, so the sound stays in time.
+        const auto skipFor = [&] (int l) { return (l + sinc.getBaseLatency()) / ratio; };
+        const auto miss = [&] (int l) { return std::abs (skipFor (l) - std::round (skipFor (l))); };
+        int lead = 256;
+        for (int l = 257; l < 512; ++l) if (miss (l) < miss (lead) - 1.e-6) lead = l;
+        const int skip = juce::roundToInt (skipFor (lead)), wanted = skip + (int) length;
+        juce::AudioBuffer<float> source ((int) reader->numChannels, (int) std::ceil (wanted * ratio) + lead), all (source.getNumChannels(), wanted);
+        source.clear();
+        reader->read (&source, 0, source.getNumSamples(), from - lead, true, true);
+        converted.setSize (source.getNumChannels(), (int) length);
+        for (int ch = 0; ch < source.getNumChannels(); ++ch)
+        {
+            sinc.reset();
+            sinc.process (ratio, source.getReadPointer (ch), all.getWritePointer (ch), wanted);
+            converted.copyFrom (ch, 0, all, ch, skip, (int) length);
+        }
+    }
+
+    void addTo (juce::AudioBuffer<float>& mix, juce::int64 start) const
+    {
+        const auto a = std::max (start, at), b = std::min (start + mix.getNumSamples(), end());
+        if (b <= a) return;
+        const int count = (int) (b - a), channels = (int) reader->numChannels;
+        juce::AudioBuffer<float> part (channels, count);
+        if (converted.getNumSamples() > 0) for (int ch = 0; ch < channels; ++ch) part.copyFrom (ch, 0, converted, ch, (int) (a - at), count);
+        else reader->read (&part, 0, count, first + a - at, true, true);
+        for (int ch = 0; ch < mix.getNumChannels(); ++ch)
+        {
+            const auto* from = part.getReadPointer (std::min (ch, channels - 1));
+            auto* to = mix.getWritePointer (ch, (int) (a - start));
+            for (int i = 0; i < count; ++i)
+            {
+                const double p = (double) (a - at + i);
+                double level = gain;
+                if (p < in) level *= p / in;
+                if (length - p < out) level *= (length - p) / out;
+                to[i] += (float) (from[i] * level);
+            }
+        }
+    }
+};
+}
+
+Result Session::joinClips (int row, const juce::StringArray& ids, String* joined)
+{
+    if (isRecording() || ! juce::isPositiveAndBelow (row, tracks.size())) return Result::fail ("Stop recording first.");
+    std::vector<var> list;
+    if (auto* all = tracks[row]->json["clips"].getArray())
+        for (auto& c : *all) if (ids.contains (c["id"].toString())) list.push_back (c);
+    if (list.size() < 2) return Result::fail ("Choose two or more clips on one track.");
+    std::stable_sort (list.begin(), list.end(), [] (auto& a, auto& b) { return number (a, "start") < number (b, "start"); });
+
+    const bool audio = list.front()["type"] == "audio";
+    const double spb = song.secondsPerBeat(), from = number (list.front(), "start");
+    double to = from;
+    for (auto& c : list)
+    {
+        if ((bool) c["muted"]) return Result::fail ("Unmute the muted clip, or leave it out. Joining would lose it.");
+        if ((c["type"] == "audio") != audio || (! audio && ! c["notes"].isArray())) return Result::fail ("Join audio clips with audio clips, and note clips with note clips.");
+        to = std::max (to, number (c, "start") + clipLength (c));
+    }
+
+    auto whole = list.front().clone();
+    put (whole, "id", SongFile::newId());
+
+    if (audio)
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::vector<Piece> pieces;
+        double rate = 0;
+        unsigned channels = 1;
+        for (auto& c : list)
+        {
+            Piece p;
+            p.clip = c;
+            p.reader.reset (formats.createReaderFor (song.audioFile (c["bufferId"].toString())));
+            if (! p.reader || p.reader->numChannels > 2 || p.reader->sampleRate <= 0) return Result::fail ("The original mono or stereo audio is unavailable for " + c["name"].toString() + ".");
+            rate = std::max (rate, p.reader->sampleRate);
+            channels = std::max (channels, (unsigned) p.reader->numChannels);
+            pieces.push_back (std::move (p));
+        }
+        juce::int64 total = 0;
+        for (auto& p : pieces)
+        {
+            p.at = std::llround ((number (p.clip, "start") - from) * spb * rate);
+            p.first = std::llround (number (p.clip, "offset") * rate);
+            p.length = std::llround (number (p.clip, "duration") * rate);
+            p.gain = SongFile::number (p.clip, "gain", 1);
+            p.in = number (p.clip, "fadeIn") * rate;
+            p.out = number (p.clip, "fadeOut") * rate;
+            total = std::max (total, p.end());
+        }
+        // Playback softens every cut by 6 ms. The seams keep that, except where a split is only being put back together.
+        const double soft = 0.006 * rate;
+        std::vector<bool> healedIn (pieces.size()), healedOut (pieces.size());
+        for (size_t i = 0; i < pieces.size(); ++i)
+            for (size_t k = 0; k < pieces.size(); ++k)
+            {
+                auto &a = pieces[i], &b = pieces[k];
+                if (i == k || healedOut[i] || healedIn[k] || a.clip["bufferId"] != b.clip["bufferId"] || a.gain != b.gain || a.out > 0 || b.in > 0
+                    || std::abs (a.end() - b.at) > 1 || std::abs (a.first + a.length - b.first) > 1) continue;
+                const auto end = b.end();
+                b.at = a.end();
+                b.first = a.first + a.length;
+                b.length = end - b.at;
+                healedOut[i] = healedIn[k] = true;
+            }
+        for (size_t i = 0; i < pieces.size(); ++i)
+        {
+            auto& p = pieces[i];
+            if (p.at > 0 && ! healedIn[i]) p.in = std::max (p.in, soft);
+            if (p.end() < total && ! healedOut[i]) p.out = std::max (p.out, soft);
+            p.convert (rate);
+        }
+
+        const auto dest = song.recordingsFolder().getChildFile ("join-" + SongFile::newId() + ".wav");
+        auto out = writer (dest, rate, channels, 32);       // floating point, so clips that overlap can't clip
+        bool ok = out != nullptr;
+        juce::AudioBuffer<float> mix ((int) channels, 65536);
+        for (juce::int64 at = 0; ok && at < total; at += mix.getNumSamples())
+        {
+            mix.clear();
+            for (auto& p : pieces) p.addTo (mix, at);
+            ok = out->writeFromAudioSampleBuffer (mix, 0, (int) std::min<juce::int64> (mix.getNumSamples(), total - at));
+        }
+        ok = ok && out->flush();
+        out.reset();
+        if (! ok || total <= 0) { dest.deleteFile(); return Result::fail ("The joined audio couldn't be written. The clips are unchanged."); }
+
+        checkpoint();
+        put (whole, "bufferId", song.addRecording (dest, whole["name"].toString(), rate));
+        put (whole, "offset", 0.0);
+        put (whole, "duration", total / rate);
+        put (whole, "gain", 1.0);
+        put (whole, "fadeIn", 0.0);
+        put (whole, "fadeOut", 0.0);
+    }
+    else
+    {
+        juce::Array<var> notes;
+        var score;
+        for (auto& c : list)
+        {
+            const double by = number (c, "start") - from, length = clipLength (c);
+            for (auto& n : *c["notes"].getArray())
+            {
+                const double at = number (n, "start");
+                if (at < 0 || at >= length) continue;           // hidden past the clip's edge, and silent there
+                auto copy = n.clone();
+                put (copy, "start", at + by);
+                if (SongFile::number (n, "duration", 0.25) > length - at) put (copy, "duration", length - at);
+                notes.add (copy);
+            }
+            if (! c["score"].isObject()) continue;
+            const auto page = c["score"].clone();
+            for (auto* kind : { "dynamics", "hairpins", "slurs" })
+                if (auto* marks = page[kind].getArray())
+                    for (auto& m : *marks)
+                        for (auto* place : { "at", "from", "to" }) if (m.hasProperty (place)) put (m, place, number (m, place) + by);
+            if (! score.isObject()) { score = page; continue; }
+            for (auto* kind : { "dynamics", "hairpins", "slurs" })
+                if (auto* marks = page[kind].getArray())
+                {
+                    if (! score[kind].isArray()) put (score, kind, juce::Array<var>());
+                    score[kind].getArray()->addArray (*marks);
+                }
+        }
+        std::stable_sort (notes.begin(), notes.end(), [] (auto& a, auto& b) { return number (a, "start") < number (b, "start"); });
+        checkpoint();
+        put (whole, "notes", notes);
+        put (whole, "length", to - from);
+        if (score.isObject()) put (whole, "score", score);
+    }
+
+    auto& clips = *tracks[row]->json["clips"].getArray();
+    for (int i = clips.size(); --i >= 0;) if (ids.contains (clips[i]["id"].toString())) clips.remove (i);
+    clips.add (whole);
+    if (joined != nullptr) *joined = whole["id"].toString();
     clipsChanged (row);
     return Result::ok();
 }

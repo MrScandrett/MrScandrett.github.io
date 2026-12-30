@@ -1,4 +1,5 @@
 #include "SelfTest.h"
+#include "AutomationPanel.h"
 #include "MainView.h"
 #include "TestTools.h"
 
@@ -124,6 +125,419 @@ static double loudness (const juce::File& f, double from, double to, int channel
     return juce::Decibels::gainToDecibels ((double) b.getRMSLevel (juce::jmin (channel, b.getNumChannels() - 1), 0, b.getNumSamples()), -200.0);
 }
 
+/** What is left when one file is taken from another, in dB. Silence on either side is a failure, not a match. */
+static double difference (const juce::File& a, const juce::File& b)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> x (formats.createReaderFor (a)), y (formats.createReaderFor (b));
+    if (x == nullptr || y == nullptr || x->sampleRate != y->sampleRate || x->numChannels != y->numChannels) return 200;
+    const int count = (int) juce::jmin (x->lengthInSamples, y->lengthInSamples);
+    juce::AudioBuffer<float> p ((int) x->numChannels, count), q ((int) x->numChannels, count);
+    x->read (&p, 0, count, 0, true, true);
+    y->read (&q, 0, count, 0, true, true);
+    if (p.getMagnitude (0, count) < 0.01f || q.getMagnitude (0, count) < 0.01f) return 200;
+    for (int ch = 0; ch < p.getNumChannels(); ++ch) p.addFrom (ch, 0, q, ch, 0, count, -1.f);
+    double worst = 0;           // the loudest 10 ms, so a click can't hide in the average
+    const int window = (int) (x->sampleRate / 100);
+    for (int at = 0; at + window < count; at += window) for (int ch = 0; ch < p.getNumChannels(); ++ch) worst = juce::jmax (worst, (double) p.getRMSLevel (ch, at, window));
+    return juce::Decibels::gainToDecibels (worst, -200.0);
+}
+
+static void testJoin (Session& s, const juce::File& out)
+{
+    // Files at the export's own rate show the join by itself, without the engine's converter in the way.
+    double own = 48000;
+    {
+        const auto f = out.getChildFile ("join-rate.wav");
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        if (s.exportWav (f).wasOk()) if (std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (f)); reader != nullptr) own = reader->sampleRate;
+    }
+    const double foreign = own == 48000 ? 44100 : 48000;
+    const auto tone = [&] (const juce::String& name, double rate, int channels)
+    {
+        const auto file = out.getChildFile (name);
+        juce::AudioBuffer<float> b (channels, (int) (3 * rate));
+        for (int ch = 0; ch < channels; ++ch) for (int i = 0; i < b.getNumSamples(); ++i)
+        {
+            const double t = i / rate * juce::MathConstants<double>::twoPi;
+            b.setSample (ch, i, (float) (0.15 * std::sin (t * (220 + 110 * ch)) + 0.1 * std::sin (t * 3100) + 0.05 * std::sin (t * 9000)));
+        }
+        file.deleteFile();
+        auto stream = file.createOutputStream();
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (stream.release(), rate, (unsigned) channels, 24, {}, 0));
+        w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+        return file;
+    };
+    const int row = s.tracks.size();
+    if (s.importMedia (tone ("join-own.wav", own, 2), 1).failed() || s.importMedia (tone ("join-mono.wav", own, 1), 0).failed() || s.importMedia (tone ("join-foreign.wav", foreign, 1), 9).failed()) return report ("join: import", false);
+    s.setSolo (row, true);
+    const auto clips = [&]() -> juce::Array<juce::var>& { return *s.tracks[row]->json["clips"].getArray(); };
+    const auto ids = [&] { juce::StringArray l; for (auto& c : clips()) l.add (c["id"].toString()); return l; };
+    int number = 0;
+    const auto render = [&] { const auto f = out.getChildFile ("join-" + juce::String (++number) + ".wav"); const auto r = s.exportWav (f); if (r.failed()) report ("join: export", false, r.getErrorMessage()); return f; };
+    const auto db = [] (double v) { return juce::String (v, 1) + " dB apart"; };
+
+    // Cut in three and put back: the cuts themselves must disappear.
+    const auto uncut = render();
+    const auto first = ids()[0];
+    s.splitClip (row, first, 2);
+    s.splitClip (row, first, 1.5);
+    juce::String made;
+    auto r = s.joinClips (row, ids(), &made);
+    double apart = difference (uncut, render());
+    report ("join: a split clip goes back to one, without a mark", r.wasOk() && clips().size() == 1 && clips()[0]["id"].toString() == made && apart < -90, r.wasOk() ? db (apart) : r.getErrorMessage());
+
+    // Four clips: one of them mono, a level, fades, a gap and an overlap.
+    const auto other = s.tracks[row + 1]->json["clips"][0]["id"].toString();
+    s.splitClip (row, made, 2);
+    s.splitClip (row, made, 1.5);
+    s.moveClip (row + 1, other, row, 3.2);
+    auto four = ids();
+    s.clipLevel (row, four[1], 0.5, 0.05, 0.1);
+    s.clipLevel (row, four[3], 2.0, 0.02, 0.3);
+    s.moveClip (row, four[2], row, 2.4);
+    const auto before = render();
+    const int depth = clips().size();
+    r = s.joinClips (row, four, &made);
+    apart = difference (before, render());
+    report ("join: four clips sound the same as one", depth == 4 && r.wasOk() && clips().size() == 1 && apart < -60, r.wasOk() ? db (apart) : r.getErrorMessage());       // only the last 6 ms of the last fade differ
+    report ("join: one undo brings the four back", s.undo() && clips().size() == 4 && difference (before, render()) < -90);
+    report ("join: redo", s.redo() && clips().size() == 1);
+    const auto saved = out.getChildFile ("join.mlab.zip");
+    report ("join: save", s.save (saved).wasOk());
+    s.undo();
+
+    s.muteClip (row, four[1], true);
+    report ("join: a muted clip isn't lost", s.joinClips (row, four).failed() && clips().size() == 4);
+    s.muteClip (row, four[1], false);
+    report ("join: one clip is nothing to join", s.joinClips (row, { four[0] }).failed());
+
+    // Another sample rate, after the rest. Conversion can move it by a fraction of a sample, and no more.
+    s.moveClip (row + 2, s.tracks[row + 2]->json["clips"][0]["id"].toString(), row, 9);
+    const auto mixed = render();
+    r = s.joinClips (row, ids());
+    apart = difference (mixed, render());
+    report ("join: clips recorded at different rates", r.wasOk() && clips().size() == 1 && apart < -35, r.wasOk() ? db (apart) : r.getErrorMessage());
+    s.undo();
+
+    // Notes, with sheet music marks
+    const auto a = s.addNotesClip (0, 40, 4), b = s.addNotesClip (0, 46, 4);
+    s.setScore (0, a, *juce::JSON::parse (R"([{"pitch":60,"start":0,"duration":1,"velocity":0.5,"marks":["accent"]},{"pitch":62,"start":3,"duration":3,"velocity":0.5}])").getArray(), juce::JSON::parse (R"({"dynamics":[{"at":0,"mark":"p"}]})"), 4);
+    s.setScore (0, b, *juce::JSON::parse (R"([{"pitch":64,"start":1,"duration":1,"velocity":0.7},{"pitch":65,"start":2,"duration":1,"velocity":0.7}])").getArray(), juce::JSON::parse (R"({"dynamics":[{"at":1,"mark":"f"}],"slurs":[{"from":1,"to":2}]})"), 4);
+    r = s.joinClips (0, { b, a }, &made);
+    const auto c = s.clip (0, made);
+    const auto num = [] (const juce::var& v) { return (double) v; };
+    report ("join: notes keep their beats", r.wasOk() && num (c["start"]) == 40 && num (c["length"]) == 10 && c["notes"].size() == 4 && num (c["notes"][1]["duration"]) == 1
+            && num (c["notes"][2]["start"]) == 7 && num (c["notes"][3]["start"]) == 8 && c["notes"][0]["marks"].size() == 1, r.wasOk() ? juce::JSON::toString (c["notes"], true) : r.getErrorMessage());
+    report ("join: sheet music marks move with them", c["score"]["dynamics"].size() == 2 && num (c["score"]["dynamics"][1]["at"]) == 7 && num (c["score"]["slurs"][0]["from"]) == 7 && num (c["score"]["slurs"][0]["to"]) == 8);
+    s.undo();
+    report ("join: undo brings the note clips and their marks back", s.clip (0, a).isObject() && num (s.clip (0, b)["score"]["dynamics"][0]["at"]) == 1);
+}
+
+/** The way a person does it: Shift-click each clip, then Command-J. */
+static void testJoinWindow (Session& s, const juce::File& out)
+{
+    const int row = 2;
+    auto& clips = *s.tracks[row]->json["clips"].getArray();
+    while (clips.size() > 1) s.deleteClip (row, clips.getLast()["id"].toString());
+    const auto id = clips[0]["id"].toString();
+    const double start = SongFile::number (clips[0], "start", 0), length = s.clipLength (clips[0]);
+    for (int i = 3; i > 0; --i) s.splitClip (row, id, start + length * i / 4);
+    MainView view (s);
+    view.setSize (1400, 800);
+    wait (300);
+    auto* lane = findChild<juce::Component> (view, [] (auto& c) { return c.getTitle().startsWith ("Track 3,"); });
+    if (lane == nullptr || clips.size() != 4) return report ("join window: four clips to choose", false, juce::String (clips.size()));
+
+    const auto item = [&]
+    {
+        const int edit = view.getMenuBarNames().indexOf ("Edit");
+        const auto menu = view.getMenuForIndex (edit, "Edit");
+        for (juce::PopupMenu::MenuItemIterator i (menu); i.next();) if (i.getItem().text == "Join Clips") return i.getItem().isEnabled ? 1 : 0;
+        return -1;
+    };
+    const double total = juce::jmax (8.0, std::ceil (s.song.lengthSeconds() / (4 * s.song.secondsPerBeat()) + 1.5)) * 4;
+    const auto source = juce::Desktop::getInstance().getMainMouseSource();
+    const auto now = juce::Time::getCurrentTime();
+    const int before = item();
+    for (int i = 0; i < 4; ++i)
+    {
+        const juce::Point<float> p { 330 + (float) ((start + length * (i + 0.5) / 4) / total * (lane->getWidth() - 330)), 45.0f };
+        const juce::MouseEvent e (source, p, juce::ModifierKeys::leftButtonModifier | (i > 0 ? juce::ModifierKeys::shiftModifier : 0), 1.0f, 0, 0, 0, 0, lane, lane, now, p, now, 1, false);
+        lane->mouseDown (e);
+        lane->mouseUp (e);
+    }
+    const auto picture = [&] (const char* name)
+    {
+        juce::FileOutputStream f (out.getChildFile (name));
+        f.setPosition (0); f.truncate();
+        juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 1.0f), f);
+    };
+    picture ("join-chosen.png");
+    report ("join window: the menu wakes up when clips are chosen", before == 0 && item() == 1, juce::String (before) + ", " + juce::String (item()));
+    view.keyPressed (juce::KeyPress ('j', juce::ModifierKeys::commandModifier, 0));
+    wait (200);
+    picture ("join-done.png");
+    report ("join window: Command-J makes one clip of four", clips.size() == 1 && std::abs (s.clipLength (clips[0]) - length) < 0.001, juce::String (clips.size()));
+    view.keyPressed (juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0));
+    wait (200);
+    report ("join window: Command-Z brings them back", s.tracks[row]->json["clips"].size() == 4);
+}
+
+/** Choosing, copying and pasting several clips, and moving and copying whole tracks, by mouse and keyboard. */
+static void testArranging (Session& s, const juce::File& out)
+{
+    const int row = 2;
+    const auto clips = [&] (int t) -> juce::Array<juce::var>& { return *s.tracks[t]->json["clips"].getArray(); };
+    const auto names = [&] { juce::StringArray l; for (auto* t : s.tracks) l.add (t->json["name"].toString()); return l.joinIntoString (", "); };
+    const auto num = [] (const juce::var& c, const char* key) { return SongFile::number (c, key, -1); };
+    while (clips (row).size() > 1) s.deleteClip (row, clips (row).getLast()["id"].toString());
+    const auto id = clips (row)[0]["id"].toString();
+    const double start = num (clips (row)[0], "start"), length = s.clipLength (clips (row)[0]);
+    for (int i = 3; i > 0; --i) s.splitClip (row, id, start + length * i / 4);
+
+    MainView view (s);
+    view.setSize (1400, 800);
+    wait (300);
+    const auto picture = [&] (const char* name)
+    {
+        juce::FileOutputStream f (out.getChildFile (name));
+        f.setPosition (0); f.truncate();
+        juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 1.0f), f);
+    };
+    const auto lane = [&] (int t) { return findChild<juce::Component> (view, [&] (auto& c) { return c.getTitle().startsWith ("Track " + juce::String (t + 1) + ","); }); };
+    const auto source = juce::Desktop::getInstance().getMainMouseSource();
+    const auto now = juce::Time::getCurrentTime();
+    const auto drag = [&] (juce::Component& c, juce::Point<float> from, juce::Point<float> to, const char* halfway = nullptr)
+    {
+        const auto event = [&] (juce::Point<float> p, bool moved) { return juce::MouseEvent (source, p, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &c, &c, now, from, now, 1, moved); };
+        c.mouseDown (event (from, false));
+        c.mouseDrag (event ((from + to) / 2.0f, true));
+        c.mouseDrag (event (to, true));
+        if (halfway != nullptr) picture (halfway);
+        c.mouseUp (event (to, true));
+        wait (100);
+    };
+    const auto key = [&] (int code, int mods) { view.keyPressed (juce::KeyPress (code, mods, 0)); wait (150); };
+    constexpr int cmd = juce::ModifierKeys::commandModifier, shift = juce::ModifierKeys::shiftModifier, alt = juce::ModifierKeys::altModifier;
+    const auto x = [&] (double beat)
+    {
+        const double total = juce::jmax (8.0, std::ceil (s.song.lengthSeconds() / (4 * s.song.secondsPerBeat()) + 1.5)) * 4;
+        return 330 + (float) (beat / total * (lane (row)->getWidth() - 330));
+    };
+
+    // Everything on the track, copied to a new place with the same spacing
+    view.select (row);
+    key ('a', cmd);
+    key ('c', cmd);
+    s.setPosition (16 * s.song.secondsPerBeat());
+    key ('v', cmd);
+    bool spaced = clips (row).size() == 8;
+    for (int i = 0; spaced && i < 4; ++i) spaced = std::abs (num (clips (row)[4 + i], "start") - num (clips (row)[i], "start") - 16 + start) < 0.001 && num (clips (row)[4 + i], "offset") == num (clips (row)[i], "offset");
+    report ("arrange: choose all, copy and paste keep the spacing", spaced, juce::String (clips (row).size()));
+    key (juce::KeyPress::deleteKey, 0);
+    report ("arrange: the pasted clips are the chosen ones", clips (row).size() == 4 && num (clips (row)[0], "start") == start, juce::String (clips (row).size()));
+
+    // A box from the empty part after the last clip, back over the last two
+    drag (*lane (row), { x (start + length + 2), 45 }, { x (start + length * 0.6), 45 }, "arrange-box.png");
+    key ('x', cmd);
+    report ("arrange: a box chooses what it touches, and cut takes it", clips (row).size() == 2, juce::String (clips (row).size()));
+    key ('z', cmd);
+    report ("arrange: undo brings the cut clips back", clips (row).size() == 4);
+    view.select (0);
+    key ('v', cmd);
+    report ("arrange: audio doesn't go on an instrument track", clips (0).size() == 1);
+
+    // A track dragged by its name, without anything being opened again
+    const auto before = names();
+    auto* engineTrack = s.tracks[row]->track.get();
+    view.select (row);
+    drag (*lane (row), { 60, 10 }, { 60, 10 - 184 }, "arrange-drag.png");
+    report ("arrange: drag a track to the top", names() == "Vocals, Keys, Drums" && s.tracks[0]->track.get() == engineTrack, names());
+    key (juce::KeyPress::downKey, cmd | alt);
+    report ("arrange: Option-Command-Down follows the moved track", names() == "Keys, Vocals, Drums", names());
+    key ('z', cmd); key ('z', cmd);
+    report ("arrange: undo puts the tracks back and keeps them running", names() == before && s.tracks[row]->track.get() == engineTrack, names());
+    key ('z', cmd | shift);
+    report ("arrange: redo", names() == "Vocals, Keys, Drums" && s.song.project["tracks"][0]["name"].toString() == "Vocals", names());
+    key ('z', cmd);
+    drag (*lane (0), { 60, 10 }, { 60, 14 });
+    report ("arrange: a click on a name moves nothing", names() == before, names());
+
+    // A copy of a track, with a plugin that has been changed since it was loaded
+    juce::String loaded = "not yet";
+    s.loadInstalled (row, { "AudioUnit:Effects/aufx,dely,appl", "AUDelay", true, false }, true, [&] (juce::Result r) { loaded = r.failed() ? r.getErrorMessage() : juce::String(); });
+    for (int i = 0; i < 400 && loaded == "not yet"; ++i) wait (50);
+    report ("arrange: load a plugin", loaded.isEmpty() && s.slots (row).size() == 1, loaded);
+    if (s.slots (row).size() != 1) return;
+    const auto knob = [&] (int t) -> tracktion::engine::AutomatableParameter::Ptr
+    {
+        for (auto& d : s.devices (t)) if (d.plugin != nullptr && d.unit.isEmpty() && ! d.standIn) return d.plugin->getAutomatableParameter (0);
+        return {};
+    };
+    knob (row)->setNormalisedParameter (0.37f, juce::sendNotificationSync);
+    const auto plugin = s.slots (row)[0].id;
+    s.writeLane (row, { plugin, knob (row)->paramID, {} }, juce::JSON::parse (R"([{"b":30,"v":0.37},{"b":31,"v":0.37}])"));
+    const int bus = s.addBus();
+    s.setOutput (row, bus);
+    view.select (row);
+    key ('d', cmd | shift);
+    for (int i = 0; i < 400 && s.slots (row + 1).size() != 1; ++i) wait (50);
+    const auto a = s.tracks[row]->json, c = s.tracks[row + 1]->json;
+    report ("arrange: duplicate a track", s.tracks.size() == 5 && c["name"].toString() == "Vocals copy" && c["clips"].size() == a["clips"].size() && c["id"] != a["id"] && c["clips"][0]["id"] != a["clips"][0]["id"]
+            && c["clips"][0]["bufferId"] == a["clips"][0]["bufferId"], names());
+    const auto copy = knob (row + 1), original = knob (row);
+    report ("arrange: the copy has its own plugin, set the same", copy != nullptr && copy != original && std::abs (copy->getCurrentNormalisedValue() - 0.37f) < 0.01f, copy != nullptr ? juce::String (copy->getCurrentNormalisedValue(), 3) : "missing");
+    const auto theirs = s.slots (row + 1);
+    report ("arrange: its automation drives its own plugin", theirs.size() == 1 && theirs[0].id != plugin && c["studioLanes"][0]["device"].toString() == theirs[0].id && a["studioLanes"][0]["device"].toString() == plugin);
+    report ("arrange: it goes to the same bus", s.output (row) == s.output (row + 1) && s.output (row) == s.tracks.size() - 1);
+    picture ("arrange-copy.png");
+
+    // Heard: two of the same are 6 dB louder than one
+    const auto level = [&] (const char* name) { const auto f = out.getChildFile (name); return s.exportWav (f).wasOk() ? loudness (f, 1.52, 1.58) : -200.0; };
+    const double two = level ("arrange-two.wav");
+    s.setMute (row + 1, true);
+    const double one = level ("arrange-one.wav");
+    report ("arrange: the copy sounds like the original", one > -60 && std::abs (two - one - 6.02) < 0.3, juce::String (one, 2) + " dB, then " + juce::String (two, 2) + " dB");
+    s.setMute (row + 1, false);
+    const auto saved = out.getChildFile ("arrange.mlab.zip");
+    report ("arrange: save", s.save (saved).wasOk());
+    s.undo(); s.undo(); s.undo();
+    // The song is built again, and its plugins open one by one.
+    for (int i = 0; i < 400 && s.slots (row).isEmpty(); ++i) wait (50);
+    for (int i = 0; i < 100 && knob (row) == nullptr; ++i) wait (50);
+    report ("arrange: undo takes the copy away", s.tracks.size() == 4 && knob (row) != nullptr && std::abs (knob (row)->getCurrentNormalisedValue() - 0.37f) < 0.01f, names());
+}
+
+/** Trim, fade, marker and track keys, as pressed. */
+static void testShortcuts (Session& s, const juce::File& out)
+{
+    const int row = 2;
+    const auto clips = [&]() -> juce::Array<juce::var>& { return *s.tracks[row]->json["clips"].getArray(); };
+    const auto num = [] (const juce::var& c, const char* key) { return SongFile::number (c, key, 0); };
+    const auto near = [] (double a, double b) { return std::abs (a - b) < 0.001; };
+    while (clips().size() > 1) s.deleteClip (row, clips().getLast()["id"].toString());
+    const double spb = s.song.secondsPerBeat(), start = num (clips()[0], "start"), length = s.clipLength (clips()[0]), offset = num (clips()[0], "offset");
+
+    MainView view (s);
+    view.setSize (1400, 800);
+    wait (300);
+    const auto key = [&] (int code, int mods = 0) { view.keyPressed (juce::KeyPress (code, mods, 0)); wait (120); };
+    constexpr int cmd = juce::ModifierKeys::commandModifier, shift = juce::ModifierKeys::shiftModifier, alt = juce::ModifierKeys::altModifier;
+    const auto at = [&] (double beat) { s.setPosition (beat * spb); wait (30); };
+    const auto beat = [&] { return s.position() / spb; };
+    const auto markers = [&] { juce::StringArray l; if (auto* list = s.song.project["markers"].getArray()) for (auto& m : *list) l.add (m["name"].toString() + "@" + juce::String (num (m, "b"), 2)); return l.joinIntoString (", "); };
+
+    view.select (row);
+    key ('a', cmd);
+    at (start + 1);
+    key ('[', cmd);
+    report ("keys: trim the start, and the sound stays put", near (num (clips()[0], "start"), start + 1) && near (num (clips()[0], "offset"), offset + spb) && near (s.clipLength (clips()[0]), length - 1));
+    at (start + length - 1);
+    key (']', cmd);
+    report ("keys: trim the end", near (num (clips()[0], "start"), start + 1) && near (s.clipLength (clips()[0]), length - 2));
+    at (start);
+    key (']', cmd);
+    report ("keys: a playhead outside the clip trims nothing", near (s.clipLength (clips()[0]), length - 2));
+    key ('z', cmd); key ('z', cmd);
+    report ("keys: one undo for each trim", near (num (clips()[0], "start"), start) && near (s.clipLength (clips()[0]), length));
+
+    at (start + 1);
+    key ('{', cmd | shift);
+    at (start + length - 0.5);
+    key ('}', cmd | shift);
+    report ("keys: fade in to the playhead and out from it", near (num (clips()[0], "fadeIn"), spb) && near (num (clips()[0], "fadeOut"), 0.5 * spb), juce::String (num (clips()[0], "fadeIn"), 3) + ", " + juce::String (num (clips()[0], "fadeOut"), 3));
+    key ('z', cmd); key ('z', cmd);
+
+    // Fades on several, through the box itself
+    const auto id = clips()[0]["id"].toString();
+    s.splitClip (row, id, start + 2); s.splitClip (row, id, start + 1);
+    key ('a', cmd);
+    key ('f', cmd);
+    auto* box = dynamic_cast<juce::AlertWindow*> (juce::Component::getCurrentlyModalComponent());
+    report ("keys: Command-F asks about every chosen clip", box != nullptr && box->getName().contains ("3 clips"), box != nullptr ? box->getName() : "no box");
+    if (box != nullptr)
+    {
+        box->getTextEditor ("fadeIn")->setText ("20"); box->getTextEditor ("fadeOut")->setText ("9999");
+        box->exitModalState (1);
+        wait (200);
+        bool all = clips().size() == 3;
+        for (auto& c : clips()) all = all && near (num (c, "fadeIn"), 0.02) && near (num (c, "fadeOut"), num (c, "duration") / 2);
+        report ("keys: the fades are on all of them, no longer than half", all);
+        key ('z', cmd);
+        bool none = clips().size() == 3;
+        for (auto& c : clips()) none = none && num (c, "fadeIn") == 0 && num (c, "fadeOut") == 0;
+        report ("keys: one undo takes them all off", none);
+    }
+
+    // Markers, stopped and playing
+    s.setLoop ({});
+    at (4); key ('m');
+    at (8); key ('m'); key ('m');
+    report ("keys: M adds markers, and only one in a place", markers() == "Marker 1@4.00, Marker 2@8.00", markers());
+    at (0); key (juce::KeyPress::rightKey, alt);
+    const double one = beat(); key (juce::KeyPress::rightKey, alt);
+    const double two = beat(); key (juce::KeyPress::rightKey, alt);
+    const double three = beat(); key (juce::KeyPress::leftKey, alt);
+    report ("keys: Option and the arrows go between them", near (one, 4) && near (two, 8) && near (three, 8) && near (beat(), 4), juce::String (one) + ", " + juce::String (two) + ", " + juce::String (beat()));
+    key (juce::KeyPress::returnKey, alt);
+    report ("keys: Option-Return goes to the end", near (s.position(), s.song.lengthSeconds()) && s.position() > 0, juce::String (s.position(), 2));
+    key (juce::KeyPress::returnKey);
+    report ("keys: Return still goes to the start", s.position() == 0);
+    key ('l', cmd | alt);           // nothing: only to show that Option isn't ignored
+    report ("keys: Option-Command-L isn't Command-L", ! s.loop().on);
+
+    at (12);
+    s.play();
+    wait (100);
+    key ('m');
+    const bool still = s.isPlaying();
+    s.stop();
+    report ("keys: M while the song plays, without stopping it", still && s.song.project["markers"].size() == 3 && num (s.song.project["markers"][2], "b") >= 12 && num (s.song.project["markers"][2], "b") < 14, markers());
+
+    // Every shortcut in the menus belongs to one command
+    juce::StringArray doubles;
+    std::map<int, juce::String> seen;
+    for (auto& n : view.getMenuBarNames())
+    {
+        const auto menu = view.getMenuForIndex (view.getMenuBarNames().indexOf (n), n);
+        for (juce::PopupMenu::MenuItemIterator i (menu, true); i.next();)
+            if (auto& item = i.getItem(); item.commandManager != nullptr)
+                if (const auto [was, fresh] = seen.insert ({ item.itemID, item.text }); ! fresh && was->second != item.text) doubles.add (was->second + " and " + item.text);
+    }
+    report ("keys: no two menu commands share a shortcut", seen.size() > 25 && doubles.isEmpty(), doubles.isEmpty() ? juce::String ((int) seen.size()) : doubles.joinIntoString ("; "));
+
+    const int count = s.tracks.size();
+    key ('a', cmd | alt); wait (200);
+    const bool sound = s.tracks.size() == count + 1 && ! s.tracks.getLast()->isInstrument();
+    key ('s', cmd | alt); wait (200);
+    report ("keys: Option-Command-A and S add tracks", sound && s.tracks.size() == count + 2 && s.tracks.getLast()->isInstrument());
+    const auto file = out.getChildFile ("keys.png");
+    juce::FileOutputStream f (file);
+    f.setPosition (0); f.truncate();
+    juce::PNGImageFormat().writeImageToStream (view.createComponentSnapshot (view.getLocalBounds(), true, 1.0f), f);
+}
+
+int runJoinTest (const juce::StringArray& args)
+{
+    StudioLook look;
+    juce::LookAndFeel::setDefaultLookAndFeel (&look);
+    {
+        Session s ("Music Lab Studio Self Test", 0);
+        const bool open = s.open (juce::File (option (args, "--song"))).wasOk();
+        report ("join: open", open);
+        if (open) testJoin (s, juce::File (option (args, "--out")));
+        if (open) testJoinWindow (s, juce::File (option (args, "--out")));
+        if (open && s.open (juce::File (option (args, "--song"))).wasOk()) testArranging (s, juce::File (option (args, "--out")));
+        if (open && s.open (juce::File (option (args, "--song"))).wasOk()) testShortcuts (s, juce::File (option (args, "--out")));
+    }
+    juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+    return 0;
+}
+
 int runDeskTest (const juce::StringArray& args)
 {
     testNotation();
@@ -151,6 +565,41 @@ int runDeskTest (const juce::StringArray& args)
             const double automated = burst();
             report ("automation: gain reaches the render", near (plain - automated, 6.02), show (plain, automated));
             report ("automation: undo restores the static fader", s.undo() && near (burst(), plain));
+            const auto& vol=lanes.getReference(0);
+            const auto& pan=lanes.getReference(1);
+            s.armLane(2,vol,AutomationPass::touch);
+            s.followPass(1);
+            report ("automation: touch waits for motion",!s.pass.active());
+            s.ride(2,.5);
+            s.followPass(3.5);
+            s.releaseLane(2,vol);
+            report ("automation: touch return", !s.pass.active() && near(s.laneValue(2,vol,3),.5,.001)
+                    && near(s.laneValue(2,vol,4),1,.001) && near(s.laneValue(2,vol,1),1,.001));
+            s.finishPass();
+            const double touched=burst();
+            report ("automation: captured touch renders", near(plain-touched,6.02),show(plain,touched));
+            const auto touchFile=out.getChildFile("touch.mlab.zip");
+            report ("automation: save touch",s.save(touchFile).wasOk());
+            report ("automation: undo touch",s.undo() && !s.lanePoints(2,vol).size());
+            s.armLane(2,pan,AutomationPass::latch);
+            s.ride(1,-.75);
+            s.ride(2,.65);
+            s.releaseLane(2,pan);
+            s.followPass(4);
+            report ("automation: latch holds",s.pass.active() && near(s.pass.value,.65,.001));
+            s.stop();
+            report ("automation: stop disarms",s.pass.mode==AutomationPass::read && near(s.laneValue(2,pan,3),.65,.001));
+            report ("automation: undo latch",s.undo() && !s.lanePoints(2,pan).size());
+            s.armLane(2,vol,AutomationPass::write);
+            s.followPass(0);
+            report ("automation: write starts without gesture",s.pass.active());
+            s.ride(2,.25);
+            s.followPass(4);
+            s.followPass(.1);
+            report ("automation: loop disarms",s.pass.mode==AutomationPass::read && near(s.laneValue(2,vol,3),.25,.001));
+            report ("automation: undo write",s.undo() && !s.lanePoints(2,vol).size());
+            report ("automation: reopen touch",s.open(touchFile).wasOk() && near(s.laneValue(2,vol,3),.5,.001));
+            report ("automation: restore baseline",s.open(song).wasOk());
             const auto previous = s.loop();
             const auto file = out.getChildFile ("loop-export.wav");
             s.setLoop ({ true, 2, 4 });
@@ -441,6 +890,36 @@ int runDeskTest (const juce::StringArray& args)
         view.select (2);
         wait (200);
         picture (view, "desk-5-console");
+        {
+            auto* volume = findChild<juce::Slider> (view, [](auto& c) { return c.getSliderStyle()==juce::Slider::LinearVertical && c.getTitle().endsWith (" volume"); });
+            const int oldHeight = volume ? volume->getHeight() : 0;
+            const auto before = juce::JSON::toString(s.song.project);
+            const bool focused = press ("Faders");
+            report ("console: long fader travel", focused && volume && volume->getHeight()>oldHeight+100);
+            picture (view,"desk-faders");
+            report ("console: rack access",findChild<juce::TextButton> (view,[&](auto& c) {return c.getTitle()==s.at(2).json["name"].toString()+" rack" && c.isVisible();})!=nullptr);
+            report ("console: focus restores layout", press ("Faders") && volume && volume->getHeight()==oldHeight && before==juce::JSON::toString(s.song.project));
+        }
+        {
+            const auto volume=s.lanes(2)[0];
+            s.writeLane(2,volume,juce::JSON::parse(R"([{"b":0,"v":0.15},{"b":3,"v":1},{"b":6,"v":0.6},{"b":9,"v":0.6},{"b":12,"v":1.1},{"b":16,"v":0}])"));
+            s.setPosition(1.5*s.song.secondsPerBeat());
+            wait(180);
+            auto* fader=findChild<juce::Slider>(view,[&](auto& slider){
+                return slider.getSliderStyle()==juce::Slider::LinearVertical && slider.getTitle()==s.at(2).json["name"].toString()+" volume";
+            });
+            report("automation: fader follows playhead",fader && near(fader->getValue(),.575,.005));
+            AutomationPanel lanes(s,2);
+            auto* ease=findChild<juce::TextButton>(lanes,[](auto& b){return b.getButtonText()=="Smooth";});
+            if(ease) { ease->triggerClick();wait(200); }
+            report("automation: smooth preserves anchors",s.lanePoints(2,volume).size()==34 && near(s.laneValue(2,volume,3),1,.001));
+            picture(lanes,"desk-automation");
+            auto* modes=findChild<juce::ComboBox>(lanes,[](auto& b){return b.getTitle()=="Automation mode";});
+            if(modes) modes->setSelectedId(AutomationPass::touch,juce::sendNotificationSync);
+            report("automation: panel arms touch",s.armed(2,volume) && s.pass.mode==AutomationPass::touch);
+            s.finishPass();
+            s.undo();s.undo();s.rewind();
+        }
         const bool screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr;
         if (! screen) juce::Logger::writeToLog ("No display: skipping Choir window and Insert popup checks. Testing score offscreen.");
         if (screen)
@@ -487,6 +966,13 @@ int runDeskTest (const juce::StringArray& args)
             const bool patch = press ("Patch");
             auto slider = [&] (const juce::String& name) { return findChild<juce::Slider> (view, [&] (auto& f) { return f.getTitle() == name; }); };
             picture (view, "desk-6-patch");
+            auto* jack = findChild<juce::TextButton> (view, [](auto& c) { return c.getTitle()=="Patch to Master"; });
+            const int target = s.output(2);
+            if (jack) { jack->triggerClick(); wait(250); }
+            report ("console: patch output jack",jack && target>=0 && s.output(2)==Session::masterIndex);
+            if (s.output(2)!=target) { s.undo(); wait(200); }
+            report ("console: patch undo",s.output(2)==target);
+            view.select(2);
             const bool dock = press ("Dock rack");
             picture (view, "desk-6-dock");
             const bool back = press ("Dock rack") && press ("Patch");

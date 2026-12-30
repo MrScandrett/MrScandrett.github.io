@@ -1,4 +1,5 @@
 #include "RackView.h"
+#include "RackHardware.h"
 #include "ChannelPanel.h"
 
 static const juce::Colour ink (0xffece6d8), dim (0xffa9a498), amber (0xffffb454), glow (0xff6ff0d8), navy (0xff10172e);
@@ -22,8 +23,15 @@ void RackView::Look::drawButtonBackground (juce::Graphics& g, juce::Button& b, c
     const auto box = b.getLocalBounds().toFloat().reduced (0.5f);
     auto c = b.isEnabled() ? fill : fill.withMultipliedAlpha (0.4f);
     if (down) c = c.darker (0.25f); else if (over) c = c.brighter (0.15f);
-    g.setColour (c);
-    g.fillRoundedRectangle (box, 5);
+    const bool inset = down || b.getToggleState();
+    g.setColour (juce::Colours::black.withAlpha (.65f));
+    g.fillRoundedRectangle (box,4);
+    const auto key = box.reduced (1,1.5f).translated (0,inset ? 1.f : -.6f);
+    g.setGradientFill (juce::ColourGradient (inset ? c.darker(.2f) : c.brighter(.15f),0,key.getY(),
+                                            inset ? c : c.darker(.25f),0,key.getBottom(),false));
+    g.fillRoundedRectangle (key,3);
+    g.setColour (juce::Colours::white.withAlpha (inset ? .12f : .32f));
+    g.drawRoundedRectangle (key,3,.8f);
 }
 
 void RackView::Look::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
@@ -53,8 +61,19 @@ void RackView::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
     g.setColour (lit.withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.4f));
     g.strokePath (turn, juce::PathStrokeType (2.5f));
     const auto cap = box.reduced (size * 0.13f);
-    g.setColour (juce::Colour (0xff252a36));
+    const auto center = box.getCentre();
+    g.setColour (juce::Colours::black.withAlpha (.65f));
+    g.fillEllipse (cap.translated (0,2));
+    rackart::metal (g,cap,juce::Colour (0xffe2dfd2),juce::Colour (0xff4e5153));
     g.fillEllipse (cap);
+    for (int i=0;i<32;++i)
+    {
+        const float a = i*juce::MathConstants<float>::twoPi/32;
+        g.setColour (juce::Colours::black.withAlpha (.48f));
+        g.drawLine ({center.getPointOnCircumference (cap.getWidth()*.43f,a),center.getPointOnCircumference (cap.getWidth()*.49f,a)},1);
+    }
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff44454a),center.x,cap.getY(),juce::Colour (0xff101113),center.x,cap.getBottom(),false));
+    g.fillEllipse (cap.reduced (cap.getWidth()*.09f));
     g.setColour (juce::Colours::white.withAlpha (0.16f));
     g.drawEllipse (cap.reduced (0.5f), 1);
     g.setColour (ink.withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.5f));
@@ -116,7 +135,127 @@ struct RackView::StripFace : ChannelPanel
     }
 };
 
-struct RackView::FetFace : juce::Component
+struct RackView::TapeFace : rackart::Face
+{
+    RackView& rack;
+    bool turning = false;
+    juce::Slider knobs[8];
+    juce::ComboBox speed;
+    const char* labels[8] { "Drive", "Bias", "Bump", "Trim", "Mix", "Wow", "Flutter", "Hiss" };
+    explicit TapeFace (RackView& r) : rack (r)
+    {
+        setSize (430, 266);
+        addAndMakeVisible (speed);
+        speed.setBounds (267,191,143,32);
+        speed.setTitle ("Tape speed");
+        speed.addItemList ({"7.5 ips","15 ips","30 ips"},1);
+        speed.setTooltip ("Faster tape extends treble and raises the head bump frequency.");
+        speed.onChange = [this] {
+            if (!speed.getSelectedId()) return;
+            rack.session.checkpoint();
+            rack.session.setTape (rack.track,TapeMachine::speed,speed.getSelectedItemIndex());
+            rack.touched();
+        };
+        for (int k=0;k<8;++k)
+        {
+            auto& d = knobs[k];
+            addAndMakeVisible (d);
+            d.setTitle (labels[k]);
+            d.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            d.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 21);
+            d.setRange (TapeMachine::low[k], TapeMachine::high[k], k==4 ? .01 : .1);
+            d.setTextValueSuffix (k==1 || k==5 || k==6 ? " %" : k==4 ? "" : " dB");
+            const char* tips[] { "Push peaks into soft saturation.", "Positive bias softens treble and increases saturation.",
+                "Boost bass resonance at the playback head.", "Match loudness before comparing.", "Blend dry and processed audio.",
+                "Slow stereo pitch drift.", "Fast stereo pitch wobble.", "Tape noise level. Set to -100 dB for silence." };
+            d.setTooltip (tips[k]);
+            d.setDoubleClickReturnValue (true, TapeMachine::Settings{}.value[k]);
+            d.setColour (juce::Slider::rotarySliderFillColourId, amber);
+            d.setBounds (8+83*(k%5), k<5 ? 51 : 169, 82, 86);
+            d.onDragStart = [this] { turning = true; rack.session.checkpoint(); };
+            d.onDragEnd = [this] { turning = false; rack.touched(); };
+            d.onValueChange = [this,k]
+            {
+                if (! turning) rack.session.checkpoint();
+                rack.session.setTape (rack.track,k,knobs[k].getValue());
+                if (! turning) rack.touched();
+            };
+        }
+        mount (true);
+    }
+    void follow()
+    {
+        const auto s = Session::tapeSettings (rack.session.at (rack.track).json);
+        for (int k=0;k<8;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
+        speed.setSelectedId (1+juce::roundToInt (s.value[TapeMachine::speed]),juce::dontSendNotification);
+        setEnabled (! rack.locked);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        plate (g, juce::Colour (0xff30241f));
+        g.setColour (amber);
+        g.drawText ("TAPE MACHINE    /    STEREO REEL",12,4,408,24,juce::Justification::centredLeft);
+        g.setColour (ink);
+        for (int k=0;k<8;++k) g.drawText (labels[k],8+83*(k%5),k<5 ? 32 : 149,82,20,juce::Justification::centred);
+        g.drawText ("TAPE SPEED",267,150,143,28,juce::Justification::centred);
+    }
+};
+
+struct RackView::ConsoleFace : rackart::Face
+{
+    RackView& rack;
+    bool turning = false;
+    juce::Slider knobs[5];
+    const char* labels[5] { "Drive", "Bleed", "Tolerance", "Trim", "Mix" };
+    explicit ConsoleFace (RackView& r) : rack (r)
+    {
+        setSize (430, 182);
+        for (int k=0;k<5;++k)
+        {
+            auto& d = knobs[k];
+            addAndMakeVisible (d);
+            d.setTitle (labels[k]);
+            d.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+            d.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 21);
+            d.setRange (ConsoleSum::low[k], ConsoleSum::high[k], k==4 ? .01 : .1);
+            d.setTextValueSuffix (k==2 ? " %" : k==4 ? "" : " dB");
+            const char* tips[] { "Push the summed signal into soft saturation with gain compensation.",
+                "Low-frequency left/right leakage. Set to -90 dB for off.",
+                "Track-specific gain and treble differences. Zero matches both channels.",
+                "Match output loudness before comparing.", "Blend the processed and original signals." };
+            d.setTooltip (tips[k]);
+            d.setDoubleClickReturnValue (true, ConsoleSum::Settings{}.value[k]);
+            d.setColour (juce::Slider::rotarySliderFillColourId, amber);
+            d.setBounds (8+83*k, 51, 82, 86);
+            d.onDragStart = [this] { turning = true; rack.session.checkpoint(); };
+            d.onDragEnd = [this] { turning = false; rack.touched(); };
+            d.onValueChange = [this,k]
+            {
+                if (! turning) rack.session.checkpoint();
+                rack.session.setConsole (rack.track,k,knobs[k].getValue());
+                if (! turning) rack.touched();
+            };
+        }
+        mount (false);
+    }
+    void follow()
+    {
+        const auto s = Session::consoleSettings (rack.session.at (rack.track).json);
+        for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
+        setEnabled (! rack.locked);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        plate (g, juce::Colour (0xff162c30));
+        g.setColour (amber);
+        g.drawText ("CONSOLE SUM    /    STEREO LINE STAGE",12,4,408,24,juce::Justification::centredLeft);
+        g.setColour (ink);
+        for (int k=0;k<5;++k) g.drawText (labels[k],8+83*k,32,82,20,juce::Justification::centred);
+        g.drawText ("Route tracks to this bus to saturate their sum.",8,143,414,28,juce::Justification::centred);
+    }
+};
+
+struct RackView::FetFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
@@ -163,13 +302,14 @@ struct RackView::FetFace : juce::Component
                 rack.touched();
             };
         }
+        mount (false);
     }
     juce::TextButton ratios[5];
     float gr = 0;
     void tick (bool idle)
     {
         gr = std::max (idle ? 0.f : rack.session.fetReduction (rack.track), gr-1.f);
-        repaint (205,0,225,32);
+        repaint (237,10,225,32);
     }
     void follow()
     {
@@ -180,7 +320,7 @@ struct RackView::FetFace : juce::Component
     }
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (juce::Colour (0xff19202a));
+        plate (g, juce::Colour (0xff19202a));
         g.setColour (amber);
         g.drawText ("1176   /   FET LIMITER",12,4,190,24,juce::Justification::centredLeft);
         g.fillRect (210,13,int (std::min (gr,24.f)*4),6);
@@ -190,12 +330,13 @@ struct RackView::FetFace : juce::Component
     }
 };
 
-struct RackView::TubeFace : juce::Component
+struct RackView::TubeFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
-    juce::Slider knobs[5];
-    const char* labels[5] { "Drive", "Treble", "Bass", "Output", "Mix" };
+    juce::Slider knobs[TubePre::model];
+    juce::ComboBox mode;
+    const char* labels[TubePre::model] { "Drive", "Treble", "Bass", "Output", "Mix", "Bias", "Shift", "Sag", "Recovery", "Core" };
     juce::TextButton redd { "REDD.47" };
     static constexpr double reddValues[] { 12, .5, 1.5, 1 };
     void showPreset()
@@ -204,10 +345,24 @@ struct RackView::TubeFace : juce::Component
         for (int k=0;k<4;++k)
             match &= std::abs (knobs[k].getValue() - reddValues[k]) < .0001;
         redd.setToggleState (match, juce::dontSendNotification);
+        mount (false);
     }
     explicit TubeFace (RackView& r) : rack (r)
     {
-        setSize (430, 146);
+        setSize (430, 288);
+        addAndMakeVisible (mode);
+        mode.setBounds (161, 146, 259, 28);
+        mode.setTitle ("Triode model");
+        mode.setTooltip ("Classic keeps the original sound. Dynamic responds to input level. ADAA smooths the clipping between samples.");
+        mode.addItemList ({ "Classic", "Dynamic", "Dynamic + ADAA" }, 1);
+        mode.onChange = [this]
+        {
+            if (! mode.getSelectedId()) return;
+            rack.session.checkpoint();
+            rack.session.setTube (rack.track, TubePre::model, mode.getSelectedItemIndex());
+            follow();
+            rack.touched();
+        };
         addAndMakeVisible (redd);
         redd.setBounds (315, 4, 105, 25);
         redd.setTooltip ("REDD.47-inspired tone on the 6SN7. Keeps your mix.");
@@ -218,18 +373,27 @@ struct RackView::TubeFace : juce::Component
             follow();
             rack.touched();
         };
-        for (int k=0;k<5;++k)
+        for (int k=0;k<TubePre::model;++k)
         {
             auto& d = knobs[k];
             addAndMakeVisible (d);
             d.setTitle (labels[k]);
             d.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
             d.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 21);
-            d.setRange (TubePre::low[k], TubePre::high[k], k==4 ? .01 : .1);
-            if (k!=4) d.setTextValueSuffix (" dB");
+            d.setRange (TubePre::low[k], TubePre::high[k], k==4 ? .01 : k>=5 ? 1. : .1);
+            if (k!=4) d.setTextValueSuffix (k==8 ? " ms" : k>=5 ? " %" : " dB");
+            if (k>=5)
+            {
+                const char* tips[] { "Sets clipping asymmetry. Zero with Shift at zero gives symmetric saturation.",
+                    "Moves the bias as the input gets louder.", "Loud passages reduce headroom on both channels.",
+                    "Time for the simulated supply to recover after a loud passage.",
+                    "Output transformer saturation and magnetic memory. Strongest on bass. Zero bypasses the transformer." };
+                d.setTooltip (tips[k-5]);
+            }
             d.setDoubleClickReturnValue (true, TubePre::Settings{}.value[k]);
             d.setColour (juce::Slider::rotarySliderFillColourId, amber);
-            d.setBounds (8+83*k, 51, 82, 86);
+            if (k<5) d.setBounds (8+83*k, 51, 82, 86);
+            else d.setBounds (8+83*(k-5), 196, 82, 86);
             d.onDragStart = [this] { turning = true; rack.session.checkpoint(); };
             d.onDragEnd = [this] { turning = false; rack.touched(); };
             d.onValueChange = [this,k]
@@ -244,16 +408,24 @@ struct RackView::TubeFace : juce::Component
     void follow()
     {
         const auto s = Session::tubeSettings (rack.session.at (rack.track).json);
-        for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
+        for (int k=0;k<TubePre::model;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
+        mode.setSelectedId (1+juce::roundToInt (s.value[TubePre::model]), juce::dontSendNotification);
+        for (int k=5; k<TubePre::core; ++k) knobs[k].setEnabled (mode.getSelectedId() > 1);
         showPreset();
         setEnabled (! rack.locked);
     }
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (juce::Colour (0xff30231d));
+        plate (g, juce::Colour (0xff30231d));
         g.setColour (amber);
         g.drawText ("6SN7 GT     /     DUAL TRIODE PREAMP", 0, 4, 310, 24, juce::Justification::centred);
         g.setColour (ink);
+        g.setColour (juce::Colour (0xff211913));
+        g.fillRect (0, 141, 430, 39);
+        g.setColour (amber);
+        g.drawText ("TRIODE MODEL", 12,146,143,28,juce::Justification::centredLeft);
+        g.setColour (ink);
+        for (int k=5;k<TubePre::model;++k) g.drawText (labels[k],8+83*(k-5),179,82,20,juce::Justification::centred);
         for (int k=0;k<5;++k) g.drawText (labels[k],8+83*k,32,82,20,juce::Justification::centred);
     }
 };
@@ -735,6 +907,8 @@ struct RackView::Unit : juce::Component
                 s->onChange = [r = &rack] { r->touched(); };
                 face = std::move (s);
             }
+            else if (device.unit == InsertUnit::tapeType) face = std::make_unique<TapeFace> (rack);
+            else if (device.unit == InsertUnit::consoleType) face = std::make_unique<ConsoleFace> (rack);
             else if (device.unit == InsertUnit::fetType) face = std::make_unique<FetFace> (rack);
             else if (device.unit == InsertUnit::tubeType) face = std::make_unique<TubeFace> (rack);
             else if (device.unit == InsertUnit::kaleidoType) face = std::make_unique<KaleidoFace> (rack);
@@ -748,6 +922,8 @@ struct RackView::Unit : juce::Component
         if (face != nullptr) face->setVisible (! isFolded());
         if (auto* s = dynamic_cast<SoundFace*> (face.get())) { s->name = device.name; s->choose.setEnabled (! rack.locked); s->repaint(); }
         if (auto* s = dynamic_cast<StripFace*> (face.get())) s->refresh (! rack.locked);
+        if (auto* s = dynamic_cast<TapeFace*> (face.get())) s->follow();
+        if (auto* s = dynamic_cast<ConsoleFace*> (face.get())) s->follow();
         if (auto* s = dynamic_cast<FetFace*> (face.get())) s->follow();
         if (auto* s = dynamic_cast<TubeFace*> (face.get())) s->follow();
         if (auto* s = dynamic_cast<KaleidoFace*> (face.get())) s->follow();
@@ -758,6 +934,7 @@ struct RackView::Unit : juce::Component
         fold.setToggleState (isFolded(), juce::dontSendNotification);
         power.setVisible (! strip && ! device.standIn && device.plugin != nullptr);
         power.setToggleState (device.on, juce::dontSendNotification);
+        if (auto* panel = dynamic_cast<rackart::Face*> (face.get())) panel->power = device.on;
         power.setTitle (device.name + " on");
         up.setVisible (movable()); down.setVisible (movable()); remove.setVisible (movable()); out.setVisible (plugin);
         up.setEnabled (mayMove && ! isFirst); down.setEnabled (mayMove && ! isLast); remove.setEnabled (mayMove);
@@ -787,6 +964,14 @@ struct RackView::Unit : juce::Component
         const auto count = device.tap != nullptr ? device.tap->count() : 0;
         still = count == heard ? still + 1 : 0;
         heard = count;
+        if (auto* panel = dynamic_cast<rackart::Face*> (face.get()))
+        {
+            double ips = 0;
+            if (auto* deck = dynamic_cast<TapeFace*> (panel); deck && (rack.session.isPlaying() || rack.session.isRecording()))
+                ips = 7.5 * (1 << juce::jlimit (0,2,deck->speed.getSelectedItemIndex()));
+            panel->update (device.tap != nullptr ? &device.tap->probe : nullptr, device.on, ips,
+                           juce::Time::getMillisecondCounterHiRes()*.001);
+        }
         if (auto* f = dynamic_cast<FetFace*> (face.get())) f->tick (still >= 7);
         if (device.tap != nullptr && still < 7) device.tap->latest (sound.data(), (int) sound.size());
         float top = 0;
@@ -868,15 +1053,20 @@ struct RackView::Unit : juce::Component
     struct Switch : juce::Button
     {
         Switch() : Button ("On") {}
-        void paintButton (juce::Graphics& g, bool over, bool) override
+        void paintButton (juce::Graphics& g, bool over, bool pressed) override
         {
             const auto r = getLocalBounds().toFloat().reduced (1);
-            const juce::Colour text (theme::now().text);
-            g.setColour (getToggleState() ? theme::on.brighter (over ? 0.2f : 0.0f) : text.withAlpha (over ? 0.45f : 0.35f));
-            g.fillRoundedRectangle (r, r.getHeight() / 2);
-            const auto knob = r.reduced (2.5f);
-            g.setColour (getToggleState() ? theme::onInk : juce::Colour (theme::now().panel));
-            g.fillEllipse ((getToggleState() ? knob.withTrimmedLeft (knob.getWidth() - knob.getHeight()) : knob).withWidth (knob.getHeight()));
+            const bool on = getToggleState();
+            g.setColour (juce::Colour (0xff0b0c0d));
+            g.fillRoundedRectangle (r,4);
+            g.setColour (on ? glow : juce::Colour (0xff786452));
+            g.fillEllipse (on ? 6.f : 25.f,7,6,6);
+            auto cap = r.reduced (2).withWidth (17).translated (on ? 15.f : 0.f, pressed ? 1.f : 0.f);
+            rackart::metal (g,cap,over ? juce::Colours::white : ink,dim.darker (.5f));
+            g.fillRoundedRectangle (cap,2);
+            g.setColour (juce::Colour (0xff383638));
+            for (int dx : {-3,0,3}) g.drawVerticalLine (int(cap.getCentreX())+dx,6,14);
+
         }
     };
 

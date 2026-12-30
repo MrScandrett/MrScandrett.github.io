@@ -66,8 +66,24 @@ Drag audio or MIDI files onto the timeline to add one track per file at the snap
 Beat-based MIDI files import as one piano clip per file, combining notes across tracks at the project tempo.
 Program changes, tempo maps, controller messages and pedal data are not imported.
 
-Shift-click clips on one track to select a group. Drag to move, press Command-D to duplicate or use the context menu
+Shift-click clips on one track to select a group, drag across an empty part of the lane to choose the clips the box touches, or
+press Command-A for every clip on the track. A group stays on one track. Copy, cut and paste work on the group: the earliest clip
+lands on the playhead and the others keep their distance. Drag to move, press Command-D to duplicate or use the context menu
 to mute, unmute or delete the group. Each group operation is one undo step. Click empty space to clear the selection.
+
+Command-[ and Command-] trim the chosen clips to the playhead. With Shift they set a fade in to the playhead or a fade out from it.
+Command-F sets the same fades on every chosen audio clip and Shift-Command-F crossfades. Press M to drop a marker on the grid, also
+during playback. Option-Left and Right go to the previous and next marker, Option-Return to the end of the song. Option-Command-A and
+Option-Command-S add an audio or instrument track, Shift-Command-I imports.
+
+Drag a track up or down by its name to reorder, or press Option-Command-Up or Down. Plugins stay open and playback goes on, for Undo
+too. **Duplicate Track** (Shift-Command-D) copies clips, sound, effects, automation, sends and output to a new track below. Each
+plugin in the copy is opened as its own instance with the settings it has at that moment. The copy isn't armed for recording.
+
+**Join clips** (Command-J, the Edit menu or the group's context menu) turns the chosen clips into one. Audio is mixed to a new
+recording with each clip's level, fades, gaps and overlaps. Track effects, volume and automation stay live on the track. A split
+that is joined again has no mark at the cut. Notes and sheet music marks merge into one note clip. Muted clips must be unmuted or left
+out. Undo brings the originals back. `--join` runs only its tests.
 
 Right-click a single audio clip for gain, fades or pitch-preserving stretch. Stretch renders a new copy of the audible
 source range at 50–200% length using WSOLA. Short transients and dense chords may sound different.
@@ -263,3 +279,76 @@ Use build.sh for a stamped build. The CMake version is the minimum. Raise that m
 The version and source ID are stamped before signing. Use the version printed by build.sh for the GitHub tag. Publication and signing the update list remain explicit steps in the software README.
 
 Run `python3 -B tests/versioning.py` for allocation tests. From the checkout, run `tests/check-update.sh "/absolute/path/to/Music-Lab-Studio-Mac.zip"` to check the signed feed and candidate without installing. The offline check uses the candidate hash locally. The published hash is checked separately by release.mjs. Use the shared updater test on a logged-in desktop to verify replacement and relaunch.
+
+## Phase 12 • Analog controls
+
+In **Rack → 6SN7 Tube Pre**, select a triode model. **Classic** preserves the previous transfer function. **Dynamic** adds a level-dependent operating point and shared supply response. **Dynamic + ADAA** averages each nonlinear transfer between adjacent samples to reduce folding at hard drive settings. This can soften high frequencies, especially at lower oversampling factors. Try 4x and compare at equal perceived volume.
+
+- **Bias** sets the direction and amount of clipping asymmetry. Start at zero with Shift at zero, then listen to the change as you raise Bias.
+- **Shift** moves the operating point with recent signal level independently in each channel.
+- **Sag** reduces the available headroom during loud passages. Both channels share the simulated supply.
+- **Recovery** sets its release time in milliseconds. After one time constant, about 37% of a previous load remains in silence.
+
+The **Drive / Fuzz ADAA** switch on the pedalboard affects Honey Drive and Velvet Fuzz. Tremolo, echo and hosted plugins are unchanged. New inserts use ADAA by default. Older saved inserts without these settings open with the original curves. The browser preserves these parameters. The new processing runs in the Mac app.
+
+The model is a behavioral approximation. It has no measured hardware calibration. Run `c++ -std=c++20 -O2 tests/analog.cpp -o /tmp/ml-analog && /tmp/ml-analog` to check the transfer curves, recovery, isolation, block boundaries and bypass. The harmonic test now compares all three models.
+
+## Finding the update log
+
+Open **Help → Version History** or **Music Lab Studio → About → Version History**. Search the offline list for a version, phase or feature. Older development builds shared version 0.2.0, so those changes are grouped by phase.
+
+Release notes live in the entries at the top of `src/VersionHistory.h`. Add an entry for each significant feature, newest version first. Keep earlier entries under the version that shipped them and check that the new heading matches the version printed by build.sh. Version numbering is automatic. The feature descriptions are curated.
+
+## Phase 13 • Playback quality
+
+Open Transport → Audio Performance to see device load, dropouts, buffer timing and selected channel insert delay. Insert delay covers Studio's oversampling filters only. It excludes device and external plug-in delays.
+
+Transport → Playback quality defaults to Fixed. Tracking caps unpinned oversampling at 2×. Adaptive uses buffer size, load and dropouts to choose a ceiling, applying changes when stopped. These modes last for the session. For a specific tone, select a supported insert and pin its rate in Transport → Insert oversampling. Pins stay with the song and apply to exports. Exports ignore temporary playback limits.
+
+Run tests/compare-performance.py with baseline and current performance.cpp executable paths to compare offline processing time on the same machine.
+
+## Phase 14 • Output transformer
+
+Rack → 6SN7 Tube Pre → Core works in all three modes. Start at 25% with a bass-rich signal. Match loudness with Output when comparing. Double-click Core to return to zero, the default for old and new tracks.
+
+After the second triode, a leaky integrator estimates low-frequency magnetic flux. A play operator retains magnetic history across reversals. Together these reduce gain on large bass swings and can modulate higher notes. This is a normalized behavioral model without calibration to a specific physical transformer. It runs at the existing insert rate before DC removal and output trim.
+
+Run tests/transformer.cpp using the command in its header. The two-second input combines 60 or 600 Hz at 0.4 peak with 7 kHz at 0.1 peak. The final second measures the whole preamp in Dynamic + ADAA at +6 dB drive. H3 is relative to the low tone. Sidebands are relative to the high tone. Compare against Core 0% to account for the triodes.
+
+## Phase 15 • Console Sum
+
+For group saturation, route tracks to a shared bus, open that bus in Rack and add Console Sum after the other inserts. On an individual track it colors just that channel. Existing songs use their original routing and sound until you add the insert.
+
+- Drive sets soft saturation on the signal arriving at this point in the chain. Start at 6 dB.
+- Bleed feeds a low-pass filtered copy of each stereo side into the other before saturation. The default is −60 dB. Set −90 dB for off. It never reads audio from unrelated tracks.
+- Tolerance applies small, repeatable gain and treble offsets derived from the track ID and stereo side. Zero gives matched responses.
+- Trim adjusts processed level for loudness comparisons. Mix blends dry (0) to wet (1).
+
+Use Transport → Insert oversampling to pin a quality level. The Mac app processes this insert. The web editor keeps the settings. The model approximates line-stage behavior and has no physical hardware calibration.
+
+## Phase 16 • Tape Machine
+
+Open a track or bus rack and add Tape Machine. Start at 15 ips with 6 dB Drive and 2 dB Bump. Use Trim for loudness matching and Mix for parallel processing. Double-click a knob to restore its default.
+
+- Speed changes the playback head resonance and treble roll-off. At 7.5, 15 and 30 inches per second the resonance centers are 42, 72 and 115 Hz. Speed leaves project tempo and pitch unchanged.
+- Drive controls soft saturation. Positive Bias increases saturation and rolls off more highs. Bump sets the playback head boost.
+- Wow and Flutter modulate a shared stereo delay at 0.63 and 8.7 Hz. The controls set depth in percent of their ranges. Both start at zero. Blending with dry audio while modulation is active can produce comb filtering.
+- Hiss starts off at −100 dB. Raising it adds filtered noise with a repeatable track seed, including during silence. Lower it fully to turn it off.
+- Use Transport → Insert oversampling to pin processing quality. The Mac app processes Tape Machine. The web editor preserves its parameters.
+
+This is a behavioral effect without hardware calibration. Existing projects need no migration.
+
+## Phase 17 • Analog rack hardware
+
+Open the Insert Rack and unfold Tape Machine, Console Sum, 1176 FET or 6SN7 Tube Pre. The two illuminated needles show left and right output after that insert. A sine peaking at −18 dBFS settles at 0 VU. Use the header peak bar to check transients and the dedicated VU window for more detail. Bypass dims the lamps and parks the needles.
+
+Tape Machine reels rotate during playback and recording. Their speed follows the selected inches per second. The reels are transport indicators with fixed winding sizes, so they do not estimate tape remaining.
+
+## Phase 18 • Mixing console
+
+Open Console with Shift–Command–C. Choose Faders to hide the front end and insert list while keeping pan, channel switches, routing and rack access. Choose it again to restore the full strips. The console remembers this layout on this Mac independently of the song. Double-click a channel fader to return to unity gain.
+
+- Bridge displays left and right levels plus the highest stereo peak since the last reset. The master reading includes the master fader gain. Clear peaks resets the held markers.
+- Choose a channel and open Patch. The highlighted jack is the current output. Click another jack to route the channel directly to an eligible audio track, bus or Master. The same destinations appear in the output menu. Undo restores the previous route. Sends and sidechain selection remain independent.
+- Rack on a strip opens that channel's outboard window. Its count includes built-in and external effects. Hover for signal order and bypass state. Dock rack shows the compact device chain alongside the mixer.
+- Silver caps control channels, amber controls master volume and teal controls the shared returns. The left scale follows the fader curve. The right scale reads signal peaks.

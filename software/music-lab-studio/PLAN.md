@@ -59,6 +59,10 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Patch bay | Channel into channel built (Out on each strip, + Bus); the other cords planned | 4 |
 | Move, trim, split, duplicate, copy and paste, mute, snap, zoom, waveforms, undo | Built | 5 |
 | Fades, crossfades, stretch, clip volume, markers, choosing several clips | Implemented. Group edits are within one track. Native UI verification pending. | 5 |
+| Join clips: several audio or note clips into one | Built, app only. Checked by comparing exports. | 5 |
+| Choose all, box selection, copy and paste of several clips on one track | Built, app only. Tested in the window. | 5 |
+| Duplicate and reorder tracks | Built, app only. Tested in the window, with an Audio Unit. | 5 |
+| Trim and fade to the playhead, fades on several clips, marker keys, go to end | Built, app only. Tested in the window. | 5 |
 | Import audio and MIDI by dragging | Implemented. One new track per file, MIDI notes only. Native UI verification pending. | 5 |
 | Piano roll: pitch, time, length, velocity, quantize | Built | 6 |
 | Sheet music: write and edit notes, dynamics, articulations, slurs, with a theory check | Built, app only (the page keeps the marks) | 6 |
@@ -103,3 +107,37 @@ References: [JUCE Oversampling](https://docs.juce.com/develop/classjuce_1_1dsp_1
 Linear-phase Blackman-windowed FIR halfbands are active on the four supported drive processors. The first stage uses 129 taps and the inner stages use 49 taps. At 48 kHz, 6999 Hz input and +24 dB drive, the tube residual in dBc was −19.1 (legacy), −21.7 (2x), −39.2 (4x) and −68.9 (8x). At 999 Hz and +24 dB drive, 4x preserved H2 and H3 to the displayed 0.1 dB precision. The hot high-frequency case still produces measurable foldback.
 
 Next compare against a high-rate reference and an IIR implementation at equal CPU load. Test intermodulation, edge-of-band attenuation, cascaded inserts and continuous live automation. Keep ADAA as a separate experiment for the memoryless clipping stages.
+
+### Phase 12 • Dynamic triodes and antiderivative antialiasing
+
+Implemented 6SN7 bias, envelope-driven shift, linked supply sag, recovery and optional first-order antiderivative antialiasing for both tube stages and both drive pedals. Added searchable offline version history in Help and About.
+
+At 48 kHz, 6999 Hz input, +24 dB drive and 4x oversampling, the residual measured −39.2 dBc in Classic, −36.3 dBc in Dynamic and −52.4 dBc in Dynamic + ADAA. At 999 Hz, +12 dB drive and 4x, the dynamic models both measured H2 at −28.2 and H3 at −12.9 dBc. These measurements describe this test signal. They do not establish perceptual quality or a universal reduction in aliasing. Further work includes two-tone IMD, listening comparisons and Phase 13 CPU profiling.
+
+## Phase 13 • Playback performance and latency
+
+Added session playback limits, persistent insert pins and a performance window. Removed redundant transfer evaluations and intermediate buffer copies. Fixed and Tracking produced identical PCM in the 4× export regression test.
+
+The 48 kHz offline stereo dynamic tube + ADAA benchmark measured a median 14.3% reduction in mean processing time across 27 workloads. Eight inserts at 4× averaged 0.864 ms per 128 frames, down from 1.001 ms. At 8× the worst block took 2.682 ms against a 2.667 ms budget. Live device and monitoring tests remain necessary.
+
+## Phase 14 • Output transformer and two-tone measurements
+
+Core adds independent channel hysteresis and frequency-dependent saturation. The zero setting reproduced all 216 previous harmonic measurements. At 48 kHz and 4× oversampling, moving Core from 0% to 100% reduced the 60 Hz fundamental by 4.07 dB and the 600 Hz fundamental by 0.17 dB in separate two-tone tests. With 60 Hz and 7 kHz, the 6880 Hz sideband rose from −12.04 to −9.40 dBc relative to the high tone. These results characterize the model only.
+
+## Phase 15 • Console Sum
+
+The insert processes the existing routed sum or a single channel. It combines drive-compensated soft saturation, 6.5 kHz low-pass stereo coupling and deterministic channel tolerances. tests/console-sum.cpp measures a left-only 0.5 peak sine after settling. At 48 kHz, 4×, 1 kHz, 6 dB drive, 35% tolerance and −60 dB coupling, right RMS relative to left measured −59.57 dB. The leakage ratio is measured after saturation, so it changes with drive. The test includes silence isolation, identity consistency and block segmentation.
+
+## Phase 16 • Stereo tape
+
+tests/tape-machine.cpp measures the settled final 250 ms of a half-second sine at 0.5 peak. The CSV covers three rates, four oversampling factors, three tape speeds, two drive levels, three bias positions and five tones. H3 is blank when the third harmonic falls outside the output band.
+
+At 48 kHz, 4×, +6 dB drive, neutral bias and +2 dB bump, 12 kHz gain was −4.90, −2.50 and −1.43 dB at 7.5, 15 and 30 ips respectively. At 15 ips and 1 kHz, changing Drive from +6 to +18 dB increased H3 from −34.34 to −15.67 dBc. Separate assertions check stereo motion, noise, bypass, dry mix and repeatability across block sizes.
+
+## Phase 17 • Analog rack hardware
+
+The rack draws four metal faceplates, stereo output meters and a tape transport from JUCE primitives. The meter display reads the existing post-insert probes without resetting their peaks. The rack timer advances the reels without audio processing or new plug-in state. The standalone rack test writes Tape-Rack.png with simulated left and right probe levels of −18 and −24 dBFS and checks transport speed and bypass.
+
+## Phase 18 • Mixing console
+
+Added a recallable fader view, channel rack shortcuts, safe destination jacks and stereo peak markers. The master bridge applies the same gain correction as the master strip. Layouts saved by the four-switch deck continue to load with Faders off. The desk suite checks travel, layout recall within the view, routing to Master, undo and compact patch and dock layouts.

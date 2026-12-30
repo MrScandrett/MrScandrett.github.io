@@ -1,3 +1,5 @@
+#include "PerformanceWindow.h"
+#include "VersionHistory.h"
 #include "StudioUpdates.h"
 #include "AutomationPanel.h"
 #include "BeatRoom.h"
@@ -21,7 +23,7 @@ struct MainView::MenuMaker
         item.isTicked = ticked;
         if (key.isValid())
         {
-            item.itemID = key.getKeyCode() * 64 + (key.getModifiers().isShiftDown() ? 1 : 0) + 1000;
+            item.itemID = key.getKeyCode() * 64 + (key.getModifiers().isShiftDown() ? 1 : 0) + (key.getModifiers().isAltDown() ? 2 : 0) + 1000;
             if (v.commands.getCommandForID (item.itemID) == nullptr)
             {
                 juce::ApplicationCommandInfo info (item.itemID);
@@ -65,17 +67,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     {
         m.press (newButton, "New Song...", key ('n'));
         m.press (openButton, "Open Song...", key ('o'));
-        m.add ("Import Audio or MIDI…", [this]
-        {
-            chooser = std::make_unique<juce::FileChooser> ("Import onto new tracks", juce::File(), "*.wav;*.wave;*.aif;*.aiff;*.flac;*.mp3;*.mid;*.midi");
-            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
-                [this, beat = session.position() / session.song.secondsPerBeat()] (const juce::FileChooser& dialog)
-                {
-                    juce::StringArray paths;
-                    for (auto file : dialog.getResults()) paths.add (file.getFullPathName());
-                    importFiles (paths, beat);
-                });
-        }, free);
+        m.add ("Import Audio or MIDI…", [this] { chooseImport(); }, free, false, key ('i', cmd | shift));
         m.line();
         m.press (saveButton, "Save Song...", key ('s'));
         m.add ("Recover Unsaved Song...", [this] { offerRecovery (true); }, free);
@@ -123,12 +115,22 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.line();
         m.type ("Cut", key ('x'), clip);
         m.type ("Copy", key ('c'), clip);
-        m.type ("Paste", key ('v'), free && (rollOpen || typing || copied.isObject()));
+        m.type ("Paste", key ('v'), free && (rollOpen || typing || ! copied.isEmpty()));
         m.type ("Duplicate", key ('d'), clip);
         m.type ("Delete", key (juce::KeyPress::deleteKey, 0), clip, false);
         m.line();
         m.press (splitButton, "Split Clip at Playhead", key ('e'));
-        m.type ("Select All Notes", key ('a'), free && (rollOpen || typing));
+        m.type ("Join Clips", key ('j'), free && selection.size() > 1);
+        const bool audio = clip && ! rollOpen && ! typing && session.clip (selected, chosenClip)["type"] == "audio", some = free && chosenClip.isNotEmpty();
+        m.add ("Trim Start to Playhead", [this] { trimChosen (true); }, some, false, key ('['));
+        m.add ("Trim End to Playhead", [this] { trimChosen (false); }, some, false, key (']'));
+        m.line();
+        m.add ("Fade In to Playhead", [this] { fadeChosen (true); }, audio, false, key ('[', cmd | shift));
+        m.add ("Fade Out from Playhead", [this] { fadeChosen (false); }, audio, false, key (']', cmd | shift));
+        m.add ("Fades...", [this] { editFades(); }, audio, false, key ('f'));
+        m.add ("Crossfade into Next Clip", [this] { crossfadeChosen(); }, audio && selection.size() < 2, false, key ('f', cmd | shift));
+        m.line();
+        m.type (rollOpen ? "Select All Notes" : typing ? "Select All" : "Select All Clips on Track", key ('a'), free && (rollOpen || typing || (here && session.tracks[selected]->json["clips"].size() > 0)));
     }
     else if (name == "View")
     {
@@ -151,13 +153,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.add ("Automation lanes…", [this]
         {
             if (! juce::isPositiveAndBelow (selected, session.tracks.size())) return;
-            juce::DialogWindow::LaunchOptions o;
-            o.content.setOwned (new AutomationPanel (session, selected));
-            o.dialogTitle = "Automation  /  " + session.tracks[selected]->json["name"].toString();
-            o.componentToCentreAround = this;
-            o.useNativeTitleBar = true;
-            o.resizable = false;
-            o.launchAsync();
+            AutomationPanel::open(session,selected,*this);
         }, free && here);
         m.add ("Beat Room…", [this]
         {
@@ -210,8 +206,8 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.add ("MIDI • Octave up", [transform] { transform (12, 1, false); }, editable);
         m.add ("MIDI • Octave down", [transform] { transform (-12, 1, false); }, editable);
         m.line();
-        m.press (addInstrument, "Add Instrument Track");
-        m.press (addAudio, "Add Audio Track");
+        m.press (addInstrument, "Add Instrument Track", key ('s', cmd | juce::ModifierKeys::altModifier));
+        m.press (addAudio, "Add Audio Track", key ('a', cmd | juce::ModifierKeys::altModifier));
         m.press (addBusButton, "Add Bus");
         m.press (settingsButton, "Tempo, Time and Key...");
         m.line();
@@ -233,6 +229,9 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.add ("Print the Mix to a New Track", [this] { printChannel (Session::masterIndex); }, free);
         m.line();
         m.add ("Rename...", [this, row] { renameTrack (row); }, free && here);
+        m.add ("Duplicate Track", [this, row] { duplicateTrack (row); }, free && here, false, key ('d', cmd | shift));
+        m.add ("Move Track Up", [this, row] { moveTrack (row, row - 1); }, free && here && row > 0, false, key (juce::KeyPress::upKey, cmd | juce::ModifierKeys::altModifier));
+        m.add ("Move Track Down", [this, row] { moveTrack (row, row + 1); }, free && here && row < session.tracks.size() - 1, false, key (juce::KeyPress::downKey, cmd | juce::ModifierKeys::altModifier));
         m.add ("Delete Track", [this, row] { session.removeTrack (row); say ("Track deleted. Undo brings it back."); }, free && here);
     }
     else if (name == "Transport")
@@ -240,10 +239,32 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         // Space, Return and R work without Command, so they are written out rather than given to macOS.
         m.press (playButton, session.isPlaying() ? "Stop (Space)" : "Play (Space)");
         m.press (startButton, "Back to the Start (Return)");
+        m.add ("Go to the End (Option-Return)", [this] { goTo (session.song.lengthSeconds()); }, free);
         m.press (recordButton, session.isRecording() ? "Stop Recording (R)" : "Record (R)");
+        m.line();
+        const bool marked = free && session.song.project["markers"].size() > 0;
+        m.add ("Add a Marker (M)", [this] { dropMarker(); }, free);
+        m.add ("Next Marker (Option-Right)", [this] { goToMarker (1); }, marked);
+        m.add ("Previous Marker (Option-Left)", [this] { goToMarker (-1); }, marked);
         m.line();
         m.press (loopButton, "Loop", key ('l'), true);
         m.press (clickButton, "Metronome", {}, true);
+        m.add ("Audio Performance...", [this]
+        {
+            if (! performance)
+                performance = std::make_unique<PerformanceWindow> ([this] { return session.performanceSummary (selected); });
+            performance->setVisible (true);
+            performance->toFront (true);
+        });
+        const bool stopped = free && ! session.isPlaying() && ! session.isExporting();
+        MenuMaker playback { *this, {} };
+        for (auto mode : { PlaybackQuality::fixed, PlaybackQuality::adaptive, PlaybackQuality::tracking })
+        {
+            const auto label = mode == PlaybackQuality::fixed ? "Fixed - match export" :
+                               mode == PlaybackQuality::adaptive ? "Adaptive - adjust between takes" : "Tracking - limit to 2x";
+            playback.add (label, [this, mode] { if (! busy) session.setPlaybackMode (mode); }, stopped, session.playbackMode() == mode);
+        }
+        m.menu.addSubMenu ("Playback quality", playback.menu);
         MenuMaker quality { *this, {} };
         for (int n : { 1, 2, 4, 8 })
         {
@@ -253,6 +274,29 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
                 if (! busy) session.setOversampling (n);
                 refreshButtons();
             }, ! busy && ! session.isPlaying() && ! session.isRecording(), session.oversampling() == n);
+        }
+        if (here)
+        {
+            const auto& t = session.at (selected);
+            const auto trackID = t.json["id"].toString();
+            bool first = true;
+            for (const auto& insert : t.inserts)
+            {
+                const auto id = insert.id;
+                if (! InsertUnit::usesDrive (id)) continue;
+                if (first) { quality.line(); quality.menu.addSectionHeader ("Pin on " + t.json["name"].toString()); first = false; }
+                const int current = Session::pinnedQuality (t.json, id);
+                MenuMaker pins { *this, {} };
+                for (int n : { 0, 1, 2, 4, 8 })
+                {
+                    const juce::String label = n == 0 ? "Follow song and playback mode" : n == 1 ? "Legacy" : juce::String (n) + "x";
+                    pins.add (label, [this, id, trackID, n]
+                    {
+                        if (! busy) session.setInsertQuality (session.trackWith (trackID), id, n);
+                    }, stopped, current == n);
+                }
+                quality.menu.addSubMenu (InsertUnit::nameOf (id), pins.menu);
+            }
         }
         m.menu.addSubMenu ("Insert oversampling", quality.menu);
         m.line();
@@ -283,6 +327,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.add (studioInfo (2), [] {}, false);
         m.add ("Update and Restart", [] { studioInstallUpdate(); }, ! busy && ! session.isRecording());
         m.line();
+        m.add ("Version History...", [this] { VersionHistory::show (this); });
         m.add ("Keyboard Shortcuts", [this] { showShortcuts(); });
         m.add ("Music Lab on the Web", [] { juce::URL ("https://mrscandrett.github.io/music-lab.html").launchInDefaultBrowser(); });
     }
@@ -295,8 +340,12 @@ juce::PopupMenu MainView::appMenu()
     MenuMaker m { *this, {} };
     m.add ("About " + studioTitle(), [this]
     {
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Music Lab Studio " + juce::JUCEApplication::getInstance()->getApplicationVersion(),
-            "Build " + studioInfo (1) + "\n" + studioInfo (2) + "\n\nThe desktop companion to Music Lab. Songs open in both.\n\nFree software under the AGPL. Built with JUCE and Tracktion Engine.", "OK", this);
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::InfoIcon, "Music Lab Studio " + juce::JUCEApplication::getInstance()->getApplicationVersion(),
+            "Build " + studioInfo (1) + "\n" + studioInfo (2) + "\n\nThe desktop companion to Music Lab. Songs open in both.\n\nFree software under the AGPL. Built with JUCE and Tracktion Engine.", "Version History", "Close", this,
+            juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<MainView> (this)] (int answer)
+            {
+                if (answer == 1 && safe) VersionHistory::show (safe.getComponent());
+            }));
     });
     m.add ("Check for Updates...", [] { classroomUpdaterCheck(); });
     m.add ("Update and Restart", [this]
@@ -313,8 +362,8 @@ juce::PopupMenu MainView::appMenu()
 void MainView::showShortcuts()
 {
     juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Keyboard shortcuts",
-        "Space: play or stop\nReturn: back to the start\nR: record\nLeft and Right: move the playhead, by a bar with Shift\nCommand-L: loop\n\n"
-        "Command-E: split a clip\nCommand-D: duplicate\nCommand-X, C, V: cut, copy, paste\nDelete: delete\nCommand-Z: undo, with Shift to redo\n\n"
+        "Space: play or stop\nReturn: back to the start, with Option to the end\nR: record\nM: add a marker\nOption-Left and Right: previous and next marker\nLeft and Right: move the playhead, by a bar with Shift\nCommand-L: loop\n\n"
+        "Command-E: split a clip\nCommand-J: join the chosen clips\nCommand-[ and ]: trim the start or end to the playhead\nShift-Command-[ and ]: fade in to the playhead, or out from it\nCommand-F: fades on every chosen clip, with Shift to crossfade\nCommand-A: choose every clip on the track\nShift-Command-D: duplicate the track\nOption-Command-Up and Down: move the track\nOption-Command-A and S: new audio or instrument track\nShift-Command-I: import\nCommand-D: duplicate\nCommand-X, C, V: cut, copy, paste\nDelete: delete\nCommand-Z: undo, with Shift to redo\n\n"
         "Command-plus and minus: zoom\nShift-Command-C: console\nShift-Command-N: sheet music\nCommand-N, O, S: new, open, save\n\n"
         "On an instrument track, A to L play notes like a piano, and Z and X change octave.\n"
         "In the piano roll, arrows move the chosen notes, and Command-A chooses all.", "OK", this);

@@ -52,10 +52,22 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         {
             auto* d = dials.add (new Dial());
             addChildComponent (d);
-            d->onDragStart = [this, d] { turning = true; owner.session.holdControl (owner.track, id, d->parameter); };
-            d->onDragEnd = [this] { turning = false; owner.session.controlDone(); };
+            d->onDragStart = [this, d] {
+                turning = true;
+                if (!writeDial (*d)) owner.session.holdControl (owner.track, id, d->parameter);
+            };
+            d->onDragEnd = [this,d] {
+                turning = false;
+                if (auto param=parameterOf (*d)) owner.session.releaseLane (owner.track,{id,param->paramID,{}});
+                owner.session.controlDone();
+            };
             d->onValueChange = [this, d]
             {
+                if (writeDial (*d))
+                {
+                    if (!turning) if (auto param=parameterOf (*d)) owner.session.releaseLane (owner.track,{id,param->paramID,{}});
+                    return;
+                }
                 if (! turning) owner.session.holdControl (owner.track, id, d->parameter);
                 owner.session.turnControl (owner.track, id, d->parameter, (float) d->getValue());
                 if (! turning) owner.session.controlDone();
@@ -136,6 +148,18 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
     te::AutomatableParameter::Ptr parameterOf (const Dial& d) const
     {
         return device.plugin != nullptr && juce::isPositiveAndBelow (d.parameter, device.plugin->getNumAutomatableParameters()) ? device.plugin->getAutomatableParameter (d.parameter) : nullptr;
+    }
+
+    bool writeDial (const Dial& dial)
+    {
+        auto& s=owner.session;
+        if (owner.track<0 || !s.isPlaying() || s.isRecording()) return false;
+        auto p=parameterOf (dial);
+        if (!p) return false;
+        Session::Lane lane {id,p->paramID,{}};
+        if (!s.armed(owner.track,lane)) return s.lanePoints(owner.track,lane).size()>0;
+        s.ride(s.position()/s.song.secondsPerBeat(),dial.getValue());
+        return true;
     }
 
     void readDials()

@@ -95,6 +95,7 @@ void Session::closeEdit()
     if (edit == nullptr)
         return;
 
+    pass={}; armedTrack.clear();
     edit->getTransport().stop (true, true);
     edit->getTransport().removeListener (this);
     studioUI->release (nullptr);
@@ -106,6 +107,7 @@ void Session::closeEdit()
     }
 
     toRestore.clear();
+    restoring = false;
     masterLevels.attach (nullptr);
     masterTrack.inserts.clear();
     masterTrack.entryTap = nullptr;
@@ -182,6 +184,14 @@ Result Session::autosave()
 void Session::tick()
 {
     watchForGaps();
+    if (quality.mode == PlaybackQuality::adaptive && ! edit->isRendering())
+    {
+        auto& manager = engine.getDeviceManager().deviceManager;
+        if (auto* device = manager.getCurrentAudioDevice())
+            if (quality.sample (isPlaying() || isRecording(), device->getCurrentBufferSizeSamples(),
+                                outputRate(), manager.getCpuUsage(), manager.getXRunCount()))
+                updateQuality();
+    }
     if (outputRate() != matchedRate && ! isRecording() && ! edit->isRendering()) matchRates();
     const double now = juce::Time::getMillisecondCounterHiRes();
     if (now < nextAutosave) return;
@@ -285,6 +295,8 @@ void Session::makeNew (const String& starter)
 void Session::build()
 {
     ++generation;
+    auto* device = engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
+    quality.reset (quality.mode, device ? device->getCurrentBufferSizeSamples() : 0, outputRate());
     keysTrack = -1;
     edit = te::createEmptyEdit (engine, song.recordingsFolder().getChildFile ("song.tracktionedit"));
 
@@ -350,8 +362,8 @@ void Session::applyMix (Track& t)
 {
     if (auto* v = t.track->getVolumePlugin())
     {
-        v->setVolumeDb ((float) juce::Decibels::gainToDecibels (SongFile::number (t.json, "volume", 0.8)));
-        v->setPan ((float) SongFile::number (t.json, "pan", 0));
+        if (!pass.active() || !armed(indexOf(&t),{{},"volume",{}})) v->setVolumeDb ((float) juce::Decibels::gainToDecibels (SongFile::number (t.json, "volume", 0.8)));
+        if (!pass.active() || !armed(indexOf(&t),{{},"pan",{}})) v->setPan ((float) SongFile::number (t.json, "pan", 0));
     }
 
     if (auto* strip = dynamic_cast<ChannelStrip*> (t.strip.get()))
@@ -381,6 +393,8 @@ void Session::useUnits (Track& t)
         for (size_t i = 0; i < settings.choir.note.size(); ++i) settings.choir.note[i] = i < choirNotes.size() ? choirNotes[i] : -1;
     }
     settings.board = Pedalboard::State (t.json);
+    settings.tape = tapeSettings (t.json);
+    settings.console = consoleSettings (t.json);
     settings.fet = fetSettings (t.json);
     settings.tube = tubeSettings (t.json);
     settings.amp = GuitarAmp::State (GuitarAmp::find (t.json));
@@ -437,19 +451,75 @@ TubePre::Settings Session::tubeSettings (const var& json)
     if (i < 0) return s;
     const auto fx = json["effects"][i];
     s.on = ! (bool) fx["bypass"];
-    for (int k=0;k<5;++k)
+    for (int k=0;k<TubePre::count;++k)
         s.value[k] = juce::jlimit (TubePre::low[k], TubePre::high[k], SongFile::number (k == 4 ? fx : fx["params"], TubePre::keys[k], s.value[k]));
     return s;
 }
 
 void Session::setTube (int index, int key, double value)
 {
+    if (! juce::isPositiveAndBelow (key, TubePre::count) || ! std::isfinite (value)) return;
+    value = juce::jlimit (TubePre::low[key], TubePre::high[key], value);
     auto& t = at (index);
     const int i = effectIndex (t.json, InsertUnit::tubeType);
     if (i < 0) return;
     const auto fx = t.json["effects"][i];
     if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
     set (key == 4 ? fx : fx["params"], TubePre::keys[key], value);
+    applyMix (t);
+    dirty = true;
+}
+
+ConsoleSum::Settings Session::consoleSettings (const var& json)
+{
+    ConsoleSum::Settings s;
+    const int i = effectIndex (json, InsertUnit::consoleType);
+    if (i < 0) return s;
+    const auto fx = json["effects"][i];
+    s.identity = static_cast<uint32_t> (json["id"].toString().hashCode());
+    s.on = ! (bool) fx["bypass"];
+    for (int k=0;k<5;++k)
+        s.value[k] = juce::jlimit (ConsoleSum::low[k], ConsoleSum::high[k], SongFile::number (k == 4 ? fx : fx["params"], ConsoleSum::keys[k], s.value[k]));
+    return s;
+}
+
+void Session::setConsole (int index, int key, double value)
+{
+    if (! juce::isPositiveAndBelow (key, 5) || ! std::isfinite (value)) return;
+    value = juce::jlimit (ConsoleSum::low[key], ConsoleSum::high[key], value);
+    auto& t = at (index);
+    const int i = effectIndex (t.json, InsertUnit::consoleType);
+    if (i < 0) return;
+    const auto fx = t.json["effects"][i];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    set (key == 4 ? fx : fx["params"], ConsoleSum::keys[key], value);
+    applyMix (t);
+    dirty = true;
+}
+
+TapeMachine::Settings Session::tapeSettings (const var& json)
+{
+    TapeMachine::Settings s;
+    const int i = effectIndex (json, InsertUnit::tapeType);
+    if (i < 0) return s;
+    const auto fx = json["effects"][i];
+    s.identity = static_cast<uint32_t> (json["id"].toString().hashCode());
+    s.on = ! (bool) fx["bypass"];
+    for (int k=0;k<TapeMachine::count;++k)
+        s.value[k] = juce::jlimit (TapeMachine::low[k], TapeMachine::high[k], SongFile::number (k == 4 ? fx : fx["params"], TapeMachine::keys[k], s.value[k]));
+    return s;
+}
+
+void Session::setTape (int index, int key, double value)
+{
+    if (! juce::isPositiveAndBelow (key, TapeMachine::count) || ! std::isfinite (value)) return;
+    value = juce::jlimit (TapeMachine::low[key], TapeMachine::high[key], value);
+    auto& t = at (index);
+    const int i = effectIndex (t.json, InsertUnit::tapeType);
+    if (i < 0) return;
+    const auto fx = t.json["effects"][i];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    set (key == 4 ? fx : fx["params"], TapeMachine::keys[key], value);
     applyMix (t);
     dirty = true;
 }
@@ -527,13 +597,99 @@ void Session::setOversampling (int n)
     if (isPlaying() || isRecording() || edit->isRendering() || n != FilteredDrive::valid (n) || n == oversampling()) return;
     checkpoint();
     set (song.project, "studioOversampling", n);
-    // Replace the affected processors rather than resizing a running audio graph.
-    for (auto* t : allTracks())
-        if (std::any_of (t->inserts.begin(), t->inserts.end(), [] (const auto& i) { return InsertUnit::usesDrive (i.id); }))
-            orderInserts (*t);
-    edit->restartPlayback();
     dirty = true;
+    updateQuality();
+}
+
+int Session::pinnedQuality (const var& json, const String& id)
+{
+    const int slot = effectIndex (json, id);
+    if (slot < 0 || ! InsertUnit::usesDrive (id)) return 0;
+    const int n = (int) json["effects"][slot]["params"]["studioQuality"];
+    return FilteredDrive::valid (n) == n ? n : 0;
+}
+
+bool Session::qualityMismatch (const Track& t) const
+{
+    for (const auto& i : t.inserts)
+        if (InsertUnit::usesDrive (i.id))
+        {
+            const int pin = pinnedQuality (t.json, i.id);
+            auto* u = dynamic_cast<InsertUnit*> (i.plugin.get());
+            if (u && (u->multiplier() != quality.live (oversampling(), pin)
+                   || u->exportMultiplier() != (pin ? pin : oversampling()))) return true;
+        }
+    return false;
+}
+
+void Session::updateQuality()
+{
+    bool restart = false;
+    for (auto* t : allTracks())
+        if (qualityMismatch (*t)) { orderInserts (*t); restart = true; }
+    if (restart) edit->restartPlayback();
     changed();
+}
+
+void Session::setPlaybackMode (PlaybackQuality::Mode choice)
+{
+    if (isPlaying() || isRecording() || edit->isRendering()) return;
+    auto* device = engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
+    quality.reset (choice, device ? device->getCurrentBufferSizeSamples() : 0, outputRate());
+    updateQuality();  // local monitoring preference, never a song edit
+}
+
+void Session::setInsertQuality (int row, const String& id, int n)
+{
+    if (! has (row) || ! InsertUnit::usesDrive (id) || isPlaying() || isRecording() || edit->isRendering()) return;
+    auto& json = at (row).json;
+    const int slot = effectIndex (json, id);
+    if (slot < 0 || (n && n != FilteredDrive::valid (n)) || n == pinnedQuality (json, id)) return;
+    checkpoint();
+    const auto fx = json["effects"][slot];
+    if (! fx["params"].isObject()) set (fx, "params", var (new juce::DynamicObject()));
+    if (n) set (fx["params"], "studioQuality", n);
+    else fx["params"].getDynamicObject()->removeProperty ("studioQuality");
+    dirty = true;
+    updateQuality();
+}
+
+String Session::performanceSummary (int row) const
+{
+    const double rate = outputRate();
+    auto& manager = engine.getDeviceManager().deviceManager;
+    auto* device = manager.getCurrentAudioDevice();
+    const auto ms = [rate] (int frames) { return String (1000*frames/rate, 2) + " ms"; };
+    String text;
+    if (device)
+    {
+        const int frames = device->getCurrentBufferSizeSamples();
+        text << String (rate/1000, 1) << " kHz     " << frames << " frames (" << ms (frames) << ")\n"
+             << "Audio CPU " << String (manager.getCpuUsage()*100, 1) << "%     Dropouts ";
+        int gaps = manager.getXRunCount();
+        text << (gaps < 0 ? String ("unavailable") : String (gaps)) << "\n"
+             << "Device input " << ms (device->getInputLatencyInSamples()) << "     Output " << ms (device->getOutputLatencyInSamples()) << "\n";
+    }
+    else text << "No live audio device. CPU and device latency unavailable.\n";
+    text << "\nPlayback: " << (quality.mode == PlaybackQuality::fixed ? "Fixed" : quality.mode == PlaybackQuality::adaptive ? "Adaptive" : "Tracking");
+    if (quality.mode != PlaybackQuality::fixed) text << "   Limit " << quality.ceiling << "x";
+    if (quality.pending != quality.ceiling) text << "   Next stop: " << quality.pending << "x";
+    text << "\nSong export: " << oversampling() << "x (1x = Legacy)\n";
+    if (! has (row)) return text + "\nSelect a channel to inspect inserts.";
+    text << "\n" << at (row).json["name"].toString().substring (0, 36) << "   /   Built-in oversampling\n";
+    int frames = 0, count = 0;
+    for (const auto& i : at (row).inserts)
+        if (InsertUnit::usesDrive (i.id))
+        {
+            const int pin = pinnedQuality (at (row).json, i.id);
+            const int live = quality.live (oversampling(), pin);
+            frames += FilteredDrive::latency (live);
+            ++count;
+            text << InsertUnit::nameOf (i.id) << "   " << live << "x live   " << (pin ? pin : oversampling()) << "x export"
+                 << (pin ? "   pinned" : "") << "\n";
+        }
+    if (! count) return text + "No oversampled inserts on this channel.";
+    return text + "Added live delay: " + String (frames) + " frames (" + ms (frames) + ")";
 }
 
 bool Session::addUnit (int index, const String& type)
@@ -548,6 +704,8 @@ bool Session::addUnit (int index, const String& type)
     {
         var fx (new juce::DynamicObject());
         set (fx, "type", type); set (fx, "params", var (new juce::DynamicObject())); set (fx, "wet", 1); set (fx, "bypass", false);
+        if (type == InsertUnit::tubeType) set (fx["params"], "studioModel", 2);
+        if (type == Pedalboard::type) set (fx["params"], "studioADAA", 1);
         insertEffect (t, t.json["effects"].size(), fx);
     }
     putAt (t, type, end);
@@ -694,6 +852,8 @@ void Session::setBoard (int index, const var& fx, bool after)
         if (amp<0 && list.getReference(i)["type"] == "browser-guitar-amp") amp=i;
     }
     if (board<0 && list.size()>=8) return;
+    if (const int pin = pinnedQuality (t.json, Pedalboard::type); pin && fx["params"].isObject())
+        set (fx["params"], "studioQuality", pin);
     if (board>=0 && ! fx.isVoid() && (amp<0 || (board>amp)==after)) list.set (board,fx);        // it stays where it is
     else
     {
@@ -712,7 +872,12 @@ void Session::setAmp (int index, const var& fx)
     int slot = 0;
     while (slot < list.size() && list.getReference(slot)["type"] != "browser-guitar-amp") ++slot;
     if (fx.isVoid()) { if (slot < list.size()) removeEffect (t,slot); }
-    else if (slot < list.size()) list.set (slot,fx);
+    else if (slot < list.size())
+    {
+        if (const int pin = pinnedQuality (t.json, InsertUnit::ampType); pin && fx["params"].isObject())
+            set (fx["params"], "studioQuality", pin);
+        list.set (slot,fx);
+    }
     else if (list.size() < 8) insertEffect (t,list.size(),fx);
     else return;
     applyMix (t);
@@ -1244,10 +1409,13 @@ void Session::play()
     if (! isPlaying()) clearProbes();
     if (const auto l = loop(); l.on && position() >= l.end * song.secondsPerBeat() - 0.01) setPosition (l.start * song.secondsPerBeat());
     edit->getTransport().play (false);
+    followPass(position()/song.secondsPerBeat());
     changed();
 }
 void Session::stop()
 {
+    if (isPlaying() && pass.active()) followPass(position()/song.secondsPerBeat());
+    finishPass();
     const bool wasRecording = isRecording();
     edit->getTransport().stop (false, false);
     if (wasRecording) finishTakeSetup();
@@ -1268,12 +1436,14 @@ double Session::heard() const
 
 void Session::rewind()
 {
+    if (pass.active()) finishPass();
     if (! isRecording())
         edit->getTransport().setPosition ({});
 }
 
 void Session::setPosition (double seconds)
 {
+    if (pass.active()) finishPass();
     if (! isRecording())
         edit->getTransport().setPosition (TimePosition::fromSeconds (juce::jmax (0.0, seconds)));
 }
@@ -1512,6 +1682,7 @@ void Session::playKey (int note, float velocity, bool down)
 
 Result Session::recordKeys (int index)
 {
+    finishPass();
     if (isRecording()) return Result::fail ("Already recording.");
     if (! juce::isPositiveAndBelow (index, tracks.size()) || ! tracks[index]->isInstrument()) return Result::fail ("Choose an instrument track first.");
     if (isPlaying()) stop();
@@ -1618,6 +1789,7 @@ Result Session::startRecording (bool sound)
 
 Result Session::recordArmed()
 {
+    finishPass();
     if (isRecording()) return Result::fail ("Already recording.");
     if (armedCount() == 0) return Result::fail ("Arm a track first: press its red-dot button.");
     if (isPlaying()) stop();
@@ -1812,6 +1984,7 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
 {
     if (isRecording() || edit->isRendering()) return false;
 
+    finishPass();
     const auto here = snapshot();
     while (! from.isEmpty() && from[from.size() - 1] == here) from.remove (from.size() - 1);      // a drag that changed nothing
     if (from.isEmpty()) return false;
@@ -1864,6 +2037,21 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
             }
     };
 
+    if (isPlaying())
+    {
+        bool stopForQuality = qualityChanged;
+        for (int i = 0; i < juce::jmin (tracks.size(), list.size()); ++i)
+            for (auto id : InsertUnit::types)
+                if (pinnedQuality (tracks[i]->json, id) != pinnedQuality (list[i], id)) stopForQuality = true;
+        if (stopForQuality) stop();
+    }
+    // Only the order of the tracks: put them back in place first, and their plugins needn't be opened again.
+    if (list.size() == tracks.size())
+    {
+        bool all = true;
+        for (auto& t : *list.getArray()) all = all && trackWithId (t["id"].toString()) >= 0;
+        if (all) for (int i = 0; i < list.size(); ++i) if (const int at = trackWithId (list[i]["id"].toString()); at != i) reorder (at, i);
+    }
     if (shape (list) == shape (song.project["tracks"]) && chainShape (there["masterPluginChain"]) == chainShape (song.project["masterPluginChain"]))
     {
         const double beat = position() / song.secondsPerBeat();
@@ -1887,7 +2075,7 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
             t.track->setName (next["name"].toString());
             applyMix (t);
             if (newClips || newTime) addClips (t);
-            if (moved || qualityChanged) { orderInserts (t); again = true; }
+            if (moved || qualityChanged || qualityMismatch (t)) { orderInserts (t); again = true; }
         }
         set (song.project, "tracks", list);
         applyRouting();
@@ -2012,6 +2200,24 @@ bool Session::trimClip (int index, const String& id, double start, double end)
     setEdges (c, start, end, song.secondsPerBeat());
     clipsChanged (index);
     return true;
+}
+
+int Session::trimTo (int index, const juce::StringArray& ids, double beat, bool start)
+{
+    if (isRecording()) return 0;
+    juce::Array<var> hit;
+    for (auto& id : ids)
+        if (const auto c = clip (index, id); c.isObject())
+            if (const double a = SongFile::number (c, "start", 0); beat >= a + 1.0 / 32 && beat <= a + clipLength (c) - 1.0 / 32) hit.add (c);
+    if (hit.isEmpty()) return 0;
+    checkpoint();
+    for (auto& c : hit)
+    {
+        const double a = SongFile::number (c, "start", 0), b = a + clipLength (c);
+        setEdges (c, start ? beat : a, start ? b : beat, song.secondsPerBeat());
+    }
+    clipsChanged (index);
+    return hit.size();
 }
 
 bool Session::splitClip (int index, const String& id, double at)
@@ -2157,6 +2363,105 @@ String Session::pasteClip (int index, const var& source, double start)
     tracks[index]->json["clips"].getArray()->add (c);
     clipsChanged (index);
     return c["id"].toString();
+}
+
+juce::StringArray Session::pasteClips (int index, const juce::Array<var>& sources, double start)
+{
+    if (sources.isEmpty() || isRecording() || ! juce::isPositiveAndBelow (index, tracks.size())) return {};
+    double first = 1.0e12;
+    for (auto& c : sources)
+    {
+        if (! c.isObject() || (c["type"] == "audio") == tracks[index]->isInstrument()) return {};
+        first = juce::jmin (first, SongFile::number (c, "start", 0));
+    }
+    checkpoint();
+    juce::StringArray ids;
+    for (auto& source : sources)
+    {
+        const auto c = copyOf (source);
+        set (c, "start", juce::jmax (0.0, start) + SongFile::number (source, "start", 0) - first);
+        tracks[index]->json["clips"].getArray()->add (c);
+        ids.add (c["id"].toString());
+    }
+    clipsChanged (index);
+    return ids;
+}
+
+/** Changes ids wherever a track mentions them, such as a lane that names its plugin. Names and recordings keep theirs. */
+static void renameIds (const var& v, const std::map<String, String>& ids)
+{
+    if (auto* list = v.getArray()) { for (auto& i : *list) renameIds (i, ids); return; }
+    auto* o = v.getDynamicObject();
+    if (o == nullptr) return;
+    const auto all = o->getProperties();
+    for (int i = 0; i < all.size(); ++i)
+    {
+        const auto key = all.getName (i);
+        const auto& value = all.getValueAt (i);
+        if (! value.isString()) { renameIds (value, ids); continue; }
+        if (key.toString() == "name" || key.toString() == "bufferId") continue;
+        if (const auto found = ids.find (value.toString()); found != ids.end()) o->setProperty (key, found->second);
+    }
+}
+
+void Session::reorder (int from, int to)
+{
+    auto* keysOn = juce::isPositiveAndBelow (keysTrack, tracks.size()) ? tracks[keysTrack] : nullptr;
+    tracks.move (from, to);
+    song.tracks()->move (from, to);
+    keysTrack = keysOn != nullptr ? tracks.indexOf (keysOn) : -1;
+}
+
+bool Session::moveTrack (int from, int to)
+{
+    if (isRecording() || edit->isRendering() || from == to || ! juce::isPositiveAndBelow (from, tracks.size()) || ! juce::isPositiveAndBelow (to, tracks.size())) return false;
+    checkpoint (true);
+    reorder (from, to);
+    dirty = true;
+    refreshNotes();
+    changed();
+    return true;
+}
+
+int Session::duplicateTrack (int index)
+{
+    if (isRecording() || edit->isRendering() || ! juce::isPositiveAndBelow (index, tracks.size())) return -1;
+    checkpoint (true);                  // the plugins' settings as they are now go into the song, and so into the copy
+
+    const auto json = juce::JSON::parse (juce::JSON::toString (tracks[index]->json));
+    const auto was = json["id"].toString();
+    std::map<String, String> ids { { was, SongFile::newId() } };
+    for (auto* key : { "clips", "pluginChain", "effects" })
+        if (auto* list = json[key].getArray())
+            for (auto& i : *list) if (const auto id = i["id"].toString(); id.isNotEmpty()) ids[id] = SongFile::newId();
+    renameIds (json, ids);
+    set (json, "name", (json["name"].toString().substring (0, 35) + " copy"));
+    set (json, "armed", false);
+
+    if (auto* cables = song.project["patchConnections"].getArray())         // it goes where the first one goes
+    {
+        juce::Array<var> more;
+        for (auto& c : *cables)
+            if (const auto from = c["from"].toString(); from == was || from.startsWith (was + "@"))
+            {
+                auto copy = c.clone();
+                set (copy, "from", ids[was] + from.substring (was.length()));
+                if (copy.hasProperty ("id")) set (copy, "id", SongFile::newId());
+                more.add (copy);
+            }
+        cables->addArray (more);
+    }
+
+    song.tracks()->add (json);
+    addTrack (json);
+    reorder (tracks.size() - 1, index + 1);
+    applyRouting();
+    restorePlugins (tracks[index + 1]);
+    edit->restartPlayback();
+    dirty = true;
+    refreshNotes();
+    changed();
+    return index + 1;
 }
 
 int Session::addTrack (bool instrument)
@@ -2691,10 +2996,16 @@ void Session::removeEffect (Track& t, int at)
 void Session::orderInserts (Track& t)
 {
     const auto ids = played (t);
+    const auto replace = [&] (const Track::Insert& i)
+    {
+        const int pin = pinnedQuality (t.json, i.id);
+        auto* u = dynamic_cast<InsertUnit*> (i.plugin.get());
+        return u && (u->multiplier() != quality.live (oversampling(), pin)
+                    || u->exportMultiplier() != (pin ? pin : oversampling()));
+    };
     for (size_t i = t.inserts.size(); i-- > 0;)         // units that left the song
         if (auto& gone = t.inserts[i]; InsertUnit::plays (gone.id)
-            && (! ids.contains (gone.id) || (InsertUnit::usesDrive (gone.id)
-                && static_cast<InsertUnit*> (gone.plugin.get())->multiplier() != oversampling())))
+            && (! ids.contains (gone.id) || (InsertUnit::usesDrive (gone.id) && replace (gone))))
         {
             gone.plugin->removeFromParent();
             if (gone.tap != nullptr) gone.tap->removeFromParent();
@@ -2704,7 +3015,9 @@ void Session::orderInserts (Track& t)
         if (InsertUnit::plays (id) && std::none_of (t.inserts.begin(), t.inserts.end(), [&] (auto& i) { return i.id == id; }))
             if (auto made = edit->getPluginCache().createNewPlugin (InsertUnit::create()))
             {
-                if (auto* u = dynamic_cast<InsertUnit*> (made.get())) u->become (id, oversampling());
+                const int pin = pinnedQuality (t.json, id);
+                if (auto* u = dynamic_cast<InsertUnit*> (made.get()))
+                    u->become (id, pin ? pin : oversampling(), quality.live (oversampling(), pin));
                 t.inserts.push_back ({ id, made, nullptr });
             }
     useUnits (t);
@@ -3071,7 +3384,8 @@ void Session::storePlugins()
 
 void Session::restoreNext()
 {
-    if (toRestore.empty()) return;
+    restoring = ! toRestore.empty();
+    if (! restoring) return;
     auto next = std::move (toRestore.front());
     toRestore.pop_front();
     next();
@@ -3171,13 +3485,15 @@ void Session::appendNext (int row, var items, int pos, std::function<void (Resul
     done (Result::ok());
 }
 
-void Session::restorePlugins()
+/** Opens the plugins the song names, on every track or on one that was just copied. */
+void Session::restorePlugins (Track* only)
 {
     juce::Array<Installed> installed;
     bool scanned = false;
 
     for (auto* t : allTracks())
     {
+        if (only != nullptr && t != only) continue;
         auto* chain = t->json["pluginChain"].getArray();
         if (chain == nullptr) continue;
 
@@ -3222,13 +3538,14 @@ void Session::restorePlugins()
         }
     }
 
-    dirty = false;
+    if (only == nullptr) dirty = false;
     refreshNotes();
-    restoreNext();
+    if (! restoring) restoreNext();
 }
 
 Result Session::save (const File& file)
 {
+    if (pass.active()) finishPass();
     storePlugins();
 
     auto r = song.save (file);
