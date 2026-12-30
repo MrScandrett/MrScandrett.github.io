@@ -1,6 +1,7 @@
 #include "StudioUpdates.h"
 #include "MainView.h"
 #include "SelfTest.h"
+#include "Export.h"
 
 class StudioApp : public juce::JUCEApplication
 {
@@ -15,6 +16,11 @@ public:
             return;
 
         const auto words = getCommandLineParameterArray();
+        if (words.contains ("--export"))
+        {
+            juce::MessageManager::callAsync ([this, words] { setApplicationReturnValue (runExport (words)); quit(); });
+            return;
+        }
         const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest }, { "--jointest", runJoinTest }, { "--racktest", runRackTest },
                                                                                    { "--uitest", runWindowTest }, { "--miditest", runMidiTest }, { "--taketest", runTakeTest }, { "--vutest", runVuTest } };
         for (auto& [name, run] : tests)

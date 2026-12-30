@@ -71,6 +71,7 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Volume and pan automation | Gain automation verified by rendering. Pan and hosted plugin curves still need device testing. | 7 |
 | Loudness, stems, loop export, MIDI export | Meter, stems, loop length and MIDI checked with the Mac executable. Window checks pending. | 7 |
 | Print (bounce) a channel, a bus or the mix to a track | Built | 7 |
+| Export from the command line (`--export`) | Built: mix, loop, stems and MIDI, with a JSON report. Mac app only. | 7 |
 | Learning tools and lesson links on a channel | Planned: open the matching lesson | 7 |
 | Share link | Stays on the web; save the song and open it there | - |
 
