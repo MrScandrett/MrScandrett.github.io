@@ -132,7 +132,7 @@ The song keeps the original audio files. Separate clips refer to the sections be
 - `Session`: one open song on a Tracktion `Edit`: play, record, plugin, save, export. The window and the self-test both use it.
 - `PianoRoll`: edits one clip's notes on its own copy, then hands the whole list to `Session::setNotes()`, so each change is one undo step.
 - `ScoreView`: the same clip as sheet music in its own window, handed back through `Session::setScore()`. `Notation` (no window, no engine) turns notes into
-  bars, rests, ties, beams and staves, spells them for the key, and does the theory check and next-chord ideas. `MusicGlyphs.h` is the Bravura
+  bars, rests, ties, beams and staves, spells them for the key, and does the theory check and next-chord ideas. Notes exactly on the grid are shown as written; played ones are read for the plainest rhythm nearby (only the page changes, never the notes). `MusicGlyphs.h` is the Bravura
   music font as paths (`BRAVURA-LICENSE.txt`), written by `tools/make-glyphs.py`; never edit it by hand.
 - `InsertUnit`: one of the app's own effects (Live Choir, Pedalboard, Guitar Amp, Kaleido 8) as an insert, so it can stand anywhere among the VST3s. One of each per channel;
   its id is its website type, and its place is its place in the song's `effects`. A VST3 keeps `state.place`, the number of `effects` before it; without one it comes after them all.

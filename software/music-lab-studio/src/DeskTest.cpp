@@ -3,6 +3,18 @@
 #include "MainView.h"
 #include "TestTools.h"
 
+/** Eight bars as someone played them, a little off the grid throughout. */
+static const std::vector<notation::In>& playedTake()
+{
+    static const std::vector<notation::In> take { { 43, .085, 2.475 }, { 55, .971, 1.082 }, { 66, 1.932, 1.604 }, { 59, 1.958, 1.591 }, { 62, 1.972, 1.496 }, { 55, 2.487, 1.178 }, { 43, 3.358, .732 }, { 45, 3.982, 4.087 },
+        { 57, 4.959, 1.108 }, { 64, 5.932, 2.091 }, { 60, 5.948, 2.167 }, { 67, 5.986, 1.939 }, { 57, 7.521, .61 }, { 47, 8.008, 2.679 }, { 59, 9.016, 1.036 }, { 66, 9.946, 1.508 }, { 62, 9.952, 1.547 }, { 69, 9.963, 1.273 },
+        { 59, 10.473, 1.014 }, { 47, 10.936, .628 }, { 48, 11.462, 4.16 }, { 60, 12.431, 1.576 }, { 64, 13.872, 2.131 }, { 67, 13.88, 2.051 }, { 71, 13.889, 1.994 }, { 60, 14.935, 1.117 },
+        { 43, 15.952, 2.62 }, { 55, 16.982, 1.186 }, { 66, 18.04, 1.396 }, { 59, 18.053, 1.45 }, { 62, 18.057, 1.27 }, { 55, 18.542, 1.035 }, { 43, 18.956, .692 }, { 45, 19.515, 4.528 }, { 57, 20.99, 1.161 },
+        { 64, 22.012, 1.969 }, { 60, 22.018, 2.045 }, { 67, 22.062, 1.96 }, { 57, 23.024, 1.078 }, { 47, 23.987, 2.749 }, { 59, 24.99, 1.11 }, { 66, 25.993, 1.471 }, { 62, 26.006, 1.531 }, { 69, 26.02, .883 },
+        { 59, 26.509, 1.033 }, { 47, 26.933, .635 }, { 48, 27.491, 4.333 }, { 60, 28.915, 1.075 }, { 67, 29.878, 2.132 }, { 64, 29.882, 2.16 }, { 71, 29.889, 2.044 }, { 60, 30.871, 1.197 } };
+    return take;
+}
+
 /** Sheet music and theory on their own, then what the console does to the sound, then live takes and the new windows. */
 static void testNotation()
 {
@@ -56,6 +68,38 @@ static void testNotation()
     expect ("6/8", written ({ { 60, 0, 0.5 }, { 62, 0.5, 0.5 }, { 64, 1, 0.5 }, { 65, 1.5, 1 }, { 67, 2.5, 0.5 } }, [&] { auto o = four; o.beats = 6; o.unit = 8; o.length = 3; return o; }()), "8b 8b 8b 4 8 |");
     expect ("empty", written ({}, four), "rbar |");
     expect ("a clip that starts inside a bar", written ({ { 60, 0, 1 }, { 62, 1, 1 } }, [&] { auto o = four; o.offset = 2; o.length = 2; return o; }()), "r2 4 4 |");
+
+    expect ("one loose note is no triplet", written ({ { 60, 0.01, 1.02 }, { 62, 0.98, 1.05 }, { 64, 2.02, 1.3 }, { 65, 3.36, 0.6 } }, four), "4 4 4. 8 |");
+    expect ("loosely played triplets", written ({ { 60, 0.01, 0.3 }, { 62, 0.35, 0.3 }, { 64, 0.68, 0.3 }, { 65, 1.02, 2.9 } }, four), "8tb 8tb 8tb 2. |");
+    expect ("a rolled chord is one chord", written ({ { 60, 1.87, 2.1 }, { 64, 1.9, 1.9 }, { 67, 1.93, 2.0 } }, four), "r2 2 |");
+
+    // Eight bars as someone played them: a bass, an echo, a chord, and the next bass early.
+    {
+        const auto& take = playedTake();
+        Options o; o.length = 32;
+        const auto page = notation::write (take, o);
+        juce::StringArray lines;
+        int threes = 0, small = 0;
+        for (int staff = 0; staff < 2; ++staff)
+            for (int v = 0; v < 2; ++v)
+            {
+                juce::String l;
+                for (auto& b : page.bars)
+                {
+                    for (auto& p : b.pieces) if (p.staff == staff && p.voice == v)
+                    {
+                        l << (p.rest() ? "r" : "") << (p.whole ? juce::String ("bar") : juce::String (96 / p.value.base)) << juce::String::repeatedString (".", p.value.dots) << (p.tied ? "~" : "") << " ";
+                        threes += p.value.triplet; small += p.value.base < 12;
+                    }
+                    l << "| ";
+                }
+                lines.add (l.trim());
+            }
+        report ("notation: a played take has no stray triplets or sixteenths", threes == 0 && small == 0, juce::String (threes) + " triplets, " + juce::String (small) + " sixteenths");
+        expect ("a played take reads plainly", lines.joinIntoString (" / "),
+                "r2 2 | r2 2 | r2 2 | r8 4. 2 | r2 2 | r2 2 | r2 2 | r4 4 2 | / | | | r2 r4 4 | | | | r2 r4 4 | "
+                "/ r4 4 r8 4. | r4 4 r4 r8 8 | r4 4 r8 4. | | r4 4 r8 4. | r4 4 r4 4 | r4 4 r8 4. | | / 2. r8 8 | 1 | 2. 8 8~ | 1 | 2. 8 8~ | 1 | 2. 8 8~ | 1 |");
+    }
 
     // Anything at all: every bar adds up, and every note is drawn from its start to its end.
     juce::Random random (42);
@@ -1062,6 +1106,15 @@ int runDeskTest (const juce::StringArray& args)
         report ("score: two hands get a piano staff", page.page().staves.size() == 2);
         juce::StringArray chordNames;
         picture (page, "desk-9-score-piano");
+        {
+            const auto loose = s.addNotesClip (keysRow, 64, 32);
+            juce::Array<juce::var> list;
+            for (auto& n : playedTake()) { auto* o = new juce::DynamicObject(); o->setProperty ("pitch", n.pitch); o->setProperty ("start", n.start); o->setProperty ("duration", n.length); o->setProperty ("velocity", 0.7); list.add (juce::var (o)); }
+            s.setNotes (keysRow, loose, list);
+            page.open (keysRow, loose);
+            picture (page, "desk-9-score-played");
+            page.open (keysRow, rich);
+        }
         const int findingsBefore = (int) page.findings().size();
         for (int i = 0; i < findingsBefore; ++i) if (page.findings()[(size_t) i].to >= 0 && page.findings()[(size_t) i].kind == "Key") { page.fix (i); break; }
         report ("score: Fix brings a note into the key", (int) page.findings().size() < findingsBefore, juce::String (findingsBefore) + " hints, then " + juce::String ((int) page.findings().size()));

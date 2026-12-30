@@ -477,9 +477,16 @@ bool ScoreView::follow()
 int ScoreView::finest() const
 {
     if (value.base == 3) return 3;
+    // A played note can land on a thirty-second by chance: it counts when its length does too, or when several do.
+    int starts = 0;
     for (auto& n : notes)
-        for (const double t : { ((double) n["start"] + offset) * 24, notation::lengthOf (n) * 24 })
-            if (std::abs (t - std::round (t)) < 0.02 && juce::roundToInt (t) % 6 == 3) return 3;
+    {
+        const auto on = [] (double t) { return std::abs (t - std::round (t)) < 0.02 && juce::roundToInt (t) % 3 == 0; };
+        const double at = ((double) n["start"] + offset) * 24, length = notation::lengthOf (n) * 24;
+        const bool odd = on (at) && juce::roundToInt (at) % 6 != 0;
+        if (on (at) && on (length) && (odd || juce::roundToInt (length) % 6 != 0)) return 3;
+        if (odd && ++starts > 2) return 3;
+    }
     return 6;
 }
 
@@ -734,7 +741,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
 
             // Which staves hold two parts here, so their stems go apart.
             std::vector<bool> two (s.staffY.size(), false);
-            for (auto& p : bar.pieces) if (p.voice == 1) two[(size_t) p.staff] = true;
+            for (auto& p : bar.pieces) for (auto& q : bar.pieces) if (p.voice == 1 && q.voice == 0 && p.staff == q.staff) two[(size_t) p.staff] = true;
 
             // Stem directions first: a beamed group shares one.
             const auto stemUp = [&] (const Piece& p)
@@ -764,7 +771,23 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                 if (p.rest())
                 {
                     if (p.voice == 1 && p.whole) continue;
-                    const float shift = two[(size_t) p.staff] ? (p.voice == 0 ? -2.0f : 2.0f) * sp : 0;
+                    float shift = two[(size_t) p.staff] ? (p.voice == 0 ? -2.0f : 2.0f) * sp : 0;
+                    if (two[(size_t) p.staff])
+                    {
+                        // Where the upper part rests too, one rest does for both, and the lower part needs none before it comes in.
+                        // Any other rest keeps clear of the other part's notes.
+                        const auto sounds = [&] (int voice, int from, int to) { return std::any_of (bar.pieces.begin(), bar.pieces.end(), [&] (auto& q) { return q.staff == p.staff && q.voice == voice && ! q.rest() && q.start < to && q.end() > from; }); };
+                        const bool alone = ! sounds (1 - p.voice, p.start, p.end());
+                        if (p.voice == 1 && p.tuplet < 0 && (alone || ! sounds (1, bar.start, p.start))) continue;
+                        const auto other = std::find_if (bar.pieces.begin(), bar.pieces.end(), [&] (auto& q) { return q.staff == p.staff && q.voice != p.voice && q.start == p.start; });
+                        if (alone && p.voice == 0) shift = 0;
+                        else if (other != bar.pieces.end())
+                            for (const int n : other->notes)
+                            {
+                                const float y = v.yOf (s, p.staff, v.stepOf (n)), middle = base - 2 * sp;
+                                while (p.voice == 0 ? middle + shift + 2 * sp > y : middle + shift - 2 * sp < y) shift += p.voice == 0 ? -sp : sp;
+                            }
+                    }
                     const String name = p.value.base >= 96 ? "restWhole" : p.value.base >= 48 ? "restHalf" : p.value.base >= 24 ? "rest4" : p.value.base >= 12 ? "rest8" : p.value.base >= 6 ? "rest16" : "rest32";
                     const float rx = p.whole ? (m.x + m.right) / 2 - glyph (name).width * sp / 2 : x;
                     g.setColour (ink);

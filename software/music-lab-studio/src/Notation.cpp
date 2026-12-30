@@ -188,24 +188,52 @@ Page write (const std::vector<In>& in, const Options& o)
     const int count = (int) in.size(), offset = juce::roundToInt (o.offset * quarter);
     const int bars = juce::jmax (1, (int) std::ceil ((offset + o.length * quarter) / bar - 1.0e-6)), last = bars * bar;
 
-    // Which beats are triplets: when a third fits the notes that start in it much better than the straight grid.
+    // Written by hand, a note sits exactly on the grid and is shown as it is. Played, it is only near it, and is read the way a
+    // musician would take it down: chords together, the plainer rhythm when two are about as close, ends that need few ties and rests.
+    const auto exact = [&] (double beats) { const double t = beats * 24, r = std::round (t); return std::abs (t - r) < 0.05 && ((int) r % o.finest == 0 || (int) r % 4 == 0); };
+    std::vector<bool> played (in.size());
+    for (size_t i = 0; i < in.size(); ++i) played[i] = ! exact (o.offset + in[i].start) || ! exact (o.offset + in[i].start + in[i].length);
+
+    struct Onset { double at = 0; bool loose = false; std::vector<int> notes; };        // notes struck together
+    std::vector<Onset> onsets;
+    {
+        std::vector<int> order (in.size());
+        std::iota (order.begin(), order.end(), 0);
+        std::stable_sort (order.begin(), order.end(), [&] (int a, int b) { return in[(size_t) a].start < in[(size_t) b].start; });
+        double first = 0;
+        for (const int i : order)
+        {
+            const double at = o.offset + in[(size_t) i].start;
+            const bool loose = ! exact (at);
+            if (! onsets.empty() && at - first < 0.07 && (loose || onsets.back().loose || at - first < 0.002)) { onsets.back().notes.push_back (i); onsets.back().loose |= loose; }
+            else { onsets.push_back ({ 0, loose, { i } }); first = at; }
+        }
+        for (auto& s : onsets) { for (const int i : s.notes) s.at += o.offset + in[(size_t) i].start; s.at /= (double) s.notes.size(); }
+    }
+
+    // Which beats are triplets: written exactly so, or two notes near both thirds, or one near the last third (a swung eighth).
+    // One loose note near the first third says nothing: it is as likely an early or late eighth.
     std::vector<bool> triplets ((size_t) (last / quarter + 2), false);
     if (simple)
     {
         std::vector<double> straight (triplets.size(), 0), thirds (triplets.size(), 0), sixths (triplets.size(), 0);
-        std::vector<int> inside (triplets.size(), 0);
-        for (auto& n : in)
+        std::vector<std::vector<double>> inside (triplets.size());
+        for (auto& s : onsets)
         {
-            const double at = o.offset + n.start;
-            const auto b = (size_t) juce::jlimit (0, (int) triplets.size() - 1, (int) std::floor (at + 0.04));
-            const auto miss = [&] (double grid) { return std::abs (at - std::round (at / grid) * grid); };
+            const auto b = (size_t) juce::jlimit (0, (int) triplets.size() - 1, (int) std::floor (s.at + 0.04));
+            const auto miss = [&] (double grid) { return std::abs (s.at - std::round (s.at / grid) * grid); };
             straight[b] += miss (o.finest / 24.0); thirds[b] += miss (1.0 / 3); sixths[b] += miss (1.0 / 6);
-            if (const double in24 = at - (double) b; in24 > 0.1 && in24 < 0.93) ++inside[b];
+            if (const double in24 = s.at - (double) b; in24 > 0.1 && in24 < 0.93) inside[b].push_back (in24);
         }
         for (size_t b = 0; b < triplets.size(); ++b)
-            triplets[b] = inside[b] > 0 && ((thirds[b] < straight[b] * 0.5 && straight[b] - thirds[b] > 0.05 * inside[b]) || (sixths[b] < 0.012 && straight[b] > 0.04));
+        {
+            const auto& at = inside[b];
+            const bool both = at.size() == 2 && std::abs (at[0] - 1.0 / 3) < 0.07 && std::abs (at[1] - 2.0 / 3) < 0.07 && thirds[b] < straight[b] * 0.5;
+            const bool swung = at.size() == 1 && std::abs (at[0] - 2.0 / 3) < 0.035;
+            triplets[b] = both || swung || (! at.empty() && sixths[b] < 0.012 && straight[b] > 0.04);
+        }
     }
-    const auto toGrid = [&] (double beats)
+    const auto toGrid = [&] (double beats, bool plainer)
     {
         const auto b = (size_t) juce::jlimit (0, (int) triplets.size() - 1, (int) std::floor (beats + 1.0e-6));
         double best = std::round (beats * 24 / o.finest) * o.finest;
@@ -214,12 +242,20 @@ Page write (const std::vector<In>& in, const Options& o)
             best = b * 24.0 + std::round ((beats - (double) b) * 3) * 8;
             if (const double sixth = b * 24.0 + std::round ((beats - (double) b) * 6) * 4; std::abs (sixth / 24 - beats) < 0.012) best = sixth;
         }
+        else if (plainer && best / 12 != std::round (best / 12))         // off the eighths: only if it is clearly closer there
+            if (const double eighth = std::round (beats * 2) * 12; std::abs (eighth / 24 - beats) < std::abs (best / 24 - beats) + 0.05) best = eighth;
         return juce::jlimit (0, last, (int) best);
     };
 
     page.start.resize (in.size()); page.end.resize (in.size()); page.staffOf.resize (in.size(), 0);
-    for (int i = 0; i < count; ++i)
-        page.start[(size_t) i] = juce::jmin (toGrid (o.offset + in[(size_t) i].start), last - o.finest);
+    int previous = -1;
+    for (auto& s : onsets)
+    {
+        int at = toGrid (s.at, s.loose);
+        if (at <= previous) at = juce::jmax (previous, toGrid (s.at, false));       // two quick notes stay apart where they can
+        previous = at;
+        for (const int i : s.notes) page.start[(size_t) i] = juce::jmin (at, last - o.finest);
+    }
 
     int low = 127, high = 0;
     for (auto& n : in) { low = juce::jmin (low, n.pitch); high = juce::jmax (high, n.pitch); }
@@ -227,17 +263,27 @@ Page write (const std::vector<In>& in, const Options& o)
     if (staff == Staff::automatic) staff = in.empty() ? Staff::treble : low < 55 && high >= 64 ? Staff::grand : high < 60 || (low < 50 && high < 65) ? Staff::bass : Staff::treble;
     page.staves = staff == Staff::grand ? std::vector<Staff> { Staff::treble, Staff::bass } : std::vector<Staff> { staff };
     if (staff == Staff::grand) for (size_t i = 0; i < in.size(); ++i) page.staffOf[i] = in[i].pitch < 60;
+    // A played chord that one hand can reach stays on one staff.
+    if (staff == Staff::grand)
+        for (auto& s : onsets)
+        {
+            int bottom = 127, top = 0, sum = 0;
+            bool loose = true;
+            for (const int i : s.notes) { bottom = juce::jmin (bottom, in[(size_t) i].pitch); top = juce::jmax (top, in[(size_t) i].pitch); sum += in[(size_t) i].pitch; loose = loose && played[(size_t) i]; }
+            if (! loose || bottom >= 60 || top < 60 || top - bottom > 12) continue;
+            const bool high = sum >= 60 * (int) s.notes.size();
+            if (high ? bottom >= 55 : top <= 64) for (const int i : s.notes) page.staffOf[(size_t) i] = ! high;
+        }
 
     for (size_t i = 0; i < in.size(); ++i)
     {
         const double end = o.offset + in[i].start + in[i].length;
-        int until = toGrid (end);
-        // A played note is let go a little before the next one. Written out exactly, that would be a page of tiny rests.
+        int until = toGrid (end, played[i]);
         if (std::abs (end * 24 - until) > 0.7)
         {
-            int next = last;
-            for (size_t j = 0; j < in.size(); ++j) if (page.staffOf[j] == page.staffOf[i] && page.start[j] > page.start[i]) next = juce::jmin (next, page.start[j]);
-            if (const double gap = next - end * 24; gap > 0 && gap <= juce::jmin (12.0, in[i].length * 12)) until = next;
+            // Fingers overlap a little: a note held just past the next one ends there.
+            for (size_t j = 0; j < in.size(); ++j)
+                if (const double over = end * 24 - page.start[j]; page.staffOf[j] == page.staffOf[i] && page.start[j] > page.start[i] && over > 0 && over <= juce::jmin (6.0, in[i].length * 6)) until = page.start[j];
         }
         const auto b = (size_t) juce::jlimit (0, (int) triplets.size() - 1, page.start[i] / quarter);
         page.end[i] = juce::jlimit (page.start[i] + (triplets[b] ? 4 : drums ? juce::jmax (6, o.finest) : o.finest), juce::jmax (last, page.start[i] + 1), until);
@@ -252,6 +298,21 @@ Page write (const std::vector<In>& in, const Options& o)
             for (size_t j = 0; j < in.size(); ++j) if (page.start[j] > page.start[i]) next = juce::jmin (next, page.start[j]);
             page.end[i] = juce::jmax (page.start[i] + 3, next);
         }
+
+    // Notes of a chord let go at about the same time are written the same length: the middle one's.
+    if (! drums)
+        for (auto& s : onsets)
+            for (int st = 0; st < (int) page.staves.size(); ++st)
+            {
+                std::vector<int> list;
+                for (const int i : s.notes) if (page.staffOf[(size_t) i] == st && played[(size_t) i]) list.push_back (i);
+                if (list.size() < 2) continue;
+                const auto endOf = [&] (int i) { return in[(size_t) i].start + in[(size_t) i].length; };
+                std::sort (list.begin(), list.end(), [&] (int a, int b) { return endOf (a) < endOf (b); });
+                if (endOf (list.back()) - endOf (list.front()) > juce::jmax (0.7, in[(size_t) list.back()].length * 0.35)) continue;
+                const int until = page.end[(size_t) list[list.size() / 2]];
+                for (const int i : list) page.end[(size_t) i] = until;
+            }
 
     struct Group { int start, end; std::vector<int> notes; };
     page.bars.resize ((size_t) bars);
@@ -289,6 +350,9 @@ Page write (const std::vector<In>& in, const Options& o)
                 for (int v : { 0, 1 }) if (! free (v)) { voices[v].back().end = here[0].start; ++page.tight; }
                 voices[0].push_back (here[0]); voices[1].push_back (here[1]);
             }
+            else if (free (0) && free (1) && ! voices[0].empty() && ! voices[1].empty() && voices[1].back().end > here[0].start / bar * bar
+                     && top (here[0]) < top (voices[0].back()) && std::abs (top (here[0]) - top (voices[1].back())) < std::abs (top (here[0]) - top (voices[0].back())))
+                voices[1].push_back (here[0]);                  // the lower part goes on
             else if (free (0) && (free (1) || top (here[0]) >= top (voices[1].back()))) voices[0].push_back (here[0]);
             else if (! free (0) && free (1) && top (here[0]) < top (voices[0].back())) voices[1].push_back (here[0]);
             else if (free (1) && ! free (0))
@@ -302,6 +366,41 @@ Page write (const std::vector<In>& in, const Options& o)
             i = to;
         }
 
+        // How long a played note was held is a matter of touch, so it gets the length near it that reads best: fewest ties and rests.
+        const auto symbols = [&] (int a, int z, bool rest)
+        {
+            int n = 0;
+            while (a < z)
+            {
+                const int from = a / bar * bar, until = juce::jmin (z, from + bar);
+                std::vector<bool> trips (page.groups.size(), false);
+                if (simple) for (size_t i = 0; i < trips.size(); ++i) trips[i] = triplets[(size_t) (from / quarter) + i];
+                n += rest && a == from && until == from + bar ? 1 : (int) fill (a - from, until - from, page.groups, trips, rest).size();
+                a = until;
+            }
+            return n;
+        };
+        if (! drums)
+            for (auto& voice : voices)
+                for (size_t i = 0; i < voice.size(); ++i)
+                {
+                    auto& g = voice[i];
+                    if (! std::all_of (g.notes.begin(), g.notes.end(), [&] (int n) { return played[(size_t) n]; })) continue;
+                    const int next = i + 1 < voice.size() ? voice[i + 1].start : last, barEnd = (g.end - 1) / bar * bar + bar, limit = juce::jmin (next, barEnd);
+                    const int length = g.end - g.start, was = g.end;
+                    double least = 1.0e9;
+                    for (int end = g.start + 1; end <= limit; ++end)
+                    {
+                        const auto b = (size_t) (end / quarter);
+                        if (end != was && end != limit && (end % quarter == 0 ? false : triplets[b] ? end % 8 != 0 : end % o.finest != 0)) continue;
+                        const int by = end - was;
+                        if (by > juce::jmin (24, juce::jmax (10, length / 2)) || -by > length / 4) continue;
+                        const double cost = symbols (g.start, end, false) + symbols (end, limit, true) + std::abs (by) / 24.0 * 1.5;
+                        if (cost < least - 1.0e-6) { least = cost; g.end = end; }
+                    }
+                    for (const int n : g.notes) page.end[(size_t) n] = g.end;
+                }
+
         for (int v = 0; v < 2; ++v)
             for (auto& b : page.bars)
             {
@@ -314,7 +413,8 @@ Page write (const std::vector<In>& in, const Options& o)
                 for (auto& g : voices[v]) if (g.start < until && g.end > from) here.push_back (&g);
                 if (here.empty())
                 {
-                    if (v == 0) { Piece p; p.staff = s; p.start = from; p.whole = true; p.value = { 96, 0, false }; b.pieces.push_back (p); }
+                    // The other part may have the bar to itself.
+                    if (v == 0 && std::none_of (voices[1].begin(), voices[1].end(), [&] (auto& g) { return g.start < until && g.end > from; })) { Piece p; p.staff = s; p.start = from; p.whole = true; p.value = { 96, 0, false }; b.pieces.push_back (p); }
                     continue;
                 }
                 int at = from;
