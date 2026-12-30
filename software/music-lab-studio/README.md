@@ -80,7 +80,8 @@ while the app is open, unpacks the song in a temporary folder, and never writes 
 
 Exit codes: 0 done, 1 failed, 2 wrong options or a file in the way, 3 a sound or plugin is missing and nothing was written.
 Use `--report` in scripts, because plugins print their own messages too. `notes` also lists website instruments and effects this app plays differently
-or not at all; those don't stop an export. `selftest.mjs --export` tests only this; add `--instrument Y.vst3` for a song that plays a plugin.
+or not at all; those don't stop an export. `selftest.mjs --export` tests only this; add `--instrument Y.vst3` for a song that plays a plugin,
+and `--ableton "Core Library/…/Name.adg"` for one that automates an Ableton sound.
 
 ## Editing the arrangement
 
