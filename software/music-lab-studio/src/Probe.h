@@ -6,9 +6,22 @@
 class Probe
 {
 public:
+    std::atomic<bool> monitorStereo {false};
+    std::atomic<float> stereo {2.f};
+    float correlation() const {return still>6?2.f:stereo.load(relaxed);}
+    double leftPower=0,rightPower=0,crossPower=0;
     // Audio thread. One channel may be given twice.
     void measure (const float* l, const float* r, int count, double rate)
     {
+        if(monitorStereo.load(relaxed) && count>0 && rate>0){
+            double ll=0,rr=0,lr=0;
+            for(int i=0;i<count;++i){ll+=l[i]*l[i];rr+=r[i]*r[i];lr+=l[i]*r[i];}
+            const double a=1-std::exp(-count/(.15*rate));
+            leftPower+=a*(ll/count-leftPower);
+            rightPower+=a*(rr/count-rightPower);
+            crossPower+=a*(lr/count-crossPower);
+            stereo.store(ll>1e-10 && rr>1e-10 && leftPower*rightPower>0 ? (float)juce::jlimit(-1.,1.,crossPower/std::sqrt(leftPower*rightPower)):2.f,relaxed);
+        }
         const float* in[] { l, r };
         const float follow = 1.0f - std::exp (-1.0f / (float) (0.065 * rate));      // a VU needle gets to 99% in 0.3 s
         float top[2] {}, mean[2] { average[0].load (relaxed), average[1].load (relaxed) };

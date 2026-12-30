@@ -482,8 +482,8 @@
         <span>Tap a footswitch to toggle. Arrows change the signal order.</span></div>`;
     }
     if (type === 'browser-tube-pre') {
-      return `<div class="hw-face hw-tube" data-hw-type="${type}">
-        ${pStrip}<div class="hw-brand"><strong>6SN7 GT · TUBE PRE</strong><span>TREBLE → V1 → BASS → V2</span></div>
+      return `<div class="hw-face hw-tube" data-power="${effect.bypass ? 'off' : 'on'}" data-hw-type="${type}">
+        ${pStrip}<div class="hw-brand"><strong>6SN7 GT · TUBE PRE</strong><span class="hw-valves" aria-hidden="true"><i></i><i></i></span><span>TREBLE → V1 → BASS → V2</span></div>
         <div class="hw-knobs">${pre.controls.map(c=>ctl(c.key)).join('')}${wet}</div></div>`;
     }
     if (type === 'browser-guitar-amp') {

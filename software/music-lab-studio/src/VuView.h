@@ -53,6 +53,8 @@ private:
     juce::Component holder;
     juce::TextButton clear { "Clear" }, more { "Plugin menu" };
     juce::ComboBox reference;
+    deskMeter::Needle motion[2];
+    double lastTick=0;
     float needle[2] { -100, -100 };
     Tips tips { this };
 

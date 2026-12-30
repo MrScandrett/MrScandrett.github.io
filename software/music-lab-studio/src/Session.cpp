@@ -63,6 +63,9 @@ Session::Session (const String& settingsName, int inputsToOpen)
     engine.getPluginManager().createBuiltInType<ChannelStrip>();
     engine.getPluginManager().createBuiltInType<InsertUnit>();
     engine.getDeviceManager().initialise (inputsToOpen, 2);
+    auto monitor=std::make_unique<MonitorOut>();
+    monitorOut=monitor.get();
+    engine.getDeviceManager().setGlobalOutputAudioProcessor(std::move(monitor));
     lookOften (true);
     keyboardsOff.addLines (engine.getPropertyStorage().getPropertiesFile().getValue ("keyboardsOff"));
     engine.getDeviceManager().addChangeListener (this);
@@ -332,6 +335,7 @@ void Session::build()
     if (! song.project["masterPluginChain"].isArray()) set (song.project, "masterPluginChain", juce::Array<var>());
     masterTrack.json = juce::JSON::parse (R"({"id":"master","name":"Master","kind":"audio","color":"#9aa0a6"})");
     set (masterTrack.json, "pluginChain", song.project["masterPluginChain"]);
+    orderInserts (masterTrack); // Keep a passive stereo tap even on a clean master.
     applyRouting();
 
     dirty = false;
@@ -3044,7 +3048,7 @@ void Session::orderInserts (Track& t)
         else t.strip->removeFromParent();
         if (t.strip != nullptr) t.track->pluginList.insertPlugin (t.strip, at++, nullptr);
     }
-    else if (! t.inserts.empty())
+    else
     {
         if (t.entryTap != nullptr) t.entryTap->removeFromParent();
         tapped (t.entryTap, at++);
@@ -3160,7 +3164,10 @@ void Session::readProbes()
     {
         std::set<Probe*> each;              // one step's way out is the next one's way in
         for (auto& s : stages (indexOf (t))) for (auto* p : { s.in, s.out }) if (p != nullptr) each.insert (p);
-        for (auto* p : each) p->read();
+        for (auto* p : each) {
+            if(t==&masterTrack) p->monitorStereo.store(true,std::memory_order_relaxed);
+            p->read();
+        }
     }
 }
 

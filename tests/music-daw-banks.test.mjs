@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bankPosition } from '../src/music-daw/banks.mjs';
+test('wide desk reserves master space',()=>assert.equal(bankPosition(0,800,2200,150,150,1),600));
+test('narrow phone always moves one strip',()=>assert.equal(bankPosition(0,230,1900,150,0,1),150));
+test('partial last bank clamps to right edge',()=>assert.equal(bankPosition(600,800,1650,150,150,1),850));
+test('first bank clamps to zero',()=>assert.equal(bankPosition(100,800,1650,150,150,-1),0));
+import { JSDOM } from 'jsdom';
+import { followDesk,wireDesk } from '../src/music-daw/banks.mjs';
+test('desk pages in both directions and disables edge buttons',()=>{
+  const doc=new JSDOM('<button data-page="-1"></button><button data-page="1"></button><div class="daw-strips"><div></div><div></div></div>').window.document;
+  const rail=doc.querySelector('.daw-strips');
+  Object.defineProperties(rail,{clientWidth:{value:450},scrollWidth:{value:900}});
+  Object.defineProperty(rail.children[1],'offsetLeft',{value:150});
+  const [prev,next]=doc.querySelectorAll('button');
+  wireDesk(doc.body,0);
+  assert.ok(prev.disabled);
+  next.click(); assert.equal(rail.scrollLeft,450); assert.ok(next.disabled);
+  prev.click(); assert.equal(rail.scrollLeft,0);
+});
+test('automation reaches the display while protecting focused controls and project state',()=>{
+  const doc=new JSDOM('<div data-strip="v"><label><input data-mx="volume"><output></output></label><input data-mx="pan" value="0"></div>').window.document;
+  const tracks=[{id:'v',volume:1,pan:0,automation:{volume:[1],pan:[1]}}];
+  const before=JSON.stringify(tracks);
+  doc.querySelector('[data-mx="pan"]').focus();
+  followDesk(doc.body,tracks,2,(lane,beat)=>beat/4,()=>'-6.0',String);
+  assert.equal(doc.querySelector('output').textContent,'-6.0 dB');
+  assert.equal(doc.querySelector('[data-mx="volume"]').value,'0.5');
+  assert.equal(doc.activeElement.value,'0');
+  assert.equal(JSON.stringify(tracks),before);
+});

@@ -69,6 +69,14 @@ function mixerTools(getProject, ChannelEQ, ProjectModel, PluginHost, diagnostics
           s.meter = c.createAnalyser();
           s.meter.fftSize = 512;
           pan.connect(s.meter);
+          const splitter=c.createChannelSplitter(2);
+          pan.connect(splitter);
+          s.stereo=[0,1].map(ch=>{
+            const meter=c.createAnalyser();
+            meter.fftSize=2048;
+            splitter.connect(meter,ch);
+            return meter;
+          });
         }
         strips.set(track.id, s);
         applyStrip(s, track, c.currentTime, true);

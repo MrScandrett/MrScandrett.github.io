@@ -376,3 +376,15 @@ Open Console with Shift–Command–C. Choose Faders to hide the front end and i
 - Choose a channel and open Patch. The highlighted jack is the current output. Click another jack to route the channel directly to an eligible audio track, bus or Master. The same destinations appear in the output menu. Undo restores the previous route. Sends and sidechain selection remain independent.
 - Rack on a strip opens that channel's outboard window. Its count includes built-in and external effects. Hover for signal order and bypass state. Dock rack shows the compact device chain alongside the mixer.
 - Silver caps control channels, amber controls master volume and teal controls the shared returns. The left scale follows the fader curve. The right scale reads signal peaks.
+
+## Phases 20–29 • Console, patch bay and control room
+
+- **Console**: channel strips have A and B sends, fold-away faders and drawn hardware. In a tall enough window the master shows a pair of VU meters. **Bridge** shows left and right master levels before the fader.
+- **Console → Patch**: select a channel, then drag from its left jack to a destination, or click the destination. Escape cancels.
+- **Console → Monitor** (Control Room): listening level, Dim (−20 dB), Mono and Mute, with levels for A, B and Phones. These never reach the song or an export. B plays on outputs 3–4 and replaces what was there, so keep that pair for the second speakers.
+- **Transport → JOG**: one turn moves two beats. Hold Shift for 10 ms steps. It locks while recording.
+
+Known issues, both older than these phases:
+
+- Undoing or opening a song just after a hosted plugin was loaded or its track was duplicated can crash. Tracktion's curve timer for the plugin's dry/wet parameter fires after the plugin is gone (`AutomationCurveSource::updateInterpolatedPoints`). `selftest.mjs --join` with `MallocScribble=1` shows it.
+- `selftest.mjs --rack`: "tracking export matches fixed playback sample for sample" fails; the two exports differ by up to 0.009.

@@ -1,3 +1,5 @@
+#include "MechanicalSlider.h"
+#include "RackHardware.h"
 #include "StudioUpdates.h"
 #include "RoutingPanel.h"
 #include "TakeRange.h"
@@ -70,6 +72,7 @@ struct MainView::Controls
     {
         fader.setSliderStyle (vertical ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
         fader.setRange (0, 1.2, 0);
+        fader.unity = 1.;
         fader.setSkewFactorFromMidPoint (0.35);
         fader.setDoubleClickReturnValue (true, 1.0);
         fader.textFromValueFunction = [] (double g) { return decibels (g); };
@@ -79,8 +82,8 @@ struct MainView::Controls
         pan.setDoubleClickReturnValue (true, 0.0);
         pan.textFromValueFunction = [] (double p) { const int n = juce::roundToInt (std::abs (p) * 100); return n == 0 ? juce::String ("Centre") : (p < 0 ? "Left " : "Right ") + juce::String (n); };
         pan.onValueChange = [this] { if (write(pan)) { if(!pan.isMouseButtonDown()) owner.session.releaseLane(index,target(pan)); return; } owner.session.setPan (index, pan.getValue()); owner.refreshControls(); };
-        pan.setTooltip ("Pan: left or right. Double-click for the middle.");
-        fader.setTooltip ("Volume. Double-click for 0 dB.");
+        pan.setTooltip ("Pan: left or right. Shift-drag for precision. Double-click for centre.");
+        fader.setTooltip ("Volume. Shift-drag for precision. Double-click for 0 dB.");
 
         for (auto* s : { &fader, &pan })
         {
@@ -136,7 +139,7 @@ struct MainView::Controls
 
     MainView& owner;
     const int index;
-    juce::Slider fader, pan;
+    MechanicalSlider fader, pan;
 };
 
 /** Arm, mute and solo, the same in both places too. */
@@ -668,9 +671,95 @@ struct MainView::Strip : juce::Component
                 else owner.showInputMenu (index, inButton);
             };
         }
+        setupDesk();
         refresh();
     }
 
+    MechanicalSlider aux[2];
+    juce::TextButton previous { "<" }, next { ">" };
+    juce::Label range, masterTitle;
+    juce::Rectangle<int> sendRow;
+    bool riding[2] {};
+    int bankSize() const { return juce::jmax (1,owner.mixerView.getWidth()/consoleWidth); }
+    int bankFirst() const
+    {
+        return juce::jmin (juce::jmax(0,owner.strips.size()-bankSize()),
+                           (owner.mixerView.getViewPositionX()+consoleWidth/2)/consoleWidth);
+    }
+    void updateBank()
+    {
+        if (!isMaster() || !owner.consoleOpen) return;
+        const int first = bankFirst(), count = owner.strips.size();
+        const auto text = count ? juce::String(first+1) + "-" + juce::String(juce::jmin(count,first+bankSize())) : juce::String("-");
+        if (range.getText()!=text) range.setText(text,juce::dontSendNotification);
+        previous.setEnabled(owner.mixerView.getViewPositionX()>0);
+        next.setEnabled(first+bankSize()<count);
+    }
+    void page (int direction)
+    {
+        const int start = juce::jlimit (0,juce::jmax(0,owner.strips.size()-bankSize()),bankFirst()+direction*bankSize());
+        owner.mixerView.setViewPosition (start*consoleWidth,0);
+        updateBank();
+    }
+    void setupDesk()
+    {
+        if (isMaster())
+        {
+            addChildComponent(previous);
+            addChildComponent(next);
+            addChildComponent(range);
+            addChildComponent(masterTitle);
+            masterTitle.setText("MASTER   /   L R",juce::dontSendNotification);
+            masterTitle.setFont(juce::FontOptions(13.f,juce::Font::bold));
+            masterTitle.setJustificationType(juce::Justification::centred);
+            range.setJustificationType(juce::Justification::centred);
+            range.setTitle("Visible channels");
+            previous.setTitle("Previous channel bank");
+            next.setTitle("Next channel bank");
+            previous.setTooltip("Show the previous group of channels.");
+            next.setTooltip("Show the next group of channels.");
+            previous.onClick=[this] { page(-1); };
+            next.onClick=[this] { page(1); };
+            return;
+        }
+        for (int b : {0,1})
+        {
+            auto& knob=aux[b];
+            addChildComponent(knob);
+            knob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+            knob.setRange(0,100,.1);
+            knob.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);
+            knob.setTextValueSuffix("%");
+            knob.setPopupDisplayEnabled(true,false,&owner);
+            knob.setDoubleClickReturnValue(true,0);
+            knob.setScrollWheelEnabled(false);
+            knob.getProperties().set("fromLeft",true);
+            knob.onDragStart=[this,b] { owner.session.checkpoint(); riding[b]=true; };
+            knob.onDragEnd=[this,b] { riding[b]=false; };
+            knob.onValueChange=[this,b] {
+                if (owner.busy || owner.session.isRecording()) return;
+                auto route=owner.session.mixRoute(index);
+                route.send[b]=aux[b].getValue()/100.;
+                repaint(sendRow);
+                owner.session.setMixRoute(index,route,!riding[b]);
+            };
+        }
+    }
+    void syncSends()
+    {
+        if (isMaster() || !owner.consoleOpen) return;
+        const auto route=owner.session.mixRoute(index);
+        for (int b : {0,1})
+        {
+            auto& knob=aux[b];
+            const auto title=track().json["name"].toString() + (b ? " send B" : " send A");
+            knob.setTitle(title);
+            knob.setTooltip(title+" to "+route.type[b]+". Double-click to turn off.");
+            knob.setEnabled(!owner.busy && !owner.session.isRecording());
+            if (!riding[b]) knob.setValue(route.send[b]*100,juce::dontSendNotification);
+        }
+        repaint(sendRow);
+    }
     ~Strip() override { setLookAndFeel (nullptr); }
     juce::TextButton rackAccess, automation { "Auto" };
     void motor (double beat)
@@ -678,7 +767,9 @@ struct MainView::Strip : juce::Component
         if (isMaster()) return;
         const bool armed=owner.session.armedRow()==index;
         const char* names[] {"","Read","Touch","Latch","Write"};
-        automation.setButtonText (armed ? names[int(owner.session.pass.mode)] : "Auto");
+        const bool reading = owner.consoleOpen && (owner.session.lanePoints(index,controls.target(controls.fader)).size()
+                                  || owner.session.lanePoints(index,controls.target(controls.pan)).size());
+        automation.setButtonText (armed ? names[int(owner.session.pass.mode)] : reading ? "Read" : "Auto");
         automation.setToggleState (armed,juce::dontSendNotification);
         controls.motor(beat);
         repaint(0,controls.fader.getY()-22,getWidth(),22);
@@ -695,6 +786,7 @@ struct MainView::Strip : juce::Component
         setTitle (name + " channel");
         if (! isMaster())
         {
+            syncSends();
             switches->refresh();
             panel->refresh (may);
             const int to = owner.session.output (index);
@@ -761,9 +853,22 @@ struct MainView::Strip : juce::Component
         repaint();
     }
 
+    juce::Rectangle<int> analog;
+    deskMeter::Needle movements[2];
+    float vu[2] {-100,-100};
+    double lastVu=0;
     void showLevels()
     {
         const auto stages = owner.session.stages (index);
+        if (!analog.isEmpty() && !stages.isEmpty())
+        {
+            const auto now=juce::Time::getMillisecondCounterHiRes()*.001;
+            const auto* probe=stages.getLast().in;
+            const auto gain=float(juce::Decibels::gainToDecibels(owner.session.masterVolume()));
+            for (int ch : {0,1}) vu[ch]=movements[ch].step(probe ? probe->level[ch]+gain : -100.f,now-lastVu);
+            lastVu=now;
+            repaint(analog);
+        }
         if (panel != nullptr) panel->showLevels (stages);
         int i = 0;
         for (auto& s : stages) if (s.plugin && i < lights.size()) lights[i++]->show (s.in);
@@ -781,6 +886,7 @@ struct MainView::Strip : juce::Component
             controls.fader.getProperties().set ("masterCap",isMaster());
             setLookAndFeel (console ? &owner.deck->hardware : nullptr);
         }
+        syncSends();
         rackAccess.setVisible(console);
         automation.setVisible(console && !isMaster());
         slotView.setVisible(!focus);
@@ -788,12 +894,33 @@ struct MainView::Strip : juce::Component
         r.removeFromBottom (24);                 // name
 
         // On the console the channel's front end sits above the effects, and scrolls when the window is short.
+        const bool withSends = console && !focus && !isMaster() && getHeight()>=330;
+        const int sendHeight = withSends ? 46 : 0;
+        for (auto& knob : aux) knob.setVisible(withSends);
+        sendRow = {};
+        analog={};
+        if (isMaster())
+        {
+            previous.setVisible(console); next.setVisible(console);
+            range.setVisible(console); masterTitle.setVisible(console);
+            if (console)
+            {
+                masterTitle.setBounds(r.removeFromTop(23));
+                auto banks=r.removeFromTop(30);
+                previous.setBounds(banks.removeFromLeft(36));
+                next.setBounds(banks.removeFromRight(36));
+                range.setBounds(banks);
+                r.removeFromTop(7);
+                updateBank();
+                if (!focus && r.getHeight()>=385) analog=r.removeFromTop(164);
+            }
+        }
         const bool front = console && !focus && ! isMaster() && getHeight() >= 410;
         top.setVisible (front);
         if (front)
         {
             constexpr int wanted = 28 + ChannelPanel::height;
-            top.setBounds (r.removeFromTop (juce::jlimit (110, wanted, r.getHeight() - 363)));
+            top.setBounds (r.removeFromTop (juce::jlimit (80, wanted, r.getHeight() - 330 - sendHeight)));
             const int width = top.getWidth() - (top.getHeight() < wanted ? 6 : 0);
             topHolder.setSize (width, wanted);
             inButton.setBounds (0, 0, width, 24);
@@ -801,7 +928,7 @@ struct MainView::Strip : juce::Component
             r.removeFromTop (6);
         }
 
-        slotView.setBounds (r.removeFromTop (focus ? 0 : console ? (isMaster() ? juce::jmax (100, r.getHeight() - 420) : juce::jlimit (49, 124, r.getHeight() - 270)) : isMaster() ? 112 : 74));
+        slotView.setBounds (r.removeFromTop (focus ? 0 : console ? (isMaster() ? juce::jmax (48, r.getHeight() - 310) : juce::jlimit (49, 124, r.getHeight() - 270 - sendHeight)) : isMaster() ? 112 : 74));
         const int width = slotView.getWidth() - (buttons.size() * 25 > slotView.getHeight() + 3 ? 6 : 0);
         slotHolder.setSize (width, buttons.size() * 25);
         for (int i = 0; i < buttons.size(); ++i) { const int in = i < lights.size() ? 15 : 0; buttons[i]->setBounds (in, i * 25, width - in, 22); if (in > 0) lights[i]->setBounds (0, i * 25, 14, 22); }
@@ -812,6 +939,12 @@ struct MainView::Strip : juce::Component
         r.removeFromTop (4);
         if (! isMaster())
         {
+            if (withSends)
+            {
+                sendRow = r.removeFromTop(sendHeight);
+                for (int b : {0,1})
+                    aux[b].setBounds(sendRow.getX()+b*sendRow.getWidth()/2+1,sendRow.getY()+4,36,36);
+            }
             auto p = r.removeFromTop (console ? 42 : 34);
             if (console) automation.setBounds (p.removeFromLeft (60).reduced(0,7));
             controls.pan.setBounds (p);
@@ -843,10 +976,25 @@ struct MainView::Strip : juce::Component
         {
             g.setGradientFill (juce::ColourGradient(base.brighter(.09f),0,0,base.darker(.24f),float(getWidth()),0,false));
             g.fillRect (getLocalBounds());
+            studioFinish::metal (g,getLocalBounds().toFloat());
             g.setColour (juce::Colours::black.withAlpha(.18f));
             g.fillRoundedRectangle (6,float(controls.fader.getY()-21),float(getWidth()-12),float(controls.fader.getHeight()+21),4);
             g.setColour (chosen ? theme::on : tint(t.line));
             g.fillRect (0,0,getWidth(),3);
+            if (!sendRow.isEmpty())
+            {
+                g.setColour(juce::Colours::black.withAlpha(.18f));
+                g.fillRoundedRectangle(sendRow.toFloat(),4);
+                for (int b : {0,1})
+                {
+                    const int x=aux[b].getRight();
+                    g.setColour(tint(t.text));
+                    g.setFont(juce::FontOptions(12.f,juce::Font::bold));
+                    g.drawText(b ? "B" : "A",x,sendRow.getY()+5,27,16,juce::Justification::centred);
+                    g.setFont(juce::FontOptions(10.f));
+                    g.drawText(juce::String(juce::roundToInt(aux[b].getValue()))+"%",x,sendRow.getY()+21,27,16,juce::Justification::centred);
+                }
+            }
         }
         const auto bottom = getLocalBounds().removeFromBottom (24);
         g.setColour (isMaster() ? tint (t.accent) : colourOf (track().json));
@@ -854,8 +1002,20 @@ struct MainView::Strip : juce::Component
         g.setColour (juce::Colour (0xff141414));
         g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
         const auto prefix = owner.consoleOpen && !isMaster() ? juce::String(index+1).paddedLeft('0',2)+"   " : juce::String();
-        g.drawText (prefix + track().json["name"].toString(), bottom.reduced (6, 0), juce::Justification::centred, true);
-        g.setColour (tint (t.text));
+        if(owner.consoleOpen){
+            studioFinish::panel(g,bottom.toFloat(),true);
+            for(int x:{8,getWidth()-8})studioFinish::fastener(g,float(x),float(bottom.getCentreY()),4);
+        }
+        g.drawText (prefix + track().json["name"].toString(), bottom.reduced (owner.consoleOpen?15:6, 0), juce::Justification::centred, true);
+        if (owner.consoleOpen)
+        {
+            const juce::Rectangle<float> display (float(getWidth()/2-36),float(controls.fader.getY()-21),72,19);
+            g.setColour (juce::Colour (0xff11191b));
+            g.fillRoundedRectangle (display,3);
+            studioFinish::glass (g,display);
+            g.setColour (juce::Colour (0xffceefe6));
+        }
+        else g.setColour (tint (t.text));
         g.setFont (juce::FontOptions (12.0f));
         g.drawText (decibels (controls.fader.getValue()), 0, controls.fader.getY() - 21, getWidth(), 20, juce::Justification::centred);
 
@@ -865,14 +1025,57 @@ struct MainView::Strip : juce::Component
             g.setFont (juce::FontOptions (10.0f));
             for (const int db : { 0, -6, -12, -20, -30, -40, -50 })
             {
-                const float y = (float) m.getBottom() - (float) (db + 60) / 63 * (float) m.getHeight();
+                const float y = (float) m.getBottom() - (float) (db + 60) / 60 * (float) m.getHeight();
                 g.setColour (tint (t.quiet));
                 g.drawText (juce::String (db), m.getX() - 22, juce::roundToInt (y) - 6, 18, 12, juce::Justification::centredRight);
                 g.setColour (tint (t.line));
                 g.fillRect ((float) m.getX() - 3, y, 3.0f, 1.0f);
             }
         }
-        drawMeter (g, meterArea().toFloat(), isMaster() ? s.masterLevels : track().levels, isMaster() ? (float) juce::Decibels::gainToDecibels (s.masterVolume()) : 0);
+        const auto& levels=isMaster() ? s.masterLevels : track().levels;
+        if (!analog.isEmpty())
+        {
+            for (int ch : {0,1})
+            {
+                juce::Graphics::ScopedSaveState state(g);
+                g.setOrigin(analog.getCentreX()-69,analog.getY()+ch*74);
+                g.addTransform(juce::AffineTransform::scale(.74f));
+                rackart::meter(g,0,0,vu[ch],true,ch==0);
+            }
+            g.setColour(tint(t.text));
+            g.setFont(juce::FontOptions(10.f,juce::Font::bold));
+            g.drawText("0 VU = -18 dBFS",analog.withTrimmedTop(147),juce::Justification::centred);
+        }
+        if (!owner.consoleOpen) drawMeter(g,meterArea().toFloat(),levels,isMaster() ? float(juce::Decibels::gainToDecibels(s.masterVolume())) : 0);
+        else
+        {
+            auto area=meterArea();
+            const int count=juce::jlimit(8,42,area.getHeight()/5);
+            g.setColour(juce::Colour(0xff080e11));
+            g.fillRoundedRectangle(area.toFloat().expanded(1),2);
+            for (int ch : {0,1})
+            {
+                const auto& led=levels.led[ch];
+                const int x=area.getX()+ch*12;
+                for (int k=0;k<count;++k)
+                {
+                    const int y=area.getBottom()-(k+1)*area.getHeight()/count;
+                    const int h=juce::jmax(1,area.getBottom()-k*area.getHeight()/count-y-1);
+                    const float threshold=k==count-1 ? 0.f : -60.f+60.f*k/(count-1);
+                    const auto colour=k==count-1 ? theme::red : threshold>=-9 ? theme::on : theme::green;
+                    const bool active=led.bar>=threshold || (k==count-1 && led.clipped());
+                    g.setColour(colour.withAlpha(active ? 1.f : .14f));
+                    g.fillRect(x,y,10,h);
+                    if (active && h>3) {g.setColour(juce::Colours::white.withAlpha(.28f));g.fillRect(x,y,10,1);}
+                }
+                if (led.marker>=-60 && led.marker<0)
+                {
+                    const int marker=juce::roundToInt((led.marker+60)*(count-1)/60);
+                    g.setColour(juce::Colours::ivory);
+                    g.fillRect(x,area.getBottom()-(juce::jmin(count-2,marker)+1)*area.getHeight()/count,10,2);
+                }
+            }
+        }
         g.setColour (chosen && owner.consoleOpen ? theme::on : tint (chosen ? t.accent : t.line));
         g.drawRect (getLocalBounds(), chosen && owner.consoleOpen ? 2 : 1);
     }
@@ -1038,6 +1241,16 @@ MainView::MainView (Session& s) : session (s)
     audioButton.onClick = [this] { showAudioSettings(); };
     midiButton.onClick = [this] { showKeyboards(); };
     midiButton.setTooltip ("MIDI keyboards. The light flashes when you play one.");
+    addAndMakeVisible(jog);
+    jog.move=[this](int ticks,bool fine){
+        if(busy || session.isRecording()) return;
+        const Scale scale(*this);
+        session.setPosition(juce::jlimit(0.,(double)scale.total,session.position()+ticks*(fine?.01:scale.beat/16.)));
+        if(!sees(session.position())) scrollTo(session.position()-scale.total/zoom/2);
+        drawFrame();
+    };
+    for(auto* key:{&startButton,&playButton,&recordButton,&clickButton,&loopButton})
+        key->getProperties().set("transportKey",true);
     startButton.onClick = [this] { session.rewind(); };
     playButton.onClick = [this] { if (session.isPlaying()) session.stop(); else session.play(); };
     recordButton.onClick = [this] { toggleRecord(); };
@@ -1153,6 +1366,8 @@ void MainView::refreshButtons()
     inputLabel.setText (selected == masterRow ? "The master: everything goes through it" : keysAreChosen() ? "Keys play this track: A to L, Z and X change octave" : "Record from", juce::dontSendNotification);
     themeBox.setText (theme::now().name, juce::dontSendNotification);
     themeBox.setTooltip ("Colors: " + themeBox.getText());
+    jog.setEnabled(!busy && !recording);
+    recordButton.getProperties().set("recordLamp",recording);
     playButton.setEnabled (! busy);
     recordButton.setEnabled (! busy);
     inputBox.setEnabled (! recording && ! busy);
@@ -1197,7 +1412,7 @@ void MainView::refreshControls()
 {
     menusOld = true;
     for (auto* r : rows) { r->controls.refresh(); r->repaint (0, stripHeight, headWidth, rowHeight - stripHeight); }
-    for (auto* s : strips) { s->controls.refresh(); s->repaint(); }
+    for (auto* s : strips) { s->controls.refresh(); s->syncSends(); s->repaint(); }
     if (master != nullptr) { master->controls.refresh(); master->repaint(); }
     devices.show (selected);
 }
@@ -2524,10 +2739,13 @@ void MainView::timerCallback()
     const double beat=session.heard()/session.song.secondsPerBeat();
     for (auto* row:rows) row->controls.motor(beat);
     for (auto* strip:strips) strip->motor(beat);
+    if (master && consoleOpen) master->updateBank();
     drawFrame();                        // screens that are asleep or hidden send no frames
     const double t = session.position();
     if (session.isRecording() && session.punchLoop && t >= session.loop().end * session.song.secondsPerBeat())
         session.stop();
+    const auto phase=t/session.song.secondsPerBeat();
+    if(jog.beat!=phase){ jog.beat=phase; jog.repaint(); }
     time.setText (placeName (clock.shown()), juce::dontSendNotification);
 
     // Stop by itself a moment after the last clip, unless a take is running.
@@ -2544,7 +2762,7 @@ void MainView::timerCallback()
             if (const auto& from = session.tracks[selected]->input.from; from.isNotEmpty() && tr->json["id"].toString() == from) level = juce::jmax (tr->levels.left, tr->levels.right);
     repaint (meterArea);
     for (auto* tr : session.tracks) tr->levels.update();
-    session.masterLevels.update();
+    session.masterLevels.update(float(juce::Decibels::gainToDecibels(session.masterVolume())));
     deck->tick();
     session.readProbes();
     if (mixerView.isVisible()) { for (auto* s : strips) s->showLevels(); if (master != nullptr) master->showLevels(); }
@@ -2565,6 +2783,10 @@ void MainView::paint (juce::Graphics& g)
 {
     const auto& t = theme::now();
     g.fillAll (tint (t.back));
+    if(consoleOpen){
+        auto free=mixerView.getBounds().withTrimmedLeft(strips.size()*consoleWidth+46);
+        studioFinish::blank(g,free.reduced(2).toFloat());
+    }
 
     g.setColour (tint (t.rowB));
     g.fillRoundedRectangle (displayArea.toFloat(), 2.0f);
@@ -2645,7 +2867,8 @@ void MainView::resized()
     };
     row ({ &newButton, &openButton, &saveButton, &exportButton }, 38);
     row ({ &undoButton, &redoButton }, 38);
-    row ({ &startButton, &playButton, &recordButton, &clickButton, &loopButton }, 44);
+    row ({ &startButton, &playButton, &recordButton, &clickButton, &loopButton }, 38);
+    jog.setBounds(top.removeFromLeft(40)); top.removeFromLeft(4);
     audioButton.setBounds (top.removeFromRight (38)); top.removeFromRight (4);
     midiButton.setBounds (top.removeFromRight (38));
     midiLight = top.removeFromRight (18).withSizeKeepingCentre (10, 10); top.removeFromRight (4);
@@ -2704,6 +2927,7 @@ void MainView::resized()
         if (devices.isVisible()) devices.setBounds (r.removeFromRight (juce::jmin (480, r.getWidth() / 2)));
         if (master != nullptr) { master->setVisible (true); master->setBounds (r.removeFromRight (consoleWidth + 14)); r.removeFromRight (8); }
         mixerView.setBounds (r);
+        if (master) master->updateBank();
         const int wide = strips.size() * consoleWidth + 46, high = r.getHeight() - (wide > r.getWidth() ? mixerView.getScrollBarThickness() : 0);
         stripsHolder.setSize (wide, high);
         for (int i = 0; i < strips.size(); ++i) strips[i]->setBounds (i * consoleWidth, 0, consoleWidth, high);

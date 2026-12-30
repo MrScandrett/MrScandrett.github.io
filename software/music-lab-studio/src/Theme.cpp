@@ -1,3 +1,4 @@
+#include "StudioMaterials.h"
 #include "Theme.h"
 #include "Icons.h"
 
@@ -56,6 +57,22 @@ void StudioLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const
     const auto box = b.getLocalBounds().toFloat().reduced (0.5f);
     auto colour = b.isEnabled() ? fill : fill.withMultipliedAlpha (0.5f);
     if (down) colour = colour.darker (0.15f); else if (over && b.isEnabled()) colour = colour.brighter (0.15f);
+    if(b.getProperties().contains("transportKey"))
+    {
+        g.setColour(juce::Colour(0xff090a0d)); g.fillRoundedRectangle(box,5);
+        auto cap=box.reduced(1.5f,2.5f).translated(0,down?2.f:-1.f);
+        g.setGradientFill(juce::ColourGradient(colour.brighter(.24f),0,0,colour.darker(.22f),0,38,false));
+        g.fillRoundedRectangle(cap,4);
+        g.setColour(juce::Colours::white.withAlpha(b.hasKeyboardFocus(false)?.95f:.24f));
+        g.drawRoundedRectangle(cap,4,1);
+        bool rec=b.getProperties().getWithDefault("recordLamp",false);
+        bool lit=rec || b.getToggleState() || down;
+        auto lamp=rec?juce::Colour(0xffff5349):juce::Colour(0xff72ffdb);
+        auto slot=cap.withSizeKeepingCentre(14,2).withY(cap.getY()+3);
+        if(lit){g.setColour(lamp.withAlpha(.24f));g.fillRoundedRectangle(slot.expanded(2),3);}
+        g.setColour(lit?lamp:juce::Colour(0x99090b10));g.fillRoundedRectangle(slot,1);
+        return;
+    }
     g.setColour (colour);
     g.fillRoundedRectangle (box, 2.0f);
     g.setColour (juce::Colour (theme::now().line).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.5f));
@@ -143,6 +160,7 @@ void StudioLook::drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h
     const auto cap = up ? juce::Rectangle<float> (24, 14).withCentre ({ area.getCentreX(), pos }) : juce::Rectangle<float> (10, 18).withCentre ({ pos, area.getCentreY() });
     g.setColour (juce::Colour (t.bright).withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.6f));
     g.fillRoundedRectangle (cap, 2.0f);
+    studioFinish::panel (g,cap,true);
     g.setColour (juce::Colour (t.text));
     g.drawRoundedRectangle (cap, 2.0f, 1.0f);
     if (up) g.fillRect (cap.getX() + 3, pos - 0.5f, cap.getWidth() - 6, 1.0f); else g.fillRect (pos - 0.5f, cap.getY() + 3, 1.0f, cap.getHeight() - 6);
@@ -154,7 +172,7 @@ void StudioLook::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h
     const float size = (float) juce::jmin (w, h) - 4, reach = 2.4f, angle = (pos * 2 - 1) * reach;
     const auto box = juce::Rectangle<int> (x, y, w, h).toFloat().withSizeKeepingCentre (size, size);
     g.setColour (juce::Colour (t.bright));
-    g.fillEllipse (box.reduced (3));
+    studioFinish::grip (g,box.reduced (3),juce::Colour (t.bright));
     juce::Path ring, turn;
     ring.addCentredArc (box.getCentreX(), box.getCentreY(), size / 2, size / 2, 0, -reach, reach, true);
     turn.addCentredArc (box.getCentreX(), box.getCentreY(), size / 2, size / 2, 0, s.getProperties()["fromLeft"] ? -reach : 0.0f, angle, true);

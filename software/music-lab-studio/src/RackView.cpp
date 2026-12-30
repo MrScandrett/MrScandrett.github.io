@@ -1,3 +1,5 @@
+#include "MechanicalSlider.h"
+#include "StudioMaterials.h"
 #include "RackView.h"
 #include "RackHardware.h"
 #include "ChannelPanel.h"
@@ -72,8 +74,24 @@ void RackView::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
         g.setColour (juce::Colours::black.withAlpha (.48f));
         g.drawLine ({center.getPointOnCircumference (cap.getWidth()*.43f,a),center.getPointOnCircumference (cap.getWidth()*.49f,a)},1);
     }
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff44454a),center.x,cap.getY(),juce::Colour (0xff101113),center.x,cap.getBottom(),false));
-    g.fillEllipse (cap.reduced (cap.getWidth()*.09f));
+    const auto family=int(s.getProperties().getWithDefault("rackSeries",-1));
+    const bool valve=family==int(rackart::Series::valve), line=family==int(rackart::Series::line);
+    const auto enamel=juce::Colour(valve ? 0xff3d2419 : line ? 0xff125353 : family==int(rackart::Series::limiter) ? 0xff141a24 : 0xff303236);
+    studioFinish::grip (g,cap.reduced (cap.getWidth()*(valve ? .045f : .09f)),enamel);
+    if (family>=0)
+    {
+        for (int k=0;k<=10;++k)
+        {
+            const auto a=reach*(k*.2f-1);
+            g.setColour(juce::Colours::white.withAlpha(k%5==0?.88f:.46f));
+            g.drawLine({center.getPointOnCircumference(size*.425f,a),center.getPointOnCircumference(size*.455f,a)},1);
+        }
+        if (valve)
+        {
+            g.setColour(juce::Colour(0xffd6b57b));
+            g.fillEllipse(cap.withSizeKeepingCentre(7,7));
+        }
+    }
     g.setColour (juce::Colours::white.withAlpha (0.16f));
     g.drawEllipse (cap.reduced (0.5f), 1);
     g.setColour (ink.withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.5f));
@@ -131,6 +149,7 @@ struct RackView::StripFace : ChannelPanel
     {
         g.setColour (juce::Colour (theme::now().panel));
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 4);
+        studioFinish::panel (g,getLocalBounds().toFloat(),false);
         ChannelPanel::paint (g);
     }
 };
@@ -139,7 +158,7 @@ struct RackView::TapeFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
-    juce::Slider knobs[8];
+    MechanicalSlider knobs[8];
     juce::ComboBox speed;
     const char* labels[8] { "Drive", "Bias", "Bump", "Trim", "Mix", "Wow", "Flutter", "Hiss" };
     explicit TapeFace (RackView& r) : rack (r)
@@ -181,7 +200,7 @@ struct RackView::TapeFace : rackart::Face
                 if (! turning) rack.touched();
             };
         }
-        mount (true);
+        mount (rackart::Series::reel);
     }
     void follow()
     {
@@ -205,7 +224,7 @@ struct RackView::ConsoleFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
-    juce::Slider knobs[5];
+    MechanicalSlider knobs[5];
     const char* labels[5] { "Drive", "Bleed", "Tolerance", "Trim", "Mix" };
     explicit ConsoleFace (RackView& r) : rack (r)
     {
@@ -236,7 +255,7 @@ struct RackView::ConsoleFace : rackart::Face
                 if (! turning) rack.touched();
             };
         }
-        mount (false);
+        mount (rackart::Series::line);
     }
     void follow()
     {
@@ -246,7 +265,7 @@ struct RackView::ConsoleFace : rackart::Face
     }
     void paint (juce::Graphics& g) override
     {
-        plate (g, juce::Colour (0xff162c30));
+        plate (g, juce::Colour (0xff153537));
         g.setColour (amber);
         g.drawText ("CONSOLE SUM    /    STEREO LINE STAGE",12,4,408,24,juce::Justification::centredLeft);
         g.setColour (ink);
@@ -259,7 +278,7 @@ struct RackView::FetFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
-    juce::Slider knobs[5];
+    MechanicalSlider knobs[5];
     const char* labels[5] { "Input", "Output", "Attack", "Release", "Mix" };
     explicit FetFace (RackView& r) : rack (r)
     {
@@ -302,7 +321,7 @@ struct RackView::FetFace : rackart::Face
                 rack.touched();
             };
         }
-        mount (false);
+        mount (rackart::Series::limiter);
     }
     juce::TextButton ratios[5];
     float gr = 0;
@@ -320,10 +339,15 @@ struct RackView::FetFace : rackart::Face
     }
     void paint (juce::Graphics& g) override
     {
-        plate (g, juce::Colour (0xff19202a));
+        plate (g, juce::Colour (0xff111922));
         g.setColour (amber);
         g.drawText ("1176   /   FET LIMITER",12,4,190,24,juce::Justification::centredLeft);
-        g.fillRect (210,13,int (std::min (gr,24.f)*4),6);
+        for (int i=0; i<24; ++i)
+        {
+            const auto light=i>=12 ? theme::red : amber;
+            g.setColour(light.withAlpha(gr>=float(i)+.5f ? 1.f : .16f));
+            g.fillRect(302-i*4,11,3,9);
+        }
         g.setColour (juce::Colours::white);
         g.drawText ("GR  " + juce::String (gr,1) + " dB",310,4,108,24,juce::Justification::centredRight);
         for (int k=0;k<5;++k) g.drawText (labels[k],8+83*k,32,82,20,juce::Justification::centred);
@@ -334,7 +358,7 @@ struct RackView::TubeFace : rackart::Face
 {
     RackView& rack;
     bool turning = false;
-    juce::Slider knobs[TubePre::model];
+    MechanicalSlider knobs[TubePre::model];
     juce::ComboBox mode;
     const char* labels[TubePre::model] { "Drive", "Treble", "Bass", "Output", "Mix", "Bias", "Shift", "Sag", "Recovery", "Core" };
     juce::TextButton redd { "REDD.47" };
@@ -345,7 +369,7 @@ struct RackView::TubeFace : rackart::Face
         for (int k=0;k<4;++k)
             match &= std::abs (knobs[k].getValue() - reddValues[k]) < .0001;
         redd.setToggleState (match, juce::dontSendNotification);
-        mount (false);
+        repaint();
     }
     explicit TubeFace (RackView& r) : rack (r)
     {
@@ -404,6 +428,7 @@ struct RackView::TubeFace : rackart::Face
                 if (! turning) rack.touched();
             };
         }
+        mount (rackart::Series::valve);
     }
     void follow()
     {
@@ -416,7 +441,7 @@ struct RackView::TubeFace : rackart::Face
     }
     void paint (juce::Graphics& g) override
     {
-        plate (g, juce::Colour (0xff30231d));
+        plate (g, juce::Colour (0xff473834));
         g.setColour (amber);
         g.drawText ("6SN7 GT     /     DUAL TRIODE PREAMP", 0, 4, 310, 24, juce::Justification::centred);
         g.setColour (ink);
@@ -432,7 +457,7 @@ struct RackView::TubeFace : rackart::Face
 
 struct RackView::KaleidoFace : juce::Component
 {
-    struct Dial : juce::Slider
+    struct Dial : MechanicalSlider
     {
         juce::String name;
         int key = -1;           // of Kaleido::Settings, or -1 for the whole unit's mix
@@ -631,6 +656,7 @@ struct RackView::KaleidoFace : juce::Component
     {
         g.setGradientFill ({ navy.brighter (0.1f), 0, 0, navy.darker (0.3f), 0, (float) getHeight(), false });
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 4);
+        studioFinish::panel (g,getLocalBounds().toFloat(),false);
         g.setColour (ink);
         g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
         g.drawText ("KALEIDO", 14, 8, 100, 26, juce::Justification::centredLeft);
@@ -642,6 +668,7 @@ struct RackView::KaleidoFace : juce::Component
 
         g.setColour (juce::Colour (0xff07130f));
         g.fillRoundedRectangle (452, 12, 106, 30, 3);
+        studioFinish::glass (g,{452,12,106,30});
         g.setColour (glow);
         g.setFont (juce::FontOptions (11.5f));
         g.drawFittedText (reading, 456, 12, 98, 30, juce::Justification::centred, 1);
@@ -725,6 +752,7 @@ struct RackView::ChoirFace : juce::Component
     {
         g.setGradientFill ({ juce::Colour (0xff33205a), 0, 0, juce::Colour (0xff141030), (float) getWidth(), (float) getHeight(), false });
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 4);
+        studioFinish::panel (g,getLocalBounds().toFloat(),false);
         g.setColour (ink);
         g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
         g.drawText ("LIVE CHOIR", 18, 24, 170, 30, juce::Justification::centredLeft);
@@ -763,6 +791,7 @@ struct RackView::SoundFace : juce::Component
     {
         g.setColour (juce::Colour (0xff1c2230));
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 4);
+        studioFinish::panel (g,getLocalBounds().toFloat(),false);
         g.setColour (ink);
         g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
         g.drawFittedText (name, 18, 16, getWidth() - 230, 28, juce::Justification::centredLeft, 1);
@@ -841,6 +870,7 @@ struct RackView::PluginFace : juce::Component
         if (editor != nullptr) return;
         g.setColour (juce::Colour (0xff202226));
         g.fillRoundedRectangle (getLocalBounds().toFloat(), 4);
+        studioFinish::panel (g,getLocalBounds().toFloat(),false);
         g.setColour (ink);
         g.setFont (juce::FontOptions (14.0f));
         g.drawFittedText (state == elsewhere ? "Its screen is open in a window of its own." : state == tooWide ? "Its screen is " + juce::String (needs) + " points wide, too wide for the rack as it is."
@@ -888,7 +918,12 @@ struct RackView::Unit : juce::Component
     bool movable() const                { return ! strip && ! device.sound; }
     juce::String key() const            { return rack.session.at (rack.track).json["id"].toString() + "/" + id; }
     bool isFolded() const               { return rack.folded.count (key()) > 0; }
-    int height() const                  { return isFolded() || face == nullptr ? foldedHeight : header + face->getHeight() + pad; }
+    float scaleFor(int width) const
+    {
+        if (!dynamic_cast<rackart::Face*>(face.get())) return 1.f;
+        return juce::jlimit(.1f,1.f,float(width-2*pad)/float(face->getWidth()));
+    }
+    int height() const { return isFolded() || face==nullptr ? foldedHeight : header+juce::roundToInt(face->getHeight()*scaleFor(rack.view.getWidth()-rack.view.getScrollBarThickness()-rail-edge))+pad; }
 
     void follow (const Session::Device& d, int room, bool mayMove, bool isFirst, bool isLast)
     {
@@ -950,7 +985,13 @@ struct RackView::Unit : juce::Component
         int x = getWidth() - 32;
         for (juce::Component* c : std::initializer_list<juce::Component*> { &remove, &out, &down, &up }) if (c->isVisible()) { c->setBounds (x, 6, 24, 24); x -= 27; }
         keysFrom = x + 20;
-        if (face != nullptr) face->setTopLeftPosition ((getWidth() - face->getWidth()) / 2, header);
+        if (face != nullptr)
+        {
+            const float scale=scaleFor(getWidth());
+            face->setTopLeftPosition((getWidth()-juce::roundToInt(face->getWidth()*scale))/2,header);
+            if (dynamic_cast<rackart::Face*>(face.get()))
+                face->setTransform(juce::AffineTransform::scale(scale,scale,float(face->getX()),float(header)));
+        }
     }
 
     juce::Rectangle<int> meter() const    { return { keysFrom - 112, header / 2 - 3, 100, 6 }; }
@@ -985,7 +1026,12 @@ struct RackView::Unit : juce::Component
         const auto& t = theme::now();
         const auto box = getLocalBounds().toFloat().reduced (0.5f);
         g.setColour (juce::Colour (t.panel));
-        g.fillRoundedRectangle (box, 10);
+        g.fillRoundedRectangle (box, 7);
+        if (dynamic_cast<rackart::Face*>(face.get()) && !isFolded())
+        {
+            g.setColour(juce::Colour(0xff0b0c0f));
+            g.fillRoundedRectangle(box.withTrimmedTop(header-2),4);
+        }
         g.setColour (juce::Colour (t.line));
         g.drawRoundedRectangle (box, 10, 1);
 
@@ -1015,7 +1061,7 @@ struct RackView::Unit : juce::Component
     {
         if (device.on || isFolded() || face == nullptr || dynamic_cast<PluginFace*> (face.get()) != nullptr) return;
         g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillRoundedRectangle (face->getBounds().toFloat(), 4);
+        g.fillRoundedRectangle (face->getBoundsInParent().toFloat(), 4);
     }
 
     void mouseDown (const juce::MouseEvent&) override    { dragged = false; }

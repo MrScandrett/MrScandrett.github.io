@@ -1,5 +1,7 @@
 #pragma once
 #include "SongFile.h"
+#include "MonitorOut.h"
+#include "MeterMotion.h"
 #include "AbletonLibrary.h"
 #include "Tap.h"
 #include "ChannelStrip.h"
@@ -41,14 +43,22 @@ struct Levels
     void attach (te::LevelMeterPlugin* p)
     {
         if (source != nullptr) measurer->removeClient (client);
+        for (auto& side : led) side={};
         source = p;
         measurer = p != nullptr ? &p->measurer : nullptr;
         if (p != nullptr) measurer->addClient (client);
     }
-    void update()
+    deskMeter::Peak led[2];
+    double lastRead=0;
+    void update(float offset=0)
     {
+        const auto now=juce::Time::getMillisecondCounterHiRes()*.001;
+        const double elapsed=lastRead>0 ? now-lastRead : 0.;
+        lastRead=now;
         const int channels = client.getNumChannelsUsed();
         const float l = channels > 0 ? client.getAndClearAudioLevel (0).dB : -100.0f, r = channels > 1 ? client.getAndClearAudioLevel (1).dB : l;
+        led[0].read(l+offset,elapsed);
+        led[1].read(r+offset,elapsed);
         left = juce::jmax (l, left - 1.5f, -100.0f);
         right = juce::jmax (r, right - 1.5f, -100.0f);
     }
@@ -164,6 +174,7 @@ public:
     void setVolume (int trackIndex, double gain);
     void setPan (int trackIndex, double);
     void setMasterVolume (double gain);
+    MonitorOut* monitorOut=nullptr;
     double masterVolume() const                     { return SongFile::number (song.project, "masterVolume", 0.85); }
     Levels masterLevels;                            // before the master fader
     int masterInserts() const                       { return (int) masterTrack.inserts.size(); }     // the ones that are loaded; the master has VST3s only

@@ -1,3 +1,4 @@
+#include "MechanicalSlider.h"
 #pragma once
 #include "VuView.h"
 #include "Session.h"
@@ -10,7 +11,7 @@ struct ChannelPanel : juce::Component
     {
         juce::Component::SafePointer<ChannelPanel> owner;
         Pedalboard::State state;
-        std::array<juce::Slider,8> knobs;
+        std::array<MechanicalSlider,8> knobs;
         std::array<juce::TextButton,4> stomps, left, right;
         juce::TextButton position, remove {"Remove"}, bypass, anti {"Drive / Fuzz ADAA"};
         bool off = false;
@@ -136,7 +137,7 @@ struct ChannelPanel : juce::Component
         juce::Component::SafePointer<ChannelPanel> owner;
         juce::ComboBox model;
         juce::TextButton power {"Bypass"}, remove {"Remove"};
-        std::array<juce::Slider,6> knobs;
+        std::array<MechanicalSlider,6> knobs;
         bool active = false;
         explicit AmpPanel (ChannelPanel& p) : owner (&p)
         {
@@ -220,7 +221,7 @@ struct ChannelPanel : juce::Component
     };
     VuButton ampButton {"Amp"};
 
-    struct Knob : juce::Slider
+    struct Knob : MechanicalSlider
     {
         Knob (ChannelPanel& p, int which) : value (which)
         {

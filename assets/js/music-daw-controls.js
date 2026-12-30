@@ -78,7 +78,7 @@
     return `<div class="mk mk-knob${s.bipolar ? ' is-bipolar' : ''}${s.size ? ' mk-' + s.size : ''}" ${s.disabled ? 'data-disabled="1"' : ''}>
       <div class="mk-dial" role="slider" tabindex="${s.disabled ? -1 : 0}" data-ctl="knob" data-key="${esc(s.key)}" ${s.attrs || ''} ${specAttrs(s)}
         ${s.bipolar ? 'data-bipolar="1"' : ''} aria-label="${esc(s.label)}" aria-valuemin="${s.min}" aria-valuemax="${s.max}" aria-valuenow="${s.value}"
-        aria-valuetext="${esc(f.spoken)}" ${s.disabled ? 'aria-disabled="true"' : ''} style="--p:${pos.toFixed(4)}" title="${esc(s.title || s.label + ' — drag up/down, arrow keys, double-click to reset')}">
+        aria-valuetext="${esc(f.spoken)}" ${s.disabled ? 'aria-disabled="true"' : ''} style="--p:${pos.toFixed(4)}" title="${esc(s.title || s.label + ' — drag up/down, Shift for precision, arrow keys, double-click to reset')}">
         <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
           ${ticks(11)}
           <path class="mk-ring" d="${knobArcPath()}" pathLength="100"/>
@@ -96,9 +96,9 @@
     return `<div class="mk mk-fader${s.disabled ? ' is-disabled' : ''}">
       <div class="mk-fader-body">
         <div class="mk-fader-scale" aria-hidden="true">${faderMarks(s.max).map(m => `<span style="--m:${m.pos.toFixed(4)}">${m.label}</span>`).join('')}</div>
-        <div class="mk-fader-track" role="slider" tabindex="${s.disabled ? -1 : 0}" aria-orientation="vertical" data-ctl="fader" data-key="${esc(s.key)}" ${s.attrs || ''} ${specAttrs(s)}
+        <div class="mk-fader-track" role="slider" tabindex="${s.disabled ? -1 : 0}" aria-orientation="vertical" aria-disabled="${!!s.disabled}" data-ctl="fader" data-key="${esc(s.key)}" ${s.attrs || ''} ${specAttrs(s)}
           aria-label="${esc(s.label)}" aria-valuemin="${s.min}" aria-valuemax="${s.max}" aria-valuenow="${s.value}" aria-valuetext="${esc(f.spoken)}"
-          style="--p:${pos.toFixed(4)}" title="${esc(s.label)} — drag, arrow keys, double-click for 0 dB">
+          style="--p:${pos.toFixed(4)}" title="${esc(s.label)} — drag, Shift for precision, arrow keys, double-click for 0 dB">
           <span class="mk-slot" aria-hidden="true"></span><span class="mk-fcap" aria-hidden="true"></span>
         </div>
         ${s.meter ? `<span class="mk-ladder" aria-hidden="true" data-ladder="${esc(s.meter)}">${Array.from({ length: 14 }, (_, i) => `<i class="${i >= 12 ? 'is-red' : i >= 9 ? 'is-amber' : ''}"></i>`).join('')}</span>` : ''}
@@ -145,41 +145,65 @@
     const commitValue = (el, v, live) => { const s = specOf(el); const next = snap(v, s); if (next !== valueOf(el)) { paint(el, next); emit('onInput', el); } if (!live) emit('onCommit', el); };
     const reset = el => { commitValue(el, Number(el.dataset.def), false); };
 
+    // Keep the free position separate from the displayed value so a slow
+    // gesture can leave a detent and cross individual selector steps.
+    function travel(d, pos) {
+      const s = specOf(d.el);
+      d.pos = clamp(pos, 0, 1);
+      const stop = d.vertical && s.max >= 1 ? 1 : s.bipolar ? s.def : null;
+      d.caught = !d.fine && stop !== null &&
+        Math.abs(d.pos - toPos(stop, s)) < Math.min(.025, (d.caught ? 4 : 2.5) / d.span);
+      d.el.toggleAttribute('data-detent', d.caught);
+      d.moved = true;
+      commitValue(d.el, d.caught ? stop : fromPos(d.pos, s), true);
+    }
     container.addEventListener('pointerdown', e => {
       const el = e.target.closest('[data-ctl]');
-      if (!el || !container.contains(el) || el.getAttribute('aria-disabled') === 'true' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (drag || !el || !container.contains(el) || el.getAttribute('aria-disabled') === 'true' || e.button !== 0) return;
       const now = performance.now();
-      if (lastTap.el === el && now - lastTap.t < 320) { e.preventDefault(); lastTap = { t: 0, el: null }; reset(el); return; }
-      lastTap = { t: now, el };
-      const rect = el.getBoundingClientRect(), vertical = el.dataset.ctl === 'fader';
-      drag = { el, id: e.pointerId, y: e.clientY, pos: toPos(valueOf(el), specOf(el)), moved: false, span: vertical ? Math.max(60, rect.height - 28) : 160, vertical, rect };
-      el.focus({ preventScroll: true });
-      try { el.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
-      // A fader jumps to where you press the slot; a knob never jumps.
-      if (vertical) {
-        const p = clamp(1 - (e.clientY - rect.top - 14) / drag.span, 0, 1);
-        drag.pos = p; drag.y = e.clientY; commitValue(el, fromPos(p, specOf(el)), true); drag.moved = true;
+      if (lastTap.el === el && now - lastTap.t < 320 && Math.abs(e.clientY-lastTap.y) < 8) {
+        e.preventDefault(); lastTap = {}; reset(el); return;
       }
+      lastTap = {};
+      const rect = el.getBoundingClientRect(), vertical = el.dataset.ctl === 'fader';
+      drag = { el, id:e.pointerId, y:e.clientY, pos:toPos(valueOf(el), specOf(el)), moved:false,
+        span:vertical ? Math.max(1, rect.height - 28) : 205, vertical, fine:e.shiftKey };
+      el.focus({ preventScroll:true });
+      el.setAttribute('data-grabbed','');
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
+      if (vertical && !e.shiftKey && !e.target.closest('.mk-fcap'))
+        travel(drag, 1 - (e.clientY - rect.top - 14) / drag.span);
       e.preventDefault();
     });
     container.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const fine = e.shiftKey ? 0.2 : 1, dy = (drag.y - e.clientY) * fine / drag.span;
-      const s = specOf(drag.el);
-      let pos = clamp(drag.pos + dy, 0, 1);
-      if (e.shiftKey) { drag.pos = pos; drag.y = e.clientY; }                    // fine mode re-bases so it can't snap back
-      if (s.bipolar) { const mid = toPos(s.def, s); if (Math.abs(pos - mid) < 0.015) pos = mid; }  // centre detent
-      drag.moved = true; commitValue(drag.el, fromPos(pos, s), true);
+      if (drag.fine !== e.shiftKey) {
+        drag.pos = toPos(valueOf(drag.el),specOf(drag.el));
+        drag.fine = e.shiftKey;
+        drag.caught = false;
+      }
+      const dy = drag.y - e.clientY;
+      drag.y = e.clientY;
+      if (dy) travel(drag, drag.pos + dy / (drag.span * (drag.fine ? 5 : 1)));
     });
     const end = e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const { el, moved } = drag; drag = null;
-      try { el.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ }
+      const {el,moved,y} = drag;
+      drag = null;
+      if (!moved && e.type === 'pointerup') lastTap = {el,y,t:performance.now()};
+      el.removeAttribute('data-grabbed');
+      el.removeAttribute('data-detent');
+      try { el.releasePointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
       if (moved) emit('onCommit', el);
     };
-    container.addEventListener('pointerup', end);
-    container.addEventListener('pointercancel', end);
-    container.addEventListener('dblclick', e => { const el = e.target.closest('[data-ctl]'); if (el && container.contains(el) && el.getAttribute('aria-disabled') !== 'true') { e.preventDefault(); reset(el); } });
+    for (const name of ['pointerup','pointercancel','lostpointercapture']) container.addEventListener(name,end);
+    container.addEventListener('dblclick', e => {
+      const el = e.target.closest('[data-ctl]');
+      if (el && container.contains(el) && el.getAttribute('aria-disabled') !== 'true') {
+        e.preventDefault();
+        if (valueOf(el) !== specOf(el).def) reset(el);
+      }
+    });
     container.addEventListener('keydown', e => {
       const el = e.target.closest('[data-ctl]');
       if (!el || e.target !== el || el.getAttribute('aria-disabled') === 'true' || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -197,7 +221,7 @@
         default: return;
       }
       e.preventDefault(); e.stopPropagation();
-      if (next === cur && s.scale !== 'lin') next = fromPos(pos + (e.key.includes('Up') || e.key.includes('Right') ? 1 : -1) * unit, s);
+      if (next === cur && s.scale !== 'lin' && e.key.startsWith('Arrow')) next = fromPos(pos + (e.key.includes('Up') || e.key.includes('Right') ? 1 : -1) * unit, s);
       commitValue(el, next, false);
     });
     // Only vertical scrolling on an active control adjusts its value.

@@ -14,6 +14,24 @@ int runVuTest (const juce::StringArray& args)
     const juce::File out (option (args, "--out"));
     const auto effect = option (args, "--effect");
     const auto near = [] (float a, float b, float by = 0.1f) { return std::abs (a - b) < by; };
+    {
+        deskMeter::Peak l,r;
+        l.read(.5f,.03); r.read(-24,.03);
+        report("meters: independent stereo overload",l.clipped() && !r.clipped() && r.marker==-24);
+        l.read(-100,.6);
+        report("meters: hold while bar falls",l.marker==.5f && near(l.bar,-17.5f));
+        l.read(-100,.55);
+        report("meters: elapsed-time decay and latch",near(l.marker,-3.1f) && l.clipped());
+        l.clear(); l.read(-100,.03);
+        report("meters: reset during decay",!l.clipped() && l.marker==-100);
+        deskMeter::Needle quick,slow;
+        const auto start=quick.step(-18,.01);
+        for (int i=1;i<30;++i) quick.step(-18,.01);
+        for (int i=0;i<9;++i) slow.step(-18,1./30);
+        report("meters: calibrated, frame-independent needle",start<-25 && near(quick.step(-18,0),-18) && near(slow.step(-18,0),-18));
+        const auto falling=slow.step(-100,.02);
+        report("meters: damped return",falling<-18 && falling>-60 && slow.step(-100,.25)<-90);
+    }
     const auto show = [] (float v) { return juce::String (v, 2) + " dB"; };
     {
         Probe p;

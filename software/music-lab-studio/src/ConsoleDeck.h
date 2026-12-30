@@ -1,3 +1,7 @@
+#include "PatchPanel.h"
+#include "MasterBridge.h"
+#include "ControlRoom.h"
+#include "MechanicalSlider.h"
 #pragma once
 #include "ConsoleHardware.h"
 
@@ -7,36 +11,20 @@ struct MainView::ConsoleDeck : juce::Component
     ConsoleHardware hardware;
     const Theme* palette = &theme::now();
     juce::TextButton faders { "Faders" };
-    juce::Component sockets;
-    juce::Viewport patchView;
-    struct Jack : juce::TextButton
-    {
-        void paintButton (juce::Graphics& g, bool hover, bool pressed) override
-        {
-            const auto active = getToggleState();
-            g.setColour (juce::Colour (hover || pressed ? 0xff343c41 : 0xff181d21));
-            g.fillRoundedRectangle (getLocalBounds().toFloat().reduced(1),4);
-            g.setColour (active ? theme::on : juce::Colour (0xff949b99));
-            g.fillEllipse (8,6,16,16);
-            g.setColour (juce::Colours::black);
-            g.fillEllipse (11,9,10,10);
-            g.setColour (active ? theme::on : juce::Colours::white);
-            if (active) g.fillEllipse (13,11,6,6);
-            g.setFont (juce::FontOptions (13.f,juce::Font::bold));
-            g.drawText (getButtonText(),31,0,getWidth()-36,28,juce::Justification::centredLeft,true);
-        }
-    };
-    juce::OwnedArray<Jack> jacks;
+    PatchPanel board;
     MainView& host;
     Session& s;
+    MasterBridge bridge {s};
+    ControlRoom room{s};
+    juce::TextButton listen{"Monitor"};
     juce::TextButton meters { "Bridge" }, returns { "Returns" }, patch { "Patch" }, dock { "Dock rack" }, clear { "Clear peaks" };
     juce::Component sends, cables;
-    juce::Slider levels[2], amounts[2];
+    MechanicalSlider levels[2], amounts[2];
     juce::Label sendLabels[2], names[2], sources[2], title, outLabel, keyLabel;
     juce::ComboBox effects[2], output, trigger;
     juce::OwnedArray<juce::TextButton> pads;
     juce::StringArray kinds { "reverb", "studio-reverb", "delay", "chorus" };
-    std::map<juce::String, float> peaks;
+
     bool dragging = false;
     int first = 0;
 
@@ -49,12 +37,34 @@ struct MainView::ConsoleDeck : juce::Component
 
     explicit ConsoleDeck (MainView& h) : host (h), s (h.session)
     {
+        room.setLookAndFeel(&hardware);
+        h.addChildComponent(room);
+        h.addChildComponent(listen);
+        listen.setClickingTogglesState(true);
+        listen.setTooltip("Control Room: monitor level, speakers, headphones, mono, dim and mute");
+        listen.onClick=[this]{host.resized();};
+        room.changed=[this]{
+            listen.setButtonText(room.keys[5].getToggleState()?"MUTED":room.keys[4].getToggleState()?"DIM -20":room.keys[3].getToggleState()?"MONO":"Monitor");
+        };
         sends.setLookAndFeel (&hardware);
         cables.setLookAndFeel (&hardware);
-        cables.addAndMakeVisible (patchView);
-        patchView.setViewedComponent (&sockets,false);
-        patchView.setScrollBarsShown (true,false);
-        patchView.setScrollBarThickness (8);
+        cables.addAndMakeVisible(board);
+        board.refresh=[this]{patchJacks();};
+        board.connect=[this](int mode,int id,bool active){
+            if (!valid() || !cables.isVisible() || !host.consoleOpen || host.busy || s.isRecording()
+                || board.source!=s.at(host.selected).json["id"].toString()) return;
+            const int row=host.selected;
+            if(mode==0) { if(s.canFeed(row,id)) s.setOutput(row,id); return; }
+            auto route=s.mixRoute(row);
+            if(mode==1) route.send[id]=active?0.:.25;
+            else
+            {
+                if(id>=0 && !s.canTrigger(id,row)) return;
+                route.source=active?-1:id;
+                if(route.source==s.mixRoute(row).source)return;
+            }
+            s.setMixRoute(row,route);
+        };
         faders.setTooltip ("Hide the input and EQ section for longer fader travel.");
         patch.setTooltip ("Choose the selected channel's output jack, sends and sidechain.");
         h.addChildComponent (*this);
@@ -82,8 +92,14 @@ struct MainView::ConsoleDeck : juce::Component
                 host.repaint();
             };
         }
+        addAndMakeVisible(bridge);
         addAndMakeVisible (clear);
-        clear.onClick = [this] { peaks.clear(); repaint(); };
+        clear.setTooltip("Reset held maxima and red clip indicators on every strip.");
+        clear.onClick = [this] {
+            for (auto& side : s.masterLevels.led) side.clear();
+            for (auto* track : s.tracks) for (auto& side : track->levels.led) side.clear();
+            repaint();
+        };
         for (int b : { 0, 1 })
         {
             const juce::String letter = b ? "B" : "A";
@@ -110,6 +126,7 @@ struct MainView::ConsoleDeck : juce::Component
                 f.setSliderStyle (shared ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
                 f.setTextBoxStyle (shared ? juce::Slider::TextBoxBelow : juce::Slider::TextBoxRight, false, 60, 24);
                 f.setRange (0, shared ? 120 : 100, 1);
+                if (shared) f.unity = 100.;
                 f.setTextValueSuffix ("%");
                 f.onDragStart = [this] { s.checkpoint(); dragging = true; };
                 f.onDragEnd = [this] { dragging = false; };
@@ -141,32 +158,30 @@ struct MainView::ConsoleDeck : juce::Component
 
     ~ConsoleDeck() override
     {
+        room.setLookAndFeel(nullptr);
         sends.setLookAndFeel (nullptr);
         cables.setLookAndFeel (nullptr);
     }
     void patchJacks()
     {
-        if (!cables.isVisible()) return;
-        const int count = output.getNumItems();
-        while (jacks.size()<count) sockets.addAndMakeVisible (jacks.add (new Jack()));
-        const int width = juce::jmax (1,patchView.getWidth()-10);
-        sockets.setSize (width,count*28);
-        for (int i=0;i<jacks.size();++i)
+        if (!cables.isVisible() || !valid()) {board.setPorts({},{});return;}
+        std::vector<PatchPanel::Port> ports;
+        if(board.mode==1)
         {
-            auto& jack = *jacks[i];
-            jack.setVisible (i<count);
-            if (i>=count) continue;
-            const int id=output.getItemId(i);
-            jack.setBounds (0,i*28,width,28);
-            jack.setButtonText (output.getItemText(i));
-            jack.setTitle ("Patch to " + jack.getButtonText());
-            jack.setTooltip ("Route " + title.getText() + " to " + jack.getButtonText());
-            jack.setToggleState (output.getSelectedId()==id,juce::dontSendNotification);
-            jack.onClick = [this,id] {
-                if (valid() && !host.busy && !s.isRecording())
-                    s.setOutput (host.selected,id==1 ? Session::masterIndex : id-2);
-            };
+            const auto route=s.mixRoute(host.selected);
+            for(int i:{0,1}) ports.push_back({i,juce::String(i?"B   ":"A   ")+effects[i].getText(),route.send[i]>0});
         }
+        else
+        {
+            auto& list=board.mode==0?output:trigger;
+            for(int i=0;i<list.getNumItems();++i)
+            {
+                const int id=list.getItemId(i);
+                ports.push_back({id==1 && board.mode==0 ? Session::masterIndex : id-2,list.getItemText(i),
+                    list.getSelectedId()==id && !(board.mode==2 && id==1)});
+            }
+        }
+        board.setPorts(s.at(host.selected).json["id"].toString(),std::move(ports));
     }
 
     bool valid() const { return juce::isPositiveAndBelow (host.selected, s.tracks.size()); }
@@ -222,8 +237,18 @@ struct MainView::ConsoleDeck : juce::Component
         setVisible (host.consoleOpen && meters.getToggleState());
         sends.setVisible (host.consoleOpen && returns.getToggleState());
         cables.setVisible (host.consoleOpen && patch.getToggleState());
+        listen.setVisible(host.consoleOpen);
+        room.setVisible(host.consoleOpen && listen.getToggleState());
         if (! host.consoleOpen) return;
-        if (isVisible()) setBounds (area.removeFromTop (area.getHeight() < 500 ? 54 : 78));
+        listen.setBounds(tools.removeFromLeft(83).reduced(2,1));
+        if(room.isVisible() && !isVisible())room.setBounds(area.removeFromTop(102).withSizeKeepingCentre(465,102).reduced(2));
+        else if(room.isVisible()){
+            room.refresh();
+            auto strip=area.removeFromTop(area.getHeight()<500?72:102);
+            room.setBounds(strip.removeFromRight(465).reduced(2));
+            if(isVisible())setBounds(strip);
+        }
+        else if (isVisible()) setBounds (area.removeFromTop (area.getHeight() < 500 ? 54 : 78));
         if (sends.isVisible())
         {
             sends.setBounds (area.removeFromRight (184));
@@ -238,32 +263,32 @@ struct MainView::ConsoleDeck : juce::Component
         }
         if (cables.isVisible())
         {
-            cables.setBounds (area.removeFromRight (220));
-            auto r = cables.getLocalBounds().reduced (6);
-            title.setBounds (r.removeFromTop (28));
-            outLabel.setBounds (r.removeFromTop (24));
-            output.setBounds (r.removeFromTop (30));
-            patchView.setBounds (r.removeFromTop (juce::jlimit (0,196,r.getHeight()-162)));
-            for (int b : { 0, 1 })
+            cables.setBounds(area.removeFromRight(260));
+            auto r=cables.getLocalBounds().reduced(5);
+            title.setBounds(r.removeFromTop(23));
+            board.setBounds(r.removeFromTop(juce::jmin(172,juce::jmax(110,r.getHeight()-128))));
+            auto out=r.removeFromTop(32);
+            outLabel.setBounds(out.removeFromLeft(64));
+            output.setBounds(out.reduced(0,2));
+            for(int b:{0,1})
             {
-                sendLabels[b].setBounds (r.removeFromTop (21));
-                amounts[b].setBounds (r.removeFromTop (30));
+                auto line=r.removeFromTop(31);
+                sendLabels[b].setBounds(line.removeFromLeft(64));
+                amounts[b].setBounds(line);
             }
-            keyLabel.setBounds (r.removeFromTop (24));
-            trigger.setBounds (r.removeFromTop (30));
+            auto key=r.removeFromTop(32);
+            keyLabel.setText("Key in",juce::dontSendNotification);
+            keyLabel.setBounds(key.removeFromLeft(64));
+            trigger.setBounds(key.reduced(0,2));
         }
         sync();
     }
 
-    float offset (int row) const
-    {
-        return row < 0 ? float(juce::Decibels::gainToDecibels(s.masterVolume())) : 0.f;
-    }
     int index (int i) const { return i == pads.size() - 1 ? Session::masterIndex : first + i; }
     void arrangePads()
     {
         if (! isVisible()) return;
-        const int count = juce::jmin (s.tracks.size(), juce::jmax (1, (getWidth() - 112) / 102 - 1));
+        const int count = juce::jmin (s.tracks.size(), juce::jmax (1, (getWidth() - (getWidth()<680?112:440)) / 102 - 1));
         if (valid() && (host.selected < first || host.selected >= first + count)) first = host.selected;
         first = juce::jlimit (0, s.tracks.size() - count, first);
         while (pads.size() > count + 1) pads.removeLast();
@@ -276,6 +301,8 @@ struct MainView::ConsoleDeck : juce::Component
         }
         auto r = getLocalBounds();
         clear.setBounds (r.removeFromRight (108).reduced (3, 10));
+        bridge.setVisible(getWidth()>=680);
+        if(bridge.isVisible())bridge.setBounds(r.removeFromRight(328));
         int w = r.getWidth() / pads.size();
         for (int i = 0; i < pads.size(); ++i)
         {
@@ -286,18 +313,7 @@ struct MainView::ConsoleDeck : juce::Component
             p->setToggleState (host.selected == index (i), juce::dontSendNotification);
         }
     }
-    void tick()
-    {
-        if (! isVisible()) return;
-        for (int i = -1; i < s.tracks.size(); ++i)
-        {
-            const auto& l = i < 0 ? s.masterLevels : s.at (i).levels;
-            auto id = i < 0 ? juce::String ("master") : s.at (i).json["id"].toString();
-            auto peak = juce::jmax (l.left, l.right) + offset(i);
-            if (peaks.count (id) == 0 || peak > peaks[id]) peaks[id] = peak;
-        }
-        repaint();
-    }
+    void tick() { if (isVisible()) repaint(); if(room.isVisible())room.refresh(); }
     void paintOverChildren (juce::Graphics& g) override
     {
         for (int i = 0; i < pads.size(); ++i)
@@ -305,8 +321,7 @@ struct MainView::ConsoleDeck : juce::Component
             int row = index (i);
             if (! s.has (row)) continue;
             const auto& l = row < 0 ? s.masterLevels : s.at (row).levels;
-            auto id = row < 0 ? juce::String ("master") : s.at (row).json["id"].toString();
-            float peak = peaks.count (id) ? peaks.at (id) : -100;
+            const float peak=juce::jmax(l.led[0].high,l.led[1].high);
             auto r = pads[i]->getBounds().reduced (3, 3);
             const auto accent = row<0 ? theme::on : juce::Colour::fromString ("ff" + s.at(row).json["color"].toString().trimCharactersAtStart("#"));
             g.setColour (juce::Colour (0xff101915));
@@ -321,18 +336,18 @@ struct MainView::ConsoleDeck : juce::Component
             g.drawText (row < 0 ? "MASTER" : s.at (row).json["name"].toString(), line.reduced (4, 0), juce::Justification::centredLeft);
             const int height = r.getHeight() / 2;
             int channel = 0;
-            for (float db : { l.left, l.right })
+            for (const auto& side : l.led)
             {
                 auto lane = r.removeFromTop (height).reduced (4, 2);
-                db += offset(row);
+                const float db=side.bar;
                 g.setColour (juce::Colour(0xffcedbd4));
                 g.setFont (juce::FontOptions (10.f,juce::Font::bold));
                 g.drawText (channel++==0 ? "L" : "R",lane.removeFromLeft(12),juce::Justification::centred);
                 for (int k = 0; k < 24; ++k)
                 {
                     auto colour = k >= 23 ? theme::red : k >= 19 ? theme::on : theme::green;
-                    const bool held = peak>=-46 && juce::jlimit(0,23,int((peak+46)/2))==k;
-                    g.setColour (held ? juce::Colours::ivory : colour.withAlpha (db >= (k - 23) * 2.0f ? 1.0f : 0.15f));
+                    const bool held = side.marker>=-46 && juce::jlimit(0,23,int((side.marker+46)/2))==k;
+                    g.setColour (side.clipped() && k==23 ? theme::red : held ? juce::Colours::ivory : colour.withAlpha (db >= (k - 23) * 2.0f ? 1.0f : 0.15f));
                     int x = lane.getWidth() * k / 24;
                     g.fillRect (lane.getX() + x, lane.getY(), lane.getWidth() * (k + 1) / 24 - x - 1, lane.getHeight());
                 }

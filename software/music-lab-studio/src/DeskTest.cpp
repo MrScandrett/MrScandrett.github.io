@@ -1,3 +1,4 @@
+#include "PatchPanel.h"
 #include "SelfTest.h"
 #include "AutomationPanel.h"
 #include "MainView.h"
@@ -582,8 +583,10 @@ int runJoinTest (const juce::StringArray& args)
     return 0;
 }
 
+#include "MechanicalTest.h"
 int runDeskTest (const juce::StringArray& args)
 {
+    testMechanicalControls();
     testNotation();
     testSound (args);
     runVuTest (args);
@@ -933,7 +936,48 @@ int runDeskTest (const juce::StringArray& args)
         report ("console: opens", press ("Console") && ! findChild<juce::TextButton> (view, [] (auto& b) { return b.getButtonText() == "+ Channel"; })->getBounds().isEmpty());
         view.select (2);
         wait (200);
+        {
+            float a[]{1,-1,1,-1}, b[]{-1,1,-1,1}, zero[4]{};
+            Probe mono,reverse;
+            mono.monitorStereo=true;reverse.monitorStereo=true;
+            mono.measure(a,a,4,48000);reverse.measure(a,b,4,48000);
+            report("bridge: mono",mono.correlation()>.999 && mono.correlation()<=1);
+            report("bridge: inverted",reverse.correlation()<-.999);
+            mono.measure(a,zero,4,48000);
+            report("bridge: silent side unavailable",mono.correlation()>1);
+            auto* toggle=findChild<juce::TextButton>(view,[](auto& b){return b.getButtonText()=="Bridge";});
+            if(toggle && !toggle->getToggleState())press("Bridge");
+            wait(300);
+            report("bridge: master probe",!s.stages(Session::masterIndex).isEmpty() && s.stages(Session::masterIndex).getLast().in!=nullptr);
+        }
         picture (view, "desk-5-console");
+        {
+            auto snapshot=juce::JSON::toString(s.song.project);
+            MonitorOut m;juce::MidiBuffer midi;juce::AudioBuffer<float> buf(4,2048);
+            auto run=[&]{
+                buf.clear();
+                for(int i=0;i<2048;++i){buf.setSample(0,i,.8f);buf.setSample(1,i,-.4f);}
+                m.processBlock(buf,midi);
+            };
+            m.prepareToPlay(48000,2048);run();
+            report("monitor: unity",near(buf.getSample(0,2047),.8,.0001));
+            m.mono=true;run();
+            report("monitor: mono",near(buf.getSample(0,2047),.2,.0001)&&near(buf.getSample(1,2047),.2,.0001));
+            m.gain=.1f;m.destination=2;run();
+            report("monitor: B and dim",buf.getSample(0,2047)==0 && near(buf.getSample(2,2047),.02,.0001));
+            m.gain=0;run();
+            report("monitor: mute",buf.getSample(2,2047)==0);
+            press("Monitor");wait(200);
+            auto* dial=findChild<juce::Slider>(view,[](auto& c){return c.getName()=="Monitor level in dB";});
+            report("monitor: control visible",dial && dial->isVisible() && dial->getParentComponent()->isVisible() && dial->getWidth()>=50 &&
+                   view.getLocalBounds().contains(view.getLocalArea(dial,dial->getLocalBounds())));
+            if(dial) dial->setValue(-9,juce::sendNotificationSync);
+            report("monitor: knob changes playback gain",near(s.monitorOut->gain.load(),std::pow(10.,-.45),.0001));
+            wait(200);picture(view,"control-room");
+            if(dial) dial->setValue(0,juce::sendNotificationSync);
+            press("Monitor");
+            report("monitor: project unchanged",snapshot==juce::JSON::toString(s.song.project));
+        }
         {
             auto* volume = findChild<juce::Slider> (view, [](auto& c) { return c.getSliderStyle()==juce::Slider::LinearVertical && c.getTitle().endsWith (" volume"); });
             const int oldHeight = volume ? volume->getHeight() : 0;
@@ -1010,6 +1054,96 @@ int runDeskTest (const juce::StringArray& args)
             const bool patch = press ("Patch");
             auto slider = [&] (const juce::String& name) { return findChild<juce::Slider> (view, [&] (auto& f) { return f.getTitle() == name; }); };
             picture (view, "desk-6-patch");
+            {
+                auto button = [&] (const juce::String& title) { return findChild<juce::TextButton> (view,[&](auto& c){return c.getTitle()==title;}); };
+                auto* prev=button("Previous channel bank");
+                auto* next=button("Next channel bank");
+                auto* master=slider("Master volume");
+                const auto fixed=master ? master->getScreenBounds() : juce::Rectangle<int>();
+                if (prev && prev->isEnabled()) { prev->triggerClick(); wait(250); }
+                auto* a=slider(s.at(0).json["name"].toString()+" send A");
+                auto* b=slider(s.at(0).json["name"].toString()+" send B");
+                const int x=a ? a->getScreenX() : 0;
+                report("console: inline sends fit compact strips",a && b && a->isVisible() && b->isVisible() && a->getWidth()>=32 && !a->getBounds().intersects(b->getBounds()));
+                if (next && next->isEnabled()) { next->triggerClick(); wait(250); }
+                report("console: page through channels",a && a->getScreenX()<x);
+                report("console: master stays fixed",master && fixed==master->getScreenBounds() && !fixed.isEmpty());
+                if (prev && prev->isEnabled()) { prev->triggerClick(); wait(250); }
+                report("console: bank navigation leaves mix intact",a && a->getScreenX()==x && before==juce::JSON::toString(s.song.project),juce::String(x)+" to "+juce::String(a ? a->getScreenX() : -1));
+                const auto old=s.mixRoute(0);
+                const double amount=old.send[1]>.5 ? 19 : 76;
+                if (b) b->setValue(amount,juce::sendNotificationSync);
+                const auto routed=s.mixRoute(0);
+                report("console: inline send B preserves A and shared return",b && near(routed.send[1]*100,amount,.001) && routed.send[0]==old.send[0] && routed.level[1]==old.level[1]);
+                if (b) {s.undo(); wait(250);}
+                report("console: inline send undo",s.mixRoute(0).send[1]==old.send[1]);
+                view.select(2);
+            }
+            auto* wheel=findChild<JogWheel>(view,[](auto&){return true;});
+            report("jog: wheel present",wheel && wheel->getWidth()==40);
+            if(wheel){
+                auto saved=s.position();
+                s.setPosition(0);
+                wheel->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+                report("jog: start clamp",near(s.position(),0,.001));
+                wheel->step(4,false);
+                report("jog: quarter beat",near(s.position(),s.song.secondsPerBeat()/4,.001));
+                wheel->step(-1,true);
+                report("jog: fine reverse",near(s.position(),s.song.secondsPerBeat()/4-.01,.001));
+                s.setPosition(saved);
+            }
+            auto* bay=findChild<PatchPanel>(view,[](auto&){return true;});
+            report("patch: panel available",bay && bay->isVisible() && bay->getHeight()>=110);
+            if(bay)
+            {
+                const auto drop=[&](int port,bool cancel=false)
+                {
+                    const auto now=juce::Time::getCurrentTime();
+                    const auto src=juce::Desktop::getInstance().getMainMouseSource();
+                    auto event=[&](juce::Point<float> p,bool moved){
+                        return juce::MouseEvent(src,p,juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,bay,bay,now,bay->origin(),now,1,moved);
+                    };
+                    const auto p=port<0?juce::Point<float>(-5,-5):bay->socket(port);
+                    bay->mouseDown(event(bay->origin(),false));
+                    bay->mouseDrag(event(p,true));
+                    if(cancel)bay->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+                    bay->mouseUp(event(p,true));
+                    wait(100);
+                };
+                const int original=s.output(2);
+                drop(-1);drop(0,true);
+                report("patch: invalid drop and Escape preserve routing",s.output(2)==original && !bay->pulling);
+                drop(0);
+                report("patch: output drag reaches master",original>=0 && s.output(2)==Session::masterIndex);
+                if(s.output(2)!=original){s.undo();wait(180);}
+                view.select(2);
+                bay->modes[1].triggerClick();wait(180);
+                const auto old=s.mixRoute(2);
+                const int bus=old.send[0]==0?0:1;
+                drop(bus);
+                const auto now=s.mixRoute(2);
+                report("patch: drag connects FX without changing the other bus",now.send[bus]==(old.send[bus]>0?old.send[bus]:.25) && now.send[1-bus]==old.send[1-bus]);
+                if(now.send[bus]!=old.send[bus])
+                {
+                    picture(view,"patch-aux");
+                    bay->targets[bus].triggerClick();wait(180);
+                    report("patch: click disconnects FX",s.mixRoute(2).send[bus]==0);
+                    s.undo();wait(150);s.undo();wait(150);
+                }
+                view.select(2);
+                bay->modes[2].triggerClick();wait(180);
+                const int key=s.mixRoute(2).source;
+                const int candidate=bay->ports.size()>1?bay->ports[1].id:-1;
+                drop(1);
+                report("patch: key source direction",candidate>=0 && s.mixRoute(2).source==candidate);
+                if(s.mixRoute(2).source!=key){s.undo();wait(180);}
+                view.select(2);
+                bay->modes[0].triggerClick();wait(180);
+                report("patch: undo restores original project",before==juce::JSON::toString(s.song.project));
+                view.setSize(1280,840);wait(100);
+                picture(view,"patch-wide");
+                view.setSize(960,560);wait(100);
+            }
             auto* jack = findChild<juce::TextButton> (view, [](auto& c) { return c.getTitle()=="Patch to Master"; });
             const int target = s.output(2);
             if (jack) { jack->triggerClick(); wait(250); }

@@ -1,5 +1,6 @@
 #pragma once
 #include "Session.h"
+#include "JogWheel.h"
 #include "PianoRoll.h"
 #include "DeviceView.h"
 #include "Icons.h"
@@ -76,6 +77,7 @@ private:
     std::map<juce::String, std::unique_ptr<te::SmartThumbnail>> waveforms;
     double zoom = 1, viewStart = 0;     // 1 shows the whole song; seconds at the left edge
     int laneWidth = 1;
+    JogWheel jog;
     PlayClock clock;
     Playhead head { session };
     bool following = true;              // false after the reader scrolls away from the playhead

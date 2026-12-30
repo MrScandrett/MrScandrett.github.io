@@ -1,3 +1,8 @@
+import { controlRoom } from './room.mjs';
+import { createBridge } from './bridge.mjs';
+import { mountJog } from './jog.mjs';
+import { Peak, samplePeak, stereoDisplay, displayPeak } from './meters.mjs';
+import { wireDesk, followDesk } from './banks.mjs';
 import { installWorkspaceBar } from './workspace.mjs';
 import { crossfade, envelope } from './crossfade.mjs';
 import { esc, INSTRUMENTS, gridOptions, DOCK_TABS, PADS, instrumentOptions, mountStudio } from "./shell.mjs";
@@ -193,6 +198,7 @@ import { createScheduler } from "./scheduler.mjs";
     tab: quConsole ? 'mix' : 'tools', mixBank: 'main', rollTool: 'draw', playOct: 4, playTrack: null, timeSelection: null,
   };
   const history = { undo: [], redo: [], last: '' };
+  const roomMonitor=controlRoom();
   const audio = { ctx: null, mix: null, meter: null, meterData: null };
   const audioHealthState = { captureDroppedFrames: 0, deviceChanged: false };
   const transport = {
@@ -289,7 +295,7 @@ import { createScheduler } from "./scheduler.mjs";
       window.MusicLabReverb?.prepare(audio.ctx);
       window.MusicLabKaleido?.prepare(audio.ctx);
       const out = AudioRuntime.outputFor(audio.ctx, window.MusicLabAudio);
-      audio.mix = createMixer(audio.ctx, out);
+      audio.mix = createMixer(audio.ctx, roomMonitor.connect(audio.ctx,out));
       audio.meter = audio.ctx.createAnalyser();
       audio.meter.fftSize = 1024;
       audio.meterData = new Float32Array(audio.meter.fftSize);
@@ -1603,6 +1609,18 @@ import { createScheduler } from "./scheduler.mjs";
 
   // Keep secondary controls out of the arrangement, without hiding essential transport.
   const transportBar = root.querySelector('.daw-transport');
+  const jog=document.createElement('div');
+  jog.className='studio-jog';
+  jog.tabIndex=0;
+  jog.setAttribute('role','slider');
+  jog.setAttribute('aria-label','Jog playhead in beats');
+  jog.setAttribute('aria-valuemin','0');
+  jog.title='Turn, scroll or use arrows • Shift for 10 ms';
+  jog.textContent='JOG';
+  transportBar.querySelector('.daw-transport-btns').append(jog);
+  const jogLocked=()=>transport.recording || finishingTake || recordPending;
+  mountJog(jog,jogLocked,(ticks,fine)=>setPlayhead(ui.playhead+ticks*(fine?.01/spb():1/16)));
+
   if (!quConsole) root.querySelector('.daw-scroll').setAttribute('data-creation-primary', '');
   const fileTools = root.querySelector('.daw-file-tools');
   const commandStrip = document.createElement('div');
@@ -2308,9 +2326,14 @@ import { createScheduler } from "./scheduler.mjs";
     const name = send ? `FX ${index ? 'B' : 'A'} send` : 'Main LR';
     return `<label class="daw-strip-fader qu-main-fader"><span>${name}</span><input type="range" data-mx="${send ? 'send' : 'volume'}" ${send ? `data-send="${index}"` : ''} data-focus="${track.id}-console" min="0" max="${send ? 1 : 1.2}" step="0.01" value="${value}" aria-label="${esc(track.name)} ${name}"><output>${send ? Math.round(value * 100) + '%' : toDb(value) + ' dB'}</output></label>`;
   }
+  const peakHistory = new WeakMap();
+  let refreshBank;
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => refreshBank?.()).observe(R.mixer);
+  let drawBridge;
   function renderMixer() {
+    const left = R.mixer.querySelector('.daw-strips')?.scrollLeft || 0;
     keepFocus(R.mixer, () => {
-      R.mixer.innerHTML = `${root.dataset.view === 'channels' ? '<div class="daw-console-toolbar"><strong>Channel desk</strong><span>Arm a channel, then use Record in the master transport. All clips play in their arrangement positions.</span><button type="button" class="daw-btn" data-act="quick-instrument">＋ Instrument</button><button type="button" class="daw-btn" data-act="add-audio">＋ Audio</button></div>' : ''}${quConsole ? `<div class="qu-bank" role="group" aria-label="Fader assignment"><strong>FADERS →</strong><button type="button" class="daw-btn" data-act="qu-soundcheck">＋ Soundcheck band</button>${[['main','Main LR'],['0','FX A sends'],['1','FX B sends']].map(([id,name]) => `<button type="button" class="daw-btn" data-qu-bank="${id}" aria-pressed="${ui.mixBank === id}">${name}</button>`).join('')}<span>FX sends are post-fader effects buses, not separate monitor outputs.</span></div>` : ''}<div class="daw-strips">${project.tracks.map((t) => `
+      R.mixer.innerHTML = `${root.dataset.view === 'channels' ? '<div class="daw-console-toolbar"><strong>Channel desk</strong><button type="button" class="daw-btn" data-page="-1" aria-label="Previous channel bank">‹ Prev</button><button type="button" class="daw-btn" data-page="1" aria-label="Next channel bank">Next ›</button><span>Arm a channel, then use Record in the master transport. All clips play in their arrangement positions.</span><button type="button" class="daw-btn" data-act="quick-instrument">＋ Instrument</button><button type="button" class="daw-btn" data-act="add-audio">＋ Audio</button></div>' : ''}${quConsole ? `<div class="qu-bank" role="group" aria-label="Fader assignment"><strong>FADERS →</strong><button type="button" class="daw-btn" data-act="qu-soundcheck">＋ Soundcheck band</button>${[['main','Main LR'],['0','FX A sends'],['1','FX B sends']].map(([id,name]) => `<button type="button" class="daw-btn" data-qu-bank="${id}" aria-pressed="${ui.mixBank === id}">${name}</button>`).join('')}<span>FX sends are post-fader effects buses, not separate monitor outputs.</span></div>` : ''}<div class="daw-strips">${project.tracks.map((t) => `
         <div class="daw-strip${t.id === ui.selTrack ? ' is-selected' : ''}" data-strip="${t.id}" style="--tc:${t.color}">
           <div class="daw-strip-head">
             <input class="daw-th-name" data-mx="name" data-focus="${t.id}-name" value="${esc(t.name)}" maxlength="40" aria-label="${esc(t.name)} name">
@@ -2330,7 +2353,7 @@ import { createScheduler } from "./scheduler.mjs";
           ${quConsole ? consoleFader(t) : `<label class="daw-strip-fader daw-console-volume"><span>Vol</span><input type="range" data-mx="volume" data-focus="${t.id}-vol" min="0" max="1.2" step="0.01" value="${t.volume}" aria-label="${esc(t.name)} volume"><output>${toDb(t.volume)} dB</output></label>`}
           <label class="daw-strip-fader"><span>Pan</span><input type="range" data-mx="pan" data-focus="${t.id}-pan" min="-1" max="1" step="0.05" value="${t.pan}" aria-label="${esc(t.name)} pan"><output>${panLabel(t.pan)}</output></label>
           ${quConsole ? '' : (project.returns || []).map((r, i) => `<label class="daw-strip-fader"><span>${esc(r.id)}</span><input type="range" data-mx="send" data-send="${i}" data-focus="${t.id}-send${i}" min="0" max="1" step="0.01" value="${t.sends?.[i] || 0}" aria-label="${esc(t.name)} send to ${esc(r.name)}"><output>${Math.round((t.sends?.[i] || 0) * 100)}%</output></label>`).join('')}
-          <span class="daw-meter daw-strip-meter" aria-hidden="true"><i data-strip-meter="${t.id}"></i></span>
+          ${stereoDisplay(esc(t.id))}
         </div>`).join('')}
         ${(project.returns || []).map((r, i) => `<div class="daw-strip daw-strip-return" data-return="${i}">
           <div class="daw-strip-head"><input class="daw-th-name" data-rt="name" data-focus="ret${i}-name" value="${esc(r.name)}" maxlength="24" aria-label="Return ${esc(r.id)} name">
@@ -2341,7 +2364,7 @@ import { createScheduler } from "./scheduler.mjs";
         <div class="daw-strip daw-strip-master">
           <div class="daw-strip-head"><strong>Master</strong><span class="daw-tag">Everything you hear and export</span></div>
           <label class="daw-strip-fader daw-console-volume"><span>Vol</span><input type="range" data-mx="master" data-focus="master" min="0" max="1.2" step="0.01" value="${project.masterVolume}" aria-label="Master volume"><output>${toDb(project.masterVolume)} dB</output></label>
-          <span class="daw-meter daw-strip-meter" aria-hidden="true"><i data-strip-meter="master"></i></span>
+          ${stereoDisplay('master')}
         </div>
       </div>
       <div class="daw-bar daw-snapshots" aria-label="Mix scenes and snapshots">
@@ -2355,9 +2378,27 @@ import { createScheduler } from "./scheduler.mjs";
       </div>
       <p class="daw-note">Sends (A, B) feed the shared return buses at the right: one reverb for the whole song. Solo (S) plays only the soloed tracks; mute (M) silences one. Meters turn red when a track is too loud — pull its fader down.</p>`;
     });
+    const bridge=document.createElement('button');
+    bridge.type='button';
+    bridge.className='studio-bridge';
+    bridge.title='Master output • 0 VU = −18 dBFS sine peak • Click to clear held overloads';
+    bridge.setAttribute('aria-label',bridge.title);
+    bridge.innerHTML='<canvas width="600" height="120"></canvas>';
+    (R.mixer.querySelector('.daw-console-toolbar') || R.mixer.querySelector('.daw-analysis')).prepend(bridge);
+    roomMonitor.mount(bridge.parentElement);
+    drawBridge=createBridge(bridge,project);
+    drawBridge();
+    refreshBank = wireDesk(R.mixer, left);
   }
 
   R.mixer.addEventListener('click', (e) => {
+    const meter=e.target.closest('[data-strip-meter]');
+    if (meter) {
+      const key=meter.dataset.stripMeter==='master'?project:findTrack(meter.dataset.stripMeter);
+      if (key) peakHistory.delete(key);
+      displayPeak(meter,[new Peak(),new Peak()],0,0,performance.now());
+      return;
+    }
     const bank = e.target.closest('[data-qu-bank]');
     if (bank) { ui.mixBank = bank.dataset.quBank; renderMixer(); return; }
     const b = e.target.closest('button[data-mx]'), strip = e.target.closest('[data-strip]');
@@ -3209,6 +3250,10 @@ import { createScheduler } from "./scheduler.mjs";
   }
 
   function drawPlayhead() {
+    jog.style.setProperty('--turn',ui.playhead*180+'deg');
+    jog.setAttribute('aria-valuenow',ui.playhead.toFixed(3));
+    jog.setAttribute('aria-valuemax',Math.max(100,Math.ceil(ui.playhead)));
+
     if (!playheadEl) return;
     playheadEl.style.transform = `translateX(${HEAD_W + ui.playhead * ui.pxPerBeat}px)`;
     const L = project.loop;
@@ -3226,6 +3271,7 @@ import { createScheduler } from "./scheduler.mjs";
 
   function updateTransportUi() {
     const play = root.querySelector('[data-act="play"]');
+    jog.setAttribute('aria-disabled',String(jogLocked()));
     const mode = transport.recording ? 'Recording' : transport.playing ? 'Playing' : 'Stopped';
     const state = $('transport-state');
     state.textContent = mode;
@@ -4690,7 +4736,7 @@ import { createScheduler } from "./scheduler.mjs";
   });
 
   // ── Animation: playhead, meters ──────────────────────────────────────────
-  const stripData = new Float32Array(512);
+  const stripData = new Float32Array(2048);
   let micMeterData;
   let nextPlayheadFrame = 0, nextMeterFrame = 0;
 
@@ -4710,7 +4756,7 @@ import { createScheduler } from "./scheduler.mjs";
     if (!ladder) return;
     const s = audio.mix.strips.get(ladder.dataset.ladder);
     if (!s || !s.meter) return;
-    const peak = peakOf(s.meter);
+    const peak = s.stereo ? Math.max(samplePeak(s.stereo[0],stripData),samplePeak(s.stereo[1],stripData)) : peakOf(s.meter);
     consoleMeter.level = Math.max(peak, consoleMeter.level * 0.9);
     const db = consoleMeter.level > 0.00001 ? 20 * Math.log10(consoleMeter.level) : -99;
     ladder.querySelectorAll('i').forEach((seg, i) => seg.classList.toggle('is-lit', db > LADDER_DB[i]));
@@ -4755,6 +4801,7 @@ import { createScheduler } from "./scheduler.mjs";
       const m = (L[i] + Rr[i]) * 0.7071, sd = (Rr[i] - L[i]) * 0.7071;
       s2.fillRect(S / 2 + sd * S * 0.45, S / 2 - m * S * 0.45, 1.2, 1.2);
     }
+    drawBridge?.(L,Rr,ll>1e-9 && rr>1e-9?lr/Math.sqrt(ll*rr):null);
     const out = R.mixer.querySelector('[data-correlation]');
     if (out) out.textContent = ll > 1e-9 && rr > 1e-9 ? (lr / Math.sqrt(ll * rr)).toFixed(2) : '—';
   }
@@ -4785,26 +4832,22 @@ import { createScheduler } from "./scheduler.mjs";
     if (now + 0.5 < nextMeterFrame) return;
     nextMeterFrame = nextVisualFrame(now, nextMeterFrame, 30);
     if (audio.meter) {
-      audio.meter.getFloatTimeDomainData(audio.meterData);
-      let peak = 0;
-      for (let i = 0; i < audio.meterData.length; i++) peak = Math.max(peak, Math.abs(audio.meterData[i]));
+      const masterL=samplePeak(audio.anL,stripData), masterR=samplePeak(audio.anR,stripData);
+      const peak=Math.max(masterL,masterR);
       R.meter.style.transform = `scaleX(${Math.min(1, peak)})`;
       R.meter.classList.toggle('is-hot', peak > 0.98);
       if (ui.tab === 'mix') {
+        if (root.dataset.view === 'channels') followDesk(R.mixer,project.tracks,ui.playhead,ProjectModel.automationAt,toDb,panLabel);
         drawAnalysis();
         R.mixer.querySelectorAll('[data-strip-meter]').forEach((el) => {
           const id = el.dataset.stripMeter;
-          let level = peak;
-          if (id !== 'master') {
-            const s = audio.mix.strips.get(id);
-            level = 0;
-            if (s && s.meter) {
-              s.meter.getFloatTimeDomainData(stripData);
-              for (let i = 0; i < stripData.length; i++) level = Math.max(level, Math.abs(stripData[i]));
-            }
-          }
-          el.style.transform = `scaleX(${Math.min(1, level)})`;
-          el.classList.toggle('is-hot', level > 0.98);
+          const key=id==='master'?project:findTrack(id);
+          if (!key) return;
+          if (!peakHistory.has(key)) peakHistory.set(key,[new Peak(),new Peak()]);
+          const taps=audio.mix.strips.get(id)?.stereo;
+          displayPeak(el,peakHistory.get(key),
+            id==='master'?masterL:samplePeak(taps?.[0],stripData),
+            id==='master'?masterR:samplePeak(taps?.[1],stripData),now);
         });
       }
     }
@@ -4930,6 +4973,8 @@ import { createScheduler } from "./scheduler.mjs";
         if (t.kind !== 'instrument' || !hasInstrumentExperience(t)) return 'Add an instrument experience to this channel first.';
         silenceLive(); setArmed(t, connected); return connected ? 'MIDI patched to ' + t.name + '. Channel armed; Record starts a take.' : 'MIDI unplugged. Channel disarmed.';
       }
+      if (connected && (destination==='aux0'||destination==='aux1') && t.sends?.[Number(destination.slice(-1))]>0)
+        return 'Already patched. The existing send level is unchanged.';
       const proposed = project.tracks.map(track => track === t ? { ...track, patchMain:destination === 'main' ? connected : track.patchMain, sends:destination.startsWith('aux') ? [0,1].map(i => destination === 'aux'+i ? (connected ? .25 : 0) : track.sends?.[i] || 0) : track.sends } : track);
       const error = window.MusicPatchRouting.validate(connections,proposed,Object.keys(window.AudioEffects.registry));
       if (error) return error;

@@ -1,3 +1,4 @@
+#include "StudioMaterials.h"
 #include "VuView.h"
 
 static juce::Colour tint (juce::uint32 c)    { return juce::Colour (c); }
@@ -106,7 +107,7 @@ void VuView::open (int track, const juce::String& id)
 {
     channel = session.at (track).json["id"].toString();
     stage = id;
-    needle[0] = needle[1] = -100;
+    needle[0] = needle[1] = -100; motion[0]={}; motion[1]={}; lastTick=0;
     follow();
 }
 
@@ -132,7 +133,7 @@ bool VuView::follow()
         l.stage = stages[i];
         l.setButtonText (stages[i].name);
         l.setTitle (stages[i].name);
-        l.onClick = [this, id = stages[i].id] { if (stage == id) return; stage = id; needle[0] = needle[1] = -100; follow(); };
+        l.onClick = [this, id = stages[i].id] { if (stage == id) return; stage = id; needle[0] = needle[1] = -100; motion[0]={}; motion[1]={}; lastTick=0; follow(); };
     }
     more.setVisible (now()->plugin);
     more.setEnabled (! session.isRecording());
@@ -150,9 +151,11 @@ void VuView::tick()
     const auto fresh = session.stages (track);
     for (auto& s : stages) { s.in = s.out = nullptr; for (auto& f : fresh) if (f.id == s.id) { s.in = f.in; s.out = f.out; s.on = f.on; } }
     for (int i = 0; i < lines.size(); ++i) lines[i]->stage = stages[i];
-    if (const auto* s = now())
-        if (const auto* p = s->in != nullptr ? s->in : s->out)
-            for (int ch : { 0, 1 }) needle[ch] = p->level[ch];
+    const auto time=juce::Time::getMillisecondCounterHiRes()*.001;
+    const auto* point=now();
+    const auto* probe=point ? (point->in ? point->in : point->out) : nullptr;
+    for (int ch : {0,1}) needle[ch]=motion[ch].step(probe ? probe->level[ch] : -100.f,lastTick>0 ? time-lastTick : .033);
+    lastTick=time;
     repaint();
 }
 
@@ -179,7 +182,7 @@ void VuView::resized()
 void VuView::drawNeedle (juce::Graphics& g, juce::Rectangle<float> box, float vu, const char* side, bool lit) const
 {
     const juce::Colour ink (0xff2a2418), hot (0xffb3261e);
-    g.setColour (juce::Colour (0xfff3e6c4));          // lamp-lit paper, in every theme
+    g.setGradientFill (juce::ColourGradient(juce::Colour(0xfffff3cd),box.getCentre(),juce::Colour(0xffd19a52),box.getTopLeft(),true));          // lamp-lit paper, in every theme
     g.fillRoundedRectangle (box, 4);
     juce::Graphics::ScopedSaveState state (g);
     g.reduceClipRegion (box.toNearestInt());
@@ -217,6 +220,7 @@ void VuView::drawNeedle (juce::Graphics& g, juce::Rectangle<float> box, float vu
     const float a = juce::jmax (0.0f, place (vu));
     g.setColour (juce::Colours::black);
     g.drawLine ({ hub, at (a, radius + 3) }, 1.8f);
+    studioFinish::glass(g,box);
 }
 
 void VuView::paint (juce::Graphics& g)
@@ -252,7 +256,7 @@ void VuView::paint (juce::Graphics& g)
     }
     else
     {
-        const float peak = juce::jmax (p->peak[0], p->peak[1]), vu = juce::jmax (needle[0], needle[1]);
+        const float peak = juce::jmax (p->peak[0], p->peak[1]), vu = juce::jmax (p->level[0], p->level[1]);
         auto row = r.removeFromTop (40);
         const int wide = row.getWidth() / 4;
         const float out = in && s->out != nullptr ? juce::jmax (s->out->peak[0], s->out->peak[1]) : -100.0f;

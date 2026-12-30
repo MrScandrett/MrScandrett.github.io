@@ -5,7 +5,7 @@
   if (!host) return;
   let selected = null, cables = [], drag = null, suppressClick = false;
   host.innerHTML = `<details open><summary>Patch bay · manual studio routing</summary>
-    <p>Drag a cable from an output socket to an input socket, or click the two sockets. Click a cable to unplug it. Keyboard: Tab and Enter; Escape cancels.</p>
+    <p>Drag a cable from an output socket to an input socket, or click the two sockets. Hover or focus a socket to trace its cables. Click a cable to unplug it. Keyboard: Tab and Enter; Escape cancels.</p>
     <button type="button" class="pb-expand">Expand patch panel</button>
     <div class="pb-legend"><span>● Audio · stereo pair</span><span>◆ MIDI · performance messages</span><span>Normalled · main mix connected by default</span></div>
     <div class="pb-rack"><div class="pb-plate">STUDIO PATCH PANEL <span>SOFTWARE ROUTING · STEREO AUDIO / MIDI</span></div><svg class="pb-wires" aria-hidden="true"></svg><div class="pb-bank pb-midi" data-bank="midi-out"></div><div class="pb-bank pb-midi" data-bank="midi-in"></div><div class="pb-bank pb-channel-input" data-bank="channel-in"></div><div class="pb-bank pb-channel-input" data-bank="insert-send"></div><div class="pb-bank pb-channel-input" data-bank="insert-return"></div><div class="pb-bank pb-processors" data-bank="channel-processors"></div><div class="pb-bank pb-audio-out" data-bank="out"></div><div class="pb-bank pb-audio-in" data-bank="in"></div><div class="pb-bank pb-audio-in" data-bank="returns"></div><div class="pb-bank pb-master" data-bank="master"></div><div class="pb-bank pb-processors" data-bank="processors"></div><div class="pb-bank pb-native" data-bank="native"></div><div class="pb-plate pb-bottom">OUTPUT → INPUT <span>PATCH CORDS · CLICK TO REMOVE</span></div></div>
@@ -59,8 +59,41 @@
     if (focus?.direction) [...host.querySelectorAll('.pb-jack')].find(b => b.dataset.id === focus.id && b.dataset.direction === focus.direction)?.focus({preventScroll:true});
     requestAnimationFrame(draw);
   }
+  // Highlight one physical connection or all branches at a jack. This is
+  // topology, independent of playback and of instantaneous signal levels.
+  let traced=null;
+  function trace(node) {
+    traced=node;
+    const indexes=new Set();
+    if(node?.dataset.unplug!==undefined) indexes.add(Number(node.dataset.unplug));
+    else if(node?.dataset.direction) {
+      const side=node.dataset.direction==='out'?'from':'to';
+      cables.forEach((c,i)=>{if(c[side]===node.dataset.id && c.type===node.dataset.type) indexes.add(i);});
+    }
+    const lit=new Set();
+    for(const i of indexes) {
+      const c=cables[i]; if(!c)continue;
+      lit.add(c.type+'|out|'+c.from);lit.add(c.type+'|in|'+c.to);
+    }
+    host.querySelector('.pb-rack').classList.toggle('pb-tracing',lit.size>0);
+    host.querySelectorAll('.pb-jack').forEach(j=>{
+      const d=j.dataset;
+      j.classList.toggle('pb-lit',lit.has(d.type+'|'+d.direction+'|'+d.id));
+    });
+    host.querySelectorAll('[data-cord]').forEach(group=>group.classList.toggle('pb-lit',indexes.has(Number(group.dataset.cord))));
+    host.querySelectorAll('.pb-cables [data-unplug]').forEach(b=>b.classList.toggle('pb-lit',indexes.has(Number(b.dataset.unplug))));
+  }
+  const endpoint=node=>node?.closest?.('.pb-jack,[data-unplug]');
+  for(const name of ['pointerover','focusin']) host.addEventListener(name,e=>{
+    const item=endpoint(e.target);
+    if(!drag && item && item!==traced) trace(item);
+  });
+  for(const name of ['pointerout','focusout']) host.addEventListener(name,e=>{
+    if(!drag && traced && endpoint(e.target)===traced && endpoint(e.relatedTarget)!==traced) trace(null);
+  });
   function draw() {
     const rack = host.querySelector('.pb-rack'), svg = host.querySelector('svg'), box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
     svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
     const buttons = [...rack.querySelectorAll('button')];
     const point = (id, direction) => {
@@ -68,14 +101,16 @@
       return socket ? {x:socket.left+socket.width/2-box.left, y:socket.top+socket.height/2-box.top} : null;
     };
     const path = (a,b) => {
-      const sag = Math.min(95, Math.abs(a.x-b.x)*.22+35);
+      const span=Math.hypot(a.x-b.x,a.y-b.y);
+      const sag=Math.min(108,24+span*.17,Math.max(10,box.height-Math.max(a.y,b.y)-4));
       return `M${a.x},${a.y} C${a.x},${a.y+sag} ${b.x},${b.y+sag} ${b.x},${b.y}`;
     };
     svg.innerHTML = cables.map((c,i) => {
       const a = point(c.from,'out'), b = point(c.to,'in'); if (!a || !b) return '';
-      const color = c.type === 'midi' ? '#ffc65a' : ['#60d0f3','#ff7c73','#a2e47d','#d5a1ff'][i%4];
-      return `<g style="--cord:${color}"><path class="pb-cord-shadow" d="${path(a,b)}"/><path class="pb-cord ${c.normal ? 'normal' : ''}" data-unplug="${i}" d="${path(a,b)}"/><circle cx="${a.x}" cy="${a.y}" r="6"/><circle cx="${b.x}" cy="${b.y}" r="6"/></g>`;
+      const color = c.type==='midi'?'#ffc65a':c.to==='aux0'?'#69e1bc':c.to==='aux1'?'#ff9e64':c.to==='main'?'#64cafa':'#c5a3ff';
+      return `<g data-cord="${i}" style="--cord:${color}"><path class="pb-cord-shadow" d="${path(a,b)}"/><path class="pb-cord ${c.normal ? 'normal' : ''}" data-unplug="${i}" d="${path(a,b)}"/><path class="pb-sheen" d="${path(a,b)}"/><circle cx="${a.x}" cy="${a.y}" r="6"/><circle cx="${b.x}" cy="${b.y}" r="6"/></g>`;
     }).join('');
+    if(!drag) trace(traced && host.contains(traced) ? traced : endpoint(document.activeElement));
     if (drag) {
       const a = point(drag.id,'out');
       if (a) svg.innerHTML += `<path class="pb-draft" d="${path(a,{x:drag.x-box.left,y:drag.y-box.top})}"/>`;
@@ -91,7 +126,8 @@
   }
   host.addEventListener('pointerdown', event => {
     const jack = document.elementsFromPoint(event.clientX,event.clientY).map(el => el.closest('.pb-jack[data-direction="out"]')).find(el => el && host.contains(el));
-    if (!jack || event.button !== 0) return;
+    if (drag || !jack || event.button !== 0) return;
+    trace(null);
     drag = {id:jack.dataset.id, type:jack.dataset.type, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, moved:false, pointer:event.pointerId};
     requestAnimationFrame(dragScroll);
   });
@@ -99,7 +135,13 @@
     if (!drag || drag.pointer !== event.pointerId) return;
     drag.x = event.clientX; drag.y = event.clientY;
     drag.moved ||= Math.hypot(drag.x-drag.startX,drag.y-drag.startY)>6;
-    if (drag.moved) { event.preventDefault(); draw(); }
+    if (drag.moved) {
+      event.preventDefault();
+      const over=document.elementFromPoint(event.clientX,event.clientY)?.closest('.pb-jack[data-direction="in"]');
+      host.querySelectorAll('.pb-drop').forEach(j=>j.classList.remove('pb-drop'));
+      if(over && host.contains(over) && over.dataset.type===drag.type)over.classList.add('pb-drop');
+      draw();
+    }
   }, {passive:false});
   window.addEventListener('pointerup', event => {
     if (!drag || drag.pointer !== event.pointerId) return;
@@ -112,7 +154,15 @@
     else status.textContent = window.MusicDaw.patch(cable.id,target.dataset.id,true);
     selected = null; render();
   });
-  window.addEventListener('pointercancel', () => { drag = null; draw(); });
+  function cancelCable() {
+    if(drag) { suppressClick=true; setTimeout(()=>{suppressClick=false;},0); }
+    drag=null; selected=null; trace(null);
+    status.textContent='Selection cancelled.';
+    render();
+  }
+  window.addEventListener('pointercancel', e=>{if(drag?.pointer===e.pointerId) cancelCable();});
+  window.addEventListener('blur',()=>{if(drag) cancelCable();});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape' && (drag || selected)) cancelCable();});
 
   host.addEventListener('click', event => {
     if (suppressClick) return;
@@ -137,7 +187,6 @@
   document.addEventListener('fullscreenchange', () => { host.querySelector('.pb-expand').textContent = document.fullscreenElement === host ? 'Exit expanded panel' : 'Expand patch panel'; requestAnimationFrame(draw); });
   host.addEventListener('change', e => { if (e.target.matches('[data-pb-param]')) status.textContent = window.MusicDaw.patchParameter(e.target.dataset.device,e.target.dataset.pbParam,e.target.value); });
   host.addEventListener('toggle', () => requestAnimationFrame(draw), true);
-  host.addEventListener('keydown', e => { if (e.key === 'Escape') { drag = null; selected = null; status.textContent = 'Selection cancelled.'; render(); } });
   host.querySelector('details').addEventListener('toggle', draw);
   new ResizeObserver(draw).observe(host.querySelector('.pb-rack'));
   window.addEventListener('music-patch-update', render);

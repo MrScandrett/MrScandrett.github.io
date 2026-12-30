@@ -142,3 +142,7 @@ The rack draws four metal faceplates, stereo output meters and a tape transport 
 ## Phase 18 • Mixing console
 
 Added a recallable fader view, channel rack shortcuts, safe destination jacks and stereo peak markers. The master bridge applies the same gain correction as the master strip. Layouts saved by the four-switch deck continue to load with Faders off. The desk suite checks travel, layout recall within the view, routing to Master, undo and compact patch and dock layouts.
+
+## Phases 20–29 • Console, patch bay and control room
+
+Drawn console and rack hardware, sends on the strip, a master VU pair and bridge, drag-to-patch cables, a jog wheel and a Control Room for the live output only. The website has the same bridge, banks, jog wheel, patch panel and room in `src/music-daw/`. Desk, rack and VU tests cover the Mac side; `tests/music-*.test.mjs` cover the web side.

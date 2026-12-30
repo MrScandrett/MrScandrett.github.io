@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {mountJog} from '../src/music-daw/jog.mjs';
+test('quarter turn, pointer cancellation, fine arrow and recording lock',()=>{
+  const el=new JSDOM('<div></div>').window.document.querySelector('div');
+  const calls=[];
+  let locked=false;
+  mountJog(el,()=>locked,(...args)=>calls.push(args));
+  el.setPointerCapture=()=>{};
+  const e={pointerId:1,button:0,clientX:0,clientY:-10,shiftKey:false};
+  el.onpointerdown(e);
+  el.onpointermove({...e,clientX:10,clientY:0});
+  el.onpointercancel(e);
+  el.onpointermove(e);
+  const key={key:'ArrowLeft',shiftKey:true,preventDefault(){},stopPropagation(){}};
+  el.onkeydown(key);
+  locked=true;
+  el.onkeydown(key);
+  assert.deepEqual(calls,[[8,false],[-1,true]]);
+});

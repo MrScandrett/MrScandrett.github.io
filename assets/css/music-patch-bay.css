@@ -138,3 +138,21 @@ body.theme-music-lab #musicPatchBay .pb-flow {
 }
 body.theme-music-lab #musicPatchBay .pb-flow article { border-bottom-color: var(--studio-border, #252b36); }
 body.theme-music-lab #musicPatchBay a { color: var(--studio-accent, #58b8d6); }
+
+/* Patch leads and sockets. No animation or glow tied to invented signal levels. */
+#musicPatchBay .pb-jack[data-direction="out"] { touch-action:none; cursor:grab; }
+#musicPatchBay .pb-jack[data-direction="out"]:active { cursor:grabbing; }
+#musicPatchBay .pb-jack.pb-lit .pb-socket,
+#musicPatchBay .pb-jack.pb-drop .pb-socket {
+  border-color:#fff5ce; box-shadow:0 0 0 3px #32bcce,0 0 14px #3fdbef99,inset 0 2px 5px #000;
+}
+#musicPatchBay .pb-jack.pb-drop { outline:2px dashed #f8eac3; }
+.pb-wires .pb-sheen { stroke:#ffffff76; stroke-width:1; transform:translateY(-1.3px); pointer-events:none; }
+.pb-wires .pb-cord.normal + .pb-sheen { stroke-dasharray:6 4; }
+.pb-tracing .pb-wires [data-cord]:not(.pb-lit) { opacity:.18; }
+.pb-tracing .pb-wires .pb-lit .pb-cord { stroke-width:7; }
+#musicPatchBay .pb-cables .pb-lit { outline:2px solid #46c3d2; outline-offset:1px; }
+#musicPatchBay .pb-jack:focus-visible { outline:2px solid #ffda81; outline-offset:2px; }
+@media (forced-colors:active) {
+  #musicPatchBay .pb-jack.pb-lit { outline:2px solid Highlight; }
+}

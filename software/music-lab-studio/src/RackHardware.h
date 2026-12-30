@@ -1,5 +1,8 @@
+#include "StudioMaterials.h"
 #pragma once
 #include "Tap.h"
+#include "MeterMotion.h"
+#include "RackFinish.h"
 
 namespace rackart
 {
@@ -17,6 +20,8 @@ inline void screw (Graphics& g, float x, float y)
     Rectangle<float> r (x-6,y-6,12,12);
     g.setColour (Colour (0xff070809));
     g.fillEllipse (r.expanded (1));
+    g.setColour (Colours::white.withAlpha (.32f));
+    g.drawEllipse (r.expanded (1).translated (0, .6f), .9f);
     metal (g,r,Colour (0xffdedbd1),Colour (0xff514e4a));
     g.fillEllipse (r);
     g.setColour (Colour (0xff202125));
@@ -90,16 +95,29 @@ inline void meter (Graphics& g, int x, int y, float level, bool power, bool left
     g.reduceClipRegion (5,5,176,88);
     g.drawLine ({pivot,pivot.getPointOnCircumference (79,angle(power ? level+18 : -100))},1.6f);
     g.fillEllipse (83,83,20,20);
+    studioFinish::glass (g,{5,5,176,88});
 }
 
 struct Face : Component
 {
-    float levels[2] {-100,-100};
+    float levels[2] {-100,-100}, displayed[2] {-100,-100};
+    deskMeter::Needle movements[2];
     double phase = 0, last = 0;
     bool power = true, tape = false;
-    void mount (bool reels = false)
+    Series series=Series::line;
+    bool mounted=false;
+    void mount (Series family)
     {
-        tape = reels;
+        if (mounted) return;
+        mounted=true;
+        series=family;
+        tape=family==Series::reel;
+        for (auto* child : getChildren())
+            if (auto* knob=dynamic_cast<Slider*>(child))
+            {
+                knob->getProperties().set("rackSeries",int(family));
+                knob->setColour(Slider::rotarySliderFillColourId,Colour(family==Series::line ? 0xff89e7cf : family==Series::limiter ? 0xff98caff : 0xffffbb6b));
+            }
         for (auto* child : getChildren()) child->setBounds (child->getBounds().translated (32,10));
         setSize (900,getHeight()+20);
     }
@@ -112,9 +130,12 @@ struct Face : Component
         for (int c=0;c<2;++c)
         {
             const float next = on && probe ? probe->level[c] : -100.f;
-            if (std::abs (next-levels[c])>.05f)
+            levels[c]=next;
+            if (!on) movements[c]={};
+            const auto reading=movements[c].step(next,elapsed);
+            if (std::abs (reading-displayed[c])>.03f)
             {
-                levels[c]=next;
+                displayed[c]=reading;
                 repaint (478+194*c,meterY(),186,98);
             }
         }
@@ -129,12 +150,12 @@ struct Face : Component
         const float h = float(getHeight());
         g.setGradientFill (ColourGradient (base.brighter(.18f),0,0,base.darker(.25f),0,h,false));
         g.fillRect (getLocalBounds());
-        g.setColour (Colours::white.withAlpha (.026f));
-        for (int i=1;i<getHeight();i+=3) g.drawHorizontalLine (i,0,900);
+        studioFinish::panel (g,getLocalBounds().toFloat(),true);
         for (int x : {0,874})
         {
             g.setColour (Colour (0xff161719));
             g.fillRect (x,0,26,getHeight());
+            studioFinish::panel (g,{float(x),0,26,h},false);
             g.setColour (Colours::white.withAlpha (.15f));
             g.drawVerticalLine (x+1,0,h);
             screw (g,float(x+13),17);
@@ -163,10 +184,11 @@ struct Face : Component
             g.setColour (power ? Colour (0xffffbb5c) : Colour (0xff665440));
             g.fillEllipse (664,127,8,8);
         }
-        for (int c=0;c<2;++c) meter (g,478+194*c,meterY(),levels[c],power,c==0);
+        for (int c=0;c<2;++c) meter (g,478+194*c,meterY(),displayed[c],power,c==0);
         g.setColour (Colour (0xffe4d5b8));
         g.setFont (FontOptions (11.f,Font::bold));
         g.drawText (power ? "OUTPUT     /     0 VU = -18 dBFS" : "BYPASS",478,meterY()+99,380,18,Justification::centred);
+        fascia(g,series,power,getHeight());
         g.setOrigin (32,10);
         g.setFont (FontOptions (14.f,Font::bold));
     }

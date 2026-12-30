@@ -93,6 +93,30 @@ int runRackTest (const juce::StringArray& args)
             report ("history: no matches", history.lines.isEmpty());
         }
 
+        const auto portrait=[&](int row,const juce::String& id,rackart::Series kind,const juce::String& name,bool on)
+        {
+            RackView rack(s,row);
+            rack.setSize(1240,800);
+            rack.reveal(id);
+            rack.sync();
+            const auto find=[&] { return findChild<rackart::Face>(rack,[&](auto& f){return f.series==kind;}); };
+            auto* f=find();
+            report(name+": mounted power state",f && f->power==on);
+            if (!f) return;
+            const auto bounds=f->getLocalBounds();
+            const auto first=f->getChildComponent(0)->getBounds();
+            for(int n=0;n<5;++n) rack.sync();
+            f=find();
+            report(name+": stable repeated sync",f && bounds==f->getLocalBounds() && first==f->getChildComponent(0)->getBounds());
+            if (!f) return;
+            Probe signal;
+            signal.level[0]=-18; signal.level[1]=-21;
+            for (int n=0;n<15;++n) f->update(&signal,on,0,1+n/30.);
+            savePng(f->createComponentSnapshot(bounds,true,1.5f),out.getChildFile(name+".png"));
+            rack.setSize(940,660);
+            f=find();
+            report(name+": compact rack containment",f && f->getParentComponent()->getLocalBounds().contains(f->getBoundsInParent()) && f->getBoundsInParent().getWidth()>500);
+        };
         const auto tube = InsertUnit::tubeType;
         report ("6SN7: add to track", s.addUnit (2,tube));
         const auto settings = [&] { return Session::tubeSettings (s.tracks[2]->json); };
@@ -138,11 +162,13 @@ int runRackTest (const juce::StringArray& args)
         s.setInsertQuality (2,tube,0);
         s.setPlaybackMode (PlaybackQuality::fixed);
         report ("quality: follow song", qualityOK (trial));
+        portrait(2,tube,rackart::Series::valve,"Triode",true);
         s.setTube (2,3,-12);
         const double coloured = burst();
         report ("6SN7: audible on export", coloured < plain-9 && coloured > plain-40, show (plain,coloured));
         s.setSlotOn (2,tube,false);
         report ("6SN7: bypass", near (burst(),plain,.01));
+        portrait(2,tube,rackart::Series::valve,"Triode-Bypass",false);
         s.removeSlot (2,tube);
 
         const auto console = InsertUnit::consoleType;
@@ -154,6 +180,7 @@ int runRackTest (const juce::StringArray& args)
         const double cleanBus = [&] { s.setSlotOn (sumBus,console,false); return burst(); }();
         s.setSlotOn (sumBus,console,true);
         s.setConsole (sumBus,0,18);
+        portrait(sumBus,console,rackart::Series::line,"Summing",true);
         s.setConsole (sumBus,3,-9);
         const auto sumFile = out.getChildFile ("console.mlab.zip");
         const double driven = burst();
@@ -208,6 +235,7 @@ int runRackTest (const juce::StringArray& args)
         s.setFet (2,0,24);
         s.setFet (2,1,-24);
         s.setFet (2,5,3);
+        portrait(2,fet,rackart::Series::limiter,"Limiter",true);
         const double compressed = burst();
         report ("1176: compression reaches export", compressed < plain-2 && compressed > plain-50, show (plain,compressed));
         s.setSlotOn (2,fet,false);
