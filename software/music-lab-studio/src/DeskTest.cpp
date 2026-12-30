@@ -434,8 +434,11 @@ static void testArranging (Session& s, const juce::File& out)
     const auto a = s.tracks[row]->json, c = s.tracks[row + 1]->json;
     report ("arrange: duplicate a track", s.tracks.size() == 5 && c["name"].toString() == "Vocals copy" && c["clips"].size() == a["clips"].size() && c["id"] != a["id"] && c["clips"][0]["id"] != a["clips"][0]["id"]
             && c["clips"][0]["bufferId"] == a["clips"][0]["bufferId"], names());
-    const auto copy = knob (row + 1), original = knob (row);
-    report ("arrange: the copy has its own plugin, set the same", copy != nullptr && copy != original && std::abs (copy->getCurrentNormalisedValue() - 0.37f) < 0.01f, copy != nullptr ? juce::String (copy->getCurrentNormalisedValue(), 3) : "missing");
+    {
+        // Let go of these before the undo below: a plugin's control kept past its song still has a timer that reads the plugin.
+        const auto copy = knob (row + 1), original = knob (row);
+        report ("arrange: the copy has its own plugin, set the same", copy != nullptr && copy != original && std::abs (copy->getCurrentNormalisedValue() - 0.37f) < 0.01f, copy != nullptr ? juce::String (copy->getCurrentNormalisedValue(), 3) : "missing");
+    }
     const auto theirs = s.slots (row + 1);
     report ("arrange: its automation drives its own plugin", theirs.size() == 1 && theirs[0].id != plugin && c["studioLanes"][0]["device"].toString() == theirs[0].id && a["studioLanes"][0]["device"].toString() == plugin);
     report ("arrange: it goes to the same bus", s.output (row) == s.output (row + 1) && s.output (row) == s.tracks.size() - 1);
@@ -455,6 +458,19 @@ static void testArranging (Session& s, const juce::File& out)
     for (int i = 0; i < 400 && s.slots (row).isEmpty(); ++i) wait (50);
     for (int i = 0; i < 100 && knob (row) == nullptr; ++i) wait (50);
     report ("arrange: undo takes the copy away", s.tracks.size() == 4 && knob (row) != nullptr && std::abs (knob (row)->getCurrentNormalisedValue() - 0.37f) < 0.01f, names());
+
+    // Automation just written, and another song opened before the engine's 10 ms curve timer has run
+    bool again = true;
+    for (int n = 0; again && n < 5; ++n)
+    {
+        for (int i = 0; i < 400 && (s.slots (row).isEmpty() || knob (row) == nullptr); ++i) wait (50);
+        again = s.slots (row).size() == 1 && knob (row) != nullptr;
+        if (! again) break;
+        s.writeLane (row, { s.slots (row)[0].id, knob (row)->paramID, {} }, juce::JSON::parse (R"([{"b":2,"v":0.2},{"b":9,"v":0.8}])"));
+        again = s.open (saved).wasOk();
+        wait (60);
+    }
+    report ("arrange: opening a song right after automating a plugin", again);
 }
 
 /** Trim, fade, marker and track keys, as pressed. */

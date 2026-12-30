@@ -384,7 +384,6 @@ Open Console with Shift–Command–C. Choose Faders to hide the front end and i
 - **Console → Monitor** (Control Room): listening level, Dim (−20 dB), Mono and Mute, with levels for A, B and Phones. These never reach the song or an export. B plays on outputs 3–4 and replaces what was there, so keep that pair for the second speakers.
 - **Transport → JOG**: one turn moves two beats. Hold Shift for 10 ms steps. It locks while recording.
 
-Known issues, both older than these phases:
+Known issue, older than these phases: `selftest.mjs --rack` fails "tracking export matches fixed playback sample for sample"; the two exports differ by up to 0.009.
 
-- Undoing or opening a song just after a hosted plugin was loaded or its track was duplicated can crash. Tracktion's curve timer for the plugin's dry/wet parameter fires after the plugin is gone (`AutomationCurveSource::updateInterpolatedPoints`). `selftest.mjs --join` with `MallocScribble=1` shows it.
-- `selftest.mjs --rack`: "tracking export matches fixed playback sample for sample" fails; the two exports differ by up to 0.009.
+Never keep an `AutomatableParameter::Ptr` past its song. The parameter outlives its plugin, and its 10 ms curve timer then reads freed memory (`AutomationCurveSource::updateInterpolatedPoints`). The join test did this and crashed; the app only holds one within a single call.

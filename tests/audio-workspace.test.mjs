@@ -16,7 +16,7 @@ for (const page of ['music-lab.html', audio + 'allen-heath-qu7-mixer.html']) {
       ResizeObserver:class { observe() {} }, requestAnimationFrame:() => 1, cancelAnimationFrame() {},
       TextDecoder, TextEncoder, structuredClone
     });
-    window.HTMLCanvasElement.prototype.getContext = () => new Proxy({ measureText:() => ({ width:2 }) },
+    window.HTMLCanvasElement.prototype.getContext = () => new Proxy({ measureText:() => ({ width:2 }), createLinearGradient:() => ({ addColorStop() {} }) },
       { get:(object, key) => object[key] || (() => {}) });
     for (const script of window.document.scripts) {
       if (/\/(music-daw|music-channel-experiences|audio-effects|music-patch-routing|audio-kit|music-synth)/.test(script.src))
