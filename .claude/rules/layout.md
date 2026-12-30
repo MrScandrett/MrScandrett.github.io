@@ -26,6 +26,15 @@ lesson rule wins) and `assets/js/layout-guard.js` (page-modules). They already d
 - The header drops its labels, then the link list, then Print when the row is too full (`data-tight`), so enlarged text fits.
 - Checkboxes, `summary` and nav links get finger-sized targets on touch screens. Opt out with `data-layout-guard="off"`.
 
+**Phones scroll the page, not `.ll-sim`.** A phone browser folds its address bar and toolbar away only when the document itself scrolls,
+so `lesson-layout.css` (10b) drops the `.ll-viewport` lock at 680px and under and on sideways phones; the drawer sticks to the bottom.
+A one-screen app sized to the stage keeps the lock with `<div class="ll-viewport" data-ll-fit>`. So on phones:
+
+- `height: 100%` inside `.ll-sim` has nothing to measure; use `svh` or a fixed height.
+- A script that follows scrolling must ask which one scrolls: `/auto|scroll/.test(getComputedStyle(sim).overflowY) ? sim : window`.
+  Don't give an IntersectionObserver `.ll-sim` as its root without that check.
+- `tests/phone-page-scroll.test.mjs` guards it.
+
 When writing lesson CSS:
 
 - Card grids: `repeat(auto-fit, minmax(min(260px, 100%), 1fr))`, never a bare `260px` (a test fails). Two columns beside

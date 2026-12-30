@@ -1982,7 +1982,8 @@
 
     var scroller = document.querySelector('.ll-sim');
     function onScroll() {
-      var baseTop = scroller ? scroller.getBoundingClientRect().top : 0;
+      var inner = scroller && /auto|scroll/.test(getComputedStyle(scroller).overflowY); // phones scroll the page
+      var baseTop = inner ? scroller.getBoundingClientRect().top : 0;
       var active = sections[0];
       sections.forEach(function (s) {
         if (s.el.getBoundingClientRect().top <= baseTop + 140) active = s;

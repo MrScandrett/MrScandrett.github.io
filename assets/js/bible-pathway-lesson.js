@@ -23,7 +23,7 @@
       reflect: 'Write a careful two-sentence response to someone who says, “The Bible has been translated so many times that we cannot know what it said.”'
     },
     {
-      id: 'the-tabernacle', code: '2A', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 5–10', time: '45–65 minutes',
+      id: 'the-tabernacle', code: '2B', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 5–10', time: '45–65 minutes',
       title: 'The Tabernacle', lede: 'Journey from Israel’s camp through the courtyard and Holy Place toward the Most Holy Place.',
       question: 'How can a holy God dwell among His people, and what do the Tabernacle’s spaces teach about presence and access?',
       scripture: 'Exodus 25–40 · Leviticus 16 · Hebrews 8–10',
@@ -33,7 +33,7 @@
       reflect: 'Choose one Tabernacle space or object. Describe its function in Exodus, then identify one connection Hebrews explicitly makes.'
     },
     {
-      id: 'temple-and-gods-presence', code: '2B', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 6–12', time: '50–70 minutes',
+      id: 'temple-and-gods-presence', code: '2G', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 6–12', time: '50–70 minutes',
       title: 'The Temple & God’s Presence', lede: 'Compare Eden, Tabernacle, Temple, Christ, Church, and new creation across Scripture’s presence theme.',
       question: 'How does the Bible develop the hope of God dwelling with humanity?',
       scripture: 'Genesis 2–3 · 1 Kings 8 · John 1:14 · 1 Corinthians 3:16 · Revelation 21–22',
@@ -43,7 +43,7 @@
       reflect: 'Trace one repeated image—garden, light, water, cherubim, temple, or dwelling—through at least three moments in the biblical story.'
     },
     {
-      id: 'kingdoms-prophets-exile', code: '3A', stage: 'Stage 3 · Israel, Covenant & Prophets', grades: 'Grades 6–12', time: '55–75 minutes',
+      id: 'kingdoms-prophets-exile', code: '3B', stage: 'Stage 3 · Israel, Covenant & Prophets', grades: 'Grades 6–12', time: '55–75 minutes',
       title: 'Kingdoms, Prophets & Exile', lede: 'Synchronize kings, prophetic voices, biblical books, empires, exile, and return.',
       question: 'Why did Israel and Judah go into exile, and how did the prophets speak judgment and hope?',
       scripture: '1 Samuel 8 · 1 Kings 11–12 · 2 Kings 17, 25 · Ezra 1',
@@ -83,7 +83,7 @@
       reflect: 'Choose one Gospel journey. List its places in order and explain one detail made clearer by geography or social setting.'
     },
     {
-      id: 'jesus-parables-lab', code: '4B', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 4–10', time: '45–65 minutes',
+      id: 'jesus-parables-lab', code: '4D', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 4–10', time: '45–65 minutes',
       title: 'Jesus’ Parables Lab', lede: 'Practice hearing context, surprise, reversal, kingdom truth, and response in Jesus’ story-shaped teaching.',
       question: 'How do Jesus’ parables challenge expectations and call hearers to respond to God’s kingdom?',
       scripture: 'Matthew 13 · Luke 10:25–37 · Luke 15',
@@ -93,7 +93,7 @@
       reflect: 'Choose a parable. Record the context, expected turn, actual surprise, central claim, and response Jesus invites.'
     },
     {
-      id: 'holy-week', code: '4C', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 6–12', time: '55–75 minutes',
+      id: 'holy-week', code: '4F', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 6–12', time: '55–75 minutes',
       title: 'Holy Week: The Final Days of Jesus', lede: 'Follow Jesus’ final week by day, location, Gospel witness, Old Testament connection, death, and resurrection.',
       question: 'How do the four Gospels narrate the climax of Jesus’ mission with shared events and distinct emphases?',
       scripture: 'Matthew 21–28 · Mark 11–16 · Luke 19–24 · John 12–21',
@@ -124,7 +124,7 @@
     },
     { id: 'proverbs', title: 'Proverbs' },
     {
-      id: 'job', code: '6B', stage: 'Stage 6 · Wisdom & Christian Life', grades: 'Grades 6–12', time: '50–70 minutes',
+      id: 'job', code: '6C', stage: 'Stage 6 · Wisdom & Christian Life', grades: 'Grades 6–12', time: '50–70 minutes',
       title: 'Job: Suffering, Wisdom & Faithful Speech', lede: 'Read Job as wisdom literature: lament honestly, test easy explanations, and listen for the book’s answer to suffering and human limits.',
       question: 'How can faithful speech make room for suffering without pretending to know more than we do?',
       scripture: 'Job 1–3 · 38–42',
@@ -134,7 +134,7 @@
       reflect: 'Write a response to a suffering person that includes presence, one honest question, and one limit on what you claim to know.'
     },
     {
-      id: 'sermon-on-the-mount', code: '6C', stage: 'Stage 6 · Wisdom & Christian Life', grades: 'Grades 6–12', time: '55–75 minutes',
+      id: 'sermon-on-the-mount', code: '6D', stage: 'Stage 6 · Wisdom & Christian Life', grades: 'Grades 6–12', time: '55–75 minutes',
       title: 'The Sermon on the Mount', lede: 'Explore Jesus’ teaching about kingdom character, motives, relationships, trust, prayer, and obedience.',
       question: 'What does faithful life under Jesus’ kingdom look like in public action and hidden motive?',
       scripture: 'Matthew 5–7',
@@ -154,7 +154,7 @@
       reflect: 'Draw a six-stop timeline from creation to Joseph. At each stop, name one fracture and one promise.'
     },
     {
-      id: 'exodus', code: '2C', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 5–10', time: '50–70 minutes',
+      id: 'exodus', code: '2A', stage: 'Stage 2 · God Dwells With His People', grades: 'Grades 5–10', time: '50–70 minutes',
       title: 'Exodus: Rescue, Covenant & Presence', lede: 'Follow Israel from slavery in Egypt through Passover, the sea, and Sinai into a covenant people.',
       question: 'How do rescue and covenant form a people who did not previously exist as a nation?',
       scripture: 'Exodus 1–3 · 12–14 · 19–20',
@@ -164,7 +164,7 @@
       reflect: 'Create a route-and-covenant map. Mark one place, one rescue event, and one way Sinai changes Israel’s shared life.'
     },
     {
-      id: 'leviticus', code: '2E', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 5–12', time: '50–70 minutes',
+      id: 'leviticus', code: '2C', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 5–12', time: '50–70 minutes',
       title: 'Leviticus: Holiness, Worship & Neighbor-Love', lede: 'Discover why Leviticus places worship, justice, bodies, food, land, and neighbor-love inside one vision of holy life.',
       question: 'How can a holy God live among an ordinary people, and what kind of community does that create?',
       scripture: 'Leviticus 1 · 16 · 19 · 23 · 25',
@@ -174,7 +174,7 @@
       reflect: 'Choose one command from Leviticus 19. Explain what it protects, whom it helps, and how it connects love of God with love of neighbor.'
     },
     {
-      id: 'numbers', code: '2F', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 5–10', time: '50–70 minutes',
+      id: 'numbers', code: '2E', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 5–10', time: '50–70 minutes',
       title: 'Numbers: Wilderness, Trust & a New Generation', lede: 'Follow a rescued people through testing, failure, mercy, and preparation as a new generation reaches the edge of the land.',
       question: 'What does the wilderness reveal about trust, leadership, consequences, and God’s faithfulness?',
       scripture: 'Numbers 1–2 · 11–14 · 20–21 · 27',
@@ -184,7 +184,7 @@
       reflect: 'Make a two-column evidence chart for Numbers 13–14: what all the spies saw and how they interpreted it. What turned observation into fear or trust?'
     },
     {
-      id: 'deuteronomy', code: '2G', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 6–12', time: '50–70 minutes',
+      id: 'deuteronomy', code: '2F', stage: 'Stage 2 · Covenant & Presence', grades: 'Grades 6–12', time: '50–70 minutes',
       title: 'Deuteronomy: Remember, Love & Choose Life', lede: 'Listen to Moses retell Israel’s story and law to a new generation preparing to cross the Jordan.',
       question: 'Why does Moses ask a new generation to remember before it moves forward?',
       scripture: 'Deuteronomy 1 · 5–6 · 8 · 10 · 15 · 17–18 · 26 · 30–34',
@@ -201,7 +201,7 @@
       reflect: 'Write a four-part “remember” statement: what happened, what it reveals about God, what danger forgetting creates, and one faithful practice for today.'
     },
     {
-      id: 'jesus-ministry', code: '4D', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 4–10', time: '60–80 minutes',
+      id: 'jesus-ministry', code: '4C', stage: 'Stage 4 · Jesus & the Kingdom', grades: 'Grades 4–10', time: '60–80 minutes',
       title: 'Jesus’ Ministry: The Kingdom Arrives', lede: 'Trace Jesus’ baptism, temptation, calling, signs, conflicts, and announcement of God’s kingdom before Holy Week.',
       question: 'What does Jesus announce and embody when He says that God’s kingdom has drawn near?',
       scripture: 'Mark 1–4 · Luke 4:14–30 · Matthew 16:13–20',
@@ -212,7 +212,7 @@
     },
     { id: 'psalms', title: 'Psalms: The Honesty and Beauty of Prayer' },
     {
-      id: 'joshua-to-david', code: '3J', stage: 'Stage 3 · Israel, Covenant & Prophets', grades: 'Grades 5–10', time: '55–75 minutes',
+      id: 'joshua-to-david', code: '3A', stage: 'Stage 3 · Israel, Covenant & Prophets', grades: 'Grades 5–10', time: '55–75 minutes',
       title: 'Joshua to David: Land, Judges & Kings', lede: 'Bridge the story from Joshua’s settlement through Judges, Samuel, Saul, David, and the covenant hope of a king.',
       question: 'Why does Israel’s movement from land to monarchy create both hope and danger?',
       scripture: 'Joshua 1 · Judges 2 · 1 Samuel 8 · 2 Samuel 7',
@@ -1920,11 +1920,6 @@
   function esc(value) {
     return String(value).replace(/[&<>\"]/g, function (char) { return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[char]; });
   }
-  function link(item, direction) {
-    if ((id === 'elijah' && direction === 'next') || (id === 'world-of-jesus' && direction === 'prev')) item = { id: 'daniel', title: 'Daniel: Faithfulness in Exile' };
-    if (!item) return '<span></span>';
-    return '<a href="' + item.id + '.html">' + (direction === 'prev' ? '&larr; ' : '') + esc(item.title) + (direction === 'next' ? ' &rarr;' : '') + '</a>';
-  }
   function passageLabel(passage) {
     return passage[0] + ' ' + passage[1] + ':' + passage[2] + (passage[3] === passage[2] ? '' : '–' + passage[3]);
   }
@@ -2214,7 +2209,7 @@
     (deep ? '' : exploreMarkup()) +
     hardMarkup() +
     '<div class="bpl-practice">' + checkMarkup() + reflectMarkup() + '</div>' +
-    '<nav class="bpl-nav" aria-label="Bible pathway lesson navigation">' + link(lessons[index - 1], 'prev') + '<a class="bpl-hub" href="bible-foundations-pathway.html">Pathway hub</a>' + link(lessons[index + 1], 'next') + '</nav>';
+    '<nav class="bpl-nav" aria-label="Bible pathway lesson navigation"><a class="bpl-hub" href="bible-foundations-pathway.html">Pathway hub</a></nav>';
 
   // Optional page-owned genealogy, placed beside the Scripture reading.
   var familyTemplate = document.querySelector('template[data-bible-family-tree]');

@@ -345,18 +345,21 @@
       .map(link => document.querySelector(link.getAttribute('href')))
       .filter(Boolean);
 
-    simScroller.addEventListener('scroll', () => {
-      const scrollTop = simScroller.scrollTop + 120;
+    const markStep = () => {
+      const inner = /auto|scroll/.test(getComputedStyle(simScroller).overflowY); // phones scroll the page
+      const edge = (inner ? simScroller.getBoundingClientRect().top : 0) + 120;
       let currentId = sections[0] ? sections[0].id : '';
       for (const sec of sections) {
-        if (sec.offsetTop <= scrollTop) {
+        if (sec.getBoundingClientRect().top <= edge) {
           currentId = sec.id;
         }
       }
       stepLinks.forEach(link => {
         link.classList.toggle('ll-step-active', link.getAttribute('href') === `#${currentId}`);
       });
-    }, { passive: true });
+    };
+    simScroller.addEventListener('scroll', markStep, { passive: true });
+    window.addEventListener('scroll', markStep, { passive: true });
   }
 
   draw();

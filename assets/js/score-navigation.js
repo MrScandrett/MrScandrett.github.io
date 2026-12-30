@@ -16,12 +16,14 @@
   var reduceMotion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
 
   function inField(t) { return t && t.closest && t.closest('input, select, textarea, [contenteditable="true"]'); }
+  // On phones the page scrolls instead of .ll-sim.
+  function lessonColumn(el) { var c = el.closest('.ll-sim'); return c && /auto|scroll/.test(getComputedStyle(c).overflowY) ? c : null; }
   function isPage(s) { return !s || s === document.scrollingElement || s === document.documentElement || s === document.body; }
 
   root.ScoreNavigation = function (options) {
     var surface = options.surface, selector = options.selector, zoom = options.zoom || null;
     var unit = options.unit || 'Measure', cls = options.classes || {};
-    var scroller = options.scroller || surface.closest('.ll-sim') || document.scrollingElement;
+    var scroller = options.scroller || lessonColumn(surface) || document.scrollingElement;
     var listeners = new AbortController(), scrollListeners;
     var selected = 0, current = -1, following = options.follow !== false, paused = false;
     var cache = null, cells = [], view = [-1, -1], raf = 0, scrubbing = false, lastScrub = -1;

@@ -2322,20 +2322,20 @@
 // Phones: tuck the sticky site header away while reading (scroll down) and bring it back on any
 // scroll up. Header audit: it was the one piece of chrome pinned on every page (45px of 844).
 // Phones held sideways count too: there the header is 45px of a ~340px screen.
-// Lesson-layout pages (.ll-viewport) never scroll the document; their .ll-sim column scrolls, so
-// follow that instead, and fold the header's height away (it sits in the flex column, so moving it
-// alone would leave a gap).
+// Lesson-layout one-screen apps (.ll-viewport[data-ll-fit]) never scroll the document; their .ll-sim
+// column scrolls, so follow that instead, and fold the header's height away (it sits in the flex
+// column, so moving it alone would leave a gap). Other lessons scroll the document on phones.
 // Always visible near the top, while the menu/settings is open, or while focus is inside it.
 // Opt out per page with <html data-header-autohide="off">.
 (function () {
   if (!window.matchMedia) return;
   var phone = window.matchMedia("(max-width: 720px), (orientation: landscape) and (max-height: 500px)");
   var root = document.documentElement;
-  var header = null, scroller = null, lastY = 0, ticking = false, MIN_Y = 120, STEP = 10;
+  var header = null, column = null, scroller = null, lastY = 0, ticking = false, MIN_Y = 120, STEP = 10;
 
   function setHidden(hide) {
     if (hide) {
-      if (scroller) root.style.setProperty("--site-header-h", header.offsetHeight + "px");
+      root.style.setProperty("--site-header-h", (scroller ? header.offsetHeight : 0) + "px");
       root.setAttribute("data-header-hidden", "true");
     } else root.removeAttribute("data-header-hidden");
   }
@@ -2346,6 +2346,7 @@
   }
   function update() {
     ticking = false;
+    findScroller();
     var y = scroller ? scroller.scrollTop : (window.pageYOffset || 0);
     var max = scroller
       ? Math.max(0, scroller.scrollHeight - scroller.clientHeight)
@@ -2362,24 +2363,31 @@
   function onScroll() {
     if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
   }
+  // Turning a tablet or resizing can swap which one scrolls.
+  function findScroller() {
+    var next = column && /auto|scroll/.test(window.getComputedStyle(column).overflowY) ? column : null;
+    if (next !== scroller) { scroller = next; lastY = next ? next.scrollTop : (window.pageYOffset || 0); }
+  }
   function init() {
     header = document.querySelector(".site-header");
     if (!header) return;
     var shell = header.parentElement && header.parentElement.classList.contains("ll-viewport") ? header.parentElement : null;
-    scroller = shell ? shell.querySelector(".ll-sim") : null;
+    column = shell ? shell.querySelector(".ll-sim") : null;
+    findScroller();
     var pos = window.getComputedStyle(header).position;
-    if (!scroller && pos !== "sticky" && pos !== "fixed") return;
+    if (!column && pos !== "sticky" && pos !== "fixed") return;
     var style = document.createElement("style");
     style.textContent =
       "@media (max-width:720px),(orientation:landscape) and (max-height:500px){.site-header{transition:transform .22s ease}" +
       "html[data-header-hidden='true'] .site-header{transform:translateY(-100%)}" +
       ".ll-viewport>.site-header{transition:transform .22s ease,margin-top .22s ease}" +
-      "html[data-header-hidden='true'] .ll-viewport>.site-header{margin-top:calc(-1 * var(--site-header-h,45px))}}" +
+      "html[data-header-hidden='true'] .ll-viewport>.site-header{margin-top:calc(-1 * var(--site-header-h,0px))}}" +
       "@media (prefers-reduced-motion:reduce){.site-header,.ll-viewport>.site-header{transition:none}}" +
       "@media print{html[data-header-hidden='true'] .site-header{transform:none;margin-top:0}}";
     document.head.appendChild(style);
     lastY = scroller ? scroller.scrollTop : (window.pageYOffset || 0);
-    (scroller || window).addEventListener("scroll", onScroll, { passive: true });
+    if (column) column.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     header.addEventListener("focusin", function () { setHidden(false); });
     header.addEventListener("click", function () { window.setTimeout(update, 0); });

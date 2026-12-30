@@ -73,12 +73,17 @@ body.ll-dark-body .ll-panel {
    1. Viewport lock — contains everything in 100dvh
    ═══════════════════════════════════════════════════════════ */
 
-/* Lock scroll on html/body when viewport layout is active */
-html:has(.ll-viewport) {
-  height: 100%;
-  overflow: hidden;
+/* Lock scroll on html/body when viewport layout is active. Phones are left out (section 10b):
+   a phone browser only folds its address bar and toolbar away when the page itself scrolls. */
+@media (min-width: 681px) and (min-height: 501px), (min-width: 681px) and (orientation: portrait) {
+  html:has(.ll-viewport),
+  html:has(.ll-viewport) body {
+    height: 100%;
+    overflow: hidden;
+  }
 }
-html:has(.ll-viewport) body {
+html:has(.ll-viewport[data-ll-fit]),
+html:has(.ll-viewport[data-ll-fit]) body {
   height: 100%;
   overflow: hidden;
 }
@@ -593,6 +598,47 @@ html:has(.ll-viewport) body {
   .ll-viewport > .site-footer {
     display: none;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   10b. Phones — the page scrolls, not .ll-sim
+   Scrolling an inner box keeps the browser's address bar and toolbar on screen for the whole
+   lesson. Here the document scrolls, so they fold away, and the drawer stays as a bar at the
+   bottom. A one-screen app (a game or tool sized to the stage) keeps the lock with
+   <div class="ll-viewport" data-ll-fit>.
+   ═══════════════════════════════════════════════════════════ */
+@media screen and (max-width: 680px), screen and (orientation: landscape) and (max-height: 500px) {
+  .ll-viewport:not([data-ll-fit]) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .ll-viewport:not([data-ll-fit]) .ll-stage {
+    min-height: 0;
+    overflow: visible;
+  }
+  .ll-viewport:not([data-ll-fit]) .ll-sim {
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    overflow-x: clip;         /* clip, not hidden: hidden would make it a scroller again */
+  }
+}
+@media screen and (max-width: 680px) {
+  .ll-viewport:not([data-ll-fit]) .ll-panel:not([data-ll-panel-static]) {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    --ll-drawer-h: 48dvh;     /* a % has no height to measure against once the stage grows */
+  }
+}
+/* Sideways phones wider than the drawer breakpoint: the side panel holds still beside the page. */
+@media screen and (min-width: 681px) and (orientation: landscape) and (max-height: 500px) {
+  .ll-viewport:not([data-ll-fit]) .ll-panel:not([data-ll-panel-static]),
+  .ll-viewport:not([data-ll-fit]) .ll-open-btn { position: fixed; }
+  .ll-viewport:not([data-ll-fit]) .ll-panel:not([data-ll-panel-static]) { inset: 0 0 0 auto; height: auto; }
+  /* Below the header while it shows; the full height once it has tucked away. */
+  html:not([data-header-hidden="true"]) .ll-viewport:not([data-ll-fit]) .ll-panel:not([data-ll-panel-static]) { top: 60px; }
 }
 
 /* Landscape phone: slightly taller drawer */

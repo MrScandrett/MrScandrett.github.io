@@ -1145,7 +1145,8 @@
   var pending = false;
   function markSection() {
     pending = false;
-    var edge = scrollArea.getBoundingClientRect().top + 100;
+    var inner = /auto|scroll/.test(getComputedStyle(scrollArea).overflowY); // phones scroll the page
+    var edge = (inner ? scrollArea.getBoundingClientRect().top : 0) + 100;
     var active = 0;
     destinations.forEach(function (target, index) {
       if (target && target.getBoundingClientRect().top <= edge) active = index;
@@ -1156,9 +1157,11 @@
     });
   }
   if (scrollArea) {
-    scrollArea.addEventListener('scroll', function () {
-      if (!pending) { pending = true; requestAnimationFrame(markSection); }
-    }, { passive: true });
+    [scrollArea, window].forEach(function (box) {
+      box.addEventListener('scroll', function () {
+        if (!pending) { pending = true; requestAnimationFrame(markSection); }
+      }, { passive: true });
+    });
     markSection();
   }
 })();

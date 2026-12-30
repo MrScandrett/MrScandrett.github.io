@@ -1874,13 +1874,13 @@
       window.dispatchEvent(new CustomEvent('ww:workspacechange', { detail: { group, tool: section.id } }));
       if (scroll) {
         if (target === section) {
-          if (scrollBox) {
+          if (scrollBox && /auto|scroll/.test(getComputedStyle(scrollBox).overflowY)) {
             const top = window.innerWidth <= 760 && nav
               ? Math.max(0, scrollBox.scrollTop + nav.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top)
               : 0;
             scrollBox.scrollTo({ top, behavior: 'instant' });
           }
-          else window.scrollTo({ top: 0, behavior: 'instant' });
+          else window.scrollTo({ top: window.innerWidth <= 760 && nav ? Math.max(0, window.scrollY + nav.getBoundingClientRect().top) : 0, behavior: 'instant' });
         } else {
           target.scrollIntoView({ block: 'start', behavior: 'instant' });
         }

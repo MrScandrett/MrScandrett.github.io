@@ -122,6 +122,17 @@ html[data-vr-mode="on"] :is(#site-canvas-bg, #hero-canvas) {
   gap: 8px;
 }
 
+/* Phones: the closed VR pill sat over the text being read. It tucks away with the header (nav-mobile.js)
+   while scrolling down and comes back on any scroll up. */
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
+  .vr-menu { transition: transform .22s ease, visibility .22s; }
+  html[data-header-hidden="true"] .vr-menu:not(:focus-within):has(> .vr-menu-panel[hidden]) {
+    transform: translateY(calc(100% + 2rem));
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .vr-menu { transition: none; } }
+
 .vr-menu-panel {
   display: grid;
   gap: 8px;
