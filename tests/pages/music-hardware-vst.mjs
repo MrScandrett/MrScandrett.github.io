@@ -180,7 +180,7 @@ try {
         };
       });
 
-      assert.equal(dsp.count, 14, '14 VST processors registered');
+      assert.equal(dsp.count, 19, '19 VST processors registered');
       for (const [id, r] of dsp.allValid) {
         assert.ok(r.finite && r.rms > 0, `${id} renders finite audible output`);
       }
@@ -201,7 +201,7 @@ try {
     assert.deepEqual(errors, [], `page errors: ${errors.join('; ')}`);
     await context.close();
   }
-  console.log('Hardware VST checks passed: 14 DSP engines, vintage faceplates, presets, switches, live VU meters, reload persistence, and responsive layouts.');
+  console.log('Hardware VST checks passed: 19 DSP engines, vintage faceplates, presets, switches, live VU meters, reload persistence, and responsive layouts.');
 } finally {
   await browser.close();
 }

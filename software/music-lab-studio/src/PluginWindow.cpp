@@ -32,7 +32,10 @@ std::unique_ptr<juce::Component> StudioUI::createPluginWindow (te::PluginWindowS
     if (auto* ws = dynamic_cast<te::Plugin::WindowState*> (&state))
         if (auto* external = dynamic_cast<te::ExternalPlugin*> (&ws->plugin))
             if (external->getAudioPluginInstance() != nullptr)
+            {
+                release (external);         // the rack may be showing its screen
                 return std::make_unique<PluginWindow> (*external);
+            }
 
     return {};
 }

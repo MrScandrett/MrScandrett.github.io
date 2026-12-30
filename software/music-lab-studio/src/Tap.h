@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "Probe.h"
 
 /** Sits after each device and lets the sound through untouched, keeping the last moment of it for the screen to draw. */
 class Tap : public te::Plugin
@@ -21,6 +22,7 @@ public:
     }
     juce::uint32 count() const                              { return written; }
     float takePeak (int channel)                            { return peak[channel].exchange (0); }
+    Probe probe;                                            // the same point, for the VU meters
     double rate() const                                     { return sampleRate > 0 ? sampleRate : 44100.0; }
 
     juce::String getName() const override                   { return getPluginName(); }
@@ -46,6 +48,7 @@ public:
             loud[1] = juce::jmax (loud[1], std::abs (r[i]));
         }
         written = at;
+        probe.measure (l, r, c.bufferNumSamples, rate());
         for (int ch : { 0, 1 }) if (loud[ch] > peak[ch].load()) peak[ch] = loud[ch];
     }
 

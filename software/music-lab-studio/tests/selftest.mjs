@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
  * then measures the audio it wrote. Needs a built app (../build.sh).
- *   node software/music-lab-studio/tests/selftest.mjs [--desk | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ *   node software/music-lab-studio/tests/selftest.mjs [--desk | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
  * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
 import { createRequire } from 'node:module';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,8 +16,18 @@ const Project = require(path.join(root, 'assets/js/music-daw-project.js'));
 const IO = require(path.join(root, 'assets/js/music-daw-io.js'));
 const JSZip = require(path.join(root, 'node_modules/jszip'));
 const args = process.argv.slice(2), option = name => args.includes(name) ? args[args.indexOf(name) + 1] : '';
-const app = option('--app') || path.join(homedir(), 'Library/Caches/MusicLabStudio/build/MusicLabStudio_artefacts/Release/Music Lab Studio.app/Contents/MacOS/Music Lab Studio');
+if (args.includes('--phase1') && !existsSync(option('--effect'))) throw new Error('--phase1 needs --effect with an installed VST3 path');
+const executable = option('--app') || path.join(homedir(), 'Library/Caches/MusicLabStudio/build/MusicLabStudio_artefacts/Release/Music Lab Studio.app/Contents/MacOS/Music Lab Studio');
 const out = option('--out') || await mkdtemp(path.join(tmpdir(), 'music-lab-studio-'));
+
+// A bundle-free run isolates engine checks from Launch Services. It cannot verify GUI startup.
+let app = executable;
+if (args.includes('--standalone')) {
+  await mkdir(out, { recursive: true });
+  app = path.join(await mkdtemp(path.join(out, 'engine-')), 'studio-test');
+  await copyFile(executable, app);
+  console.log('Standalone engine test. Run the bundled app separately for startup verification.');
+}
 
 // ── The song: 120 bpm. Two noise bursts in the audio file, played from 0.25 s in, at beat 2 (1 s).
 const RATE = 48000, burst = new Float32Array(RATE * 3);
@@ -83,6 +93,7 @@ async function desk() {
       add('strip: the EQ is the website\'s EQ', app.length === 7 && off < 0.05, `at most ${off.toFixed(4)} dB apart`);
     } else add(s.step, s.ok, s.detail);
   }
+  for (const line of run.stderr.split('\n')) if (line.includes('No display:')) console.warn('SKIP', line);
   add('desk: app finished', !run.error, run.error ? `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` : '');
   const file = path.join(out, 'desk.mlab.zip');
   if (existsSync(file)) {
@@ -95,8 +106,32 @@ async function desk() {
   } else add('desk: saved song exists', false);
   return results;
 }
+if (args.includes('--vu')) {
+  const run = await launch('--vutest'), results = run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+  if (run.error) results.push({ step: 'app finished', ok: false, detail: `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` });
+  const bad = results.filter(r => !r.ok).length;
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
+  console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
 if (args.includes('--desk')) {
   const results = await desk(), bad = results.filter(r => !r.ok).length;
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
+  console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
+  process.exit(bad ? 1 : 0);
+}
+
+// ── Kaleido 8 and the rack (--rack runs only this); the website reads the song back.
+if (args.includes('--rack')) {
+  const run = await launch('--racktest'), results = run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l)), file = path.join(out, 'rack.mlab.zip');
+  if (run.error) results.push({ step: 'app finished', ok: false, detail: `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` });
+  if (existsSync(file)) {
+    const data = JSON.parse(await (await JSZip.loadAsync(await readFile(file))).file('project.json').async('string')), back = Project.migrate(data);
+    results.push({ step: 'website keeps insert oversampling', ok: data.studioOversampling === 4 && back.studioOversampling === 4 });
+    const units = p => JSON.stringify(p.tracks[2].effects.map(e => [e.type, e.params, e.bypass, e.wet])), places = p => JSON.stringify(p.tracks[2].pluginChain.filter(x => x.state?.host).map(x => [x.id, x.state.place]));
+    results.push({ step: 'website keeps the units, their settings and where each VST3 goes', ok: units(back) === units(data) && places(back) === places(data) && units(back).includes('browser-kaleido'), detail: `${back.tracks[2].effects.map(e => e.type).join(', ')}; ${places(back)}` });
+  } else results.push({ step: 'rack: saved song exists', ok: false });
+  const bad = results.filter(r => !r.ok).length;
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);
   console.log(`\n${bad ? bad + ' failed' : `All ${results.length} passed`}. Files: ${out}`);
   process.exit(bad ? 1 : 0);
@@ -165,7 +200,7 @@ if (chainOnly) {
   console.log(`\n${bad ? bad + ' failed' : 'All passed'}. Files: ${out}`);
   process.exit(bad ? 1 : 0);
 }
-const deskResults = [...await desk(), ...await takes()];
+const deskResults = args.includes('--phase1') ? [] : [...await desk(), ...await takes()];
 if (option('--device') && option('--effect')) { const w = await launch('--uitest'); run.stdout += w.stdout; run.error ||= w.error; run.stderr += w.stderr; }
 if (option('--device')) {
   // A pretend keyboard run as its own program, so notes arrive the way a real one sends them.
@@ -196,7 +231,9 @@ const rms = (x, a = 0, z = x.length) => { let s = 0; for (let i = a; i < z; i++)
 const onset = (x, from = 0) => { for (let i = from; i < x.length; i++) if (Math.abs(x[i]) > 0.01) return i; return -1; };
 const difference = (a, b) => { const n = Math.min(a.length, b.length); let s = 0; for (let i = 0; i < n; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s / n) / (rms(a) || 1); };
 
-const dry = await wav('dry.wav');
+const dry = await wav('dry.wav'), reopened = await wav('reopened.wav');
+check('dry export exists', !!dry);
+check('reopened export has audio', !!reopened && rms(reopened.ch[0]) > 1e-5);
 if (dry) {
   const x = dry.ch[0], r = dry.rate, at = onset(x) / r;
   check('burst lands at 1.500 s', Math.abs(at - 1.5) < 0.002, `${at.toFixed(4)} s`);
@@ -221,7 +258,16 @@ if (option('--ableton')) for (const [file, name] of [['ableton-again.wav', 'expo
   check(name, !!x && !!y && difference(part(x), part(y)) < 0.001, x && y ? difference(part(x), part(y)).toFixed(6) : 'missing');
 }
 if (option('--ableton')) { const x = await wav('ableton.wav'), r = x?.rate; check('Ableton sound plays the notes', !!x && rms(x.ch[0], Math.round(3.05 * r), 4 * r) > 1e-4, x ? rms(x.ch[0], Math.round(3.05 * r), 4 * r).toFixed(4) : 'missing'); }
-if (option('--effect')) { const wet = await wav('effect.wav'); check('effect changes the sound', !!wet && difference(dry.ch[0], wet.ch[0]) > 0.01, wet ? difference(dry.ch[0], wet.ch[0]).toFixed(3) : 'missing'); }
+if (option('--effect')) {
+  // Isolate the first burst before MIDI and any later recorded material.
+  const excerpt = w => w.ch[0].slice(w.rate, 2.5 * w.rate);
+  for (const [label, render] of [['initial', await wav('effect.wav')], ['reopened', reopened]]) {
+    const valid = dry && render && render.rate === dry.rate && render.ch[0].length >= 2.5 * render.rate;
+    const delta = valid ? difference(excerpt(dry), excerpt(render)) : 0;
+    check(label + ' export has audible processing', valid && rms(excerpt(render)) > 1e-5 && delta > 0.01,
+      valid ? delta.toFixed(4) : 'missing, short or mismatched export');
+  }
+}
 if (option('--instrument')) { const x = await wav('instrument.wav'), r = x?.rate; check('instrument plays the notes', !!x && rms(x.ch[0], Math.round(3.05 * r), 4 * r) > 1e-4, x ? rms(x.ch[0], Math.round(3.05 * r), 4 * r).toFixed(4) : 'missing'); }
 
 // ── The website must still be able to open what the app saved, with nothing lost
@@ -231,7 +277,12 @@ if (existsSync(saved)) {
   check('website opens the saved song', back.tracks[2].clips.length === 2 && back.tracks[0].clips[0].notes.length === 3);
   check('website effects are kept', back.tracks[2].effects[0]?.type === 'eq');
   check('every clip has its audio', data.tracks.flatMap(t => t.clips).filter(c => c.type === 'audio').every(c => z.file(data.audio.find(a => a.id === c.bufferId)?.file || '-')));
-  if (option('--effect')) check('website keeps the plugin', back.tracks[2].pluginChain.some(p => p.format === 'native' && p.state.host === 'music-lab-studio' && p.state.data));
+  if (option('--effect')) {
+    const native = project => project.tracks[2].pluginChain.filter(p => p.format === 'native' && p.state.host === 'music-lab-studio');
+    const original = native(data), resaved = native(Project.parse(Project.stringify(back)));
+    check('website resaves the same plugin and state', original.length > 0 && original.length === resaved.length &&
+      original.every((p, i) => p.state.data && p.pluginId === resaved[i].pluginId && p.state.data === resaved[i].state.data));
+  }
 } else check('saved song exists', false);
 const edited = path.join(out, 'edited.mlab.zip');
 if (existsSync(edited)) {

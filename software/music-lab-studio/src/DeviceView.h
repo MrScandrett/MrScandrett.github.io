@@ -17,6 +17,9 @@ public:
     std::function<int (juce::Point<int> screen)> trackAt;           // the track under a dropped device, or -1
     std::function<void (const juce::String&)> say;
     std::function<void()> onTouch;
+    std::function<void (int track, const juce::String& id)> onVu;       // a right click on a device, or its light
+    void showMenu (const juce::String& id);
+    std::function<void (const juce::String& id)> onRack;            // shows one of the app's own units
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -38,5 +41,4 @@ private:
     void layOut();
     int placeFor (const Card&, int x) const;    // among the effects
     void drop (const juce::String& id, juce::Point<int> screen, bool copy);
-    void showMenu (const juce::String& id);
 };

@@ -1,7 +1,13 @@
 # Music Lab Studio (Mac app)
 
-Opens one Music Lab song, records MIDI keyboards and an audio interface, edits clips, and mixes with VST3 plugins. Website songs
+Opens one Music Lab song, records MIDI keyboards and an audio interface, edits clips, and mixes with VST3 and Audio Unit plugins. Website songs
 (`.mlab.zip`) open here, and songs saved here open on the website with nothing removed.
+
+## Version and updates
+
+The window title shows the installed version. **Music Lab Studio → About** includes the source fingerprint and the latest check from this session. **Help** also shows the update status. Studio checks daily when launched unless automatic checking is disabled. **Check for Updates** asks before downloading. **Update and Restart** authorizes one newer signed release, then uses the normal save prompt before quitting. Finish recording and exporting first. Canceling quit leaves the verified update staged for the next quit.
+
+The updater compares against the published list. Local builds can be ahead. An older published version never replaces a newer build. Copies in read-only locations may require moving the app to Applications.
 
 ## Build and test
 
@@ -15,7 +21,7 @@ Updates and the release steps are in [the software README](../README.md#updates)
 (`music-lab-studio-v<version>`), never in the site. A new version needs a new release with a source zip, and its number in the two
 links and the size line on that page, and in `assets/js/pages/class-downloads.js`. The app is under the AGPL (`LICENSE`), so the source goes with every release.
 
-Needs Xcode, CMake and Ninja. The first build downloads Tracktion Engine v3.2.0 with JUCE (about 250 MB) into
+Needs Xcode, Python 3, CMake and Ninja. The first build downloads Tracktion Engine v3.2.0 with JUCE (about 250 MB) into
 `~/Library/Caches/MusicLabStudio`, where the finished app also lands. Nothing built is stored in this repository.
 
 ```bash
@@ -28,6 +34,82 @@ its own inputs) to test plugins and recording. Add `--chain` with all three to t
 different device from any test running beside it. `--desk` runs only the console, routing, printing, live takes and sheet music, and
 leaves pictures of each window in `--out`.
 
+If macOS cannot launch bundles in the test environment, pass `--standalone --app "/path/to/Music Lab Studio.app/Contents/MacOS/Music Lab Studio"`.
+This copies the executable to a fresh test directory. When no monitor is available the score runs offscreen and the Choir window and insert menus are skipped.
+Before publishing, open the actual bundle on a Mac, check those windows and audition playback through a real device.
+
+When Apple's General MIDI synth is unavailable, Studio uses basic synthesized keys and percussion for stand-in tracks.
+The song retains its instrument assignments. These temporary sounds will differ from the website and the Mac synth.
+
+To check Phase 1 alone, run `node software/music-lab-studio/tests/selftest.mjs --phase1 --effect "/path/to/Effect.vst3"` from the repository root.
+Choose an audible effect such as a delay. The test compares the isolated audio burst against the dry export before and after reopening,
+then checks that a web resave preserves the VST3 state. It skips the separate desk and takes suites.
+
+## Automation and exports
+
+Select a track and open **Track → Automation lanes**. Choose volume, pan or a loaded plugin parameter.
+Click to add points, drag to edit and right-click to delete. Snap rounds times to sixteenths. Close the window
+and use Undo to reverse edits. Volume uses linear gain, with 100% at unity. Plugin lanes use normalized values
+and travel through the web editor without playback there. The grid labels are bar numbers.
+
+**File → Export WAV** reports integrated LUFS and sample peak after writing. The meter does not normalize the mix
+or estimate intersample peaks. **Export loop as WAV** uses the enabled loop range without the normal two-second tail.
+**Export stems by output** writes aligned 24-bit files for channels feeding the master, including their upstream groups.
+Shared returns and master processing are excluded. Cross-group sidechains may differ from the full mix.
+**Export MIDI** writes Type 1 at 960 ticks per quarter with tempo, meter and instrument notes. Muted clips are skipped.
+Channel mute and solo are mixer settings. Audio and plugin states are outside the MIDI file.
+
+## Editing the arrangement
+
+Drag audio or MIDI files onto the timeline to add one track per file at the snapped drop position.
+**File → Import Audio or MIDI** starts at the playhead. Mono and stereo audio is copied to a 24-bit WAV.
+Beat-based MIDI files import as one piano clip per file, combining notes across tracks at the project tempo.
+Program changes, tempo maps, controller messages and pedal data are not imported.
+
+Shift-click clips on one track to select a group. Drag to move, press Command-D to duplicate or use the context menu
+to mute, unmute or delete the group. Each group operation is one undo step. Click empty space to clear the selection.
+
+Right-click a single audio clip for gain, fades or pitch-preserving stretch. Stretch renders a new copy of the audible
+source range at 50–200% length using WSOLA. Short transients and dense chords may sound different.
+To crossfade, right-click the earlier of two overlapping clips. A cut with trimmed source available can crossfade
+without moving either performance. Right-click the ruler to add, rename, jump to or remove a section marker.
+
+## Mixer routing on Mac
+
+In the console, open **Out → Sends, returns and sidechain**. Start playback first to adjust the mix by ear.
+A and B are post-fader, post-pan sends. The dry signal continues to the channel output. Each shared return goes to the master.
+Set A to hall or studio reverb, B to echo, or choose chorus on either. Return type and level affect every channel using that bus.
+Studio uses Tracktion processors with native presets, including a 300 ms echo. Web-specific effect parameters are preserved
+when the type stays the same, but the sound can differ. Full mix exports include returns. Individual channel prints exclude the shared returns.
+
+For ducking, open the bass channel and choose a separate kick track as the trigger. Start at −24 dB and 4:1.
+The compressor follows the inserts and precedes the fader. The web editor retains this setting without applying it.
+Use **Out → Group channels on a new bus** to move several outputs under one fader. The new bus feeds the master.
+One Undo restores the previous outputs. Selecting a return effect or grouping channels changes the shared mix.
+
+## Finding plugins and reusing effects
+
+Open the sound or insert picker to refresh the installed list. **Search plugins** filters by name.
+**Edit favorites** toggles a checkmark for each plugin on this Mac. VST3 discovery includes vendor subfolders.
+Audio Units come from the system registry and exclude units requiring asynchronous instantiation (AUv3).
+Studio checks a selected plugin on demand. It does not open every installed plugin at launch.
+
+Use the insert menu to save a single effect or a chain of inserts. The instrument, channel EQ and fader stay separate.
+**Append preset or chain** adds the effects in order. A duplicate built-in or missing plugin stops the operation before
+it starts. If a plugin fails during loading, Undo removes the partial chain. **Manage presets in Finder** opens the
+local preset folder for renaming or deleting files. Presets contain settings only. Other Macs need the plugins installed.
+
+## Recording another pass
+
+In Transport choose no count-in, one bar or two bars. For a repair, drag across the phrase, press Command-L and enable
+**Punch In and Out at Loop**. Arm the track and press R. Recording stops after one pass. Press R again for another pass.
+For input monitoring, put on headphones first and enable **Monitor While Recording** in Transport. Disable direct monitoring on
+the interface if you hear an echo. Monitoring defaults to off.
+
+Right-click overlapping audio and choose **Use overlapping take**. An active loop limits the choice to the intersection
+with the loop (**Use take inside loop**). The check marks indicate unmuted clips. Command-Z undoes a choice.
+The song keeps the original audio files. Separate clips refer to the sections before, inside and after the edit.
+
 ## How it is put together
 
 - `SongFile`: the `.mlab.zip`. `project.json` is kept whole and only added to.
@@ -36,6 +118,12 @@ leaves pictures of each window in `--out`.
 - `ScoreView`: the same clip as sheet music in its own window, handed back through `Session::setScore()`. `Notation` (no window, no engine) turns notes into
   bars, rests, ties, beams and staves, spells them for the key, and does the theory check and next-chord ideas. `MusicGlyphs.h` is the Bravura
   music font as paths (`BRAVURA-LICENSE.txt`), written by `tools/make-glyphs.py`; never edit it by hand.
+- `InsertUnit`: one of the app's own effects (Live Choir, Pedalboard, Guitar Amp, Kaleido 8) as an insert, so it can stand anywhere among the VST3s. One of each per channel;
+  its id is its website type, and its place is its place in the song's `effects`. A VST3 keeps `state.place`, the number of `effects` before it; without one it comes after them all.
+- `Kaleido.h`: Kaleido 8's sound, a port of `assets/js/kaleido-dsp.js`. Change the website's file first, then this one. `KaleidoTables.h` is written by
+  `node tools/make-kaleido.mjs`; never edit it by hand. `node tests/kaleido.mjs` proves both make the same sound.
+- `RackView`: the Insert Rack. Its look is our own: flat cards in the app's theme on a signal line in the channel's color. Don't make it look like another program's rack. It draws `Session::devices()` and asks for it again after every change. A plugin has one screen, so the rack gives it up (`letGo`)
+  before its own window opens or the plugin is closed.
 - `ChannelStrip`: trim, phase, low cut and EQ, the same filters as the website's. `ChannelPanel` is its knobs, shown on the console.
 - `Playhead`: the line and handle over the timeline and the piano roll. `PlayClock` keeps it smooth between the engine's reports and in time with what is heard; never draw `position()` directly.
 - `MainView`, `PluginWindow`: the window. `SelfTest`: the same actions from the command line.
@@ -43,9 +131,9 @@ leaves pictures of each window in `--out`.
 Rules worth keeping:
 
 - A plugin is checked in a separate process before it is loaded, so one that crashes there can't take the song down.
-- A song supplies only a plugin's file name, looked up in the two standard VST3 folders. Never load a path from a song.
+- Resolve saved VST3 filenames against the standard plugin folders and Audio Unit identifiers against the system catalog. Never load a path from a song.
 - Plugin settings live in the track's `pluginChain` with `state.host: "music-lab-studio"`.
-- Inputs stay closed until one is chosen in Audio settings, and live monitoring is off to avoid feedback.
+- Inputs stay closed until one is chosen in Audio settings, and live monitoring defaults to off to avoid feedback.
 
 - The engine is rebuilt from `project.json`, never the other way round. Every edit calls `checkpoint()`, changes the JSON, then updates
   the track. Undo compares track and plugin ids: the same ones are updated in place, otherwise the song is built again.
@@ -53,6 +141,8 @@ Rules worth keeping:
 - `MenuBar.cpp`: the menus at the top of the screen, part of `MainView`. An item presses the same button or key, so a new button needs an item there and nothing else.
 - `DeviceView`: the selected track's sound and effects beside the mixer, one card each. A card asks `Session::devices()` for its plugin every time; never keep that pointer, since undo can close the song's engine.
 - `Tap`: passes sound through untouched and keeps the last moment of it, one after every device, so each card draws its own output. `orderInserts()` is the one place that lays out sound, taps and effects.
+- `Probe` measures one point of a channel for the VU meters and lights. Every `Tap` has one and the strip has two. `Session::stages()` lists a channel's steps with the
+  probe going in and coming out; ask again each time, as with `devices()`. Only `readProbes()`, run by the window's timer, may read them.
 - `Session::masterIndex` (-2) stands for the master wherever a track number is asked for. Use `at(i)` and `has(i)`, not `tracks[i]`, in anything the master can do.
 - A channel's output is a website patch cable (`patchConnections`, `patchMain: false`) into another audio track. `canFeed()` refuses circles.
 - **Print** renders a channel with everything that feeds it to a new track, mutes the original and puts the print on the same output, so the song
@@ -64,6 +154,9 @@ Rules worth keeping:
   it back. A lock file tells a crashed copy from a running one; folders without one come from older versions, so leave them alone. Tests
   use their own `SongFile::home`. `--takes` runs these tests, including killing the app in the middle of a take.
 - Input changes reach the engine a moment late and would end a take that has just begun, so `startRecording()` makes a fresh playback context.
+- A clip recorded at another sample rate than the interface's needs the engine's clean converter. `Session::matchRate()` chooses it, and
+  `matchRates()` chooses again when the interface changes rate. The engine's default one distorts, so never leave a new kind of clip on it.
+- `Session::watchForGaps()` reads the interface's dropout count during a take with sound and leaves a warning in `notes` until the next take.
 - While recording, `Session::followTakes()` fills each track's `live` (notes and a wave) for the lanes to draw. The clip itself is made when recording stops.
 - Turning a control goes through `holdControl` / `turnControl` / `controlDone`, which makes one small undo step (a control and its old value) instead of a copy of the song.
 - The first plugin entry of an instrument track is its sound; other entries are inserts, played in the order they are listed.
@@ -82,6 +175,29 @@ inside Live, so presets using them are left out, and Live's effects, macros and 
   stores only the preset's name, looked up inside the Ableton folders.
 - `--ableton all` in the self-test loads every preset found.
 
+## Insert Rack
+
+**Rack** in the toolbar, or **Insert Rack...** in the menus, shows the selected channel's inserts from top to bottom in the order the sound runs. Drag a unit by its header or use its arrows to
+reorder it; drop it on a channel at the right to move it there, or hold Option to copy it. VST3s show their own live screens. One that is wider than the rack
+offers to widen it. `selftest.mjs --rack --effect X.vst3` tests only this; add `--device` to move units while the song plays.
+
+## VU meters
+
+The light beside each plugin shows the level going in: green is healthy, amber is within 6 dB of 0 dBFS, and red went over and stays lit until Play or **Clear**.
+Click the light or right-click the plugin (or Choir, Pedals or Amp in the console) for `VuView`: needles, exact peaks, and the whole chain. A device card's old
+right-click menu is its **Plugin menu** button. The meters see what goes in and comes out of a plugin, not what happens inside it.
+`selftest.mjs --vu --effect X.vst3` tests only this.
+
+## Live Choir
+
+Click Choir in the console, or Track > Live Choir. `ChoirView` is the lesson's harmonizer screen for that channel, in its own window. The first change turns the effect on.
+
+- `LiveChoir.h` is `assets/js/choir-processor.js` line for line. Change both together, then run `node software/music-lab-studio/tests/choir.mjs`
+  (a few seconds, no app needed): it sings one take through each and compares them.
+- Settings are the website's insert (`browser-live-choir`), always saved as mode 0 with its notes written out, so the web plays the same chord.
+- **Use MIDI keys** sings what is held on a keyboard. Those notes are never saved or exported; `Session::playChoir()` only lays them over the song's chord.
+- The demo vowel, microphone and loop are played by `ChoirAudition` beside the song, not through the track. Its takes go in the song's recordings folder.
+
 ## Guitar Pedalboard
 
 Click Pedals in the console. Switch on a pedal to add the board to the track. The arrows change the signal order from left to right. With an amp installed, click Before amp or After amp to move the board. The native strip plays the first board and first amp before VST3. Other boards remain saved for the web. Drive and fuzz use different oversampling and tone filters on the two platforms.
@@ -92,12 +208,58 @@ In the console click Amp on a track, then Enable or choose a preset. Gain drives
 
 ## Not in this version
 
-See [PLAN.md](PLAN.md). In short: step sequencer, fades, sends, other website effects and automation (kept in the song, not heard; the app says which
-tracks), website instruments (macOS's General MIDI sounds stand in), Audio Units, Intel-only
-plugins, and hearing an audio input through plugins while recording. The app is signed for this Mac only.
+See [PLAN.md](PLAN.md) for remaining work, including additional web processors, instrument matching, AUv3 and Intel-only plugins.
+This development build is signed locally.
 
 ## License
 
 AGPL-3.0-or-later, because it is built on [JUCE](https://juce.com) (AGPLv3 or commercial) and
 [Tracktion Engine](https://github.com/Tracktion/tracktion_engine) (GPLv3 or commercial). This covers
 `software/music-lab-studio/` only.
+
+## Modular console
+
+Open **Console** (Shift-Command-C). Select a stereo meter to focus a channel. The number holds its highest reading in dBFS until **Clear peaks**. Select another channel strip to bring its meter bank into view.
+
+- **Patch** changes the selected channel's output, post-fader sends and sidechain trigger. The menus exclude feedback paths. For threshold and ratio, use the channel's Out menu.
+- **Returns** controls A and B for the whole mix. Hover over the feed count to see which channels share each effect.
+- **Dock rack** shows the selected channel's compact device chain in place of Patch. Open **Rack** for the detached plugin editor. Closing it restores the dock when enabled.
+
+The four view switches are saved in the local console layout file. Routing and effect edits belong to the song.
+
+## 1176 FET insert
+
+In the Mac Insert Rack, choose **+ 1176 FET**. Start at 4:1 and raise Input until the GR meter reads 3–6 dB on peaks. Match the bypassed level with Output. Attack is in microseconds and release in milliseconds, with lower values responding faster. Mix runs from 0 (dry) to 1 (processed). Double-click a dial to reset it.
+
+This behavioral model uses linked peak detection before the output control. The fixed threshold is calibrated to −18 dBFS. ALL approximates all-buttons operation with a lower threshold, harder knee and saturation. No transistor or transformer tolerances are simulated.
+
+## Phase 11 • Insert oversampling
+
+Stop the transport and open **Transport → Insert oversampling**. The setting follows the song through save, reopen, undo and redo. New desktop songs use **4x Balanced**. Projects without the field use **Legacy**, including the original tube preamp midpoint interpolation. The browser preserves the selection but runs its own audio engine.
+
+| Mode | Added frames per affected insert | Milliseconds at 48 kHz |
+|---|---:|---:|
+| Legacy | 0 | 0 |
+| 2x Low CPU | 64 | 1.33 |
+| 4x Balanced | 76 | 1.58 |
+| 8x High quality | 82 | 1.71 |
+
+The tube preamp, guitar amp, pedalboard and FET compressor process at the chosen internal rate during playback and export. Each stage filters before and after the processor. The oversampler filters the difference between the processed and interpolated signals, then adds it to an exactly delayed dry path. Tracktion receives the latency for parallel-path alignment. The delays add up in a chain. For live monitoring choose 2x or Legacy if the CPU or monitoring delay becomes a problem. Live Choir, Kaleido and external plugins keep their own processing rates.
+
+Run these from the Music Lab Studio source directory:
+
+```sh
+c++ -std=c++20 -O2 tests/filtered-drive.cpp -o /tmp/ml-drive && /tmp/ml-drive
+c++ -std=c++20 -O2 tests/harmonics.cpp -o /tmp/ml-harmonics && /tmp/ml-harmonics
+node tests/selftest.mjs --rack
+```
+
+The spectral test uses a half-scale sine, a second of settling and 16,384 coherent samples. Residual is the total remaining power relative to the fundamental after removing DC and in-band harmonics. It also includes noise and numerical error. This metric does not measure perceptual quality or isolate every alias.
+
+## Automatic version numbers
+
+Use build.sh for a stamped build. The CMake version is the minimum. Raise that minimum for a planned minor or major release. The patch number advances when Studio sources or updater inputs change. An identical rebuild reuses the same unpublished number. The script checks the local version ledger, installed copies, available release tags and repository feed. Keep the same build cache across release builds. Independent machines with unpublished changes can allocate the same number, so use one release cache and sync tags before publishing.
+
+The version and source ID are stamped before signing. Use the version printed by build.sh for the GitHub tag. Publication and signing the update list remain explicit steps in the software README.
+
+Run `python3 -B tests/versioning.py` for allocation tests. From the checkout, run `tests/check-update.sh "/absolute/path/to/Music-Lab-Studio-Mac.zip"` to check the signed feed and candidate without installing. The offline check uses the candidate hash locally. The published hash is checked separately by release.mjs. Use the shared updater test on a logged-in desktop to verify replacement and relaunch.

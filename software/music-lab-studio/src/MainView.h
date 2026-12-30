@@ -4,14 +4,22 @@
 #include "DeviceView.h"
 #include "Icons.h"
 #include "ScoreView.h"
+#include "ChoirView.h"
+#include "VuView.h"
+#include "RackView.h"
 
 extern "C" { void classroomUpdaterStart(); void classroomUpdaterCheck(); }      // ../shared/AppUpdater.swift
 
 /** The whole window: file buttons, transport, input picker, and one row per track. */
-class MainView : public juce::Component, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
+class MainView : public juce::Component, public juce::FileDragAndDropTarget, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
 {
 public:
     explicit MainView (Session&);
+    bool isInterestedInFileDrag (const juce::StringArray&) override;
+    void filesDropped (const juce::StringArray&, int, int) override;
+    void importFiles (const juce::StringArray&, double);
+    void editAudio();
+    void editMarker (double, juce::String);
     ~MainView() override;
 
     void paint (juce::Graphics&) override;
@@ -48,7 +56,7 @@ private:
     juce::ApplicationCommandManager commands;       // only so macOS can show the menus' shortcuts
     juce::TextButton newButton { "New song" }, openButton { "Open song" }, saveButton { "Save song" }, exportButton { "Export WAV" }, audioButton { "Audio settings" };
     juce::TextButton midiButton { "MIDI" }, undoButton { "Undo" }, redoButton { "Redo" };
-    juce::TextButton mixerButton { "Mixer" }, consoleButton { "Console" }, notesButton { "Notes" }, scoreButton { "Sheet music" }, settingsButton, splitButton { "Split" }, copyButton { "Duplicate" }, deleteButton { "Delete" };
+    juce::TextButton mixerButton { "Mixer" }, consoleButton { "Console" }, rackButton { "Rack" }, notesButton { "Notes" }, scoreButton { "Sheet music" }, settingsButton, splitButton { "Split" }, copyButton { "Duplicate" }, deleteButton { "Delete" };
     juce::TextButton zoomOut { "-" }, zoomIn { "+" }, zoomFit { "Fit" };
     juce::TextButton startButton { "To start" }, playButton { "Play" }, recordButton { "Record" }, clickButton { "Click" }, loopButton { "Loop" };
     juce::TextButton addInstrument { "+ Instrument" }, addAudio { "+ Audio" }, addBusButton { "+ Bus" }, addChannel { "+ Channel" };
@@ -57,6 +65,8 @@ private:
     juce::Viewport view;
     juce::Component rowsHolder;
     juce::OwnedArray<Row> rows;
+    struct ConsoleDeck;
+    std::unique_ptr<ConsoleDeck> deck;
     juce::Viewport mixerView;
     juce::Component stripsHolder;
     juce::OwnedArray<Strip> strips;
@@ -74,9 +84,13 @@ private:
     bool mixerOpen = true, onRuler = false;
     bool consoleOpen = false;           // the channels take the whole window, and the timeline waits
     std::unique_ptr<ScoreWindow> score;
+    std::unique_ptr<ChoirWindow> choir;
+    std::unique_ptr<VuWindow> vu;
+    std::unique_ptr<RackWindow> rack;
     PianoRoll roll { session };
     bool rollOpen = false;              // in the mixer's place
 
+    juce::StringArray selection;
     juce::String chosenClip;            // on the selected track
     juce::var copied;
     struct Drag { juce::String id; int track = -1, toTrack = -1, edge = 0; double start = 0, length = 0, wasStart = 0, wasLength = 0; juce::Range<double> limits; bool moved = false; };
@@ -106,7 +120,8 @@ private:
     void showAudioSettings();
     void showKeyboards();
     void toggleRecord();
-    void choosePlugin (int row, bool asEffect, juce::Component& near);
+    void choosePlugin (int row, bool asEffect, juce::Component& near, juce::String filter = {});
+    void presetMenu (juce::PopupMenu&, int row);
     void showInserts (int row, juce::Component& near);
     juce::PopupMenu slotMenu (int row, const juce::String& id);
     void showClipMenu();
@@ -117,6 +132,10 @@ private:
     void showNotes (bool);
     void showConsole (bool);
     void showScore();
+    void showChoir (int row);
+    /** How hard each step of a channel is hit. An empty id chooses its first plugin. */
+    void showVu (int row, const juce::String& id = {});
+    void showRack (int row, const juce::String& id = {});
     void showSettings();
     /** Where a channel goes, and printing it. */
     juce::PopupMenu outputMenu (int row);

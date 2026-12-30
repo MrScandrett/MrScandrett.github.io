@@ -38,7 +38,7 @@ struct GuitarAmp
     double rate = 0;
     float drive = 0, master = 0;
     void reset() { rate = 0; for (auto& channel : filters) for (auto& f : channel) f.reset(); }
-    void render (const State& s, double hz, const te::PluginRenderContext& c)
+    void render (const State& s, double hz, float* left, float* right, int frames)
     {
         if (s.wet == 0) { if (rate != 0) reset(); return; }
         if (rate != hz || last.model != s.model || last.values != s.values)
@@ -55,11 +55,11 @@ struct GuitarAmp
             last = s;
             rate = hz;
         }
-        for (int ch=0;ch<juce::jmin (2,c.destBuffer->getNumChannels());++ch)
+        for (int ch=0;ch<(right ? 2 : 1);++ch)
         {
             auto& f = filters[(size_t) ch];
-            auto* x = c.destBuffer->getWritePointer (ch,c.bufferStartSample);
-            for (int n=0;n<c.bufferNumSamples;++n)
+            auto* x = (ch ? right : left);
+            for (int n=0;n<frames;++n)
             {
                 float y = std::tanh (juce::jlimit (-3.f,3.f,drive*f[0].processSingleSampleRaw (x[n])));
                 for (size_t i=1;i<5;++i) y = f[i].processSingleSampleRaw (y);

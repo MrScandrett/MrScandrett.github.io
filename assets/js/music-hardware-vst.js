@@ -276,18 +276,57 @@
     apply(initial,true);
     return {input,output,update: v => apply(v,false),dispose: () => nodes.forEach(n => n.disconnect())};
   };
+  // 6SN7 GT approximation. Preserve RP1 before V1 and RP2 between V1 and V2.
+  const pre = meta('6SN7 Tube Pre', 'Two biased triodes with input treble, interstage bass and compensated drive.');
+  pre.controls = [control('drive','Drive',0,24,.1,6,'dB'), control('treble','Treble',-10,10,.1,0,'dB'),
+    control('bass','Bass',-10,10,.1,0,'dB'), control('output','Output',-24,6,.1,0,'dB')];
+  pre.create = (ctx, initial) => {
+    const filter = (type,hz) => {
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = hz;
+      f.Q.value = -6;
+      return f;
+    };
+    // Reserve 4x input range before WaveShaper clamps its argument.
+    const curve = makeCurve(x => (Math.tanh(.28)-Math.tanh(4*x+.28))/.92553,8193);
+    const valve = () => Object.assign(ctx.createWaveShaper(), {curve,oversample:'4x'});
+    const input = filter('highpass',15), high = filter('highshelf',3200), drive = ctx.createGain();
+    const low = filter('lowshelf',160), pad = ctx.createGain(), output = ctx.createGain();
+    pad.gain.value = .25;
+    const nodes = [input,high,drive,valve(),filter('highpass',7),low,pad,valve(),filter('highpass',7),output];
+    nodes.slice(1).forEach((n,i) => nodes[i].connect(n));
+    function apply(values,instant) {
+      const p = paramsOf(pre,values);
+      const set = (param,x) => instant ? param.value=x : param.setTargetAtTime(x,ctx.currentTime,.01);
+      set(high.gain,p.treble);
+      set(low.gain,p.bass);
+      set(drive.gain,10**(p.drive/20)/4);
+      set(output.gain,10**((p.output-p.drive)/20));
+    }
+    apply(initial,true);
+    return {input,output,update:v=>apply(v,false),dispose:()=>nodes.forEach(n=>n.disconnect())};
+  };
+  window.AudioEffects.register('browser-tube-pre',pre);
   window.AudioEffects.register('browser-guitar-amp',amp);
   window.AudioEffects.register('browser-opto-2a', opto2a);
   window.AudioEffects.register('browser-pultec-eq', pultecEq);
   window.AudioEffects.register('browser-neve-pre', nevePre);
   if (window.MusicBrowserPlugins?.ids) {
-    for (const id of ['browser-opto-2a', 'browser-pultec-eq', 'browser-neve-pre', 'browser-guitar-amp', 'browser-pedalboard']) {
+    for (const id of ['browser-opto-2a', 'browser-pultec-eq', 'browser-neve-pre', 'browser-guitar-amp', 'browser-pedalboard', 'browser-tube-pre']) {
       if (!window.MusicBrowserPlugins.ids.includes(id)) window.MusicBrowserPlugins.ids.push(id);
     }
   }
 
   /* ── Hardware Presets (3–4 per unit) ────────────────────────────────────── */
   const presets = {
+    'browser-tube-pre': {
+      // R.47-inspired voicing on the existing 6SN7. Drive is relative to line level.
+      redd47: {name:'REDD.47',params:{drive:12,treble:.5,bass:1.5,output:1}},
+      silk: {name:'Silk',params:{drive:3,treble:1,bass:0,output:0}},
+      warm: {name:'Warm vocal',params:{drive:10,treble:-1,bass:2,output:1}},
+      grit: {name:'Drum grit',params:{drive:19,treble:3,bass:-2,output:5}},
+    },
     'browser-guitar-amp': Object.fromEntries(amps.map((a,model) => ['amp'+model, {
       name:a[0], params:{model,...Object.fromEntries(keys.map((k,i) => [k,a[7+i]]))}
     }])),
@@ -441,6 +480,11 @@
           </section>`;
         }).join('')}</div>
         <span>Tap a footswitch to toggle. Arrows change the signal order.</span></div>`;
+    }
+    if (type === 'browser-tube-pre') {
+      return `<div class="hw-face hw-tube" data-hw-type="${type}">
+        ${pStrip}<div class="hw-brand"><strong>6SN7 GT · TUBE PRE</strong><span>TREBLE → V1 → BASS → V2</span></div>
+        <div class="hw-knobs">${pre.controls.map(c=>ctl(c.key)).join('')}${wet}</div></div>`;
     }
     if (type === 'browser-guitar-amp') {
       const model = Math.round(paramsOf(amp,params).model), a = amps[model];

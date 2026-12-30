@@ -34,7 +34,7 @@ Once, before the first release: `node software/release.mjs keys`, then back up t
 
 To release a new version:
 
-1. Raise the version: `mac/Info.plist`, `CMakeLists.txt` for Music Lab Studio, or `apps.json` for the ones that aren't Mac apps.
+1. Music Lab Studio assigns the patch version automatically in build.sh. Use the printed version for the release tag. For other apps, raise the version in `mac/Info.plist` or `apps.json` as appropriate.
 2. Build it (`--share` for the Mac apps on GitHub releases).
 3. Music Lab, Fake Book and PCB Maker: upload the zip to a GitHub release named `<app>-v<version>`. Upload first; the next step checks it.
 4. `node software/release.mjs add <app> "What is new, in a sentence"`. Never edit the list by hand.

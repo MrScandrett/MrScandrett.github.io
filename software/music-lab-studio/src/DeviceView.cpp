@@ -1,5 +1,6 @@
 #include "DeviceView.h"
 #include "Tap.h"
+#include "VuView.h"
 
 static constexpr int titleHeight = 28, scopeHeight = 62, footHeight = 26, meterWidth = 14, perPage = 8;
 static juce::Colour tint (juce::uint32 c)    { return juce::Colour (c); }
@@ -32,11 +33,14 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         {
             if (device.sound && ! hasWindow()) { if (owner.onChoose) owner.onChoose (owner.track, false, window); }
             else if (device.sound) owner.session.showPlugin (owner.track);
+            else if (device.unit.isNotEmpty()) { if (owner.onRack) owner.onRack (id); }
             else owner.session.showSlot (owner.track, id);
         };
         back.onClick = [this] { turnTo (page - 1); };
         next.onClick = [this] { turnTo (page + 1); };
         back.setTitle ("Earlier controls"); next.setTitle ("More controls");
+        addAndMakeVisible (light);
+        light.onOpen = [this] { if (owner.onVu) owner.onVu (owner.track, id); };
         addChildComponent (find);
         find.setTitle ("Find a control");
         find.setFont (juce::FontOptions (13.0f));
@@ -91,7 +95,7 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         setTooltip (isFolded() ? device.name + ". Double-click to unfold." : juce::String());
         power.setToggleState (device.on, juce::dontSendNotification);
         window.setButtonText (device.sound && ! hasWindow() ? "Choose" : "Open");
-        window.setTooltip (device.sound && ! hasWindow() ? "Choose this track's sound" : "Open the plugin's own window");
+        window.setTooltip (device.sound && ! hasWindow() ? "Choose this track's sound" : device.unit.isNotEmpty() ? "Show this unit in the rack" : "Open the plugin's own window");
         listControls();
         resized();
         repaint();
@@ -197,9 +201,11 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         power.setVisible (open && device.plugin != nullptr && ! device.standIn);
         window.setVisible (open && (device.sound || device.plugin != nullptr));
         for (juce::Button* b : std::initializer_list<juce::Button*> { &power, &window }) b->setEnabled (! owner.locked);
-        if (! open) return;
+        light.setVisible (! device.sound);           // a sound has no level going in
+        if (! open) { light.setBounds (body().removeFromBottom (24)); return; }
         power.setBounds (r.removeFromLeft (28));
         window.setBounds (r.removeFromRight (60));
+        light.setBounds (r.removeFromRight (18));
 
         auto inside = body().withTrimmedTop (titleHeight + scopeHeight + 8).reduced (6, 0);
         auto foot = inside.removeFromBottom (footHeight).reduced (2, 3);
@@ -228,11 +234,11 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         {
             juce::Graphics::ScopedSaveState state (g);
             g.addTransform (juce::AffineTransform::rotation (-juce::MathConstants<float>::halfPi).translated (0, (float) getHeight()));
-            g.drawText (device.name, 10, 0, getHeight() - 20, box.getWidth(), juce::Justification::centredLeft, true);
+            g.drawText (device.name, 24, 0, getHeight() - 34, box.getWidth(), juce::Justification::centredLeft, true);
         }
         else
         {
-            g.drawText (device.name, title().withTrimmedLeft (power.isVisible() ? 40 : 10).withTrimmedRight (window.isVisible() ? 72 : 8), juce::Justification::centredLeft, true);
+            g.drawText (device.name, title().withTrimmedLeft (power.isVisible() ? 40 : 10).withTrimmedRight (window.isVisible() ? 90 : 26), juce::Justification::centredLeft, true);
             drawScope (g, colour);
 
             g.setFont (juce::FontOptions (11.0f));
@@ -250,6 +256,7 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
             if (back.isVisible()) g.drawText (juce::String (page + 1) + " / " + juce::String (pages()), back.getRight() + 2, back.getY(), 46, back.getHeight(), juce::Justification::centred);
             const auto words = device.standIn ? "The Mac's built-in sound. Press Choose for an Ableton sound or a plugin."
                              : device.plugin == nullptr ? "Not open on this Mac. Its settings are kept in the song."
+                             : device.unit.isNotEmpty() ? "Press Open to see its controls in the rack."
                              : shown.empty() ? (all.empty() ? "This plugin's controls are in its own window. Press Open." : "No control has that name.") : "";
             g.drawFittedText (words, box.withTrimmedTop (titleHeight + scopeHeight + 8).withTrimmedBottom (footHeight).reduced (14, 6), juce::Justification::centred, 5);
         }
@@ -307,7 +314,7 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
     {
         dragged = false;
         if (owner.onTouch) owner.onTouch();
-        if (e.mods.isPopupMenu()) return owner.showMenu (id);
+        if (e.mods.isPopupMenu()) { if (owner.onVu) owner.onVu (owner.track, id); return; }
         if (scope().contains (e.getPosition()))
         {
             if (owner.spectra.erase (id) == 0) owner.spectra.insert (id);
@@ -363,6 +370,7 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
     juce::ToggleButton power;
     juce::TextButton window { "Open" }, back { "<" }, next { ">" };
     juce::TextEditor find;
+    LevelLight light;
     juce::OwnedArray<Dial> dials;
     std::vector<std::pair<int, juce::String>> all, shown;       // parameter number and name
     int page = 0, still = 0;
@@ -452,6 +460,8 @@ void DeviceView::tick()
     if (! isVisible() || ! session.has (track)) return;
     static int turn = 0;
     const bool read = ++turn % 4 == 0;
+    const auto stages = session.stages (track);
+    for (auto* c : cards) for (auto& s : stages) if (s.id == c->id) c->light.show (s.in);
     for (auto* c : cards)
         if (c->getRight() > view.getViewPositionX() && c->getX() < view.getViewPositionX() + view.getWidth())
         {
@@ -514,10 +524,10 @@ void DeviceView::showMenu (const juce::String& id)
     {
         menu.addItem ("Move left", may && at > 0, false, [this, id, at] { session.moveDevice (track, id, at - 1); });
         menu.addItem ("Move right", may && at < effects - 1, false, [this, id, at] { session.moveDevice (track, id, at + 1); });
-        menu.addItem ("Duplicate", may && real, false, [this, id, at] { session.copyDevice (track, id, track, at + 1, true); });
+        menu.addItem ("Duplicate", may && real && d.unit.isEmpty(), false, [this, id, at] { session.copyDevice (track, id, track, at + 1, true); });
         for (int i = 0; i < session.tracks.size(); ++i)
             if (i != track) copies.addItem (session.tracks[i]->json["name"].toString(), [this, id, i] { session.copyDevice (track, id, i, -1, true); });
-        if (track != Session::masterIndex) copies.addItem ("Master", [this, id] { session.copyDevice (track, id, Session::masterIndex, -1, true); });
+        if (track != Session::masterIndex && d.unit.isEmpty()) copies.addItem ("Master", [this, id] { session.copyDevice (track, id, Session::masterIndex, -1, true); });
         menu.addSubMenu ("Copy to", copies, may && real && copies.getNumItems() > 0);
         menu.addSeparator();
         menu.addItem ("Remove", may, false, [this, id] { session.removeSlot (track, id); });
