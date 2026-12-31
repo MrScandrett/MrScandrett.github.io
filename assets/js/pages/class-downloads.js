@@ -28,9 +28,9 @@
       icon: "ML",
       image: "assets/images/music-lab/studio-icon.png",
       actionLabel: "Download for Mac",
-      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/music-lab-studio-v0.2.49/Music-Lab-Studio-Mac.zip",
+      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/music-lab-studio-v0.2.51/Music-Lab-Studio-Mac.zip",
       direct: true,
-      info: "Early version 0.2 · 21 MB · macOS 12 or later",
+      info: "Early version 0.2 · 22 MB · macOS 12 or later",
       steps: [
         "Unzip the download and drag Music Lab Studio into Applications.",
         "Open it. Your Mac will say it can't check the app, because it isn't from the App Store. Press Done, not Move to Trash.",
