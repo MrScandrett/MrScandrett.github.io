@@ -7,10 +7,10 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
-        { "0.2.57", "Piano roll timing", "Open Timing to shape a selection or the entire clip. Apply tries a groove from the original performance. Restore puts it back. Shift-drag the ruler to loop a passage." },
-        { "0.2.55", "Score performance", "Below Lead Sheet, choose an instrument style or As written to hear the original notes." },
-        { "0.2.55", "Piano roll tools", "Choose Pencil, Brush, Eraser, Scissors, Glue or Marquee. Option-drag copies notes. Control-drag moves freely. Escape cancels a stroke or returns to Select." },
-        { "0.2.54", "Piano roll", "Double-click a MIDI clip. Hold a key or move a note to hear it. Drag the keyboard and velocity dividers to resize them. Option-scroll changes row height. Detach moves the editor to a separate window." },
+        { "0.2.51", "Piano roll timing", "Open Timing to shape a selection or the entire clip. Apply tries a groove from the original performance. Restore puts it back. Shift-drag the ruler to loop a passage." },
+        { "0.2.51", "Score performance", "Below Lead Sheet, choose an instrument style or As written to hear the original notes." },
+        { "0.2.51", "Piano roll tools", "Choose Pencil, Brush, Eraser, Scissors, Glue or Marquee. Option-drag copies notes. Control-drag moves freely. Escape cancels a stroke or returns to Select." },
+        { "0.2.51", "Piano roll", "Double-click a MIDI clip. Hold a key or move a note to hear it. Drag the keyboard and velocity dividers to resize them. Option-scroll changes row height. Detach moves the editor to a separate window." },
         { "0.2.49", "Sheet music: tuplets and changing meter", "Select a quarter note and choose 5:4 or 7:4 to divide it. The Bar menu sets a time signature from the chosen measure forward. It changes the written score only: playback, the click and the ruler keep the song's own meter." },
         { "0.2.49", "Sheet music: two voices on a staff", "Select notes and choose Voice 1 (stems up) or Voice 2 (stems down). Auto returns them to automatic. In Write mode, press V to change voice and 0 to skip ahead by one duration." },
         { "0.2.49", "Full Score", "Open sheet music and choose Full Score, or press F, to read every MIDI track together with bar numbers. Escape returns to the clip." },
