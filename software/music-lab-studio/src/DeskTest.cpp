@@ -1,3 +1,4 @@
+#include "ScorePerformance.h"
 #include "PatchPanel.h"
 #include "SelfTest.h"
 #include "AutomationPanel.h"
@@ -1451,6 +1452,116 @@ int runDeskTest (const juce::StringArray& args)
         page.choose ({17}); page.meterHere (0,0);
         report ("score: remove local meter", page.page().bars.size() > 2 && page.page().bars[2].length == 72);
         s.undo(); page.follow();
+        const auto oldLoop = s.loop();
+        s.setLoop ({ false,128,132 });
+        const auto transportPress = [&] (const juce::String& name)
+        {
+            auto* b = findChild<juce::TextButton> (page,[&] (auto& c) { return c.isVisible() && c.getButtonText() == name; });
+            if (! b || ! b->isEnabled() || ! b->onClick) return false;
+            b->onClick(); return true;
+        };
+        const auto atBeat = [&] (double beat) { return std::abs (s.position()/s.song.secondsPerBeat() - beat) < .02; };
+        report ("score: shared transport starts at clip", transportPress ("Start") && atBeat (128));
+        report ("score: next follows changing meter", transportPress ("Next bar") && atBeat (132) && transportPress ("Next bar") && atBeat (135));
+        report ("score: previous follows changing meter",transportPress ("Prev bar") && atBeat (132));
+        report ("score: loop mirrors studio", transportPress ("Loop") && s.loop().on && transportPress ("Loop") && ! s.loop().on);
+        page.choose ({5});
+        const bool launched = transportPress ("From note");
+        wait (100);
+        report ("score: note starts studio playback",launched && s.isPlaying() && s.position()/s.song.secondsPerBeat() >= 128.99 && s.position()/s.song.secondsPerBeat() < 130);
+        page.press (juce::KeyPress (juce::KeyPress::spaceKey));
+        wait (60);
+        report ("score: Space pauses studio",!s.isPlaying());
+        report ("score: Stop returns to cue",transportPress ("Stop") && atBeat (129));
+        page.showPlayhead (s.position()); wait (70);
+        picture (page,"desk-16-transport");
+        type ("f");
+        report ("score: full score has shared controls", transportPress ("Start") && atBeat (0) && transportPress ("Next bar") && atBeat (4));
+        page.press (juce::KeyPress (juce::KeyPress::spaceKey)); wait (100);
+        report ("score: full score plays",s.isPlaying());
+        transportPress ("Stop"); wait (60);
+        report ("score: full score stops", !s.isPlaying() && atBeat (4));
+        type ("f");
+        s.setLoop (oldLoop);
+        const auto lead = s.addNotesClip (keysRow, 144, 7);
+        juce::Array<juce::var> line;
+        int onset = 0;
+        for (int pitch : {64,66,67,69,71,72,74})
+        {
+            auto note = many[0].clone();
+            note.getDynamicObject()->setProperty ("pitch",pitch);
+            note.getDynamicObject()->setProperty ("start",onset++);
+            note.getDynamicObject()->setProperty ("duration",1.);
+            line.add (note);
+        }
+        s.setNotes (keysRow,lead,line);
+        page.open (keysRow,lead); page.setSize (1140,780);
+        page.choose ({0});
+        const bool opened = transportPress ("Lead Sheet");
+        auto* lyric = findChild<juce::TextEditor> (page, [] (auto& c) { return c.getTitle() == "Lyric"; });
+        auto* symbol = findChild<juce::TextEditor> (page, [] (auto& c) { return c.getTitle() == "Chord symbol"; });
+        report ("score: lead sheet fields",opened && lyric && symbol);
+        if (lyric && symbol && opened)
+        {
+            int k = 0;
+            for (auto text : {"One","small","step","and","then","we","fly"})
+            {
+                lyric->setText (text,false);
+                symbol->setText (k == 0 ? "Em" : k == 3 ? "Am7" : k == 5 ? "Cmaj9" : "",false);
+                transportPress ("Apply + Next"); ++k;
+            }
+            auto events = s.clip (keysRow,lead)["notes"];
+            report ("score: syllables advance and preserve pitches", events[0]["lyric"] == "One" && events[6]["lyric"] == "fly" && (int) events[6]["pitch"] == 74);
+            report ("score: custom chord symbols", events[3]["chordSymbol"] == "Am7" && events[5]["chordSymbol"] == "Cmaj9");
+            page.choose ({3});
+            lyric->setText ("",false); transportPress ("Apply");
+            report ("score: clearing a lyric preserves harmony",s.clip(keysRow,lead)["notes"][3]["lyric"].isVoid() && s.clip(keysRow,lead)["notes"][3]["chordSymbol"] == "Am7");
+            s.undo(); page.follow();
+            report ("score: undo restores lyric",s.clip(keysRow,lead)["notes"][3]["lyric"] == "and");
+            report ("score: guitar tab switch", transportPress ("TAB") && (bool) s.clip(keysRow,lead)["score"]["guitarTab"]);
+            s.setPosition (147*s.song.secondsPerBeat()); wait (80); page.showPlayhead (s.position());
+            picture (page,"desk-17-lead");
+            page.open (keysRow,lead); page.choose ({5}); transportPress ("Lead Sheet");
+            report ("score: lead sheet reopens",lyric->getText() == "we" && symbol->getText() == "Cmaj9" && (bool) s.clip(keysRow,lead)["score"]["guitarTab"]);
+        }
+        auto* style = findChild<juce::ComboBox> (page, [] (auto& c) { return c.getTitle() == "Performance style"; });
+        auto* feel = findChild<juce::ComboBox> (page, [] (auto& c) { return c.getTitle() == "Performance strength"; });
+        report ("score: performance controls default to bypass",style && feel && style->getSelectedId()==1);
+        if (style && feel)
+        {
+            page.choose ({0,1,2,3}); page.addSlur();
+            page.choose ({4}); page.toggleMark ("staccato");
+            page.choose ({0}); page.setDynamic ("p");
+            page.choose ({6}); page.setDynamic ("f");
+            page.choose ({0,1,2,3,4,5,6}); page.addHairpin (true);
+            page.choose ({3});
+            const auto originalNotes = juce::JSON::toString (s.clip(keysRow,lead)["notes"]);
+            auto read = [&] (const juce::String& inst) { return performance38::play (s.clip(keysRow,lead),inst,.5,7.); };
+            auto plain = read ("violin");
+            style->setSelectedId (3,juce::sendNotificationSync);
+            feel->setSelectedId (100,juce::sendNotificationSync);
+            auto bowed = read ("violin");
+            report ("score: strings connect slurred attacks",bowed.size()==7 && bowed[0].at+bowed[0].length > bowed[1].at);
+            report ("score: performance keeps short marks and dynamics",bowed[4].length == plain[4].length && bowed[0].velocity < bowed[6].velocity);
+            auto again = read ("violin");
+            report ("score: stable humanization",bowed[2].at == again[2].at && bowed[2].at != plain[2].at && bowed[2].velocity == again[2].velocity);
+            style->setSelectedId (2,juce::sendNotificationSync);
+            auto winds = read ("flute");
+            report ("score: automatic winds breathe at phrase end",winds[3].length < bowed[3].length && read ("cello")[3].length == bowed[3].length);
+            auto drum = read ("drums");
+            report ("score: percussion keeps note lengths",drum[3].length==plain[3].length);
+            style->setSelectedId (1,juce::sendNotificationSync);
+            auto reset = read ("flute");
+            report ("score: bypass restores original performance",reset[3].at==plain[3].at && reset[3].velocity==plain[3].velocity && reset[3].length==plain[3].length);
+            s.undo(); page.follow();
+            report ("score: undo restores performance",style->getSelectedId()==2);
+            style->setSelectedId (3,juce::sendNotificationSync);
+            feel->setSelectedId (65,juce::sendNotificationSync);
+            page.open (keysRow,lead); page.choose ({3}); transportPress ("Lead Sheet");
+            report ("score: expression reopens without changing events",style->getSelectedId()==3 && feel->getSelectedId()==65 && juce::JSON::toString(s.clip(keysRow,lead)["notes"])==originalNotes);
+            s.setPosition (147*s.song.secondsPerBeat()); wait(80); page.showPlayhead(s.position());
+            picture (page,"desk-18-expression");
+        }
         page.open (drumRow, savedDrum);
         s.deleteClip (drumRow, page.clipId());
         report ("score: knows when its clip is gone", ! page.follow());

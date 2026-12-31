@@ -24,6 +24,243 @@ int runSelfTest (const juce::StringArray& args)
     report ("open", r.wasOk(), r.failed() ? r.getErrorMessage() : s.song.name() + " | " + s.notes.joinIntoString (" | "));
     if (r.failed()) return 1;
 
+    if (args.contains ("--roll"))
+    {
+        s.setKeysTrack (midiTrack);
+        PianoRoll editor (s);
+        auto* roll = &editor;
+        roll->setBounds (0, 0, 1100, 400);
+        if (! roll->open (midiTrack, "k")) return 1;
+        const auto at = [&] (double beat, int pitch) { return roll->placeOf (beat, pitch).toFloat(); };
+        const auto key = [&] (int code, int mods = 0) { roll->handleKey (juce::KeyPress (code, mods, 0)); };
+        const auto press = [&] (juce::String name)
+        {
+            for (auto* child : roll->getChildren())
+                if (auto* button = dynamic_cast<juce::TextButton*> (child); button && button->getButtonText() == name)
+                    button->setToggleState (! button->getToggleState(), juce::sendNotificationSync);
+        };
+        const auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        const auto event = [&] (juce::Component& c, juce::Point<float> p, juce::Point<float> began, int clicks, int mods) { return juce::MouseEvent (source, p, juce::ModifierKeys::leftButtonModifier | mods, 1.0f, 0, 0, 0, 0, &c, &c, now, began, now, clicks, p != began); };
+        const auto cKey = at (0, 60).withX (30), dKey = at (0, 62).withX (30);
+        roll->mouseDown (event (*roll, cKey, cKey, 1, 0));
+        wait (500);
+        report ("notes: hold side key past preview timeout", roll->keyLit (60));
+        roll->mouseDrag (event (*roll, dKey, cKey, 1, 0));
+        report ("notes: slide between keys", ! roll->keyLit (60) && roll->keyLit (62));
+        roll->mouseUp (event (*roll, dKey, cKey, 1, 0));
+        report ("notes: release without editing", ! roll->keyLit (62) && roll->allNotes().size() == 3);
+        press ("Preview");
+        roll->mouseDown (event (*roll, cKey, cKey, 1, 0));
+        report ("notes: mute preview", ! roll->keyLit (60));
+        roll->mouseUp (event (*roll, cKey, cKey, 1, 0));
+        press ("Preview");
+        key ('a', juce::ModifierKeys::commandModifier);
+        key (juce::KeyPress::upKey);
+        report ("notes: preview transposed chord", roll->keyLit (61) && roll->keyLit (65) && roll->keyLit (68));
+        key (juce::KeyPress::downKey);
+        key (juce::KeyPress::escapeKey);
+        wait (500);
+        report ("notes: chord releases", ! roll->keyLit (60) && ! roll->keyLit (64) && ! roll->keyLit (67));
+        const auto start = at (0.5, 60), end = at (0.5, 62);
+        roll->mouseDown (event (*roll, start, start, 1, 0));
+        roll->mouseDrag (event (*roll, end, start, 1, 0));
+        report ("notes: drag auditions new pitch", roll->keyLit (62) && ! roll->keyLit (60));
+        roll->mouseUp (event (*roll, end, start, 1, 0));
+        const auto side = at (0, 61).withX (72).translated (0, 4);
+        roll->mouseDown (event (*roll, side, side, 1, 0));
+        report ("notes: exposed white key below sharp", roll->keyLit (60) && ! roll->keyLit (61));
+        roll->mouseUp (event (*roll, side, side, 1, 0));
+        const auto resize = [&] (juce::Point<float> a, juce::Point<float> b)
+        {
+            roll->mouseDown (event (*roll, a, a, 1, 0));
+            roll->mouseDrag (event (*roll, b, a, 1, 0));
+            roll->mouseUp (event (*roll, b, a, 1, 0));
+        };
+        const auto edge = at (0, 62).translated (-2, 0);
+        resize (edge, edge.translated (20, 0));
+        report ("notes: keyboard width", at (0, 62).x == edge.x + 22);
+        const auto lane = roll->velocityLane();
+        const auto grip = lane.getTopLeft().toFloat().translated (100, 0);
+        resize (grip, grip.translated (0, -25));
+        report ("notes: velocity resize", roll->velocityLane().getHeight() == lane.getHeight() + 25);
+        const auto h = roll->boxOf (roll->allNotes().front()).getHeight();
+        for (auto* child : roll->getChildren())
+            if (auto* button = dynamic_cast<juce::TextButton*> (child); button && button->getButtonText() == "A+")
+                button->onClick();
+        report ("notes: row zoom", roll->boxOf (roll->allNotes().front()).getHeight() > h);
+        roll->setSize (760, 520);
+        roll->mouseMagnify (event (*roll, start, start, 1, 0), 2.0f);
+        const double beatSeconds = s.song.secondsPerBeat();
+        s.play();
+        roll->showPlayhead (9.8 * beatSeconds);
+        report ("notes: follow brings last beat into view", s.isPlaying() && at (3.8, 62).x < 748 && at (3.8, 62).x >= 108);
+        roll->showPlayhead (6.25 * beatSeconds);
+        report ("notes: playback lights chord after rewind", roll->keyLit (62) && roll->keyLit (64) && roll->keyLit (67) && at (0.25, 62).x >= 108);
+        s.stop();
+        roll->showPlayhead (6.25 * beatSeconds);
+        report ("notes: stop clears key lights", ! roll->keyLit (62) && ! roll->keyLit (64) && ! roll->keyLit (67));
+        const auto tool = [&] (juce::String name)
+        {
+            for (auto* child : roll->getChildren())
+                if (auto* b = dynamic_cast<juce::TextButton*> (child); b && b->getButtonText() == name) b->onClick();
+        };
+        roll->setSize (1240, 520);
+        tool ("Fit");
+        const auto gesture = [&] (juce::Point<float> a, juce::Point<float> b, int mods = 0)
+        {
+            roll->mouseDown (event (*roll, a, a, 1, mods));
+            if (a != b) roll->mouseDrag (event (*roll, b, a, 1, mods));
+            roll->mouseUp (event (*roll, b, a, 1, mods));
+        };
+        const auto has = [&] (int pitch, double time, double length)
+        {
+            for (auto& n : roll->allNotes())
+                if (n.pitch == pitch && std::abs (n.start - time) < 0.001 && std::abs (n.length - length) < 0.001) return true;
+            return false;
+        };
+        const auto size = [&] { return (int) roll->allNotes().size(); };
+        const auto undo = [&] { return s.undo() && roll->follow(); };
+        tool ("Scissors");
+        gesture (at (1, 62), at (1, 62));
+        report ("notes: scissors preserves endpoints", size() == 4 && has (62, 0, 1) && has (62, 1, 1));
+        tool ("Glue");
+        gesture (at (0.5, 62), at (0.5, 62));
+        report ("notes: glue same pitch", size() == 3 && has (62, 0, 2));
+        tool ("Marquee");
+        gesture (at (0.5, 67), at (1, 62));
+        tool ("Select");
+        gesture (at (0.5, 62), at (2.5, 63), juce::ModifierKeys::altModifier);
+        report ("notes: marquee and Option-drag chord", size() == 6 && has (62, 0, 2) && has (63, 2, 2) && has (65, 2, 2) && has (68, 2, 2));
+        report ("notes: one undo removes only copies", undo() && size() == 3 && has (67, 0, 2));
+        gesture (at (0.5, 62), at (3.9, 63), juce::ModifierKeys::altModifier);
+        report ("notes: duplicate clamps at clip end", has (63, 2, 2) && has (62, 0, 2));
+        undo();
+        tool ("Brush");
+        gesture (at (2.05, 69), at (3.85, 69));
+        report ("notes: brush fills skipped cells", size() == 11 && has (69, 3.75, 0.25));
+        report ("notes: undo brush", undo() && size() == 3);
+        report ("notes: redo brush", s.redo() && roll->follow() && size() == 11);
+        tool ("Eraser");
+        gesture (at (3.95, 69), at (2.05, 69));
+        report ("notes: fast erase is one edit", size() == 3 && undo() && size() == 11);
+        tool ("Pencil");
+        const auto origin = at (2.05, 65);
+        roll->mouseDown (event (*roll, origin, origin, 1, 0));
+        key (juce::KeyPress::escapeKey);
+        roll->mouseUp (event (*roll, origin, origin, 1, 0));
+        report ("notes: cancel pencil", size() == 11);
+        gesture (origin, at (3, 65));
+        report ("notes: pencil length", has (65, 2, 1));
+        for (auto* child : roll->getChildren())
+            if (auto* box = dynamic_cast<juce::ComboBox*> (child); box && box->getTitle() == "New note length")
+                box->setSelectedId (6, juce::sendNotificationSync);
+        gesture (at (3.05, 67), at (3.05, 67));
+        report ("notes: chosen default length", has (67, 3, 0.5));
+        gesture (at (3.85, 64), at (3.85, 64));
+        report ("notes: pencil respects clip end", has (64, 3.75, 0.25));
+        tool ("Select");
+        gesture (at (0.5, 62), at (0.5, 62));
+        for (int width : { 760, 1240 })
+        {
+            roll->setSize (width, 520);
+            for (auto* child : roll->getChildren())
+                if (auto* b = dynamic_cast<juce::TextButton*> (child); b && b->getButtonText() == "Fit") b->onClick();
+            auto pt = at (0.5, 62);
+            roll->mouseMove (event (*roll, pt, pt, 1, 0));
+            juce::FileOutputStream png (out.getChildFile ("roll-" + juce::String (width) + ".png"));
+            png.setPosition (0); png.truncate();
+            juce::PNGImageFormat().writeImageToStream (roll->createComponentSnapshot (roll->getLocalBounds()), png);
+        }
+        // A long composition session must survive more than the old 100 checkpoints.
+        press ("Preview");
+        for (int i = 0; i < 110; ++i)
+            key (i % 2 ? juce::KeyPress::downKey : juce::KeyPress::upKey);
+        int restored = 0;
+        while (restored < 110 && undo() && has (restored % 2 ? 62 : 63, 0, 2)) ++restored;
+        report ("notes: history beyond 100", restored == 110, juce::String (restored));
+        const auto choose = [&] (juce::String name, int index)
+        {
+            for (auto* child : roll->getChildren())
+                if (auto* box = dynamic_cast<juce::ComboBox*> (child); box && box->getTitle() == name)
+                    box->setSelectedId (index, juce::sendNotificationSync);
+        };
+        const auto dial = [&] (juce::String name, double value)
+        {
+            for (auto* child : roll->getChildren())
+                if (auto* slider = dynamic_cast<juce::Slider*> (child); slider && slider->getTitle() == name)
+                    slider->setValue (value, juce::sendNotificationSync);
+        };
+        const auto data = [&] { return juce::JSON::toString (s.clip (midiTrack, "k")["notes"], true); };
+        const auto original = data();
+        tool ("Fit");
+        gesture (at (2.36, 69), at (2.36, 69));
+        press ("Timing");
+        choose ("Groove", 3);
+        dial ("Strength", 50);
+        tool ("Apply");
+        report ("timing: half shuffle on one note", has (69, 2.2925, 0.2075) && has (69, 2.75, 0.25));
+        dial ("Strength", 100);
+        tool ("Apply");
+        report ("timing: new strength from original", has (69, 2.335, 0.165));
+        tool ("Loop notes");
+        report ("timing: selection loop in song time", s.loop().on && std::abs (s.loop().start - 8.335) < 0.001);
+        tool ("Loop off");
+        report ("timing: loop toggle", ! s.loop().on);
+        roll->open (midiTrack, "k");
+        tool ("Restore");
+        report ("timing: restore after reopening clip", data() == original);
+        choose ("Groove", 5);
+        tool ("Apply");
+        const auto humanized = data();
+        tool ("Apply");
+        report ("timing: humanize is repeatable", humanized != original && data() == humanized);
+        tool ("Restore");
+        report ("timing: restore velocity and duration", data() == original);
+        choose ("Groove", 1);
+        choose ("Articulation", 3);
+        dial ("Gate", 80);
+        tool ("Apply");
+        report ("timing: staccato and gate", has (62, 0, 0.8));
+        choose ("Articulation", 2);
+        dial ("Gate", 100);
+        tool ("Apply");
+        report ("timing: legato connects next onset", has (65, 2, 0.25));
+        choose ("Articulation", 4);
+        choose ("Note grid", 10);
+        tool ("Apply");
+        report ("timing: dotted grid", has (69, 2.25, 0.75));
+        choose ("Note grid", 3);
+        tool ("Apply");
+        report ("timing: triplet grid", has (69, 2 + 1.0 / 3, 1.0 / 3));
+        choose ("Note grid", 8);
+        tool ("Apply");
+        report ("timing: adaptive grid", has (62, 0, 0.125));
+        tool ("Restore");
+        choose ("Note grid", 4);
+        choose ("Articulation", 1);
+        choose ("Groove", 2);
+        tool ("Apply");
+        const auto rulerPt = [&] (double beat) { return at (beat, 62).withY ((float) roll->head.getY() + 8); };
+        gesture (rulerPt (3.5), rulerPt (1.5), juce::ModifierKeys::shiftModifier);
+        report ("timing: backwards ruler loop", s.loop().on && std::abs (s.loop().start - 7.5) < 0.001 && std::abs (s.loop().end - 9.5) < 0.001);
+        for (int width : { 760, 1240 })
+        {
+            roll->setSize (width, 520);
+            tool ("Fit");
+            roll->mouseExit (event (*roll, {}, {}, 1, 0));
+            juce::FileOutputStream png (out.getChildFile ("timing-" + juce::String (width) + ".png"));
+            png.setPosition (0); png.truncate();
+            juce::PNGImageFormat().writeImageToStream (roll->createComponentSnapshot (roll->getLocalBounds()), png);
+        }
+        const auto sessionFile = out.getChildFile ("timing.mlab.zip");
+        const bool reopened = s.save (sessionFile).wasOk() && s.open (sessionFile).wasOk() && roll->open (midiTrack, "k");
+        report ("timing: save and reopen swing with clean retriggers", reopened && has (69, 2.28, 0.22));
+        tool ("Restore");
+        report ("timing: recover original after disk round trip", reopened && data() == original);
+        return 0;
+    }
+
     // The same song must export to the same sound every time. --cores 0 uses every core.
     if (const int repeats = option (args, "--repeat").getIntValue(); repeats > 0)
     {
@@ -453,9 +690,9 @@ int runWindowTest (const juce::StringArray& args)
             report ("notes: drag the end changes the length", std::abs (note (64).length - 0.5) < 0.001 && played().contains ("64@0.00+0.50"), played());
             stroke (at (0.25, 64), at (0.53, 64));
             report ("notes: drag across changes the time, on the grid", std::abs (note (64).start - 0.25) < 0.001 && played().contains ("64@0.25+0.50"), played());
-            stroke (at (0.45, 64), at (0.53, 64), juce::ModifierKeys::altModifier);
+            stroke (at (0.45, 64), at (0.53, 64), juce::ModifierKeys::ctrlModifier);
             const double loose = note (64).start;
-            report ("notes: Option moves freely", loose > 0.28 && loose < 0.4, juce::String (loose, 3));
+            report ("notes: Control moves freely", loose > 0.28 && loose < 0.4, juce::String (loose, 3));
             press ("Quantize");
             report ("notes: Quantize lines it up again", std::abs (note (64).start - 0.25) < 0.001 && std::abs (note (62).start) < 0.001);
 

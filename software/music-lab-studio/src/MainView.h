@@ -91,6 +91,9 @@ private:
     std::unique_ptr<RackWindow> rack;
     std::unique_ptr<juce::DocumentWindow> performance;
     PianoRoll roll { session };
+    std::unique_ptr<juce::DocumentWindow> rollWindow;
+    void dockRoll();
+    void floatRoll (bool fullScreen);
     bool rollOpen = false;              // in the mixer's place
 
     juce::StringArray selection;

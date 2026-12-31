@@ -1,4 +1,5 @@
 #pragma once
+#include <bitset>
 #include "Session.h"
 #include "Playhead.h"
 
@@ -10,6 +11,9 @@ public:
     struct Note { juce::var json; int pitch = 60; double start = 0, length = 0.25, velocity = 0.8; bool chosen = false; };
 
     explicit PianoRoll (Session&);
+    ~PianoRoll() override { stopTimer(); hush(); }
+    void visibilityChanged() override { if (! isShowing()) hush(); }
+    bool keyLit (int pitch) const { return sounding.test (pitch) || playing.test (pitch); }
 private:
     Session& session;
 public:
@@ -28,8 +32,11 @@ public:
     juce::Point<int> placeOf (double beat, int pitch) const;
 
     std::function<void()> onTouch, onClose, onScore;
+    std::function<void(bool)> onWindow;
+    void setFloating (bool b) { detach.setButtonText (b ? "Dock" : "Detach"); }
+    void mouseExit (const juce::MouseEvent&) override { pointer = {-1, -1}; repaint(); }
     Playhead head { session };
-    void showPlayhead (double seconds)           { head.show (seconds); }
+    void showPlayhead (double seconds);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -42,14 +49,34 @@ public:
     void mouseMagnify (const juce::MouseEvent&, float) override;
 
 private:
-    enum class Drag { none, move, left, right, velocity, choose, keys, ruler };
+    enum Tool { pointerTool, pencil, brush, eraser, scissors, glue, marqueeTool };
+    Tool tool = pointerTool;
+    juce::TextButton buttons[7];
+    juce::ComboBox toolBox, lengthBox;
+    void chooseTool (Tool);
+    void strokeTo (juce::Point<float>);
+    void joinNext (int);
+    double defaultLength() const;
+    bool duplicate = false;
+    juce::Point<float> previous;
+    enum class Drag { none, loopRange, paintNotes, eraseNotes, drawNote, width, height, move, left, right, velocity, choose, keys, ruler };
 
     int track = -1;
     juce::String id, known;             // the clip, and its notes as last read or written
     double clipStart = 0, clipLength = 4;
     std::vector<Note> notes, before, copied;
     Drag drag = Drag::none;
-    int held = -1, sounding = -1;       // the note under the mouse; the one being heard
+    int held = -1;
+    std::bitset<128> sounding, playing;
+    juce::TextButton preview { "Preview" };
+    juce::Slider level;
+    juce::TextButton names { "Names" }, followHead { "Follow" }, smaller { "A-" }, larger { "A+" }, detach { "Detach" }, full { "Full" };
+    int rowHeight = 17, keyWidth = 88, laneHeight = 62, wantedLane = 62, initial = 0;
+    juce::Point<int> pointer {-1, -1};
+    int keyAt (juce::Point<float>) const;
+    void zoomRows (int size, float y);
+    bool atWidth (juce::Point<int> p) const { return std::abs (p.x - grid.getX()) <= 3 && keyArea.contains (p); }
+    bool atHeight (juce::Point<int> p) const { return std::abs (p.y - lane.getY()) <= 3 && p.x < lane.getRight(); }
     double soundsUntil = 0, lastLength = 0;
     juce::Point<float> from;
     juce::Rectangle<float> marquee;
@@ -75,11 +102,21 @@ private:
     Drag edgeOf (const Note&, float x) const;
     bool isDrums() const;
     bool anyChosen() const;
-    void hear (int pitch, double velocity);
+    void hear (int pitch, double velocity, double chordStart = -1);
     void hush();
     void scrub (float x, const juce::ModifierKeys&);
     void zoomBy (double factor, float x);
-    void lineUp();
+    juce::TextButton timing { "Timing" }, applyTiming { "Apply" }, restoreTiming { "Restore" },
+                     loopNotes { "Loop notes" }, loopOff { "Loop off" };
+    juce::ComboBox groove, articulation;
+    juce::Slider strength, swing, gate, human;
+    double rangeStart = 0, rangeEnd = 0;
+    void setupTiming();
+    void layoutTiming (juce::Rectangle<int>);
+    void setGroove();
+    void lineUp (bool restore = false);
+    void loopSelection();
+    double loopPoint (const juce::MouseEvent&) const;
     void nudge (int semitones, double beats);
     void removeChosen();
     void paste (std::vector<Note>, double at);

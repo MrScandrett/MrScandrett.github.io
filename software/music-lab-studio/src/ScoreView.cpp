@@ -1,3 +1,4 @@
+#include "ScorePerformance.h"
 #include "ScoreView.h"
 #include "ScoreRhythm.h"
 #include "SongSettings.h"
@@ -64,6 +65,255 @@ struct ScoreView::Symbol : juce::Button
 struct ScoreView::Sheet : juce::Component, juce::SettableTooltipClient
 {
     juce::Array<var> phrase; // Local to this score window.
+    // All score controls operate the same transport as the main window.
+    struct Transport : juce::Component
+    {
+        ScoreView& v;
+        Session& session;
+        juce::TextButton home {"Start"}, back {"Prev bar"}, play {"Play"}, stop {"Stop"}, next {"Next bar"}, here {"From note"}, loop {"Loop"};
+        juce::Label position;
+        double origin = -1;
+        bool locked() const { return session.isRecording() || session.isExporting(); }
+        double now() const { return session.position() / session.song.secondsPerBeat(); }
+        double marker() const
+        {
+            if (v.sheet->full) return 0;
+            return v.clipStart + (v.chosen.empty() ? (v.cursor >= v.clipLength ? 0. : v.cursor) : v.startOf (v.targets().front()));
+        }
+        void seek (double beat)
+        {
+            if (locked()) return;
+            v.hush();
+            origin = std::max (0.,beat);
+            session.setPosition (origin * session.song.secondsPerBeat());
+            v.showPlayhead (session.position());
+            if (v.playhead >= 0) v.reveal (v.playhead);
+            sync();
+        }
+        void toggle (bool fromMarker)
+        {
+            if (locked()) return;
+            v.hush();
+            if (fromMarker) seek (marker());
+            else if (session.isPlaying())
+            {
+                const double paused = session.position();
+                session.stop();
+                session.setPosition (paused);
+                sync();
+                return;
+            }
+            else if (! v.sheet->full && (now() < v.clipStart - 1.e-5 || now() >= v.clipStart + v.clipLength - 1.e-5))
+                seek (marker());
+            if (origin < 0) origin = now();
+            if (! session.isPlaying()) session.play();
+            sync();
+        }
+        void step (int direction)
+        {
+            scoreRhythm::Map map (session);
+            int bar = map.barAt (now());
+            if (direction < 0 && now() > map.start (bar) + 0.04) direction = 0;
+            seek (map.start (std::max (0,bar + direction)));
+        }
+        explicit Transport (ScoreView& scoreView) : v (scoreView), session (v.session)
+        {
+            for (auto* button : { &home,&back,&play,&stop,&next,&here,&loop })
+            {
+                addAndMakeVisible (button);
+                button->setWantsKeyboardFocus (false);
+            }
+            addAndMakeVisible (position);
+            position.setJustificationType (juce::Justification::centredRight);
+            position.setFont (juce::FontOptions (14.0f,juce::Font::bold));
+            home.setTooltip ("Go to the beginning of this clip or the full score.");
+            back.setTooltip ("Go to this bar’s start or the previous bar.");
+            next.setTooltip ("Go to the next bar in the score.");
+            play.setTooltip ("Play or pause the studio mix (Space).");
+            here.setTooltip ("Start at the selected note or writing cursor. In Full Score start at the beginning (Shift+Space).");
+            stop.setTooltip ("Stop and return to the playback start.");
+            loop.setTooltip ("Toggle the existing studio loop range for the entire arrangement.");
+            home.onClick = [this] { seek (v.clipStart); };
+            back.onClick = [this] { step (-1); };
+            next.onClick = [this] { step (1); };
+            play.onClick = [this] { toggle (false); };
+            here.onClick = [this] { toggle (true); };
+            stop.onClick = [this]
+            {
+                if (locked()) return;
+                session.stop();
+                seek (origin < 0 ? v.clipStart : origin);
+            };
+            loop.onClick = [this]
+            {
+                if (locked()) return;
+                auto range = session.loop();
+                range.on = ! range.on;
+                session.setLoop (range);
+                sync();
+            };
+        }
+        void resized() override
+        {
+            auto row = getLocalBounds().reduced (9,6);
+            for (auto* b : { &home,&back,&play,&stop,&next,&here,&loop })
+            {
+                const int width = b == &here ? 108 : b == &back || b == &next ? 82 : 68;
+                b->setBounds (row.removeFromLeft (std::min (width, getWidth()/9 + (b == &here ? 15 : 0))).reduced (2,0));
+            }
+            position.setBounds (row);
+        }
+        void sync()
+        {
+            if (v.track < 0 || v.known.isEmpty()) return;
+            const bool running = session.isPlaying();
+            setEnabled (! locked());
+            play.setButtonText (running ? "Pause" : "Play");
+            play.setToggleState (running,juce::dontSendNotification);
+            here.setButtonText (v.sheet->full ? "Play all" : v.chosen.empty() ? "From cursor" : "From note");
+            loop.setToggleState (session.loop().on,juce::dontSendNotification);
+            scoreRhythm::Map map (session);
+            double beat = std::max (0.,session.heard()/session.song.secondsPerBeat());
+            int bar = map.barAt (beat);
+            auto m = map.at (bar);
+            int pulse = 1 + (int) std::floor ((beat - map.start (bar))*m.unit/4. + 1.e-6);
+            String label = "Bar " + String (bar+1) + "   Beat " + String (pulse);
+            if (position.getWidth() > 205) label << "    " << m.beats << "/" << m.unit << "    " << String (60./session.song.secondsPerBeat(),1) << " BPM";
+            position.setColour (juce::Label::textColourId,tint (theme::now().text));
+            position.setText (label,juce::dontSendNotification);
+        }
+    };
+    Transport transport;
+    juce::TextButton lead {"Lead Sheet"}, tab {"TAB"}, apply {"Apply"}, advance {"Apply + Next"};
+    juce::TextEditor lyric, symbol;
+    juce::Label lyricTitle, symbolTitle, hint;
+    bool editing = false, hasLyrics = false, hasSymbols = false, hasTab = false;
+    struct Position { int string = -1, fret = -1; };
+    std::map<int, String> words, symbols;
+    std::map<int, std::vector<Position>> frets;
+    int unavailable = 0, loaded = -2;
+    String savedLyric, savedSymbol;
+
+    void planLead()
+    {
+        words.clear(); symbols.clear(); frets.clear(); unavailable = 0;
+        hasLyrics = hasSymbols = hasTab = false;
+        if (full || owner.isDrums()) return;
+        hasTab = (bool) owner.score["guitarTab"];
+        std::map<int, std::vector<int>> attacks;
+        for (int i = 0; i < owner.notes.size(); ++i)
+        {
+            const int tick = owner.written.start[(size_t) i];
+            const auto event = owner.notes[i];
+            const auto word = event["lyric"].toString(), chord = event["chordSymbol"].toString();
+            if (word.isNotEmpty()) words[tick] = word;
+            if (chord.isNotEmpty()) symbols[tick] = chord;
+            if (hasTab) attacks[tick].push_back (i);
+        }
+        hasLyrics = ! words.empty();
+        hasSymbols = ! symbols.empty();
+        // Standard tuning, top line high E. Reserve ringing strings until their release.
+        constexpr int tuning[] = {64,59,55,50,45,40};
+        int until[6] {};
+        for (auto& [tick, ids] : attacks)
+        {
+            std::sort (ids.begin(), ids.end(), [&] (int a, int b) { return owner.in[a].pitch > owner.in[b].pitch; });
+            for (int id : ids)
+            {
+                int pitch = owner.in[id].pitch;
+                int line = 0;
+                while (line < 6 && (until[line] > tick || pitch < tuning[line] || pitch > tuning[line]+24)) ++line;
+                if (line == 6) { ++unavailable; frets[tick].push_back ({}); continue; }
+                until[line] = std::max (tick+1,owner.written.end[id]);
+                frets[tick].push_back ({line,pitch-tuning[line]});
+            }
+        }
+    }
+
+    void loadLead()
+    {
+        if (full) return;
+        const bool ready = ! owner.isDrums() && ! owner.session.isRecording();
+        lead.setEnabled (ready); tab.setEnabled (ready);
+        tab.setToggleState (hasTab,juce::dontSendNotification);
+        const int i = owner.chosen.size() == 1 ? owner.chosen.front() : -1;
+        const int tick = i < 0 ? -1 : owner.written.start[(size_t)i];
+        const auto text = words.count(tick) ? words.at(tick) : String();
+        const auto chord = symbols.count(tick) ? symbols.at(tick) : String();
+        if (i != loaded || savedLyric != text || savedSymbol != chord)
+        {
+            loaded = i; savedLyric = text; savedSymbol = chord;
+            lyric.setText (text,false); symbol.setText (chord,false);
+        }
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &lyric,&symbol,&apply,&advance })
+            c->setEnabled (ready && i >= 0);
+        String message = i < 0 ? "Select one note on the staff." : "Enter saves and moves to the next onset. Clear a field and apply to remove it.";
+        if (hasTab) message << "\nStandard E A D G B E, frets 0–24.";
+        if (unavailable) message << "\n!  " << unavailable << " notes need another string or tuning.";
+        hint.setText (message,juce::dontSendNotification);
+    }
+
+    void saveLead (bool next)
+    {
+        if (full || owner.session.isRecording() || owner.chosen.size() != 1 || owner.isDrums()) return;
+        const int i = owner.chosen.front(), tick = owner.written.start[(size_t)i];
+        const auto text = lyric.getText().trim(), chord = symbol.getText().trim();
+        if (text != savedLyric || chord != savedSymbol)
+        {
+            for (int k = 0; k < owner.notes.size(); ++k)
+                if (owner.written.start[(size_t) k] == tick)
+                {
+                    auto* obj = owner.notes[k].getDynamicObject();
+                    if (text != savedLyric) obj->removeProperty ("lyric");
+                    if (chord != savedSymbol) obj->removeProperty ("chordSymbol");
+                }
+            auto* obj = owner.notes[i].getDynamicObject();
+            if (text != savedLyric && text.isNotEmpty()) obj->setProperty ("lyric",text);
+            if (chord != savedSymbol && chord.isNotEmpty()) obj->setProperty ("chordSymbol",chord);
+            if (chord.isNotEmpty()) owner.showNames = true;
+            owner.commit();
+        }
+        if (next)
+        {
+            int best = -1;
+            for (int n = 0; n < owner.notes.size(); ++n)
+                if (owner.written.start[n] > tick && (best < 0 || owner.written.start[n] < owner.written.start[best]
+                    || (owner.written.start[n] == owner.written.start[best] && owner.in[n].pitch > owner.in[best].pitch))) best = n;
+            if (best >= 0)
+            {
+                owner.choose ({best});
+                owner.reveal (owner.written.start[best]);
+                const auto pt = owner.placeOf (best);
+                if (pt.x > owner.view.getWidth()-30 || pt.x < 0)
+                    owner.view.setViewPosition (owner.view.getViewPositionX() + (int) pt.x - 80,owner.view.getViewPositionY());
+                if (owner.isShowing() && owner.getPeer()) { lyric.grabKeyboardFocus(); lyric.selectAll(); }
+                return;
+            }
+        }
+        if (owner.getPeer()) owner.grabKeyboardFocus();
+    }
+    juce::ComboBox performance, strength;
+    void updatePerformance()
+    {
+        if (full || owner.session.isRecording() || owner.session.isExporting()) return;
+        int index = performance.getSelectedId()-1;
+        if (index < 0 || index >= (int) std::size(performance38::styles)) return;
+        auto* o = owner.score.getDynamicObject();
+        if (! o) return;
+        o->setProperty ("performance",performance38::styles[index].id);
+        o->setProperty ("feel",strength.getSelectedId()/100.);
+        owner.commit();
+    }
+    void showPerformance()
+    {
+        if (full) return;
+        int mode = performance38::styleIndex (owner.score["performance"].toString());
+        performance.setSelectedId (mode+1,juce::dontSendNotification);
+        strength.setSelectedId (juce::roundToInt (100*SongFile::number(owner.score,"feel",.65)),juce::dontSendNotification);
+        bool ready = ! owner.session.isRecording() && ! owner.session.isExporting();
+        performance.setEnabled (ready);
+        strength.setEnabled (ready && mode > 0);
+    }
     juce::ComboBox meter;
     juce::TextButton five { "5:4" }, seven { "7:4" };
     juce::TextButton autoVoice { "Auto" }, upper { "Voice 1" }, lower { "Voice 2" };
@@ -185,7 +435,7 @@ struct ScoreView::Sheet : juce::Component, juce::SettableTooltipClient
         v.layOut();
     }
 
-    explicit Sheet (ScoreView& v) : owner (v)    { setTitle ("Sheet music"); }
+    explicit Sheet (ScoreView& v) : transport (v), owner (v)    { setTitle ("Sheet music"); }
 
     int headAt (juce::Point<float> p) const
     {
@@ -229,6 +479,7 @@ struct ScoreView::Sheet : juce::Component, juce::SettableTooltipClient
 
     void mouseMove (const juce::MouseEvent& e) override
     {
+        if (full) { setTooltip ("Click to seek, then press Space to play."); setMouseCursor (juce::MouseCursor::PointingHandCursor); return; }
         const int h = headAt (e.position);
         String tip;
         if (h >= 0)
@@ -251,6 +502,18 @@ struct ScoreView::Sheet : juce::Component, juce::SettableTooltipClient
         if (owner.onTouch) owner.onTouch();
         dragging = -1; moved = 0; box = {};
         if (owner.session.isRecording()) return;
+        if (full || e.mods.isAltDown())
+        {
+            choosing = false;
+            double beat = 0; int staff = 0, step = 0;
+            if (placeAt (e.position,beat,staff,step))
+            {
+                const int hit = headAt (e.position);
+                transport.seek (hit >= 0 ? owner.clipStart + owner.in[(size_t) owner.heads[(size_t) hit].note].start
+                                         : owner.clipStart + std::max (0.,beat-owner.offset));
+            }
+            return;
+        }
         const int h = headAt (e.position);
         if (h >= 0)
         {
@@ -501,6 +764,56 @@ ScoreView::ScoreView (Session& s) : session (s), sheet (std::make_unique<Sheet> 
         if (i == 100) meterHere (0,0);
         else if (i > 0) meterHere (SongSettings::sigs[i-1][0], SongSettings::sigs[i-1][1]);
     };
+    for (auto* b : { &sheet->lead, &sheet->tab, &sheet->apply, &sheet->advance })
+    {
+        addAndMakeVisible (b);
+        b->setWantsKeyboardFocus (false);
+    }
+    for (auto* label : { &sheet->lyricTitle,&sheet->symbolTitle,&sheet->hint })
+    {
+        addAndMakeVisible (label);
+        label->setJustificationType (juce::Justification::topLeft);
+        label->setFont (juce::FontOptions (13.0f));
+    }
+    sheet->lyricTitle.setText ("Lyric or syllable",juce::dontSendNotification);
+    sheet->symbolTitle.setText ("Chord symbol",juce::dontSendNotification);
+    for (auto* field : { &sheet->lyric, &sheet->symbol })
+    {
+        addAndMakeVisible (field);
+        field->setMultiLine (false);
+        field->setInputRestrictions (field == &sheet->lyric ? 36 : 18);
+        field->setTitle (field == &sheet->lyric ? "Lyric" : "Chord symbol");
+        field->onReturnKey = [this] { sheet->saveLead (true); };
+        field->onEscapeKey = [this] { sheet->loaded = -2; sheet->loadLead(); grabKeyboardFocus(); };
+    }
+    sheet->lead.setTooltip ("Select a note and attach a lyric or chord. Enter advances to the next onset.");
+    sheet->tab.setTooltip ("Show standard six-string guitar tablature for this clip. ! marks unplayable notes.");
+    sheet->lead.onClick = [this]
+    {
+        sheet->editing = ! sheet->editing;
+        if (sheet->editing) setWriting (false);
+        sheet->lead.setToggleState (sheet->editing,juce::dontSendNotification);
+        resized(); repaint();
+    };
+    sheet->tab.onClick = [this]
+    {
+        if (sheet->full || isDrums() || session.isRecording()) return;
+        score.getDynamicObject()->setProperty ("guitarTab",! sheet->hasTab);
+        commit();
+    };
+    sheet->apply.onClick = [this] { sheet->saveLead (false); };
+    sheet->advance.onClick = [this] { sheet->saveLead (true); };
+    addAndMakeVisible (sheet->performance);
+    addAndMakeVisible (sheet->strength);
+    sheet->performance.setTitle ("Performance style");
+    sheet->strength.setTitle ("Performance strength");
+    sheet->performance.setTooltip ("Playback style for this clip. Auto follows the instrument. As written bypasses performance changes.");
+    sheet->strength.setTooltip ("How much to shape timing, dynamics and releases. Written notes stay unchanged.");
+    for (int i = 0; i < (int)std::size (performance38::styles); ++i)
+        sheet->performance.addItem (performance38::styles[i].name,i+1);
+    for (int pct : { 20,40,65,80,100 }) sheet->strength.addItem (String(pct)+"%",pct);
+    sheet->performance.onChange = sheet->strength.onChange = [this] { sheet->updatePerformance(); };
+    addAndMakeVisible (sheet->transport);
     addAndMakeVisible (sheet->toggle);
     sheet->toggle.setWantsKeyboardFocus (false);
     sheet->toggle.setTooltip ("Switch between all MIDI parts and the editable clip (F)");
@@ -513,7 +826,7 @@ ScoreView::ScoreView (Session& s) : session (s), sheet (std::make_unique<Sheet> 
         }
         sheet->full = ! sheet->full;
         sheet->toggle.setButtonText (sheet->full ? "Back to Clip" : "Full Score");
-        sheet->setInterceptsMouseClicks (! sheet->full, false);
+        sheet->transport.origin = -1;
         chosen.clear(); writing = false; sheet->ghost = false; playhead = -1;
         known.clear();
         resized();
@@ -612,12 +925,17 @@ bool ScoreView::open (int trackIndex, const String& clipId)
 {
     if (sheet->full) sheet->toggle.onClick();
     chosen.clear(); sheet->selectVoice (0);
+    sheet->transport.origin = -1;
+    sheet->loaded = -2;
+    sheet->editing = false;
+    sheet->lead.setToggleState (false,juce::dontSendNotification);
     track = trackIndex;
     id = clipId;
     known = {};
     chosen.clear();
     cursor = 0;
     view.setViewPosition (0, 0);
+    resized();
     return follow();
 }
 
@@ -754,6 +1072,7 @@ void ScoreView::layOut()
 
     struct Wide { std::vector<std::pair<int, float>> columns; float total = 0; };
     std::vector<Wide> bars;
+    sheet->planLead();
     sheet->signOffset.assign (in.size(), 0);
     float paperWidth = wide;
     for (auto& b : written.bars)
@@ -799,6 +1118,9 @@ void ScoreView::layOut()
         {
             if (p.whole) { need[p.start]; continue; }
             float after = 0.4f;
+            if (sheet->words.count (p.start)) after = std::max (after, 0.9f * sheet->words.at(p.start).length());
+            if (showNames && sheet->symbols.count (p.start)) after = std::max (after, 1.1f * sheet->symbols.at(p.start).length());
+            if (sheet->hasTab) after = std::max (after,1.0f);
             if (p.value.dots > 0) after += 0.7f;
             if (p.value.flags() > 0 && p.beam < 0 && ! p.rest()) after += 0.9f;
             need.try_emplace (p.start, 0.0f);
@@ -844,13 +1166,15 @@ void ScoreView::layOut()
                     below[(size_t) p.staff] = juce::jmax (below[(size_t) p.staff], (float) -step / 2 + 4.2f);
                 }
         s.top = y;
-        y += (showNames && ! names.empty() ? 5.2f : 2.2f) * sp;
+        y += (showNames && (! names.empty() || sheet->hasSymbols) ? 5.2f : 2.2f) * sp;
         for (size_t i = 0; i < written.staves.size(); ++i)
         {
             y += above[i] * sp + 4 * sp;
             s.staffY.push_back (y);
             y += (below[i] + (i == 0 ? 2.8f : 0.6f)) * sp;             // dynamics go under the top staff
         }
+        if (sheet->hasLyrics) y += 2.8f * sp;
+        if (sheet->hasTab) y += 11.0f * sp;
         s.height = y - s.top;
         y += 1.2f * sp;
 
@@ -1217,7 +1541,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
         }
 
         // Chord names over the line, their numbers in the key under them
-        if (v.showNames)
+        if (v.showNames && ! hasSymbols)
             for (auto& n : v.names)
                 if (v.systemAt (n.beat * 24) == &s)
                 {
@@ -1232,6 +1556,51 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                     g.setFont (juce::FontOptions (1.25f * sp));
                     g.drawText (roman (n.chord, v.key), juce::Rectangle<float> (x, s.top + 3.5f * sp, width, 1.5f * sp), juce::Justification::centredLeft);
                 }
+
+        // Explicit chord symbols replace inferred names in a lead sheet.
+        const float bottomY = s.top + s.height;
+        const float lyricY = bottomY - (hasTab ? 11.0f : 0.f)*sp - 2.8f*sp;
+        const float tabY = bottomY - 9.0f*sp;
+        const auto textRow = [&] (const std::map<int,String>& labels_, bool chord)
+        {
+            g.setColour (ink);
+            g.setFont (juce::FontOptions ((chord ? 1.7f : 1.55f)*sp,chord ? juce::Font::bold : juce::Font::plain));
+            for (auto it = labels_.begin(); it != labels_.end(); ++it)
+            {
+                if (v.systemAt (it->first) != &s) continue;
+                auto next = std::next (it);
+                float x = v.xOf (s,it->first);
+                float until = next != labels_.end() && v.systemAt (next->first) == &s ? v.xOf (s,next->first) : s.right;
+                g.drawFittedText (it->second,(int)x,(int)(chord ? s.top+1.8f*sp : lyricY),
+                    std::max (1,(int)(until-x-0.25f*sp)),(int)(2.3f*sp),juce::Justification::centredLeft,1,0.55f);
+            }
+        };
+        if (v.showNames && hasSymbols) textRow (symbols,true);
+        if (hasLyrics) textRow (words,false);
+        if (hasTab)
+        {
+            const float gap = 1.45f*sp;
+            g.setFont (juce::FontOptions (1.25f*sp,juce::Font::bold));
+            for (int k = 0; k < 6; ++k)
+            {
+                const float y = tabY+k*gap;
+                g.setColour (faint);
+                line (s.left,y,s.right,y,0.085f);
+                g.drawText (String::charToString ("eBGDAE"[k]),juce::Rectangle<float> (s.left-2.0f*sp,y-0.7f*sp,1.6f*sp,1.4f*sp),juce::Justification::centred);
+            }
+            line (s.left,tabY,s.left,tabY+5*gap,0.12f);
+            for (auto& m : s.measures) line (m.right,tabY,m.right,tabY+5*gap,0.12f);
+            for (auto& [tick, positions] : frets)
+                if (v.systemAt (tick) == &s)
+                    for (auto f : positions)
+                    {
+                        const float x = v.xOf (s,tick)+0.6f*sp, y = tabY + (f.string < 0 ? -gap : f.string*gap);
+                        const juce::Rectangle<float> box (x-sp,y-0.66f*sp,2*sp,1.32f*sp);
+                        g.setColour (paper); g.fillRect (box);
+                        g.setColour (f.string < 0 ? theme::red : ink);
+                        g.drawText (f.string < 0 ? String ("!") : String (f.fret),box,juce::Justification::centred);
+                    }
+        }
 
         // Dynamics and hairpins, between the staves of a piano or under a single one
         float deep = s.staffY.front();
@@ -1271,7 +1640,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
         if (v.playhead >= 0 && v.systemAt (v.playhead) == &s)
         {
             g.setColour (theme::red.withAlpha (0.8f));
-            g.fillRect (v.xOf (s, v.playhead) + 0.5f * sp, high - 1.5f * sp, 1.6f, low - high + 3 * sp);
+            g.fillRect (v.xOf (s, v.playhead) + 0.5f * sp, high - 1.5f * sp, 1.6f, (hasTab || hasLyrics ? bottomY : low) - high + 3 * sp);
         }
         if (v.writing && v.systemAt ((v.cursor + v.offset) * 24) == &s && v.cursor < v.clipLength - 1.0e-6)
         {
@@ -1341,8 +1710,10 @@ void ScoreView::paint (juce::Graphics& g)
 void ScoreView::resized()
 {
     auto r = getLocalBounds();
+    sheet->transport.setBounds (r.removeFromBottom (43));
+    sheet->transport.sync();
     for (auto* child : getChildren())
-        child->setVisible (! sheet->full || child == &sheet->toggle || child == &view || child == &zoomIn || child == &zoomOut);
+        child->setVisible (! sheet->full || child == &sheet->toggle || child == &sheet->transport || child == &view || child == &zoomIn || child == &zoomOut);
     if (sheet->full)
     {
         sheet->toggle.setBounds (10, 7, 116, 30);
@@ -1371,6 +1742,28 @@ void ScoreView::resized()
 
     auto side = r.removeFromRight (juce::jlimit (210, 270, getWidth() / 4));
     sheet->toggle.setBounds (side.removeFromTop (36).reduced (10, 3));
+    auto leadRow = side.removeFromTop (34).reduced (10,2);
+    sheet->tab.setBounds (leadRow.removeFromRight (60));
+    sheet->lead.setBounds (leadRow.withTrimmedRight (4));
+    auto expression = side.removeFromTop (35).reduced (10,2);
+    sheet->strength.setBounds (expression.removeFromRight (70));
+    sheet->performance.setBounds (expression.withTrimmedRight (4));
+    auto edit = side.reduced (10,2);
+    for (juce::Component* field : std::initializer_list<juce::Component*> { &sheet->lyricTitle,&sheet->symbolTitle,&sheet->lyric,&sheet->symbol,&sheet->apply,&sheet->advance,&sheet->hint })
+        field->setVisible (sheet->editing);
+    for (auto* label : { &sheet->lyricTitle,&sheet->symbolTitle,&sheet->hint })
+        label->setColour (juce::Label::textColourId,tint(theme::now().text));
+    sheet->lyricTitle.setBounds (edit.removeFromTop (20));
+    sheet->lyric.setBounds (edit.removeFromTop (30));
+    edit.removeFromTop (5);
+    sheet->symbolTitle.setBounds (edit.removeFromTop (20));
+    sheet->symbol.setBounds (edit.removeFromTop (30));
+    auto actions = edit.removeFromTop (38).reduced (0,4);
+    sheet->apply.setBounds (actions.removeFromLeft (66));
+    sheet->advance.setBounds (actions.withTrimmedLeft (4));
+    sheet->hint.setBounds (edit.removeFromTop (106));
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &sheet->autoVoice,&sheet->upper,&sheet->lower,&sheet->meter,&sheet->five,&sheet->seven,helper.get() })
+        c->setVisible (! sheet->editing);
     auto row = side.removeFromTop (34).reduced (9, 2);
     const int third = row.getWidth() / 3;
     sheet->autoVoice.setBounds (row.removeFromLeft (third).reduced (1, 0));
@@ -1387,6 +1780,9 @@ void ScoreView::resized()
 
 void ScoreView::refreshTools()
 {
+    sheet->transport.sync();
+    sheet->loadLead();
+    sheet->showPerformance();
     const auto list = targets();
     const bool may = ! session.isRecording();
     selectButton.setToggleState (! writing, juce::dontSendNotification);
@@ -1750,6 +2146,7 @@ void ScoreView::divideQuarter (int count)
     {
         auto n = source.clone();
         auto* o = n.getDynamicObject();
+        if (k > 0) { o->removeProperty ("lyric"); o->removeProperty ("chordSymbol"); }
         o->setProperty ("division",count); o->setProperty ("slot",k);
         o->setProperty ("start", at + (double) k/count);
         notation::setWritten (n, 1.0/count);
@@ -1797,12 +2194,19 @@ void ScoreView::stepAlong (int way, bool extend)
 //==============================================================================
 bool ScoreView::keyPressed (const juce::KeyPress& k)
 {
+    if (sheet->lyric.hasKeyboardFocus (true) || sheet->symbol.hasKeyboardFocus (true)) return false;
     const auto mods = k.getModifiers();
     const auto letter = juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) k.getKeyCode());
     if (onTouch) onTouch();
     if ((! writing && letter == 'f' && mods.isAnyModifierKeyDown() == false) || (sheet->full && k.isKeyCode (juce::KeyPress::escapeKey)))
     { sheet->toggle.onClick(); return true; }
-    if (sheet->full) return k.isKeyCode (juce::KeyPress::spaceKey) && onKey ? onKey (k) : true;
+    if (k.isKeyCode (juce::KeyPress::spaceKey) && ! mods.isCommandDown() && ! mods.isCtrlDown() && ! mods.isAltDown())
+    {
+        if (session.isRecording()) return onKey && onKey (k);
+        sheet->transport.toggle (mods.isShiftDown());
+        return true;
+    }
+    if (sheet->full) return true;
     if (! session.isRecording() && ! mods.isCommandDown() && ! mods.isCtrlDown())
     {
         if (k.isKeyCode (juce::KeyPress::escapeKey))                              { if (writing) setWriting (false); else choose ({}); return true; }
@@ -1902,7 +2306,7 @@ void ScoreView::hear (const std::vector<int>& pitches)
     soundsUntil = juce::Time::getMillisecondCounterHiRes() + (pitches.size() > 1 ? 900 : 350);
 }
 void ScoreView::hush()    { for (const int p : std::exchange (sounding, {})) session.playKey (p, 0, false); }
-void ScoreView::timerCallback()    { if (! sounding.empty() && juce::Time::getMillisecondCounterHiRes() > soundsUntil) hush(); }
+void ScoreView::timerCallback()    { if (isVisible()) sheet->transport.sync(); if (! sounding.empty() && juce::Time::getMillisecondCounterHiRes() > soundsUntil) hush(); }
 
 void ScoreView::reveal (double tick)
 {

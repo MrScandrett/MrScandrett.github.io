@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* End-to-end check of Music Lab Studio: makes a song with the website's own code, runs the app without a window,
  * then measures the audio it wrote. Needs a built app (../build.sh).
- *   node software/music-lab-studio/tests/selftest.mjs [--desk | --join | --export | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
+ *   node software/music-lab-studio/tests/selftest.mjs [--roll | --desk | --join | --export | --rack | --vu | --takes | --chain] [--effect X.vst3] [--instrument Y.vst3] [--device "Loopback device"]
  * --device must send its outputs back to its inputs (Pro Tools Audio Bridge, BlackHole); nothing is heard. */
 import { createRequire } from 'node:module';
 import { execFile, execFileSync, spawn } from 'node:child_process';
@@ -54,6 +54,13 @@ const launch = (mode, extra = []) => new Promise(resolve => {
   for (const name of ['--effect', '--instrument', '--device', '--ableton']) if (option(name)) flags.push(name, option(name));
   execFile(app, [...flags, ...extra], { timeout: 180000, maxBuffer: 1 << 26 }, (error, stdout, stderr) => resolve({ error, stdout, stderr }));
 });
+if (args.includes('--roll')) {
+  const run = await launch('--selftest', ['--roll']);
+  const results = run.stdout.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
+  console.log(run.stdout);
+  if (run.error) console.error(run.error, run.stderr);
+  process.exit(run.error || results.length < 44 || results.some(item => !item.ok) ? 1 : 0);
+}
 /** How many samples later the tone (1.4 to 1.7 s) is in `b` than in `a`: coarse search over a second each way, then sample by sample. */
 function lag(a, b, rate) {
   const from = Math.round(1.4 * rate), to = Math.round(1.7 * rate);

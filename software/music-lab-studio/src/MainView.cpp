@@ -1179,6 +1179,7 @@ MainView::MainView (Session& s) : session (s)
         return -1;
     };
     addChildComponent (roll);
+    roll.onWindow = [this] (bool fullScreen) { floatRoll (fullScreen); };
     roll.onClose = [this] { showNotes (false); };
     roll.onTouch = [this]
     {
@@ -1306,6 +1307,7 @@ MainView::MainView (Session& s) : session (s)
 
 MainView::~MainView()
 {
+    if (rollWindow) rollWindow->clearContentComponent();
     session.onChange = nullptr;
     session.onKeyboardsChange = nullptr;
     session.onProblem = nullptr;
@@ -1704,6 +1706,65 @@ void MainView::duplicateChosen()
 }
 
 bool MainView::choseNotes() const    { return session.clip (selected, chosenClip)["notes"].isArray(); }
+
+namespace {
+struct NoteWindow final : juce::DocumentWindow
+{
+    MainView& owner;
+    std::function<void()> dock;
+    explicit NoteWindow (MainView& v)
+        : DocumentWindow ("Piano Roll", juce::Colour (0xff1b1e25), allButtons), owner (v)
+    {
+        setUsingNativeTitleBar (true);
+        setResizable (true, false);
+        setResizeLimits (760, 320, 8192, 8192);
+        centreWithSize (1120, 640);
+    }
+    void closeButtonPressed() override { dock(); }
+    bool keyPressed (const juce::KeyPress& k) override
+    {
+        if (k.isKeyCode (juce::KeyPress::escapeKey) && isFullScreen()) { setFullScreen (false); return true; }
+        return owner.keyPressed (k);
+    }
+};
+}
+
+void MainView::dockRoll()
+{
+    if (! rollWindow || ! rollWindow->getContentComponent()) return;
+    rollWindow->setFullScreen (false);
+    rollWindow->setVisible (false);
+    rollWindow->clearContentComponent();
+    addChildComponent (roll);
+    roll.setFloating (false);
+    roll.setVisible (rollOpen);
+}
+
+void MainView::floatRoll (bool fullScreen)
+{
+    if (! rollWindow)
+    {
+        auto w = std::make_unique<NoteWindow> (*this);
+        w->dock = [this] { dockRoll(); resized(); grabKeyboardFocus(); };
+        rollWindow = std::move (w);
+    }
+    if (rollWindow->getContentComponent() && ! fullScreen)
+    {
+        dockRoll();
+        resized();
+        grabKeyboardFocus();
+        return;
+    }
+    if (! rollWindow->getContentComponent())
+    {
+        rollWindow->setContentNonOwned (&roll, false);
+        roll.setFloating (true);
+        rollWindow->setVisible (true);
+        resized();
+    }
+    if (fullScreen) rollWindow->setFullScreen (! rollWindow->isFullScreen());
+    rollWindow->toFront (true);
+}
 
 void MainView::showNotes (bool open)
 {
@@ -2912,8 +2973,9 @@ void MainView::resized()
     }
     r.removeFromTop (10);
 
+    if (! rollOpen) dockRoll();
     roll.setVisible (rollOpen);
-    if (rollOpen)
+    if (rollOpen && roll.getParentComponent() == this)
     {
         roll.setBounds (r.removeFromBottom (juce::jlimit (230, 520, getHeight() - 430)));
         r.removeFromBottom (8);

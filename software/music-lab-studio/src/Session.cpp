@@ -1,3 +1,4 @@
+#include "ScorePerformance.h"
 #include "TakeRange.h"
 #include "Session.h"
 #include <CoreFoundation/CoreFoundation.h>
@@ -1349,15 +1350,13 @@ void Session::addClips (Track& t)
             if (! drums && t.standIn != nullptr)
                 sequence.addControllerEvent ({}, te::MidiControllerEvent::programChangeType, gmProgram (t.json["instrument"].toString()) << 7, nullptr);
 
-            for (auto& n : *list)
+            const auto instrument = drums ? String ("drums") : t.json["instrument"].toString();
+            for (auto& e : performance38::play (c, instrument, spb, beats))
             {
-                const double at = SongFile::number (n, "start", 0);
-                if (at < 0 || at >= beats) continue;
-
-                sequence.addNote (juce::jlimit (0, 127, juce::roundToInt (SongFile::number (n, "pitch", 60))),
-                                  BeatPosition::fromBeats (at),
-                                  BeatDuration::fromBeats (juce::jlimit (0.01, beats - at, SongFile::number (n, "duration", 0.25))),
-                                  juce::jlimit (1, 127, juce::roundToInt (SongFile::number (n, "velocity", 0.8) * 127)), 0, nullptr);
+                if (e.at < 0 || e.at >= beats) continue;
+                sequence.addNote (e.pitch, BeatPosition::fromBeats (e.at),
+                                  BeatDuration::fromBeats (std::min (beats-e.at, std::max (0.01,e.length))),
+                                  juce::jlimit (1,127,juce::roundToInt (e.velocity*127)), 0, nullptr);
             }
 
             clip->setMuted ((bool) c["muted"]);
@@ -1931,11 +1930,28 @@ String Session::snapshot() const
     return juce::JSON::toString (var (o), true);
 }
 
+// Keep the previous 100-step minimum. Small edits can go much further.
+// Check in batches so normal knob gestures need no history scan.
+static void trimHistory (juce::StringArray& steps)
+{
+    if (steps.size() <= 100 || steps.size() % 32 != 0) return;
+    size_t bytes = 0;
+    for (int i = steps.size(); --i >= 0;)
+    {
+        bytes += steps[i].getNumBytesAsUTF8();
+        if (bytes > 64 * 1024 * 1024 && steps.size() - i > 100)
+        {
+            steps.removeRange (0, i + 1);
+            break;
+        }
+    }
+}
+
 void Session::checkpoint (bool withPlugins)
 {
     if (withPlugins) storePlugins();
     past.add (snapshot());
-    if (past.size() > 100) past.remove (0);
+    trimHistory (past);
     future.clear();
 }
 
@@ -1963,7 +1979,7 @@ void Session::holdControl (int index, const String& id, int parameter)
     if (auto p = control (index, id, parameter))
     {
         past.add (controlStep (id, *p));
-        if (past.size() > 100) past.remove (0);
+        trimHistory (past);
         future.clear();
     }
 }
