@@ -85,6 +85,7 @@ PianoRoll::PianoRoll (Session& s) : session (s)
         b.onClick = [this, i] { chooseTool ((Tool) i); };
     }
     chooseTool (pointerTool);
+    setupControllers();
     setupTiming();
     gridBox.addItemList ({ "1 beat", "1/2 beat", "1/3 triplet", "1/4 beat", "1/6 triplet", "1/8 beat", "Free", "Adaptive", "1.5 dotted", "3/4 dotted", "3/8 dotted", "2/3 triplet" }, 1);
     gridBox.setSelectedId (4, juce::dontSendNotification);
@@ -137,6 +138,11 @@ bool PianoRoll::read()
     auto* list = c["notes"].getArray();
     if (list == nullptr || c["type"] == "audio") return false;
 
+    if (drag != Drag::controller)
+    {
+        bank = midiCurves::read (c);
+        layoutControllers();
+    }
     clipStart = SongFile::number (c, "start", 0);
     clipLength = juce::jmax (shortest, session.clipLength (c));
     if (const auto now = juce::JSON::toString (c["notes"], true); now != known)
@@ -374,10 +380,12 @@ void PianoRoll::resized()
     quantize.setBounds (tools.removeFromRight (84)); tools.removeFromRight (6);
     gridBox.setBounds (tools.removeFromRight (104));
     tools.removeFromRight (6);
-    level.setBounds (tools.removeFromRight (86));
+    level.setBounds (tools.removeFromRight (getWidth() < 820 ? 40 : 86));
     preview.setBounds (tools.removeFromRight (72));
     tools.removeFromRight (5);
     timing.setBounds (tools.removeFromRight (70));
+    tools.removeFromRight (4);
+    stack.setBounds (tools.removeFromRight (65));
 
     const bool panel = timing.getToggleState();
     auto edit = r.removeFromTop (panel ? 66 : 31).reduced (6, 2);
@@ -401,12 +409,16 @@ void PianoRoll::resized()
         b->setBounds (options.removeFromRight (b == &larger || b == &smaller ? 33 : b == &full ? 46 : 62));
     }
     auto right = r.removeFromRight (12);
-    laneHeight = juce::jlimit (34, juce::jmax (34, r.getHeight() - 115), wantedLane);
+    const int available = juce::jmax (34, r.getHeight() - 83);
+    const int minimum = stack.getToggleState() && available >= 108 ? 108 : controller (0) >= 0 ? 50 : 34;
+    laneHeight = juce::jlimit (juce::jmin (minimum, available), available,
+                               stack.getToggleState() && available >= 108 ? wantedLane * 2 : wantedLane);
     ruler = r.removeFromTop (rulerHeight).withTrimmedLeft (keyWidth);
     across.setBounds (r.removeFromBottom (12).withTrimmedLeft (keyWidth));
     lane = r.removeFromBottom (laneHeight).withTrimmedLeft (keyWidth);
     keyArea = r.removeFromLeft (keyWidth);
     grid = r;
+    layoutControllers();
     top = centre - grid.getHeight() * 0.5 / rowHeight;
     head.setBounds (grid.withTop (ruler.getY()));
     down.setBounds (right.withTop (grid.getY()).withBottom (grid.getBottom()));
@@ -524,12 +536,14 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
 
     if (lane.contains (e.getPosition()))
     {
+        activeBand = bands[1].contains (e.getPosition()) ? 1 : 0;
+        if (controller (activeBand) >= 0) return editController (e, true);
         // The nearest stem; in a chord, one that is already chosen, else the one whose height is closest.
         double best = 9;
         for (int i = 0; i < (int) notes.size(); ++i)
         {
             const auto& n = notes[(size_t) i];
-            const double away = std::abs (xOf (n.start) - e.position.x), high = lane.getBottom() - n.velocity * (laneHeight - 8);
+            const double away = std::abs (xOf (n.start) - e.position.x), high = bands[0].getBottom() - n.velocity * (bands[0].getHeight() - 8);
             const double score = away + (n.chosen ? 0 : 0.5 + std::abs (high - e.position.y) / laneHeight);
             if (away < 8 && score < best) { best = score; held = i; }
         }
@@ -612,10 +626,11 @@ void PianoRoll::mouseDown (const juce::MouseEvent& e)
 void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 {
     pointer = e.getPosition();
+    if (drag == Drag::controller) return editController (e, false);
     if (drag == Drag::width || drag == Drag::height)
     {
         if (drag == Drag::width) keyWidth = juce::jlimit (66, 180, initial + e.getDistanceFromDragStartX());
-        else wantedLane = juce::jlimit (34, juce::jmax (34, getHeight() - 180), initial - e.getDistanceFromDragStartY());
+        else wantedLane = juce::jlimit (34, juce::jmax (34, getHeight() - 180), (initial - e.getDistanceFromDragStartY()) / (bands[1].isEmpty() ? 1 : 2));
         resized();
         repaint();
         return;
@@ -668,7 +683,7 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 
     if (drag == Drag::velocity)
     {
-        const double change = (from.y - e.position.y) / (laneHeight - 8);
+        const double change = (from.y - e.position.y) / (bands[0].getHeight() - 8);
         for (size_t i = 0; i < notes.size(); ++i) if (before[i].chosen) notes[i].velocity = juce::jlimit (0.01, 1.0, before[i].velocity + change);
     }
     else if (drag == Drag::move)
@@ -709,6 +724,7 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
 void PianoRoll::mouseUp (const juce::MouseEvent&)
 {
     const auto was = std::exchange (drag, Drag::none);
+    if (was == Drag::controller) saveControllers();
     if (was == Drag::keys) hush();
     if (was == Drag::loopRange && std::abs (rangeEnd - rangeStart) >= 0.25)
         session.setLoop ({ true, juce::jmin (rangeStart, rangeEnd), juce::jmax (rangeStart, rangeEnd) });
@@ -758,6 +774,189 @@ void PianoRoll::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
 void PianoRoll::mouseMagnify (const juce::MouseEvent& e, float by)    { zoomBy (by, e.position.x); }
 
 //==============================================================================
+void PianoRoll::setupControllers()
+{
+    addAndMakeVisible (stack);
+    stack.setWantsKeyboardFocus (false);
+    stack.setClickingTogglesState (true);
+    stack.setTooltip ("Show two MIDI lanes. Drag the divider above them to resize.");
+    stack.onClick = [this] { resized(); repaint(); };
+    for (int i = 0; i < 2; ++i)
+    {
+        auto& pick = picker[i];
+        addAndMakeVisible (pick);
+        pick.setWantsKeyboardFocus (false);
+        pick.setTitle (i ? "Second MIDI lane" : "MIDI lane");
+        pick.setTooltip ("Select a controller. Click to add, drag to move, Shift-drag to draw, right-click to delete.");
+        if (! i) pick.addItem ("Velocity", 1);
+        for (int k = 0; k < midiCurves::count; ++k) pick.addItem (midiCurves::kinds[k].name, k + 2);
+        pick.setSelectedId (i ? 5 : 1, juce::dontSendNotification);
+        pick.onChange = [this, i]
+        {
+            if (picker[0].getSelectedId() == picker[1].getSelectedId())
+                picker[1-i].setSelectedId (i ? 1 : picker[0].getSelectedId() == 5 ? 2 : 5, juce::dontSendNotification);
+            resized();
+            repaint();
+        };
+        auto& mode = shape[i];
+        addChildComponent (mode);
+        mode.setTitle (i ? "Second curve shape" : "Curve shape");
+        mode.setWantsKeyboardFocus (false);
+        mode.addItemList ({ "Ramp", "Smooth", "Step" }, 1);
+        mode.setTooltip ("Choose how this lane changes between points. Sustain is always stepped.");
+        mode.onChange = [this, i]
+        {
+            const int k = controller (i);
+            if (k < 0 || midiCurves::kinds[k].cc == 64) return;
+            bank[k].shape = shape[i].getSelectedId();
+            if (! bank[k].points.empty()) saveControllers();
+            repaint();
+        };
+    }
+}
+
+void PianoRoll::layoutControllers()
+{
+    const bool two = stack.getToggleState() && laneHeight >= 108;
+    stack.setButtonText (two ? "1 lane" : "2 lanes");
+    stack.setEnabled (two || lane.getHeight() + grid.getHeight() >= 158);
+    bands[0] = lane;
+    bands[1] = two ? bands[0].removeFromBottom (laneHeight / 2) : juce::Rectangle<int>();
+    for (int i = 0; i < 2; ++i)
+    {
+        const int k = controller (i);
+        const auto r = bands[i];
+        const bool active = i == 0 || two;
+        picker[i].setVisible (active);
+        shape[i].setVisible (active && k >= 0 && r.getHeight() >= 48);
+        picker[i].setBounds (3, r.getCentreY() - (shape[i].isVisible() ? 23 : 12), keyWidth - 6, 23);
+        if (k >= 0)
+        {
+            shape[i].setBounds (3, r.getCentreY() + 1, keyWidth - 6, 22);
+            shape[i].setSelectedId (bank[k].shape, juce::dontSendNotification);
+            shape[i].setEnabled (midiCurves::kinds[k].cc != 64);
+        }
+    }
+}
+
+void PianoRoll::saveControllers()
+{
+    if (! session.setControllers (track, id, midiCurves::write (bank))) follow();
+    repaint();
+}
+
+float PianoRoll::controllerY (int i, int value) const
+{
+    const auto r = bands[i];
+    return r.getBottom() - 7.f - (r.getHeight() - 14.f) * value / midiCurves::limit (controller (i));
+}
+
+void PianoRoll::editController (const juce::MouseEvent& e, bool begin)
+{
+    const int i = activeBand, k = controller (i);
+    if (k < 0) return;
+    auto& points = bank[k].points;
+    const auto r = bands[i];
+    const auto maxTime = juce::jmax (0., clipLength - 2. / 960);
+    const auto raw = beatAt (e.position.x);
+    double at = juce::jlimit (0., maxTime, snap (raw, e.mods));
+    const auto cc = midiCurves::kinds[k].cc;
+    const float frac = (r.getBottom() - 7.f - e.position.y) / (r.getHeight() - 14.f);
+    int value = juce::roundToInt (juce::jlimit (0.f, 1.f, frac) * midiCurves::limit (k));
+    if (cc == 64) value = frac >= 0.5f ? 127 : 0;
+    if ((cc == -1 || cc == 10) && std::abs (e.position.y - r.getCentreY()) < 2) value = midiCurves::kinds[k].neutral;
+    if (begin)
+    {
+        if (raw > clipLength) return;
+        oldCurve = bank[k];
+        drawing = e.mods.isShiftDown() || tool == brush;
+        auto hit = points.end();
+        float distance = 8;
+        for (auto it = points.lower_bound (raw - 8 / perBeat); it != points.end() && it->first <= raw + 8 / perBeat; ++it)
+        {
+            const auto d = e.position.getDistanceFrom ({ xOf (it->first), controllerY (i, it->second) });
+            if (d < distance) { distance = d; hit = it; }
+        }
+        if (e.mods.isRightButtonDown() || tool == eraser)
+        {
+            if (hit != points.end()) { points.erase (hit); saveControllers(); }
+            return;
+        }
+        drag = Drag::controller;
+        if (hit != points.end() && ! drawing)
+        {
+            activeTime = hit->first;
+            repaint();
+            return;
+        }
+    }
+    if (drawing)
+    {
+        at = juce::jlimit (0., maxTime, std::round (raw * 48) / 48);
+        if (! begin && at != activeTime) points.erase (points.upper_bound (std::min (at, activeTime)), points.lower_bound (std::max (at, activeTime)));
+    }
+    else if (! begin && at != activeTime) points.erase (activeTime);
+    points[at] = value;
+    activeTime = at;
+    repaint();
+}
+
+void PianoRoll::paintControllers (juce::Graphics& g)
+{
+    const auto& t = theme::now();
+    for (int i = 0; i < 2; ++i)
+    {
+        auto r = bands[i];
+        if (r.isEmpty()) continue;
+        juce::Graphics::ScopedSaveState state (g);
+        g.reduceClipRegion (r);
+        g.setColour (tint (t.line));
+        g.drawHorizontalLine (r.getY(), r.getX(), r.getRight());
+        const int k = controller (i);
+        if (k < 0) continue;
+        const auto& curve = bank[k];
+        const int right = std::min (r.getRight(), juce::roundToInt (xOf (clipLength)));
+        const auto ink = i ? juce::Colour (0xff50caae) : juce::Colour (0xff559eea);
+        const float base = controllerY (i, midiCurves::kinds[k].neutral);
+        g.setColour (tint (t.text).withAlpha (0.25f));
+        g.drawHorizontalLine (juce::roundToInt (base), r.getX(), right);
+        if (curve.points.empty())
+        {
+            g.setFont (juce::FontOptions (12.f));
+            g.setColour (tint (t.quiet));
+            g.drawText ("Click to add a point    /    Shift-drag to draw    /    Right-click to remove", r.reduced (12, 0), juce::Justification::centredLeft);
+            continue;
+        }
+        juce::Path line;
+        line.startNewSubPath ((float) r.getX(), controllerY (i, curve.value (left, k)));
+        for (int x = r.getX() + 1; x <= right; ++x)
+            line.lineTo ((float) x, controllerY (i, curve.value (beatAt ((float) x), k)));
+        g.setColour (ink);
+        g.strokePath (line, juce::PathStrokeType (2.f));
+        line.lineTo ((float) right, base);
+        line.lineTo ((float) r.getX(), base);
+        line.closeSubPath();
+        g.setColour (ink.withAlpha (0.17f));
+        g.fillPath (line);
+        for (auto [at, v] : curve.points)
+        {
+            const float x = xOf (at), y = controllerY (i, v);
+            if (x < r.getX() - 4 || x > right) continue;
+            g.setColour (ink);
+            g.fillEllipse (x - 4, y - 4, 8, 8);
+            if ((drag == Drag::controller && activeBand == i && activeTime == at)
+                || (drag == Drag::none && pointer.toFloat().getDistanceFrom ({x,y}) < 8))
+            {
+                const auto text = midiCurves::kinds[k].cc == 64 ? juce::String (v >= 64 ? "Down" : "Up")
+                    : juce::String (v - (midiCurves::kinds[k].cc == -1 ? 8192 : 0));
+                const auto box = juce::Rectangle<int> ((int) x + 7, (int) y - 11, 54, 22).constrainedWithin (r);
+                g.setColour (tint (t.text)); g.fillRoundedRectangle (box.toFloat(), 4);
+                g.setColour (tint (t.panel)); g.drawText (text, box, juce::Justification::centred);
+            }
+        }
+    }
+}
+
 void PianoRoll::setupTiming()
 {
     for (auto* b : { &timing, &applyTiming, &restoreTiming, &loopNotes, &loopOff })
@@ -980,7 +1179,8 @@ bool PianoRoll::handleKey (const juce::KeyPress& k)
     {
         if (k.isKeyCode (juce::KeyPress::escapeKey))
         {
-            if (drag != Drag::keys && drag != Drag::ruler) notes = before;
+            if (drag == Drag::controller) bank[controller (activeBand)] = oldCurve;
+            else if (drag != Drag::keys && drag != Drag::ruler) notes = before;
             held = -1;
             drag = Drag::none;
             head.setScrubbing (false);
@@ -1054,7 +1254,7 @@ void PianoRoll::paint (juce::Graphics& g)
     if (timing.getToggleState()) about = (count ? juce::String (count) + " selected" : "Whole clip") + juce::String ("   /   Shift-drag ruler to loop");
     g.setColour (tint (t.text));
     g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-    const int infoEnd = timing.getX();
+    const int infoEnd = stack.getX();
     if (infoEnd >= 58)
         g.drawText (session.tracks[track]->json["name"].toString(), 10, 0, juce::jlimit (0, 90, infoEnd - 14), toolHeight, juce::Justification::centredLeft, true);
     g.setFont (juce::FontOptions (13.0f));
@@ -1166,16 +1366,22 @@ void PianoRoll::paint (juce::Graphics& g)
         g.setColour (tint (t.line));
         g.fillRect (lane.getX(), lane.getY(), lane.getWidth(), 1);
 
-        for (const bool chosen : { false, true })
-            for (auto& n : notes)
-            {
-                if (n.chosen != chosen) continue;
-                const float faint = n.start >= clipLength ? 0.3f : 1.0f;
-                const auto stem = juce::Rectangle<float>::leftTopRightBottom (xOf (n.start), (float) lane.getBottom() - (float) n.velocity * (laneHeight - 8), xOf (n.start) + 3, (float) lane.getBottom());
-                g.setColour ((n.chosen ? theme::on : colour).withMultipliedAlpha (faint));
-                g.fillRect (stem);
-                g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre ({ stem.getCentreX(), stem.getY() }));
-            }
+        paintControllers (g);
+        if (controller (0) < 0)
+        {
+            juce::Graphics::ScopedSaveState velocityClip (g);
+            g.reduceClipRegion (bands[0]);
+            for (const bool chosen : { false, true })
+                for (auto& n : notes)
+                {
+                    if (n.chosen != chosen) continue;
+                    const float faint = n.start >= clipLength ? 0.3f : 1.0f;
+                    const auto stem = juce::Rectangle<float>::leftTopRightBottom (xOf (n.start), (float) bands[0].getBottom() - (float) n.velocity * (bands[0].getHeight() - 8), xOf (n.start) + 3, (float) bands[0].getBottom());
+                    g.setColour ((n.chosen ? theme::on : colour).withMultipliedAlpha (faint));
+                    g.fillRect (stem);
+                    g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre ({ stem.getCentreX(), stem.getY() }));
+                }
+        }
 
         g.reduceClipRegion (ruler.getUnion (grid));
         for (const bool chosen : { false, true })
@@ -1205,7 +1411,7 @@ void PianoRoll::paint (juce::Graphics& g)
 
     g.setColour (tint (t.quiet));
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("Velocity", 8, lane.getY(), 62, laneHeight, juce::Justification::centredLeft);
+
     g.setColour (tint (t.line));
     g.drawRect (getLocalBounds());
     g.setColour (tint (t.quiet));

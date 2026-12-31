@@ -1,3 +1,4 @@
+#include "MusicXML.h"
 #include "ScorePerformance.h"
 #include "PatchPanel.h"
 #include "SelfTest.h"
@@ -1565,6 +1566,57 @@ int runDeskTest (const juce::StringArray& args)
         page.open (drumRow, savedDrum);
         s.deleteClip (drumRow, page.clipId());
         report ("score: knows when its clip is gone", ! page.follow());
+        {
+            const auto xmlFile=out.getChildFile("studio.musicxml");
+            const auto sent=s.exportMusicXML(xmlFile);
+            report ("score: MusicXML export",sent.wasOk(),sent.getErrorMessage());
+            studioXML::Song readBack;
+            auto parsed=studioXML::read(xmlFile,readBack);
+            report ("score: MusicXML parse",parsed.wasOk(),parsed.getErrorMessage());
+            bool lyric=false,chord=false,tuplet=false,slur=false,marks=false;
+            for (auto& part:readBack.parts)
+            {
+                slur |= part.score["slurs"].size()>0;
+                for (auto& n:part.notes)
+                {
+                    lyric |= n["lyric"]=="fly"; chord |= n["chordSymbol"]=="Cmaj9";
+                    tuplet |= (int)n["division"]==7;
+                    marks |= notation::isMarked(n,"staccato");
+                }
+            }
+            report ("score: MusicXML lyrics and chord symbols",lyric && chord);
+            report ("score: MusicXML slurs and staccato",slur && marks);
+            report ("score: MusicXML tuplets and meter changes",tuplet && readBack.meters.size()>=2);
+            const int before=s.tracks.size();
+            auto simple=out.getChildFile("fixture.musicxml");
+            simple.replaceWithText(R"xml(<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Violin</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>16</duration><tie type="start"/><voice>1</voice></note><note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>16</duration></note><backup><duration>16</duration></backup><note><rest/><duration>4</duration></note><note><pitch><step>F</step><alter>1</alter><octave>3</octave></pitch><duration>12</duration><voice>2</voice></note></measure><measure number="2"><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><tie type="stop"/></note></measure></part></score-partwise>)xml");
+            auto descriptor=out.getChildFile("container.xml");
+            descriptor.replaceWithText(R"xml(<?xml version="1.0" encoding="UTF-8"?><container><rootfiles><rootfile full-path="score.xml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>)xml");
+            auto zipped=out.getChildFile("fixture.mxl");
+            {
+                juce::ZipFile::Builder builder;
+                builder.addFile(descriptor,6,"META-INF/container.xml");
+                builder.addFile(simple,6,"score.xml");
+                juce::FileOutputStream stream(zipped);
+                builder.writeToStream(stream,nullptr);
+            }
+            studioXML::Song compressed;
+            report ("score: compressed MXL",studioXML::read(zipped,compressed).wasOk() && compressed.parts.size()==1 && compressed.parts.front().notes.size()==3);
+            auto added=s.importMusicXML(simple);
+            report ("score: MusicXML appends track",added.wasOk() && s.tracks.size()==before+1);
+            if (s.tracks.size()>before)
+            {
+                auto events=s.tracks[before]->json["clips"][0]["notes"];
+                report ("score: MusicXML ties chords and voices",events.size()==3 && (double)events[0]["duration"]==5 && (double)events[1]["start"]==0 && (int)events[2]["pitch"]==54 && (double)events[2]["start"]==1 && (int)events[2]["scoreVoice"]==2);
+                auto multi=out.getChildFile("ensemble.musicxml");
+                studioXML::Song ensemble;
+                report ("score: multipart MusicXML round trip", s.exportMusicXML(multi).wasOk() && studioXML::read(multi,ensemble).wasOk() && ensemble.parts.size()>=2 && ensemble.parts.back().notes.size()==3);
+                s.undo();
+                report ("score: undo MusicXML import",s.tracks.size()==before);
+            }
+            auto bad=out.getChildFile("bad.musicxml");bad.replaceWithText("<score-timewise/>");
+            report ("score: unsupported MusicXML leaves song unchanged",s.importMusicXML(bad).failed() && s.tracks.size()==before);
+        }
         s.save (out.getChildFile ("desk.mlab.zip"));
     }
     juce::LookAndFeel::setDefaultLookAndFeel (nullptr);

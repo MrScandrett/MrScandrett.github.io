@@ -75,6 +75,12 @@ private:
     std::shared_ptr<Sounds> sounds = std::make_shared<Sounds>();
     std::array<Voice, 64> voices;
     juce::uint32 clock = 0;
+    struct MidiState
+    {
+        double bend = 0, mod = 0, phase = 0;
+        float volume = 1, expression = 1, pressure = 0, pan = 0, tone = 0;
+        float previous[2] {1, 1}, low[2] {};
+    } midi;
     bool pedal = false;
     std::array<bool, 128> held {};
 };

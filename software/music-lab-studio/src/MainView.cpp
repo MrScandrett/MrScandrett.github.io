@@ -8,6 +8,7 @@
 #include "AutomationPanel.h"
 #include "ChannelPanel.h"
 #include "SongSettings.h"
+#include "XTouch.h"
 
 static constexpr int rowHeight = 92, headWidth = 330, stripHeight = 26, mixerHeight = 356, stripWidth = 112, consoleWidth = 142;
 static constexpr int masterRow = Session::masterIndex;
@@ -903,7 +904,7 @@ struct MainView::Strip : juce::Component
         r.removeFromBottom (24);                 // name
 
         // On the console the channel's front end sits above the effects, and scrolls when the window is short.
-        const bool withSends = console && !focus && !isMaster() && getHeight()>=330;
+        const bool withSends = console && !focus && !isMaster() && getHeight()>=310;
         const int sendHeight = withSends ? 46 : 0;
         for (auto& knob : aux) knob.setVisible(withSends);
         sendRow = {};
@@ -1152,6 +1153,41 @@ MainView::MainView (Session& s) : session (s)
     view.setScrollBarsShown (true, false);
 
     deck = std::make_unique<ConsoleDeck> (*this);
+    auto saved = juce::StringArray::fromTokens (deck->file().getSiblingFile ("workspace-sizes.txt").loadFileAsString(), " ", "");
+    const char* names[] = { "Compose", "Perform", "Record view", "Mix", "Master" };
+    const char* hints[] = { "Show notes for the selected MIDI clip or arrange tracks", "Large console faders and meters", "Focus on the timeline and inputs", "Open the console with channel processing", "Show meters and monitor controls" };
+    for (int i = 0; i < 5; ++i)
+    {
+        if (saved[i].getIntValue() >= 230) sizes[i] = juce::jmin (520, saved[i].getIntValue());
+        addAndMakeVisible (layouts[i]);
+        layouts[i].setButtonText (names[i]);
+        layouts[i].setTooltip (hints[i]);
+        layouts[i].onClick = [this,i] { applyLayout (i); };
+    }
+    addAndMakeVisible (panelSize);
+    panelSize.setSliderStyle (juce::Slider::LinearHorizontal);
+    panelSize.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    panelSize.setRange (230,520,1);
+    panelSize.setValue (360, juce::dontSendNotification);
+    panelSize.onValueChange = [this] { sizes[workspace] = (int) panelSize.getValue(); resized(); repaint(); };
+    panelSize.onDragEnd = [this] { saveSizes(); };
+    addAndMakeVisible (foldPanel);
+    foldPanel.onClick = [this] {
+        if (consoleOpen) {
+            if (rack && !deck->dock.getToggleState()) rack->onClose();
+            deck->patch.setToggleState (false, juce::dontSendNotification);
+            deck->dock.setToggleState (!deck->dock.getToggleState(), juce::dontSendNotification);
+            resized(); repaint();
+        } else if (rollOpen || mixerView.isVisible()) { mixerOpen = false; showNotes (false); }
+        else if (workspace == 0 && choseNotes()) showNotes (true);
+        else if (getHeight() > mixerHeight + 300) { mixerOpen = true; showNotes (false); }
+        else showConsole (true);
+    };
+    addAndMakeVisible (resetPanel);
+    resetPanel.onClick = [this] {
+        const int defaults[] = {360,380,356,400,440};
+        sizes[workspace] = defaults[workspace]; saveSizes(); applyLayout (workspace);
+    };
     addAndMakeVisible (mixerView);
     mixerView.setViewedComponent (&stripsHolder, false);
     mixerView.setScrollBarsShown (false, true);
@@ -2801,6 +2837,7 @@ void MainView::mouseMove (const juce::MouseEvent& e)
 
 void MainView::timerCallback()
 {
+    tickSurface();
     const bool typing = dynamic_cast<juce::TextEditor*> (juce::Component::getCurrentlyFocusedComponent()) != nullptr;
     if (std::exchange (wasTyping, typing) != typing) menusOld = true;
     if (menusOld && ! juce::ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown()) { menusOld = false; menuItemsChanged(); }      // not on every step of a fader
@@ -2928,6 +2965,38 @@ void MainView::paint (juce::Graphics& g)
     g.fillRect (rulerArea.withTop (rulerArea.getBottom() - 2));
 }
 
+void MainView::saveSizes()
+{
+    auto file = deck->file().getSiblingFile ("workspace-sizes.txt");
+    file.getParentDirectory().createDirectory();
+    juce::StringArray values;
+    for (auto size : sizes) values.add (juce::String (size));
+    file.replaceWithText (values.joinIntoString (" "));
+}
+
+void MainView::applyLayout (int index)
+{
+    workspace = index;
+    for (int i=0; i<5; ++i) layouts[i].setToggleState (i == index, juce::dontSendNotification);
+    panelSize.setValue (sizes[index], juce::dontSendNotification);
+    mixerOpen = false;
+    if (index == 0 || index == 2)
+    {
+        consoleOpen = false;
+        showNotes (index == 0 && choseNotes());
+        if (index == 0 && !rollOpen) say ("Select a MIDI clip and press Compose to edit notes.");
+        return;
+    }
+    auto set = [] (juce::Button& b, bool state) { b.setToggleState (state, juce::dontSendNotification); };
+    set (deck->faders, index == 1);
+    set (deck->patch, false);
+    set (deck->returns, false);
+    set (deck->meters, index != 3);
+    set (deck->listen, index == 4);
+    set (deck->dock, index == 3 && !rack);
+    showConsole (true);
+}
+
 void MainView::resized()
 {
     auto r = getLocalBounds().reduced (12);
@@ -2971,13 +3040,25 @@ void MainView::resized()
         inputLabel.setBounds (bar.removeFromLeft (90));
         inputBox.setBounds (bar.withWidth (juce::jmin (300, bar.getWidth())).withSizeKeepingCentre (juce::jmin (300, bar.getWidth()), 32));
     }
-    r.removeFromTop (10);
+    const bool shortWindow = getHeight() < 600;      // the console's strips need the height more than the workspace bar does
+    r.removeFromTop (shortWindow ? 4 : 10);
 
+    auto strip = r.removeFromTop (shortWindow ? 24 : 30);
+    for (auto& b : layouts) { b.setBounds (strip.removeFromLeft (88).reduced (2,0)); }
+    resetPanel.setBounds (strip.removeFromRight (72).reduced (2,0));
+    foldPanel.setBounds (strip.removeFromRight (122).reduced (2,0));
+    const bool expanded = consoleOpen ? deck && deck->dock.getToggleState() && !rack : rollOpen || (mixerOpen && getHeight() > mixerHeight + 300);
+    foldPanel.setButtonText (expanded ? "Hide panel" : "Show panel");
+    panelSize.setBounds (strip.reduced (12,0));
+    panelSize.setEnabled (expanded && (!rollOpen || roll.getParentComponent() == this));
+    panelSize.setTitle (consoleOpen ? "Rack width" : "Panel height");
+    panelSize.setTooltip (panelSize.getTitle());
+    r.removeFromTop (shortWindow ? 2 : 6);
     if (! rollOpen) dockRoll();
     roll.setVisible (rollOpen);
     if (rollOpen && roll.getParentComponent() == this)
     {
-        roll.setBounds (r.removeFromBottom (juce::jlimit (230, 520, getHeight() - 430)));
+        roll.setBounds (r.removeFromBottom (juce::jmin (juce::jlimit (230, sizes[workspace], getHeight() - 370), r.getHeight() - 98)));
         r.removeFromBottom (8);
     }
     auto tools = r.removeFromBottom (44);
@@ -2997,7 +3078,7 @@ void MainView::resized()
         rulerArea = {};
         mixerView.setVisible (true);
         devices.setVisible (deck && deck->dock.getToggleState() && ! rack);
-        if (devices.isVisible()) devices.setBounds (r.removeFromRight (juce::jmin (480, r.getWidth() / 2)));
+        if (devices.isVisible()) devices.setBounds (r.removeFromRight (juce::jmin (juce::jmax (320, sizes[workspace]), r.getWidth() / 2)));
         if (master != nullptr) { master->setVisible (true); master->setBounds (r.removeFromRight (consoleWidth + 14)); r.removeFromRight (8); }
         mixerView.setBounds (r);
         if (master) master->updateBank();
@@ -3014,7 +3095,7 @@ void MainView::resized()
     if (master != nullptr) master->setVisible (mixes);
     if (mixes)
     {
-        auto desk = r.removeFromBottom (mixerHeight);
+        auto desk = r.removeFromBottom (juce::jlimit (mixerHeight, juce::jmax (mixerHeight, sizes[workspace]), getHeight() - 300));
         if (master != nullptr) master->setBounds (desk.removeFromRight (stripWidth));
         desk.removeFromRight (6);
         const int room = juce::jmax (2 * stripWidth, desk.getWidth() * 2 / 5);

@@ -59,7 +59,7 @@ if (args.includes('--roll')) {
   const results = run.stdout.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
   console.log(run.stdout);
   if (run.error) console.error(run.error, run.stderr);
-  process.exit(run.error || results.length < 44 || results.some(item => !item.ok) ? 1 : 0);
+  process.exit(run.error || results.length < 57 || results.some(item => !item.ok) ? 1 : 0);
 }
 /** How many samples later the tone (1.4 to 1.7 s) is in `b` than in `a`: coarse search over a second each way, then sample by sample. */
 function lag(a, b, rate) {

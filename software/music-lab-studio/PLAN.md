@@ -64,6 +64,9 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Duplicate and reorder tracks | Built, app only. Tested in the window, with an Audio Unit. | 5 |
 | Trim and fade to the playhead, fades on several clips, marker keys, go to end | Built, app only. Tested in the window. | 5 |
 | Import audio and MIDI by dragging | Implemented. One new track per file, MIDI notes only. Native UI verification pending. | 5 |
+| Two MIDI controller lanes, curves, playback and MIDI file exchange | Built | 6 |
+| Workspaces: Compose, Perform, Record view, Mix and Master, with remembered panel sizes | Built, app only | 5 |
+| X-Touch One control surface (Mackie Control) | Built, app only. Tested with simulated MIDI. Hardware and automation writing are unverified. | 5 |
 | Timing panel, reversible grooves, gate, articulation and ruler looping | Built | 6 |
 | Piano roll tools, stroke undo, note length and Option-drag copies | Built | 6 |
 | Piano roll layout, pitch zoom, playback follow and detachable window | Built | 6 |

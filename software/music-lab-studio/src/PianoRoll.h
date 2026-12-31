@@ -1,6 +1,7 @@
 #pragma once
 #include <bitset>
 #include "Session.h"
+#include "MidiCurves.h"
 #include "Playhead.h"
 
 /** Edits the notes of one clip: pitch up and down, time across, velocity in the lane below.
@@ -28,7 +29,7 @@ public:
     const std::vector<Note>& allNotes() const    { return notes; }
     /** Where a note is drawn, and the velocity lane. */
     juce::Rectangle<float> boxOf (const Note&) const;
-    juce::Rectangle<int> velocityLane() const    { return lane; }
+    juce::Rectangle<int> velocityLane() const    { return bands[0]; }
     juce::Point<int> placeOf (double beat, int pitch) const;
 
     std::function<void()> onTouch, onClose, onScore;
@@ -59,7 +60,22 @@ private:
     double defaultLength() const;
     bool duplicate = false;
     juce::Point<float> previous;
-    enum class Drag { none, loopRange, paintNotes, eraseNotes, drawNote, width, height, move, left, right, velocity, choose, keys, ruler };
+    midiCurves::Bank bank;
+    midiCurves::Lane oldCurve;
+    juce::TextButton stack { "2 lanes" };
+    juce::ComboBox picker[2], shape[2];
+    juce::Rectangle<int> bands[2];
+    int activeBand = 0;
+    bool drawing = false;
+    double activeTime = 0;
+    int controller (int i) const { return picker[i].getSelectedId() - 2; }
+    void setupControllers();
+    void layoutControllers();
+    void saveControllers();
+    float controllerY (int i, int value) const;
+    void editController (const juce::MouseEvent&, bool);
+    void paintControllers (juce::Graphics&);
+    enum class Drag { none, controller, loopRange, paintNotes, eraseNotes, drawNote, width, height, move, left, right, velocity, choose, keys, ruler };
 
     int track = -1;
     juce::String id, known;             // the clip, and its notes as last read or written

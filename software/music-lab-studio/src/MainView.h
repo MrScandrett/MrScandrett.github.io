@@ -54,6 +54,9 @@ private:
     struct Strip;
     struct MenuMaker;
     Session& session;
+    struct Surface;
+    std::unique_ptr<Surface> surface;
+    void tickSurface();
     juce::ApplicationCommandManager commands;       // only so macOS can show the menus' shortcuts
     juce::TextButton newButton { "New song" }, openButton { "Open song" }, saveButton { "Save song" }, exportButton { "Export WAV" }, audioButton { "Audio settings" };
     juce::TextButton midiButton { "MIDI" }, undoButton { "Undo" }, redoButton { "Redo" };
@@ -83,6 +86,12 @@ private:
     bool following = true;              // false after the reader scrolls away from the playhead
     double drawnAt = -1, drawnScale = 0;
     std::unique_ptr<juce::VBlankAttachment> frames;
+    juce::TextButton layouts[5], foldPanel { "Hide panel" }, resetPanel { "Reset" };
+    juce::Slider panelSize;
+    int workspace = 0;
+    int sizes[5] { 360, 380, 356, 400, 440 };
+    void applyLayout (int);
+    void saveSizes();
     bool mixerOpen = true, onRuler = false;
     bool consoleOpen = false;           // the channels take the whole window, and the timeline waits
     std::unique_ptr<ScoreWindow> score;

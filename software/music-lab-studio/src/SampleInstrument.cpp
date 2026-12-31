@@ -19,8 +19,8 @@ SampleInstrument::SampleInstrument (te::PluginCreationInfo info) : Plugin (info)
     add (level, "level", "Level", { -36, 12 }, 0, [] (float v) { return juce::String (v, 1) + " dB"; });
 }
 SampleInstrument::~SampleInstrument()                                         { notifyListenersOfDeletion(); for (auto& c : controls) c.parameter->detachFromCurrentValue(); }
-void SampleInstrument::initialise (const te::PluginInitialisationInfo&)       { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; }
-void SampleInstrument::deinitialise()                                         { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; }
+void SampleInstrument::initialise (const te::PluginInitialisationInfo&)       { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; midi = {}; held = {}; pedal = false; }
+void SampleInstrument::deinitialise()                                         { const juce::SpinLock::ScopedLockType l (lock); for (auto& v : voices) v.sound = nullptr; midi = {}; held = {}; pedal = false; }
 
 juce::ValueTree SampleInstrument::create()
 {
@@ -179,7 +179,16 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
     if (count <= 0) return;
     auto* l = out.getWritePointer (0, start);
     auto* r = out.getNumChannels() > 1 ? out.getWritePointer (1, start) : nullptr;
-    const double turn = std::pow (2.0, amount (tune) / 12.0), slower = amount (attack), longer = amount (release);
+    // Update the shared vibrato oscillator at short intervals, independent of host block size.
+    if (midi.mod > 0 && count > 32)
+    {
+        for (int i = 0; i < count; i += 32) render (out, start + i, std::min (32, count - i));
+        return;
+    }
+    const double vibrato = midi.mod * 0.4 * std::sin (midi.phase);
+    midi.phase = std::fmod (midi.phase + juce::MathConstants<double>::twoPi * 5.5 * count / sampleRate,
+                            juce::MathConstants<double>::twoPi);
+    const double turn = std::pow (2.0, (amount (tune) + midi.bend + vibrato) / 12.0), slower = amount (attack), longer = amount (release);
 
     for (auto& v : voices)
     {
@@ -230,6 +239,21 @@ void SampleInstrument::render (juce::AudioBuffer<float>& out, int start, int cou
             v.at += v.step * turn;
         }
     }
+    const float amp = midi.volume * midi.expression * (1.f + midi.pressure * 0.25f);
+    const float alpha = (float) (1 - std::exp (-juce::MathConstants<double>::twoPi * 1100 / sampleRate));
+    for (int ch = 0; ch < (r ? 2 : 1); ++ch)
+    {
+        auto* samples = ch ? r : l;
+        const float dest = amp * (1.f - std::max (0.f, ch ? -midi.pan : midi.pan));
+        const int ramp = std::min (count, 64);
+        for (int i = 0; i < count; ++i)
+        {
+            midi.low[ch] += alpha * (samples[i] - midi.low[ch]);
+            samples[i] += midi.tone * (samples[i] - midi.low[ch]);
+            samples[i] *= i >= ramp ? dest : midi.previous[ch] + (dest - midi.previous[ch]) * (i + 1) / ramp;
+        }
+        midi.previous[ch] = dest;
+    }
 }
 
 /** Brightness and level, over everything the instrument plays. */
@@ -272,6 +296,7 @@ void SampleInstrument::applyToBuffer (const te::PluginRenderContext& fc)
     {
         if (fc.bufferForMidiMessages->isAllNotesOff)
         {
+            midi = {};
             pedal = false;
             held = {};
             for (auto& v : voices) v.stage = Voice::release;
@@ -287,7 +312,29 @@ void SampleInstrument::applyToBuffer (const te::PluginRenderContext& fc)
             else if (m.isNoteOff())             { held[(size_t) m.getNoteNumber()] = false; if (! pedal) noteOff (m.getNoteNumber()); }
             else if (m.isSustainPedalOn())      pedal = true;
             else if (m.isSustainPedalOff())     { pedal = false; for (int k = 0; k < 128; ++k) if (! held[(size_t) k]) noteOff (k); }
-            else if (m.isAllNotesOff() || m.isAllSoundOff()) for (auto& v : voices) v.stage = Voice::release;
+            else if (m.isAllNotesOff() || m.isAllSoundOff())
+            {
+                midi = {}; held = {}; pedal = false;
+                for (auto& v : voices) v.stage = Voice::release;
+            }
+            else if (m.isPitchWheel()) midi.bend = (m.getPitchWheelValue() - 8192) / 4096.;
+            else if (m.isChannelPressure()) midi.pressure = m.getChannelPressureValue() / 127.f;
+            else if (m.isController())
+            {
+                const int v = m.getControllerValue();
+                switch (m.getControllerNumber())
+                {
+                    case 1: midi.mod = v / 127.; break;
+                    case 7: midi.volume = v / 100.f; break;
+                    case 10: midi.pan = (v - 64) / (v >= 64 ? 63.f : 64.f); break;
+                    case 11: midi.expression = v / 127.f; break;
+                    case 74: midi.tone = (v - 64) / 64.f; break;
+                    case 121:
+                        midi = {}; pedal = false;
+                        for (int k = 0; k < 128; ++k) if (! held[(size_t) k]) noteOff (k);
+                        break;
+                }
+            }
         }
     }
     render (*fc.destBuffer, fc.bufferStartSample + done, fc.bufferNumSamples - done);

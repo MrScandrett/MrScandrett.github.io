@@ -1,3 +1,4 @@
+#include "MidiCurves.h"
 #include "Session.h"
 #include "MixMeter.h"
 using juce::var;
@@ -147,6 +148,13 @@ Result Session::exportMidi(const File& dest)
         part.addEvent(juce::MidiMessage::textMetaEvent(3,name));
         if(auto* clips=t->json["clips"].getArray())for(auto& c:*clips){
             if((bool)c["muted"])continue;
+            midiCurves::render (c, clipLength (c), [&] (double beat, int cc, int v)
+            {
+                const auto msg = cc == -1 ? juce::MidiMessage::pitchWheel (channel, v)
+                    : cc == -2 ? juce::MidiMessage::channelPressureChange (channel, v)
+                               : juce::MidiMessage::controllerEvent (channel, cc, v);
+                part.addEvent (msg, std::round ((SongFile::number (c, "start", 0) + beat) * ppq));
+            });
             if(auto* notes=c["notes"].getArray()) for(auto& n:*notes){
                 const double begin=SongFile::number(n,"start",0),duration=std::min(clipLength(c)-begin,SongFile::number(n,"duration",0));
                 const int pitch=(int)n["pitch"];

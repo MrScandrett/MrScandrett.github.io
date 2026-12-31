@@ -1,3 +1,4 @@
+#include "MidiCurves.h"
 #include "Session.h"
 
 using juce::String;
@@ -389,6 +390,21 @@ Result Session::importMedia (const File& file, double beat)
                     end = std::max (end, stop);
                 }
         if (notes.isEmpty()) return Result::fail ("No complete MIDI notes found.");
+        midiCurves::Bank bank;
+        for (int i = 0; i < data.getNumTracks(); ++i)
+            for (auto* e : *data.getTrack (i))
+            {
+                const auto& m = e->message;
+                const int cc = m.isPitchWheel() ? -1 : m.isChannelPressure() ? -2 : m.isController() ? m.getControllerNumber() : -3;
+                for (int k = 0; k < midiCurves::count; ++k) if (midiCurves::kinds[k].cc == cc)
+                {
+                    const double at = m.getTimeStamp() / data.getTimeFormat();
+                    bank[k].shape = midiCurves::hold;
+                    bank[k].points[at] = cc == -1 ? m.getPitchWheelValue() : cc == -2 ? m.getChannelPressureValue() : m.getControllerValue();
+                    end = std::max (at, end);
+                }
+            }
+        put (c, "studioControllers", midiCurves::write (bank));
         put (c, "notes", notes);
         put (c, "length", std::ceil (end / barLength()) * barLength());
     }

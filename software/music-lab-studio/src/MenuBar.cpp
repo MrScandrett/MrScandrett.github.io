@@ -83,6 +83,37 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
                     if (dest != juce::File()) working ([&] { return session.exportLoop (dest); }, "Rendering loop", "Saved " + dest.getFileName());
                 });
         }, free && session.loop().on);
+        m.add ("Import MusicXML…", [this]
+        {
+            chooser = std::make_unique<juce::FileChooser> ("Add pitched MusicXML parts as new tracks", juce::File(), "*.musicxml;*.xml;*.mxl");
+            chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                [this] (const juce::FileChooser& dialog)
+                {
+                    const auto source=dialog.getResult();
+                    if (!source.existsAsFile()) return;
+                    const int first=session.tracks.size();
+                    working ([&]{ return session.importMusicXML(source); }, "Reading score", "Added pitched tracks from " + source.getFileName());
+                    if (session.tracks.size()>first)
+                    {
+                        select(first);
+                        chosenClip=session.tracks[first]->json["clips"][0]["id"].toString();
+                        refreshButtons();
+                        showScore();
+                    }
+                });
+        }, free);
+        m.add ("Export MusicXML…", [this]
+        {
+            const auto dest=juce::File::getSpecialLocation(juce::File::userMusicDirectory)
+                .getChildFile(juce::File::createLegalFileName(session.song.name())+".musicxml");
+            chooser=std::make_unique<juce::FileChooser>("Export pitched MIDI tracks as MusicXML",dest,"*.musicxml");
+            chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
+                [this](const juce::FileChooser& dialog)
+                {
+                    const auto file=dialog.getResult();
+                    if (file!=juce::File()) working([&]{return session.exportMusicXML(file);},"Writing score","Saved pitched parts to "+file.getFileName());
+                });
+        }, free);
         m.add ("Export MIDI…", [this]
         {
             const auto f = juce::File::getSpecialLocation (juce::File::userMusicDirectory)
@@ -134,6 +165,8 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "View")
     {
+        for (auto& b : layouts) m.press (b, b.getButtonText() + " Workspace", {}, true);
+        m.press (foldPanel, foldPanel.getButtonText());
         m.press (mixerButton, "Mixer", {}, true);
         m.press (consoleButton, "Console", key ('c', cmd | shift), true);
         m.press (notesButton, "Notes", {}, true);

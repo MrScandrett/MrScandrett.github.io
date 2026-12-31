@@ -258,6 +258,115 @@ int runSelfTest (const juce::StringArray& args)
         report ("timing: save and reopen swing with clean retriggers", reopened && has (69, 2.28, 0.22));
         tool ("Restore");
         report ("timing: recover original after disk round trip", reopened && data() == original);
+        press ("Timing");
+        press ("2 lanes");
+        roll->setSize (1240, 610);
+        tool ("Fit");
+        const auto controls = [&] { return midiCurves::read (s.clip (midiTrack, "k")); };
+        const auto point = [&] (double time, float value, int row = 0)
+        {
+            const auto r = roll->velocityLane();
+            return at (time, 62).withY (r.getBottom() + row * r.getHeight() - 7.f - value * (r.getHeight() - 14));
+        };
+        const auto putPoint = [&] (double time, float value, int row = 0)
+        {
+            const auto pt = point (time, value, row);
+            gesture (pt, pt);
+        };
+        choose ("MIDI lane", 2);
+        putPoint (0, 0);
+        putPoint (1, 1);
+        report ("controllers: linear CC interpolation", controls()[0].value (0.25, 0) == 32);
+        choose ("Curve shape", 2);
+        report ("controllers: smooth interpolation", controls()[0].value (0.25, 0) == 20);
+        gesture (point (1, 1), point (1.25, 0.75f));
+        report ("controllers: move point", controls()[0].points.count (1.25) && controls()[0].points.size() == 2);
+        tool ("Eraser");
+        putPoint (1.25, 0.75f);
+        report ("controllers: erase and undo", controls()[0].points.size() == 1 && undo() && controls()[0].points.size() == 2);
+        tool ("Select");
+        gesture (point (2, 0.1f), point (3, 0.9f), juce::ModifierKeys::shiftModifier);
+        report ("controllers: one undo for freehand", controls()[0].points.size() == 4 && undo() && controls()[0].points.size() == 2);
+        putPoint (2, 0.2f);
+        putPoint (3, 0.95f);
+        putPoint (3.75, 0.1f);
+        choose ("Second MIDI lane", 6);
+        putPoint (0.25, 1, 1);
+        putPoint (1.75, 0, 1);
+        putPoint (2, 1, 1);
+        putPoint (3.5, 0, 1);
+        report ("controllers: pedal holds until release", controls()[4].value (1.74, 4) == 127 && controls()[4].value (1.75, 4) == 0);
+        for (int k : { 1, 2, 3, 5, 6, 7 })
+        {
+            choose ("MIDI lane", k + 2);
+            putPoint (0.5, 0.75f);
+            putPoint (1.5, 0.5f);
+        }
+        report ("controllers: 14-bit pitch and centre", controls()[6].points[0.5] > 12000 && controls()[6].points[1.5] == 8192);
+        std::set<int> types;
+        for (auto* c : s.tracks[midiTrack]->track->getClips())
+            if (auto* m = dynamic_cast<te::MidiClip*> (c))
+                for (auto* e : m->getSequence().getControllerEvents()) types.insert (e->getType());
+        report ("controllers: playback sequence", types.count (1) && types.count (7) && types.count (10) && types.count (11)
+            && types.count (64) && types.count (74) && types.count (te::MidiControllerEvent::pitchWheelType)
+            && types.count (te::MidiControllerEvent::channelPressureType));
+        choose ("MIDI lane", 2);
+        for (int width : { 760, 1240 })
+        {
+            roll->setSize (width, 610);
+            tool ("Fit");
+            roll->mouseExit (event (*roll, {}, {}, 1, 0));
+            juce::FileOutputStream png (out.getChildFile ("curves-" + juce::String (width) + ".png"));
+            png.setPosition (0); png.truncate();
+            juce::PNGImageFormat().writeImageToStream (roll->createComponentSnapshot (roll->getLocalBounds()), png);
+        }
+        const auto savedCurves = juce::JSON::toString (midiCurves::write (controls()), true);
+        const auto curveFile = out.getChildFile ("controllers.mlab.zip");
+        report ("controllers: disk round trip", s.save (curveFile).wasOk() && s.open (curveFile).wasOk()
+            && roll->open (midiTrack, "k") && juce::JSON::toString (midiCurves::write (controls()), true) == savedCurves && data() == original);
+        const auto midiFile = out.getChildFile ("controllers.mid");
+        const bool exported = s.exportMidi (midiFile).wasOk();
+        juce::MidiFile file;
+        juce::FileInputStream stream (midiFile);
+        bool bend = false, pressure = false, released = false;
+        if (exported && file.readFrom (stream))
+            for (int i = 0; i < file.getNumTracks(); ++i)
+                for (auto* eventItem : *file.getTrack (i))
+                {
+                    auto& m = eventItem->message;
+                    if (m.isPitchWheel() && m.getPitchWheelValue() > 12000) bend = true;
+                    if (m.isChannelPressure() && m.getChannelPressureValue() > 0) pressure = true;
+                    if (m.isController() && m.getControllerNumber() == 64 && m.getControllerValue() == 0 && m.getTimeStamp() > 7 * file.getTimeFormat()) released = true;
+                }
+        report ("controllers: MIDI export", bend && pressure && released);
+        const auto loaded = s.importMedia (midiFile, 0);
+        report ("controllers: MIDI import", loaded.wasOk() && midiCurves::read (s.tracks.getLast()->json["clips"][0])[6].points.size() > 2);
+        const auto clipCopy = s.clip (midiTrack, "k").clone();
+        midiCurves::trim (clipCopy, 1);
+        const auto trimmed = midiCurves::read (clipCopy);
+        report ("controllers: trim carries current pedal state", trimmed[4].value (0, 4) == 127 && trimmed[4].value (0.75, 4) == 0);
+        s.setSolo (midiTrack, true);
+        midiCurves::Bank testPan;
+        testPan[2].shape = midiCurves::hold;
+        testPan[2].points = { {0, 0}, {1, 127} };
+        const auto wave = out.getChildFile ("controller-pan.wav");
+        const bool rendered = s.setControllers (midiTrack, "k", midiCurves::write (testPan)) && s.exportWav (wave).wasOk();
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> audio (formats.createReaderFor (wave));
+        bool pans = false;
+        if (rendered && audio && audio->numChannels == 2)
+        {
+            juce::AudioBuffer<float> window (2, (int) (audio->sampleRate * 0.18));
+            const auto louder = [&] (double time, int channel)
+            {
+                audio->read (&window, 0, window.getNumSamples(), (juce::int64) (time * audio->sampleRate), true, true);
+                const float a = window.getRMSLevel (channel, 0, window.getNumSamples());
+                return a > 0.00001f && a > 2 * window.getRMSLevel (1-channel, 0, window.getNumSamples());
+            };
+            pans = louder (3.1, 0) && louder (3.6, 1);
+        }
+        report ("controllers: rendered pan switches stereo channels", pans);
         return 0;
     }
 
@@ -508,6 +617,28 @@ int runWindowTest (const juce::StringArray& args)
     juce::LookAndFeel::setDefaultLookAndFeel (&look);
     {
         Session s ("Music Lab Studio Self Test", 256);
+        if (args.contains ("--layouts"))
+        {
+            MainView window (s);
+            const auto count = s.tracks.size();
+            for (int width : { 1280, 960 })
+            {
+                window.setSize (width, width == 960 ? 560 : 820);
+                for (auto name : {"Compose", "Perform", "Record view", "Mix", "Hide panel", "Show panel", "Master"})
+                {
+                    auto* b = findChild<juce::TextButton> (window, [&] (auto& c) { return c.getButtonText() == name && c.isVisible(); });
+                    if (b) b->triggerClick();
+                    wait (160);
+                    bool ok = b && b->getWidth() > 50 && s.tracks.size() == count && !s.isRecording();
+                    if (!juce::String(name).contains ("panel")) ok = ok && b->getToggleState();
+                    report (juce::String ("Layout ") + name, ok);
+                    juce::FileOutputStream png (out.getChildFile (juce::String(width) + name + ".png"));
+                    juce::PNGImageFormat().writeImageToStream (window.createComponentSnapshot (window.getLocalBounds()), png);
+                }
+            }
+            juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+            return 0;
+        }
         const auto error = useDevice (s, option (args, "--device"));
         report ("window: device", error.isEmpty(), error);
         MainView view (s);

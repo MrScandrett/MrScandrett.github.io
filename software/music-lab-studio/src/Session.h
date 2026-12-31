@@ -147,6 +147,8 @@ public:
     void storeLane (int,const Lane&,juce::var);
     int laneRevision = 0;
     juce::Result exportLoop (const juce::File&);
+    juce::Result importMusicXML (const juce::File&);
+    juce::Result exportMusicXML (const juce::File&);
     juce::Result exportMidi (const juce::File&);
     juce::Result exportStems (const juce::File&);
     static juce::String measureMix (const juce::File&);
@@ -301,6 +303,7 @@ public:
     void setLoop (Loop);
 
     /** Replaces a clip's notes, as one undo step. */
+    bool setControllers (int index, const juce::String& id, const juce::var& data);
     bool setNotes (int trackIndex, const juce::String& id, const juce::Array<juce::var>&);
     /** The same, with the clip's sheet-music marks (dynamics, hairpins, slurs). */
     bool setScore (int trackIndex, const juce::String& id, const juce::Array<juce::var>&, const juce::var& score, double length);

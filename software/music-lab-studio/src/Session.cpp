@@ -1,3 +1,7 @@
+#include "MidiCurves.h"
+#include "Common.h"
+#include "XTouchName.h"
+#include "MusicXML.h"
 #include "ScorePerformance.h"
 #include "TakeRange.h"
 #include "Session.h"
@@ -1350,6 +1354,12 @@ void Session::addClips (Track& t)
             if (! drums && t.standIn != nullptr)
                 sequence.addControllerEvent ({}, te::MidiControllerEvent::programChangeType, gmProgram (t.json["instrument"].toString()) << 7, nullptr);
 
+            midiCurves::render (c, beats, [&] (double beat, int cc, int value)
+            {
+                const int type = cc == -1 ? te::MidiControllerEvent::pitchWheelType :
+                                 cc == -2 ? te::MidiControllerEvent::channelPressureType : cc;
+                sequence.addControllerEvent (BeatPosition::fromBeats (beat), type, cc == -1 ? value : value << 7, nullptr);
+            });
             const auto instrument = drums ? String ("drums") : t.json["instrument"].toString();
             for (auto& e : performance38::play (c, instrument, spb, beats))
             {
@@ -1602,7 +1612,7 @@ bool Session::turnKeyboardsOn()
     bool turned = false;
     for (auto& d : engine.getDeviceManager().getMidiInDevices())
     {
-        const bool wanted = ! (dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()) != nullptr && keyboardsOff.contains (d->getName()));
+        const bool wanted = ! (dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()) != nullptr && (keyboardsOff.contains (d->getName()) || isXTouchOne(d->getName())));
         if (d->isEnabled() != wanted) { d->setEnabled (wanted); turned = true; }
     }
     return turned;
@@ -1619,7 +1629,7 @@ void Session::changeListenerCallback (juce::ChangeBroadcaster*)
 
     watches.clear();
     for (auto& d : engine.getDeviceManager().getMidiInDevices())
-        if (dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()) != nullptr)
+        if (dynamic_cast<te::PhysicalMidiInputDevice*> (d.get()) != nullptr && !isXTouchOne(d->getName()))
             watches.add (new Watch (*this, d));
 
     turnKeyboardsOn();
@@ -2183,6 +2193,7 @@ static void setEdges (const var& c, double from, double to, double spb)
     }
 
     set (c, "length", to - from);
+    midiCurves::trim (c, moved);
     if (auto* notes = c["notes"].getArray(); notes != nullptr && moved != 0)
         for (int i = notes->size(); --i >= 0;)
         {
@@ -2346,6 +2357,17 @@ void Session::applyLoop()
     edit->getTransport().looping = l.on;
 }
 
+bool Session::setControllers (int index, const String& id, const var& data)
+{
+    const auto c = clip (index, id);
+    if (! c["notes"].isArray() || isRecording() || isExporting()) return false;
+    if (juce::JSON::toString (c["studioControllers"], true) == juce::JSON::toString (data, true)) return true;
+    checkpoint();
+    set (c, "studioControllers", data);
+    clipsChanged (index);
+    return true;
+}
+
 bool Session::setNotes (int index, const String& id, const juce::Array<var>& list)
 {
     const auto c = clip (index, id);
@@ -2496,6 +2518,45 @@ int Session::duplicateTrack (int index)
     refreshNotes();
     changed();
     return index + 1;
+}
+
+Result Session::exportMusicXML (const File& file)
+{
+    return studioXML::write (*this,file);
+}
+
+Result Session::importMusicXML (const File& file)
+{
+    if (isRecording() || isExporting()) return Result::fail ("Finish recording or rendering first.");
+    studioXML::Song parsed;
+    if (auto r = studioXML::read (file,parsed); r.failed()) return r;
+    bool empty = true;
+    for (auto* t:tracks) if (t->json["clips"].size()>0) empty=false;
+    if (isPlaying()) stop();
+    checkpoint();
+    if (empty)
+    {
+        set (song.project,"sig",juce::Array<var>{parsed.beats,parsed.unit});
+        set (song.project,"scoreMeters",parsed.meters);
+        if (parsed.bpm>=40 && parsed.bpm<=240) set (song.project,"bpm",parsed.bpm);
+        auto key=studioXML::obj();
+        set (key,"root",(84+7*parsed.fifths+(parsed.minor?9:0))%12);
+        set (key,"scale",parsed.minor?"minor":"major");
+        set (song.project,"key",key);
+        applyTime(); applyLoop();
+    }
+    for (auto& part:parsed.parts)
+    {
+        auto track=song.addTrack(true,part.name);
+        set (track,"instrument",part.instrument);
+        auto clip=studioXML::obj();
+        set (clip,"type","midi"); set (clip,"id",SongFile::newId()); set (clip,"name",part.name);
+        set (clip,"start",0.); set (clip,"length",part.length); set (clip,"score",part.score); set (clip,"notes",part.notes);
+        track["clips"].getArray()->add(clip);
+        addTrack(track);
+    }
+    dirty=true; refreshNotes(); changed();
+    return Result::ok();
 }
 
 int Session::addTrack (bool instrument)
