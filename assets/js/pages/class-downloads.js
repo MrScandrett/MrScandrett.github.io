@@ -28,7 +28,7 @@
       icon: "ML",
       image: "assets/images/music-lab/studio-icon.png",
       actionLabel: "Download for Mac",
-      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/music-lab-studio-v0.2.51/Music-Lab-Studio-Mac.zip",
+      url: "https://github.com/MrScandrett/MrScandrett.github.io/releases/download/music-lab-studio-v0.2.67/Music-Lab-Studio-Mac.zip",
       direct: true,
       info: "Early version 0.2 · 22 MB · macOS 12 or later",
       steps: [
