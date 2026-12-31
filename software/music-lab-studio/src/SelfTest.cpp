@@ -754,6 +754,14 @@ int runWindowTest (const juce::StringArray& args)
             juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
             return failed;
         }
+        if (args.contains ("--close"))      // closing the window while the Ableton library is still being read
+        {
+            { MainView window (s); }
+            wait (3000);
+            report ("Window closed during the Ableton scan", true);
+            juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+            return 0;
+        }
         if (args.contains ("--layouts"))
         {
             MainView window (s);

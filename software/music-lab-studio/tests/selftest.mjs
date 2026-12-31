@@ -359,6 +359,7 @@ if (chainOnly) {
   process.exit(bad ? 1 : 0);
 }
 const deskResults = args.includes('--phase1') ? [] : [...await desk(), ...await takes()];
+if (!args.includes('--phase1')) { const c = await launch('--uitest', ['--close']); run.stdout += c.stdout; run.error ||= c.error; run.stderr += c.stderr; }
 if (option('--device') && option('--effect')) { const w = await launch('--uitest'); run.stdout += w.stdout; run.error ||= w.error; run.stderr += w.stderr; }
 if (option('--device')) {
   // A pretend keyboard run as its own program, so notes arrive the way a real one sends them.

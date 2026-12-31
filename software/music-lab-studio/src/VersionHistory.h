@@ -7,6 +7,7 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
+        { "0.2.68", "Quitting while Ableton sounds load", "Closing Studio while it is still looking through your Ableton library no longer crashes." },
         { "0.2.67", "Live stage", "Command-Shift-P opens the performance keyboard. Learn spare MIDI controllers for expression, modulation, brightness and sustain. Escape cancels Learn or returns to the editor." },
         { "0.2.66", "Accessibility", "Open View > Accessibility for scaling, high contrast and reduced motion. F6 cycles workspaces, transport and settings. Tab moves between controls. Escape returns focus to the editor." },
         { "0.2.65", "Hear armed", "Arm a hardware input and use Hear armed to audition its EQ and effects before a take. Use headphones. Change arming or stop the take to clear monitoring." },

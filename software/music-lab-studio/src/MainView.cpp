@@ -1360,10 +1360,11 @@ MainView::MainView (Session& s) : session (s)
     applyTheme();
     select (0);
     say ("Ready. Play the letter keys A to L or a MIDI keyboard, or press Record.");
-    session.ableton.find ([this]
+    session.ableton.find ([safe = juce::Component::SafePointer<MainView> (this)]
     {
-        abletonReady = true;
-        if (const int n = session.ableton.presets().size(); n > 0 && ! busy) say (juce::String (n) + " Ableton sounds are ready under Choose a sound.");
+        if (safe == nullptr) return;        // the window can close before the library has been read
+        safe->abletonReady = true;
+        if (const int n = safe->session.ableton.presets().size(); n > 0 && ! safe->busy) safe->say (juce::String (n) + " Ableton sounds are ready under Choose a sound.");
     });
     head.toX = [this] (double seconds) { return Scale (*this).x ({}, seconds); };
     head.onDrag = [this] (float x, const juce::ModifierKeys& mods) { scrub (x, mods); };
