@@ -198,7 +198,7 @@
     if (id === 'setup') return {
       art: `<g><rect x="6" y="8" width="108" height="90" rx="10" fill="#d8f2ec"/><text x="60" y="25" font-weight="bold" font-size="11">1 · Near the fret</text><line x1="20" y1="54" x2="100" y2="54" stroke="#263d46" stroke-width="2.5"/><line x1="74" y1="34" x2="74" y2="74" stroke="#536872" stroke-width="3"/><circle cx="62" cy="54" r="8" fill="#177663"/><text x="60" y="88" font-size="10">Just behind wire</text></g>` +
         `<g><rect x="129" y="8" width="108" height="90" rx="10" fill="#e0ebfc"/><text x="183" y="25" font-weight="bold" font-size="11">2 · Thumb &amp; arch</text><text x="183" y="57" font-size="24">🤏</text><text x="183" y="88" font-size="10">Curved fingertips</text></g>` +
-        `<g><rect x="252" y="8" width="108" height="90" rx="10" fill="#ffebca"/><text x="306" y="25" font-weight="bold" font-size="11">3 · Tune low → high</text><text x="306" y="57" font-size="16" font-weight="bold">E A D G B e</text><text x="306" y="88" font-size="10">Relaxed wrist</text></g>`,
+        `<g><rect x="252" y="8" width="108" height="90" rx="10" fill="#ffebca"/><text x="306" y="25" font-weight="bold" font-size="11">3 · Tune low → high</text><text x="306" y="57" font-size="16" font-weight="bold">E A D G B e</text><text x="306" y="88" font-size="10">Thick to thin</text></g>`,
       caption: 'Press just behind the fret wire with curved fingertips, keep your thumb behind the neck, and tune E–A–D–G–B–e.',
       alt: 'Three guitar posture steps: press just behind the fret wire, arch fingertips with thumb behind neck, and tune strings E A D G B e.'
     };

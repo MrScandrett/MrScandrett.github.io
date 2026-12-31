@@ -11,7 +11,7 @@
 body:has(.instrument-workspace) .gtr-hero { margin-bottom: .75rem; }
 body:has(.instrument-workspace) .gtr-hero .hero-lede { margin: .5rem 0 .9rem; max-width: 60ch; }
 
-/* ---- one view at a time (screen only: a printout still holds the whole lesson) ---- */
+/* ---- one view at a time (screen only: a printout still holds every lesson section) ---- */
 @media screen {
   main[data-guitar-view="home"] > #stations,
   main[data-guitar-view="tool"] > :is(#stations, .gtr-hero),
@@ -24,7 +24,12 @@ body:has(.instrument-workspace) .gtr-hero .hero-lede { margin: .5rem 0 .9rem; ma
   #guitarWorkspace[data-iw-view="home"] .iw-navigation > button:not(.iw-settings) { display: none !important; }
 }
 main[data-guitar-view] > :is(#stations, #guitarWorkspace) { scroll-margin-top: calc(var(--iw-sticky-top, 0px) + .5rem); }
-@media print { .gp-foot, .gp-heading, .gp-start { display: none !important; } }
+/* On paper: what there is to read. The tools and the sound cards are only buttons there, and #guides prints their content properly. */
+@media print {
+  .gp-foot, .gp-heading, .gp-start, body:not(.gc-printing-practice) #guitarWorkspace, #techniques { display: none !important; }
+  #history figure img { width: auto !important; max-width: 100%; max-height: 1.8in !important; }
+  :is(#intervals, #pane-practice) button { display: none !important; }
+}
 
 /* ---- path heading, in the workspace toolbar ---- */
 .gp-heading { display: none; align-items: baseline; gap: .35rem .75rem; flex-wrap: wrap; flex: 1 1 0; min-width: 0; padding-inline-start: .75rem; }
@@ -73,6 +78,8 @@ main[data-guitar-view] > :is(#stations, #guitarWorkspace) { scroll-margin-top: c
 .gp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: 1rem .75rem; }
 .gp-foot[hidden], .gp-foot [hidden] { display: none; }
 .gp-foot a { display: inline-flex; align-items: center; min-height: 48px; padding: .5rem 1.1rem; border-radius: 999px; font-weight: 700; text-decoration: none; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); }
+.gp-foot .gp-prints { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1rem; margin: 0; }
+.gp-foot .gp-prints a { flex: none; min-height: 44px; padding: 0 .2rem; border: 0; border-radius: 4px; font-weight: 600; text-decoration: underline; color: var(--accent-text, var(--text)); }
 .gp-foot .gp-done { margin-inline-start: auto; background: var(--accent, #0066cc); border-color: transparent; color: var(--accent-contrast, #fff); }
 #guitarWorkspace:is(:fullscreen, .creation-app-expanded) > .gp-foot { display: none; }
 
@@ -82,6 +89,7 @@ main[data-guitar-view] > :is(#stations, #guitarWorkspace) { scroll-margin-top: c
   .gp-tool span span { display: none; }
   .gp-foot a { flex: 1 1 100%; justify-content: center; }
   .gp-foot .gp-done { order: -1; }
+  .gp-foot .gp-prints { flex-basis: 100%; justify-content: flex-start; }
 }
 @media (max-width: 380px) {
   .gp-tools .gp-shelf-items { grid-template-columns: minmax(0, 1fr); }

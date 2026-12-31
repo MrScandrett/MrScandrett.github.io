@@ -25,8 +25,9 @@ test('microphone tuner detects guitar fundamentals, detuning, silence and releas
     await page.locator('.iw-navigation select').selectOption('0');
     await page.locator('#first-sound').evaluate(el => el.open = true);
     await page.setViewportSize({ width: 1280, height: 800 });
-    assert.ok((await page.locator('#guitarWorkspace').boundingBox()).height < 640, 'Tuning workspace fits a laptop viewport below site navigation');
-    assert.equal(await page.locator('.iw-navigation select option:checked').textContent(), "Let's Tune!");
+    const headerHeight = (await page.locator('.site-header').boundingBox()).height;
+    assert.ok((await page.locator('#guitarWorkspace').boundingBox()).height <= 800 - headerHeight, 'Tuning workspace fits a laptop viewport below site navigation');
+    assert.equal(await page.locator('.iw-navigation select option:checked').textContent(), 'First sound');
     await page.locator('.gt-tuner-start').click();
     await page.waitForFunction(() => document.querySelector('.guitar-tuner').dataset.tuning === 'in');
     assert.equal(await page.locator('.gt-tuner-note').textContent(), 'A2');

@@ -367,6 +367,7 @@ body[data-gc-color-mode="bw"] .gc-finger-badge { background: #1a1a1a; color: #ff
 .gc-board .gc-cell:focus-visible, .gc-btn:focus-visible, .gc-pick-btn:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #247bc1; outline-offset: 3px; }
 .studio-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
 .studio-controls label { display: grid; gap: .35rem; font-weight: 600; }
+.studio-controls label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; }
 .studio-controls select, .studio-controls input[type=number], #studioInterval, #studioSize { max-width: 100%; min-height: 44px; padding: .5rem; font: inherit; background: #fff; color: #302219; border: 1px solid #8b7968; border-radius: 5px; }
 .studio-controls input[type=number] { width: 7rem; }
 .studio-tab { overflow-x: auto; padding: 1rem; background: #f5f1ea; color: #241a12; font: 600 1rem/1.65 'JetBrains Mono',monospace; border-left: 4px solid #705032; }
@@ -743,3 +744,6 @@ body[data-gc-color-mode="bw"] .gc-finger-badge { background: #1a1a1a; color: #ff
 @media print {
   .gt-tab-quiz-controls, .gt-piece-controls, .gt-strum-lab .studio-controls, .gt-strum-card button { display: none; }
 }
+
+/* Print: the seven-chord ladder wraps onto rows. On one line it was wider than the paper, so the whole lesson printed at 67%. */
+@media print { .gc-ladder-strip { flex-wrap: wrap; overflow: visible; } }

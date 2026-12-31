@@ -65,7 +65,15 @@
     if (indexOf(raw.last) >= 0) state.last = raw.last;
     return state;
   }
-  var api = { PHASES: PHASES, STEPS: STEPS, nextStep: nextStep, countDone: countDone, cleanState: cleanState };
+  /* The printable guides that go with each step and tool (ids in guitar-guides-*.js). */
+  var PRINTS = {
+    'first-sound': ['parts-and-tuning'], anatomy: ['parts-and-tuning', 'note-map'], setup: ['hands-and-fingers'], reading: ['reading-tab', 'tab-symbols'],
+    progressions: ['open-chords', 'chords-in-keys'], playapiece: ['rhythm', 'picking'],
+    intervals: ['intervals'], chordtypes: ['chord-recipes', 'color-chords'], 'triad-assistance': ['chord-recipes'],
+    arpeggios: ['caged'], voicings: ['barre-chords', 'caged'], 'next-pieces': ['practice-plan'], check: ['practice-plan'],
+    encyclopedia: ['open-chords', 'barre-chords', 'color-chords'], builder: ['chord-recipes'], scales: ['major-scale', 'minor-scale', 'pentatonic-blues'], guitarTechnique: ['hands-and-fingers'], techniques: ['techniques', 'picking']
+  };
+  var api = { PRINTS: PRINTS, PHASES: PHASES, STEPS: STEPS, nextStep: nextStep, countDone: countDone, cleanState: cleanState };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   /* ---------------------------------------------------------------- the page */
@@ -74,7 +82,9 @@
     ['encyclopedia', '📚', 'Chord library', 'Any chord, any key.'],
     ['builder', '🧱', 'Chord builder', 'Pick notes, get a name.'],
     ['scales', '🪜', 'Scales', 'Any scale or mode.'],
-    ['guitarTechnique', '🖐️', 'Finger exercises', 'Hanon-style patterns.']
+    ['guitarTechnique', '🖐️', 'Finger exercises', 'Hanon-style patterns.'],
+    ['techniques', '👂', 'Techniques', 'Hear 28 ways to play a note.'],
+    ['guides', '🖨️', 'Printable guides', 'One page each, to keep.']
   ];
   var MORE = [
     ['history', 'Guitar history'], ['pane-vocab', 'Vocabulary'], ['pane-practice', 'My practice list'],
@@ -181,6 +191,12 @@
       var step = current, i = step ? indexOf(step.id) : 0, after = STEPS[i + 1];
       var prev = el('a', 'gp-prev', i ? '‹ ' + STEPS[i - 1].title : '‹ Guitar path', foot);
       prev.href = i ? '#' + STEPS[i - 1].id : '#stations';
+      var ids = view === 'tool' ? Object.keys(PRINTS).filter(function (id) { return openPanel().querySelector('#' + id); }) : [shown];
+      var guides = global.GuitarGuides ? global.GuitarGuides.GUIDES.filter(function (g) { return ids.some(function (id) { return (PRINTS[id] || []).indexOf(g.id) >= 0; }); }) : [];
+      if (guides.length) {
+        var prints = el('p', 'gp-prints', '🖨️ Print a guide: ', foot);
+        guides.forEach(function (g) { el('a', null, g.title, prints).href = '#guide-' + g.id; });
+      }
       if (!step) return;
       var next = el('a', 'gp-done', after ? '✓ Done. Next: ' + after.title + ' ›' : '✓ Done. Finish the path', foot);
       next.href = after ? '#' + after.id : '#stations';

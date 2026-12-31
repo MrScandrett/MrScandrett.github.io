@@ -95,6 +95,11 @@
     'G7': [3, 2, 'x', 'x', 'x', 1],
     'F': [1, 3, 4, 2, 1, 1],
     'Fm': [1, 3, 4, 1, 1, 1],
+    'Dsus2': ['x', 'x', 'x', 1, 3, 'x'],
+    'Dsus4': ['x', 'x', 'x', 1, 3, 4],
+    'Asus2': ['x', 'x', 1, 2, 'x', 'x'],
+    'Asus4': ['x', 'x', 1, 2, 3, 'x'],
+    'Em7': ['x', 2, 'x', 'x', 'x', 'x'],
     'B7': ['x', 2, 1, 3, 'x', 4],
     'Bm': ['x', 1, 3, 4, 2, 1],
     'B': ['x', 1, 2, 3, 4, 1]
@@ -172,6 +177,21 @@
     'add9': { E: [0, 2, 4, 1, 0, 0], A: [null, 0, 2, 4, 2, 0] },
     '5': { E: [0, 2, 2, null, null, null], A: [null, 0, 2, 2, null, null] }
   };
+
+  /* The fingers teachers give the forms everyone moves. computeFingering() would lay one flat finger where two belong
+     (1 2 2 for a power chord, not 1 3 4). A form left out of this table is worked out. */
+  var MOVABLE_FINGERS = {
+    '': { E: [1, 3, 4, 2, 1, 1], A: ['x', 1, 2, 3, 4, 1], D: ['x', 'x', 1, 2, 4, 3] },
+    'm': { E: [1, 3, 4, 1, 1, 1], A: ['x', 1, 3, 4, 2, 1] },
+    '7': { E: [1, 3, 1, 2, 1, 1], A: ['x', 1, 3, 1, 4, 1] },
+    'maj7': { E: [1, 4, 2, 3, 1, 1], A: ['x', 1, 3, 2, 4, 1] },
+    'm7': { E: [1, 3, 1, 1, 1, 1], A: ['x', 1, 3, 1, 2, 1] },
+    'sus2': { A: ['x', 1, 3, 4, 1, 1] },
+    'sus4': { E: [1, 2, 3, 4, 1, 1], A: ['x', 1, 2, 3, 4, 1] },
+    '5': { E: [1, 3, 4, 'x', 'x', 'x'], A: ['x', 1, 3, 4, 'x', 'x'] }
+  };
+  /* The same forms at the nut, where open strings do the barre's job. */
+  var NUT_FINGERS = { 'E5': ['o', 1, 2, 'x', 'x', 'x'], 'A5': ['x', 'o', 1, 2, 'x', 'x'], 'Esus4': ['o', 2, 3, 4, 'o', 'o'] };
 
   /* Pitch class each shape's own letter represents — the shift amount for a target
      root is just targetRootPC - this, independent of any particular string. */
@@ -313,6 +333,12 @@
     return offsets.map(function (off) { return off === null ? 'x' : off + shift; });
   }
 
+  function barreFingers(rootPC, chordType, formKey, frets) {
+    var atNut = rootPC === CAGED_REF_PC[formKey], table = MOVABLE_FINGERS[chordType.suffix];
+    var known = atNut ? NUT_FINGERS[PITCHES[rootPC] + chordType.suffix] : table && table[formKey];
+    return known ? known.slice() : computeFingering(frets);
+  }
+
   /* Which movable CAGED forms (besides the primary voicing) apply to this root/type,
      in C-A-G-E-D order. */
   function availableForms(rootPC, chordType) {
@@ -400,7 +426,7 @@
     if (inversionIndex === 0 && formKey && CAGED_REF_PC.hasOwnProperty(formKey)) {
       var bFrets = barreShape(rootPC, chordType, formKey);
       if (bFrets) {
-        return { frets: bFrets, fingers: computeFingering(bFrets), source: 'barre-' + formKey, key: key, inversionIndex: 0 };
+        return { frets: bFrets, fingers: barreFingers(rootPC, chordType, formKey, bFrets), source: 'barre-' + formKey, key: key, inversionIndex: 0 };
       }
     }
     if (inversionIndex === 0 && OPEN_SHAPES[key]) {
@@ -416,7 +442,7 @@
       if (defaultForm) {
         var dFrets = barreShape(rootPC, chordType, defaultForm);
         if (dFrets) {
-          return { frets: dFrets, fingers: computeFingering(dFrets), source: 'barre-' + defaultForm, key: key, inversionIndex: 0 };
+          return { frets: dFrets, fingers: barreFingers(rootPC, chordType, defaultForm, dFrets), source: 'barre-' + defaultForm, key: key, inversionIndex: 0 };
         }
       }
     }
@@ -557,7 +583,58 @@
     return { notes: notes, uniquePCs: uniquePCs, bassPC: bassPC, matches: matches };
   }
 
+  /* Standard vertical chord box for printed sheets (practice list, printable guides): strings run low E (left) to high e
+     (right), frets run down. x / o above the nut, finger numbers inside the dots, the root
+     drawn as a square, barres as one bar, string names and chord degrees underneath. */
+  function chordBoxSVG(frets, fingers, degrees, label, minRows) {
+    var NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
+    var fretted = frets.filter(function (n) { return typeof n === 'number' && n > 0; });
+    var minF = fretted.length ? Math.min.apply(null, fretted) : 1;
+    var maxF = fretted.length ? Math.max.apply(null, fretted) : 1;
+    var base = maxF <= 5 ? 1 : minF;
+    var rows = Math.max(minRows || 5, maxF - base + 1);
+    var SG = 28, FG = 34, L = 44, T = 42, W = SG * 5, H = FG * rows;
+    var X = function (i) { return L + i * SG; };
+    var Y = function (fret) { return T + (fret - base + 0.5) * FG; };
+    var o = ['<svg class="gc-chordbox" viewBox="0 0 ' + (L + W + 26) + ' ' + (T + H + 52) + '" role="img" aria-label="' + (label || 'Chord diagram') + '">'];
+    for (var r = 0; r <= rows; r++) o.push('<line x1="' + L + '" x2="' + (L + W) + '" y1="' + (T + r * FG) + '" y2="' + (T + r * FG) + '" stroke="#555" stroke-width="1.4"/>');
+    if (base === 1) o.push('<rect x="' + (L - 1) + '" y="' + (T - 4) + '" width="' + (W + 2) + '" height="6" fill="#111"/>');
+    else o.push('<text x="' + (L - 16) + '" y="' + (T + FG / 2 + 6) + '" text-anchor="end" class="gc-cb-fret">' + base + 'fr</text>');
+    for (var i = 0; i < 6; i++) {
+      o.push('<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + T + '" y2="' + (T + H) + '" stroke="#111" stroke-width="' + (1 + (5 - i) * 0.18).toFixed(2) + '"/>');
+      var v = frets[i], deg = degrees && degrees[i];
+      if (v === 0) o.push('<circle cx="' + X(i) + '" cy="' + (T - 18) + '" r="6.5" fill="' + (deg && deg.isRoot ? '#111' : '#fff') + '" stroke="#111" stroke-width="2"/>');
+      else if (typeof v !== 'number') o.push('<path d="M' + (X(i) - 6) + ' ' + (T - 24) + 'l12 12M' + (X(i) + 6) + ' ' + (T - 24) + 'l-12 12" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>');
+      o.push('<text x="' + X(i) + '" y="' + (T + H + 22) + '" text-anchor="middle" class="gc-cb-str">' + NAMES[i] + '</text>');
+      if (typeof v === 'number' && deg) o.push('<text x="' + X(i) + '" y="' + (T + H + 42) + '" text-anchor="middle" class="gc-cb-deg">' + String(deg.label).replace(/^b/, '\u266d').replace(/^#/, '\u266f') + '</text>');
+    }
+    /* A finger holding the same fret on two or more strings is a barre: draw one bar. */
+    var barred = {};
+    [1, 2, 3, 4].forEach(function (f) {
+      var at = [];
+      frets.forEach(function (fr, i) { if (fingers && fingers[i] === f && typeof fr === 'number' && fr > 0) at.push({ i: i, fr: fr }); });
+      if (at.length < 2) return;
+      var fr = Math.min.apply(null, at.map(function (a) { return a.fr; }));
+      var strs = at.filter(function (a) { return a.fr === fr; }).map(function (a) { return a.i; });
+      if (strs.length < 2) return;
+      var lo = Math.min.apply(null, strs), hi = Math.max.apply(null, strs);
+      o.push('<rect x="' + (X(lo) - 12) + '" y="' + (Y(fr) - 12) + '" width="' + ((hi - lo) * SG + 24) + '" height="24" rx="12" fill="#111"/>');
+      o.push('<text x="' + X(lo) + '" y="' + (Y(fr) + 6) + '" text-anchor="middle" class="gc-cb-num">' + f + '</text>');
+      strs.forEach(function (i) { barred[i] = true; });
+    });
+    frets.forEach(function (fr, i) {
+      if (typeof fr !== 'number' || fr < 1 || barred[i]) return;
+      var deg = degrees && degrees[i], root = deg && deg.isRoot;
+      var cx = X(i), cy = Y(fr), f = fingers && typeof fingers[i] === 'number' ? fingers[i] : '';
+      o.push(root ? '<rect x="' + (cx - 12) + '" y="' + (cy - 12) + '" width="24" height="24" rx="5" fill="#111"/>' : '<circle cx="' + cx + '" cy="' + cy + '" r="12.5" fill="#111"/>');
+      o.push('<text x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle" class="gc-cb-num">' + f + '</text>');
+    });
+    o.push('</svg>');
+    return o.join('');
+  }
+
   window.GuitarTheory = {
+    chordBoxSVG: chordBoxSVG,
     findVoicings: findVoicings,
     PITCHES: PITCHES,
     ROOT_NAMES: ROOT_NAMES,
@@ -621,7 +698,8 @@
   if (window.AudioKit) window.AudioKit.onStop(stop);
 
   /* Pluck one note. `opts.delay` offsets the start time (seconds from now) so
-     chords can be strummed or arpeggiated by calling this repeatedly. */
+     chords can be strummed or arpeggiated by calling this repeatedly.
+     `destination` and `settings` go to AudioKit.note; `onVoice(voice, at)` lets a caller bend the ringing note. */
   async function pluck(freq, opts) {
     opts = opts || {};
     var audioCtx = getContext();
@@ -648,9 +726,13 @@
       velocity: vel,
       at: at,
       duration: duration,
+      destination: opts.destination,
+      settings: opts.settings,
       onEnded: function (v) { activeVoices.delete(v); }
     });
-    if (voice) activeVoices.add(voice);
+    if (!voice) return;
+    activeVoices.add(voice);
+    if (opts.onVoice) opts.onVoice(voice, at);
   }
 
   /* All notes together with a short sweep offset: downstroke (low→high) or upstroke (reverse). */
@@ -1869,55 +1951,7 @@ document.addEventListener('DOMContentLoaded', function () {
     renderPracticeListUI();
   });
 
-  /* Standard vertical chord box for the printed sheet: strings run low E (left) to high e
-     (right), frets run down. x / o above the nut, finger numbers inside the dots, the root
-     drawn as a square, barres as one bar, string names and chord degrees underneath. */
-  function chordBoxSVG(frets, fingers, degrees) {
-    var NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
-    var fretted = frets.filter(function (n) { return typeof n === 'number' && n > 0; });
-    var minF = fretted.length ? Math.min.apply(null, fretted) : 1;
-    var maxF = fretted.length ? Math.max.apply(null, fretted) : 1;
-    var base = maxF <= 5 ? 1 : minF;
-    var rows = Math.max(5, maxF - base + 1);
-    var SG = 28, FG = 34, L = 44, T = 42, W = SG * 5, H = FG * rows;
-    var X = function (i) { return L + i * SG; };
-    var Y = function (fret) { return T + (fret - base + 0.5) * FG; };
-    var o = ['<svg class="gc-chordbox" viewBox="0 0 ' + (L + W + 26) + ' ' + (T + H + 52) + '" role="img" aria-label="Chord diagram">'];
-    for (var r = 0; r <= rows; r++) o.push('<line x1="' + L + '" x2="' + (L + W) + '" y1="' + (T + r * FG) + '" y2="' + (T + r * FG) + '" stroke="#555" stroke-width="1.4"/>');
-    if (base === 1) o.push('<rect x="' + (L - 1) + '" y="' + (T - 4) + '" width="' + (W + 2) + '" height="6" fill="#111"/>');
-    else o.push('<text x="' + (L - 12) + '" y="' + (T + FG / 2 + 6) + '" text-anchor="end" class="gc-cb-fret">' + base + 'fr</text>');
-    for (var i = 0; i < 6; i++) {
-      o.push('<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + T + '" y2="' + (T + H) + '" stroke="#111" stroke-width="' + (1 + (5 - i) * 0.18).toFixed(2) + '"/>');
-      var v = frets[i], deg = degrees && degrees[i];
-      if (v === 0) o.push('<circle cx="' + X(i) + '" cy="' + (T - 18) + '" r="6.5" fill="' + (deg && deg.isRoot ? '#111' : '#fff') + '" stroke="#111" stroke-width="2"/>');
-      else if (typeof v !== 'number') o.push('<path d="M' + (X(i) - 6) + ' ' + (T - 24) + 'l12 12M' + (X(i) + 6) + ' ' + (T - 24) + 'l-12 12" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>');
-      o.push('<text x="' + X(i) + '" y="' + (T + H + 22) + '" text-anchor="middle" class="gc-cb-str">' + NAMES[i] + '</text>');
-      if (typeof v === 'number' && deg) o.push('<text x="' + X(i) + '" y="' + (T + H + 42) + '" text-anchor="middle" class="gc-cb-deg">' + String(deg.label).replace(/^b/, '\u266d').replace(/^#/, '\u266f') + '</text>');
-    }
-    /* A finger holding the same fret on two or more strings is a barre: draw one bar. */
-    var barred = {};
-    [1, 2, 3, 4].forEach(function (f) {
-      var at = [];
-      frets.forEach(function (fr, i) { if (fingers && fingers[i] === f && typeof fr === 'number' && fr > 0) at.push({ i: i, fr: fr }); });
-      if (at.length < 2) return;
-      var fr = Math.min.apply(null, at.map(function (a) { return a.fr; }));
-      var strs = at.filter(function (a) { return a.fr === fr; }).map(function (a) { return a.i; });
-      if (strs.length < 2) return;
-      var lo = Math.min.apply(null, strs), hi = Math.max.apply(null, strs);
-      o.push('<rect x="' + (X(lo) - 12) + '" y="' + (Y(fr) - 12) + '" width="' + ((hi - lo) * SG + 24) + '" height="24" rx="12" fill="#111"/>');
-      o.push('<text x="' + X(lo) + '" y="' + (Y(fr) + 6) + '" text-anchor="middle" class="gc-cb-num">' + f + '</text>');
-      strs.forEach(function (i) { barred[i] = true; });
-    });
-    frets.forEach(function (fr, i) {
-      if (typeof fr !== 'number' || fr < 1 || barred[i]) return;
-      var deg = degrees && degrees[i], root = deg && deg.isRoot;
-      var cx = X(i), cy = Y(fr), f = fingers && typeof fingers[i] === 'number' ? fingers[i] : '';
-      o.push(root ? '<rect x="' + (cx - 12) + '" y="' + (cy - 12) + '" width="24" height="24" rx="5" fill="#111"/>' : '<circle cx="' + cx + '" cy="' + cy + '" r="12.5" fill="#111"/>');
-      o.push('<text x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle" class="gc-cb-num">' + f + '</text>');
-    });
-    o.push('</svg>');
-    return o.join('');
-  }
+  var chordBoxSVG = GT.chordBoxSVG;
 
   /* Clean horizontal neck for the printed scale: high e on top like tab, fret numbers above,
      inlay dots below, roots as black squares, other scale tones as outlined circles. */

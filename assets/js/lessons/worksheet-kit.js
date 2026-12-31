@@ -106,16 +106,19 @@
     try { return window.QR.toSvg(window.QR.encode(url, 'M'), { label }); } catch { return ''; }
   }
 
-  // pages: [{ cls, kicker (html), title, how, tip (html), body (html) }]. opts: { title, lesson, names, qr, ink, css, sheet }.
+  // A page's own sheet and qr win over the shared ones, so one printout can hold several sheets.
+  // pages: [{ cls, sheet, qr, kicker (html), title, how, tip (html), body (html) }]. opts: { title, lesson, names, qr, ink, css, sheet }.
   function documentHtml(opts) {
-    const qr = opts.qr ? qrSvg(opts.qr, 'Link to the ' + opts.lesson + ' lesson') : '';
     const n = opts.pages.length;
-    const pages = opts.pages.map((page, i) => '<section class="page ' + (page.cls || '') + '">' +
+    const pages = opts.pages.map((page, i) => {
+      const link = page.qr || opts.qr, qr = link ? qrSvg(link, 'Link to the ' + opts.lesson + ' lesson') : '';
+      return '<section class="page ' + (page.cls || '') + '">' +
       '<header><div><p class="kicker">' + page.kicker + '</p><h1>' + esc(page.title) + '</h1></div>' +
       (opts.names ? '<p class="who">Name <span class="line"></span><br>Date <span class="line short"></span></p>' : '') + '</header>' +
       '<p class="how">' + esc(page.how) + '</p>' + (page.tip || '') + page.body +
-      '<footer><span>ClassroomOS · ' + esc(opts.lesson) + ' · Sheet ' + esc(opts.sheet) + (n > 1 ? ' · Page ' + (i + 1) + ' of ' + n : '') + '</span>' +
-      (qr ? '<span class="qr"><small>Open the lesson</small>' + qr + '</span>' : '') + '</footer></section>').join('');
+      '<footer><span>ClassroomOS · ' + esc(opts.lesson) + ' · Sheet ' + esc(page.sheet || opts.sheet) + (n > 1 && !page.sheet ? ' · Page ' + (i + 1) + ' of ' + n : '') + '</span>' +
+      (qr ? '<span class="qr"><small>Open the lesson</small>' + qr + '</span>' : '') + '</footer></section>';
+    }).join('');
     const ink = opts.ink ? '#111' : '#b3261e', tint = opts.ink ? '#efefef' : '#f1efe8', side = opts.ink ? '#f6f6f6' : '#f7f3ea';
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(opts.title) + '</title><style>' +
       ':root{--ink:' + ink + ';--tint:' + tint + ';--side:' + side + '}' +

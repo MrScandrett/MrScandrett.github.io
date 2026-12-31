@@ -8,6 +8,8 @@ paths:
   - "assets/js/rhythm-engine.js"
   - "assets/js/drum-*"
   - "lessons/music/instruments/**"
+  - "assets/js/lessons/guitar-*"
+  - "tests/guitar-*.test.mjs"
   - "tests/instrument-jam.test.mjs"
   - "tests/rhythm-engine.test.mjs"
   - "tests/drum-workspace.test.mjs"
@@ -34,6 +36,24 @@ a beat and a four-bar loop. The piano's version is its First sound keyboard (`in
 - Match a new sound's `gain` to its neighbours by rendering it in an `OfflineAudioContext`, not by ear alone.
 - Letter keys only play while the board is on screen and focus isn't in a field or another tool.
 - Tests: `node --test tests/instrument-jam.test.mjs tests/piano-voices.test.mjs`, and `tests/browser/instrument-jam.test.mjs`.
+
+## Guitar: printable guides
+
+`#guides` in the guitar lesson is a shelf of ready-made one-page guides. `guitar-guides-core.js` (pure) has the drawing helpers
+(`tab()`, `neck()`, `box()`, `hand()`), shared CSS and `add()`, which files a guide under its `GROUPS` heading and numbers it; `guitar-guides-basics.js` holds First steps, `guitar-guides-chords.js` the chord sheets, `guitar-guides-scales.js` the scale and fretboard sheets, `guitar-guides-techniques.js` the technique sheets, and `guitar-guides-practice.js` the practice sheets.
+`guitar-guides.js` lists, previews and prints them through `worksheet-kit.js`, and `#guide-<id>` opens one. The build-your-own sheet stays `#worksheet`.
+
+- Draw chords with `GuitarTheory.chordBoxSVG()` from `getChordShape()`, never a hand-typed shape, and work out words about a shape from the shape too.
+  A new open chord needs its fingers in `FINGERS`; without them `computeFingering()` guesses, often a flattened finger. Moved E and A shapes take theirs from `MOVABLE_FINGERS`.
+- One letter page each, readable with **Black ink only** on: colour is never the only signal. The page clips what doesn't fit, so print it and look above the footer.
+- Tab examples are data, `[string 1-6, fret]`: get note names from `noteName()`, and add a test for anything the words claim about them.
+- **Techniques** (`#techniques`, `guitar-techniques.js`): each definition, tab picture and sound is one entry in `TECHNIQUES` in `guitar-guides-techniques.js`, used by the sheet and the screen.
+  A hammer-on, bend or slide is one plucked note moved with `voice.glide()` (`GuitarAudio.pluck`'s `onVoice`), never a second pluck. `tests/browser/guitar-techniques.test.mjs` records the page and measures the pitch.
+- **Print all** puts every guide in one document: `scopeCss()` holds each guide's styles to its own page with `:where()`, so keep guide CSS to plain rules (no `@media`, no nesting).
+- `PRINTS` in `guitar-path.js` lists the guides offered at the end of each step and tool. A new guide needs a place there; a test checks.
+- The lesson's own printout leaves out the tools and the sound cards (`guitar-path.css`).
+- `data-station-plain` on a station drops the picture strip and the Add to worksheet button.
+- Tests: `node --test tests/guitar-guides.test.mjs tests/guitar-lesson.test.mjs`.
 
 ## Drums: one workspace, one state
 

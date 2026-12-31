@@ -127,3 +127,13 @@ test('every step of the path exists on the page', () => {
   assert.equal(new Set(path.STEPS.map(s => s.id)).size, path.STEPS.length);
   assert.ok(html.indexOf('<h1>') < html.indexOf('id="guitarWorkspace"'), 'the title comes before the tools');
 });
+
+test('open chords use the fingers guitar teachers use', () => {
+  const expected = { C: 'x32o1o', A: 'xo123o', G: '21ooo3', E: 'o231oo', D: 'xxo132', Am: 'xo231o', Em: 'o23ooo', Dm: 'xxo231',
+    Asus2: 'xo12oo', Asus4: 'xo123o', Dsus2: 'xxo13o', Dsus4: 'xxo134', Em7: 'o2oooo' };
+  const roots = { C: 0, D: 2, E: 4, G: 7, A: 9 };
+  for (const [name, fingers] of Object.entries(expected)) {
+    const type = GT.CHORD_TYPES.find(t => t.suffix === name.slice(1));
+    assert.equal(GT.getChordShape(roots[name[0]], type, 0, null).fingers.join(''), fingers, name);
+  }
+});

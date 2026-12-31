@@ -1,0 +1,23 @@
+/* The Printable guides shelf in the guitar lesson. The panel itself is worksheet-builder.css. */
+#guides.lesson-section { display: block; padding-inline: clamp(.75rem, 2vw, 1.5rem); }
+#guides > h2 { margin: 0 0 .4rem; }
+#guides .gg-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+#guides .gg-group h3 { margin: .5rem 0 0; font-size: 1rem; }
+#guides .gg-group:first-child h3 { margin-top: 0; }
+#guides .gg-card { display: grid; gap: .2rem; width: 100%; padding: .7rem .8rem; text-align: left; font: inherit; color: var(--text); background: var(--surface-elevated); border: 1px solid var(--border, currentColor); border-radius: 10px; cursor: pointer; scroll-margin-top: calc(var(--iw-sticky-top, 0px) + 7rem); }
+#guides .gg-card[aria-pressed="true"] { outline: 3px solid var(--accent, #0a63c9); outline-offset: -1px; }
+#guides .gg-card span { font-weight: 400; font-size: .88rem; line-height: 1.4; }
+#guides .ws-actions label { min-height: 44px; }
+#guides .ws-actions button { min-height: 44px; }
+/* The preview stays in view while a long list of guides scrolls past it. */
+@media (min-width: 761px) { #guides .ws-preview { position: sticky; top: calc(var(--iw-sticky-top, 0px) + 4.8rem); height: clamp(420px, calc(100svh - 10rem), 860px); } }
+/* Phones: two short columns, so the page is never far below the list. */
+@media (max-width: 760px) {
+  #guides .gg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #guides .gg-group { grid-column: 1 / -1; }
+  #guides .gg-list li:not(.gg-group) { display: grid; }
+  #guides .gg-card { align-content: center; }
+  #guides .gg-card span { display: none; }
+  #guides iframe { scroll-margin-top: calc(var(--iw-sticky-top, 0px) + 7rem); }
+}
+@media print { #guides { display: none !important; } }

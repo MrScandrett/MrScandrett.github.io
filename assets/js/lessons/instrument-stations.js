@@ -60,6 +60,8 @@
     if (!found.length) return;
 
     const text = n => (n ? n.textContent : '').replace(/\s+/g, ' ').trim();
+    // Long headings end at a whole word, never mid-word.
+    const shortLabel = t => (t.length <= 42 ? t : t.slice(0, 42).replace(/\s+\S*$/, '') + '…');
     function labelOf(n) {
       const d = n.dataset;
       if (d.stationLabel || d.stageLabel || d.routeLabel || d.referenceLabel) return d.stationLabel || d.stageLabel || d.routeLabel || d.referenceLabel;
@@ -328,7 +330,10 @@
     }
     function render(s) {
       const i = stations.indexOf(s), prev = stations[i - 1], next = stations[i + 1];
-      visual.replaceChildren(window.instrumentVisualGuide ? window.instrumentVisualGuide(s, inst) : '');
+      // data-station-plain: a station that is a tool of its own, with no picture strip and nothing to put on the worksheet.
+      const plain = s.el.hasAttribute('data-station-plain');
+      visual.replaceChildren(window.instrumentVisualGuide && !plain ? window.instrumentVisualGuide(s, inst) : '');
+      addBtn.style.display = plain ? 'none' : '';
       drawMark(whereIcon, s.symbol);
       whereText.textContent = '';
       el('span', 'ist-where-stage', STAGE[s.stage].name + ' · station ' + s.num + ' of ' + stations.length, whereText);
@@ -345,7 +350,7 @@
       if (subs.length >= 2) {
         el('span', 'ist-inside-label', 'In this station', inside);
         subs.slice(0, 12).forEach(h => {
-          const b = button('ist-jump', text(h).replace(/\s*\(.*$/, '').slice(0, 42), inside);
+          const b = button('ist-jump', shortLabel(text(h).replace(/\s*\(.*$/, '')), inside);
           b.addEventListener('click', () => {
             for (let p = h.parentElement; p && p !== body; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
             h.scrollIntoView({ block: 'start', behavior: 'smooth' });
