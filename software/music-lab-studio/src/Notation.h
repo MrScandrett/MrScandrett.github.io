@@ -83,6 +83,8 @@ struct Page
     int tight = 0;                          // notes that had to be shortened because three parts overlap
 };
 Page write (const std::vector<In>&, const Options&);
+// Per-note voice: 0 automatic, 1 upper, 2 lower.
+Page write (const std::vector<In>&, const Options&, const std::vector<int>&);
 /** The values that fill a stretch of one bar, as a musician would write it. */
 std::vector<Value> fill (int from, int to, const std::vector<int>& groups, const std::vector<bool>& tripletBeats, bool rest);
 std::vector<int> beatsOf (int beats, int unit);

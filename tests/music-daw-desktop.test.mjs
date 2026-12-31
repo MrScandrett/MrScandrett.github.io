@@ -83,3 +83,15 @@ test('web saves preserve native parameter lanes alongside fader moves', () => {
   track.studioLanes[0].points.push({ b: 4, v: 8 });
   assert.deepEqual(Project.migrate(song).tracks[0].studioLanes[0].points[1], { b: 4, v: 1 });
 });
+
+test('sheet music voices, tuplets and meter changes survive a web save', () => {
+  const song = Project.create();
+  const note = { pitch: 60, start: 0, duration: 0.2, velocity: 0.9, scoreVoice: 2, division: 5, slot: 0 };
+  song.tracks[0].clips.push({ id: 'score', type: 'midi', name: 'Score', start: 0, length: 4, notes: [note] });
+  song.scoreMeters = [{ bar: 2, beats: 7, unit: 8 }, { bar: 3, beats: 0, unit: 4 }, { bar: -1, beats: 4, unit: 4 }, null];
+  const saved = Project.parse(Project.stringify(Project.parse(JSON.stringify(song))));
+  assert.deepEqual(saved.scoreMeters, [{ bar: 2, beats: 7, unit: 8 }]);
+  const { scoreVoice, division, slot } = saved.tracks[0].clips[0].notes[0];
+  assert.deepEqual({ scoreVoice, division, slot }, { scoreVoice: 2, division: 5, slot: 0 });
+  assert.equal('scoreMeters' in Project.parse(Project.stringify(Project.create())), false);
+});

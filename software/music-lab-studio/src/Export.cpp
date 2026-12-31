@@ -2,6 +2,8 @@
 #include "Session.h"
 #include "StudioUpdates.h"
 #include <iostream>
+#include <cstdlib>
+
 
 using juce::File;
 using juce::Result;
@@ -188,10 +190,25 @@ int runExport (const juce::StringArray& args)
     report->removeProperty ("error");
 
     // The song is unpacked here, away from the window's own open and unsaved songs.
-    const auto folder = File::getSpecialLocation (File::tempDirectory).getNonexistentChildFile ("music-lab-export-" + juce::Uuid().toString(), {});
-    SongFile::home = folder;
-    int code = write (q, *report);
-    folder.deleteRecursively();
+    // macOS may give an app-specific Caches directory that is unavailable to
+    // a command-line process. Use a private, atomically created work directory.
+    int code = exitFailed;
+    const auto tmp = juce::SystemStats::getEnvironmentVariable ("TMPDIR", {});
+    const File roots[] { File::isAbsolutePath (tmp) ? File (tmp) : File(),
+                         File::getSpecialLocation (File::tempDirectory), File ("/tmp") };
+    for (const auto& root : roots)
+    {
+        if (root == File() || ! root.isDirectory()) continue;
+        auto name = root.getChildFile ("music-lab-export-XXXXXX").getFullPathName().toStdString();
+        if (::mkdtemp (name.data()) == nullptr) continue;
+        const File folder (String::fromUTF8 (name.c_str()));
+        SongFile::home = folder;
+        code = write (q, *report);
+        folder.deleteRecursively();
+        break;
+    }
+    if (code == exitFailed && ! report->hasProperty ("error"))
+        report->setProperty ("error", "Could not prepare the export. Check the temporary folder and available disk space.");
 
     report->setProperty ("ok", code == exitOk);
     report->setProperty ("took", juce::roundToInt ((juce::Time::getMillisecondCounterHiRes() - began) / 10) / 100.0);

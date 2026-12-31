@@ -35,6 +35,8 @@ public:
     void addSlur();
     void fix (int finding);
     void addChord (const notation::Next&);
+    void meterHere (int beats, int unit);
+    void divideQuarter (int count);
 
     void paint (juce::Graphics&) override;
     void resized() override;

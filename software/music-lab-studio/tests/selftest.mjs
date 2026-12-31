@@ -101,7 +101,9 @@ async function join() {
   return results;
 }
 async function desk() {
-  const [run, joining] = await Promise.all([launch('--desktest'), join()]), results = [...joining];
+  // Both suites use the same self-test settings and scratch song directory.
+  const results = await join();
+  const run = await launch('--desktest');
   const add = (step, ok, detail = '') => results.push({ step, ok, detail });
   for (const line of run.stdout.split('\n').filter(l => l.startsWith('{'))) {
     const s = JSON.parse(line);
@@ -132,6 +134,7 @@ async function desk() {
 }
 if (args.includes('--vu')) {
   const run = await launch('--vutest'), results = run.stdout.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+  if (!results.length && !run.error) results.push({step:'VU diagnostic emitted results',ok:false});
   if (run.error) results.push({ step: 'app finished', ok: false, detail: `${run.error.signal || run.error.code} ${run.stderr.slice(-600)}` });
   const bad = results.filter(r => !r.ok).length;
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.step}${r.detail ? ` (${r.detail})` : ''}`);

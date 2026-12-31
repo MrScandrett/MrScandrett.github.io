@@ -417,30 +417,40 @@ static void testArranging (Session& s, const juce::File& out)
     s.loadInstalled (row, { "AudioUnit:Effects/aufx,dely,appl", "AUDelay", true, false }, true, [&] (juce::Result r) { loaded = r.failed() ? r.getErrorMessage() : juce::String(); });
     for (int i = 0; i < 400 && loaded == "not yet"; ++i) wait (50);
     report ("arrange: load a plugin", loaded.isEmpty() && s.slots (row).size() == 1, loaded);
-    if (s.slots (row).size() != 1) return;
+    const bool hosted = loaded.isEmpty() && s.slots (row).size() == 1;
     const auto knob = [&] (int t) -> tracktion::engine::AutomatableParameter::Ptr
     {
         for (auto& d : s.devices (t)) if (d.plugin != nullptr && d.unit.isEmpty() && ! d.standIn) return d.plugin->getAutomatableParameter (0);
         return {};
     };
-    knob (row)->setNormalisedParameter (0.37f, juce::sendNotificationSync);
-    const auto plugin = s.slots (row)[0].id;
-    s.writeLane (row, { plugin, knob (row)->paramID, {} }, juce::JSON::parse (R"([{"b":30,"v":0.37},{"b":31,"v":0.37}])"));
+    juce::String plugin;
+    if (hosted)
+    {
+        if (auto parameter = knob (row))
+        {
+            parameter->setNormalisedParameter (0.37f, juce::sendNotificationSync);
+            plugin = s.slots (row)[0].id;
+            s.writeLane (row, { plugin, parameter->paramID, {} }, juce::JSON::parse (R"([{"b":30,"v":0.37},{"b":31,"v":0.37}])"));
+        }
+        else report ("arrange: plugin exposes a parameter", false);
+    }
     const int bus = s.addBus();
     s.setOutput (row, bus);
     view.select (row);
     key ('d', cmd | shift);
-    for (int i = 0; i < 400 && s.slots (row + 1).size() != 1; ++i) wait (50);
+    if (s.tracks.size() != 5) { report ("arrange: duplicate track count", false, names()); return; }
+    for (int i = 0; hosted && i < 400 && s.slots (row + 1).size() != 1; ++i) wait (50);
     const auto a = s.tracks[row]->json, c = s.tracks[row + 1]->json;
     report ("arrange: duplicate a track", s.tracks.size() == 5 && c["name"].toString() == "Vocals copy" && c["clips"].size() == a["clips"].size() && c["id"] != a["id"] && c["clips"][0]["id"] != a["clips"][0]["id"]
             && c["clips"][0]["bufferId"] == a["clips"][0]["bufferId"], names());
+    // Release parameter references before undo destroys the owning plugins.
+    if (plugin.isNotEmpty())
     {
-        // Let go of these before the undo below: a plugin's control kept past its song still has a timer that reads the plugin.
         const auto copy = knob (row + 1), original = knob (row);
         report ("arrange: the copy has its own plugin, set the same", copy != nullptr && copy != original && std::abs (copy->getCurrentNormalisedValue() - 0.37f) < 0.01f, copy != nullptr ? juce::String (copy->getCurrentNormalisedValue(), 3) : "missing");
+        const auto theirs = s.slots (row + 1);
+        report ("arrange: its automation drives its own plugin", theirs.size() == 1 && theirs[0].id != plugin && c["studioLanes"][0]["device"].toString() == theirs[0].id && a["studioLanes"][0]["device"].toString() == plugin);
     }
-    const auto theirs = s.slots (row + 1);
-    report ("arrange: its automation drives its own plugin", theirs.size() == 1 && theirs[0].id != plugin && c["studioLanes"][0]["device"].toString() == theirs[0].id && a["studioLanes"][0]["device"].toString() == plugin);
     report ("arrange: it goes to the same bus", s.output (row) == s.output (row + 1) && s.output (row) == s.tracks.size() - 1);
     picture ("arrange-copy.png");
 
@@ -455,22 +465,29 @@ static void testArranging (Session& s, const juce::File& out)
     report ("arrange: save", s.save (saved).wasOk());
     s.undo(); s.undo(); s.undo();
     // The song is built again, and its plugins open one by one.
-    for (int i = 0; i < 400 && s.slots (row).isEmpty(); ++i) wait (50);
-    for (int i = 0; i < 100 && knob (row) == nullptr; ++i) wait (50);
-    report ("arrange: undo takes the copy away", s.tracks.size() == 4 && knob (row) != nullptr && std::abs (knob (row)->getCurrentNormalisedValue() - 0.37f) < 0.01f, names());
-
-    // Automation just written, and another song opened before the engine's 10 ms curve timer has run
-    bool again = true;
-    for (int n = 0; again && n < 5; ++n)
+    report ("arrange: undo takes the copy away", s.tracks.size() == 4, names());
+    if (plugin.isNotEmpty() && s.tracks.size() == 4)
     {
-        for (int i = 0; i < 400 && (s.slots (row).isEmpty() || knob (row) == nullptr); ++i) wait (50);
-        again = s.slots (row).size() == 1 && knob (row) != nullptr;
-        if (! again) break;
-        s.writeLane (row, { s.slots (row)[0].id, knob (row)->paramID, {} }, juce::JSON::parse (R"([{"b":2,"v":0.2},{"b":9,"v":0.8}])"));
-        again = s.open (saved).wasOk();
-        wait (60);
+        for (int i = 0; i < 400 && s.slots (row).isEmpty(); ++i) wait (50);
+        for (int i = 0; i < 100 && knob (row) == nullptr; ++i) wait (50);
+        auto restored = knob (row);
+        report ("arrange: undo restores plugin value", restored != nullptr && std::abs (restored->getCurrentNormalisedValue() - 0.37f) < 0.01f);
     }
-    report ("arrange: opening a song right after automating a plugin", again);
+    if (plugin.isNotEmpty() && s.tracks.size() == 4)
+    {
+        // Automation just written, and another song opened before the engine's 10 ms curve timer has run
+        bool again = true;
+        for (int n = 0; again && n < 5; ++n)
+        {
+            for (int i = 0; i < 400 && (s.slots (row).isEmpty() || knob (row) == nullptr); ++i) wait (50);
+            again = s.slots (row).size() == 1 && knob (row) != nullptr;
+            if (! again) break;
+            s.writeLane (row, { s.slots (row)[0].id, knob (row)->paramID, {} }, juce::JSON::parse (R"([{"b":2,"v":0.2},{"b":9,"v":0.8}])"));
+            again = s.open (saved).wasOk();
+            wait (60);
+        }
+        report ("arrange: opening a song right after automating a plugin", again);
+    }
 }
 
 /** Trim, fade, marker and track keys, as pressed. */
@@ -517,14 +534,32 @@ static void testShortcuts (Session& s, const juce::File& out)
     const auto id = clips()[0]["id"].toString();
     s.splitClip (row, id, start + 2); s.splitClip (row, id, start + 1);
     key ('a', cmd);
-    key ('f', cmd);
-    auto* box = dynamic_cast<juce::AlertWindow*> (juce::Component::getCurrentlyModalComponent());
-    report ("keys: Command-F asks about every chosen clip", box != nullptr && box->getName().contains ("3 clips"), box != nullptr ? box->getName() : "no box");
-    if (box != nullptr)
+    const bool screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr;
+    bool applied = false;
+    if (screen)
     {
-        box->getTextEditor ("fadeIn")->setText ("20"); box->getTextEditor ("fadeOut")->setText ("9999");
-        box->exitModalState (1);
-        wait (200);
+        key ('f', cmd);
+        auto* box = dynamic_cast<juce::AlertWindow*> (juce::Component::getCurrentlyModalComponent());
+        report ("keys: Command-F asks about every chosen clip", box != nullptr && box->getName().contains ("3 clips"), box != nullptr ? box->getName() : "no box");
+        if (box != nullptr)
+        {
+            box->getTextEditor ("fadeIn")->setText ("20"); box->getTextEditor ("fadeOut")->setText ("9999");
+            box->exitModalState (1);
+            wait (200);
+            applied = true;
+        }
+    }
+    else
+    {
+        // JUCE cannot position an AlertWindow without a monitor. Exercise the
+        // same edit, duration bounds and undo, keeping UI coverage separate.
+        juce::StringArray ids;
+        for (auto& c : clips()) ids.add (c["id"].toString());
+        applied = s.fadeClips (row, ids, .020, 9.999) == 3;
+        report ("keys: headless batch fade", applied, "No display. Command-F dialog not exercised.");
+    }
+    if (applied)
+    {
         bool all = clips().size() == 3;
         for (auto& c : clips()) all = all && near (num (c, "fadeIn"), 0.02) && near (num (c, "fadeOut"), num (c, "duration") / 2);
         report ("keys: the fades are on all of them, no longer than half", all);
@@ -968,6 +1003,20 @@ int runDeskTest (const juce::StringArray& args)
         }
         picture (view, "desk-5-console");
         {
+            auto* a=findChild<juce::TextButton>(view,[](auto& b){return b.getTitle()=="Mix A";});
+            const double base=SongFile::number(s.at(2).json,"volume",.8);
+            const double alt=base>.4?.2:.8;
+            if(a){a->triggerClick();wait(130);}
+            s.setVolume(2,alt);
+            if(a){a->triggerClick();wait(170);}
+            const double mid=SongFile::number(s.at(2).json,"volume",.8);
+            report("scene: glide moves between endpoints",a && (mid-base)*(mid-alt)<0);
+            wait(350);
+            report("scene: exact recall",near(SongFile::number(s.at(2).json,"volume",.8),base,.0001));
+            report("scene: one step undo",a && s.undo() && near(SongFile::number(s.at(2).json,"volume",.8),alt,.0001));
+            s.setVolume(2,base);wait(150);
+        }
+        {
             auto snapshot=juce::JSON::toString(s.song.project);
             MonitorOut m;juce::MidiBuffer midi;juce::AudioBuffer<float> buf(4,2048);
             auto run=[&]{
@@ -1021,6 +1070,7 @@ int runDeskTest (const juce::StringArray& args)
             auto* modes=findChild<juce::ComboBox>(lanes,[](auto& b){return b.getTitle()=="Automation mode";});
             if(modes) modes->setSelectedId(AutomationPass::touch,juce::sendNotificationSync);
             report("automation: panel arms touch",s.armed(2,volume) && s.pass.mode==AutomationPass::touch);
+            wait(150);picture(view,"motor-touch");
             s.finishPass();
             s.undo();s.undo();s.rewind();
         }
@@ -1208,6 +1258,24 @@ int runDeskTest (const juce::StringArray& args)
         type ("4f");
         report ("score: F is F sharp in G major", (int) (*s.clip (keysRow, id)["notes"].getArray()).getLast()["pitch"] % 12 == 6, tune());
         page.setWriting (false);
+        {
+            const auto before = tune();
+            auto cmd = [&] (char c) { page.press (juce::KeyPress (c, juce::ModifierKeys::commandModifier, 0)); };
+            page.choose ({ 6 });
+            cmd ('D');
+            report ("score: duplicate follows phrase", tune().startsWith (before + " ") && tune().endsWith ("@7.00+1.00"), tune());
+            s.undo(); page.follow();
+            report ("score: duplicate undoes in one edit", tune() == before);
+            page.choose ({ 0, 2 });
+            cmd ('X');
+            report ("score: cut only selected notes", s.clip (keysRow, id)["notes"].size() == 5);
+            cmd ('V');
+            report ("score: paste restores spacing", tune() == before, tune());
+            cmd ('C');
+            page.choose ({ 0 });
+            cmd ('V');
+            report ("score: paste rejects doubled unison", tune() == before);
+        }
         page.choose ({ 0 });
         page.press (juce::KeyPress (juce::KeyPress::upKey));
         const bool up = tune().startsWith ("69@") || tune().startsWith ("57@");
@@ -1256,6 +1324,11 @@ int runDeskTest (const juce::StringArray& args)
         report ("score: two hands get a piano staff", page.page().staves.size() == 2);
         juce::StringArray chordNames;
         picture (page, "desk-9-score-piano");
+        const auto original = juce::JSON::toString (s.clip (keysRow, rich));
+        page.setSize (900, 460);
+        report ("score: grand staff keeps simultaneous attacks aligned", std::abs (page.placeOf (0).x - page.placeOf (1).x) < 0.01f && page.placeOf (0).x > 0);
+        report ("score: responsive engraving keeps source notes intact", original == juce::JSON::toString (s.clip (keysRow, rich)));
+        page.setSize (1120, 640);
         {
             const auto loose = s.addNotesClip (keysRow, 64, 32);
             juce::Array<juce::var> list;
@@ -1282,6 +1355,103 @@ int runDeskTest (const juce::StringArray& args)
         report ("score: drums are written on a drum staff", page.page().staves[0] == notation::Staff::drums);
         page.setSize (900, 420);
         picture (page, "desk-11-score-small");
+        page.setWriting (false);
+        type ("f");
+        auto& full = page.page();
+        report ("score: full score combines pitched and drum staves", full.staves.size() >= 2 && std::find (full.staves.begin(), full.staves.end(), notation::Staff::drums) != full.staves.end());
+        report ("score: preserves absolute clip starts", std::find (full.start.begin(), full.start.end(), 16 * 24) != full.start.end());
+        page.setSize (1140, 800);
+        page.showPlayhead (s.song.secondsPerBeat() * 2);
+        picture (page, "desk-12-full");
+        const auto prior = juce::JSON::toString (s.tracks[drumRow]->json);
+        type ("n4g");
+        report ("score: conductor view read only", prior == juce::JSON::toString (s.tracks[drumRow]->json));
+        type ("f");
+        report ("score: returns to original drum clip", page.page().staves.size() == 1 && page.page().staves.front() == notation::Staff::drums);
+        const auto savedDrum = page.clipId();
+        const auto dense = s.addNotesClip (keysRow, 112, 4);
+        juce::Array<juce::var> cluster;
+        for (int i = 0; i < 16; ++i)
+            for (int pitch : { 61, 64, 66, 69, 71 })
+            {
+                auto event = many[0].clone();
+                event.getDynamicObject()->setProperty ("start", i * 0.25);
+                event.getDynamicObject()->setProperty ("duration", 0.25);
+                event.getDynamicObject()->setProperty ("pitch", pitch - (i % 2));
+                cluster.add (event);
+            }
+        s.setNotes (keysRow, dense, cluster);
+        page.open (keysRow, dense);
+        page.setSize (900, 460);
+        picture (page, "desk-13-chromatic");
+        report ("score: dense attacks retain horizontal space", page.placeOf (5).x - page.placeOf (0).x > 30);
+        s.deleteClip (keysRow, dense);
+        const auto duet = s.addNotesClip (keysRow, 120, 4);
+        page.open (keysRow, duet);
+        page.setSize (1120, 640);
+        page.setWriting (true);
+        type ("v2cc");
+        type ("v4");
+        for (int i = 0; i < 4; ++i) page.press (juce::KeyPress (juce::KeyPress::leftKey));
+        type ("g0ab");
+        page.setWriting (false);
+        auto countVoice = [&] (int v, bool rest)
+        {
+            int n = 0;
+            for (auto& bar : page.page().bars) for (auto& piece : bar.pieces)
+                if (piece.voice == v && piece.rest() == rest) ++n;
+            return n;
+        };
+        report ("score: writing voice two preserves voice one", s.clip (keysRow, duet)["notes"].size() == 5 && countVoice (0, false) == 2 && countVoice (1, false) == 3);
+        report ("score: independent lower voice rest", countVoice (1, true) == 1 && countVoice (0, true) == 0);
+        picture (page, "desk-14-voices");
+        page.open (keysRow, duet);
+        report ("score: reopening preserves manual voices", countVoice (1, false) == 3);
+        page.choose ({ 1 }); type ("v");
+        report ("score: selected note changes voice", (int) s.clip (keysRow, duet)["notes"][1]["scoreVoice"] == 1);
+        s.undo(); page.follow();
+        report ("score: voice assignment undoes", (int) s.clip (keysRow, duet)["notes"][1]["scoreVoice"] == 2);
+        notation::Options opts; opts.staff = notation::Staff::treble;
+        auto crossed = notation::write ({{60,0,1},{72,0,1}}, opts, {1,2});
+        bool high = false, low = false;
+        for (auto& piece : crossed.bars.front().pieces)
+            if (piece.notes.size() == 1) { high |= piece.voice == 1 && piece.notes.front() == 1; low |= piece.voice == 0 && piece.notes.front() == 0; }
+        report ("score: crossed equal rhythms remain separate", high && low);
+        const auto pulse = s.addNotesClip (keysRow, 128, 12);
+        page.open (keysRow, pulse); page.setWriting (true); type ("4cdefgabcdef"); page.setWriting (false);
+        page.choose ({0}); page.divideQuarter (5);
+        page.choose ({5}); page.divideQuarter (7);
+        const auto verifyRun = [&] (int from, int count, int beat)
+        {
+            auto list = s.clip (keysRow, pulse)["notes"];
+            if (list.size() < from+count) return false;
+            for (int i=0; i<count; ++i)
+                if (std::abs ((double) list[from+i]["start"] - beat - (double)i/count) > 1.e-7
+                    || std::abs ((double) list[from+i]["duration"] - 1.0/count) > 1.e-7) return false;
+            return true;
+        };
+        report ("score: exact five and seven subdivisions",verifyRun (0,5,0) && verifyRun (5,7,1));
+        page.choose ({14}); page.meterHere (6,8);
+        page.choose ({17}); page.meterHere (7,8);
+        page.choose ({});
+        auto& bars = page.page().bars;
+        report ("score: meter changes preserve onsets",bars.size() >= 3 && bars[0].length == 96 && bars[1].length == 72 && bars[2].length == 84 && verifyRun (5,7,1));
+        report ("score: compound and asymmetric grouping", notation::beatsOf (6,8) == std::vector<int> {36,36} && notation::beatsOf (7,8) == std::vector<int> {24,24,36});
+        int runs = 0;
+        for (auto& piece : bars.front().pieces) if (piece.tuplet >= 500000) ++runs;
+        report ("score: two tuplet beams in mixed meter",runs == 12);
+        page.setSize (1240,900); picture (page,"desk-15-rhythm");
+        type ("f");
+        report ("score: full score follows meter changes", page.page().bars.size() > 34 && page.page().bars[33].length == 72 && page.page().bars[34].length == 84);
+        type ("f");
+        s.undo(); page.follow();
+        report ("score: undo meter change",page.page().bars.size() > 2 && page.page().bars[2].length == 72);
+        s.redo(); page.follow();
+        report ("score: redo meter change", page.page().bars.size() > 2 && page.page().bars[2].length == 84 && verifyRun (5,7,1));
+        page.choose ({17}); page.meterHere (0,0);
+        report ("score: remove local meter", page.page().bars.size() > 2 && page.page().bars[2].length == 72);
+        s.undo(); page.follow();
+        page.open (drumRow, savedDrum);
         s.deleteClip (drumRow, page.clipId());
         report ("score: knows when its clip is gone", ! page.follow());
         s.save (out.getChildFile ("desk.mlab.zip"));

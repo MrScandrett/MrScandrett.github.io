@@ -770,10 +770,19 @@ struct MainView::Strip : juce::Component
         const bool reading = owner.consoleOpen && (owner.session.lanePoints(index,controls.target(controls.fader)).size()
                                   || owner.session.lanePoints(index,controls.target(controls.pan)).size());
         automation.setButtonText (armed ? names[int(owner.session.pass.mode)] : reading ? "Read" : "Auto");
-        automation.setToggleState (armed,juce::dontSendNotification);
+        const bool writing=armed && owner.session.pass.active();
+        const int state=writing?3:armed?2:reading?1:0;
+        if(state!=lampState){
+            lampState=state;
+            automation.setToggleState(state!=0,juce::dontSendNotification);
+            automation.setColour(juce::TextButton::buttonOnColourId,juce::Colour(writing?0xffff7568:armed?0xffffbb51:0xff79dfc1));
+            automation.setColour(juce::TextButton::textColourOnId,juce::Colour(0xff122025));
+            automation.setTooltip(writing?"Writing automation now":armed?"Armed for automation":reading?"Reading automation":"Choose a lane and automation mode");
+        }
         controls.motor(beat);
         repaint(0,controls.fader.getY()-22,getWidth(),22);
     }
+    int lampState=-1;
     bool hardware = false;
     bool isMaster() const            { return index == masterRow; }
     Session::Track& track() const    { return owner.session.at (index); }
@@ -1543,6 +1552,8 @@ void MainView::editFades()
     const auto ids = chosenClips();
     const auto c = session.clip (selected, chosenClip);
     if (c["type"] != "audio") return say (choseNotes() ? "Fades are for audio clips." : "Choose one or more audio clips first.");
+    if (juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() == nullptr)
+        return say ("Connect a display to open the fade editor.");
     auto* box = new juce::AlertWindow (ids.size() == 1 ? juce::String ("Fades") : "Fades on " + juce::String (ids.size()) + " clips", "Fades can extend to the middle of each clip. 0 means no fade.", juce::MessageBoxIconType::NoIcon, this);
     for (auto* field : { "fadeIn", "fadeOut" })
     {
@@ -2737,6 +2748,7 @@ void MainView::timerCallback()
     if (session.isPlaying() && !session.isRecording()) session.followPass(session.position()/session.song.secondsPerBeat());
     else if (session.pass.active()) session.finishPass();
     const double beat=session.heard()/session.song.secondsPerBeat();
+    deck->tick();
     for (auto* row:rows) row->controls.motor(beat);
     for (auto* strip:strips) strip->motor(beat);
     if (master && consoleOpen) master->updateBank();
@@ -2763,7 +2775,6 @@ void MainView::timerCallback()
     repaint (meterArea);
     for (auto* tr : session.tracks) tr->levels.update();
     session.masterLevels.update(float(juce::Decibels::gainToDecibels(session.masterVolume())));
-    deck->tick();
     session.readProbes();
     if (mixerView.isVisible()) { for (auto* s : strips) s->showLevels(); if (master != nullptr) master->showLevels(); }
     if (vu != nullptr)

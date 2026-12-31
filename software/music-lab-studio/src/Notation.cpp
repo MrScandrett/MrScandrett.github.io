@@ -181,6 +181,12 @@ std::vector<Value> fill (int from, int to, const std::vector<int>& groups, const
 
 Page write (const std::vector<In>& in, const Options& o)
 {
+    return write (in, o, {});
+}
+
+Page write (const std::vector<In>& in, const Options& o, const std::vector<int>& pins)
+{
+    const auto pin = [&] (int i) { return (size_t) i < pins.size() && (pins[(size_t) i] == 1 || pins[(size_t) i] == 2) ? pins[(size_t) i] : 0; };
     Page page;
     page.groups = beatsOf (o.beats, o.unit);
     const int bar = std::accumulate (page.groups.begin(), page.groups.end(), 0);
@@ -320,18 +326,55 @@ Page write (const std::vector<In>& in, const Options& o)
 
     for (int s = 0; s < (int) page.staves.size(); ++s)
     {
-        std::map<std::pair<int, int>, Group> found;           // notes that start and end together are one chord
+        std::map<std::tuple<int, int, int>, Group> found;           // notes that start and end together are one chord
         for (int i = 0; i < count; ++i)
             if (page.staffOf[(size_t) i] == s)
             {
-                auto& g = found[{ page.start[(size_t) i], -page.end[(size_t) i] }];
+                auto& g = found[{ page.start[(size_t) i], -page.end[(size_t) i], pin (i) }];
                 g.start = page.start[(size_t) i]; g.end = page.end[(size_t) i]; g.notes.push_back (i);
             }
         const auto top = [&] (const Group& g) { int p = 0; for (const int i : g.notes) p = juce::jmax (p, in[(size_t) i].pitch); return p; };
         std::vector<Group> voices[2];
         std::vector<Group> all;
         for (auto& [_, g] : found) all.push_back (g);
-        for (size_t i = 0; i < all.size();)
+        const auto fixed = [&] (const Group& g) { return pin (g.notes.front()); };
+        const bool manual = std::any_of (all.begin(), all.end(), fixed);
+        if (manual)
+        {
+            // Reserve explicit intervals before fitting unassigned groups around them.
+            const auto add = [&] (int v, const Group& g)
+            {
+                auto& line = voices[v];
+                auto pos = std::lower_bound (line.begin(), line.end(), g.start, [] (const Group& x, int tick) { return x.start < tick; });
+                if (pos != line.end() && pos->start == g.start)
+                {
+                    pos->notes.insert (pos->notes.end(), g.notes.begin(), g.notes.end());
+                    if (pos->end != g.end) ++page.tight;
+                    pos->end = std::max (pos->end, g.end);
+                }
+                else line.insert (pos, g);
+            };
+            for (auto& g : all) if (fixed (g)) add (fixed (g) - 1, g);
+            for (auto& g : all) if (! fixed (g))
+            {
+                const auto cost = [&] (int v)
+                {
+                    int total = 0;
+                    for (auto& other : voices[v])
+                    {
+                        if (other.start >= g.end) break;
+                        if (other.end <= g.start) continue;
+                        total += other.start == g.start && other.end == g.end ? 1 : (fixed (other) ? 100 : 10);
+                    }
+                    return total;
+                };
+                add (cost (0) <= cost (1) ? 0 : 1, g);
+            }
+            for (auto& line : voices)
+                for (size_t i = 1; i < line.size(); ++i)
+                    if (line[i-1].end > line[i].start) { line[i-1].end = line[i].start; ++page.tight; }
+        }
+        else for (size_t i = 0; i < all.size();)
         {
             size_t to = i;
             while (to < all.size() && all[to].start == all[i].start) ++to;

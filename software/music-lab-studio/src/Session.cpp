@@ -1887,6 +1887,17 @@ void Session::renameTrack (int index, const String& name)
     changed();
 }
 
+void Session::sceneLevel(int row,bool pan,double value)
+{
+    auto& t=at(row);
+    set(t.json,pan?"pan":"volume",value);
+    if(auto* f=t.track->getVolumePlugin()){
+        if(pan)f->setPan(float(value));
+        else f->setVolumeDb(juce::Decibels::gainToDecibels(float(value)));
+    }
+    dirty=true;
+}
+
 void Session::setVolume (int index, double gain)
 {
     set (tracks[index]->json, "volume", juce::jlimit (0.0, 1.2, gain));
@@ -1909,7 +1920,7 @@ void Session::setMasterVolume (double gain)
 }
 
 //==============================================================================
-static constexpr const char* snapshotKeys[] { "masterPluginChain", "patchConnections", "bpm", "sig", "key", "returns", "markers", "studioOversampling" };
+static constexpr const char* snapshotKeys[] { "masterPluginChain", "patchConnections", "bpm", "sig", "key", "returns", "markers", "studioOversampling", "scoreMeters" };
 
 String Session::snapshot() const
 {

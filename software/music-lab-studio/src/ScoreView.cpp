@@ -1,4 +1,5 @@
 #include "ScoreView.h"
+#include "ScoreRhythm.h"
 #include "SongSettings.h"
 #include "MusicGlyphs.h"
 
@@ -62,6 +63,128 @@ struct ScoreView::Symbol : juce::Button
 /** The page itself, inside a viewport. */
 struct ScoreView::Sheet : juce::Component, juce::SettableTooltipClient
 {
+    juce::Array<var> phrase; // Local to this score window.
+    juce::ComboBox meter;
+    juce::TextButton five { "5:4" }, seven { "7:4" };
+    juce::TextButton autoVoice { "Auto" }, upper { "Voice 1" }, lower { "Voice 2" };
+    int active = 0;
+    std::vector<int> assigned;
+    void selectVoice (int voice)
+    {
+        if (full || owner.session.isRecording()) return;
+        active = voice;
+        autoVoice.setToggleState (voice == 0, juce::dontSendNotification);
+        upper.setToggleState (voice == 1, juce::dontSendNotification);
+        lower.setToggleState (voice == 2, juce::dontSendNotification);
+        if (owner.writing || owner.chosen.empty()) return;
+        bool changed = false;
+        for (int i : owner.chosen)
+        {
+            auto n = owner.notes[i];
+            if ((int) n["scoreVoice"] == voice) continue;
+            if (voice) n.getDynamicObject()->setProperty ("scoreVoice", voice);
+            else n.getDynamicObject()->removeProperty ("scoreVoice");
+            changed = true;
+        }
+        if (changed) owner.commit();
+    }
+    bool accepts (int i) const
+    {
+        if (active == 0) return (int) owner.notes[i]["scoreVoice"] == 0;
+        return (size_t) i < assigned.size() && assigned[(size_t) i] == active;
+    }
+    juce::TextButton toggle { "Full Score" };
+    bool full = false;
+    juce::StringArray labels;
+    std::vector<int> groupSizes;
+    std::vector<float> signOffset;
+    double savedCursor = 0;
+    int savedScroll = 0;
+
+    void assemble()
+    {
+        auto& v = owner;
+        auto& session = v.session;
+        v.notes.clear(); v.in.clear(); v.score = var(); v.written = Page();
+        v.names.clear(); v.found.clear(); labels.clear(); groupSizes.clear();
+        v.firstBar = 0;
+        v.offset = v.clipStart = 0;
+        v.clipLength = session.barLength();
+        for (auto* t : session.tracks)
+            if (auto* clips = t->json["clips"].getArray())
+                for (auto& c : *clips)
+                    if (c["notes"].isArray())
+                        v.clipLength = std::max (v.clipLength, (double) c["start"] + session.clipLength (c));
+
+        auto& all = v.written;
+        int beamBase = 0;
+        for (auto* t : session.tracks)
+        {
+            auto* clips = t->json["clips"].getArray();
+            if (! clips) continue;
+            const int index = v.notes.size();
+            std::vector<In> part;
+            std::vector<int> pins;
+            Options o;
+            o.length = v.clipLength; o.key = v.key;
+            o.beats = session.beatsInBar(); o.unit = session.beatUnit();
+            bool included = false;
+            for (auto& c : *clips)
+                if (auto* events = c["notes"].getArray())
+                {
+                    included = true;
+                    auto clef = c["score"]["clef"].toString();
+                    if (clef == "grand") o.staff = Staff::grand;
+                    else if (o.staff == Staff::automatic)
+                        o.staff = clef == "bass" ? Staff::bass : clef == "treble" ? Staff::treble : Staff::automatic;
+                    for (auto& event : *events)
+                    {
+                        const double local = (double) event["start"];
+                        const double length = std::min (lengthOf (event), session.clipLength (c) - local);
+                        if (length <= 0 || local < 0) continue;
+                        if (length < 0.24) o.finest = 3;
+                        part.push_back ({ juce::jlimit (0, 127, (int) event["pitch"]), (double) c["start"] + local, length });
+                        pins.push_back ((int) event["scoreVoice"]);
+                        v.notes.add (event);
+                    }
+                }
+            if (! included) continue;
+            if (t->json["instrument"] == "drums" || t->ableton.contains ("Drum")) o.staff = Staff::drums;
+            auto page = scoreRhythm::render (part, o, pins, v.notes, index, scoreRhythm::Map (session), 0);
+            const int base = (int) all.staves.size();
+            auto name = t->json["name"].toString().trim();
+            if (name.isEmpty()) name = t->json["instrument"].toString();
+            if (name.isEmpty()) name = "Part " + String (base + 1);
+            groupSizes.push_back ((int) page.staves.size());
+            for (auto staff : page.staves)
+            {
+                labels.add (name + (page.staves.size() == 2 ? (staff == Staff::bass ? "  LH" : "  RH") : ""));
+                all.staves.push_back (staff);
+            }
+            v.in.insert (v.in.end(), part.begin(), part.end());
+            all.start.insert (all.start.end(), page.start.begin(), page.start.end());
+            all.end.insert (all.end.end(), page.end.begin(), page.end.end());
+            for (int staff : page.staffOf) all.staffOf.push_back (base + staff);
+            all.groups = page.groups;
+            all.tight += page.tight;
+            int next = beamBase;
+            for (size_t i = 0; i < page.bars.size(); ++i)
+            {
+                auto& bar = page.bars[i];
+                if (i == all.bars.size()) all.bars.push_back ({ bar.start, bar.length, {} });
+                for (auto& piece : bar.pieces)
+                {
+                    piece.staff += base;
+                    for (int& n : piece.notes) n += index;
+                    if (piece.beam >= 0) { piece.beam += beamBase; next = std::max (next, piece.beam + 1); }
+                    all.bars[i].pieces.push_back (std::move (piece));
+                }
+            }
+            beamBase = next;
+        }
+        v.layOut();
+    }
+
     explicit Sheet (ScoreView& v) : owner (v)    { setTitle ("Sheet music"); }
 
     int headAt (juce::Point<float> p) const
@@ -238,7 +361,7 @@ struct ScoreView::Helper : juce::Component
             g.drawRect (getLocalBounds());
             g.setColour (tint (t.accent).interpolatedWith (tint (t.text), 0.35f));
             g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
-            const int bar = owner.view.firstBar + (int) (finding().beat * 24 / owner.view.written.bars.front().length) + 1;
+            const int bar = scoreRhythm::Map (owner.view.session).barAt (owner.view.clipStart - owner.view.offset + finding().beat) + 1;
             g.drawText (finding().kind + (finding().note >= 0 ? ", bar " + String (bar) : String()), getLocalBounds().reduced (8, 5).withHeight (15), juce::Justification::centredLeft);
             juce::TextLayout l;
             l.createLayout (text(), (float) getWidth() - 16);
@@ -346,8 +469,59 @@ ScoreView::ScoreView (Session& s) : session (s), sheet (std::make_unique<Sheet> 
     setWantsKeyboardFocus (true);
     addAndMakeVisible (view);
     view.setViewedComponent (sheet.get(), false);
-    view.setScrollBarsShown (true, false);
+    view.setScrollBarsShown (true, true);
     addAndMakeVisible (*helper);
+    int voiceIndex = 0;
+    for (auto* button : { &sheet->autoVoice, &sheet->upper, &sheet->lower })
+    {
+        addAndMakeVisible (button);
+        button->setWantsKeyboardFocus (false);
+        button->setTooltip ("Assign selected notes or choose the writing voice. V cycles voices. Auto removes assignments from selected notes.");
+        button->onClick = [this, voice = voiceIndex++] { sheet->selectVoice (voice); };
+    }
+    sheet->selectVoice (0);
+    for (auto* button : { &sheet->five, &sheet->seven })
+    {
+        addAndMakeVisible (button);
+        button->setWantsKeyboardFocus (false);
+        const int count = button == &sheet->five ? 5 : 7;
+        button->setTooltip ("Select one quarter note on a quarter beat to divide it into " + String (count) + " equal notes.");
+        button->onClick = [this,count] { divideQuarter (count); };
+    }
+    addAndMakeVisible (sheet->meter);
+    sheet->meter.setTitle ("Score meter from this bar");
+    sheet->meter.setTooltip ("Change notation from the current bar across all parts. The transport grid keeps its base meter.");
+    for (int i = 0; i < (int) std::size (SongSettings::sigs); ++i)
+        sheet->meter.addItem (String (SongSettings::sigs[i][0]) + "/" + String (SongSettings::sigs[i][1]), i+1);
+    sheet->meter.addItem ("Remove change", 100);
+    sheet->meter.onChange = [this]
+    {
+        int i = sheet->meter.getSelectedId();
+        sheet->meter.setSelectedId (0, juce::dontSendNotification);
+        if (i == 100) meterHere (0,0);
+        else if (i > 0) meterHere (SongSettings::sigs[i-1][0], SongSettings::sigs[i-1][1]);
+    };
+    addAndMakeVisible (sheet->toggle);
+    sheet->toggle.setWantsKeyboardFocus (false);
+    sheet->toggle.setTooltip ("Switch between all MIDI parts and the editable clip (F)");
+    sheet->toggle.onClick = [this]
+    {
+        if (sheet->full == false)
+        {
+            sheet->savedCursor = cursor;
+            sheet->savedScroll = view.getViewPositionY();
+        }
+        sheet->full = ! sheet->full;
+        sheet->toggle.setButtonText (sheet->full ? "Back to Clip" : "Full Score");
+        sheet->setInterceptsMouseClicks (! sheet->full, false);
+        chosen.clear(); writing = false; sheet->ghost = false; playhead = -1;
+        known.clear();
+        resized();
+        if (! sheet->full) cursor = sheet->savedCursor;
+        follow();
+        view.setViewPosition (0, sheet->full ? 0 : sheet->savedScroll);
+        repaint();
+    };
 
     static const std::tuple<const char*, const char*, const char*, int, char> lengths[] {
         { "Whole note (1)", "headWhole", "", 96, '1' }, { "Half note (2)", "headHalf", "", 48, '2' }, { "Quarter note (4)", "headBlack", "", 24, '4' },
@@ -371,7 +545,7 @@ ScoreView::ScoreView (Session& s) : session (s), sheet (std::make_unique<Sheet> 
     for (size_t i = 0; i < notation::marks().size(); ++i)
         marks.add (new Symbol (notation::marks()[i].words, { pictures[i] }, 0.5f))->onClick = [this, i] { toggleMark (notation::marks()[i].id); };
 
-    selectButton.setTooltip ("Select: click notes, drag them up and down, or drag across several (Escape)");
+    selectButton.setTooltip ("Select: click notes, drag them up and down, or drag across several. Cmd+C/X copies/cuts notes, Cmd+V pastes at the cursor, Cmd+D repeats after selection.");
     writeButton.setTooltip ("Write: click the staff, or type the letters A to G. 0 leaves a rest. Shift adds to the chord. (N)");
     slurButton.setTooltip ("Slur: one smooth line over the chosen notes. Again takes it off.");
     louder.setTooltip ("Crescendo: get louder through the chosen notes. Again takes it off.");
@@ -383,7 +557,7 @@ ScoreView::ScoreView (Session& s) : session (s), sheet (std::make_unique<Sheet> 
     slurButton.onClick = [this] { addSlur(); };
     louder.onClick = [this] { addHairpin (true); };
     softer.onClick = [this] { addHairpin (false); };
-    barButton.onClick = [this] { clipLength += session.barLength(); commit(); };
+    barButton.onClick = [this] { scoreRhythm::Map m (session); clipLength = m.start (m.barAt (clipStart+clipLength)+1) - clipStart; commit(); };
     namesButton.onClick = [this] { showNames = ! showNames; work(); };
     zoomIn.setTitle ("Bigger"); zoomOut.setTitle ("Smaller");
     zoomIn.onClick = [this] { space = juce::jmin (16.0f, space + 1); work(); };
@@ -436,6 +610,8 @@ bool ScoreView::isDrums() const
 
 bool ScoreView::open (int trackIndex, const String& clipId)
 {
+    if (sheet->full) sheet->toggle.onClick();
+    chosen.clear(); sheet->selectVoice (0);
     track = trackIndex;
     id = clipId;
     known = {};
@@ -453,7 +629,25 @@ bool ScoreView::follow()
     if (! c["notes"].isArray()) return false;
 
     // Everything this page is drawn from; when none of it changed there is nothing to do.
-    const auto now = juce::JSON::toString (c, true) + juce::JSON::toString (session.song.project["key"], true) + juce::JSON::toString (session.song.project["sig"], true) + String (session.song.secondsPerBeat()) + String (track);
+    auto now = juce::JSON::toString (c, true) + juce::JSON::toString (session.song.project["key"], true) + juce::JSON::toString (session.song.project["sig"], true) + String (session.song.secondsPerBeat()) + String (track);
+    now << juce::JSON::toString (session.song.project["scoreMeters"], true);
+    if (sheet->full)
+    {
+        for (auto* t : session.tracks)
+        {
+            now << "|" << t->json["name"].toString() << "|" << t->json["instrument"].toString() << "|" << t->ableton;
+            if (auto* cs = t->json["clips"].getArray())
+                for (auto& item : *cs) if (item["notes"].isArray()) now << juce::JSON::toString (item, true);
+        }
+        if (now != known)
+        {
+            known = now;
+            key = Key::of (session.song.project);
+            sheet->assemble();
+            if (auto* w = findParentComponentOfClass<juce::DocumentWindow>()) w->setName ("Full Score");
+        }
+        return true;
+    }
     if (now != known)
     {
         known = now;
@@ -492,9 +686,10 @@ int ScoreView::finest() const
 
 void ScoreView::work()
 {
-    const double bar = session.barLength();
-    firstBar = (int) std::floor (clipStart / bar + 1.0e-6);
-    offset = juce::jmax (0.0, clipStart - firstBar * bar);
+    if (sheet->full) { layOut(); return; }
+    scoreRhythm::Map map (session);
+    firstBar = map.barAt (clipStart);
+    offset = juce::jmax (0.0, clipStart - map.start (firstBar));
 
     in.clear();
     for (auto& n : notes) in.push_back ({ juce::jlimit (0, 127, (int) n["pitch"]), (double) n["start"], notation::lengthOf (n) });
@@ -507,7 +702,13 @@ void ScoreView::work()
     o.key = key;
     const auto clef = score["clef"].toString();
     o.staff = isDrums() ? Staff::drums : clef == "treble" ? Staff::treble : clef == "bass" ? Staff::bass : clef == "grand" ? Staff::grand : Staff::automatic;
-    written = notation::write (in, o);
+    std::vector<int> pins;
+    for (auto& n : notes) pins.push_back ((int) n["scoreVoice"]);
+    written = scoreRhythm::render (in, o, pins, notes, 0, map, firstBar);
+    sheet->assigned = pins;
+    for (auto& b : written.bars)
+        for (auto& p : b.pieces)
+            for (int n : p.notes) sheet->assigned[(size_t) n] = p.voice + 1;
     names = isDrums() ? std::vector<Named>() : notation::chords (in, written);
     found = notation::check (in, written, key, isDrums());
     layOut();
@@ -515,7 +716,7 @@ void ScoreView::work()
     refreshTools();
 }
 
-int ScoreView::stepOf (int n) const    { return isDrums() ? drumStep (in[(size_t) n].pitch) : spell (in[(size_t) n].pitch, key).step; }
+int ScoreView::stepOf (int n) const    { return (sheet->full ? written.staves[(size_t) written.staffOf[(size_t) n]] == Staff::drums : isDrums()) ? drumStep (in[(size_t) n].pitch) : spell (in[(size_t) n].pitch, key).step; }
 float ScoreView::yOf (const System& s, int staff, int step) const    { return s.staffY[(size_t) staff] - (float) (step - bottomStep (staff)) * space / 2; }
 
 const ScoreView::System* ScoreView::systemAt (double tick) const
@@ -547,29 +748,60 @@ float ScoreView::xOf (const System& s, double tick) const
 /** Places every bar: how wide each moment needs to be, which bars share a line, and how far apart the lines are. */
 void ScoreView::layOut()
 {
-    const float sp = space, wide = (float) juce::jmax (300, view.getMaximumVisibleWidth()), left = 3 * sp, right = wide - 2 * sp;
-    const int fifths = isDrums() ? 0 : key.fifths();
+    const float sp = space, wide = (float) juce::jmax (300, view.getMaximumVisibleWidth()), left = sheet->full ? 108.0f + 2 * sp : 3 * sp, right = wide - 2 * sp;
+    const int fifths = ! sheet->full && isDrums() ? 0 : key.fifths();
     const float clefWide = 4.2f * sp + (float) std::abs (fifths) * sp + (fifths != 0 ? sp : 0), sigWide = 3.2f * sp;
 
     struct Wide { std::vector<std::pair<int, float>> columns; float total = 0; };
     std::vector<Wide> bars;
+    sheet->signOffset.assign (in.size(), 0);
+    float paperWidth = wide;
     for (auto& b : written.bars)
     {
         std::map<int, float> need;                              // room before each moment, for its sharps and flats
         std::map<int, float> behind;
+        // Share the accidental plan between spacing and drawing, including
+        // cancellations within a measure and simultaneous notes in two voices.
+        std::map<std::pair<int,int>, std::vector<int>> attacks;
+        for (auto& p : b.pieces)
+            for (int n : p.notes) attacks[{ p.start, p.staff }].push_back (n);
+        std::map<std::pair<int,int>, int> state;
+        for (auto& [where, chord] : attacks)
+        {
+            auto [tick, staff] = where;
+            std::sort (chord.begin(), chord.end(), [&] (int a, int b) { return stepOf (a) > stepOf (b); });
+            bool adjacent = false;
+            for (size_t i = 1; i < chord.size(); ++i)
+                if (stepOf (chord[i-1]) - stepOf (chord[i]) <= 1) adjacent = true;
+            const float headRoom = adjacent ? 1.55f : 0.0f;
+            need[tick] = std::max (need[tick], headRoom);
+            behind[tick] = std::max (behind[tick], headRoom + 0.4f);
+            if (written.staves[(size_t) staff] == Staff::drums) continue;
+            std::vector<int> lastStep;
+            for (int n : chord)
+            {
+                if (written.start[(size_t) n] != tick) continue;
+                const auto a = spell (in[(size_t) n].pitch, key);
+                const auto pos = std::make_pair (staff, a.step);
+                const int prev = state.count (pos) ? state[pos] : signatureAlter (a.step, fifths);
+                if (prev == a.alter) continue;
+                state[pos] = a.alter;
+                size_t col = 0;
+                while (col < lastStep.size() && lastStep[col] - a.step < 7) ++col;
+                if (col == lastStep.size()) lastStep.push_back (a.step);
+                else lastStep[col] = a.step;
+                const float gap = headRoom + 1.35f + 1.25f * (float) col;
+                sheet->signOffset[(size_t) n] = gap;
+                need[tick] = std::max (need[tick], gap);
+            }
+        }
         for (auto& p : b.pieces)
         {
             if (p.whole) { need[p.start]; continue; }
-            float before = 0, after = 0.4f;
-            if (! p.rest() && ! isDrums())
-            {
-                int signsHere = 0;
-                for (const int n : p.notes) { const auto s = spell (in[(size_t) n].pitch, key); signsHere += s.alter != signatureAlter (s.step, fifths); }
-                before = (float) juce::jmin (3, signsHere) * 1.15f;
-            }
+            float after = 0.4f;
             if (p.value.dots > 0) after += 0.7f;
             if (p.value.flags() > 0 && p.beam < 0 && ! p.rest()) after += 0.9f;
-            need[p.start] = juce::jmax (need[p.start], before);
+            need.try_emplace (p.start, 0.0f);
             behind[p.start] = juce::jmax (behind[p.start], after);
         }
         Wide w;
@@ -577,7 +809,7 @@ void ScoreView::layOut()
         {
             const auto next = std::next (it);
             const int lasts = (next == need.end() ? b.start + b.length : next->first) - it->first;
-            const float room = 1.3f + behind[it->first] + 1.05f * std::log2 (juce::jmax (1.0f, (float) lasts / 3)) + (next == need.end() ? 0.6f : next->second);
+            const float room = 1.55f + behind[it->first] + 1.05f * std::log2 (juce::jmax (1.0f, (float) lasts / 3)) + (next == need.end() ? 1.15f : next->second);
             w.columns.push_back ({ it->first, room * sp });
             w.total += room * sp;
         }
@@ -586,18 +818,20 @@ void ScoreView::layOut()
         bars.push_back (std::move (w));
     }
 
+    const scoreRhythm::Map meters (session);
+    auto newMeter = [&] (size_t b) { return b == 0 || meters.at (firstBar + (int) b) != meters.at (firstBar + (int) b - 1); };
     systems.clear();
     float y = 1.5f * sp;
     for (size_t b = 0; b < bars.size();)
     {
         System s;
         s.left = left; s.right = right;
-        const float start = left + clefWide + (b == 0 ? sigWide : 0);
+        const float start = left + clefWide + (newMeter (b) ? sigWide : 0);
         size_t to = b;
         float used = 0;
-        while (to < bars.size() && (to == b || used + bars[to].total <= right - start)) used += bars[to++].total;
-        const bool last = to == bars.size();
-        const float stretch = juce::jlimit (0.5f, last ? 1.6f : 4.0f, (right - start) / juce::jmax (1.0f, used));
+        while (to < bars.size() && (to == b || (! newMeter (to) && used + bars[to].total <= right - start))) used += bars[to++].total;
+        const bool last = to == bars.size() || newMeter (to);
+        const float stretch = juce::jlimit (1.0f, last ? 1.6f : 4.0f, (right - start) / juce::jmax (1.0f, used));
 
         // How far the notes reach above and below each staff in this line.
         std::vector<float> above (written.staves.size(), 3), below (written.staves.size(), 3);
@@ -610,7 +844,7 @@ void ScoreView::layOut()
                     below[(size_t) p.staff] = juce::jmax (below[(size_t) p.staff], (float) -step / 2 + 4.2f);
                 }
         s.top = y;
-        y += (showNames && ! names.empty() ? 2.6f : 0.8f) * sp;
+        y += (showNames && ! names.empty() ? 5.2f : 2.2f) * sp;
         for (size_t i = 0; i < written.staves.size(); ++i)
         {
             y += above[i] * sp + 4 * sp;
@@ -634,9 +868,10 @@ void ScoreView::layOut()
             s.measures.push_back (m);
         }
         s.right = x;
+        paperWidth = std::max (paperWidth, x + 2 * sp);
         systems.push_back (std::move (s));
     }
-    sheet->setSize ((int) wide, juce::jmax (view.getMaximumVisibleHeight(), (int) std::ceil (y + sp)));
+    sheet->setSize ((int) std::ceil (paperWidth), juce::jmax (view.getMaximumVisibleHeight(), (int) std::ceil (y + sp)));
 
     heads.clear();
     for (auto& s : systems)
@@ -662,7 +897,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
     g.fillAll (paper);
     auto& v = owner;
     const float sp = v.space;
-    const bool drums = v.isDrums();
+    const bool drums = ! full && v.isDrums();
     const int fifths = drums ? 0 : v.key.fifths();
     const auto clip = g.getClipBounds().toFloat();
     const auto isChosen = [&] (int n) { return std::find (v.chosen.begin(), v.chosen.end(), n) != v.chosen.end(); };
@@ -680,6 +915,8 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
     };
 
     std::map<int, std::pair<juce::Point<float>, const System*>> tops;          // where a slur can hold on to a note
+    const scoreRhythm::Map meters (v.session);
+    const auto groups = full ? groupSizes : std::vector<int> { (int) v.written.staves.size() };
     for (auto& s : v.systems)
     {
         if (s.top > clip.getBottom() + 60 || s.top + s.height < clip.getY() - 60) continue;
@@ -691,14 +928,21 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
             const float y = s.staffY[i];
             for (int l = 0; l < 5; ++l) line (s.left, y - (float) l * sp, s.right, y - (float) l * sp, 0.12f);
             const auto staff = v.written.staves[i];
+            if (full)
+            {
+                g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+                g.drawFittedText (labels[(int) i], 5, (int) (y - 2 * sp) - 17, 96, 34, juce::Justification::centredRight, 2);
+            }
             const float x = s.left + 0.7f * sp;
             if (staff == Staff::drums) stamp (g, "percClef", x + 0.4f * sp, y - 2 * sp, sp);
             else if (staff == Staff::bass) stamp (g, "fClef", x, y - 3 * sp, sp);
             else stamp (g, "gClef", x, y - sp, sp);
             static constexpr int sharps[] { 8, 5, 9, 6, 3, 7, 4 }, flats[] { 4, 7, 3, 6, 2, 5, 1 };      // steps above the bottom line, treble
-            for (int k = 0; k < std::abs (fifths); ++k)
+            for (int k = 0; staff != Staff::drums && k < std::abs (fifths); ++k)
                 stamp (g, fifths > 0 ? "sharp" : "flat", s.left + (4.2f + (float) k) * sp, y - (float) ((fifths > 0 ? sharps : flats)[k] - (staff == Staff::bass ? 2 : 0)) * sp / 2, sp);
-            if (&s == &v.systems.front())
+            const int measure = v.firstBar + s.measures.front().bar;
+            auto meterHere = meters.at (measure);
+            if (&s == &v.systems.front() || meterHere != meters.at (measure-1))
             {
                 const float tx = s.left + 4.4f * sp + (float) std::abs (fifths) * sp + (fifths != 0 ? sp : 0);
                 const auto number = [&] (int n, float ty)
@@ -709,35 +953,48 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                     at += (1.9f * sp - all) / 2;
                     for (auto c : digits) { stamp (g, "time" + String::charToString (c), at, ty, sp); at += glyph ("time" + String::charToString (c)).width * sp; }
                 };
-                number (v.session.beatsInBar(), y - 3 * sp);
-                number (v.session.beatUnit(), y - sp);
+                number (meterHere.beats, y - 3 * sp);
+                number (meterHere.unit, y - sp);
             }
         }
         const float high = s.staffY.front() - 4 * sp, low = s.staffY.back();
         if (s.staffY.size() > 1)
         {
             line (s.left, high, s.left, low, 0.16f);
-            juce::Path brace;                       // one instrument, two hands
-            const float mid = (high + low) / 2, x = s.left - 0.4f * sp;
-            brace.startNewSubPath (x, high);
-            brace.cubicTo (x - 1.9f * sp, high + 2 * sp, x + 0.5f * sp, mid - 2 * sp, x - 1.2f * sp, mid);
-            brace.cubicTo (x + 0.5f * sp, mid + 2 * sp, x - 1.9f * sp, low - 2 * sp, x, low);
-            g.strokePath (brace, juce::PathStrokeType (0.34f * sp, juce::PathStrokeType::curved));
         }
-        g.setFont (juce::FontOptions (juce::jmax (10.0f, 1.2f * sp)));
-        g.setColour (faint);
-        g.drawText (String (v.firstBar + s.measures.front().bar + 1), juce::Rectangle<float> (s.left - 0.5f * sp, high - 2.6f * sp, 6 * sp, 1.5f * sp), juce::Justification::centredLeft);
-        g.setColour (ink);
-
+        // Each part owns its barlines. Only a grand staff gets a brace.
+        size_t first = 0;
+        for (int count : groups)
+        {
+            const float a = s.staffY[first] - 4 * sp, b = s.staffY[first + (size_t) count - 1];
+            if (count == 2)
+            {
+                juce::Path brace;
+                const float mid = (a + b) / 2, x = s.left - 0.4f * sp;
+                brace.startNewSubPath (x, a);
+                brace.cubicTo (x - 1.9f * sp, a + 2 * sp, x + 0.5f * sp, mid - 2 * sp, x - 1.2f * sp, mid);
+                brace.cubicTo (x + 0.5f * sp, mid + 2 * sp, x - 1.9f * sp, b - 2 * sp, x, b);
+                g.strokePath (brace, juce::PathStrokeType (0.34f * sp, juce::PathStrokeType::curved));
+            }
+            for (auto& m : s.measures)
+            {
+                if (m.bar == (int) v.written.bars.size() - 1)
+                {
+                    line (m.right - 0.9f * sp, a, m.right - 0.9f * sp, b, 0.14f);
+                    g.fillRect (m.right - 0.5f * sp, a, 0.5f * sp, b - a);
+                }
+                else line (m.right, a, m.right, b, 0.14f);
+            }
+            first += (size_t) count;
+        }
         for (auto& m : s.measures)
         {
             auto& bar = v.written.bars[(size_t) m.bar];
-            if (m.bar == (int) v.written.bars.size() - 1)
-            {
-                line (m.right - 0.9f * sp, high, m.right - 0.9f * sp, low, 0.14f);
-                g.fillRect (m.right - 0.5f * sp, high, 0.5f * sp, low - high);
-            }
-            else line (m.right, high, m.right, low, 0.14f);
+            g.setFont (juce::FontOptions (juce::jmax (10.0f, 1.2f * sp)));
+            g.setColour (faint);
+            const float numberX = &m == &s.measures.front() ? s.left : m.x;
+            g.drawText (String (v.firstBar + m.bar + 1), juce::Rectangle<float> (numberX, s.top, 6 * sp, 1.5f * sp), juce::Justification::centredLeft);
+            g.setColour (ink);
 
             // Which staves hold two parts here, so their stems go apart.
             std::vector<bool> two (s.staffY.size(), false);
@@ -746,8 +1003,8 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
             // Stem directions first: a beamed group shares one.
             const auto stemUp = [&] (const Piece& p)
             {
-                if (two[(size_t) p.staff]) return p.voice == 0;
-                if (drums) return true;
+                if (two[(size_t) p.staff] || std::any_of (p.notes.begin(), p.notes.end(), [&] (int n) { return (int) v.notes[n]["scoreVoice"] != 0; })) return p.voice == 0;
+                if (v.written.staves[(size_t) p.staff] == Staff::drums) return true;
                 int lowest = 999, highest = -999;
                 for (auto& q : bar.pieces)
                     if (&q == &p || (p.beam >= 0 && q.beam == p.beam))
@@ -756,7 +1013,6 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                 return highest - middle < middle - lowest;
             };
 
-            std::map<std::pair<int, int>, int> signsNow;            // what each place means so far in this bar
             struct Stem { const Piece* piece; float x, from, tip; bool up; };
             std::map<int, std::vector<Stem>> beams;
             std::map<std::pair<int, int>, std::vector<Stem>> threes;
@@ -767,6 +1023,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
             for (auto* piece : inOrder)
             {
                 auto& p = *piece;
+                const bool percussion = v.written.staves[(size_t) p.staff] == Staff::drums;
                 const float x = v.xOf (s, p.start), base = s.staffY[(size_t) p.staff];
                 if (p.rest())
                 {
@@ -810,7 +1067,7 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                 for (int l = v.bottomStep (p.staff) - 2; l >= bottom; l -= 2) line (x + push - 0.35f * sp, v.yOf (s, p.staff, l), x + push + w + 0.35f * sp, v.yOf (s, p.staff, l), 0.16f);
                 for (int l = v.bottomStep (p.staff) + 10; l <= top; l += 2) line (x + push - 0.35f * sp, v.yOf (s, p.staff, l), x + push + w + 0.35f * sp, v.yOf (s, p.staff, l), 0.16f);
 
-                int before = -99, column = 0;
+                int before = -99;
                 bool shifted = false;
                 std::vector<int> place;                             // steps in stem order, so seconds sit either side of the stem
                 if (! up) std::reverse (order.begin(), order.end());
@@ -822,21 +1079,15 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                     const float hx = x + push + (shifted ? (up ? w : -w) : 0), y = v.yOf (s, p.staff, step);
                     const bool concerned = std::any_of (v.found.begin(), v.found.end(), [&] (auto& f) { return f.note == n; });
                     g.setColour (isChosen (n) ? picked : ink);
-                    stamp (g, headOf (p.value, drums && drumCross (v.in[(size_t) n].pitch)), hx, y, sp);
+                    stamp (g, headOf (p.value, percussion && drumCross (v.in[(size_t) n].pitch)), hx, y, sp);
                     if (p.value.dots > 0) stamp (g, "augDot", x + push + w + 0.35f * sp, ((step - v.bottomStep (p.staff)) % 2 == 0) ? y - sp / 2 : y, sp);
 
                     const bool begins = p.start == v.written.start[(size_t) n];
-                    if (! drums)
+                    if (begins && signOffset[(size_t) n] > 0)
                     {
                         const auto spelled = spell (v.in[(size_t) n].pitch, v.key);
-                        const auto at = std::pair (p.staff, spelled.step);
-                        const int now = signsNow.count (at) > 0 ? signsNow[at] : signatureAlter (spelled.step, fifths);
-                        if (begins && now != spelled.alter)
-                        {
-                            static const char* names[] { "doubleFlat", "flat", "natural", "sharp", "doubleSharp" };
-                            stamp (g, names[juce::jlimit (0, 4, spelled.alter + 2)], x - (1.15f + 1.05f * (float) (column++ % 3)) * sp, y, sp);
-                            signsNow[at] = spelled.alter;
-                        }
+                        static const char* names[] { "doubleFlat", "flat", "natural", "sharp", "doubleSharp" };
+                        stamp (g, names[juce::jlimit (0, 4, spelled.alter + 2)], x - signOffset[(size_t) n] * sp, y, sp);
                     }
                     if (concerned && begins)
                     {
@@ -949,7 +1200,13 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                 for (auto& t : list) y = up ? juce::jmin (y, t.tip, t.from) : juce::jmax (y, t.tip, t.from);
                 const float x0 = list.front().x, x1 = list.back().x + (beamed ? 0 : 1.2f * sp), mid = (x0 + x1) / 2, ny = up ? y - 0.5f * sp : y + 1.8f * sp;
                 g.setColour (ink);
-                stamp (g, "triplet3", mid - glyph ("triplet3").width * sp / 2, ny, sp);
+                const int divisor = where.second / 100000;
+                if (divisor == 5 || divisor == 7)
+                {
+                    g.setFont (juce::FontOptions (1.8f * sp, juce::Font::bold | juce::Font::italic));
+                    g.drawText (String (divisor), juce::Rectangle<float> (mid-sp,ny-1.6f*sp,2*sp,1.9f*sp), juce::Justification::centred);
+                }
+                else stamp (g, "triplet3", mid - glyph ("triplet3").width * sp / 2, ny, sp);
                 if (! beamed && list.size() > 1)
                 {
                     const float by = ny - 0.6f * sp, hook = up ? 0.7f * sp : -0.7f * sp;
@@ -965,12 +1222,15 @@ void ScoreView::Sheet::paint (juce::Graphics& g)
                 if (v.systemAt (n.beat * 24) == &s)
                 {
                     const float x = v.xOf (s, n.beat * 24);
+                    const auto* next = &n + 1;
+                    const float limit = next != v.names.data() + v.names.size() && v.systemAt (next->beat * 24) == &s ? v.xOf (s, next->beat * 24) : s.right;
+                    const float width = std::max (1.0f, limit - x - 0.3f * sp);
                     g.setColour (ink);
                     g.setFont (juce::FontOptions (1.6f * sp, juce::Font::bold));
-                    g.drawText (notation::name (n.chord, v.key), juce::Rectangle<float> (x, s.top, 12 * sp, 1.8f * sp), juce::Justification::centredLeft);
+                    g.drawText (notation::name (n.chord, v.key), juce::Rectangle<float> (x, s.top + 1.8f * sp, width, 1.8f * sp), juce::Justification::centredLeft);
                     g.setColour (faint);
                     g.setFont (juce::FontOptions (1.25f * sp));
-                    g.drawText (roman (n.chord, v.key), juce::Rectangle<float> (x, s.top + 1.7f * sp, 12 * sp, 1.5f * sp), juce::Justification::centredLeft);
+                    g.drawText (roman (n.chord, v.key), juce::Rectangle<float> (x, s.top + 3.5f * sp, width, 1.5f * sp), juce::Justification::centredLeft);
                 }
 
         // Dynamics and hairpins, between the staves of a piano or under a single one
@@ -1068,12 +1328,30 @@ void ScoreView::paint (juce::Graphics& g)
 {
     g.fillAll (tint (theme::now().back));
     g.setColour (tint (theme::now().line));
+    if (sheet->full)
+    {
+        g.setColour (tint (theme::now().text));
+        g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+        g.drawText ("Full Score    /    Concert pitch    /    MIDI parts    /    Read only", 140, 0, getWidth()-225, 44, juce::Justification::centredLeft);
+        return;
+    }
     for (const int x : gaps) g.fillRect (x, 10, 1, 24);
 }
 
 void ScoreView::resized()
 {
     auto r = getLocalBounds();
+    for (auto* child : getChildren())
+        child->setVisible (! sheet->full || child == &sheet->toggle || child == &view || child == &zoomIn || child == &zoomOut);
+    if (sheet->full)
+    {
+        sheet->toggle.setBounds (10, 7, 116, 30);
+        zoomOut.setBounds (getWidth()-72, 7, 28, 30);
+        zoomIn.setBounds (getWidth()-40, 7, 28, 30);
+        view.setBounds (r.withTrimmedTop (44));
+        if (known.isNotEmpty()) layOut();
+        return;
+    }
     auto one = r.removeFromTop (44).reduced (10, 7), two = r.removeFromTop (38).reduced (10, 0).withTrimmedBottom (8);
     gaps.clear();
     const auto put = [] (juce::Rectangle<int>& row, juce::Component& c, int w) { c.setBounds (row.removeFromLeft (w)); row.removeFromLeft (3); };
@@ -1091,7 +1369,18 @@ void ScoreView::resized()
     put (two, staffBox, 104); put (two, barButton, 58); put (two, namesButton, 66); two.removeFromLeft (6);
     put (two, zoomOut, 26); put (two, zoomIn, 26);
 
-    helper->setBounds (r.removeFromRight (juce::jlimit (210, 270, getWidth() / 4)));
+    auto side = r.removeFromRight (juce::jlimit (210, 270, getWidth() / 4));
+    sheet->toggle.setBounds (side.removeFromTop (36).reduced (10, 3));
+    auto row = side.removeFromTop (34).reduced (9, 2);
+    const int third = row.getWidth() / 3;
+    sheet->autoVoice.setBounds (row.removeFromLeft (third).reduced (1, 0));
+    sheet->upper.setBounds (row.removeFromLeft (third).reduced (1, 0));
+    sheet->lower.setBounds (row.reduced (1, 0));
+    auto rhythm = side.removeFromTop (34).reduced (9,2);
+    sheet->seven.setBounds (rhythm.removeFromRight (46).reduced (1,0));
+    sheet->five.setBounds (rhythm.removeFromRight (46).reduced (1,0));
+    sheet->meter.setBounds (rhythm.reduced (1,0));
+    helper->setBounds (side);
     view.setBounds (r);
     if (! known.isEmpty()) work();
 }
@@ -1138,6 +1427,15 @@ void ScoreView::refreshTools()
     snap.setEnabled (key.known());
     namesButton.setToggleState (showNames, juce::dontSendNotification);
     barButton.setEnabled (may);
+    scoreRhythm::Map map (session);
+    const int b = map.barAt (clipStart + cursor);
+    const auto m = map.at (b);
+    sheet->meter.setTextWhenNothingSelected ("Bar " + String (b+1) + "  " + String (m.beats) + "/" + String (m.unit));
+    sheet->meter.setEnabled (may);
+    const bool split = may && list.size() == 1 && std::abs (notation::lengthOf (notes[list.front()]) - 1) < 1.e-6
+        && std::abs (cursor + clipStart - map.start (b) - std::round (cursor + clipStart - map.start (b))) < 1.e-5
+        && cursor + clipStart + 1 <= map.start (b+1) + 1.e-6;
+    sheet->five.setEnabled (split); sheet->seven.setEnabled (split);
 }
 
 //==============================================================================
@@ -1167,6 +1465,7 @@ void ScoreView::setWriting (bool on)
 
 void ScoreView::commit()
 {
+    if (sheet->full) return;
     // The chosen notes stay chosen after the list is put in order.
     std::vector<int> order ((size_t) notes.size());
     std::iota (order.begin(), order.end(), 0);
@@ -1189,6 +1488,7 @@ void ScoreView::commit()
 var ScoreView::makeNote (int pitch, double at, double length) const
 {
     auto* o = new juce::DynamicObject();
+    if (sheet->active) o->setProperty ("scoreVoice", sheet->active);
     o->setProperty ("pitch", juce::jlimit (0, 127, pitch));
     o->setProperty ("start", at);
     o->setProperty ("duration", length);
@@ -1201,8 +1501,8 @@ void ScoreView::write (int pitch, double at, bool intoChord, int staff)
 {
     if (session.isRecording()) return;
     double length = value.ticks() / 24.0;
-    const auto same = [&] (int i) { return written.staffOf[(size_t) i] == staff; };
-    if (at + length > clipLength + 1.0e-6) clipLength = std::ceil ((at + length + offset) / session.barLength() - 1.0e-6) * session.barLength() - offset;     // the page grows with the music
+    const auto same = [&] (int i) { return written.staffOf[(size_t) i] == staff && sheet->accepts (i); };
+    if (at + length > clipLength + 1.0e-6) { scoreRhythm::Map m (session); clipLength = m.start (m.barAt (clipStart + at + length - 1.e-5)+1) - clipStart; }     // the page grows with the music
 
     if (intoChord)
     {
@@ -1244,7 +1544,7 @@ void ScoreView::writeLetter (int letter, bool intoChord)
     if (intoChord)
     {
         double latest = -1;
-        for (int i = 0; i < notes.size(); ++i) if (writtenAt (i) < cursor - 0.01) latest = juce::jmax (latest, writtenAt (i));
+        for (int i = 0; i < notes.size(); ++i) if (sheet->accepts (i) && writtenAt (i) < cursor - 0.01) latest = juce::jmax (latest, writtenAt (i));
         if (latest < 0) intoChord = false; else at = latest;
         if (intoChord && best <= from) best += 7;                     // chords are built upwards
     }
@@ -1412,14 +1712,62 @@ void ScoreView::fix (int i)
     commit();
 }
 
+void ScoreView::meterHere (int beats, int unit)
+{
+    if (sheet->full || session.isRecording()) return;
+    scoreRhythm::Map map (session);
+    const int bar = map.barAt (clipStart + cursor);
+    juce::Array<var> changes;
+    if (auto* old = session.song.project["scoreMeters"].getArray())
+        for (auto& e : *old) if ((int) e["bar"] != bar) changes.add (e.clone());
+    if (beats > 0)
+    {
+        auto* e = new juce::DynamicObject();
+        e->setProperty ("bar",bar); e->setProperty ("beats",beats); e->setProperty ("unit",unit);
+        changes.add (var (e));
+    }
+    session.checkpoint();
+    session.song.project.getDynamicObject()->setProperty ("scoreMeters",changes);
+    session.dirty = true;
+    follow();
+    reveal ((cursor + offset)*24);
+    session.controlDone();
+}
+
+void ScoreView::divideQuarter (int count)
+{
+    if (sheet->full || session.isRecording() || chosen.size() != 1 || (count != 5 && count != 7)) return;
+    int i = chosen.front();
+    auto source = notes[i].clone();
+    const double at = startOf (i);
+    scoreRhythm::Map map (session);
+    int bar = map.barAt (clipStart + at);
+    const double pos = clipStart + at - map.start (bar);
+    if (std::abs (notation::lengthOf (source)-1) > 1.e-6 || std::abs (pos-std::round (pos)) > 1.e-5
+        || at+clipStart+1 > map.start (bar+1)+1.e-6) return;
+    notes.remove (i); chosen.clear();
+    for (int k = 0; k < count; ++k)
+    {
+        auto n = source.clone();
+        auto* o = n.getDynamicObject();
+        o->setProperty ("division",count); o->setProperty ("slot",k);
+        o->setProperty ("start", at + (double) k/count);
+        notation::setWritten (n, 1.0/count);
+        chosen.push_back (notes.size()); notes.add (n);
+    }
+    commit();
+}
+
 void ScoreView::addChord (const Next& next)
 {
     if (session.isRecording()) return;
     // At the next bar line on from the marker, or in this bar when it is still empty.
-    const double bar = session.barLength();
-    double at = std::floor ((cursor + offset) / bar + 1.0e-6) * bar - offset;
+    scoreRhythm::Map map (session);
+    int measure = map.barAt (clipStart + cursor);
+    double bar = map.at (measure).length()/24.;
+    double at = map.start (measure) - clipStart;
     const auto taken = [&] (double from) { return std::any_of (in.begin(), in.end(), [&] (auto& n) { return n.start + n.length > from + 0.05 && n.start < from + bar - 0.05; }); };
-    while (at < clipLength - 1.0e-6 && taken (at)) at += bar;
+    while (at < clipLength - 1.0e-6 && taken (at)) { at += bar; bar = map.at (++measure).length()/24.; }
     at = juce::jmax (0.0, at);
     if (at + bar > clipLength) clipLength = at + bar;
     chosen.clear();
@@ -1452,6 +1800,9 @@ bool ScoreView::keyPressed (const juce::KeyPress& k)
     const auto mods = k.getModifiers();
     const auto letter = juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) k.getKeyCode());
     if (onTouch) onTouch();
+    if ((! writing && letter == 'f' && mods.isAnyModifierKeyDown() == false) || (sheet->full && k.isKeyCode (juce::KeyPress::escapeKey)))
+    { sheet->toggle.onClick(); return true; }
+    if (sheet->full) return k.isKeyCode (juce::KeyPress::spaceKey) && onKey ? onKey (k) : true;
     if (! session.isRecording() && ! mods.isCommandDown() && ! mods.isCtrlDown())
     {
         if (k.isKeyCode (juce::KeyPress::escapeKey))                              { if (writing) setWriting (false); else choose ({}); return true; }
@@ -1464,7 +1815,7 @@ bool ScoreView::keyPressed (const juce::KeyPress& k)
         if (k.isKeyCode (juce::KeyPress::rightKey) || k.isKeyCode (juce::KeyPress::leftKey))
         {
             const int way = k.isKeyCode (juce::KeyPress::rightKey) ? 1 : -1;
-            if (writing) { cursor = juce::jlimit (0.0, clipLength, cursor + way * value.ticks() / 24.0); sheet->repaint(); reveal ((cursor + offset) * 24); }
+            if (writing) { cursor = juce::jlimit (0.0, clipLength, cursor + way * value.ticks() / 24.0); sheet->repaint(); refreshTools(); reveal ((cursor + offset) * 24); }
             else stepAlong (way, mods.isShiftDown());
             return true;
         }
@@ -1473,15 +1824,67 @@ bool ScoreView::keyPressed (const juce::KeyPress& k)
             if (letter == (juce::juce_wchar) c) { changeValue ({ base, value.dots, value.triplet && base < 96 }); return true; }
         if (letter == '.')                                                        { values[6]->triggerClick(); return true; }
         if (letter == 't')                                                        { values[7]->triggerClick(); return true; }
+        if (letter == 'v') { sheet->selectVoice ((sheet->active + 1) % 3); return true; }
         if (letter == 'n')                                                        { setWriting (! writing); return true; }
-        if (writing && letter == '0')                                             { cursor = juce::jmin (clipLength, cursor + value.ticks() / 24.0); sheet->repaint(); return true; }
+        if (writing && letter == '0')                                             { cursor = juce::jmin (clipLength, cursor + value.ticks() / 24.0); sheet->repaint(); refreshTools(); return true; }
         if (writing && ! isDrums())
             if (const int step = String ("cdefgab").indexOfChar (letter); step >= 0) { writeLetter (step, mods.isShiftDown()); return true; }
         if (juce::CharacterFunctions::isLetterOrDigit (letter) && letter != 'r')  return true;        // the page is for reading: letters don't play here
     }
     if (mods.isCommandDown() && letter == 'a') { std::vector<int> all ((size_t) notes.size()); std::iota (all.begin(), all.end(), 0); choose (all); return true; }
-    // Cut, copy and paste would take the whole clip from the timeline, which isn't what you see chosen here.
-    if (mods.isCommandDown() && ! mods.isShiftDown() && (letter == 'x' || letter == 'c' || letter == 'v' || letter == 'd' || letter == 'e')) return true;
+    // Never forward clip editing shortcuts to the arrangement while the score has focus.
+    if (mods.isCommandDown() && ! mods.isShiftDown() && String ("xcvde").containsChar (letter))
+    {
+        if (session.isRecording() || letter == 'e') return true;
+        juce::Array<var> block;
+        double at = cursor;
+        if (letter == 'v') block = sheet->phrase;
+        else
+        {
+            if (chosen.empty()) return true;
+            double first = startOf (chosen.front()), last = endOf (chosen.front());
+            for (int i : chosen)
+            {
+                first = std::min (first, startOf (i));
+                last = std::max (last, endOf (i));
+            }
+            for (int i : targets())
+            {
+                auto n = notes[i].clone();
+                n.getDynamicObject()->setProperty ("start", startOf (i) - first);
+                block.add (n);
+            }
+            if (letter != 'd')
+            {
+                sheet->phrase = block;
+                if (letter == 'x') { cursor = first; removeChosen(); }
+                return true;
+            }
+            at = last;
+        }
+        if (block.isEmpty()) return true;
+        // Reject the entire edit if it would double an existing unison.
+        for (auto& n : block)
+            for (int i = 0; i < notes.size(); ++i)
+                if ((int) notes[i]["pitch"] == (int) n["pitch"]
+                    && std::abs (startOf (i) - (at + (double) n["start"])) < 1.e-6)
+                    return true;
+        chosen.clear();
+        cursor = at;
+        for (auto& source : block)
+        {
+            auto n = source.clone();
+            n.getDynamicObject()->setProperty ("start", at + (double) source["start"]);
+            chosen.push_back (notes.size());
+            notes.add (n);
+            cursor = std::max (cursor, endOf (notes.size() - 1));
+        }
+        if (cursor > clipLength)
+            { scoreRhythm::Map m (session); clipLength = m.start (m.barAt (clipStart + cursor - 1.e-5)+1) - clipStart; }
+        commit();
+        reveal ((at + offset) * 24);
+        return true;
+    }
     return onKey && onKey (k);
 }
 
@@ -1522,7 +1925,13 @@ void ScoreView::showPlayhead (double seconds)
     playhead = now;
     const auto* here = now < 0 ? nullptr : systemAt (now);
     area (here, now);
-    if (here != nullptr && here != was && session.isPlaying()) reveal (now);
+    if (here != nullptr && session.isPlaying())
+    {
+        if (here != was) reveal (now);
+        const int x = (int) xOf (*here, now);
+        if (x < view.getViewPositionX() || x > view.getViewPositionX() + view.getViewWidth() - 12)
+            view.setViewPosition (juce::jmax (0, x - view.getViewWidth() / 4), view.getViewPositionY());
+    }
 }
 
 juce::Point<float> ScoreView::placeOf (int n) const

@@ -4,10 +4,18 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CACHE="${MUSIC_LAB_STUDIO_CACHE:-$HOME/Library/Caches/MusicLabStudio}"
-ENGINE="$CACHE/tracktion_engine"
+ENGINE="${MUSIC_LAB_TRACKTION_DIR:-$CACHE/tracktion_engine}"
 ENGINE_COMMIT=0a5f4e6a5f53d09c89b414a44386a12df7fa1ec6   # v3.2.0
 
+# A restored build cache may contain a symlink to an evicted user cache.
+# Leave it untouched and use a private checkout instead.
+if [ -z "${MUSIC_LAB_TRACKTION_DIR:-}" ] && [ -L "$ENGINE" ] && [ ! -d "$ENGINE" ]; then
+  ENGINE="$CACHE/tracktion-v3.2.0"
+fi
 if [ ! -d "$ENGINE" ]; then
+  if [ -n "${MUSIC_LAB_TRACKTION_DIR:-}" ]; then
+    echo "Missing MUSIC_LAB_TRACKTION_DIR checkout: $ENGINE" >&2; exit 1
+  fi
   mkdir -p "$CACHE"
   git clone --depth 1 --branch v3.2.0 --recurse-submodules --shallow-submodules \
     https://github.com/Tracktion/tracktion_engine.git "$ENGINE"
@@ -16,6 +24,10 @@ if [ "$(git -C "$ENGINE" rev-parse HEAD)" != "$ENGINE_COMMIT" ]; then
   echo "The engine in $ENGINE is not the pinned v3.2.0 release." >&2; exit 1
 fi
 
+if [ ! -f "$ENGINE/modules/juce/CMakeLists.txt" ] ||
+   [ "$(git -C "$ENGINE" rev-parse HEAD:modules/juce)" != "$(git -C "$ENGINE/modules/juce" rev-parse HEAD)" ]; then
+  echo "Missing or mismatched JUCE. Restore the pinned modules/juce submodule in $ENGINE." >&2; exit 1
+fi
 BUILD="$CACHE/build"; ARCHS="$(uname -m)"; FLAGS=""
 if [ "${1:-}" = "--share" ]; then BUILD="$CACHE/share/build"; ARCHS="arm64;x86_64"; FLAGS="-ffile-prefix-map=$HOME=."; ENGINE="$(cd -P "$ENGINE" && pwd)"; fi
 

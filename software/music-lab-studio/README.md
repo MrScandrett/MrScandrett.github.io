@@ -387,3 +387,12 @@ Open Console with Shift–Command–C. Choose Faders to hide the front end and i
 Every export starts from silence, so exporting twice gives the same file. macOS's General MIDI synth keeps its reverb and chorus through a plugin reset, so `Session::quietInstruments` starts it again. An export cut short by a full disk fails and leaves the earlier file alone.
 
 Never keep an `AutomatableParameter::Ptr` past its song. The parameter outlives its plugin, and its 10 ms curve timer then reads freed memory (`AutomationCurveSource::updateInterpolatedPoints`). The join test did this and crashed; the app only holds one within a single call.
+
+## Score writing and mix memories (0.2.49)
+
+- `ScoreRhythm.h` lays out meter changes and 5:4 and 7:4 groups; `Notation` still engraves each stretch. Playback always uses the real note times.
+- A note's voice is `scoreVoice` (1 upper, 2 lower). A divided quarter's notes have `division` and `slot`. Meter changes are `scoreMeters` in the
+  song: `{ bar, beats, unit }`, bars from 0. They change the written score only; the transport, click and ruler keep the song's own meter.
+- The website doesn't show these but must keep them (`tests/music-daw-desktop.test.mjs`).
+- Full Score is read only and is made from the arrangement each time. It writes nothing to the song.
+- Mix memories A and B (`SceneMotors.h`) hold levels and pans until the song is closed. Automated, armed and Mix Safe controls don't move.

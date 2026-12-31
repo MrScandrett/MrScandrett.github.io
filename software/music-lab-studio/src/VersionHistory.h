@@ -7,6 +7,11 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
+        { "0.2.49", "Sheet music: tuplets and changing meter", "Select a quarter note and choose 5:4 or 7:4 to divide it. The Bar menu sets a time signature from the chosen measure forward. It changes the written score only: playback, the click and the ruler keep the song's own meter." },
+        { "0.2.49", "Sheet music: two voices on a staff", "Select notes and choose Voice 1 (stems up) or Voice 2 (stems down). Auto returns them to automatic. In Write mode, press V to change voice and 0 to skip ahead by one duration." },
+        { "0.2.49", "Full Score", "Open sheet music and choose Full Score, or press F, to read every MIDI track together with bar numbers. Escape returns to the clip." },
+        { "0.2.49", "Copy and repeat notes in the score", "Command-C, X and V copy, cut and paste the selected notes at the cursor. Command-D repeats them right after the selection." },
+        { "0.2.49", "Console mix memories", "Click A or B on the console to store every level and pan, and again to recall it. Shift-click replaces it. Memories last until the song is closed." },
         { "0.2.12", "Trim and fade keys", "Command-[ and ] trim the chosen clips to the playhead. With Shift they fade in to it or out from it. Command-F sets fades on every chosen clip, and Shift-Command-F crossfades into the next one." },
         { "0.2.12", "Markers and getting around", "Press M to add a marker, also while the song plays. Option-Left and Right jump between markers, and Option-Return goes to the end. Option-Command-A and S add tracks, and Shift-Command-I imports." },
         { "0.2.11", "Tracks: duplicate and reorder", "Drag a track by its name to a new place, or press Option-Command-Up or Down. Shift-Command-D copies a track with its clips, sound, effects, automation and output." },

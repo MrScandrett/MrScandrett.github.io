@@ -250,6 +250,10 @@
     if (Array.isArray(source.masterPluginChain)) base.masterPluginChain = source.masterPluginChain.map(normalizeExternalPlugin).filter(Boolean);
     // Preserve the desktop render setting without changing the browser graph.
     if ([1, 2, 4, 8].includes(source.studioOversampling)) base.studioOversampling = source.studioOversampling;
+    // Music Lab Studio's sheet music can change meter partway through. The website doesn't show it, but keeps it.
+    const scoreMeters = (Array.isArray(source.scoreMeters) ? source.scoreMeters : []).slice(0, 512).map(m => ({ bar: finite(m?.bar, -1), beats: finite(m?.beats, 0), unit: finite(m?.unit, 0) }))
+      .filter(m => Number.isInteger(m.bar) && m.bar >= 0 && Number.isInteger(m.beats) && m.beats > 0 && m.beats <= 32 && (m.unit === 4 || m.unit === 8));
+    if (scoreMeters.length) base.scoreMeters = scoreMeters;
     base.punch = !!source.punch;
     base.exportNormalize = !!source.exportNormalize;
     base.mixSnapshots = (Array.isArray(source.mixSnapshots) ? source.mixSnapshots : []).slice(0, 6).map(m => ({

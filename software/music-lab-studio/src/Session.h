@@ -171,6 +171,7 @@ public:
     void renameTrack (int trackIndex, const juce::String&);
 
     // Gains run from 0 to 1.2, as on the website; 1 is 0 dB. Call checkpoint() when a drag begins.
+    void sceneLevel(int,bool,double);
     void setVolume (int trackIndex, double gain);
     void setPan (int trackIndex, double);
     void setMasterVolume (double gain);

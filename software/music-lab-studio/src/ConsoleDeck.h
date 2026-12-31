@@ -1,6 +1,7 @@
 #include "PatchPanel.h"
 #include "MasterBridge.h"
 #include "ControlRoom.h"
+#include "SceneMotors.h"
 #include "MechanicalSlider.h"
 #pragma once
 #include "ConsoleHardware.h"
@@ -16,6 +17,8 @@ struct MainView::ConsoleDeck : juce::Component
     Session& s;
     MasterBridge bridge {s};
     ControlRoom room{s};
+    SceneMotors scenes;
+    juce::TextButton memory[2];
     juce::TextButton listen{"Monitor"};
     juce::TextButton meters { "Bridge" }, returns { "Returns" }, patch { "Patch" }, dock { "Dock rack" }, clear { "Clear peaks" };
     juce::Component sends, cables;
@@ -93,6 +96,16 @@ struct MainView::ConsoleDeck : juce::Component
             };
         }
         addAndMakeVisible(bridge);
+        for(int i:{0,1}){
+            auto& key=memory[i];
+            addAndMakeVisible(key);
+            key.setTitle(i?"Mix B":"Mix A");
+            key.setTooltip("Click to store levels and pans. Click again to recall. Shift-click to replace. Memories last for this project session.");
+            key.onClick=[this,i]{
+                if(host.busy)return;
+                scenes.choose(s,i,juce::ModifierKeys::getCurrentModifiers().isShiftDown(),juce::Time::getMillisecondCounterHiRes());
+            };
+        }
         addAndMakeVisible (clear);
         clear.setTooltip("Reset held maxima and red clip indicators on every strip.");
         clear.onClick = [this] {
@@ -300,7 +313,9 @@ struct MainView::ConsoleDeck : juce::Component
             p->onClick = [this, i] { if (s.has (index (i))) host.select (index (i)); };
         }
         auto r = getLocalBounds();
-        clear.setBounds (r.removeFromRight (108).reduced (3, 10));
+        auto bank=r.removeFromRight(108);
+        clear.setBounds(bank.removeFromTop(bank.getHeight()/2).reduced(2,1));
+        for(auto& k:memory)k.setBounds(bank.removeFromLeft(54).reduced(2,1));
         bridge.setVisible(getWidth()>=680);
         if(bridge.isVisible())bridge.setBounds(r.removeFromRight(328));
         int w = r.getWidth() / pads.size();
@@ -313,7 +328,20 @@ struct MainView::ConsoleDeck : juce::Component
             p->setToggleState (host.selected == index (i), juce::dontSendNotification);
         }
     }
-    void tick() { if (isVisible()) repaint(); if(room.isVisible())room.refresh(); }
+    void tick() {
+        if(host.busy)scenes.moves.clear();
+        if(scenes.advance(s,juce::Time::getMillisecondCounterHiRes()))host.refreshControls();
+        if(isVisible()){
+            for(int i:{0,1}){
+                bool saved=!scenes.slots[i].empty();
+                memory[i].setButtonText(juce::String(saved?"":"+")+(i?"B":"A"));
+                memory[i].setToggleState(saved,juce::dontSendNotification);
+                memory[i].setEnabled(!host.busy && !s.isRecording() && !s.pass.active());
+            }
+            repaint();
+        }
+        if(room.isVisible())room.refresh();
+    }
     void paintOverChildren (juce::Graphics& g) override
     {
         for (int i = 0; i < pads.size(); ++i)

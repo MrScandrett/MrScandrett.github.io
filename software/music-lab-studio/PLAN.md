@@ -65,7 +65,7 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Trim and fade to the playhead, fades on several clips, marker keys, go to end | Built, app only. Tested in the window. | 5 |
 | Import audio and MIDI by dragging | Implemented. One new track per file, MIDI notes only. Native UI verification pending. | 5 |
 | Piano roll: pitch, time, length, velocity, quantize | Built | 6 |
-| Sheet music: write and edit notes, dynamics, articulations, slurs, with a theory check | Built, app only (the page keeps the marks) | 6 |
+| Sheet music: write and edit notes, dynamics, articulations, slurs, two voices, tuplets, meter changes and a full score, with a theory check | Built, app only (the page keeps the marks) | 6 |
 | Note list | Planned | 6 |
 | Beat Room, drum pads, loop browser and MIDI transforms | Compiled on Mac. Pattern tests passed. UI validation pending. | 6 |
 | Volume and pan automation | Gain automation verified by rendering. Pan and hosted plugin curves still need device testing. | 7 |

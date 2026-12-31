@@ -20,6 +20,26 @@ static double loudness (const juce::File& f, double from, double to)
     return juce::Decibels::gainToDecibels ((double) b.getRMSLevel (0, 0, b.getNumSamples()), -200.0);
 }
 
+// Broadcast WAV includes a creation timestamp. Compare every decoded sample
+// and the stream format, independent of wall-clock metadata.
+static bool sameAudio (const juce::File& first, const juce::File& second)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> a (formats.createReaderFor (first)), b (formats.createReaderFor (second));
+    if (!a || !b || a->sampleRate != b->sampleRate || a->bitsPerSample != b->bitsPerSample
+        || a->numChannels != 2 || b->numChannels != 2 || a->lengthInSamples <= 0 || a->lengthInSamples != b->lengthInSamples) return false;
+    juce::AudioBuffer<float> x (2,4096), y (2,4096);
+    for (juce::int64 pos = 0; pos < a->lengthInSamples; pos += 4096)
+    {
+        const int n = (int) juce::jmin<juce::int64> (4096, a->lengthInSamples - pos);
+        if (!a->read (&x,0,n,pos,true,true) || !b->read (&y,0,n,pos,true,true)) return false;
+        for (int ch : {0,1})
+            if (!std::equal (x.getReadPointer(ch), x.getReadPointer(ch)+n, y.getReadPointer(ch))) return false;
+    }
+    return true;
+}
+
 static void savePng (const juce::Image& image, const juce::File& f)
 {
     f.deleteFile();
@@ -149,7 +169,7 @@ int runRackTest (const juce::StringArray& args)
         const auto trackingFile = out.getChildFile ("tracking.wav");
         report ("quality: fixed export", s.exportWav (fixedFile).wasOk());
         const auto againFile = out.getChildFile ("fixed-again.wav");
-        report ("export: a second one is the same as the first", s.exportWav (againFile).wasOk() && againFile.hasIdenticalContentTo (fixedFile));
+        report ("export: a second one is the same as the first", s.exportWav (againFile).wasOk() && sameAudio (againFile, fixedFile));
         s.setPlaybackMode (PlaybackQuality::tracking);
         report ("quality: tracking is local", s.performanceSummary (2).contains ("2x live   4x export")
                 && versioned == juce::JSON::toString (s.song.project));
