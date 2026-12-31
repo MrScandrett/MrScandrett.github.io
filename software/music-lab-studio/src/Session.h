@@ -168,6 +168,8 @@ public:
     bool moveTrack (int from, int to);
     void setMute (int trackIndex, bool);
     void setSolo (int trackIndex, bool);
+    void syncClick();
+    void configureClick(int mask, int sound, int volume, bool accent, int bars, bool only);
     void setClick (bool);
     void removeTrack (int trackIndex);
     void renameTrack (int trackIndex, const juce::String&);
@@ -225,6 +227,9 @@ public:
     bool canAddUnit (int trackIndex, const juce::String& type) const;
     /** Every message from a connected keyboard, on the message thread. */
     std::function<void (const juce::MidiMessage&)> onMidi;
+    std::atomic<bool> stageListening{false};
+    std::function<void(const juce::String&,const juce::MidiMessage&)> onStageMidi;
+    void stageCC(int,int);
     /** Puts a sound file on a new audio track at the playhead, and gives back the track's index. */
     int addTake (const juce::File&, const juce::String& name);
 
@@ -322,6 +327,9 @@ public:
     juce::Result recordKeys (int trackIndex);
 
     /** One keyboard plays one track, so arming an instrument track disarms the others. Audio tracks arm together. */
+    bool hearingArmed() const {return heardInputs.size()>0;}
+    juce::Result hearArmed();
+    void stopHearing();
     void setArmed (int trackIndex, bool);
     void setInput (int trackIndex, const Input&);
     int armedCount() const;
@@ -486,7 +494,8 @@ private:
     te::InputDeviceInstance* connect (te::InputDevice&, Track&, bool recording);
     void disconnectInputs();
     te::InputDeviceInstance* addTarget (te::InputDevice&, Track&, bool recording);
-    juce::StringArray monitoredInputs;
+    juce::StringArray monitoredInputs,heardInputs;
+    bool hearNextTake=false;
     void finishTakeSetup();
     void prepareTake (te::WaveInputDevice&);
     juce::Result startRecording (bool sound);
@@ -499,6 +508,10 @@ private:
         te::PhysicalMidiInputDevice& physical() const                                       { return static_cast<te::PhysicalMidiInputDevice&> (*device); }
         void handleIncomingMidiMessage (const juce::MidiMessage& m) override
         {
+            if(session.stageListening && device->isEnabled() && (m.isController()||m.isNoteOnOrOff()))
+                juce::MessageManager::callAsync([&s=session,still=alive,id=device->getDeviceID(),m]{
+                    if(!still.expired() && s.stageListening && s.onStageMidi)s.onStageMidi(id,m);
+                });
             if (m.isNoteOn()) { note = m.getNoteNumber(); at = juce::Time::getMillisecondCounterHiRes(); }
             if (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())
                 juce::MessageManager::callAsync ([&s = session, still = std::weak_ptr<bool> (alive), m] { if (! still.expired() && s.onMidi) s.onMidi (m); });

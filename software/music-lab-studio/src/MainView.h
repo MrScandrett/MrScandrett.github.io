@@ -15,6 +15,12 @@ extern "C" { void classroomUpdaterStart(); void classroomUpdaterCheck(); }      
 class MainView : public juce::Component, public juce::FileDragAndDropTarget, public juce::MenuBarModel, private juce::Timer, private juce::ChangeListener, private juce::ScrollBar::Listener
 {
 public:
+    int interfaceScale=100;
+    bool reducedMotion=false;
+    std::function<void()> onScale;
+    void restoreAccess();
+    void setAccess(int scale,bool reduced,bool persist=true);
+    void paintOverChildren(juce::Graphics&) override;
     explicit MainView (Session&);
     bool isInterestedInFileDrag (const juce::StringArray&) override;
     void filesDropped (const juce::StringArray&, int, int) override;
@@ -47,6 +53,10 @@ public:
     juce::PopupMenu appMenu();
 
 private:
+    friend struct LiveStage;
+    std::unique_ptr<struct LiveStage> liveStage;
+    juce::TextButton stageButton{"Live stage"};
+    void toggleStage();
     struct Scale;
     struct Controls;
     struct Switches;
@@ -86,6 +96,7 @@ private:
     bool following = true;              // false after the reader scrolls away from the playhead
     double drawnAt = -1, drawnScale = 0;
     std::unique_ptr<juce::VBlankAttachment> frames;
+    juce::TextButton hearButton { "Hear armed" };
     juce::TextButton layouts[5], foldPanel { "Hide panel" }, resetPanel { "Reset" };
     juce::Slider panelSize;
     int workspace = 0;

@@ -1,6 +1,6 @@
-#include "MidiCurves.h"
 #include "Common.h"
 #include "XTouchName.h"
+#include "MidiCurves.h"
 #include "MusicXML.h"
 #include "ScorePerformance.h"
 #include "TakeRange.h"
@@ -103,6 +103,9 @@ void Session::closeEdit()
     if (edit == nullptr)
         return;
 
+    { const juce::ScopedLock lock(engine.getDeviceManager().deviceManager.getAudioCallbackLock());
+      monitorOut->click.source=nullptr; monitorOut->click.counting=monitorOut->click.taking=false; }
+    stopHearing();
     pass={}; armedTrack.clear();
     edit->getTransport().stop (true, true);
     edit->getTransport().removeListener (this);
@@ -326,7 +329,7 @@ void Session::build()
     }
     edit->playInStopEnabled = true;
     applyLoop();
-    edit->clickTrackEnabled = (bool) song.project["metronome"];
+    edit->clickTrackEnabled = false;
     edit->getTransport().addListener (this);
 
     bool keysArmed = false;
@@ -1193,6 +1196,7 @@ int Session::addBus()
 /** Tempo and time signature into the engine. */
 void Session::applyTime()
 {
+    syncClick();
     edit->tempoSequence.getTempo (0)->setBpm (60.0 / song.secondsPerBeat());
     // The engine's beats stay quarter notes, so 6/8 is given to it as 3/4: the same bar.
     const double quarters = barLength();
@@ -1556,7 +1560,7 @@ void Session::watchInput (const Input& input)
 
     if (watched != nullptr)
     {
-        watched->setMonitorMode (te::InputDevice::MonitorMode::off);     // no surprise feedback through speakers
+        if(!heardInputs.contains(watched->getDeviceID())) watched->setMonitorMode (te::InputDevice::MonitorMode::off);     // no surprise feedback through speakers
         watched->levelMeasurer.addClient (meter);
         edit->getTransport().ensureContextAllocated();
     }
@@ -1597,7 +1601,17 @@ te::InputDeviceInstance* Session::addTarget (te::InputDevice& device, Track& tar
 
 te::InputDeviceInstance* Session::connect (te::InputDevice& device, Track& target, bool recording)
 {
-    disconnectInputs();
+    if(hearingArmed() && !recording)
+    {
+        // Keyboard selection must leave the monitored wave targets alone.
+        for(auto* instance:edit->getAllInputDevices())
+            if(&instance->getInputDevice()==&device)
+                for(auto id:instance->getTargets()) {
+                    instance->setRecordingEnabled(id,false);
+                    juce::ignoreUnused(instance->removeTarget(id,nullptr));
+                }
+    }
+    else { stopHearing(); disconnectInputs(); }
     return addTarget (device, target, recording);
 }
 
@@ -1688,6 +1702,13 @@ void Session::setKeysTrack (int index)
         t.track->injectLiveMidiMessage (juce::MidiMessage::programChange (1, gmProgram (t.json["instrument"].toString())), te::createUniqueMPESourceID());
 }
 
+void Session::stageCC(int number,int value)
+{
+    if(keysTrack<0 || edit->isRendering())return;
+    if(auto* device=keys())
+        device->handleIncomingMidiMessage(nullptr,juce::MidiMessage::controllerEvent(1,number,value).withTimeStamp(juce::Time::getMillisecondCounterHiRes()*.001));
+}
+
 void Session::playKey (int note, float velocity, bool down)
 {
     if (keysTrack < 0 || edit->isRendering() || ! juce::isPositiveAndBelow (note, 128)) return;
@@ -1713,6 +1734,7 @@ Result Session::recordKeys (int index)
 void Session::setArmed (int index, bool on)
 {
     if (isRecording()) return;
+    stopHearing();
     if (on && tracks[index]->isInstrument())
         for (auto* t : tracks) if (t->isInstrument()) set (t->json, "armed", false);
 
@@ -1733,6 +1755,7 @@ void Session::setArmed (int index, bool on)
 void Session::setInput (int index, const Input& input)
 {
     if (isRecording()) return;
+    stopHearing();
     tracks[index]->input = input;
     changed();
 }
@@ -1754,6 +1777,8 @@ void Session::prepareTake (te::WaveInputDevice& d)
 
 void Session::finishTakeSetup()
 {
+    { const juce::ScopedLock lock(engine.getDeviceManager().deviceManager.getAudioCallbackLock());
+      monitorOut->click.counting=monitorOut->click.taking=false; }
     edit->recordingPunchInOut = false;
     edit->setCountInMode (te::Edit::CountIn::none);
     if (! monitoredInputs.isEmpty())
@@ -1779,7 +1804,7 @@ Result Session::startRecording (bool sound)
     edit->recordingPunchInOut = punchLoop;
     using Count = te::Edit::CountIn;
     edit->setCountInMode (countBars == 2 ? Count::twoBar : countBars == 1 ? Count::oneBar : Count::none);
-    if (sound && monitorTake)
+    if (sound && (monitorTake || hearNextTake))
         for (auto* instance : edit->getAllInputDevices())
             if (auto* wave = dynamic_cast<te::WaveInputDevice*> (&instance->getInputDevice()))
                 for (auto* device : engine.getDeviceManager().getWaveInputDevices())
@@ -1794,6 +1819,9 @@ Result Session::startRecording (bool sound)
     edit->getTransport().freePlaybackContext();
     edit->getTransport().ensureContextAllocated();
     lookOften (false);
+    { const juce::ScopedLock lock(engine.getDeviceManager().deviceManager.getAudioCallbackLock());
+      auto& click=monitorOut->click;
+      click.start=position(); click.counting=countBars>0; click.taking=true; }
     edit->getTransport().record (false);
     if (! isRecording()) { finishTakeSetup(); lookOften (true); }
     watchingTake = sound && isRecording();
@@ -1835,6 +1863,8 @@ Result Session::recordArmed()
         audio.add (t);
     }
 
+    const bool carryMonitor=hearingArmed();
+    stopHearing();
     for (auto* t : audio) findInput (t->input);          // turning inputs on rebuilds the engine's list, so settle that first
     if (instrument >= 0) setKeysTrack (instrument);      // chooses the right MIDI channel and sound
     disconnectInputs();
@@ -1851,6 +1881,7 @@ Result Session::recordArmed()
         if (auto* device = keys(); device == nullptr || addTarget (*device, *tracks[instrument], true) == nullptr)
             return Result::fail ("The keyboard couldn't be connected to the track.");
 
+    const juce::ScopedValueSetter<bool> carry(hearNextTake,carryMonitor);
     return startRecording (! audio.isEmpty());
 }
 
@@ -1858,6 +1889,7 @@ Result Session::recordArmed()
 void Session::removeTrack (int index)
 {
     if (isRecording() || ! juce::isPositiveAndBelow (index, tracks.size())) return;
+    stopHearing();
     checkpoint (true);
     setKeysTrack (-1);
 
@@ -2571,8 +2603,8 @@ int Session::addTrack (bool instrument)
 
 void Session::setMute (int i, bool on)    { checkpoint(); set (tracks[i]->json, "mute", on); tracks[i]->track->setMute (on); dirty = true; changed(); }
 void Session::setSolo (int i, bool on)    { checkpoint(); set (tracks[i]->json, "solo", on); tracks[i]->track->setSolo (on); dirty = true; changed(); }
-void Session::setClick (bool on)          { set (song.project, "metronome", on); edit->clickTrackEnabled = on; dirty = true; changed(); }
-bool Session::clickIsOn() const           { return edit->clickTrackEnabled; }
+void Session::setClick (bool on)          { set (song.project, "metronome", on); syncClick(); dirty = true; changed(); }
+bool Session::clickIsOn() const           { return (bool)song.project["metronome"]; }
 
 Result Session::record (int index, const Input& input)
 {
@@ -3787,5 +3819,78 @@ Result Session::print (int index)
     dirty = true;
     refreshNotes();
     changed();
+    return Result::ok();
+}
+
+void Session::syncClick()
+{
+    auto read=[&](const char* key,int fallback){return (int)SongFile::number(song.project,key,fallback);};
+    const juce::ScopedLock lock(engine.getDeviceManager().deviceManager.getAudioCallbackLock());
+    auto& c=monitorOut->click;
+    c.source=edit.get(); c.enabled=clickIsOn();
+    c.beats=beatsInBar(); c.step=song.secondsPerBeat()*4./beatUnit();
+    c.mask=read("clickMask",-1); c.sound=juce::jlimit(0,3,read("clickSound",0));
+    c.volume=juce::jlimit(0,100,read("clickVolume",55));
+    c.accent=read("clickAccent",1)!=0; c.recordingOnly=read("clickRecordOnly",0)!=0;
+    countBars=juce::jlimit(0,2,read("countBars",0));
+}
+void Session::configureClick(int mask,int sound,int volume,bool accent,int bars,bool only)
+{
+    auto& p=song.project;
+    set(p,"clickMask",mask); set(p,"clickSound",sound); set(p,"clickVolume",volume);
+    set(p,"clickAccent",int(accent)); set(p,"countBars",bars); set(p,"clickRecordOnly",int(only));
+    syncClick(); dirty=true; changed();
+}
+
+void Session::stopHearing()
+{
+    if(!hearingArmed())return;
+    for(auto* device:engine.getDeviceManager().getWaveInputDevices())
+        if(heardInputs.contains(device->getDeviceID()))device->setMonitorMode(te::InputDevice::MonitorMode::off);
+    heardInputs.clear();
+    for(auto* instance:edit->getAllInputDevices())
+        if(dynamic_cast<te::WaveInputDevice*>(&instance->getInputDevice()))
+            for(auto id:instance->getTargets()){
+                instance->setRecordingEnabled(id,false);
+                juce::ignoreUnused(instance->removeTarget(id,nullptr));
+            }
+}
+Result Session::hearArmed()
+{
+    if(isRecording() || edit->isRendering())return Result::fail("Stop the take or render first.");
+    if(hearingArmed())return Result::ok();
+    juce::Array<Track*> listen;
+    juce::Array<int> channels;
+    for(auto* t:tracks){
+        if(!t->isArmed() || t->isInstrument())continue;
+        auto& input=t->input;
+        if(input.channel<0 || input.from.isNotEmpty())return Result::fail("Choose a hardware input for "+t->json["name"].toString()+".");
+        for(int ch=input.channel; ch<=input.channel+int(input.stereo); ++ch){
+            if(channels.contains(ch))return Result::fail("Armed inputs overlap. Choose separate audio inputs.");
+            channels.add(ch);
+        }
+        listen.add(t);
+    }
+    if(listen.isEmpty())return Result::fail("Arm an audio channel and choose an input first.");
+    for(auto* t:listen)if(!findInput(t->input))return Result::fail("Input unavailable. Check Audio settings.");
+    edit->getTransport().ensureContextAllocated();
+    // Remove any previous take's wave routes, retaining MIDI keyboard monitoring.
+    for(auto* instance:edit->getAllInputDevices())
+        if(dynamic_cast<te::WaveInputDevice*>(&instance->getInputDevice()))
+            for(auto id:instance->getTargets()){
+                instance->setRecordingEnabled(id,false);
+                juce::ignoreUnused(instance->removeTarget(id,nullptr));
+            }
+    for(auto* t:listen){
+        auto* d=findInput(t->input);
+        if(!d || !addTarget(*d,*t,false)){
+            stopHearing();return Result::fail("Cannot route input. Check Audio settings.");
+        }
+        heardInputs.add(d->getDeviceID());
+    }
+    for(auto* d:engine.getDeviceManager().getWaveInputDevices())
+        if(heardInputs.contains(d->getDeviceID()))d->setMonitorMode(te::InputDevice::MonitorMode::on);
+    edit->restartPlayback();
+    edit->getTransport().ensureContextAllocated();
     return Result::ok();
 }

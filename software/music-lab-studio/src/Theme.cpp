@@ -12,7 +12,8 @@ const juce::Array<Theme>& theme::all()
         Theme { "Analog", 0xff453425, 0xff513e2c, 0xff6b5035, 0xff83603d, 0xff887663, 0xfffff2dc, 0xffbdad98, 0xffffb460, 0xff513e2c, 0xffa69784, 0xff716150, 0xff453425, 0xff3b2c1f },
         Theme { "Vaporwave", 0xff320647, 0xff3b0853, 0xff580c6d, 0xff720e84, 0xff795b8c, 0xffffffff, 0xffb4a3c0, 0xffff00ff, 0xff3b0853, 0xff9d8aaa, 0xff624575, 0xff320647, 0xff2a043c },
         Theme { "Cosmos", 0xff20314c, 0xff263a59, 0xff365273, 0xff456889, 0xff66758f, 0xfff2f5ff, 0xffa3adc1, 0xff91dcff, 0xff263a59, 0xff8c97ab, 0xff505f78, 0xff20314c, 0xff1a2941 },
-        Theme { "Lava Lamp", 0xff360812, 0xff400a16, 0xff5c101f, 0xff761527, 0xff80585c, 0xffffffff, 0xffb9a1a2, 0xffff2a4d, 0xff400a16, 0xffa3888a, 0xff694246, 0xff360812, 0xff2e060e } };
+        Theme { "Lava Lamp", 0xff360812, 0xff400a16, 0xff5c101f, 0xff761527, 0xff80585c, 0xffffffff, 0xffb9a1a2, 0xffff2a4d, 0xff400a16, 0xffa3888a, 0xff694246, 0xff360812, 0xff2e060e },
+        Theme { "High Contrast", 0xff000000,0xff080b12,0xff17212d,0xff24354a,0xffb4c3d6,0xffffffff,0xffe0eaf5,0xff63e5ff,0xff07090e,0xffe0eaf5,0xff7a8a9d,0xff070a10,0xff111923 } };
     return list;
 }
 
@@ -78,7 +79,7 @@ void StudioLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const
     g.setColour (juce::Colour (theme::now().line).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.5f));
     g.drawRoundedRectangle (box, 2.0f, 1.0f);
 
-    if (b.getTitle() == "Arm for recording")        // a dot the size of the letters beside it
+    if (b.getComponentID() == "track-arm")        // a dot the size of the letters beside it
     {
         g.setColour (b.findColour (b.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.6f));
         g.fillEllipse (box.withSizeKeepingCentre (11.0f, 11.0f));

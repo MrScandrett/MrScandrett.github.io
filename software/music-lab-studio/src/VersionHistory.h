@@ -7,6 +7,11 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
+        { "0.2.67", "Live stage", "Command-Shift-P opens the performance keyboard. Learn spare MIDI controllers for expression, modulation, brightness and sustain. Escape cancels Learn or returns to the editor." },
+        { "0.2.66", "Accessibility", "Open View > Accessibility for scaling, high contrast and reduced motion. F6 cycles workspaces, transport and settings. Tab moves between controls. Escape returns focus to the editor." },
+        { "0.2.65", "Hear armed", "Arm a hardware input and use Hear armed to audition its EQ and effects before a take. Use headphones. Change arming or stop the take to clear monitoring." },
+        { "0.2.65", "Session metronome", "Shift-click Click for beat selection, timbre, volume, accent, recording only and a one- or two-bar count-in. Count-in sounds all beats even with Click off." },
+        { "0.2.65", "Precision controls", "Right-click mixer faders, pan, sends and supported rack knobs to enter, copy, paste or reset a value. Command-Shift-1 through 5 switch workspaces." },
         { "0.2.64", "X-Touch One control surface", "Set the X-Touch One to Mackie Control standard mode and connect it. Faders, pan, mute, solo, record arm, transport and the jog wheel follow the selected track. Try it on a blank song first." },
         { "0.2.64", "Workspaces", "Choose Compose, Perform, Record view, Mix or Master above the timeline. Drag the slider to size the panel, and Reset puts it back. Sizes are remembered on this Mac." },
         { "0.2.60", "MIDI controller lanes", "Choose a controller below the keyboard. Click to add a point, Shift-drag to draw or right-click to erase. Use 2 lanes to compare curves." },

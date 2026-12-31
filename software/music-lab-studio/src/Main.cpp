@@ -1,5 +1,5 @@
 #include "StudioUpdates.h"
-#include "MainView.h"
+#include "StudioViewport.h"
 #include "SelfTest.h"
 #include "Export.h"
 
@@ -80,7 +80,7 @@ private:
         explicit Window (Session& s) : DocumentWindow (studioTitle(), juce::Colour (theme::now().back), allButtons)
         {
             setUsingNativeTitleBar (true);
-            setContentOwned (new MainView (s), true);
+            setContentOwned (new StudioViewport (s), true);
             setResizable (true, false);
             setResizeLimits (960, 460, 4000, 3000);
             centreWithSize (getWidth(), getHeight());
@@ -91,7 +91,7 @@ private:
         }
         ~Window() override                   { juce::MenuBarModel::setMacMainMenu (nullptr); }
 
-        MainView& main()                     { return *dynamic_cast<MainView*> (getContentComponent()); }
+        MainView& main()                     { return dynamic_cast<StudioViewport*> (getContentComponent())->editor; }
         void closeButtonPressed() override   { getInstance()->systemRequestedQuit(); }
     };
 

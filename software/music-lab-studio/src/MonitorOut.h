@@ -1,5 +1,5 @@
 #pragma once
-#include "Common.h"
+#include "SessionClick.h"
 
 // Installed only on the live device callback. No project or render graph state.
 struct MonitorOut final : juce::AudioProcessor
@@ -8,9 +8,11 @@ struct MonitorOut final : juce::AudioProcessor
     std::atomic<bool> mono {false};
     std::atomic<int> destination {0};
     juce::SmoothedValue<float> level,fold;
+    SessionClick click;
     int active=0;
     void prepareToPlay(double rate,int) override
     {
+        click.rate=juce::jmax(8000.,rate);
         level.reset(juce::jmax(8000.,rate),.012);
         fold.reset(juce::jmax(8000.,rate),.012);
         level.setCurrentAndTargetValue(gain.load());
@@ -21,6 +23,7 @@ struct MonitorOut final : juce::AudioProcessor
     {
         const int channels=b.getNumChannels(),target=destination.load();
         if(!channels)return;
+        click.process(b);
         auto data=b.getArrayOfWritePointers();
         const float volume=gain.load();
         fold.setTargetValue(mono?1.f:0.f);

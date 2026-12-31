@@ -1,6 +1,10 @@
 #include "SelfTest.h"
 #include "TestTools.h"
-#include "MainView.h"
+#include "StudioViewport.h"
+#include "LiveStage.h"
+#include "SongSettings.h"
+#include "MechanicalSlider.h"
+#include "XTouchName.h"
 #include <iostream>
 
 int runSelfTest (const juce::StringArray& args)
@@ -617,6 +621,139 @@ int runWindowTest (const juce::StringArray& args)
     juce::LookAndFeel::setDefaultLookAndFeel (&look);
     {
         Session s ("Music Lab Studio Self Test", 256);
+        if(args.contains("--stage"))
+        {
+            int failed=0;
+            auto check=[&](juce::String name,bool ok){report(name,ok);failed+=!ok;};
+            MainView host(s);
+            auto* b=findChild<juce::TextButton>(host,[](auto& x){return x.getButtonText()=="Live stage";});
+            if(!b)return 1;
+            b->triggerClick();wait(200);
+            auto* live=findChild<LiveStage>(host,[](auto&){return true;});
+            if(!live)return 2;
+            auto& stage=*live;
+            check("Enter stage",stage.active && s.stageListening && !s.isRecording() && stage.tracks.getSelectedId()>0);
+            auto cc=[&](int chan,int n,int v){s.onStageMidi("Keys",juce::MidiMessage::controllerEvent(chan,n,v));};
+            stage.learn[0].onClick();cc(3,16,85);
+            check("Learn device and channel",stage.learning==-1 && stage.bindings[0].channel==3 && stage.sliders[0].getValue()==85);
+            cc(4,16,20);
+            s.onStageMidi("Other",juce::MidiMessage::controllerEvent(3,16,20));
+            check("Reject other device and channel",stage.sliders[0].getValue()==85);
+            stage.bindings[0]={};stage.load();cc(3,16,83);
+            check("Restore learned mapping",stage.sliders[0].getValue()==83);
+            stage.learn[2].onClick();cc(3,16,44);
+            check("Move binding",stage.bindings[0].number==-1 && stage.sliders[2].getValue()==44);
+            stage.learn[1].onClick();cc(1,11,55);
+            check("Protect expression",stage.learning==1);
+            stage.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+            check("Cancel learn",stage.active && stage.learning<0);
+            cc(1,11,89);cc(1,64,64);cc(1,1,21);
+            check("Native pedals and mod",stage.sliders[0].getValue()==89 && stage.sliders[3].getValue()==127 && stage.sliders[1].getValue()==21);
+            cc(1,64,63);check("Pedal up",stage.sliders[3].getValue()==0);
+            s.onStageMidi("Keys",juce::MidiMessage::noteOn(1,61,.8f));
+            check("Physical key display",stage.state.isNoteOn(1,61));
+            stage.panic.onClick();check("Panic clears keyboard",!stage.state.isNoteOn(1,61) && stage.sliders[0].getValue()==127);
+            stage.clear.onClick();check("Clear bindings",stage.bindings[2].number<0);
+            check("Supported buffer choice",LiveStage::preferred({64,128,256,512},512)==128 && LiveStage::preferred({64,256},256)==64 && !LiveStage::preferred({256,512},512));
+            stage.message("Play A through L. CC 11 controls expression and CC 64 sustains. Escape exits.");
+            for(int width:{960,1440}){
+                host.setSize(width,width==960?460:900);wait(120);
+                check("Panel fits "+juce::String(width),stage.getWidth()==width && stage.sliders[0].getHeight()>=24 && stage.piano.getHeight()>=100 && !stage.piano.getBounds().intersects(stage.clear.getBounds()));
+                juce::FileOutputStream png(out.getChildFile("Stage"+juce::String(width)+".png"));
+                juce::PNGImageFormat().writeImageToStream(host.createComponentSnapshot(host.getLocalBounds()),png);
+            }
+            stage.state.noteOn(1,62,.8f);
+            stage.back.onClick();
+            check("Exit releases keys",!stage.active && !s.stageListening && !s.onStageMidi && !stage.state.isNoteOn(1,62) && !s.isRecording());
+            juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+            return failed;
+        }
+        if(args.contains("--access"))
+        {
+            int failed=0;
+            auto check=[&](juce::String msg,bool ok){report(msg,ok);failed+=!ok;};
+            theme::use("High Contrast");look.apply();
+            StudioViewport shell(s,false);
+            auto& v=shell.editor;
+            const auto count=s.tracks.size();
+            auto* button=findChild<juce::TextButton>(v,[](auto& b){return b.getButtonText()=="Record view";});
+            auto* rec=findChild<juce::TextButton>(v,[](auto& b){return b.getButtonText()=="Record";});
+            auto* arm=findChild<juce::TextButton>(v,[](auto& b){return b.getComponentID()=="track-arm";});
+            check("Arm icon with descriptive label",arm && arm->getTitle().startsWith("Arm ") && arm->getWantsKeyboardFocus());
+            check("Record view and transport distinct",button && rec && button!=rec && rec->getTitle()=="Record" && rec->getWantsKeyboardFocus());
+            if(button)button->triggerClick();
+            wait(180);
+            for(int width:{960,1440}){
+                shell.setSize(width,width==960?560:920);
+                for(int percent:{100,110,125,150,175,200}){
+                    v.setAccess(percent,true,false);
+                    auto area=shell.viewport.getViewArea();
+                    auto& paper=shell.canvas;
+                    check(juce::String(width)+" at "+juce::String(percent),v.getWidth()>=960 && v.getHeight()>=460 && v.reducedMotion && area.getWidth()>0 && paper.getWidth()>=v.getWidth()*percent/100 && !s.isRecording() && s.tracks.size()==count);
+                    shell.viewport.setViewPosition(10000,10000);
+                    auto end=shell.viewport.getViewArea();
+                    check("Right and bottom edges reachable",end.getRight()>=paper.getWidth()-1 && end.getBottom()>=paper.getHeight()-1);
+                    shell.viewport.setViewPosition(0,0);
+                    if(percent==125 || percent==100){
+                        juce::FileOutputStream png(out.getChildFile(juce::String(width)+"-"+juce::String(percent)+".png"));
+                        juce::PNGImageFormat().writeImageToStream(shell.createComponentSnapshot(shell.getLocalBounds()),png);
+                    }
+                }
+            }
+            v.setAccess(175,true);v.setAccess(100,false,false);v.restoreAccess();
+            check("Preferences round trip",v.interfaceScale==175 && v.reducedMotion);
+            v.setAccess(-1,false,false);
+            check("Invalid zoom falls back",v.interfaceScale==100);
+            const auto& themeNow=theme::now();
+            check("High contrast selected",juce::String(themeNow.name)=="High Contrast");
+            juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+            return failed;
+        }
+        if(args.contains("--controls"))
+        {
+            int failed=0;
+            auto check=[&](const char* label,bool ok){ report(label,ok); if(!ok)++failed; };
+            check("Mackie port filter",isXTouchOne("X-TOUCH ONE") && !isXTouchOne("Keys"));
+            MechanicalSlider slider;
+            slider.setRange(0,1.2); slider.unit=MechanicalSlider::gainDb;
+            check("Fader dB",slider.enterValue("-6") && std::abs(slider.getValue()-.501187)<.00001);
+            check("Reject malformed values",!slider.enterValue("nan")&&!slider.enterValue("2 dB")&&!slider.enterValue("9"));
+            slider.setRange(-1,1);slider.unit=MechanicalSlider::panPercent;
+            check("Pan",slider.enterValue("-32.5") && std::abs(slider.getValue()+.325)<.00001);
+            s.setSig(6,8);s.setClick(true);s.configureClick(9,1,60,true,2,false);
+            auto& c=s.monitorOut->click;
+            check("6/8 timing",c.beats==6 && std::abs(c.step-s.song.secondsPerBeat()/2)<.00001);
+            SessionClick test=c;
+            juce::AudioBuffer<float> buffer(2,1024);
+            auto peak=[&](int beat){buffer.clear();test.render(buffer,beat*test.step);return buffer.getMagnitude(0,1024);};
+            check("Selected eighths",peak(0)>0 && peak(1)==0 && peak(2)==0 && peak(3)>0 && peak(4)==0 && peak(5)==0 && peak(6)>0);
+            check("Downbeat accent",peak(0)>peak(3));
+            float last=0;
+            for(int index=0;index<4;++index){test.sound=index;auto a=peak(0);check("Distinct click",a>0 && a!=last);last=a;}
+            test.volume=30;check("Half amplitude",std::abs(peak(0)-last/2)<.00001);
+            test.volume=0;check("Mute",peak(0)==0);
+            test.volume=60;test.enabled=false;test.counting=true;
+            check("Count with click off",peak(-1)>0 && peak(-2)>0 && peak(0)==0);
+            test.enabled=true;test.recordingOnly=true;test.counting=false;
+            check("Playback silent",peak(0)==0);test.taking=true;check("Recording click",peak(0)>0);
+            auto file=out.getChildFile("click.json");
+            auto saved=s.save(file);s.configureClick(1,2,15,false,0,true);
+            check("Session round trip",saved.wasOk() && s.open(file).wasOk() && c.mask==9 && c.sound==1 && c.volume==60 && s.countBars==2 && c.enabled && c.accent && !c.recordingOnly);
+            check("Monitor starts off",!s.hearingArmed() && s.hearArmed().failed());
+            auto first=s.addTrack(false), second=s.addTrack(false);
+            s.setArmed(first,true);
+            s.setInput(first,Session::Input{});
+            check("No input stays silent",s.hearArmed().failed() && !s.hearingArmed());
+            s.setArmed(second,true);
+            s.setInput(first,{0,true,"Stereo",{}});
+            s.setInput(second,{1,false,"Right",{}});
+            check("Reject duplicate armed channels",s.hearArmed().getErrorMessage().contains("overlap") && !s.hearingArmed() && !s.isRecording());
+            SongSettings panel(s);
+            juce::FileOutputStream png(out.getChildFile("Session.png"));
+            juce::PNGImageFormat().writeImageToStream(panel.createComponentSnapshot(panel.getLocalBounds(),true,2),png);
+            juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+            return failed;
+        }
         if (args.contains ("--layouts"))
         {
             MainView window (s);
@@ -1361,7 +1498,7 @@ int runMidiTest (const juce::StringArray& args)
             const auto arm = [&] (int row)
             {
                 int n = 0;
-                if (auto* b = findChild<juce::TextButton> (view, [&] (auto& c) { return c.getTitle() == "Arm for recording" && n++ == row; })) b->triggerClick();
+                if (auto* b = findChild<juce::TextButton> (view, [&] (auto& c) { return c.getComponentID() == "track-arm" && n++ == row; })) b->triggerClick();
                 wait (300);
             };
             s.addTrack (false);

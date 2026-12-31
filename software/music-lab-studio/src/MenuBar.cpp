@@ -165,7 +165,21 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "View")
     {
-        for (auto& b : layouts) m.press (b, b.getButtonText() + " Workspace", {}, true);
+        MenuMaker access { *this, {} };
+        for(int scale:{100,110,125,150,175,200})
+            access.add("Interface "+juce::String(scale)+"%",[this,scale]{setAccess(scale,reducedMotion);},true,interfaceScale==scale);
+        access.line();
+        access.add("High Contrast",[this]{
+            theme::use(juce::String(theme::now().name)=="High Contrast"?"Night":"High Contrast");
+            theme::remember();applyTheme();
+        },true,juce::String(theme::now().name)=="High Contrast");
+        access.add("Reduce Motion (jog wheel and scrolling)",[this]{setAccess(interfaceScale,!reducedMotion);},true,reducedMotion);
+        access.add("Focus Workspaces (F6)",[this]{layouts[0].grabKeyboardFocus();});
+        access.add("Reset Interface Size",[this]{setAccess(100,reducedMotion);},true,false,key('0',cmd|shift));
+        m.menu.addSubMenu("Accessibility",access.menu);
+        m.line();
+        for (int i=0;i<5;++i) m.press (layouts[i], layouts[i].getButtonText() + " Workspace", key ('1'+i,cmd|shift), true);
+        m.press (stageButton, "Toggle Live Stage", key ('p',cmd|shift));
         m.press (foldPanel, foldPanel.getButtonText());
         m.press (mixerButton, "Mixer", {}, true);
         m.press (consoleButton, "Console", key ('c', cmd | shift), true);
@@ -242,7 +256,7 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         m.press (addInstrument, "Add Instrument Track", key ('s', cmd | juce::ModifierKeys::altModifier));
         m.press (addAudio, "Add Audio Track", key ('a', cmd | juce::ModifierKeys::altModifier));
         m.press (addBusButton, "Add Bus");
-        m.press (settingsButton, "Tempo, Time and Key...");
+        m.press (settingsButton, "Session Settings and Metronome...", key (',',cmd|shift));
         m.line();
         const auto json = here ? session.tracks[selected]->json : juce::var();
         const int row = selected;
@@ -336,13 +350,14 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         const bool ready = ! busy && ! session.isRecording();
         for (int bars : { 0, 1, 2 })
             m.add (bars == 0 ? "No Count-in" : bars == 1 ? "Count In One Bar" : "Count In Two Bars",
-                   [this, bars] { session.countBars = bars; menusOld = true; }, ready, session.countBars == bars);
+                   [this, bars] { const auto& c=session.monitorOut->click; session.configureClick(c.mask,c.sound,c.volume,c.accent,bars,c.recordingOnly); menusOld = true; }, ready, session.countBars == bars);
         m.add ("Punch In and Out at Loop", [this]
         {
             session.punchLoop = ! session.punchLoop;
             menusOld = true;
             say (session.punchLoop ? "Drag across the section, turn on Loop, then press R for one pass." : "Punch recording off.");
         }, ready, session.punchLoop);
+        m.press (hearButton, "Hear Armed Audio Inputs...", key ('u',cmd|shift), true);
         m.add ("Monitor While Recording (Headphones Only)", [this]
         {
             session.monitorTake = ! session.monitorTake;

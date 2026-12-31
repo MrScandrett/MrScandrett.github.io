@@ -101,7 +101,7 @@ struct ConsoleHardware : StudioLook
         studioFinish::panel (g,key,false);
         g.setColour (juce::Colours::white.withAlpha(latched ? .42f : .16f));
         g.drawRoundedRectangle (key,2,.8f);
-        if (button.getTitle() == "Arm for recording")
+        if (button.getComponentID() == "track-arm")
         {
             g.setColour (button.findColour (latched ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId));
             g.fillEllipse (key.withSizeKeepingCentre (11,11));
