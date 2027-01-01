@@ -82,33 +82,34 @@
         { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Prompt Book Sequence: LX 1 / FLY 1 / LX 3', desc: 'Call "Standby FLY 1 & LX 1" at bar 236 of Overture; call "SND 2, MIC 3, LX 3 — GO" as Pirate King steps onto R.C. rock.', labLabel: 'Open Theatre Cue Sheets →', labHref: 'stagecraft/theatre-cue-sheets.html' }
       ]
     },
-    newsies: {
-      header: 'NEWSIES — ACT I ("THE WORLD WILL KNOW" — Jacobi\'s Deli & Pulitzer Square)',
-      direction: '[JACK KELLY leaps onto the center-stage table as 18 Newsies surge downstage in three dance lines.]',
-      speaker: 'JACK & ENSEMBLE:',
-      dialogue: '"And the world will know! We\'ve been keepin\' score! Either they gives us our rights or we gives \'em a war!"',
-      takeaway: 'Pre-Production Insight: High-energy dance musicals put maximum stress on deck safety, wireless beltpacks, and shutter speed. Any rolling café table that someone stands on MUST have locking caster brakes actuated by Deck Crew, wireless packs need neoprene sweat pouches, and vocal compressors need a 4:1 ratio so an 18-voice unison belt does not clip the main bus.',
+    // The next two shows, with their characters and lyrics, were written for this lesson.
+    bakers: {
+      header: 'THE NIGHT SHIFT BAKERS — ACT I ("FOUR O\'CLOCK RISE" — Rosa\'s Bakery, Before Dawn)',
+      direction: '[ROSA climbs onto the rolling bread table at center stage as 18 Bakers surge downstage in three dance lines.]',
+      speaker: 'ROSA & BAKERS:',
+      dialogue: '"Four o\'clock and the ovens are hot! / Give that dough every ounce you\'ve got!"',
+      takeaway: 'Pre-Production Insight: High-energy dance musicals put maximum stress on deck safety, wireless beltpacks, and shutter speed. Any rolling table that someone stands on MUST have locking caster brakes actuated by Deck Crew, wireless packs need neoprene sweat pouches, and vocal compressors need a 4:1 ratio so an 18-voice unison belt does not clip the main bus.',
       depts: [
-        { key: 'scenic', tag: 'SCENIC / DECK', title: 'Locking Table Casters & Dance Apron', desc: 'Spike Deli Table at CS with blue tape; deck crew engages double wheel-locks on arrival; keep 5 ft downstage dance lane clear.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
-        { key: 'props', tag: 'PROPS', title: 'Newspaper Bundles & Strike Signs', desc: 'Stage 18 tear-resistant canvas newspaper sacks in SL & SR wings; verify zero loose paper on the dance floor during tap/leap counts.', labLabel: 'Open Script Reader →', labHref: 'stagecraft/script-reader.html' },
+        { key: 'scenic', tag: 'SCENIC / DECK', title: 'Locking Table Casters & Dance Apron', desc: 'Spike the bread table at CS with blue tape; deck crew engages double wheel-locks on arrival; keep 5 ft downstage dance lane clear.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
+        { key: 'props', tag: 'PROPS', title: 'Sealed Flour Sacks & Rolling Pins', desc: 'Stage 18 stitched-shut canvas flour sacks, filled with foam, in SL & SR wings; verify zero loose flour on the dance floor during tap/leap counts.', labLabel: 'Open Script Reader →', labHref: 'stagecraft/script-reader.html' },
         { key: 'lighting', tag: 'LIGHTING (LX)', title: 'High-Contrast Amber Side & Rim Light', desc: 'Cut soft wash by 30%; fire sharp golden side-light from 1st Electric and strong cool rim light to carve out dance silhouettes.', labLabel: 'Open Lighting Design Lab →', labHref: 'stagecraft/stage-lighting-design-lab.html' },
-        { key: 'audio', tag: 'AUDIO / RF', title: 'Sweat-Proof Beltpacks & 4:1 Vocal Bus', desc: 'Tape Jack Kelly earset with medical tape behind ear; set the Vocal group compressor to 4:1 ratio, 10 ms attack for unison chorus belt.', labLabel: 'Open Compression Lab →', labHref: 'audio-engineering/audio-compression.html' },
-        { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Headline Projection & 1/250s Stills', desc: 'Project New York World newspaper masthead via 0.8:1 short-throw lens above actors; use fast shutter for freeze-frame leaps.', labLabel: 'Open Projection Throw Lab →', labHref: 'stagecraft/projection-throw-ratio-lab.html' },
-        { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Deck Brake Verification Before GO', desc: 'Require A2/Deck Chief visual thumbs-up that CS table brakes are locked before calling "LX 14 — GO" for Jack\'s table climb.', labLabel: 'Open Theatre Cue Sheets →', labHref: 'stagecraft/theatre-cue-sheets.html' }
+        { key: 'audio', tag: 'AUDIO / RF', title: 'Sweat-Proof Beltpacks & 4:1 Vocal Bus', desc: 'Tape Rosa\'s earset with medical tape behind ear; set the Vocal group compressor to 4:1 ratio, 10 ms attack for unison chorus belt.', labLabel: 'Open Compression Lab →', labHref: 'audio-engineering/audio-compression.html' },
+        { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Giant Clock Projection & 1/250s Stills', desc: 'Project a giant bakery clock ticking toward dawn via 0.8:1 short-throw lens above actors; use fast shutter for freeze-frame leaps.', labLabel: 'Open Projection Throw Lab →', labHref: 'stagecraft/projection-throw-ratio-lab.html' },
+        { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Deck Brake Verification Before GO', desc: 'Require A2/Deck Chief visual thumbs-up that CS table brakes are locked before calling "LX 14 — GO" for Rosa\'s table climb.', labLabel: 'Open Theatre Cue Sheets →', labHref: 'stagecraft/theatre-cue-sheets.html' }
       ]
     },
-    wonka: {
-      header: 'WILLY WONKA — ACT II ("PURE IMAGINATION" — The Chocolate Room Reveal)',
-      direction: '[Upstage factory wall flies out (FLY 4) as fog rolls across the deck and the candy garden illuminates in saturated magenta, gold, and cyan.]',
-      speaker: 'WONKA (CS):',
-      dialogue: '"Come with me, and you\'ll be, in a world of pure imagination..."',
-      takeaway: 'Pre-Production Insight: A magical scenic reveal requires synchronized multi-department timing (Fly + Lighting + Projection + Audio FX). Calling the fly batten 2 seconds before the lighting crossfade lets the audience watch the dull factory wall rise and dissolve into the glowing candy garden right on the harp glissando.',
+    moon: {
+      header: 'THE GREENHOUSE ON THE MOON — ACT II ("ONE GREEN SPARK" — The Hidden Garden Reveal)',
+      direction: '[The grey moon-base wall flies out (FLY 4) as fog rolls across the deck and a hidden garden lights up in saturated magenta, gold, and cyan.]',
+      speaker: 'DR. IMANI VALE (CS):',
+      dialogue: '"I planted a seed in the dust and the dark, / and waited a year for one green spark."',
+      takeaway: 'Pre-Production Insight: A magical scenic reveal requires synchronized multi-department timing (Fly + Lighting + Projection + Audio FX). Calling the fly batten 2 seconds before the lighting crossfade lets the audience watch the dull base wall rise and give way to the glowing garden right on the harp glissando.',
       depts: [
-        { key: 'scenic', tag: 'SCENIC / DECK', title: 'Fly Batten 4 & Wagon Reveal', desc: 'Fly out grey factory drop on Line Set 4; roll Chocolate River wagon into CS spike marks during 6-second transition.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
-        { key: 'props', tag: 'PROPS', title: 'Edible Teacup & Cane Handoff', desc: 'Stage Wonka\'s trick cane and wax teacup on SR prop table with glow-tape outline for dark wing pickup.', labLabel: 'Open Show Binder →', labHref: 'stagecraft/show-binder.html' },
-        { key: 'lighting', tag: 'LIGHTING (LX)', title: '6-Second Split Crossfade (LX 28)', desc: 'Fade out cold industrial steel-blue front wash; bring up saturated magenta/emerald cyc and warm 3000K followspot on Wonka.', labLabel: 'Open DMX Patch Lab →', labHref: 'stagecraft/dmx-patch-lab.html' },
-        { key: 'audio', tag: 'AUDIO / RF', title: 'Pre-Fader Pit Monitor & Hall Reverb', desc: 'Send Wonka vocal + flute/harp stem to stage wedge (Pre-Fader Aux 1) and add +4 dB lush hall reverb tail (Post-Fader FX 1).', labLabel: 'Open Analog Mixer Lab →', labHref: 'audio-engineering/audio-mixer-signal-flow.html' },
-        { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Lock Camera WB Against Saturated Gels', desc: 'Keep broadcast camera locked at 3200K manual white balance so Auto WB does not neutralize the magenta/cyan candy colors.', labLabel: 'Open White Balance Lab →', labHref: 'camera/white-balance-color-temperature.html' },
+        { key: 'scenic', tag: 'SCENIC / DECK', title: 'Fly Batten 4 & Wagon Reveal', desc: 'Fly out grey moon-base drop on Line Set 4; roll garden wagon into CS spike marks during 6-second transition.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
+        { key: 'props', tag: 'PROPS', title: 'Watering Can & Glowing Seed Pod', desc: 'Stage Dr. Vale\'s empty watering can and battery-lit seed pod on SR prop table with glow-tape outline for dark wing pickup.', labLabel: 'Open Show Binder →', labHref: 'stagecraft/show-binder.html' },
+        { key: 'lighting', tag: 'LIGHTING (LX)', title: '6-Second Split Crossfade (LX 28)', desc: 'Fade out cold industrial steel-blue front wash; bring up saturated magenta/emerald cyc and warm 3000K followspot on Dr. Vale.', labLabel: 'Open DMX Patch Lab →', labHref: 'stagecraft/dmx-patch-lab.html' },
+        { key: 'audio', tag: 'AUDIO / RF', title: 'Pre-Fader Pit Monitor & Hall Reverb', desc: 'Send Dr. Vale\'s vocal + flute/harp stem to stage wedge (Pre-Fader Aux 1) and add +4 dB lush hall reverb tail (Post-Fader FX 1).', labLabel: 'Open Analog Mixer Lab →', labHref: 'audio-engineering/audio-mixer-signal-flow.html' },
+        { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Lock Camera WB Against Saturated Gels', desc: 'Keep broadcast camera locked at 3200K manual white balance so Auto WB does not neutralize the magenta/cyan garden colors.', labLabel: 'Open White Balance Lab →', labHref: 'camera/white-balance-color-temperature.html' },
         { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Split Cue Sequence: FLY 4 → LX 28', desc: 'Call "FLY 4 — GO" on harp pickup; 2 beats later call "LX 28, SND 19, PROJ 6 — GO" as the drop clears actor head height.', labLabel: 'Open Theatre Cue Sheets →', labHref: 'stagecraft/theatre-cue-sheets.html' }
       ]
     },
