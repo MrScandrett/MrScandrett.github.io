@@ -27,6 +27,84 @@ export function getCategoryIcon(category) {
 const CHANNEL_EPSILON = 0.025;
 const SMOOTHING_EPSILON = 0.005;
 
+export const FUZZY_CHANNEL_KEYS = Object.freeze(['yes', 'probably', 'unsure', 'rarely', 'no']);
+
+// Symmetric baseline observation probabilities P(answer | true trait = 1)
+export const FUZZY_CHANNEL_PROBS = Object.freeze({
+  yes: 0.86,
+  probably: 0.08,
+  unsure: 0.03,
+  rarely: 0.015,
+  no: 0.015
+});
+
+const OPPOSITE_ANSWER = Object.freeze({
+  yes: 'no',
+  probably: 'rarely',
+  unsure: 'unsure',
+  rarely: 'probably',
+  no: 'yes'
+});
+
+// Soft hierarchy/dependency rules for skipping logically redundant questions
+// (automatically relaxed if entropy rebounds >= 2 times so misclick recovery still works)
+export const QUESTION_DEPENDENCIES = Object.freeze({
+  q_fictional: { excludedIfYes: ['q_alive', 'q_animal', 'q_human', 'q_plant_flora', 'q_invention', 'q_space_object', 'q_geological_wonder'] },
+  q_animal: { excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'], excludedIfNo: ['q_alive'] },
+  q_human: { excludedIfYes: ['q_animal', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'], excludedIfNo: ['q_alive'] },
+  q_plant_flora: { excludedIfYes: ['q_animal', 'q_human', 'q_fictional', 'q_invention', 'q_space_object', 'q_geological_wonder'], excludedIfNo: ['q_alive'] },
+  q_invention: { excludedIfYes: ['q_alive', 'q_animal', 'q_human', 'q_fictional', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_space_object: { excludedIfYes: ['q_alive', 'q_animal', 'q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_geological_wonder'] },
+  q_geological_wonder: { excludedIfYes: ['q_alive', 'q_animal', 'q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object'] },
+  q_mammal: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_bird: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_reptile_amphibian: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_insect_bug: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_extinct: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_carnivore: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_fur: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_stripes_spots: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_domestic_pet: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_venomous: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_four_legs: { excludedIfNo: ['q_animal'], excludedIfYes: ['q_human', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_historical: { excludedIfNo: ['q_human'], excludedIfYes: ['q_animal', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_science_thinker: { excludedIfNo: ['q_human'], excludedIfYes: ['q_animal', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_arts_literature: { excludedIfNo: ['q_human'], excludedIfYes: ['q_animal', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_leader: { excludedIfNo: ['q_human'], excludedIfYes: ['q_animal', 'q_fictional', 'q_invention', 'q_plant_flora', 'q_space_object', 'q_geological_wonder'] },
+  q_planet_moon: { excludedIfNo: ['q_space_object'], excludedIfYes: ['q_alive', 'q_fictional', 'q_invention', 'q_geological_wonder'] },
+  q_star_light: { excludedIfNo: ['q_space_object'], excludedIfYes: ['q_alive', 'q_fictional', 'q_invention', 'q_geological_wonder'] },
+  q_landmark_monument: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_ancient_times: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_vehicle: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_screen_digital: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_music_instrument: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_string_instrument: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_wheels: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] },
+  q_sharp_edge: { excludedIfYes: ['q_alive', 'q_fictional', 'q_space_object', 'q_geological_wonder'] }
+});
+
+export const BETA_PRIOR_STRENGTH = 5.0;
+
+export const ANSWER_SOFT_WEIGHTS = Object.freeze({
+  yes: [1.0, 0.0],
+  probably: [0.75, 0.25],
+  unsure: [0.0, 0.0],
+  rarely: [0.25, 0.75],
+  no: [0.0, 1.0]
+});
+
+export function betaPosterior(baseTrait, yesWeight = 0, noWeight = 0, priorStrength = BETA_PRIOR_STRENGTH) {
+  const base = Number.isFinite(baseTrait) ? Math.max(0, Math.min(1, baseTrait)) : 0.5;
+  const y = Math.max(0, Number(yesWeight) || 0);
+  const n = Math.max(0, Number(noWeight) || 0);
+  if (y === 0 && n === 0) return base;
+  // Unknown traits (0.5) use a weak Beta(0.5, 0.5) prior so real games calibrate them quickly
+  const isUnknown = Math.abs(base - 0.5) < 1e-6;
+  const alpha = isUnknown ? 0.5 : base * priorStrength;
+  const beta = isUnknown ? 0.5 : (1 - base) * priorStrength;
+  return (alpha + y) / (alpha + beta + y + n);
+}
+
 export const GUESS_THRESHOLDS = {
   confidentProb: 0.78,
   leadProb: 0.62,
@@ -982,7 +1060,20 @@ export class InformationTheoryEngine {
   constructor(options = {}) {
     this.customEntitiesKey = 'twenty_questions_custom_knowledge_v1';
     this.storage = options.storage !== undefined ? options.storage : createDefaultStorage();
+    this.scoringMode = options.scoringMode === 'binary' ? 'binary' : 'fuzzy5';
+    this.remoteSnapshot = null;
+    this.remoteTraitStats = {};
+    this.remoteStats = null;
+    this.brainMode = 'local';
     this.reset();
+  }
+
+  setScoringMode(mode) {
+    const next = mode === 'binary' ? 'binary' : 'fuzzy5';
+    if (this.scoringMode === next) return false;
+    this.scoringMode = next;
+    this.questionCache = null;
+    return true;
   }
 
   loadEntities() {
@@ -1018,6 +1109,8 @@ export class InformationTheoryEngine {
     this.rejectedIds = new Set();
     this.lastRejectedGuess = null;
     this.questionCache = null;
+    this.traitStats = {};
+    this.gameStats = { games: 0, wins: 0, ood: 0 };
 
     try {
       const learned = JSON.parse(this.storage?.getItem(`${this.customEntitiesKey}_questions`) || '[]');
@@ -1036,7 +1129,28 @@ export class InformationTheoryEngine {
           }
         });
       }
+      const savedStats = JSON.parse(this.storage?.getItem(`${this.customEntitiesKey}_stats`) || 'null');
+      if (savedStats && typeof savedStats === 'object') {
+        if (savedStats.traitStats && typeof savedStats.traitStats === 'object') {
+          for (const [eId, map] of Object.entries(savedStats.traitStats)) {
+            if (map && typeof map === 'object') {
+              this.traitStats[eId] = migrateTraitKeys(map);
+            }
+          }
+        }
+        if (savedStats.gameStats && typeof savedStats.gameStats === 'object') {
+          this.gameStats = {
+            games: Math.max(0, Number(savedStats.gameStats.games) || 0),
+            wins: Math.max(0, Number(savedStats.gameStats.wins) || 0),
+            ood: Math.max(0, Number(savedStats.gameStats.ood) || 0)
+          };
+        }
+      }
     } catch { /* Storage unavailable */ }
+
+    if (this.remoteSnapshot) {
+      this._mergeRemoteEntitiesAndQuestions(this.remoteSnapshot);
+    }
 
     this.questionCount = 0;
     this.maxQuestions = GUESS_THRESHOLDS.maxQuestions;
@@ -1067,65 +1181,331 @@ export class InformationTheoryEngine {
   }
 
   getEntityTraitProb(entity, questionId) {
+    let base = 0.5;
     if (entity.traits && entity.traits[questionId] !== undefined) {
       const value = entity.traits[questionId];
-      return typeof value === 'number' && Number.isFinite(value)
+      base = typeof value === 'number' && Number.isFinite(value)
         ? Math.max(0, Math.min(1, value))
         : 0.5;
     }
-    return 0.5;
+    const localStat = this.traitStats?.[entity.id]?.[questionId];
+    const remoteStat = this.remoteTraitStats?.[entity.id]?.[questionId];
+    const yesWeight = (Number(localStat?.y) || 0) + (Number(remoteStat?.y) || 0);
+    const noWeight = (Number(localStat?.n) || 0) + (Number(remoteStat?.n) || 0);
+    if (yesWeight === 0 && noWeight === 0) return base;
+    return betaPosterior(base, yesWeight, noWeight);
+  }
+
+  getEntityObservationCount(entityId) {
+    const localMap = this.traitStats?.[entityId];
+    const remoteMap = this.remoteTraitStats?.[entityId];
+    let total = 0;
+    if (localMap) {
+      for (const s of Object.values(localMap)) total += Number(s?.obs) || 0;
+    }
+    if (remoteMap) {
+      for (const s of Object.values(remoteMap)) total += Number(s?.obs) || 0;
+    }
+    return total;
+  }
+
+  recordGameOutcome(entityId, outcome = 'win') {
+    if (!['win', 'loss', 'ood'].includes(outcome)) return false;
+    this.gameStats.games++;
+    if (outcome === 'win') this.gameStats.wins++;
+    if (outcome === 'ood') this.gameStats.ood++;
+
+    if (entityId && outcome !== 'ood') {
+      if (!this.traitStats[entityId]) this.traitStats[entityId] = {};
+      for (const step of this.askedQuestions) {
+        const weights = ANSWER_SOFT_WEIGHTS[step.answer];
+        if (!weights) continue;
+        const [yw, nw] = weights;
+        if (yw === 0 && nw === 0) continue;
+        const cur = this.traitStats[entityId][step.qId] || { y: 0, n: 0, obs: 0 };
+        this.traitStats[entityId][step.qId] = {
+          y: cur.y + yw,
+          n: cur.n + nw,
+          obs: (cur.obs || 0) + 1
+        };
+      }
+      this.questionCache = null;
+    }
+
+    this._persistStats();
+    return true;
+  }
+
+  _mergeRemoteEntitiesAndQuestions(snapshot) {
+    if (Array.isArray(snapshot.questions)) {
+      for (const q of snapshot.questions) {
+        if (q && typeof q.id === 'string' && typeof q.text === 'string' && !this.questions.some(x => x.id === q.id)) {
+          this.questions.push({
+            id: q.id,
+            text: q.text,
+            category: q.category || 'custom',
+            isTiebreaker: Boolean(q.isTiebreaker),
+            isRemote: true
+          });
+        }
+      }
+    }
+    if (Array.isArray(snapshot.entities)) {
+      for (const e of snapshot.entities) {
+        if (e && typeof e.id === 'string' && typeof e.name === 'string' && !this.entities.some(x => x.id === e.id)) {
+          const cat = normalizeCategory(e.category);
+          this.entities.push({
+            id: e.id,
+            name: e.name,
+            category: cat,
+            desc: e.desc || '',
+            source: e.source || 'student',
+            isRemote: true,
+            traits: { ...(CATEGORY_DEFAULT_TRAITS[cat] || {}) }
+          });
+        }
+      }
+    }
+  }
+
+  applyRemoteBrainSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || snapshot.ok === false) return false;
+    this.remoteSnapshot = snapshot;
+    this.remoteTraitStats = {};
+    if (snapshot.traitStats && typeof snapshot.traitStats === 'object') {
+      for (const [eId, map] of Object.entries(snapshot.traitStats)) {
+        if (map && typeof map === 'object') {
+          this.remoteTraitStats[eId] = migrateTraitKeys(map);
+        }
+      }
+    }
+    this.remoteStats = snapshot.stats && typeof snapshot.stats === 'object' ? { ...snapshot.stats } : null;
+    this.brainMode = 'classroom';
+    this._mergeRemoteEntitiesAndQuestions(snapshot);
+
+    // Resize beliefs uniformly if new remote entities arrived mid-round at turn 0
+    if (this.questionCount === 0 && this.beliefs.length !== this.entities.length) {
+      const n = this.entities.length;
+      this.beliefs = new Float64Array(n);
+      this.contradictionCounts = new Uint16Array(n);
+      for (let i = 0; i < n; i++) this.beliefs[i] = 1.0 / n;
+      this.currentEntropy = this.computeEntropy(this.beliefs);
+      this.initialEntropy = this.currentEntropy;
+    }
+    this.questionCache = null;
+    return true;
+  }
+
+  getBrainSummary() {
+    let calibratedPairs = 0;
+    const seen = new Set();
+    for (const [eId, map] of Object.entries(this.traitStats)) {
+      for (const qId of Object.keys(map)) {
+        seen.add(`${eId}:${qId}`);
+      }
+    }
+    for (const [eId, map] of Object.entries(this.remoteTraitStats)) {
+      for (const qId of Object.keys(map)) {
+        seen.add(`${eId}:${qId}`);
+      }
+    }
+    calibratedPairs = seen.size;
+    return {
+      mode: this.brainMode,
+      totalGames: this.brainMode === 'classroom' && this.remoteStats
+        ? Math.max(this.gameStats.games, Number(this.remoteStats.totalGames) || 0)
+        : this.gameStats.games,
+      totalWins: this.brainMode === 'classroom' && this.remoteStats
+        ? Math.max(this.gameStats.wins, Number(this.remoteStats.totalWins) || 0)
+        : this.gameStats.wins,
+      totalOod: this.brainMode === 'classroom' && this.remoteStats
+        ? Math.max(this.gameStats.ood, Number(this.remoteStats.totalOod) || 0)
+        : this.gameStats.ood,
+      pendingCount: Number(this.remoteStats?.pendingCount) || 0,
+      calibratedPairs,
+      entityCount: this.entities.length,
+      questionCount: this.questions.length
+    };
+  }
+
+  buildGamePayload(entityId, outcome = 'win') {
+    return {
+      entityId: entityId || null,
+      outcome,
+      questionsAsked: this.questionCount,
+      answers: this.askedQuestions
+        .filter(step => step.answer !== 'unsure')
+        .map(step => ({ qId: step.qId, answer: step.answer }))
+    };
+  }
+
+  buildSubmissionPayload(name, category, distinguishingQ, userAnsIsYes) {
+    return {
+      name: String(name || '').trim(),
+      category: normalizeCategory(category),
+      question: String(distinguishingQ || '').trim(),
+      answerIsYes: Boolean(userAnsIsYes),
+      rejectedGuessId: this.lastRejectedGuess?.id || null,
+      answers: this.askedQuestions
+        .filter(step => step.answer !== 'unsure')
+        .map(step => ({ qId: step.qId, answer: step.answer }))
+    };
   }
 
   /**
-   * Single-pass zero-allocation Information Gain evaluator:
-   * H(X | A) = log2(S_A) - (1 / S_A) * sum(w_i * log2(w_i))
+   * Computes empirical ambiguity [0..1] for a question from recorded soft counts.
+   * High disagreement across repeated observations raises effective channel noise.
    */
-  evaluateQuestionInformationGain(qId) {
+  getQuestionAmbiguity(qId) {
+    let totalObs = 0;
+    let totalDisagreement = 0;
+
+    for (const source of [this.traitStats, this.remoteTraitStats]) {
+      if (!source) continue;
+      for (const entityMap of Object.values(source)) {
+        const stat = entityMap?.[qId];
+        if (!stat) continue;
+        const y = Number(stat.y) || 0;
+        const n = Number(stat.n) || 0;
+        const sum = y + n;
+        if (sum < 2) continue;
+        // Disagreement peaks at 1.0 when y === n, equals 0 when unanimous
+        const disagreement = 1 - Math.abs(y - n) / sum;
+        totalDisagreement += disagreement * sum;
+        totalObs += sum;
+      }
+    }
+
+    if (totalObs === 0) return 0;
+    return Math.max(0, Math.min(1, totalDisagreement / totalObs));
+  }
+
+  getFuzzyChannelForQuestion(qId) {
+    const ambiguity = this.getQuestionAmbiguity(qId);
+    // Blend up to 22% of mass from crisp "yes" into uncertain/opposite responses when empirical noise is high
+    const shift = ambiguity * 0.22;
+    const t1 = {
+      yes: Math.max(0.55, FUZZY_CHANNEL_PROBS.yes - shift),
+      probably: FUZZY_CHANNEL_PROBS.probably + shift * 0.45,
+      unsure: FUZZY_CHANNEL_PROBS.unsure + shift * 0.30,
+      rarely: FUZZY_CHANNEL_PROBS.rarely + shift * 0.15,
+      no: FUZZY_CHANNEL_PROBS.no + shift * 0.10
+    };
+    const sum = FUZZY_CHANNEL_KEYS.reduce((a, k) => a + t1[k], 0);
+    for (const k of FUZZY_CHANNEL_KEYS) t1[k] /= sum;
+    return { t1, ambiguity, channelNoise: Math.min(0.25, CHANNEL_EPSILON + ambiguity * 0.18) };
+  }
+
+  getPrunedQuestionIds() {
+    const pruned = new Set();
+    // Relax dependency pruning automatically if answers appear contradictory
+    if (this.entropyRebounds >= 2) return pruned;
+
+    const crispYes = new Set();
+    const crispNo = new Set();
+    for (const step of this.askedQuestions) {
+      if (step.answer === 'yes') crispYes.add(step.qId);
+      else if (step.answer === 'no') crispNo.add(step.qId);
+    }
+    if (crispYes.size === 0 && crispNo.size === 0) return pruned;
+
+    for (const q of this.questions) {
+      const rule = q.id.startsWith('q_character_')
+        ? { excludedIfYes: ['q_alive', 'q_animal', 'q_human', 'q_plant_flora', 'q_invention', 'q_space_object', 'q_geological_wonder'], excludedIfNo: ['q_fictional'] }
+        : QUESTION_DEPENDENCIES[q.id];
+      if (!rule) continue;
+      if (rule.excludedIfYes?.some(id => crispYes.has(id))) pruned.add(q.id);
+      else if (rule.excludedIfNo?.some(id => crispNo.has(id))) pruned.add(q.id);
+    }
+    return pruned;
+  }
+
+  /**
+   * Single-pass Information Gain evaluator supporting both:
+   * - 'fuzzy5': full 5-option noisy channel (yes, probably, unsure, rarely, no) + empirical ambiguity
+   * - 'binary': classic binary noisy channel (yes, no) with empirical noise adjustment
+   */
+  evaluateQuestionInformationGain(qId, mode = this.scoringMode) {
+    const useMode = mode === 'binary' ? 'binary' : 'fuzzy5';
     const n = this.entities.length;
-    let sumYes = 0.0;
-    let sumNo = 0.0;
-    let wLogWYes = 0.0;
-    let wLogWNo = 0.0;
-    const scale = 1.0 - 2.0 * CHANNEL_EPSILON;
+    const { t1, ambiguity, channelNoise } = this.getFuzzyChannelForQuestion(qId);
+
+    if (useMode === 'binary') {
+      let sumYes = 0.0;
+      let sumNo = 0.0;
+      let wLogWYes = 0.0;
+      let wLogWNo = 0.0;
+      const scale = 1.0 - 2.0 * channelNoise;
+
+      for (let i = 0; i < n; i++) {
+        const pE = this.beliefs[i];
+        if (pE <= 1e-12) continue;
+        const t = this.getEntityTraitProb(this.entities[i], qId);
+        const pTrait = channelNoise + scale * t;
+        const wYes = pE * pTrait;
+        const wNo = pE - wYes;
+
+        sumYes += wYes;
+        sumNo += wNo;
+        if (wYes > 1e-12) wLogWYes += wYes * Math.log2(wYes);
+        if (wNo > 1e-12) wLogWNo += wNo * Math.log2(wNo);
+      }
+
+      const pYes = Math.max(1e-4, Math.min(1.0 - 1e-4, sumYes));
+      const pNo = 1.0 - pYes;
+      if (sumYes <= 1e-12 || sumNo <= 1e-12) {
+        return { qId, mode: useMode, pYes, pNo, expectedPosteriorH: this.currentEntropy, informationGain: 0, ambiguity, channelNoise };
+      }
+      const hYes = Math.max(0, Math.log2(sumYes) - wLogWYes / sumYes);
+      const hNo = Math.max(0, Math.log2(sumNo) - wLogWNo / sumNo);
+      const expectedPosteriorH = sumYes * hYes + sumNo * hNo;
+      const ig = Math.max(0, this.currentEntropy - expectedPosteriorH);
+      return { qId, mode: useMode, pYes, pNo, expectedPosteriorH, informationGain: ig, ambiguity, channelNoise };
+    }
+
+    // 5-option fuzzy channel: E[H(X | A)] summed over {yes, probably, unsure, rarely, no}
+    const sumA = new Float64Array(5);
+    const wLogWA = new Float64Array(5);
+    let expectedYesProb = 0.0;
 
     for (let i = 0; i < n; i++) {
       const pE = this.beliefs[i];
       if (pE <= 1e-12) continue;
       const t = this.getEntityTraitProb(this.entities[i], qId);
-      const pTrait = CHANNEL_EPSILON + scale * t;
-      const wYes = pE * pTrait;
-      const wNo = pE - wYes;
+      expectedYesProb += pE * (channelNoise + (1 - 2 * channelNoise) * t);
 
-      sumYes += wYes;
-      sumNo += wNo;
-      if (wYes > 1e-12) wLogWYes += wYes * Math.log2(wYes);
-      if (wNo > 1e-12) wLogWNo += wNo * Math.log2(wNo);
+      for (let k = 0; k < 5; k++) {
+        const key = FUZZY_CHANNEL_KEYS[k];
+        const pAnsGiven1 = t1[key];
+        const pAnsGiven0 = t1[OPPOSITE_ANSWER[key]];
+        const w = pE * (t * pAnsGiven1 + (1 - t) * pAnsGiven0);
+        sumA[k] += w;
+        if (w > 1e-12) wLogWA[k] += w * Math.log2(w);
+      }
     }
 
-    const pYes = Math.max(1e-4, Math.min(1.0 - 1e-4, sumYes));
+    let expectedPosteriorH = 0.0;
+    for (let k = 0; k < 5; k++) {
+      const s = sumA[k];
+      if (s > 1e-12) {
+        const hBranch = Math.max(0, Math.log2(s) - wLogWA[k] / s);
+        expectedPosteriorH += s * hBranch;
+      }
+    }
+
+    const pYes = Math.max(1e-4, Math.min(1.0 - 1e-4, expectedYesProb));
     const pNo = 1.0 - pYes;
-
-    if (sumYes <= 1e-12 || sumNo <= 1e-12) {
-      return {
-        qId,
-        pYes,
-        pNo,
-        expectedPosteriorH: this.currentEntropy,
-        informationGain: 0
-      };
-    }
-
-    const hYes = Math.max(0, Math.log2(sumYes) - wLogWYes / sumYes);
-    const hNo = Math.max(0, Math.log2(sumNo) - wLogWNo / sumNo);
-    const expectedPosteriorH = sumYes * hYes + sumNo * hNo;
     const ig = Math.max(0, this.currentEntropy - expectedPosteriorH);
 
     return {
       qId,
+      mode: useMode,
       pYes,
       pNo,
       expectedPosteriorH,
-      informationGain: ig
+      informationGain: ig,
+      ambiguity,
+      channelNoise
     };
   }
 
@@ -1134,38 +1514,46 @@ export class InformationTheoryEngine {
       this.questionCache &&
       this.questionCache.beliefs === this.beliefs &&
       this.questionCache.count === this.questionCount &&
-      this.questionCache.rejectedSize === this.rejectedIds.size
+      this.questionCache.rejectedSize === this.rejectedIds.size &&
+      this.questionCache.scoringMode === this.scoringMode
     ) {
       return this.questionCache.ranked.slice(0, limit);
     }
 
     const askedSet = new Set(this.askedQuestions.map(a => a.qId));
+    const prunedSet = this.getPrunedQuestionIds();
     const scored = [];
 
     for (const q of this.questions) {
-      if (!askedSet.has(q.id)) {
-        const evalResult = this.evaluateQuestionInformationGain(q.id);
-        if (evalResult.informationGain > 0.0001) {
-          scored.push({
-            question: q,
-            ...evalResult
-          });
-        }
+      if (askedSet.has(q.id)) continue;
+      const evalResult = this.evaluateQuestionInformationGain(q.id);
+      if (evalResult.informationGain > 0.0001) {
+        scored.push({
+          question: q,
+          isPruned: prunedSet.has(q.id),
+          ...evalResult
+        });
       }
     }
 
     scored.sort((a, b) => b.informationGain - a.informationGain);
 
-    // Defer single-entity giveaway tiebreakers while the candidate space is still broad
+    // Filter out logically redundant clues if strong unpruned candidates remain
     let ordered = scored;
+    const unpruned = scored.filter(item => !item.isPruned);
+    if (unpruned.length > 0 && unpruned[0].informationGain >= 0.05) {
+      ordered = unpruned;
+    }
+
+    // Defer single-entity giveaway tiebreakers while the candidate space is still broad
     if (
       this.getActiveCandidateCount() > 6 &&
       this.questionCount < 8 &&
       this.currentEntropy > 2.4
     ) {
-      const broad = scored.filter(item => !item.question.isTiebreaker);
+      const broad = ordered.filter(item => !item.question.isTiebreaker);
       if (broad.length > 0 && broad[0].informationGain >= 0.15) {
-        const tiebreakers = scored.filter(item => item.question.isTiebreaker);
+        const tiebreakers = ordered.filter(item => item.question.isTiebreaker);
         ordered = broad.concat(tiebreakers);
       }
     }
@@ -1174,9 +1562,54 @@ export class InformationTheoryEngine {
       beliefs: this.beliefs,
       count: this.questionCount,
       rejectedSize: this.rejectedIds.size,
+      scoringMode: this.scoringMode,
       ranked: ordered
     };
     return ordered.slice(0, limit);
+  }
+
+  buildLlmComparisonSummary() {
+    const qMap = new Map(this.questions.map(q => [q.id, q.text]));
+    const clues = this.askedQuestions.map((step, idx) => ({
+      turn: idx + 1,
+      qId: step.qId,
+      question: qMap.get(step.qId) || step.qId,
+      answer: step.answer
+    }));
+    const fit = this.assessKnowledgeBaseFit();
+    const topCandidates = this.getTopCandidates(3).map(c => ({
+      id: c.entity.id,
+      name: c.entity.name,
+      category: c.entity.category,
+      probability: Number((c.probability * 100).toFixed(1))
+    }));
+    const clueLines = clues.map(c => `Q${c.turn}: ${c.question} -> ${c.answer.toUpperCase()}`).join('\n');
+    const prompt = [
+      'We are playing 20 Questions. Guess the single secret real-world or fictional item matching these clues:',
+      clueLines || '(No clues answered yet.)',
+      '',
+      'Give your top guess, your confidence %, and one sentence explaining which clue narrowed it down most.'
+    ].join('\n');
+
+    return {
+      clues,
+      fit,
+      topCandidates,
+      bayesian: {
+        engine: 'Explicit Bayesian + Shannon IG',
+        vocabularySize: this.entities.length,
+        entropyBits: Number(this.currentEntropy.toFixed(2)),
+        contradictions: fit.minContradictions,
+        entropyRebounds: this.entropyRebounds,
+        reason: fit.reason
+      },
+      llm: {
+        engine: 'Open-World Parametric LLM (optional fallback)',
+        vocabularySize: 'Unbounded (pre-trained weights)',
+        tradeoff: 'Handles out-of-KB items freely, but cannot guarantee exact probabilities or reproducible splits.'
+      },
+      prompt
+    };
   }
 
   _pushUndoSnapshot() {
@@ -1528,11 +1961,21 @@ export class InformationTheoryEngine {
       this.storage?.removeItem(this.customEntitiesKey);
       this.storage?.removeItem(`${this.customEntitiesKey}_questions`);
       this.storage?.removeItem(`${this.customEntitiesKey}_corrections`);
+      this.storage?.removeItem(`${this.customEntitiesKey}_stats`);
       this.reset();
       return true;
     } catch {
       return false;
     }
+  }
+
+  _persistStats() {
+    try {
+      this.storage?.setItem(`${this.customEntitiesKey}_stats`, JSON.stringify({
+        traitStats: this.traitStats,
+        gameStats: this.gameStats
+      }));
+    } catch { /* Storage unavailable */ }
   }
 
   _persistCustomData() {

@@ -103,6 +103,9 @@ class TwentyQuestionsStudioApp {
     this.currentBacklight = 'green';
     this.pendingAnswer = null;
     this.usedFuzzyThisRound = false;
+    this.recordedOodThisRound = false;
+    this.remoteBrainAvailable = false;
+    this.brainApiBase = '/api/tq';
     this.randomSecret = null;
     this.secretRevealed = false;
     this.libraryQuery = '';
@@ -145,6 +148,67 @@ class TwentyQuestionsStudioApp {
     this.initCanvases();
     this.renderAll();
     this.initPracticeSelfCheck();
+    this.syncRemoteBrain();
+  }
+
+  async syncRemoteBrain() {
+    if (typeof window === 'undefined' || window.location?.protocol === 'file:' || typeof fetch !== 'function') return;
+    try {
+      const res = await fetch(`${this.brainApiBase}/brain`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2000) : undefined
+      });
+      if (!res.ok) return;
+      const snapshot = await res.json();
+      if (this.engine.applyRemoteBrainSnapshot(snapshot)) {
+        this.remoteBrainAvailable = true;
+        this.renderBrainBadge();
+        if (this.engine.questionCount === 0) this.renderPlayTab();
+        else if (this.inspectorTab === 'library') this.renderLibrary();
+      }
+    } catch {
+      /* Offline or unbound D1 deployment — stay in local mode silently */
+    }
+  }
+
+  async sendRemoteGame(payload) {
+    if (!this.remoteBrainAvailable || typeof fetch !== 'function') return;
+    try {
+      await fetch(`${this.brainApiBase}/games`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch { /* Non-fatal telemetry sync failure */ }
+  }
+
+  async sendRemoteSubmission(payload) {
+    if (!this.remoteBrainAvailable || typeof fetch !== 'function') return false;
+    try {
+      const res = await fetch(`${this.brainApiBase}/submissions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  renderBrainBadge() {
+    if (!this.brainBadge) return;
+    const summary = this.engine.getBrainSummary();
+    const isCloud = summary.mode === 'classroom';
+    const playsLabel = `${summary.totalGames} play${summary.totalGames === 1 ? '' : 's'}`;
+    this.brainBadge.textContent = isCloud
+      ? `☁️ Classroom Brain · ${playsLabel}`
+      : `🧠 Local Brain · ${playsLabel}`;
+    this.brainBadge.classList.toggle('is-cloud', isCloud);
+    this.brainBadge.title = isCloud
+      ? `Synced with shared D1 Classroom Brain (${summary.calibratedPairs} calibrated trait pairs${summary.pendingCount ? `, ${summary.pendingCount} awaiting teacher review` : ''}).`
+      : `Learning locally in this browser via soft Beta-Binomial updates (${summary.calibratedPairs} calibrated trait pairs).`;
   }
 
   cacheDOM() {
@@ -164,6 +228,7 @@ class TwentyQuestionsStudioApp {
     this.soundBtn = document.getElementById('tq-toggle-sound');
     this.newGameBtn = document.getElementById('tq-btn-new-game');
     this.stumpedBtn = document.getElementById('tq-btn-stumped');
+    this.brainBadge = document.getElementById('tq-brain-badge');
     this.statusLive = document.getElementById('tq-status-live');
 
     this.lcdScreen = document.getElementById('tq-lcd-screen');
@@ -194,9 +259,15 @@ class TwentyQuestionsStudioApp {
 
     this.oodBanner = document.getElementById('tq-ood-banner');
     this.oodDesc = document.getElementById('tq-ood-desc');
+    this.oodCompare = document.getElementById('tq-ood-compare');
+    this.oodLlmResult = document.getElementById('tq-ood-llm-result');
     this.btnOodTeach = document.getElementById('tq-btn-ood-teach');
     this.btnOodClosest = document.getElementById('tq-btn-ood-closest');
+    this.btnOodCopyPrompt = document.getElementById('tq-btn-ood-copy-prompt');
+    this.btnOodAskLlm = document.getElementById('tq-btn-ood-ask-llm');
     this.btnOodUndo = document.getElementById('tq-btn-ood-undo');
+    this.channelToggleBtn = document.getElementById('tq-toggle-channel');
+    this.prunedNote = document.getElementById('tq-pruned-note');
 
     this.teachBox = document.getElementById('tq-teach-box');
     this.teachForm = document.getElementById('tq-teach-form');
@@ -327,7 +398,10 @@ class TwentyQuestionsStudioApp {
 
     this.btnOodTeach?.addEventListener('click', () => this.openTeachDrawer());
     this.btnOodClosest?.addEventListener('click', () => this.handleOodClosestGuess());
+    this.btnOodCopyPrompt?.addEventListener('click', () => this.handleCopyLlmPrompt());
+    this.btnOodAskLlm?.addEventListener('click', () => this.handleAskLlmFallback());
     this.btnOodUndo?.addEventListener('click', () => this.handleUndo());
+    this.channelToggleBtn?.addEventListener('click', () => this.toggleScoringChannel());
 
     this.teachForm?.addEventListener('submit', e => {
       e.preventDefault();
@@ -663,6 +737,7 @@ class TwentyQuestionsStudioApp {
     this.pendingAnswer = null;
     this.forcedQuestionId = null;
     this.usedFuzzyThisRound = false;
+    this.recordedOodThisRound = false;
     this.synth.beepClick();
     this.engine.reset();
     this.renderPlayTab();
@@ -683,6 +758,11 @@ class TwentyQuestionsStudioApp {
     this.synth.fanfareVictory();
     this.engine.isGameOver = true;
     this.engine.isGuessing = false;
+    const guessId = this.engine.currentGuess?.id || null;
+    const payload = this.engine.buildGamePayload(guessId, 'win');
+    this.engine.recordGameOutcome(guessId, 'win');
+    this.sendRemoteGame(payload);
+    this.renderBrainBadge();
     const qCount = this.engine.questionCount;
     if (qCount > 0 && (!this.progress.minWinQuestions || qCount < this.progress.minWinQuestions)) {
       this.progress.minWinQuestions = qCount;
@@ -703,6 +783,12 @@ class TwentyQuestionsStudioApp {
       if (this.engine.isGuessing) this.synth.revealChime();
       this.renderPlayTab();
     } else if (this.engine.isOutOfKB) {
+      if (!this.recordedOodThisRound) {
+        this.recordedOodThisRound = true;
+        const payload = this.engine.buildGamePayload(null, 'ood');
+        this.engine.recordGameOutcome(null, 'ood');
+        this.sendRemoteGame(payload);
+      }
       this.renderPlayTab();
     } else {
       this.engine.isGameOver = true;
@@ -717,6 +803,61 @@ class TwentyQuestionsStudioApp {
     }
     this.synth.revealChime();
     this.renderPlayTab();
+  }
+
+  toggleScoringChannel() {
+    const next = this.engine.scoringMode === 'fuzzy5' ? 'binary' : 'fuzzy5';
+    this.engine.setScoringMode(next);
+    if (this.channelToggleBtn) {
+      this.channelToggleBtn.textContent = next === 'fuzzy5' ? 'Channel: 5-Option Fuzzy' : 'Channel: Classic Binary';
+      this.channelToggleBtn.setAttribute('aria-pressed', String(next === 'fuzzy5'));
+    }
+    this.synth.beepClick();
+    this.renderPlayTab();
+  }
+
+  async handleCopyLlmPrompt() {
+    const summary = this.engine.buildLlmComparisonSummary();
+    try {
+      await navigator.clipboard.writeText(summary.prompt);
+      if (this.oodLlmResult) {
+        this.oodLlmResult.hidden = false;
+        this.oodLlmResult.textContent = 'Clue prompt copied! Paste it into any LLM to compare its open-world guess against Bayes.';
+      }
+    } catch {
+      if (this.oodLlmResult) {
+        this.oodLlmResult.hidden = false;
+        this.oodLlmResult.textContent = summary.prompt;
+      }
+    }
+  }
+
+  async handleAskLlmFallback() {
+    if (!this.oodLlmResult) return;
+    const summary = this.engine.buildLlmComparisonSummary();
+    this.oodLlmResult.hidden = false;
+    if (typeof window === 'undefined' || window.location?.protocol === 'file:' || typeof fetch !== 'function') {
+      this.oodLlmResult.textContent = 'Live LLM endpoint requires server hosting. Use "Copy prompt" to compare in any LLM.';
+      return;
+    }
+    this.oodLlmResult.textContent = 'Asking optional LLM fallback…';
+    try {
+      const res = await fetch(`${this.brainApiBase}/llm-fallback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: summary.prompt })
+      });
+      const data = await res.json();
+      if (res.ok && data?.ok && data.guess) {
+        this.oodLlmResult.textContent = `LLM Fallback (${data.model || 'LLM'}): ${data.guess}`;
+      } else if (data?.error === 'llm_unconfigured') {
+        this.oodLlmResult.textContent = 'No live LLM API key configured yet — click "Copy prompt" to compare in ChatGPT, Gemini, or Claude.';
+      } else {
+        this.oodLlmResult.textContent = 'LLM fallback unavailable right now. Use "Copy prompt" to compare manually.';
+      }
+    } catch {
+      this.oodLlmResult.textContent = 'Offline or LLM endpoint unreachable. Use "Copy prompt" to compare manually.';
+    }
   }
 
   openTeachDrawer() {
@@ -736,13 +877,14 @@ class TwentyQuestionsStudioApp {
     this.handleReset();
   }
 
-  handleTeachSubmit() {
+  async handleTeachSubmit() {
     const name = this.inputTeachName?.value?.trim();
     const cat = this.inputTeachCat?.value?.trim();
     const q = this.inputTeachQ?.value?.trim();
     const ansIsYes = this.selectTeachAns?.value === 'yes';
     if (!name || !q) return;
 
+    const submissionPayload = this.engine.buildSubmissionPayload(name, cat, q, ansIsYes);
     this.engine.teachEntity(name, cat, q, ansIsYes);
     this.progress.taughtCount = this.engine.getCustomEntities().length;
     this.synth.fanfareVictory();
@@ -751,8 +893,11 @@ class TwentyQuestionsStudioApp {
     this.handleReset();
     this.renderLibrary();
     this.renderChallenges();
+    const queuedRemotely = await this.sendRemoteSubmission(submissionPayload);
     if (this.statusLive) {
-      this.statusLive.textContent = `Learned ${name}. Saved in this browser when storage is available.`;
+      this.statusLive.textContent = queuedRemotely
+        ? `Learned ${name} locally and submitted it to the teacher moderation queue.`
+        : `Learned ${name}. Saved in this browser when storage is available.`;
     }
   }
 
@@ -846,6 +991,12 @@ class TwentyQuestionsStudioApp {
     }
 
     if (showOod) {
+      if (!this.recordedOodThisRound) {
+        this.recordedOodThisRound = true;
+        const payload = this.engine.buildGamePayload(null, 'ood');
+        this.engine.recordGameOutcome(null, 'ood');
+        this.sendRemoteGame(payload);
+      }
       if (this.lcdFace) this.lcdFace.textContent = '( o _ o )';
       if (this.lcdStatusMsg) this.lcdStatusMsg.textContent = 'OUT OF KNOWLEDGE BASE';
     } else if (this.engine.isGuessing) {
@@ -877,6 +1028,22 @@ class TwentyQuestionsStudioApp {
         this.oodDesc.textContent = fit.reason === 'contradictions'
           ? `Even the closest stored item conflicts with ${fit.minContradictions} of your clues (top belief ${topPct}%, entropy ${currentH.toFixed(2)} bits).`
           : `After ${this.engine.questionCount} questions, uncertainty is still high (${currentH.toFixed(2)} bits; top belief ${topPct}%). Your item is likely outside my ${total}-item list.`;
+      }
+      if (this.oodCompare) {
+        const cmp = this.engine.buildLlmComparisonSummary();
+        const topNames = cmp.topCandidates.map(c => `${escapeHTML(c.name)} (${c.probability}%)`).join(', ') || 'None';
+        this.oodCompare.innerHTML = `
+          <div class="tq-ood-compare-col">
+            <strong>Bayesian Search (closed)</strong>
+            <span>${cmp.bayesian.vocabularySize} items · H = ${cmp.bayesian.entropyBits} b · ${cmp.bayesian.contradictions} mismatch${cmp.bayesian.contradictions === 1 ? '' : 'es'}</span>
+            <small>Closest: ${topNames}</small>
+          </div>
+          <div class="tq-ood-compare-col">
+            <strong>LLM Fallback (open-world)</strong>
+            <span>Unbounded vocabulary · parametric guess</span>
+            <small>Strong on unknown items; no exact belief table.</small>
+          </div>
+        `;
       }
     } else if (this.engine.isGuessing) {
       const guess = this.engine.currentGuess;
@@ -914,10 +1081,22 @@ class TwentyQuestionsStudioApp {
         : '—';
     }
 
+    if (this.channelToggleBtn) {
+      const isFuzzy = this.engine.scoringMode === 'fuzzy5';
+      this.channelToggleBtn.textContent = isFuzzy ? 'Channel: 5-Option Fuzzy' : 'Channel: Classic Binary';
+      this.channelToggleBtn.setAttribute('aria-pressed', String(isFuzzy));
+    }
+    if (this.prunedNote) {
+      const prunedCount = this.engine.getPrunedQuestionIds().size;
+      this.prunedNote.textContent = prunedCount > 0
+        ? `${prunedCount} redundant clue${prunedCount === 1 ? '' : 's'} pruned`
+        : '';
+    }
     this.drawDecaySparkline();
     this.renderInformationGainLeaderboard(ranked, active);
     this.renderCandidateLeaderboard();
     this.renderHistoryTrail();
+    this.renderBrainBadge();
     if (this.libTabCount) this.libTabCount.textContent = String(this.engine.entities.length);
     if (this.inspectorTab === 'library') this.renderLibrary();
 
@@ -1066,6 +1245,7 @@ class TwentyQuestionsStudioApp {
           <div class="tq-ig-meta">
             ${idx === 0 ? '<span class="tq-ig-chosen-badge">Best Split</span>' : ''}
             ${item.question.isTiebreaker ? '<span class="tq-ig-tiebreak-badge" title="Single-item tiebreaker clue">Tiebreaker</span>' : ''}
+            ${item.ambiguity >= 0.25 ? `<span class="tq-ig-noisy-badge" title="Empirical clue ambiguity ${(item.ambiguity * 100).toFixed(0)}%">Noisy</span>` : ''}
             ${isSelected ? '<span class="tq-ig-active-badge">Active</span>' : `<button type="button" class="tq-ig-ask-btn" data-tq-ask-qid="${escapeHTML(item.question.id)}">Ask this</button>`}
             <span class="tq-ig-pill">+${item.informationGain.toFixed(2)} b</span>
           </div>
@@ -1182,9 +1362,13 @@ class TwentyQuestionsStudioApp {
       card.className = 'tq-lib-row';
       const icon = getCategoryIcon(entity.category);
       const isCustom = Boolean(entity.isCustom) || String(entity.id).startsWith('custom_');
+      const obsCount = this.engine.getEntityObservationCount(entity.id);
+      const obsBadge = obsCount > 0
+        ? ` <span class="tq-obs-badge" title="Learned clue observations refining this item's probabilities">${obsCount} obs</span>`
+        : '';
       card.innerHTML = `
         <div class="tq-lib-row-main">
-          <strong>${icon} ${escapeHTML(entity.name)} ${isCustom ? '<span class="tq-custom-badge">Taught</span>' : ''}</strong>
+          <strong>${icon} ${escapeHTML(entity.name)} ${isCustom ? '<span class="tq-custom-badge">Taught</span>' : ''}${obsBadge}</strong>
           <small>${escapeHTML(entity.category)} · ${escapeHTML(entity.desc)}</small>
         </div>
         ${isCustom ? `<button type="button" class="tq-mini-btn tq-mini-btn--danger" data-tq-delete-entity="${escapeHTML(entity.id)}" aria-label="Delete ${escapeHTML(entity.name)}">Delete</button>` : ''}
