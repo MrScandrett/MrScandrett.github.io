@@ -296,6 +296,20 @@ node tests/selftest.mjs --rack
 
 The spectral test uses a half-scale sine, a second of settling and 16,384 coherent samples. Residual is the total remaining power relative to the fundamental after removing DC and in-band harmonics. It also includes noise and numerical error. This metric does not measure perceptual quality or isolate every alias.
 
+## Checking the audio math with Lean
+
+```bash
+npm run check:audio-proofs
+```
+
+Run it from the repository root after changing a formula. It takes a few seconds and needs elan (`brew install elan-init`), but not Mathlib. Deploys and app builds don't run it.
+
+`proofs/*.lean` holds copies of the algebra in the compressor, loudness meter, mixing, filters, reverb and curves, with a proof of what each should do at every setting. Each copy quotes its C++ under `Copied from src/File.h:`. The check fails if Lean rejects a proof, if a proof skips a step, or if the quoted C++ is no longer in that file (spacing doesn't matter). When the C++ changed on purpose, update the Lean formula first, then the quote.
+
+To add one, put the quote, a `def` that mirrors the code, and a theorem with a one-line `/-- note -/` in the file it fits. The note is what the check prints.
+
+Lean checks the formulas with exact numbers. It can't see rounding, a copying mistake in the `def`, or whether a constant matches a published standard. The C++ tests in `tests/` still cover those. Formulas that rest on `tanh`, `log`, `exp` or `tan` would need Mathlib and aren't included.
+
 ## Automatic version numbers
 
 Use build.sh for a stamped build. The CMake version is the minimum. Raise that minimum for a planned minor or major release. The patch number advances when Studio sources or updater inputs change. An identical rebuild reuses the same unpublished number. The script checks the local version ledger, installed copies, available release tags and repository feed. Keep the same build cache across release builds. Independent machines with unpublished changes can allocate the same number, so use one release cache and sync tags before publishing.
