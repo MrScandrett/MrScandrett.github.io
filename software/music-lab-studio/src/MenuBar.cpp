@@ -5,6 +5,11 @@
 #include "BeatRoom.h"
 #include <cmath>
 #include "MainView.h"
+#include "MixPanel.h"
+#include "SpectrumPanel.h"
+#include "ReferencePanel.h"
+#include "CorrectionPanel.h"
+#include "EnvironmentPanel.h"
 
 /** The menus at the top of the Mac's screen. Every item does what a button or a key already does, and is grey when that is.
     macOS shows a shortcut only for a command it knows, so `commands` is just the list of those keys; the item's own action runs. */
@@ -165,6 +170,27 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "View")
     {
+        m.add("Listening Environments", [this]{
+            if(!environmentWindow)environmentWindow=std::make_unique<EnvironmentWindow>(session);
+            environmentWindow->setVisible(true);environmentWindow->toFront(true);
+        },true,session.monitorOut->environment.requested.enabled);
+        m.add("Monitoring Correction", [this]{
+            if(!correctionWindow)correctionWindow=std::make_unique<CorrectionWindow>(session);
+            correctionWindow->setVisible(true);correctionWindow->toFront(true);
+        });
+        m.add("Reference Studio", [this]{
+            if(!referenceWindow)referenceWindow=std::make_unique<ReferenceWindow>(session);
+            static_cast<ReferenceWindow*>(referenceWindow.get())->open();
+        });
+        m.add("Spectrum Analyzer", [this]{
+            if(!spectrumWindow)spectrumWindow=std::make_unique<SpectrumWindow>(session);
+            static_cast<SpectrumWindow*>(spectrumWindow.get())->open();
+        });
+        m.add("Mix Meters", [this]{
+            if(!mixMeters)mixMeters=std::make_unique<MixWindow>(*session.monitorOut->feed);
+            static_cast<MixWindow*>(mixMeters.get())->open();
+        });
+        m.line();
         MenuMaker access { *this, {} };
         for(int scale:{100,110,125,150,175,200})
             access.add("Interface "+juce::String(scale)+"%",[this,scale]{setAccess(scale,reducedMotion);},true,interfaceScale==scale);

@@ -12,9 +12,9 @@ juce::Array<Session::Lane> Session::lanes (int row) const
     list.add (Lane { {}, "volume", "Volume" });
     list.add (Lane { {}, "pan", "Pan" });
     for (auto d : devices (row))
-        if (d.plugin && ! d.standIn && d.unit.isEmpty())
+        if (d.plugin && ! d.standIn && (d.unit.isEmpty() || InsertUnit::stackable (d.unit)))
             for (auto* p : d.plugin->getAutomatableParameters())
-                if (p->paramID.isNotEmpty()) list.add (Lane {d.id, p->paramID, d.name + " / " + p->getParameterName()});
+                if (p->paramID.isNotEmpty()) list.add (Lane {d.id, p->paramID, d.name + (d.unit.isEmpty() || d.id.contains ("@") ? String() : " [" + (d.id.contains ("@") ? d.id.fromFirstOccurrenceOf ("@",false,false).substring (0,4) : String ("1")) + "]") + " / " + p->getParameterName()});
     return list;
 }
 
@@ -102,9 +102,14 @@ void Session::syncLanes (int row)
         apply(*f->volParam,{{},"volume",{}});
         apply(*f->panParam,{{},"pan",{}});
     }
-    for(auto d:devices(row))if(d.plugin && !d.standIn && d.unit.isEmpty())
+    for(auto d:devices(row))if(d.plugin && !d.standIn && (d.unit.isEmpty() || InsertUnit::stackable(d.unit)))
+    {
         for(auto* p:d.plugin->getAutomatableParameters())
             if(p->hasAutomationPoints() || t.json["studioLanes"].size())apply(*p,{d.id,p->paramID,{}});
+        if (auto* insert = dynamic_cast<InsertUnit*> (d.plugin))
+            insert->automationMask.store ((lanePoints(row,{d.id,"wet",{}}).size() ? 1 : 0) |
+                                          (lanePoints(row,{d.id,"drive",{}}).size() ? 2 : 0));
+    }
 }
 
 Session::Loudness Session::loudness(const File& file)

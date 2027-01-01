@@ -117,9 +117,15 @@ Copied from src/MonitorOut.h:
 m=fold.getNextValue()*.5f;
 ```
 ```cpp
-if(data[active])data[active][i]=a*(l+m*(r-l));
-if(active+1<channels && data[active+1])data[active+1][i]=a*(r+m*(l-r));
+float left=l+m*(r-l),right=r+m*(l-r);
 ```
+```cpp
+if(data[active])data[active][i]=a*left;
+if(active+1<channels && data[active+1])data[active+1][i]=a*right;
+```
+Here `l` and `r` come after Control Room's solo, polarity and swap. Monitoring Correction and Listening Environments
+run between the two steps when they are on; these proofs are about the mono switch with both off.
+
 Copied from src/Kaleido.h:
 ```cpp
 const double near = .5 + .5 * wide, far = .5 - .5 * wide; wl = a * near + b * far; wr = a * far + b * near;

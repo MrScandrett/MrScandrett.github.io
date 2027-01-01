@@ -109,6 +109,11 @@ private:
     std::unique_ptr<ChoirWindow> choir;
     std::unique_ptr<VuWindow> vu;
     std::unique_ptr<RackWindow> rack;
+    std::unique_ptr<juce::DocumentWindow> environmentWindow;
+    std::unique_ptr<juce::DocumentWindow> correctionWindow;
+    std::unique_ptr<juce::DocumentWindow> referenceWindow;
+    std::unique_ptr<juce::DocumentWindow> spectrumWindow;
+    std::unique_ptr<juce::DocumentWindow> mixMeters;
     std::unique_ptr<juce::DocumentWindow> performance;
     PianoRoll roll { session };
     std::unique_ptr<juce::DocumentWindow> rollWindow;

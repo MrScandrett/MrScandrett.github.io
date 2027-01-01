@@ -17,8 +17,14 @@ public:
             const int y = 66 + b * 40;
             const juce::String name = b ? "B" : "A";
             label (name, 16, y, 24, true);
-            slider (send[b], "Send " + name, 39, y, 169, 0, 100, route.send[b] * 100, "%");
+            slider (send[b], "Send " + name, 39, y, 115, 0, 100, route.send[b] * 100, "%");
             slider (level[b], "Return " + name, 362, y, 165, 0, 120, route.level[b] * 100, "%");
+            addAndMakeVisible (pre[b]);
+            pre[b].setButtonText ("Pre");
+            pre[b].setTitle ("Pre-fader send " + name);
+            pre[b].setBounds (154,y,60,28);
+            pre[b].setToggleState (route.pre[b], juce::dontSendNotification);
+            pre[b].onClick = [this,b] { route.pre[b] = pre[b].getToggleState(); update(); };
             auto& box = fx[b];
             addAndMakeVisible (box);
             box.setBounds (215, y, 142, 28);
@@ -27,7 +33,7 @@ public:
             box.setSelectedId (types.indexOf (route.type[b]) + 1, juce::dontSendNotification);
             box.onChange = [this, b] { route.type[b] = types[fx[b].getSelectedItemIndex()]; update(); };
         }
-        label ("Sends follow the fader. Changing a return affects every track using it.", 16, 141, 514);
+        label ("Pre sends before the fader. Returns are shared across tracks.", 16, 141, 514);
         label ("Sidechain compression", 16, 183, 505, true);
         label ("Lower this track when", 16, 218, 191);
         addAndMakeVisible (key);
@@ -55,6 +61,7 @@ private:
     Session::MixRoute route;
     const juce::StringArray types { "reverb", "studio-reverb", "delay", "chorus" };
     juce::OwnedArray<juce::Label> labels;
+    juce::ToggleButton pre[2];
     juce::Slider send[2], level[2], threshold, ratio;
     juce::ComboBox fx[2], key;
     juce::TextButton done { "Done" };

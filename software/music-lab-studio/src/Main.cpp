@@ -21,7 +21,7 @@ public:
             juce::MessageManager::callAsync ([this, words] { setApplicationReturnValue (runExport (words)); quit(); });
             return;
         }
-        const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest }, { "--jointest", runJoinTest }, { "--racktest", runRackTest },
+        const std::pair<const char*, int (*) (const juce::StringArray&)> tests[] { { "--roomtest", runRoomTest }, { "--selftest", runSelfTest }, { "--chaintest", runChainTest }, { "--desktest", runDeskTest }, { "--jointest", runJoinTest }, { "--racktest", runRackTest },
                                                                                    { "--uitest", runWindowTest }, { "--miditest", runMidiTest }, { "--taketest", runTakeTest }, { "--vutest", runVuTest } };
         for (auto& [name, run] : tests)
             if (words.contains (name))

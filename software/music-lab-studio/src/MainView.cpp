@@ -1,3 +1,4 @@
+#include "MonumentRack.h"
 #include "MechanicalSlider.h"
 #include "RackHardware.h"
 #include "StudioUpdates.h"
@@ -208,7 +209,8 @@ struct MainView::Row : juce::Component
         soundButton.onClick = [this]
         {
             owner.select (index);
-            if (track().plugin != nullptr && track().ableton.isEmpty()) owner.session.showPlugin (index);
+            if (track().ableton=="Studio/Monument 55" && !juce::ModifierKeys::getCurrentModifiers().isAltDown()) monumentUI::open(owner.session,index,owner);
+            else if (track().plugin != nullptr && track().ableton.isEmpty()) owner.session.showPlugin (index);
             else owner.choosePlugin (index, false, soundButton);
         };
         removeButton.onClick = [this] { owner.session.removePlugin (index); };
@@ -230,7 +232,7 @@ struct MainView::Row : juce::Component
         if (! name.isBeingEdited()) name.setText (t.json["name"].toString(), juce::dontSendNotification);
         setTitle ("Track " + juce::String (index + 1) + ", " + t.json["name"].toString());
         soundButton.setButtonText (! has ? juce::String ("Choose a sound") : t.ableton.isNotEmpty() ? juce::File::createFileWithoutCheckingPath (t.ableton).getFileNameWithoutExtension() : t.plugin->getName());
-        soundButton.setTooltip (! has ? "Pick an Ableton sound or a plugin" : t.ableton.isNotEmpty() ? "Choose a different sound" : "Open the plugin's window");
+        soundButton.setTooltip (t.ableton=="Studio/Monument 55" ? "Open rack. Option-click to choose another sound." : ! has ? "Pick an Ableton sound or a plugin" : t.ableton.isNotEmpty() ? "Choose a different sound" : "Open the plugin's window");
         soundButton.setVisible (t.isInstrument());
         removeButton.setVisible (has);
         const int effects = owner.session.slots (index).size();
@@ -1376,6 +1378,10 @@ MainView::MainView (Session& s) : session (s)
 
 MainView::~MainView()
 {
+    for(int i=juce::TopLevelWindow::getNumTopLevelWindows();i-->0;)
+        if(auto* w=dynamic_cast<monumentUI::Window*>(juce::TopLevelWindow::getTopLevelWindow(i)))
+            if(static_cast<monumentUI::Frame*>(w->getContentComponent())->rack.owner.getComponent()==this)delete w;
+    referenceWindow.reset();
     if(liveStage && liveStage->active)liveStage->leave();
     liveStage.reset();
     if (rollWindow) rollWindow->clearContentComponent();
@@ -2631,6 +2637,14 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near, juce
     const auto presets = abletonReady ? session.ableton.presets() : juce::Array<AbletonLibrary::Preset>();
     const int firstPreset = files.size() + 1;
     auto safe = juce::Component::SafePointer<MainView> (this);
+    if (!asEffect && juce::String("Music Lab Modular Monument 55").containsIgnoreCase(filter))
+        menu.addItem ("Music Lab Modular / Monument 55", [safe,row] {
+            if (!safe || safe->busy || safe->session.isRecording() || !safe->session.has(row)) return;
+            auto result=safe->session.loadAbleton(row,"Studio/Monument 55");
+            if(result.wasOk())monumentUI::open(safe->session,row,*safe);
+            safe->say(result.wasOk() ? "Monument 55 ready. Use Devices for oscillator, filter and CV controls." : result.getErrorMessage());
+            safe->grabKeyboardFocus();
+        });
     menu.addItem ("Search plugins…", [safe, row, asEffect, filter]
     {
         if (! safe) return;

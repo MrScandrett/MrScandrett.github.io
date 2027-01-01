@@ -7,6 +7,18 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
+        { "0.2.81", "Spatial Mix refinements", "Low width narrows bass twice as steeply, rooms keep their treble at 44.1 kHz, and long rooms use far less of the processor." },
+        { "0.2.80", "Spatial Mix and integration", "Three-band stereo width, convolution rooms and depth. Includes Monument 55, Advanced Dynamics and the stacked outboard rack." },
+        { "0.2.79", "Monument 55", "Music Lab Modular with three assignable CV routes." },
+        { "0.2.76", "Outboard rack", "Stack vintage inserts with A/B settings, mode controls and routing." },
+        { "0.2.76", "Advanced Dynamics", "Add Advanced Dynamics to a channel rack for three-band compression, transient shaping, split-band de-essing and filtered internal sidechain detection." },
+        { "0.2.75", "Advanced EQ", "Add Advanced EQ to a track rack. Four bands offer dynamic attenuation, stereo or mid/side routing and temporary audition. Linear phase uses a symmetric FIR." },
+        { "0.2.74", "Listening environments", "View > Listening Environments previews six playback systems and saved custom models. Closing the window bypasses simulation while retaining equipment correction." },
+        { "0.2.73", "Monitoring correction", "View > Monitoring Correction edits separate profiles for A, B and Phones. Save custom EQ and crossfeed locally. Monitoring starts bypassed." },
+        { "0.2.72", "Reference Studio", "View > Reference Studio compares a local audio file with the live master. Match three seconds, switch A/B and inspect both spectra. Close the window to restore normal listening." },
+        { "0.2.71", "Spectrum analyzer", "View > Spectrum Analyzer shows the master or two tracks after EQ. Compare shared bands, zoom into bass, freeze a frame or average over time." },
+        { "0.2.70", "Mix meters", "View > Mix Meters opens live LUFS, 4x true peak, RMS, correlation and vectorscope. Reset before playing a mix from the start." },
+        { "0.2.69", "Control Room", "Mix > Monitor now includes left and right solo, polarity reversal and stereo swap. Reset clears listening checks while preserving output, level, dim and mute." },
         { "0.2.68", "Quitting while Ableton sounds load", "Closing Studio while it is still looking through your Ableton library no longer crashes." },
         { "0.2.67", "Live stage", "Command-Shift-P opens the performance keyboard. Learn spare MIDI controllers for expression, modulation, brightness and sustain. Escape cancels Learn or returns to the editor." },
         { "0.2.66", "Accessibility", "Open View > Accessibility for scaling, high contrast and reduced motion. F6 cycles workspaces, transport and settings. Tab moves between controls. Escape returns focus to the editor." },

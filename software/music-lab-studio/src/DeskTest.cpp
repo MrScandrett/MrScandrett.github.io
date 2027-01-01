@@ -473,6 +473,8 @@ static void testArranging (Session& s, const juce::File& out)
         for (int i = 0; i < 400 && s.slots (row).isEmpty(); ++i) wait (50);
         for (int i = 0; i < 100 && knob (row) == nullptr; ++i) wait (50);
         auto restored = knob (row);
+        // A plugin shows up a moment before its saved settings reach it.
+        for (int i = 0; i < 100 && restored != nullptr && std::abs (restored->getCurrentNormalisedValue() - 0.37f) >= 0.01f; ++i) { wait (50); restored = knob (row); }
         report ("arrange: undo restores plugin value", restored != nullptr && std::abs (restored->getCurrentNormalisedValue() - 0.37f) < 0.01f);
     }
     if (plugin.isNotEmpty() && s.tracks.size() == 4)
@@ -1620,5 +1622,42 @@ int runDeskTest (const juce::StringArray& args)
         s.save (out.getChildFile ("desk.mlab.zip"));
     }
     juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+    return 0;
+}
+
+int runRoomTest(const juce::StringArray& args)
+{
+    Session s("Studio monitor test",0);
+    auto& m=*s.monitorOut;
+    juce::MidiBuffer midi;
+    juce::AudioBuffer<float> b(4,2048);
+    m.prepareToPlay(48000,2048);
+    m.feed->enabled=true;
+    auto check=[&](int flags,bool mono,float l,float r){
+        m.checks=flags;m.mono=mono;b.clear();
+        for(int i=0;i<2048;++i){b.setSample(0,i,.8f);b.setSample(1,i,-.4f);}
+        m.processBlock(b,midi);
+        int d=m.destination.load();
+        return std::abs(b.getSample(d,2047)-l)<.0001f && std::abs(b.getSample(d+1,2047)-r)<.0001f;
+    };
+    if(!check(0,false,.8f,-.4f)||!check(1,false,.8f,.8f)||!check(2,false,-.4f,-.4f)
+       ||!check(4,false,-.8f,-.4f)||!check(8,true,.6f,.6f)||!check(16,false,-.4f,.8f)
+       ||!check(0,true,.2f,.2f)||!check(0,false,.8f,-.4f))return 2;
+    m.destination=2;m.gain=.1f;
+    if(!check(16,false,-.04f,.08f))return 3;
+    m.gain=0;
+    if(!check(1,false,0,0))return 4;
+    auto& feed=*m.feed;
+    int last=feed.fifo.getNumReady()-1;
+    if(last<0 || feed.samples[0][last]!=.8f || feed.samples[1][last]!=-.4f)return 8;
+    feed.enabled=false;
+    puts("Pre-monitor feed and monitor DSP passed");
+    if(args.contains("--song")){
+        if(s.open(juce::File(option(args,"--song"))).failed())return 5;
+        auto dir=juce::File(option(args,"--out"));
+        if(s.exportWav(dir.getChildFile("muted.wav")).failed())return 6;
+        m.destination=0;m.gain=1;m.checks=0;
+        if(s.exportWav(dir.getChildFile("normal.wav")).failed())return 7;
+    }
     return 0;
 }

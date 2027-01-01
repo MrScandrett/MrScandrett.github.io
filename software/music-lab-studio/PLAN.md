@@ -40,6 +40,11 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | VU meters and level lights: how hot each plugin in a chain is hit | Built, app only | 4 |
 | Kaleido 8: two-engine pitch, delay, reverb and modulation unit | Built, the same sound as the website's. One per channel, not on the master yet. | 4 |
 | Insert Rack: every insert as a rack unit, VST3 screens included, in any order | Built, app only | 4 |
+| Spatial Mix: width in three bands, convolution rooms and distance | Built, app only. One per channel, not on the master yet. Built-in rooms only. | 4 |
+| Advanced Dynamics: three-band compressor, transient shaper and de-esser | Built, app only. One per channel. | 4 |
+| Advanced EQ: dynamic bands, mid/side and linear phase | Built, app only. One per channel. | 4 |
+| Outboard rack: several 1176s, tapes, consoles and tube preamps on a channel, with A/B settings, modes and pre-fader sends | Built, app only. The web page may skip the extra units. | 4 |
+| Monument 55 modular synthesizer with three CV routes | Built, app only | 3 |
 | Icon toolbar and Mac menu bar | Built | 4 |
 | Native plugin picker and insert presets | Mac only. Web retains native state, including AU identifiers. | 3 |
 | Device racks: parallel chains inside one device, macro knobs | Planned | 4 |
@@ -69,6 +74,7 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Hear armed inputs through their effects | Built, app only. Tested without audio hardware. | 5 |
 | Session metronome: beats, sound, level, accent and count-in | Built | 5 |
 | Exact values on faders, pan, sends and rack knobs | Built, app only | 5 |
+| Mix Meters, Spectrum Analyzer, Reference Studio, Monitoring Correction and Listening Environments | Built, app only. They change what you hear or see, never the export. | 7 |
 | Two MIDI controller lanes, curves, playback and MIDI file exchange | Built | 6 |
 | Workspaces: Compose, Perform, Record view, Mix and Master, with remembered panel sizes | Built, app only | 5 |
 | X-Touch One control surface (Mackie Control) | Built, app only. Tested with simulated MIDI. Hardware and automation writing are unverified. | 5 |
