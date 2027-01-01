@@ -9,6 +9,7 @@
 #include "PlaybackQuality.h"
 #include "AutomationPass.h"
 #include <deque>
+#include "EngineerRegistry.h"
 
 /** Runs a render while the window stays alive; plugins may need the message thread. */
 struct StudioUI : te::UIBehaviour
@@ -49,7 +50,7 @@ struct Levels
         if (p != nullptr) measurer->addClient (client);
     }
     deskMeter::Peak led[2];
-    double lastRead=0;
+    double lastRead=0, instantDb=-120;
     void update(float offset=0)
     {
         const auto now=juce::Time::getMillisecondCounterHiRes()*.001;
@@ -57,6 +58,7 @@ struct Levels
         lastRead=now;
         const int channels = client.getNumChannelsUsed();
         const float l = channels > 0 ? client.getAndClearAudioLevel (0).dB : -100.0f, r = channels > 1 ? client.getAndClearAudioLevel (1).dB : l;
+        instantDb=std::max(l,r)+offset;
         led[0].read(l+offset,elapsed);
         led[1].read(r+offset,elapsed);
         left = juce::jmax (l, left - 1.5f, -100.0f);
@@ -153,7 +155,7 @@ public:
     juce::Result exportStems (const juce::File&);
     static juce::String measureMix (const juce::File&);
     /** What the meter reads in a sound file. Nothing loud enough gives minus infinity. */
-    struct Loudness { bool read = false; double lufs = 0, peak = 0, seconds = 0, rate = 0; };
+    struct Loudness { bool read = false; double lufs = 0, peak = 0, seconds = 0, rate = 0, truePeak = -INFINITY; };
     static Loudness loudness (const juce::File&);
     /** Exports use this sample rate instead of the sound card's. 0 goes back to the sound card's. */
     void setExportRate (double rate)                { exportRate = rate; matchRates(); }
@@ -417,7 +419,8 @@ public:
     void turnControl (int trackIndex, const juce::String& id, int parameter, float amount);
     void controlDone()                              { changed(); }
 
-    juce::Result exportWav (const juce::File&);
+    juce::Result exportWav (const juce::File&, int ceiling = 0);
+    static juce::Result limitWav (const juce::File&, int ceiling);
 
     te::Engine& getEngine()                         { return engine; }
     StudioUI& ui()                                  { return *studioUI; }
@@ -428,7 +431,13 @@ public:
     std::function<void()> onChange;
     bool dirty = false;
 
+    // Message thread only. Discard snapshots when switching songs.
+    std::vector<studioEngineer::Parameter> engineerParameters(const std::string* track = nullptr);
+    studioEngineer::Result engineerSet(const studioEngineer::Parameter&, double);
+
 private:
+    studioEngineer::Registry engineerRegistry(const std::string* track);
+
     PlaybackQuality quality;
     void updateQuality();
     bool qualityMismatch (const Track&) const;
@@ -457,7 +466,7 @@ private:
     void applyTime();
     bool adoptChain (Track&, const juce::var& next);        // whether anything changed places
     void quietInstruments();
-    juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master, bool loopOnly = false);
+    juce::Result render (const juce::File&, const juce::Array<te::Track*>&, bool master, bool loopOnly = false, int ceiling = 0);
     void build();
     void closeEdit();
     void addTrack (const juce::var&);

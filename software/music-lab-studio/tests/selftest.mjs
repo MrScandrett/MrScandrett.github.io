@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '../../..');
 const Project = require(path.join(root, 'assets/js/music-daw-project.js'));
 const IO = require(path.join(root, 'assets/js/music-daw-io.js'));
-const JSZip = require(path.join(root, 'node_modules/jszip'));
+const JSZip = require(path.join(root, existsSync(path.join(root, 'node_modules/jszip')) ? 'node_modules/jszip' : 'assets/vendor/jszip.min.js'));
 const args = process.argv.slice(2), option = name => args.includes(name) ? args[args.indexOf(name) + 1] : '';
 if (args.includes('--phase1') && !existsSync(option('--effect'))) throw new Error('--phase1 needs --effect with an installed VST3 path');
 const executable = option('--app') || path.join(homedir(), 'Library/Caches/MusicLabStudio/build/MusicLabStudio_artefacts/Release/Music Lab Studio.app/Contents/MacOS/Music Lab Studio');
@@ -59,7 +59,7 @@ if (args.includes('--roll')) {
   const results = run.stdout.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
   console.log(run.stdout);
   if (run.error) console.error(run.error, run.stderr);
-  process.exit(run.error || results.length < 57 || results.some(item => !item.ok) ? 1 : 0);
+  process.exit(run.error || results.length < 70 || results.some(item => !item.ok) ? 1 : 0);
 }
 /** How many samples later the tone (1.4 to 1.7 s) is in `b` than in `a`: coarse search over a second each way, then sample by sample. */
 function lag(a, b, rate) {

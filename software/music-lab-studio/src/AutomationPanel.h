@@ -169,7 +169,21 @@ public:
             g.setColour(findColour(juce::Label::textColourId));g.drawText(String(1+(int)std::round(b/bar)),(int)x(b),306,48,20,juce::Justification::centredLeft);
         }
         const bool live=s.armed(row,lane()) && s.pass.active();
-        const char* tips[]={"","Read follows the saved curve. Choose a recording mode, press Play, then move the slider.",
+        const bool armed=s.armed(row,lane());
+        const auto stateColour=live ? juce::Colour(0xffff736a) : armed ? juce::Colour(0xffffbf63) : juce::Colour(0xff70e9cf);
+        g.setColour(juce::Colour(0xff172129));
+        g.fillRoundedRectangle(66,51,640,21,4);
+        g.setColour(stateColour);
+        g.setFont(juce::FontOptions(12.f,juce::Font::bold));
+        g.drawText(live ? "WRITING" : armed ? "ARMED" : "READ",74,51,79,21,juce::Justification::centredLeft);
+        const auto level=s.laneValue(row,lane(),now);
+        String amount=label(level);
+        if(lane().device.isEmpty() && lane().key=="volume")
+            amount+=level>0 ? "    "+String(juce::Decibels::gainToDecibels(level),1)+" dB" : "    muted";
+        g.setColour(juce::Colours::white);
+        g.drawText("Beat "+String(now+1,2)+"    /    "+amount,166,51,348,21,juce::Justification::centredLeft);
+        g.drawText(String(live?s.pass.take.size():points.size())+" points",516,51,180,21,juce::Justification::centredRight);
+        const char* tips[]={"","Read follows the saved curve. Choose a recording mode and press Play. Move the slider or use X-Touch One for volume and pan.",
             "Touch writes while held and returns to the curve over 80 ms. Stop returns to Read.",
             "Latch starts on touch and holds the last value until Stop. Stop returns to Read.",
             "Write replaces this lane from Play until Stop, even without a gesture. Stop returns to Read."};

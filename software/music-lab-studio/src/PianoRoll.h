@@ -1,6 +1,7 @@
 #pragma once
 #include <bitset>
 #include "Session.h"
+#include "RollHarmony.h"
 #include "MidiCurves.h"
 #include "Playhead.h"
 
@@ -127,6 +128,14 @@ private:
     juce::ComboBox groove, articulation;
     juce::Slider strength, swing, gate, human;
     double rangeStart = 0, rangeEnd = 0;
+    juce::TextButton harmony { "Harmony" }, lockScale { "Scale lock" }, degrees { "Degrees" },
+                     hearNext { "Hear next" }, scalesLink { "Scales" }, chordsLink { "Chords" }, circleLink { "Fifths" };
+    juce::ComboBox rootBox, scaleBox;
+    juce::Rectangle<int> analysisArea;
+    void setupHarmony();
+    void syncHarmony();
+    void layoutHarmony (juce::Rectangle<int>);
+    rollHarmony::Reading reading() const;
     void setupTiming();
     void layoutTiming (juce::Rectangle<int>);
     void setGroove();

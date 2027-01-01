@@ -2425,18 +2425,18 @@ void MainView::save (std::function<void()> then)
         });
 }
 
-void MainView::exportSong()
+void MainView::exportSong (int ceiling)
 {
-    const auto name = juce::File::createLegalFileName (session.song.name()) + ".wav";
+    const auto name = juce::File::createLegalFileName (session.song.name()) + (ceiling ? juce::String (ceiling) + "dBTP.wav" : juce::String (".wav"));
     chooser = std::make_unique<juce::FileChooser> ("Export the song as a WAV", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (name), "*.wav");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
-        [this] (const juce::FileChooser& c)
+        [this, ceiling] (const juce::FileChooser& c)
         {
             if (c.getResult() == juce::File()) return;
             juce::String report;
             working ([&]
             {
-                const auto result = session.exportWav (c.getResult());
+                const auto result = session.exportWav (c.getResult(), ceiling);
                 if (result.wasOk()) report = Session::measureMix (c.getResult());
                 return result;
             }, "Exporting", "WAV exported.");

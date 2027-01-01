@@ -1,4 +1,5 @@
 #pragma once
+#include "EngineerAnalysis.h"
 #include "SpectrumFeed.h"
 #include <juce_dsp/juce_dsp.h>
 struct SpectrumTrace {
@@ -47,15 +48,6 @@ struct SpectrumTrace {
     }
     float overlap(const SpectrumTrace& b,float upper)const{
         if(!ready||!b.ready||rate!=b.rate)return 0;
-        float floorA=std::max(-65.f,db[peak(20,upper)]-24);
-        float floorB=std::max(-65.f,b.db[b.peak(20,upper)]-24);
-        float score=-120,result=0;
-        for(int k=bin(20);k<=bin(upper);++k){
-            float a=db[k],other=b.db[k];
-            if(a<floorA||other<floorB||std::abs(a-other)>10)continue;
-            float value=std::min(a,other);
-            if(value>score){score=value;result=hz(k);}
-        }
-        return result;
+        return hz(studioEngineer::maskingBin(db.data(),b.db.data(),bin(20),bin(upper)));
     }
 };

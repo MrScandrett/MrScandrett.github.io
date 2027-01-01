@@ -1,5 +1,6 @@
 #include "SelfTest.h"
 #include "TestTools.h"
+#include "SpectrumPanel.h"
 #include "StudioViewport.h"
 #include "LiveStage.h"
 #include "SongSettings.h"
@@ -28,6 +29,45 @@ int runSelfTest (const juce::StringArray& args)
     report ("open", r.wasOk(), r.failed() ? r.getErrorMessage() : s.song.name() + " | " + s.notes.joinIntoString (" | "));
     if (r.failed()) return 1;
 
+    if (args.contains ("--engineer"))
+    {
+        if (!juce::isPositiveAndBelow(audioTrack,s.tracks.size())) return 1;
+        auto panel=std::make_unique<SpectrumPanel>(s);
+        const auto name=s.at(audioTrack).json["name"].toString();
+        auto send=[&](juce::String line){
+            panel->commandLine.setText(line,false);
+            panel->submit();
+        };
+        auto gain=[&]{return (double)s.at(audioTrack).json["volume"];};
+        const double initial=gain();
+        send(name+" down 2 dB");
+        bool moved=std::abs(gain()-initial*std::pow(10.,-.1))<1e-6;
+        send("half as much");
+        bool half=std::abs(gain()-initial*std::pow(10.,-.05))<1e-6;
+        send("undo");
+        bool restored=std::abs(gain()-initial)<1e-6;
+        send(name+" lock");
+        send(name+" down 3 dB");
+        bool locked=std::abs(gain()-initial)<1e-6;
+        send(name+" unlock");
+        send(name+" down 3 dB");
+        bool history=gain()<initial && s.undo() && std::abs(gain()-initial)<1e-6 && s.redo() && gain()<initial;
+        auto inputs=panel->mixInputs();
+        for(auto& input:inputs){
+            input.fader.locked=false;
+            for(int i=0;i<30;++i)input.read(input.fader.track=="master"?-1:input.fader.label.find("Vocals")!=std::string::npos?-10:-26);
+        }
+        auto moves=studioEngineer::plan(inputs,studioEngineer::Mode::balance);
+        const double oldMaster=s.masterVolume();
+        const auto before=gain();
+        bool grouped=moves.size()>=2 && panel->commitMoves(moves) && gain()<before &&
+            s.masterVolume()<oldMaster && s.undo() && std::abs(gain()-before)<1e-6 && std::abs(s.masterVolume()-oldMaster)<1e-6;
+        report("Engineer grouped mix and restore",grouped);
+        bool ok=moved && half && restored && locked && history && grouped;
+        report("Studio Engineer commands and history",ok,panel->reply.getText());
+        return ok?0:1;
+    }
+
     if (args.contains ("--roll"))
     {
         s.setKeysTrack (midiTrack);
@@ -46,6 +86,64 @@ int runSelfTest (const juce::StringArray& args)
         const auto source = juce::Desktop::getInstance().getMainMouseSource();
         const auto now = juce::Time::getCurrentTime();
         const auto event = [&] (juce::Component& c, juce::Point<float> p, juce::Point<float> began, int clicks, int mods) { return juce::MouseEvent (source, p, juce::ModifierKeys::leftButtonModifier | mods, 1.0f, 0, 0, 0, 0, &c, &c, now, began, now, clicks, p != began); };
+        const notation::Key major { 0, "major", true };
+        auto triad = rollHarmony::analyse ({60,64,67}, major);
+        report ("harmony: C major and numeral", triad.title == "C major  (I)", triad.title);
+        report ("harmony: close F inversion", triad.next == std::vector<int> {60,65,69}, triad.suggestion);
+        report ("harmony: slash chord", rollHarmony::analyse ({64,67,72}, major).title.startsWith ("C/E"));
+        report ("harmony: dominant seventh", rollHarmony::analyse ({55,59,62,65}, major).title.contains ("V7"));
+        report ("harmony: interval and compound", rollHarmony::interval (4) == "Major 3rd" && rollHarmony::interval (19).contains ("perfect 5th"));
+        report ("harmony: octave label", rollHarmony::pitchName (60, major) == "C4");
+        bool bounded = true;
+        for (const auto& scale : notation::Key::scales())
+            for (int root = 0; root < 12; ++root)
+            {
+                const notation::Key k { root, scale, true };
+                for (int p = 0; p < 128; ++p)
+                    if (! juce::isPositiveAndBelow (k.nearest (p), 128) || ! k.contains (k.nearest (p))) bounded = false;
+            }
+        report ("harmony: scale boundaries", bounded);
+        report ("harmony: minor and degree spelling", rollHarmony::analyse ({57,60,64}, major).title == "A minor  (vi)"
+            && rollHarmony::degreeLabel (7, 3, "major pentatonic") == "5" && rollHarmony::degreeLabel (10, 4, "minor pentatonic") == "7");
+        report ("harmony: keyless mode has no progression", rollHarmony::analyse ({60,64,67}, {}).next.empty());
+        const auto priorKey = notation::Key::of (s.song.project);
+        press ("Harmony");
+        for (auto* child : roll->getChildren())
+            if (auto* box = dynamic_cast<juce::ComboBox*> (child))
+            {
+                if (box->getTitle() == "Song tonic") box->setSelectedId (1, juce::sendNotificationSync);
+                if (box->getTitle() == "Song scale") box->setSelectedId (2, juce::sendNotificationSync);
+            }
+        if (! notation::Key::of (s.song.project).snap) press ("Scale lock");
+        report ("harmony: project key shared", notation::Key::of (s.song.project).scale == "major" && notation::Key::of (s.song.project).snap);
+        key ('a', juce::ModifierKeys::commandModifier);
+        for (int width : { 760, 1240 })
+        {
+            roll->setSize (width, 530);
+            for (auto* child : roll->getChildren())
+                if (auto* b = dynamic_cast<juce::TextButton*> (child); b && b->getButtonText() == "Fit") b->onClick();
+            juce::FileOutputStream png (out.getChildFile ("harmony-" + juce::String (width) + ".png"));
+            png.setPosition (0); png.truncate();
+            juce::PNGImageFormat().writeImageToStream (roll->createComponentSnapshot (roll->getLocalBounds()), png);
+        }
+        for (auto* child : roll->getChildren())
+            if (auto* b = dynamic_cast<juce::TextButton*> (child); b && b->getButtonText() == "Hear next") b->onClick();
+        report ("harmony: audition leaves notes alone", roll->keyLit (65) && roll->keyLit (69) && roll->allNotes()[1].pitch == 64);
+        key (juce::KeyPress::upKey);
+        report ("harmony: locked chord steps", roll->allNotes()[0].pitch == 62 && roll->allNotes()[1].pitch == 65 && roll->allNotes()[2].pitch == 69);
+        key (juce::KeyPress::downKey);
+        key (juce::KeyPress::escapeKey);
+        const auto sourceNote = at (0.4, 60), destination = at (0.4, 63);
+        roll->mouseDown (event (*roll, sourceNote, sourceNote, 1, 0));
+        roll->mouseDrag (event (*roll, destination, sourceNote, 1, 0));
+        roll->mouseUp (event (*roll, destination, sourceNote, 1, 0));
+        report ("harmony: locked drag", roll->allNotes()[0].pitch == 62);
+        key (juce::KeyPress::downKey);
+        key (juce::KeyPress::escapeKey);
+        press ("Harmony");
+        s.setKey (priorKey.root, priorKey.scale, priorKey.snap);
+        roll->setSize (1100, 400);
+        roll->open (midiTrack, "k");
         const auto cKey = at (0, 60).withX (30), dKey = at (0, 62).withX (30);
         roll->mouseDown (event (*roll, cKey, cKey, 1, 0));
         wait (500);

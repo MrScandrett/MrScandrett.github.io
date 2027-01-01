@@ -17,6 +17,7 @@ enum Exit { exitOk = 0, exitFailed = 1, exitUsage = 2, exitMissing = 3 };
 constexpr auto* usage =
     "Usage: \"Music Lab Studio\" --export SONG.mlab.zip [what to write] [options]\n"
     "  --wav FILE        the whole mix, 24-bit\n"
+    "  --ceiling DBTP    limit --wav to -1 or -2 dBTP\n"
     "  --loop FILE       only the song's loop\n"
     "  --stems FOLDER    one file per channel that feeds the master; the folder must be new\n"
     "  --midi FILE       the notes\n"
@@ -32,6 +33,7 @@ struct Request
     File song, report;
     std::map<String, File> files;       // by option, without the dashes
     double rate = 48000, settle = 2, timeout = 300;
+    int ceiling = 0;
     bool allowMissing = false, force = false;
 };
 
@@ -46,6 +48,13 @@ Result read (const juce::StringArray& args, Request& q)
         if (name == "--allow-missing") { q.allowMissing = true; continue; }
         if (name == "--force")         { q.force = true; continue; }
 
+        if (name == "--ceiling")
+        {
+            const auto value = args[++i];
+            if (value != "-1" && value != "-2") return Result::fail ("Choose -1 or -2 dBTP.");
+            q.ceiling = value.getIntValue();
+            continue;
+        }
         const bool number = name == "--rate" || name == "--settle" || name == "--timeout";
         if (! number && ! juce::StringArray { "--export", "--wav", "--loop", "--stems", "--midi", "--report" }.contains (name))
             return Result::fail ("Unknown option: " + name);
@@ -63,6 +72,7 @@ Result read (const juce::StringArray& args, Request& q)
         else if (name == "--report") q.report = here.getChildFile (value);
         else q.files[name.substring (2)] = here.getChildFile (value);
     }
+    if (q.ceiling && ! q.files.count ("wav")) return Result::fail ("--ceiling requires --wav.");
     if (q.song == File()) return Result::fail ("Choose a song.");
     if (q.files.empty())  return Result::fail ("Say what to write: --wav, --loop, --stems or --midi.");
     return Result::ok();
@@ -124,6 +134,7 @@ var described (const String& kind, const File& file)
         o->setProperty ("rate", juce::roundToInt (m.rate));
         o->setProperty ("silent", ! std::isfinite (m.peak));
         if (std::isfinite (m.lufs)) o->setProperty ("lufs", juce::roundToInt (m.lufs * 100) / 100.0);
+        if (std::isfinite (m.truePeak)) o->setProperty ("truePeakDbTP", m.truePeak);
         if (std::isfinite (m.peak)) o->setProperty ("peakDb", juce::roundToInt (m.peak * 100) / 100.0);
     }
     return o;
@@ -153,7 +164,7 @@ int write (const Request& q, juce::DynamicObject& report)
     for (auto& [kind, file] : q.files)
     {
         std::cout << "Writing " << kind << ": " << file.getFullPathName() << std::endl;
-        const auto r = kind == "wav" ? s.exportWav (file) : kind == "loop" ? s.exportLoop (file) : kind == "stems" ? s.exportStems (file) : s.exportMidi (file);
+        const auto r = kind == "wav" ? s.exportWav (file, q.ceiling) : kind == "loop" ? s.exportLoop (file) : kind == "stems" ? s.exportStems (file) : s.exportMidi (file);
         if (r.failed()) { report.setProperty ("files", done); return fail (kind + ": " + r.getErrorMessage()); }
 
         if (kind != "stems") { done.add (described (kind, file)); continue; }

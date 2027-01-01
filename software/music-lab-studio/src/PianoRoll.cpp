@@ -86,6 +86,7 @@ PianoRoll::PianoRoll (Session& s) : session (s)
     }
     chooseTool (pointerTool);
     setupControllers();
+    setupHarmony();
     setupTiming();
     gridBox.addItemList ({ "1 beat", "1/2 beat", "1/3 triplet", "1/4 beat", "1/6 triplet", "1/8 beat", "Free", "Adaptive", "1.5 dotted", "3/4 dotted", "3/8 dotted", "2/3 triplet" }, 1);
     gridBox.setSelectedId (4, juce::dontSendNotification);
@@ -124,6 +125,7 @@ bool PianoRoll::open (int trackIndex, const juce::String& clipId)
     known = {};
     lastLength = 0;
     if (! read()) return false;
+    resized();
     showAll();
     return true;
 }
@@ -138,6 +140,7 @@ bool PianoRoll::read()
     auto* list = c["notes"].getArray();
     if (list == nullptr || c["type"] == "audio") return false;
 
+    syncHarmony();
     if (drag != Drag::controller)
     {
         bank = midiCurves::read (c);
@@ -284,6 +287,8 @@ void PianoRoll::hush()
 
 void PianoRoll::timerCallback()
 {
+    if (! analysisArea.isEmpty() && isShowing())
+        hearNext.setEnabled (preview.getToggleState() && level.getValue() > 0 && ! session.isRecording() && ! reading().next.empty());
     if (sounding.any() && (session.isRecording() || (getPeer() != nullptr && ! juce::Process::isForegroundProcess())
         || (drag != Drag::keys && juce::Time::getMillisecondCounterHiRes() > soundsUntil))) hush();
 }
@@ -307,7 +312,7 @@ void PianoRoll::showPlayhead (double seconds)
     if (session.isPlaying() && beat >= 0 && beat < clipLength)
         for (const auto& n : notes)
             if (beat >= n.start && beat < n.start + n.length) active.set (n.pitch);
-    if (active != playing) { playing = active; repaint (keyArea); }
+    if (active != playing) { playing = active; if (! analysisArea.isEmpty()) repaint(); else repaint (keyArea); }
 }
 
 //==============================================================================
@@ -392,7 +397,7 @@ void PianoRoll::resized()
     layoutTiming (edit);
     lengthBox.setVisible (! panel);
     for (auto* b : { &full, &detach, &followHead, &names, &larger, &smaller }) b->setVisible (! panel);
-    const bool compact = getWidth() < 995;
+    const bool compact = getWidth() < 1060;
     toolBox.setVisible (compact && ! panel);
     if (compact) toolBox.setBounds (edit.removeFromLeft (116));
     for (auto& b : buttons)
@@ -402,12 +407,17 @@ void PianoRoll::resized()
     }
     edit.removeFromLeft (5);
     lengthBox.setBounds (edit.removeFromLeft (116));
+    harmony.setVisible (! panel);
+    edit.removeFromLeft (5);
+    harmony.setBounds (edit.removeFromLeft (85));
     auto options = edit;
     for (auto* b : { &full, &detach, &followHead, &names, &larger, &smaller })
     {
         options.removeFromRight (3);
         b->setBounds (options.removeFromRight (b == &larger || b == &smaller ? 33 : b == &full ? 46 : 62));
     }
+    const bool assist = ! panel && harmony.getToggleState() && ! isDrums();
+    layoutHarmony (assist ? r.removeFromTop (64).reduced (5, 1) : juce::Rectangle<int>());
     auto right = r.removeFromRight (12);
     const int available = juce::jmax (34, r.getHeight() - 83);
     const int minimum = stack.getToggleState() && available >= 108 ? 108 : controller (0) >= 0 ? 50 : 34;
@@ -690,15 +700,21 @@ void PianoRoll::mouseDrag (const juce::MouseEvent& e)
     {
         const double shift = juce::jlimit (-first, juce::jmax (-first, clipLength - shortest - last), snap (grabbed.start + by, e.mods) - grabbed.start);
         const int turn = juce::jlimit (-(int) low, 127 - (int) high, juce::roundToInt ((from.y - e.position.y) / rowHeight));
-        if (duplicate)
+        if (duplicate) notes.resize (before.size());
+        const auto key = notation::Key::of (session.song.project);
+        const bool locked = key.snap && key.known() && ! isDrums() && ! e.mods.isCtrlDown() && turn != 0;
+        int steps = 0;
+        if (locked)
         {
-            notes.resize (before.size());
-            if (std::abs (shift) > 1e-8 || turn != 0)
-                for (auto original : before) if (original.chosen) { original.chosen = false; notes.push_back (original); }
+            const int target = key.nearest (grabbed.pitch + turn);
+            const int way = target > grabbed.pitch ? 1 : -1;
+            for (int p = grabbed.pitch; p != target; ) if (key.contains (p += way)) steps += way;
         }
         const int was = notes[(size_t) held].pitch;
         for (size_t i = 0; i < before.size(); ++i)
-            if (before[i].chosen) { notes[i].start = before[i].start + shift; notes[i].pitch = before[i].pitch + turn; }
+            if (before[i].chosen) { notes[i].start = before[i].start + shift; notes[i].pitch = locked ? key.nearest (notation::stepwise (before[i].pitch, steps, key)) : before[i].pitch + turn; }
+        if (duplicate && (std::abs (shift) > 1e-8 || notes[(size_t) held].pitch != grabbed.pitch))
+            for (auto original : before) if (original.chosen) { original.chosen = false; notes.push_back (original); }
         if (notes[(size_t) held].pitch != was) hear (notes[(size_t) held].pitch, notes[(size_t) held].velocity, notes[(size_t) held].start);
     }
     else if (drag == Drag::right)
@@ -957,6 +973,116 @@ void PianoRoll::paintControllers (juce::Graphics& g)
     }
 }
 
+void PianoRoll::setupHarmony()
+{
+    for (auto* b : { &harmony, &lockScale, &degrees, &hearNext, &scalesLink, &chordsLink, &circleLink })
+    {
+        addChildComponent (b);
+        b->setWantsKeyboardFocus (false);
+    }
+    for (auto* b : { &harmony, &lockScale, &degrees }) b->setClickingTogglesState (true);
+    for (auto* c : { &rootBox, &scaleBox })
+    {
+        addChildComponent (c);
+        c->setWantsKeyboardFocus (false);
+    }
+    rootBox.setTitle ("Song tonic");
+    scaleBox.setTitle ("Song scale");
+    rootBox.addItemList ({ "C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B" }, 1);
+    scaleBox.addItemList (notation::Key::scales(), 1);
+    rootBox.setTooltip ("Song key shared with sheet music. Existing pitches stay unchanged.");
+    scaleBox.setTooltip ("Choose chromatic for all twelve notes.");
+    lockScale.setTooltip ("Snap new notes and move by scale steps. Hold Control while drawing or dragging to bypass.");
+    harmony.setTooltip ("Scale shading and chord analysis. Closing this panel leaves the song's scale lock unchanged.");
+    degrees.setTooltip ("Show scale degrees beside the keys");
+    degrees.setToggleState (true, juce::dontSendNotification);
+    degrees.onClick = [this] { repaint(); };
+    harmony.onClick = [this] { syncHarmony(); resized(); repaint(); };
+    const auto change = [this]
+    {
+        if (! isDrums() && ! session.isRecording() && ! session.isExporting())
+            session.setKey (rootBox.getSelectedId() - 1, scaleBox.getText(), scaleBox.getSelectedId() > 1 && lockScale.getToggleState());
+        syncHarmony();
+        repaint();
+    };
+    rootBox.onChange = scaleBox.onChange = lockScale.onClick = change;
+    hearNext.setTooltip ("Preview the next chord. Numbers show semitone movement. An equals sign means hold that pitch.");
+    hearNext.onClick = [this]
+    {
+        if (isDrums() || ! preview.getToggleState() || level.getValue() <= 0 || session.isRecording() || session.isExporting()) return;
+        const auto pitches = reading().next;
+        if (pitches.empty()) return;
+        if (onTouch) onTouch();
+        hush();
+        for (int p : pitches)
+        {
+            sounding.set (p);
+            session.playKey (p, (float) (0.007 * level.getValue()), true);
+        }
+        soundsUntil = juce::Time::getMillisecondCounterHiRes() + 850;
+        repaint();
+    };
+    const auto link = [] (juce::TextButton& button, juce::String path)
+    {
+        button.setTooltip ("Open the lesson at mrscandrett.fun");
+        button.onClick = [path] { juce::URL ("https://mrscandrett.fun/lessons/music/theory/" + path).launchInDefaultBrowser(); };
+    };
+    link (scalesLink, "scales-and-modes.html#scale-library");
+    link (chordsLink, "chords-and-extended-harmony.html#chord-library");
+    link (circleLink, "circle-of-fifths.html");
+}
+
+void PianoRoll::syncHarmony()
+{
+    const auto key = notation::Key::of (session.song.project);
+    rootBox.setSelectedId (key.root + 1, juce::dontSendNotification);
+    scaleBox.setSelectedId (notation::Key::scales().indexOf (key.scale) + 1, juce::dontSendNotification);
+    lockScale.setEnabled (key.known());
+    lockScale.setToggleState (key.known() && key.snap, juce::dontSendNotification);
+    harmony.setEnabled (! isDrums());
+    harmony.setButtonText (key.snap && ! isDrums() && ! harmony.getToggleState() ? "Key lock" : "Harmony");
+}
+
+void PianoRoll::layoutHarmony (juce::Rectangle<int> area)
+{
+    for (auto* c : { &rootBox, &scaleBox }) c->setVisible (! area.isEmpty());
+    for (auto* b : { &lockScale, &degrees, &hearNext, &scalesLink, &chordsLink, &circleLink }) b->setVisible (! area.isEmpty());
+    analysisArea = {};
+    if (area.isEmpty()) return;
+    auto topRow = area.removeFromTop (28);
+    const auto put = [&] (juce::Component& c, int w) { c.setBounds (topRow.removeFromLeft (w).reduced (2, 1)); };
+    put (rootBox, 86); put (scaleBox, 160); put (lockScale, 90); put (degrees, 78);
+    circleLink.setBounds (topRow.removeFromRight (80).reduced (2, 1));
+    chordsLink.setBounds (topRow.removeFromRight (78).reduced (2, 1));
+    scalesLink.setBounds (topRow.removeFromRight (76).reduced (2, 1));
+    hearNext.setBounds (area.removeFromRight (95).reduced (2, 3));
+    analysisArea = area.reduced (6, 0);
+}
+
+rollHarmony::Reading PianoRoll::reading() const
+{
+    std::vector<int> pitches;
+    if (anyChosen())
+    {
+        double first = clipLength;
+        for (const auto& n : notes) if (n.chosen) first = std::min (first, n.start);
+        for (const auto& n : notes) if (n.chosen && n.start <= first + 0.001) pitches.push_back (n.pitch);
+        if (pitches.size() == 1 && std::count_if (notes.begin(), notes.end(), [] (auto& n) { return n.chosen; }) == 2)
+            for (const auto& n : notes) if (n.chosen && n.start > first + 0.001) pitches.push_back (n.pitch);
+    }
+    else if (playing.any())
+    {
+        for (int p = 0; p < 128; ++p) if (playing.test (p)) pitches.push_back (p);
+    }
+    else if (grid.contains (pointer))
+    {
+        const double at = beatAt (pointer.x);
+        for (const auto& n : notes) if (n.start <= at && n.start + n.length > at) pitches.push_back (n.pitch);
+        if (pitches.empty()) pitches.push_back (pitchAt (pointer.y));
+    }
+    return rollHarmony::analyse (pitches, notation::Key::of (session.song.project));
+}
+
 void PianoRoll::setupTiming()
 {
     for (auto* b : { &timing, &applyTiming, &restoreTiming, &loopNotes, &loopOff })
@@ -1131,16 +1257,23 @@ void PianoRoll::lineUp (bool restore)
 
 void PianoRoll::nudge (int semitones, double beats)
 {
+    const auto key = notation::Key::of (session.song.project);
+    const auto movePitch = [&] (int p)
+    {
+        if (! key.snap || ! key.known() || isDrums() || std::abs (semitones) != 1) return p + semitones;
+        do p += semitones; while (p >= 0 && p <= 127 && ! key.contains (p));
+        return p;
+    };
     for (auto& n : notes)
-        if (n.chosen && (n.pitch + semitones < 0 || n.pitch + semitones > 127 || n.start + beats < -1.0e-9 || n.start + beats > clipLength - shortest)) return;     // together or not at all
+        if (n.chosen && (movePitch (n.pitch) < 0 || movePitch (n.pitch) > 127 || n.start + beats < -1.0e-9 || n.start + beats > clipLength - shortest)) return;     // together or not at all
     const Note* one = nullptr;
-    for (auto& n : notes) if (n.chosen) { n.pitch += semitones; n.start = juce::jmax (0.0, n.start + beats); if (! one) one = &n; }
+    for (auto& n : notes) if (n.chosen) { n.pitch = movePitch (n.pitch); n.start = juce::jmax (0.0, n.start + beats); if (! one) one = &n; }
     if (one == nullptr) return;
     if (semitones != 0)
     {
         if (onTouch) onTouch();
         hear (one->pitch, one->velocity, one->start);
-        if (const float y = yOf (one->pitch); y < (float) grid.getY() || y + rowHeight > (float) grid.getBottom()) { top -= semitones; place(); }
+        if (const float y = yOf (one->pitch); y < (float) grid.getY() || y + rowHeight > (float) grid.getBottom()) { top = 127 - one->pitch - grid.getHeight() * 0.5 / rowHeight; place(); }
     }
     commit();
 }
@@ -1233,6 +1366,7 @@ void PianoRoll::paint (juce::Graphics& g)
     if (! juce::isPositiveAndBelow (track, session.tracks.size())) return;
     const auto colour = juce::Colour::fromString ("ff" + session.tracks[track]->json["color"].toString().trimCharactersAtStart ("#"));
     const bool drums = isDrums();
+    const auto songKey = notation::Key::of (session.song.project);
 
     const auto* sig = session.song.project["sig"].getArray();
     const double unit = sig && sig->size() == 2 ? 4.0 / juce::jmax (1.0, (double) (*sig)[1]) : 1.0;
@@ -1248,9 +1382,10 @@ void PianoRoll::paint (juce::Graphics& g)
     int count = 0;
     const Note* one = nullptr;
     for (auto& n : notes) if (n.chosen) { ++count; one = &n; }
-    if (count == 1) about = juce::MidiMessage::getMidiNoteName (one->pitch, true, true, 4) + "    " + position (*one);
+    if (count == 1) about = rollHarmony::pitchName (one->pitch, drums ? notation::Key{} : songKey) + "    " + position (*one);
     else if (count > 1) about = juce::String (count) + " notes chosen";
-    if (tool != pointerTool) about = buttons[tool].getTooltip();
+    if (! analysisArea.isEmpty()) about = "Blue: scale    Gold: tonic    Green: chord tones";
+    else if (tool != pointerTool) about = buttons[tool].getTooltip();
     if (timing.getToggleState()) about = (count ? juce::String (count) + " selected" : "Whole clip") + juce::String ("   /   Shift-drag ruler to loop");
     g.setColour (tint (t.text));
     g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
@@ -1265,6 +1400,25 @@ void PianoRoll::paint (juce::Graphics& g)
     g.drawText (drums ? "Drums" : "Pitch", 8, ruler.getY(), keyWidth - 12, rulerHeight, juce::Justification::centredLeft);
     const float end = xOf (clipLength);
 
+    const bool assist = ! analysisArea.isEmpty() && ! drums;
+    const auto info = assist ? reading() : rollHarmony::Reading {};
+    const auto scale = songKey.tones();
+    if (assist)
+    {
+        auto area = analysisArea;
+        g.setFont (juce::FontOptions (14.f, juce::Font::bold));
+        g.setColour (tint (t.text));
+        if (info.suggestion.isNotEmpty())
+        {
+            g.setColour (juce::Colour (0xff53c49f));
+            g.drawText (info.suggestion, area.removeFromRight (juce::jmin (386, area.getWidth() / 2)), juce::Justification::centredLeft);
+        }
+        g.setColour (tint (t.text));
+        g.drawText (info.title, area.removeFromLeft (info.title.length() > 20 ? 242 : 164), juce::Justification::centredLeft);
+        g.setFont (juce::FontOptions (13.f));
+        g.setColour (tint (t.quiet));
+        g.drawText (info.detail, area, juce::Justification::centredLeft);
+    }
     // Keys and rows
     {
         juce::Graphics::ScopedSaveState state (g);
@@ -1277,6 +1431,19 @@ void PianoRoll::paint (juce::Graphics& g)
             g.setColour (tint (t.beat).withAlpha (p % 12 == 0 ? 0.9f : 0.25f));
             g.fillRect ((float) grid.getX(), y + rowHeight - 1, (float) grid.getWidth(), 1.0f);
 
+            if (assist)
+            {
+                const bool tonic = songKey.known() && p % 12 == songKey.root;
+                const bool chordTone = info.tones.count() >= 2 && info.tones.test (p % 12);
+                if (tonic || chordTone || (songKey.known() && songKey.contains (p)))
+                {
+                    const auto tintRow = tonic ? juce::Colour (0xffffba53) : chordTone ? juce::Colour (0xff53c49f) : juce::Colour (0xff5698ef);
+                    g.setColour (tintRow.withAlpha (tonic || chordTone ? 0.24f : 0.12f));
+                    g.fillRect ((float) grid.getX(), y, (float) grid.getWidth(), (float) rowHeight);
+                    g.setColour (chordTone ? juce::Colour (0xff53c49f) : tintRow);
+                    g.fillRect ((float) grid.getX(), y, 3.f, (float) rowHeight - 1);
+                }
+            }
             const int hovered = keyArea.contains (pointer) ? keyAt (pointer.toFloat()) : grid.contains (pointer) ? pitchAt (pointer.y) : -1;
             if (hovered == p || keyLit (p))
             {
@@ -1297,8 +1464,18 @@ void PianoRoll::paint (juce::Graphics& g)
             const float below = ! drums && ! black && p > 0 && isBlack (p - 1) ? rowHeight * 0.5f : 0;
             const float width = keyWidth * (black ? 0.62f : 1.0f);
             g.fillRoundedRectangle (-2, y - above, width + 1, rowHeight + above + below - 0.8f, black ? 2.5f : 1.0f);
+            if (assist && degrees.getToggleState() && songKey.known())
+            {
+                const int degree = scale.indexOf ((p + 12 - songKey.root) % 12);
+                if (degree >= 0)
+                {
+                    g.setColour (on ? theme::onInk : black ? juce::Colours::white : juce::Colour (0xff193951));
+                    g.setFont (juce::FontOptions (juce::jmin (12.f, rowHeight * 0.84f), juce::Font::bold));
+                    g.drawText (rollHarmony::degreeLabel ((p + 12 - songKey.root) % 12, degree, songKey.scale), 2, (int) y, 16, rowHeight, juce::Justification::centred);
+                }
+            }
             const auto label = drums ? (drumName (p).isNotEmpty() ? drumName (p) : juce::String (p))
-                : names.getToggleState() || p % 12 == 0 || on ? juce::MidiMessage::getMidiNoteName (p, true, true, 4) : juce::String();
+                : names.getToggleState() || p % 12 == 0 || on ? rollHarmony::pitchName (p, songKey) : juce::String();
             g.setColour (on ? theme::onInk : drums ? tint (t.text) : black ? juce::Colours::white : juce::Colour (0xff22252b));
             g.setFont (juce::FontOptions (juce::jmin (13.0f, rowHeight * 0.84f), p % 12 == 0 ? juce::Font::bold : juce::Font::plain));
             g.drawText (label, 3, (int) y, (int) width - 10, rowHeight, drums ? juce::Justification::centredLeft : juce::Justification::centredRight);
@@ -1397,7 +1574,7 @@ void PianoRoll::paint (juce::Graphics& g)
                 g.fillRoundedRectangle (box, 2.0f);
                 g.setColour (juce::Colours::black.withAlpha (0.55f * faint));
                 g.drawRoundedRectangle (box, 2.0f, 1.0f);
-                if (names.getToggleState() && box.getWidth() > 30) { g.setColour ((n.chosen ? theme::on : colour).contrasting()); g.setFont (juce::FontOptions (juce::jmin (13.0f, rowHeight * 0.8f), juce::Font::bold)); g.drawText (juce::MidiMessage::getMidiNoteName (n.pitch, true, true, 4), box.reduced (4, 0), juce::Justification::centredLeft); }
+                if (names.getToggleState() && box.getWidth() > 30) { g.setColour ((n.chosen ? theme::on : colour).contrasting()); g.setFont (juce::FontOptions (juce::jmin (13.0f, rowHeight * 0.8f), juce::Font::bold)); g.drawText (rollHarmony::pitchName (n.pitch, drums ? notation::Key{} : songKey), box.reduced (4, 0), juce::Justification::centredLeft); }
             }
 
         if (! marquee.isEmpty())
@@ -1421,7 +1598,7 @@ void PianoRoll::paint (juce::Graphics& g)
     if (juce::isPositiveAndBelow (i, (int) notes.size()))
     {
         const auto& n = notes[(size_t) i];
-        const auto label = juce::MidiMessage::getMidiNoteName (n.pitch, true, true, 4)
+        const auto label = rollHarmony::pitchName (n.pitch, drums ? notation::Key{} : songKey)
             + "   " + position (n) + "   Length " + juce::String (n.length / unit, 2)
             + "   Vel " + juce::String (juce::roundToInt (127 * n.velocity));
         const auto bubble = juce::Rectangle<int> (pointer.x + 12, pointer.y < grid.getY() + 58 ? pointer.y + 28 : pointer.y - 55, 312, 28).constrainedWithin (grid);

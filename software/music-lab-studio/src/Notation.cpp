@@ -38,7 +38,7 @@ juce::Array<int> Key::tones() const          { return scaleOf (scale).tones; }
 bool Key::contains (int pitch) const         { return tones().contains (wrap (pitch - root, 12)); }
 int Key::nearest (int pitch) const
 {
-    for (int d = 0; d < 12; ++d) { if (contains (pitch - d)) return pitch - d; if (contains (pitch + d)) return pitch + d; }
+    for (int d = 0; d < 12; ++d) { if (pitch >= d && contains (pitch - d)) return pitch - d; if (pitch + d <= 127 && contains (pitch + d)) return pitch + d; }
     return pitch;
 }
 int Key::fifths() const

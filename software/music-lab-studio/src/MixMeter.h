@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include "TruePeak.h"
 
 // Streaming stereo K weighting, 400 ms windows with a 100 ms hop.
 class MixMeter
@@ -17,6 +18,8 @@ class MixMeter
         }
     };
     Filter shelf[2]{}, high[2]{};
+    TruePeak detector;
+    double reconstructed=0;
     double peak=0, sum=0;
     std::vector<double> ring, blocks;
     size_t n=0;
@@ -35,12 +38,17 @@ public:
         peak=std::max({peak,std::abs(left),std::abs(right)});
         double l=high[0].run(shelf[0].run(left)),r=high[1].run(shelf[1].run(right));
         if(ring.empty())return l*l+r*r;
+        reconstructed=std::max(reconstructed,detector.push(left,right));
         auto& old=ring[n%ring.size()];
         sum-=old; old=l*l+r*r; sum+=old;
         if(++n>=ring.size() && n%(ring.size()/4)==0) blocks.push_back(sum/ring.size());
         return old;
     }
     double peakDb() const {return peak>0?20*std::log10(peak):-INFINITY;}
+    double truePeakDb() const {
+        const double v=std::max(reconstructed,detector.tail());
+        return v>0?20*std::log10(v):-INFINITY;
+    }
     double integrated() const
     {
         auto mean=[&](double gate){

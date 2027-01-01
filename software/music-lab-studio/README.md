@@ -422,3 +422,55 @@ Never keep an `AutomatableParameter::Ptr` past its song. The parameter outlives 
 - The website doesn't show these but must keep them (`tests/music-daw-desktop.test.mjs`).
 - Full Score is read only and is made from the arrangement each time. It writes nothing to the song.
 - Mix memories A and B (`SceneMotors.h`) hold levels and pans until the song is closed. Automated, armed and Mix Safe controls don't move.
+
+### True-peak WAV export
+
+File → Export limited WAV offers −1 or −2 dBTP. The CLI equivalent is
+`--wav mix.wav --ceiling -1`. This processes the full stereo mix after master
+effects, with five milliseconds of lookahead and an 80 ms release. It adds no
+makeup gain. Adjust the master level for loudness comparisons and compare the
+reported integrated LUFS. Standard WAV export, stems, loops and playback keep
+their existing gain. The live and export meters estimate true peak using 4×
+interpolation. The exporter checks the finished 24-bit file and retries with
+extra attenuation if necessary. JSON reports retain peakDb and add truePeakDbTP
+for non-silent audio.
+
+### Studio Engineer listening
+
+Open **View → Spectrum Analyzer** and play a passage. Choose Master for the mix before monitor controls, or choose a track or bus for its signal after strip EQ and before inserts and faders. Compare a second track to locate shared peaks. Enable **Vocal check A** only when A is a vocal. Freeze holds the display. Reset starts fresh.
+
+The 400 ms readings show momentary LUFS, estimated 4× true peak, sample crest factor and stereo correlation. Tonal cues follow the selected FFT averaging. Spectral concentration and changes in crest factor are listening prompts. They cannot establish intelligibility, distortion or a need for compression. Closing the analyzer stops this analysis. No controls are changed.
+
+### Studio Engineer commands
+
+Open View → Studio Engineer (Shift–Command–K). A follows the selection when opened, then stays on that source. With no selection A is Master. Press Return to run one command. Prefix it with the full channel name to override A. Try “Vocals down 2 dB”, “pan left 20”, “send A to -18 dB”, “bass down 1”, “half as much”, “undo”, “lock”, “unlock” or “check”. Check reports the analyzer reading on A. Lock and conversational history last while the analyzer is open in this session. Recording, export and live automation passes block writes.
+
+The parser runs locally. Warmer adds 1 dB to the low shelf, more air adds 1 dB to the high shelf, and less muddy cuts the existing mid band by 1.5 dB. These are fixed adjustments. Review the frequency settings first. The offline Apple Silicon kit builds with python3 rebuild.py from its extracted root.
+
+### Studio Engineer A/B and selective undo
+
+Open View → Studio Engineer (Shift–Command–K). Close Reference Studio. During playback, Capture A takes the next three seconds of the stereo master. Make an adjustment, replay the same passage and Capture B. Hear A and Hear B loop the clips at the same playback position, reducing the louder clip to the quieter K-weighted level. The transport keeps moving. Live returns to the mix. Recording or stopping ends audition. Clips are monitor-only and disappear when the panel closes.
+
+Select a move in the history and choose Undo selected. History keeps the last 32 Engineer changes for this window. Newer moves on the same control must be undone first. Manual changes and automation can prevent restoration.
+
+### Measured starting mix
+
+Play a representative section with solo and recording off. Open Studio Engineer (Shift–Command–K), then click Starting mix or enter “Give me a starting mix”. The next three seconds of mixer readings determine one grouped fader adjustment. Click Cancel mix during measurement to abort. Undo mix restores that pass if its controls are unchanged. The history below supports selective undo.
+
+- Starting mix compares active channel peak levels with their median, using the 75th percentile of each active channel. Fader corrections are limited to +2 / −3 dB with up to 4 dB attenuation for high peaks. Lead vocal names get a 2 dB target preference.
+- “Gain stage” nudges track faders toward −12 dBFS peaks. It leaves input hardware and preamps alone.
+- “Balance vocals” adjusts eligible vocal tracks against the ensemble. Include Vocal in the lead name or use Vox or Lead Vox.
+- “Make headroom” lowers the master by up to 6 dB toward −6 dBFS sample peak. Starting mix and gain stage include this check. It is not a true-peak guarantee.
+
+Muted, locked, armed and volume-automated tracks and receiving buses are excluded. Use a representative passage and check the result by ear. No processing is inserted. Capture A and B on repeated passes to compare.
+
+## Phase 19 • X-Touch One automation
+
+Use standard Mackie Control mode. Select the desired track, open Console → Auto (or Track → Automation lanes), and select Volume or Pan. Choose one mode and press Play. You can close the editor with Done to work from the console. The panel shows the current beat and value and distinguishes Armed from Writing.
+
+- Read follows the saved lane on screen and on the motor or encoder ring. A manual control still adjusts a track without a lane.
+- Touch writes while the fader is held. The encoder releases after 300 ms of inactivity. Both return to the original curve over 80 ms.
+- Latch starts with a touch or turn and holds through release until Stop.
+- Write replaces the armed lane from Play through Stop even without a gesture. Stop disarms the lane. Undo reverses a pass.
+
+Automation capture uses playback, separately from audio recording. Arm one parameter at a time. The controller integration covers channel volume and pan. Use the editor for plug-in parameters. Master volume stays manual.

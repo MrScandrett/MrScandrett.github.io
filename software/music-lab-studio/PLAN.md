@@ -75,6 +75,7 @@ The build stamps a source ID and automatic patch version. About and Help show th
 | Session metronome: beats, sound, level, accent and count-in | Built | 5 |
 | Exact values on faders, pan, sends and rack knobs | Built, app only | 5 |
 | Mix Meters, Spectrum Analyzer, Reference Studio, Monitoring Correction and Listening Environments | Built, app only. They change what you hear or see, never the export. | 7 |
+| Harmony panel, scale steps, chord and interval reading, next voicing previews | Built | 6 |
 | Two MIDI controller lanes, curves, playback and MIDI file exchange | Built | 6 |
 | Workspaces: Compose, Perform, Record view, Mix and Master, with remembered panel sizes | Built, app only | 5 |
 | X-Touch One control surface (Mackie Control) | Built, app only. Tested with simulated MIDI. Hardware and automation writing are unverified. | 5 |
@@ -164,3 +165,19 @@ Added a recallable fader view, channel rack shortcuts, safe destination jacks an
 ## Phases 20–29 • Console, patch bay and control room
 
 Drawn console and rack hardware, sends on the strip, a master VU pair and bridge, drag-to-patch cables, a jog wheel and a Control Room for the live output only. The website has the same bridge, banks, jog wheel, patch panel and room in `src/music-daw/`. Desk, rack and VU tests cover the Mac side; `tests/music-*.test.mjs` cover the web side.
+
+### Studio Engineer phase 2
+Live listening in View → Spectrum Analyzer for the master or two selected channels. Reuses strip and monitor feeds. See tests/engineer-analysis.cpp. Automatic parameter changes and command interpretation remain separate.
+
+### Studio Engineer phase 3
+View → Studio Engineer opens the local command bar on the selected channel. Tests cover parsing and the session via --selftest --engineer with the standard fixture and --audio-track 2.
+
+### Studio Engineer phase 4
+Monitor-only matched three-second captures and selective undo. See tests/engineer-audition.cpp.
+
+### Studio Engineer phase 5
+Three-second measured starting balance, gain staging, lead vocal and headroom commands. Grouped undo and selective history. Tests in tests/engineer-mix.cpp and --selftest --engineer.
+
+## Phase 19 follow-up • X-Touch One
+
+Volume and pan follow Session automation via Mackie Control. The desk suite uses simulated fader touch, pitch wheel, release and relative encoder messages to test protected Read, Touch, Latch, feedback, export and undo. A physical X-Touch One still needs testing.

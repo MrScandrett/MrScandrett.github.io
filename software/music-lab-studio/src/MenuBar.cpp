@@ -142,6 +142,8 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
                     working ([&] { return session.exportStems (dir); }, "Rendering stems", "Saved stems in " + dir.getFullPathName());
                 });
         }, free);
+        m.add ("Export limited WAV (-1 dBTP)…", [this] { exportSong (-1); }, free);
+        m.add ("Export limited WAV (-2 dBTP)…", [this] { exportSong (-2); }, free);
         m.press (exportButton, "Export WAV...", key ('e', cmd | shift));
     }
     else if (name == "Edit")
@@ -182,6 +184,10 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
             if(!referenceWindow)referenceWindow=std::make_unique<ReferenceWindow>(session);
             static_cast<ReferenceWindow*>(referenceWindow.get())->open();
         });
+        m.add("Studio Engineer", [this]{
+            if(!spectrumWindow)spectrumWindow=std::make_unique<SpectrumWindow>(session);
+            static_cast<SpectrumWindow*>(spectrumWindow.get())->command(selected);
+        }, !busy, false, key('k',cmd|shift));
         m.add("Spectrum Analyzer", [this]{
             if(!spectrumWindow)spectrumWindow=std::make_unique<SpectrumWindow>(session);
             static_cast<SpectrumWindow*>(spectrumWindow.get())->open();

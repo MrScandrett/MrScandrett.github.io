@@ -17,13 +17,33 @@ if [ ! -d "$ENGINE" ]; then
     echo "Missing MUSIC_LAB_TRACKTION_DIR checkout: $ENGINE" >&2; exit 1
   fi
   mkdir -p "$CACHE"
-  git clone --depth 1 --branch v3.2.0 --recurse-submodules --shallow-submodules \
-    https://github.com/Tracktion/tracktion_engine.git "$ENGINE"
+  # Publish only complete checkouts. An interrupted submodule fetch can resume.
+  stage="$ENGINE.partial"
+  for attempt in 1 2 3; do
+    if [ ! -d "$stage/.git" ]; then
+      git clone --depth 1 --branch v3.2.0 --single-branch \
+        https://github.com/Tracktion/tracktion_engine.git "$stage" || true
+    fi
+    if [ "$(git -C "$stage" rev-parse HEAD 2>/dev/null || true)" = "$ENGINE_COMMIT" ] &&
+       git -C "$stage" submodule update --init --recursive --depth 1 &&
+       [ -f "$stage/modules/juce/CMakeLists.txt" ]; then
+      mv "$stage" "$ENGINE"
+      break
+    fi
+    if [ "$attempt" = 3 ]; then
+      echo "Tracktion unavailable. For an offline build set MUSIC_LAB_TRACKTION_DIR to a complete pinned v3.2.0 checkout with JUCE." >&2
+      exit 1
+    fi
+    sleep "$attempt"
+  done
 fi
 if [ "$(git -C "$ENGINE" rev-parse HEAD)" != "$ENGINE_COMMIT" ]; then
   echo "The engine in $ENGINE is not the pinned v3.2.0 release." >&2; exit 1
 fi
 
+if [ ! -f "$ENGINE/modules/juce/CMakeLists.txt" ] && [ -z "${MUSIC_LAB_TRACKTION_DIR:-}" ]; then
+  git -C "$ENGINE" submodule update --init --recursive --depth 1
+fi
 if [ ! -f "$ENGINE/modules/juce/CMakeLists.txt" ] ||
    [ "$(git -C "$ENGINE" rev-parse HEAD:modules/juce)" != "$(git -C "$ENGINE/modules/juce" rev-parse HEAD)" ]; then
   echo "Missing or mismatched JUCE. Restore the pinned modules/juce submodule in $ENGINE." >&2; exit 1

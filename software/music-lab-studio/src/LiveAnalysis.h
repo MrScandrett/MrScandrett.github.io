@@ -5,8 +5,8 @@
 // Four phases including the original samples. Blackman-windowed sinc.
 struct LiveAnalysis {
     MixMeter k;
-    double taps[3][32]{}, delay[2][64]{};
-    int cursor=0, hop, used=0, slot=0, windows=0;
+    TruePeak detector;
+    int hop, used=0, slot=0, windows=0;
     struct Energy { double l=0,r=0,c=0,w=0; };
     Energy part, history[30]{};
     double moment=-INFINITY,shortTerm=-INFINITY,integral=-INFINITY;
@@ -14,30 +14,11 @@ struct LiveAnalysis {
     double powers[1001]{}, total=0;
     unsigned counts[1001]{}, accepted=0;
     explicit LiveAnalysis(double rate):k(rate,false),hop(std::max(1,int(std::round(rate*.1)))){
-        const double pi=std::acos(-1.);
-        for(int p=0;p<3;++p){
-            double norm=0;
-            for(int i=0;i<32;++i){
-                double x=i-15-(p+1)*.25;
-                norm+=taps[p][i]=std::sin(pi*x)/(pi*x)*(.42+.5*std::cos(pi*x/16)+.08*std::cos(pi*x/8));
-            }
-            for(double& t:taps[p])t/=norm;
-        }
     }
     static double db(double e){return e>1e-16?10*std::log10(e):-INFINITY;}
     void push(double l,double r){
         if(!std::isfinite(l)||!std::isfinite(r))l=r=0;
-        cursor=(cursor+31)%32;
-        for(int ch=0;ch<2;++ch){
-            auto* line=delay[ch]+cursor;
-            line[0]=line[32]=ch?r:l;
-            peak=std::max(peak,std::abs(line[0]));
-            for(auto& phase:taps){
-                double v=0;
-                for(int j=0;j<32;++j)v+=phase[j]*line[j];
-                peak=std::max(peak,std::abs(v));
-            }
-        }
+        peak=std::max(peak,detector.push(l,r));
         part.l+=l*l;part.r+=r*r;part.c+=l*r;part.w+=k.push(l,r);
         if(++used<hop)return;
         history[slot]=part;slot=(slot+1)%30;used=0;part={};

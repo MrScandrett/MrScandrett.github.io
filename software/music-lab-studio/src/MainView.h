@@ -149,7 +149,7 @@ private:
     void refreshButtons();
     void say (const juce::String&);
     void save (std::function<void()> then = {});
-    void exportSong();
+    void exportSong (int ceiling = 0);
     void showAudioSettings();
     void showKeyboards();
     void toggleRecord();

@@ -124,7 +124,7 @@ Session::Loudness Session::loudness(const File& file)
         if(!reader->read(&samples,0,count,at,true,true))return {};
         for(int i=0;i<count;i++)meter.push(samples.getSample(0,i),reader->numChannels>1?samples.getSample(1,i):0);
     }
-    return {true,meter.integrated(),meter.peakDb(),reader->lengthInSamples/reader->sampleRate,reader->sampleRate};
+    return {true,meter.integrated(),meter.peakDb(),reader->lengthInSamples/reader->sampleRate,reader->sampleRate,meter.truePeakDb()};
 }
 
 String Session::measureMix(const File& file)
@@ -133,7 +133,8 @@ String Session::measureMix(const File& file)
     if(!m.read)return "WAV saved. Meter could not read file.";
     return (std::isfinite(m.lufs)?String(m.lufs,1)+" LUFS integrated":"Below gate or under 400 ms")
         +"  •  "+(std::isfinite(m.peak)?String(m.peak,1)+" dBFS sample peak":String("Silent"))
-        +(m.peak>=-0.01?"  •  Check for clipping":"");
+        +(std::isfinite(m.truePeak)?"  •  "+String(m.truePeak,2)+" dBTP":String())
+        +(m.truePeak>=-0.01?"  •  Check for clipping":"");
 }
 
 Result Session::exportMidi(const File& dest)
@@ -304,4 +305,63 @@ void Session::finishPass (bool disarm)
         }
     }
     if (disarm) { pass={}; armedTrack.clear(); }
+}
+
+// Work from the floating-point render. Verify the quantized output before
+// replacing it, since changing gain can shift reconstructed peaks slightly.
+Result Session::limitWav (const File& file, int ceiling)
+{
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatReader> input (wav.createReaderFor (new juce::FileInputStream (file), true));
+    const auto failure = Result::fail ("Could not verify the limited WAV. The destination was left unchanged.");
+    if (!input || !input->usesFloatingPointData || input->numChannels != 2) return failure;
+    PeakEnvelope envelope (input->sampleRate, ceiling);
+    juce::AudioBuffer<float> block (2, 8192);
+    auto scan = [&] (juce::AudioFormatWriter* output, double trim)
+    {
+        for (juce::int64 pos = 0; pos < input->lengthInSamples; pos += 8192)
+        {
+            const int count = (int) std::min<juce::int64> (8192, input->lengthInSamples - pos);
+            if (!input->read (&block, 0, count, pos, true, true)) return false;
+            auto* l = block.getWritePointer (0);
+            auto* r = block.getWritePointer (1);
+            for (int i = 0; i < count; ++i)
+            {
+                if (!std::isfinite (l[i]) || !std::isfinite (r[i])) return false;
+                if (!output) envelope.push (l[i], r[i]);
+                else
+                {
+                    const auto gain = trim * envelope.at ((size_t) pos + i);
+                    l[i] = float (l[i] * gain);
+                    r[i] = float (r[i] * gain);
+                }
+            }
+            if (output && !output->writeFromAudioSampleBuffer (block, 0, count)) return false;
+        }
+        return true;
+    };
+    if (!scan (nullptr, 1)) return failure;
+    envelope.prepare();
+    double trim = 1;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        juce::TemporaryFile limited (file);
+        auto stream = limited.getFile().createOutputStream();
+        if (!stream || !stream->openedOk()) return failure;
+        std::unique_ptr<juce::AudioFormatWriter> out (wav.createWriterFor (stream.get(), input->sampleRate, 2, 24, {}, 0));
+        if (!out) return failure;
+        stream.release();
+        if (!scan (out.get(), trim) || !out->flush()) return failure;
+        out.reset();
+        const auto check = loudness (limited.getFile());
+        if (!check.read || check.seconds != input->lengthInSamples / input->sampleRate
+            || limited.getFile().getSize() < input->lengthInSamples * 6) return failure;
+        if (check.truePeak <= ceiling)
+        {
+            input.reset();
+            return limited.overwriteTargetFileWithTemporary() ? Result::ok() : failure;
+        }
+        trim = std::pow (10., (ceiling - check.truePeak - .002) / 20);
+    }
+    return failure;
 }

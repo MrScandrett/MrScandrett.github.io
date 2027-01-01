@@ -1,5 +1,6 @@
 #pragma once
 #include "XTouchName.h"
+#include "SurfaceAutomation.h"
 struct MainView::Surface : juce::MidiInputCallback
 {
     using M = juce::MidiMessage;
@@ -8,6 +9,7 @@ struct MainView::Surface : juce::MidiInputCallback
     juce::CriticalSection lock;
     std::vector<M> queue;
     int scan=0, bank=-1, last[128], motor[9], ring[8], gesture=-1;
+    SurfaceAutomation automation;
     double touch[9]{}, edited=0;
     juce::String names[8];
     ~Surface() override { if(in) in->stop(); in.reset(); }
@@ -26,7 +28,7 @@ struct MainView::Surface : juce::MidiInputCallback
     {
         auto a=port(juce::MidiInput::getAvailableDevices()), b=port(juce::MidiOutput::getAvailableDevices());
         if(in && out && in->getIdentifier()==a && out->getIdentifier()==b) return;
-        if(in) { in->stop(); v.say("X-Touch One disconnected"); }
+        if(in) { automation.release(v.session); in->stop(); v.say("X-Touch One disconnected"); }
         in.reset(); out.reset(); queue.clear();
         if(a.isEmpty() || b.isEmpty()) return;
         out=juce::MidiOutput::openDevice(b);
@@ -60,7 +62,16 @@ struct MainView::Surface : juce::MidiInputCallback
         const int count=s.tracks.size();
         const double now=juce::Time::getMillisecondCounterHiRes();
         bool changed=false;
-        page(std::max(0,v.selected)/8*8);
+        automation.expire(s,now);
+        auto selectBank=[&](int base) {
+            if (base!=bank) {
+                automation.release(s);
+                for (auto& t:touch) t=0;
+                gesture=-1;
+                page(base);
+            }
+        };
+        selectBank(std::max(0,v.selected)/8*8);
         for(auto& m:events)
         {
             int n=m.isNoteOnOrOff()?m.getNoteNumber():-1;
@@ -69,6 +80,9 @@ struct MainView::Surface : juce::MidiInputCallback
             int delta=(val&63)*(val&64?-1:1);
             if(n>=104 && n<=112){
                 touch[n-104]=m.isNoteOn()?now+15000:0;
+                const int k=n-104;
+                if(k<8 && bank+k<count)
+                    automation.handle(s,bank+k,m,s.isPlaying(),m.isNoteOn(),s.position()/s.song.secondsPerBeat(),now);
                 motor[n-104]=-1; gesture=-1; continue;
             }
             if(m.isNoteOff())continue;
@@ -81,7 +95,7 @@ struct MainView::Surface : juce::MidiInputCallback
                 s.setPosition(std::max(0.,s.position()+s.song.secondsPerBeat()*(cc==60?delta/16.:(n==91?-4.:4.))));
             if(n>=46 && n<=49 && count && !s.isRecording()){
                 v.select(juce::jlimit(0,count-1,std::max(0,v.selected)+(n%2?1:-1)*(n<48?8:1)));
-                page(v.selected/8*8);
+                selectBank(v.selected/8*8);
             }
             if(n>=0 && n<32 && bank+n%8<count){
                 int i=bank+n%8;
@@ -96,6 +110,13 @@ struct MainView::Surface : juce::MidiInputCallback
             int k=f?m.getChannel()-1:(cc>=0?cc-16:n-32);
             int i=bank+k;
             if(k>8 || (k!=8 && i>=count))continue;
+            if(k<8 && automation.handle(s,i,m,s.isPlaying(),touch[k]>now,s.position()/s.song.secondsPerBeat(),now)){
+                // A returned motor message must not request another motor update.
+                // Touch release already invalidates the cache for a physical move.
+                if(f && touch[k]>now)touch[k]=now+15000;
+                gesture=-1;
+                continue;
+            }
             int key=2*(k==8?-2:i)+int(f);
             if(key!=gesture || now-edited>450)s.checkpoint();
             gesture=key; edited=now;
@@ -110,15 +131,16 @@ struct MainView::Surface : juce::MidiInputCallback
         if(changed)v.refreshControls();
         led(93,!s.isPlaying());led(94,s.isPlaying());led(95,s.isRecording());
         led(89,s.loop().on);led(90,bool(s.song.project["metronome"]));
+        const double beat=s.heard()/s.song.secondsPerBeat();
         for(int k=0;k<=8;k++){
             int i=bank+k;
             bool valid=i<count;
             auto j=valid?s.at(i).json:juce::var();
-            int p=juce::roundToInt(16383*juce::jlimit(0.,1.2,k==8?s.masterVolume():valid?SongFile::number(j,"volume",.8):0.)/1.2);
+            int p=k==8 ? juce::roundToInt(16383*juce::jlimit(0.,1.2,s.masterVolume())/1.2) : valid ? SurfaceAutomation::feedback(s,i,true,beat) : 0;
             if(touch[k]<=now && motor[k]!=p){out->sendMessageNow(M::pitchWheel(k+1,p));motor[k]=p;}
             if(k==8)break;
             led(k,bool(j["armed"]));led(8+k,bool(j["solo"]));led(16+k,bool(j["mute"]));led(24+k,valid && i==v.selected);
-            int r=valid?juce::jlimit(1,11,6+juce::roundToInt(5*SongFile::number(j,"pan",0))):0;
+            int r=valid ? SurfaceAutomation::feedback(s,i,false,beat) : 0;
             if(r!=ring[k]){out->sendMessageNow(M::controllerEvent(1,48+k,r));ring[k]=r;}
             auto name=j["name"].toString().substring(0,6).paddedRight(' ',7);
             if(name!=names[k]){

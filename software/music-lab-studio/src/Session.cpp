@@ -106,7 +106,7 @@ void Session::closeEdit()
         return;
 
     { const juce::ScopedLock lock(engine.getDeviceManager().deviceManager.getAudioCallbackLock());
-      monitorOut->reference=nullptr;
+      monitorOut->reference=nullptr; monitorOut->audition=nullptr;
       ++monitorOut->feed->generation;
       monitorOut->click.source=nullptr; monitorOut->click.counting=monitorOut->click.taking=false; }
     stopHearing();
@@ -3871,9 +3871,9 @@ Result Session::save (const File& file)
     return r;
 }
 
-Result Session::exportWav (const File& file)
+Result Session::exportWav (const File& file, int ceiling)
 {
-    return render (file, te::getAllTracks (*edit), true);
+    return render (file, te::getAllTracks (*edit), true, false, ceiling);
 }
 
 Result Session::exportLoop (const File& file)
@@ -3894,7 +3894,7 @@ void Session::quietInstruments()
                 unit->prepareToPlay (unit->getSampleRate(), unit->getBlockSize());
 }
 
-Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master, bool loopOnly)
+Result Session::render (const File& file, const juce::Array<te::Track*>& list, bool master, bool loopOnly, int ceiling)
 {
     playChoir ({}, {});             // the chord in the song, not the one under someone's fingers
     if (song.lengthSeconds() <= 0)
@@ -3907,7 +3907,7 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
     te::Renderer::Parameters p (*edit);
     p.destFile = temp.getFile();
     p.audioFormat = &wav;
-    p.bitDepth = 24;
+    p.bitDepth = ceiling ? 32 : 24;
     p.canRenderInMono = false;
     p.useMasterPlugins = master;
     p.sampleRateForAudio = outputRate();
@@ -3945,6 +3945,9 @@ Result Session::render (const File& file, const juce::Array<te::Track*>& list, b
         if (made == nullptr || made->lengthInSamples < frames || temp.getFile().getSize() < frames * (juce::int64) made->numChannels * p.bitDepth / 8)
             return Result::fail ("The export was cut short. Make some room on the disk and try again.");
     }
+
+    if (ceiling)
+        if (auto result = limitWav (temp.getFile(), ceiling); result.failed()) return result;
 
     return temp.overwriteTargetFileWithTemporary() ? Result::ok() : Result::fail ("The export couldn't be saved there.");
 }
@@ -4074,3 +4077,5 @@ Result Session::hearArmed()
     edit->getTransport().ensureContextAllocated();
     return Result::ok();
 }
+
+#include "EngineerSession.inc"

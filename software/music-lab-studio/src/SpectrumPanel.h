@@ -1,6 +1,90 @@
 #pragma once
 #include "SpectrumAnalysis.h"
+#include "EngineerAnalysis.h"
+#include "EngineerMix.h"
+
+// Each cursor follows one existing spectrum feed. Drop history on gaps or rate changes.
+struct EngineerCursor {
+    std::unique_ptr<studioEngineer::Listening> reading;
+    unsigned long long end=0;
+    int rate=0;
+    void update(const SpectrumTrace& trace){
+        if(!trace.ready){reading.reset();return;}
+        auto& feed=*trace.source;
+        const auto next=trace.last;
+        if(!reading || rate!=trace.rate || next-end>SpectrumFeed::N){
+            rate=trace.rate;
+            reading=std::make_unique<studioEngineer::Listening>(rate);
+            end=next-SpectrumFeed::N;
+        }
+        for(;end<next;++end){
+            const auto i=end%SpectrumFeed::capacity;
+            reading->push(feed.data[0][i].load(std::memory_order_relaxed),
+                          feed.data[1][i].load(std::memory_order_relaxed));
+        }
+        if(feed.end.load()-next>=SpectrumFeed::N){reading.reset();return;}
+        reading->spectrum(trace.power.data(),int(trace.power.size()),trace.hz(1));
+    }
+};
+
 struct SpectrumPanel final : juce::Component,private juce::Timer {
+    EngineerCursor primary,comparison;
+    studioEngineer::Conversation conversation;
+    juce::TextEditor commandLine;
+    juce::TextButton applyButton{"Run"};
+    juce::Label reply;
+    #include "EngineerPass.inc"
+    #include "EngineerComparison.inc"
+    void submit(){
+        using namespace studioEngineer;
+        const auto text=words(commandLine.getText().toStdString());
+        if(text.empty())return;
+        sync();
+        auto respond=[&](juce::String message){
+            reply.setText(message,juce::dontSendNotification);
+            commandLine.grabKeyboardFocus();
+            commandLine.selectAll();
+        };
+        if(text=="give me a starting mix"||text=="starting mix"||text=="balance the mix"||text=="mix it"){
+            beginMix(Mode::balance);return;
+        }
+        if(text=="gain stage"){beginMix(Mode::stage);return;}
+        if(text=="balance vocals"){beginMix(Mode::vocal);return;}
+        if(text=="make headroom"){beginMix(Mode::headroom);return;}
+        if(text=="undo mix"){restoreMix();return;}
+        if(text=="cancel mix"){cancelMix("Measurement cancelled.");return;}
+        if(text=="help"){
+            respond("Starting mix  •  gain stage  •  balance vocals  •  make headroom  •  undo mix  •  pan left 20  •  lock");
+            return;
+        }
+        if(text=="check"||text=="check mix"){
+            if(!primary.reading){respond("Waiting for audio on A.");return;}
+            respond(first.getText()+"   /   "+juce::String(primary.reading->cue(vocal.getToggleState()))+
+                    (freeze.getToggleState()?"  (frozen)":""));
+            return;
+        }
+        std::vector<Target> targets{{"master","master"}};
+        for(auto* t:session.tracks)
+            targets.push_back({"track/"+t->json["id"].toString().toStdString(),t->json["name"].toString().toStdString()});
+        int index=first.getSelectedId()-1;
+        if(index<0||index>=int(targets.size())){respond("Select A first.");return;}
+        Request r;
+        if(text=="half"||text=="half as much"||text=="undo"||text=="undo that"){
+            r.device="follow";r.track=conversation.last.track;
+            r.key=text.find("undo")==0?"undo":"half";
+        }else r=parse(text,targets,targets[index].id);
+        if(!r.error.empty()){respond(juce::String(r.error));return;}
+        const auto params=session.engineerParameters(&r.track);
+        if(r.device=="strip"&&r.key!="trim"){
+            for(const auto& p:params)if(p.device=="strip"&&p.key=="eqOn"&&!p.value){
+                respond("Channel EQ is bypassed. Enable it before adjusting tone.");return;
+            }
+        }
+        auto result=conversation.run(r,params,[this](const Parameter& p,double v){return session.engineerSet(p,v);});
+        refreshHistory();
+        respond(juce::String(result));
+    }
+    juce::ToggleButton vocal{"Vocal check A"};
     Session& session;
     juce::dsp::FFT fft{14};
     SpectrumTrace a,b;
@@ -13,7 +97,24 @@ struct SpectrumPanel final : juce::Component,private juce::Timer {
     juce::Rectangle<int> graph{60,94,696,232};
     juce::Colour teal{0xff64e4c4},gold{0xffffbb63},text{0xffedf4fc},dim{0xffaabdd0};
     explicit SpectrumPanel(Session& s):session(s){
-        setSize(780,442);
+        setSize(780,708);
+        setupComparison();
+        addAndMakeVisible(startMix);addAndMakeVisible(undoMix);
+        startMix.setBounds(527,609,115,27);undoMix.setBounds(649,609,107,27);
+        startMix.onClick=[this]{beginMix(studioEngineer::Mode::balance);};
+        undoMix.onClick=[this]{restoreMix();};
+        addAndMakeVisible(commandLine);addAndMakeVisible(applyButton);addAndMakeVisible(reply);
+        commandLine.setBounds(22,538,650,31);applyButton.setBounds(682,538,74,31);
+        reply.setBounds(18,573,744,28);
+        commandLine.setName("Studio Engineer command");
+        commandLine.setInputRestrictions(140);
+        commandLine.setTextToShowWhenEmpty("Command for A or name a track first. Type help for examples.",dim);
+        commandLine.onReturnKey=applyButton.onClick=[this]{submit();};
+        reply.setColour(juce::Label::textColourId,teal);
+        reply.setText("Target A by default. Commands change the mix. Type undo to reverse the last command.",juce::dontSendNotification);
+        addAndMakeVisible(vocal);
+        vocal.setBounds(602,425,154,26);
+        vocal.onClick=[this]{repaint();};
         for(int i=0;i<SpectrumFeed::N;++i)window[i]=.5f-.5f*std::cos(juce::MathConstants<double>::twoPi*i/SpectrumFeed::N);
         for(auto* c:{&first,&second,&average})addAndMakeVisible(c);
         for(auto* t:{&bass,&freeze,&reset})addAndMakeVisible(t);
@@ -28,6 +129,7 @@ struct SpectrumPanel final : juce::Component,private juce::Timer {
     }
     void restart(){
         freeze.setToggleState(false,juce::dontSendNotification);
+        primary.reading.reset();comparison.reading.reset();
         a.bind({});b.bind({});
         auto get=[this](int id)->std::shared_ptr<SpectrumFeed>{
             if(id==1)return session.monitorOut->spectrum;
@@ -51,6 +153,14 @@ struct SpectrumPanel final : juce::Component,private juce::Timer {
         }
         int generation=session.monitorOut->feed->generation.load();
         if(next==ids && labels==names && epoch==generation && (!a.source||a.source.use_count()>1) && (!b.source||b.source.use_count()>1))return;
+        if(epoch!=generation){
+            detachPreview();
+            observations.clear();previousMix.clear();
+            startMix.setButtonText("Starting mix");
+            conversation={};
+            refreshHistory();
+            commandLine.clear();
+        }
         epoch=generation;
         for(auto* c:{&first,&second}){
             int old=c->getSelectedId();
@@ -63,9 +173,10 @@ struct SpectrumPanel final : juce::Component,private juce::Timer {
         ids=next;names=labels;restart();
     }
     void timerCallback()override{
-        sync();if(freeze.getToggleState())return;
+        sync();mixTick();comparisonTick();if(freeze.getToggleState())return;
         float tau=average.getSelectedId()==1?0.f:average.getSelectedId()==2?.5f:2.f;
         for(auto* t:{&a,&b})t->read(fft,window.data(),work.data(),tau);
+        primary.update(a);comparison.update(b);
         repaint();
     }
     void mouseMove(const juce::MouseEvent& e)override{cursor=graph.contains(e.getPosition())?e.x:-1;repaint();}
@@ -125,6 +236,22 @@ struct SpectrumPanel final : juce::Component,private juce::Timer {
             label("Sub  20–60 Hz     "+(a.ready&&a.db[k]>-110?S(a.db[k],1)+" dBFS peak":S("--")),411,358,350,text,16);
         }
         label(b.source?(shared>0?"Possible masking near "+hz(shared)+"   /   Compare by ear before adjusting EQ.":"No strong shared peak detected in this range."):"Choose a track in the first menu to compare two tracks. Hover over the graph to inspect a bin.",22,400,738,dim);
+        label("STUDIO ENGINEER    /    400 ms    /    Listening only",22,428,566,dim,13);
+        auto row=[&](EngineerCursor& source,S tag,int y,bool voice,juce::Colour colour){
+            auto* r=source.reading.get();
+            if(!r){label(tag+"   Waiting for audio",22,y,730,dim);return;}
+            auto num=[](double v){return std::isfinite(v)?S(v,1):S("--");};
+            auto& m=r->meter;
+            label(tag+"   "+num(m.moment)+" LUFS    "+num(LiveAnalysis::db(r->truePeak*r->truePeak))
+                  +" dBTP    Crest "+num(r->crest)+" dB    Corr "+(m.rho>1?S("--"):S(m.rho,2)),22,y,456,colour,13);
+            S cue(r->cue(voice));
+            if(cue=="Strong narrow peak")cue+="  "+hz(float(r->focusHz));
+            label(cue,480,y,276,colour,13);
+        };
+        row(primary,"A",458,vocal.getToggleState(),teal);
+        if(b.source)row(comparison,"B",485,false,gold);
+        else label("Select two tracks above to check for masking.",22,485,730,dim,13);
+        label("Track readings precede inserts and faders. Confirm tonal flags by ear.",22,515,730,dim,13);
     }
 };
 struct SpectrumWindow final:juce::DocumentWindow{
@@ -133,6 +260,16 @@ struct SpectrumWindow final:juce::DocumentWindow{
     void open(){
         if(!getContentComponent()){setContentOwned(new SpectrumPanel(s),true);centreWithSize(getWidth(),getHeight());}
         setVisible(true);toFront(true);
+    }
+    void command(int selected){
+        open();
+        if(auto* panel=dynamic_cast<SpectrumPanel*>(getContentComponent())){
+            panel->sync();
+            panel->first.setSelectedId(juce::isPositiveAndBelow(selected,s.tracks.size())?selected+2:1,juce::dontSendNotification);
+            panel->restart();
+            panel->commandLine.grabKeyboardFocus();
+            panel->commandLine.selectAll();
+        }
     }
     void closeButtonPressed()override{setVisible(false);clearContentComponent();}
 };

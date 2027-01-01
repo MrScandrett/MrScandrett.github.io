@@ -3,6 +3,7 @@
 #include "PatchPanel.h"
 #include "SelfTest.h"
 #include "AutomationPanel.h"
+#include "SurfaceAutomation.h"
 #include "MainView.h"
 #include "TestTools.h"
 
@@ -669,6 +670,50 @@ int runDeskTest (const juce::StringArray& args)
             report ("automation: undo restores the static fader", s.undo() && near (burst(), plain));
             const auto& vol=lanes.getReference(0);
             const auto& pan=lanes.getReference(1);
+            {
+                SurfaceAutomation surface;
+                using M=juce::MidiMessage;
+                const auto down=M::noteOn(1,106,juce::uint8(127)), up=M::noteOff(1,106);
+                const auto half=M::pitchWheel(3,6826);
+                const auto baseline=juce::JSON::toString(s.at(2).json);
+                report("surface: manual control falls through without automation",
+                       !surface.handle(s,2,half,true,true,1,10));
+                s.armLane(2,vol,AutomationPass::touch);
+                surface.handle(s,2,half,true,false,1,20);
+                report("surface: motor echo does not start a pass",!s.pass.active());
+                surface.handle(s,2,down,true,true,1,30);
+                surface.handle(s,2,half,true,true,2,40);
+                surface.handle(s,2,up,true,false,3.5,60);
+                report("surface: fader returns to original gain",!s.pass.active()
+                       && near(s.laneValue(2,vol,3),.5,.001) && near(s.laneValue(2,vol,4),1,.001));
+                s.finishPass();
+                const auto snapshot=juce::JSON::toString(s.at(2).json);
+                report("surface: Read protects the lane and motor follows it",
+                    surface.handle(s,2,half,true,true,3,100) && snapshot==juce::JSON::toString(s.at(2).json)
+                    && surface.feedback(s,2,true,3)==6826 && surface.feedback(s,2,true,4)==13653);
+                const double sung=burst();
+                report("surface: hardware pass reaches export",near(plain-sung,6.02),show(plain,sung));
+                report("surface: undo restores mix",s.undo() && !s.lanePoints(2,vol).size()
+                    && s.at(2).json["volume"]==juce::JSON::parse(baseline)["volume"]);
+                s.armLane(2,pan,AutomationPass::touch);
+                surface.handle(s,2,M::controllerEvent(1,18,30),true,false,1,100);
+                surface.expire(s,350);
+                report("surface: encoder moves pan ring",s.pass.active() && surface.feedback(s,2,false,1)==9);
+                s.followPass(1.5);
+                surface.expire(s,410);
+                report("surface: encoder releases after inactivity",!s.pass.active() && near(s.laneValue(2,pan,1.3),.6,.001)
+                    && near(s.laneValue(2,pan,2),0,.001));
+                s.finishPass();
+                s.undo();
+                s.armLane(2,vol,AutomationPass::latch);
+                surface.handle(s,2,down,true,true,1,500);
+                surface.handle(s,2,half,true,true,2,520);
+                surface.handle(s,2,up,true,false,2,550);
+                s.followPass(4);
+                report("surface: latch holds after release",s.pass.active() && near(s.pass.value,.5,.001));
+                s.stop();
+                s.undo();
+            }
             s.armLane(2,vol,AutomationPass::touch);
             s.followPass(1);
             report ("automation: touch waits for motion",!s.pass.active());

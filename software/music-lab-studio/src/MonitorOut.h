@@ -1,5 +1,6 @@
 #pragma once
 #include "SpectrumFeed.h"
+#include "EngineerAudition.h"
 #include "SessionClick.h"
 #include "ReferenceBus.h"
 #include "MonitorProfile.h"
@@ -53,6 +54,7 @@ struct MonitorOut final : juce::AudioProcessor
         }
     };
     std::unique_ptr<Feed> feed=std::make_unique<Feed>();
+    EngineerAudition* audition=nullptr;
     ReferenceBus* reference=nullptr;
     ListeningEnvironment environment;
     MonitorCorrection correction;
@@ -83,6 +85,12 @@ struct MonitorOut final : juce::AudioProcessor
             if(ctx && ctx->isPlaying() && !ctx->isDragging() && !click.taking && !click.counting && reference->rate==click.rate)
                 reference->render(b,ctx->getPosition().inSeconds()-b.getNumSamples()/click.rate);
             else reference->stopped();
+        }
+        if(audition){
+            auto* ctx=click.source?click.source->getCurrentPlaybackContext():nullptr;
+            if(!reference && ctx && ctx->isPlaying() && !ctx->isDragging() && !click.taking && !click.counting && audition->rate==click.rate)
+                audition->process(b.getWritePointer(0),channels>1?b.getWritePointer(1):nullptr,b.getNumSamples());
+            else audition->stop();
         }
         click.process(b);
         auto data=b.getArrayOfWritePointers();
