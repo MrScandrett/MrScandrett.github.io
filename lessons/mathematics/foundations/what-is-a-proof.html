@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What Is a Proof? · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Test a pattern that works 40 times and then breaks. Then build four short proofs one move at a time, checked by the proof program Lean, and find the broken line in a proof that 2 = 1." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/what-is-a-proof.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="wp-page">
+        <section class="hero wp-hero">
+          <p class="eyebrow">Mathematics · Logic and reasoning</p>
+          <h1>What Is a Proof?</h1>
+          <p class="wp-lede">A rule can work 40 times in a row and still be wrong. So how can anyone be sure about every number there is?</p>
+        </section>
+
+        <section class="wp-card" id="pattern-lab">
+          <h2>Lab 1 · How many checks are enough?</h2>
+          <p>Pick a whole number <i>n</i>. Work out <strong><i>n</i> × <i>n</i> + <i>n</i> + 41</strong>. The answer seems to be prime every time, which means that only 1 and the number itself divide it. <strong>Before you start, decide:</strong> how many checks would convince you?</p>
+          <div class="wp-row">
+            <button type="button" class="wp-btn wp-main" id="wp-one">Check the next number</button>
+            <button type="button" class="wp-btn" id="wp-ten">Check ten more</button>
+            <button type="button" class="wp-btn" id="wp-clear">Start over</button>
+          </div>
+          <ol class="wp-cells" id="wp-cells" aria-label="Values of n, marked once they are checked"></ol>
+          <p class="wp-result" id="wp-result" role="status">Nothing tested yet.</p>
+          <p>The mathematician Leonhard Euler wrote about a pattern like this one in 1772. Checking examples is a great way to <em>find</em> an idea. It can't make you certain, because there is always another number you haven't tried. A <strong>proof</strong> is a chain of small steps, each with a reason, that covers every case at once.</p>
+        </section>
+
+        <section class="wp-card" id="proof-lab">
+          <h2>Lab 2 · Build a proof</h2>
+          <p>Here are four claims. Choose each move yourself. <strong>Lean</strong>, a computer program that checks proofs, decides whether the move is allowed. It never takes your word for anything.</p>
+          <div class="wp-row" id="wp-tabs" role="group" aria-label="Choose a claim to prove"></div>
+          <div class="wp-prover" data-present>
+            <p class="wp-head"><span id="wp-method"></span><span id="wp-progress"></span></p>
+            <p class="wp-claim" id="wp-claim"></p>
+            <p id="wp-meaning"></p>
+            <div class="wp-board">
+              <div id="wp-state"></div>
+              <div>
+                <p class="wp-ask" id="wp-ask" tabindex="-1">What is your next move?</p>
+                <div class="wp-choices" id="wp-choices"></div>
+                <div class="wp-reply" id="wp-reply" role="status"></div>
+                <div class="wp-row">
+                  <button type="button" class="wp-btn" id="wp-undo">Undo</button>
+                  <button type="button" class="wp-btn" id="wp-hint">Show me this move</button>
+                  <button type="button" class="wp-btn" id="wp-again">Start again</button>
+                </div>
+              </div>
+            </div>
+            <div id="wp-sofar" hidden>
+              <h3>The proof so far</h3>
+              <ol class="wp-moves" id="wp-moves"></ol>
+            </div>
+            <div id="wp-full" hidden>
+              <h3>The whole proof in Lean</h3>
+              <pre class="wp-code" id="wp-source"></pre>
+              <p><a id="wp-editor" href="https://live.lean-lang.org/" target="_blank" rel="noopener">Open it in Lean's free web editor</a> and change something. See what Lean says.</p>
+            </div>
+          </div>
+          <div class="wp-print" id="wp-print"></div>
+
+          <details>
+            <summary>How to read Lean's symbols</summary>
+            <table class="wp-read">
+              <thead><tr><th scope="col">Lean writes</th><th scope="col">Read it as</th></tr></thead>
+              <tbody>
+                <tr><td><code>a : Nat</code></td><td>a is a whole number: 0, 1, 2, 3…</td></tr>
+                <tr><td><code>hj : a = 2 * j</code></td><td>a fact we named hj: a equals 2 times j</td></tr>
+                <tr><td><code>∀ n, …</code></td><td>for every n, …</td></tr>
+                <tr><td><code>∃ k, …</code></td><td>there is some k where …</td></tr>
+                <tr><td><code>¬ …</code></td><td>it is not true that …</td></tr>
+                <tr><td><code>d ∣ p</code></td><td>d divides p with nothing left over</td></tr>
+                <tr><td><code>A → B</code></td><td>if A is true, then B is true</td></tr>
+                <tr><td><code>A ∧ B</code>, <code>A ∨ B</code></td><td>A and B, A or B</td></tr>
+              </tbody>
+            </table>
+          </details>
+        </section>
+
+        <section class="wp-card" id="squares">
+          <h2>See the dominoes</h2>
+          <p>The fourth proof says that odd numbers add up to squares. Here is why, in dots. Each new odd number wraps around the corner of the last square and makes the next one.</p>
+          <figure class="wp-square" data-present="off">
+            <svg id="wp-square" viewBox="0 0 160 160" role="img" aria-label="A square of dots built from L-shaped layers. The newest layer is orange."></svg>
+            <figcaption>
+              <label class="wp-slider"><span>Odd numbers added: <span id="wp-n-say">4</span></span>
+                <input id="wp-n" type="range" min="1" max="8" step="1" value="4" data-memory-ignore /></label>
+              <p id="wp-sum" role="status"></p>
+              <p>To go from a <i>k</i> by <i>k</i> square to the next one, you add <i>k</i> dots on top, <i>k</i> dots on the side and 1 in the corner. That is 2<i>k</i> + 1, the next odd number.</p>
+            </figcaption>
+          </figure>
+          <p>A picture like this gives you the idea. The proof makes sure the idea works for squares too big to draw.</p>
+        </section>
+
+        <section class="wp-card" id="fake-lab">
+          <h2>Lab 3 · A proof that 2 = 1</h2>
+          <p>One of these lines doesn't follow from the lines before it. Read each reason, then press the line you don't trust.</p>
+          <ol class="wp-fake" id="wp-fake"></ol>
+          <div id="wp-fake-say" role="status"></div>
+        </section>
+
+        <section class="wp-card" id="trust">
+          <h2>Can you trust the computer?</h2>
+          <p>Lean has a small core that checks every step, and it can't be talked into anything. But it only checks the proof. You still have to check two things yourself.</p>
+          <div class="wp-two">
+            <div>
+              <h3>Did anyone skip a step?</h3>
+              <p>Writing <code>sorry</code> tells Lean “I'll prove this later”. Lean lets you carry on, but it warns everyone.</p>
+              <pre class="wp-code" id="wp-sorry"></pre>
+            </div>
+            <div>
+              <h3>Is it the right question?</h3>
+              <p>Here the 2 is missing from the meaning of “even”. Now 7 counts as even, and Lean has no way to know you made a mistake.</p>
+              <pre class="wp-code" id="wp-typo"></pre>
+            </div>
+          </div>
+          <p>That's why people still read the definitions carefully, even when a computer has checked every step.</p>
+        </section>
+
+        <section class="wp-card" id="story">
+          <h2>From Euclid to Lean</h2>
+          <p>About 2,300 years ago, Euclid's <em>Elements</em> started from a short list of basic facts and built hundreds of results on top of them, each one using only what came before. Mathematicians still work that way.</p>
+          <p>In 1976, Kenneth Appel and Wolfgang Haken used a computer to prove that four colors are enough for any flat map. It had too many cases to check by hand, and some people didn't trust it. In 2005, Georges Gonthier finished a version that a proof-checking program could verify from start to finish.</p>
+          <p>Leonardo de Moura started Lean in 2013. People now use it for research mathematics, and to check software that has to work every time. See how it was used on a famous problem about primes in <a href="../advanced-and-calculus/riemann-hypothesis.html#rh-2026-update">Riemann Hypothesis</a>. If you enjoyed Lab 2, the free <a href="https://adam.math.hhu.de/" target="_blank" rel="noopener">Natural Number Game</a> teaches you to write your own Lean proofs.</p>
+        </section>
+
+        <section class="wp-card" id="check">
+          <h2>Check yourself</h2>
+          <fieldset class="wp-q"><legend>1. A computer checks a rule for the first billion numbers, and it always works. What do we know?</legend>
+            <div class="wp-row">
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="The rule in Lab 1 worked 40 times, then failed. A billion is a lot more, but there are still endless numbers left.">The rule is proved</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-right data-say="It is good evidence, and a good reason to look for a proof.">It works for those numbers, and maybe for the rest</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="We learned something real about a billion numbers. It just isn't a proof about all of them.">Nothing at all</button>
+            </div><output></output></fieldset>
+          <fieldset class="wp-q"><legend>2. Someone says “every odd number is prime”. What is the quickest way to prove them wrong?</legend>
+            <div class="wp-row">
+              <button type="button" class="wp-btn" aria-pressed="false" data-right data-say="9 is odd and 9 = 3 × 3. One counterexample is enough.">Show them the number 9</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="Those really are prime, so they can't break the rule.">Show them 3, 5 and 7</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="You don't need to. One bad case breaks an “every” claim.">Check every odd number</button>
+            </div><output></output></fieldset>
+          <fieldset class="wp-q"><legend>3. Lean accepts a proof with no warnings. What could still be wrong?</legend>
+            <div class="wp-row">
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="Lean checks every step, so that is the part you can rely on.">One of the steps</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-right data-say="Like the meaning of “even” with its 2 missing. Lean proves exactly what you wrote.">The claim might not say what you meant</button>
+              <button type="button" class="wp-btn" aria-pressed="false" data-say="The proof covers every number at once, however big.">It might fail for very big numbers</button>
+            </div><output></output></fieldset>
+          <label class="wp-slider"><span>Your turn: why is an odd number plus an odd number always even? Write your reasons step by step.</span><textarea rows="5" aria-label="Your proof that odd plus odd is even"></textarea></label>
+          <details><summary>Need a start?</summary>
+            <p>An odd number is 2 × something, plus 1. Call your two numbers 2<i>j</i> + 1 and 2<i>k</i> + 1. Add them, then look for “2 × something” in the answer.</p></details>
+        </section>
+        <p class="wp-note">Every goal, error and warning on this page was printed by Lean <span id="wp-version"></span> and saved, so you don't need to install anything.</p>
+      </main>
+    </div>
+  </div>
+</div>
+
+  <script type="module" src="../../../assets/js/lessons/what-is-a-proof.mjs"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

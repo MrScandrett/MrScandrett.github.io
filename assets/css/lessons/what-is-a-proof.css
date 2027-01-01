@@ -1,0 +1,113 @@
+/* What Is a Proof? (lessons/mathematics/foundations/what-is-a-proof.html) */
+.ll-viewport { --ll-accent: #4f46c8; --ll-tab-active: #4f46c8; }
+.wp-page { --wp-know: #1d5fbf; --wp-show: #a8430a; --wp-ok: #1b7340; --wp-no: #b3261e; padding-bottom: 3rem; }
+html[data-lighting="night"] .wp-page { --wp-know: #8dbbff; --wp-show: #ffa96b; --wp-ok: #7ddb9f; --wp-no: #ff9b93; }
+
+.wp-hero { padding: 0.6rem 0 1.2rem; text-align: center; }
+.wp-hero h1 { max-width: none; margin: 0 auto; font-size: min(2.6rem, 1.25rem + 4.5vw); }
+.wp-lede { max-width: 62ch; margin: 0.6rem auto 0; font-size: 1.05rem; line-height: 1.6; }
+
+.wp-card { margin: 0 0 1.1rem; padding: 1.2rem clamp(0.9rem, 3vw, 1.5rem); border: 1px solid var(--line, #d2d2d7); border-radius: var(--radius, 18px); background: var(--surface-elevated, #fff); }
+.wp-card h2 { margin: 0 0 0.5rem; font-size: 1.3rem; }
+.wp-card h3 { margin: 1.1rem 0 0.35rem; font-size: 1.05rem; }
+.wp-card p, .wp-card li { line-height: 1.6; }
+.wp-card > p, .wp-card > ul { max-width: 72ch; }
+.wp-card > p { margin: 0 0 0.7rem; }
+
+.wp-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin: 0.6rem 0; }
+.wp-btn { min-height: 40px; padding: 0.4rem 0.85rem; border: 1px solid var(--line, #c7ccd4); border-radius: 999px; background: transparent; color: var(--text, #1d1d1f); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.wp-btn:hover:not(:disabled) { border-color: currentColor; }
+.wp-btn:disabled { opacity: 0.5; cursor: default; }
+.wp-btn[aria-pressed="true"], .wp-main { background: #4f46c8; border-color: #4f46c8; color: #fff; }
+
+/* Lab 1 */
+.wp-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr)); gap: 0.35rem; margin: 0.8rem 0; padding: 0; list-style: none; }
+.wp-cells li { padding: 0.35rem 0; border: 1px solid var(--line, #d2d2d7); border-radius: 8px; text-align: center; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.wp-cells .is-prime { border-color: var(--wp-ok); color: var(--wp-ok); font-weight: 600; }
+.wp-cells .is-broken { border: 2px solid var(--wp-no); color: var(--wp-no); font-weight: 700; }
+.wp-result { min-height: 3.2em; }
+
+/* Lab 2 */
+.wp-prover { padding: 1rem; border: 1px solid var(--line, #d2d2d7); border-radius: 14px; background: var(--surface-elevated, #fff); }
+.wp-prover > p { margin: 0; }
+.wp-head { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding-right: 2.9rem; /* the full-screen button sits at the right */ font-size: 0.85rem; font-weight: 600; }
+.wp-claim { margin: 0.35rem 0 0.25rem; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.wp-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1rem; margin-top: 0.9rem; align-items: start; }
+.wp-board > * { min-width: 0; }
+.wp-goal { margin: 0 0 0.6rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line, #d2d2d7); border-radius: 12px; }
+.wp-goal-count { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; }
+.wp-label { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--wp-know); }
+.wp-know + .wp-label { color: var(--wp-show); }
+.wp-know { margin: 0.25rem 0 0.7rem; padding: 0; list-style: none; }
+.wp-know li { padding: 0.15rem 0 0.15rem 0.6rem; border-left: 3px solid var(--line, #d2d2d7); }
+.wp-know .is-new { border-left-color: var(--wp-know); }
+.wp-new { margin-left: 0.5rem; font-size: 0.78rem; font-weight: 700; color: var(--wp-know); }
+.wp-show { margin: 0.25rem 0 0; padding-left: 0.6rem; border-left: 3px solid var(--wp-show); }
+.wp-page code { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 0.92em; }
+.wp-done { margin: 0; padding: 0.9rem; border: 2px solid var(--wp-ok); border-radius: 12px; font-weight: 600; }
+.wp-ask { margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 700; }
+.wp-ask:focus { outline: none; }
+.wp-choices { display: grid; gap: 0.5rem; justify-items: stretch; }
+.wp-choice { display: grid; gap: 0.2rem; width: 100%; padding: 0.6rem 0.85rem; border: 1px solid var(--line, #c7ccd4); border-radius: 12px; background: transparent; color: var(--text, #1d1d1f); font: inherit; text-align: left; line-height: 1.4; cursor: pointer; }
+.wp-choice span { font-weight: 600; }
+.wp-choice:hover { border-color: currentColor; }
+.wp-choice.was-rejected { border-style: dashed; border-color: var(--wp-no); }
+.wp-reply { margin: 0.8rem 0 0; }
+.wp-reply:not(:empty) { padding: 0.7rem 0.9rem; border-left: 4px solid var(--wp-ok); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--wp-ok) 9%, transparent); }
+.wp-reply[data-kind="detour"] { border-left-color: var(--wp-show); background: color-mix(in srgb, var(--wp-show) 9%, transparent); }
+.wp-reply[data-kind="rejected"] { border-left-color: var(--wp-no); background: color-mix(in srgb, var(--wp-no) 9%, transparent); }
+.wp-reply p { margin: 0.25rem 0 0; }
+.wp-reply details { margin-top: 0.4rem; }
+.wp-code { margin: 0.5rem 0; padding: 0.7rem 0.85rem; border: 1px solid var(--line, #d2d2d7); border-radius: 10px; background: transparent; color: var(--text, #1d1d1f); font-size: 0.86rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wp-moves { margin: 0.3rem 0 0; padding-left: 1.3rem; }
+.wp-moves li { margin: 0.35rem 0; }
+.wp-moves code { display: block; }
+
+/* Maths in buttons: the display font draws k like K and a tiny × */
+.wp-choice, .wp-line, .wp-print h3 { --font-sans: var(--font-read); font-family: var(--font-sans); }
+
+/* Square of odd numbers */
+.wp-square { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1rem; align-items: center; margin: 0.8rem 0; }
+.wp-square svg { display: block; width: min(100%, 230px); height: auto; margin: 0 auto; }
+.wp-square .is-off { fill: none; stroke: var(--line, #c7ccd4); stroke-width: 1; }
+.wp-square .is-even { fill: var(--wp-know); }
+.wp-square .is-odd { fill: color-mix(in srgb, var(--wp-know) 50%, var(--surface-elevated, #fff)); }
+.wp-square .is-last { fill: var(--wp-show); }
+.wp-slider { display: grid; gap: 0.25rem; margin: 0.7rem 0; font-weight: 600; }
+.wp-slider input { width: 100%; min-height: 32px; accent-color: var(--wp-show); }
+.wp-slider textarea { width: 100%; box-sizing: border-box; padding: 0.6rem 0.7rem; border: 1px solid var(--line, #c7ccd4); border-radius: 10px; background: var(--surface-elevated, #fff); color: var(--text, #1d1d1f); font: inherit; font-weight: 400; line-height: 1.5; }
+
+/* Lab 3 */
+.wp-fake { display: grid; gap: 0.4rem; margin: 0.8rem 0; padding: 0; list-style: none; counter-reset: line; }
+.wp-fake li { counter-increment: line; }
+.wp-line { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 0.6rem; align-items: center; width: 100%; min-height: 44px; padding: 0.45rem 0.8rem; border: 1px solid var(--line, #c7ccd4); border-radius: 10px; background: transparent; color: var(--text, #1d1d1f); font: inherit; text-align: left; line-height: 1.4; cursor: pointer; }
+.wp-line::before { content: counter(line); font-weight: 700; }
+.wp-line:hover { border-color: currentColor; }
+.wp-line-math { font-weight: 600; }
+.wp-line-why { font-size: 0.9rem; }
+.wp-line[data-verdict="fine"] { border-color: var(--wp-ok); }
+.wp-line[data-verdict="fine"]::before { content: "✓"; color: var(--wp-ok); }
+.wp-line[data-verdict="broken"] { border: 2px solid var(--wp-no); }
+.wp-line[data-verdict="broken"]::before { content: "✗"; color: var(--wp-no); }
+
+.wp-read { width: 100%; border-collapse: collapse; }
+.wp-read th, .wp-read td { padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--line, #d2d2d7); text-align: left; vertical-align: top; line-height: 1.5; }
+.wp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1.2rem; }
+.wp-two > * { min-width: 0; }
+.wp-note { font-size: 0.9rem; }
+
+.wp-q { margin: 0; padding: 0.8rem 0; border: 0; border-top: 1px solid var(--line, #d2d2d7); }
+.wp-q legend { float: left; width: 100%; margin-bottom: 0.4rem; padding: 0; font-weight: 600; line-height: 1.5; }
+.wp-q .wp-row { clear: both; margin: 0; }
+.wp-q output { display: block; margin-top: 0.45rem; line-height: 1.5; }
+
+.wp-print { display: none; }
+@media (max-width: 560px) {
+  .wp-line { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .wp-line-why { grid-column: 2; }
+}
+@media print {
+  .wp-print { display: block; }
+  .wp-prover, .wp-row:not(.wp-q .wp-row), .wp-slider:not(:has(textarea)), #wp-tabs, .wp-result { display: none; }
+  .wp-card { padding: 0.8rem 1.1rem; margin-bottom: 0.7rem; }
+}

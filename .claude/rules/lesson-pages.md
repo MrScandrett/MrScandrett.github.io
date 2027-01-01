@@ -124,3 +124,9 @@ theme-registry.js marks `data-lesson-page`. Table headers (`th`) keep the interf
 - Captions that should follow their figure's own font: `<body data-caption-font="own">`.
 - Name callouts `…-callout`, `…-insight` or `…-hint`, or use a `<p>`, so they get the reading font without any CSS.
 - A skin changes it with `--skin-font-body` (Terminal and Underwater do). Tests: `node --test tests/lesson-reading-font.test.mjs`.
+
+## Recorded Lean proofs
+
+`lessons/mathematics/foundations/what-is-a-proof.html` replays what the proof checker Lean said; visitors and the deploy never run it. The moves live in
+`scripts/build/build-proof-lesson.mjs`. After editing them run `npm run build:proofs` (needs `brew install elan-init`), which writes
+`assets/js/lessons/what-is-a-proof-data.mjs`; never edit that file or type a Lean reply by hand. `-- --check` compares the recording with Lean.

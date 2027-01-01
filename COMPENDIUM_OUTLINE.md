@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 601 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 602 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -15,7 +15,7 @@ This metadata-only draft organizes 601 public lessons and classifies 10 supporti
 
 # Volume I — Mathematical Thinking, Measurement & Astronomy
 
-Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 74 lessons
+Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 75 lessons
 
 ## Mathematics & Quantitative Reasoning (MAT)
 
@@ -65,18 +65,19 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 74 lesson
 - **MAT-33** — Matrix Transformations & Linear Algebra
 - **MAT-34** — Fibonacci Sequence
 - **MAT-35** — The Math of the Rubik's Cube
+- **MAT-36** — What Is a Proof?
 
 ### Calculus, Wave Analysis & Open Problems
 
-- **MAT-36** — How 𝑒 Was Discovered
-- **MAT-37** — Slope of a Curve
-- **MAT-38** — Snap, Crackle, Pop: The Ladder of Time Derivatives
-- **MAT-39** — Minecraft Calculus: Terrain & Water Flow
-- **MAT-40** — Area Under a Curve: Accumulation & Integrals
-- **MAT-41** — Gabriel's Horn
-- **MAT-42** — Fourier Series & Transform — _also indexed in Audio, Lighting & Production Technology_
-- **MAT-43** — The Equations Iceberg
-- **MAT-44** — Riemann Hypothesis
+- **MAT-37** — How 𝑒 Was Discovered
+- **MAT-38** — Slope of a Curve
+- **MAT-39** — Snap, Crackle, Pop: The Ladder of Time Derivatives
+- **MAT-40** — Minecraft Calculus: Terrain & Water Flow
+- **MAT-41** — Area Under a Curve: Accumulation & Integrals
+- **MAT-42** — Gabriel's Horn
+- **MAT-43** — Fourier Series & Transform — _also indexed in Audio, Lighting & Production Technology_
+- **MAT-44** — The Equations Iceberg
+- **MAT-45** — Riemann Hypothesis
 
 ## Astronomy & Space Science (COS)
 
