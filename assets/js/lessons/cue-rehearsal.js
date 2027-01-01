@@ -1,7 +1,7 @@
-/* Show Cue Desk · Newsies Jr. rehearsal.
+/* Show Cue Desk · rehearsal scene, “The 6:15 to Marigold”.
  * The student is the stage manager: call standby when the warning moment comes, call GO on the
- * trigger, and recover when the operator misses a cue. The script is original stage directions
- * (no dialogue or lyrics from the show). Sounds are synthesized, so nothing is downloaded.
+ * trigger, and recover when the operator misses a cue. The scene, its characters and its
+ * town were written for this lesson, so nothing here belongs to a published show. Sounds are synthesized, so nothing is downloaded.
  * Mounts on [data-cue-rehearsal]. */
 (function () {
   'use strict';
@@ -11,30 +11,30 @@
 
   var CUES = {
     1: { name: 'Preshow chime', sound: 'chime' },
-    2: { name: 'City dawn bells', sound: 'bells' },
-    3: { name: 'Printing press', sound: 'press' },
-    4: { name: 'Trolley bell', sound: 'trolley', missed: true },
-    5: { name: 'Theatre applause', sound: 'applause' },
-    6: { name: 'Police whistle', sound: 'whistle' }
+    2: { name: 'Clock tower bells', sound: 'bells' },
+    3: { name: 'Steam engine', sound: 'engine' },
+    4: { name: 'Crossing bell', sound: 'crossing', missed: true },
+    5: { name: 'Waiting room applause', sound: 'applause' },
+    6: { name: 'Guard’s whistle', sound: 'whistle' }
   };
   // warn = the moment to call "Standby sound N"; go = the trigger for "Sound N, GO".
   var SCRIPT = [
     { text: 'Places. House lights at full; the audience is settling.', warn: 1 },
     { text: 'House lights fade to half.', go: 1 },
     { text: 'The preshow announcement ends. Blackout.', warn: 2 },
-    { text: 'Lights rise slowly on a rooftop above Manhattan, 1899. Dawn.', go: 2 },
-    { text: 'Jack and Crutchie talk about leaving the city for Santa Fe.' },
-    { text: 'Jack swings onto the ladder. Lights shift for the scene change.', warn: 3 },
-    { text: 'Pulitzer’s office at the New York World. His staff wait.' },
-    { text: 'Pulitzer slams the morning edition onto his desk.', go: 3 },
-    { text: 'He decides to raise the price the newsies pay for their papers.', warn: 4 },
-    { text: 'Scene change: the newsies cross downstage toward the distribution window.', go: 4 },
-    { text: 'The newsies line up at the window and hear about the new price.', warn: 5 },
-    { text: 'Scene change: Medda’s theatre in the Bowery.' },
-    { text: 'Medda finishes her number and takes a bow.', go: 5 },
-    { text: 'Back on the street, the boys argue about going on strike.', warn: 6 },
-    { text: 'Snyder, the warden of the Refuge, spots Jack across the street.', go: 6 },
-    { text: 'Jack runs. Blackout. End of the rehearsal.' }
+    { text: 'Lights rise slowly on the platform at Marigold Junction. Dawn.', go: 2 },
+    { text: 'Nell, the station master’s apprentice, practices announcing the trains to an empty platform.' },
+    { text: 'She checks her pocket watch and lights the signal lamp.', warn: 3 },
+    { text: 'Otis hurries in with a dented trumpet case. His audition is three towns away.' },
+    { text: 'Nell swings the green lamp toward the tunnel.', go: 3 },
+    { text: 'Otis counts his coins. He is short of the fare.', warn: 4 },
+    { text: 'Scene change: a luggage cart crosses downstage and the ticket window rolls on.', go: 4 },
+    { text: 'At the window, Otis offers to play a tune in trade for a ticket.', warn: 5 },
+    { text: 'Scene change: the waiting room. Sleepy passengers fill the benches.' },
+    { text: 'Otis holds his last note, lowers the trumpet and bows.', go: 5 },
+    { text: 'The passengers pass a hat for his fare. Nell watches the clock: 6:14.', warn: 6 },
+    { text: 'The guard steps to the edge of the platform and raises one arm.', go: 6 },
+    { text: 'Otis leaps aboard the 6:15. Nell waves the lamp. Blackout. End of the rehearsal.' }
   ];
   var ON_TIME_MS = 1500;
 
@@ -149,12 +149,13 @@
   function recover(choice) {
     recoverEl.hidden = true;
     state.missedPending = false;
+    standbyBtn.focus(); // the clicked button just vanished; keep S and G working
     var n = state.next;
     var r = state.results[n];
     if (choice === 'again') {
       r.note = 'Recovery: called it again. The bell landed late, over the scene at the window.';
       fire(n);
-      say('The trolley bell rings over the newsies at the window. A mood cue whose moment has passed is better cut.', 'warn');
+      say('The crossing bell rings over Otis at the ticket window. A mood cue whose moment has passed is better cut.', 'warn');
     } else if (choice === 'skip') {
       r.note = 'Recovery: cut the cue and moved on. ✔';
       state.standby = null;
@@ -240,8 +241,8 @@
     if (kind === 'chime') { tone(784, t, 0.9); tone(523, t + 0.45, 1.3); }
     else if (kind === 'bells') {
       [0, 1.1, 2.2].forEach(function (d) { [392, 784, 1180, 1570].forEach(function (f, k) { tone(f, t + d, 2.2 - k * 0.4, 'sine', 0.12 / (k + 1)); }); });
-    } else if (kind === 'press') { noise(t, 2.4, 180, 1.2, 0.9, 9); tone(55, t, 2.4, 'sawtooth', 0.05); }
-    else if (kind === 'trolley') { tone(1320, t, 0.5, 'triangle', 0.25); tone(1320, t + 0.28, 0.6, 'triangle', 0.25); }
+    } else if (kind === 'engine') { noise(t, 2.4, 180, 1.2, 0.9, 9); tone(55, t, 2.4, 'sawtooth', 0.05); }
+    else if (kind === 'crossing') { tone(1320, t, 0.5, 'triangle', 0.25); tone(1320, t + 0.28, 0.6, 'triangle', 0.25); }
     else if (kind === 'applause') { noise(t, 3, 2500, 0.6, 0.6, 60); }
     else if (kind === 'whistle') {
       var o = tone(2900, t, 1.1, 'sine', 0.18), lfo = ctx.createOscillator(), lg = ctx.createGain();
