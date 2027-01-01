@@ -203,15 +203,21 @@ public:
     /** Kaleido 8 on a channel, in the same way. */
     static bool hasUnit (const juce::var& track, const juce::String& type);
     static Kaleido::Settings kaleidoSettings (const juce::var& track);
-    static TapeMachine::Settings tapeSettings (const juce::var&);
-    void setTape (int, int, double);
-    static ConsoleSum::Settings consoleSettings (const juce::var&);
-    void setConsole (int, int, double);
-    static Fet76::Settings fetSettings (const juce::var&);
-    void setFet (int, int, double);
-    float fetReduction (int) const;
-    static TubePre::Settings tubeSettings (const juce::var&);
-    void setTube (int, int, double);
+    static SpatialMix::Settings spatialSettings(const juce::var&);
+    void setSpatial(int,const SpatialMix::Settings&);
+    static AdvancedDynamics::Settings dynamicsSettings(const juce::var&);
+    void setDynamics(int,const AdvancedDynamics::Settings&);
+    static AdvancedEQ::Settings advancedSettings(const juce::var&);
+    void setAdvanced(int,int,int,double);
+    static TapeMachine::Settings tapeSettings (const juce::var&, const juce::String& = InsertUnit::tapeType);
+    void setTape (int, int, double, const juce::String& = InsertUnit::tapeType);
+    static ConsoleSum::Settings consoleSettings (const juce::var&, const juce::String& = InsertUnit::consoleType);
+    void setConsole (int, int, double, const juce::String& = InsertUnit::consoleType);
+    static Fet76::Settings fetSettings (const juce::var&, const juce::String& = InsertUnit::fetType);
+    void setFet (int, int, double, const juce::String& = InsertUnit::fetType);
+    float fetReduction (int, const juce::String& = InsertUnit::fetType) const;
+    static TubePre::Settings tubeSettings (const juce::var&, const juce::String& = InsertUnit::tubeType);
+    void setTube (int, int, double, const juce::String& = InsertUnit::tubeType);
     bool setKaleido (int trackIndex, const Kaleido::Settings&);
     Kaleido::Meter kaleidoMeter (int trackIndex);
     /** Puts one of the app's own units (InsertUnit::types) at the end of the channel, switched on, as one undo step.
@@ -224,6 +230,9 @@ public:
     static int pinnedQuality (const juce::var&, const juce::String&);
     juce::String performanceSummary (int row) const;
     bool addUnit (int trackIndex, const juce::String& type);
+    static int stackMode (const juce::var&, const juce::String&);
+    void cycleMode (int, const juce::String&);
+    void swapBank (int, const juce::String&);
     bool canAddUnit (int trackIndex, const juce::String& type) const;
     /** Every message from a connected keyboard, on the message thread. */
     std::function<void (const juce::MidiMessage&)> onMidi;
@@ -241,6 +250,7 @@ public:
     int trigger (int target) const;
     struct MixRoute
     {
+        bool pre[2] {};
         double send[2] {}, level[2] { 0.8, 0.8 };
         juce::String type[2] { "reverb", "delay" };
         int source = -1;

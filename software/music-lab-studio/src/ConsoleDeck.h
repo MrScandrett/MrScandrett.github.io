@@ -47,7 +47,7 @@ struct MainView::ConsoleDeck : juce::Component
         listen.setTooltip("Control Room: monitor level, speakers, headphones, mono, dim and mute");
         listen.onClick=[this]{host.resized();};
         room.changed=[this]{
-            listen.setButtonText(room.keys[5].getToggleState()?"MUTED":room.keys[4].getToggleState()?"DIM -20":room.keys[3].getToggleState()?"MONO":"Monitor");
+            listen.setButtonText(room.keys[5].getToggleState()?"MUTED":room.keys[4].getToggleState()?"DIM -20":room.keys[3].getToggleState()?"MONO":room.keys[6].getToggleState()?"SOLO L":room.keys[7].getToggleState()?"SOLO R":s.monitorOut->checks.load()?"CHECK":"Monitor");
         };
         sends.setLookAndFeel (&hardware);
         cables.setLookAndFeel (&hardware);
@@ -257,7 +257,7 @@ struct MainView::ConsoleDeck : juce::Component
         if(room.isVisible() && !isVisible())room.setBounds(area.removeFromTop(102).withSizeKeepingCentre(465,102).reduced(2));
         else if(room.isVisible()){
             room.refresh();
-            auto strip=area.removeFromTop(area.getHeight()<500?72:102);
+            auto strip=area.removeFromTop(area.getHeight()<500?86:102);
             room.setBounds(strip.removeFromRight(465).reduced(2));
             if(isVisible())setBounds(strip);
         }

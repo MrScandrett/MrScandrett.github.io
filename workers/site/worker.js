@@ -8,6 +8,7 @@ import { classLink } from "./class-links.mjs";
 import { publicAsset } from "./public-assets.mjs";
 import { todaysVerse } from "./verse.mjs";
 import { assetLoader, serveApi } from "./api.mjs";
+import { isTqApiPath, serveTqApi } from "./twenty-questions.mjs";
 import { isApiPath } from "../../assets/js/classroom-api/catalog.mjs";
 
 function assetRequest(request, pathname) {
@@ -78,6 +79,7 @@ async function handleRequest(request, env) {
     });
   }
 
+  if (isTqApiPath(url.pathname)) return serveTqApi(request, env);
   if (isApiPath(url.pathname)) return serveApi(request, assetLoader(env.ASSETS, url.origin));
   if (!reading) return new Response("Method not allowed\n", { status: 405, headers: { Allow: "GET, HEAD" } });
 

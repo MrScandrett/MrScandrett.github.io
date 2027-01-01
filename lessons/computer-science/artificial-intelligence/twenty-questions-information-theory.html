@@ -80,6 +80,7 @@
             <button type="button" id="tq-toggle-mode" class="tq-btn is-active" aria-pressed="true">🔬 Inspector: On</button>
             <button type="button" id="tq-toggle-backlight" class="tq-btn" aria-label="Cycle LCD backlight color">💡 Emerald</button>
             <button type="button" id="tq-toggle-sound" class="tq-btn" aria-pressed="true" aria-label="Toggle retro synthesizer audio">🔊 Sound: On</button>
+            <span id="tq-brain-badge" class="tq-brain-badge" title="Soft Beta-Binomial learning status">🧠 Local Brain · 0 plays</span>
           </div>
 
           <div class="tq-stage-grid" id="tq-stage-grid">
@@ -180,11 +181,15 @@
                 <div id="tq-ood-banner" class="tq-ood-banner" hidden>
                   <p class="tq-ood-title">Outside My Knowledge Base</p>
                   <p id="tq-ood-desc" class="tq-ood-desc">Your clues do not closely match any stored item.</p>
+                  <div id="tq-ood-compare" class="tq-ood-compare"></div>
                   <div class="tq-reveal-actions">
                     <button type="button" id="tq-btn-ood-teach" class="tq-btn-correct">Teach my item</button>
                     <button type="button" id="tq-btn-ood-closest" class="tq-mini-btn">See closest guess</button>
+                    <button type="button" id="tq-btn-ood-copy-prompt" class="tq-mini-btn">Copy LLM prompt</button>
+                    <button type="button" id="tq-btn-ood-ask-llm" class="tq-mini-btn">Ask LLM fallback</button>
                     <button type="button" id="tq-btn-ood-undo" class="tq-mini-btn">&#8617; Undo</button>
                   </div>
+                  <p id="tq-ood-llm-result" class="tq-ood-llm-result" hidden></p>
                 </div>
 
                 <!-- Teach New Entity Drawer -->
@@ -256,7 +261,13 @@
                 <div class="tq-subpanel" data-tq-insp-panel="splits">
                   <div class="tq-splits-beliefs-grid">
                     <div>
-                      <h2 class="tq-subhead"><span>Top Information Gain Splits</span><span>Click &ldquo;Ask this&rdquo; to override</span></h2>
+                      <h2 class="tq-subhead">
+                        <span>Top Information Gain Splits</span>
+                        <span class="tq-subhead-tools">
+                          <span id="tq-pruned-note" class="tq-pruned-note"></span>
+                          <button type="button" id="tq-toggle-channel" class="tq-mini-btn" aria-pressed="true" title="Compare 5-option fuzzy channel IG against classic binary IG">Channel: 5-Option Fuzzy</button>
+                        </span>
+                      </h2>
                       <div id="tq-ig-list" class="tq-ig-list"></div>
                     </div>
                     <div>

@@ -1,6 +1,9 @@
 #include "MechanicalSlider.h"
 #include "StudioMaterials.h"
 #include "RackView.h"
+#include "EQPanel.h"
+#include "DynamicsPanel.h"
+#include "SpatialPanel.h"
 #include "RackHardware.h"
 #include "ChannelPanel.h"
 
@@ -161,7 +164,8 @@ struct RackView::TapeFace : rackart::Face
     MechanicalSlider knobs[8];
     juce::ComboBox speed;
     const char* labels[8] { "Drive", "Bias", "Bump", "Trim", "Mix", "Wow", "Flutter", "Hiss" };
-    explicit TapeFace (RackView& r) : rack (r)
+    juce::String slot;
+    explicit TapeFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 266);
         addAndMakeVisible (speed);
@@ -172,7 +176,7 @@ struct RackView::TapeFace : rackart::Face
         speed.onChange = [this] {
             if (!speed.getSelectedId()) return;
             rack.session.checkpoint();
-            rack.session.setTape (rack.track,TapeMachine::speed,speed.getSelectedItemIndex());
+            rack.session.setTape (rack.track,TapeMachine::speed,speed.getSelectedItemIndex(), slot);
             rack.touched();
         };
         for (int k=0;k<8;++k)
@@ -196,7 +200,7 @@ struct RackView::TapeFace : rackart::Face
             d.onValueChange = [this,k]
             {
                 if (! turning) rack.session.checkpoint();
-                rack.session.setTape (rack.track,k,knobs[k].getValue());
+                rack.session.setTape (rack.track,k,knobs[k].getValue(), slot);
                 if (! turning) rack.touched();
             };
         }
@@ -204,7 +208,7 @@ struct RackView::TapeFace : rackart::Face
     }
     void follow()
     {
-        const auto s = Session::tapeSettings (rack.session.at (rack.track).json);
+        const auto s = Session::tapeSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<8;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         speed.setSelectedId (1+juce::roundToInt (s.value[TapeMachine::speed]),juce::dontSendNotification);
         setEnabled (! rack.locked);
@@ -226,7 +230,8 @@ struct RackView::ConsoleFace : rackart::Face
     bool turning = false;
     MechanicalSlider knobs[5];
     const char* labels[5] { "Drive", "Bleed", "Tolerance", "Trim", "Mix" };
-    explicit ConsoleFace (RackView& r) : rack (r)
+    juce::String slot;
+    explicit ConsoleFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 182);
         for (int k=0;k<5;++k)
@@ -251,7 +256,7 @@ struct RackView::ConsoleFace : rackart::Face
             d.onValueChange = [this,k]
             {
                 if (! turning) rack.session.checkpoint();
-                rack.session.setConsole (rack.track,k,knobs[k].getValue());
+                rack.session.setConsole (rack.track,k,knobs[k].getValue(), slot);
                 if (! turning) rack.touched();
             };
         }
@@ -259,7 +264,7 @@ struct RackView::ConsoleFace : rackart::Face
     }
     void follow()
     {
-        const auto s = Session::consoleSettings (rack.session.at (rack.track).json);
+        const auto s = Session::consoleSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         setEnabled (! rack.locked);
     }
@@ -280,7 +285,8 @@ struct RackView::FetFace : rackart::Face
     bool turning = false;
     MechanicalSlider knobs[5];
     const char* labels[5] { "Input", "Output", "Attack", "Release", "Mix" };
-    explicit FetFace (RackView& r) : rack (r)
+    juce::String slot;
+    explicit FetFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 182);
         for (int k=0;k<5;++k)
@@ -301,7 +307,7 @@ struct RackView::FetFace : rackart::Face
             d.onValueChange = [this,k]
             {
                 if (! turning) rack.session.checkpoint();
-                rack.session.setFet (rack.track,k,knobs[k].getValue());
+                rack.session.setFet (rack.track,k,knobs[k].getValue(), slot);
                 if (! turning) rack.touched();
             };
         }
@@ -316,7 +322,7 @@ struct RackView::FetFace : rackart::Face
             button.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
             button.onClick = [this,k] {
                 rack.session.checkpoint();
-                rack.session.setFet (rack.track,5,k);
+                rack.session.setFet (rack.track,5,k, slot);
                 follow();
                 rack.touched();
             };
@@ -327,12 +333,12 @@ struct RackView::FetFace : rackart::Face
     float gr = 0;
     void tick (bool idle)
     {
-        gr = std::max (idle ? 0.f : rack.session.fetReduction (rack.track), gr-1.f);
+        gr = std::max (idle ? 0.f : rack.session.fetReduction (rack.track, slot), gr-1.f);
         repaint (237,10,225,32);
     }
     void follow()
     {
-        const auto s = Session::fetSettings (rack.session.at (rack.track).json);
+        const auto s = Session::fetSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         for (int k=0;k<5;++k) ratios[k].setToggleState (k==int(s.value[5]+.5),juce::dontSendNotification);
         setEnabled (! rack.locked);
@@ -371,7 +377,8 @@ struct RackView::TubeFace : rackart::Face
         redd.setToggleState (match, juce::dontSendNotification);
         repaint();
     }
-    explicit TubeFace (RackView& r) : rack (r)
+    juce::String slot;
+    explicit TubeFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 288);
         addAndMakeVisible (mode);
@@ -383,7 +390,7 @@ struct RackView::TubeFace : rackart::Face
         {
             if (! mode.getSelectedId()) return;
             rack.session.checkpoint();
-            rack.session.setTube (rack.track, TubePre::model, mode.getSelectedItemIndex());
+            rack.session.setTube (rack.track, TubePre::model, mode.getSelectedItemIndex(), slot);
             follow();
             rack.touched();
         };
@@ -393,7 +400,7 @@ struct RackView::TubeFace : rackart::Face
         redd.onClick = [this]
         {
             rack.session.checkpoint();
-            for (int k=0;k<4;++k) rack.session.setTube (rack.track,k,reddValues[k]);
+            for (int k=0;k<4;++k) rack.session.setTube (rack.track,k,reddValues[k], slot);
             follow();
             rack.touched();
         };
@@ -423,7 +430,7 @@ struct RackView::TubeFace : rackart::Face
             d.onValueChange = [this,k]
             {
                 if (! turning) rack.session.checkpoint();
-                rack.session.setTube (rack.track,k,knobs[k].getValue());
+                rack.session.setTube (rack.track,k,knobs[k].getValue(), slot);
                 showPreset();
                 if (! turning) rack.touched();
             };
@@ -432,7 +439,7 @@ struct RackView::TubeFace : rackart::Face
     }
     void follow()
     {
-        const auto s = Session::tubeSettings (rack.session.at (rack.track).json);
+        const auto s = Session::tubeSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<TubePre::model;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         mode.setSelectedId (1+juce::roundToInt (s.value[TubePre::model]), juce::dontSendNotification);
         for (int k=5; k<TubePre::core; ++k) knobs[k].setEnabled (mode.getSelectedId() > 1);
@@ -892,6 +899,12 @@ struct RackView::Unit : juce::Component
 {
     Unit (RackView& r, const Session::Device& d, bool isStrip) : rack (r), id (d.id), strip (isStrip), device (d)
     {
+        addChildComponent (routing);
+        routing.setTooltip ("Stop playback to cycle stereo (ST), mono sum (M) and dual mono (D).");
+        routing.onClick = [this] { rack.session.cycleMode (rack.track, id); rack.stale = true; };
+        addChildComponent (bank);
+        bank.setTooltip ("Current bank. Click to switch A/B. First switch copies your settings.");
+        bank.onClick = [this] { rack.session.swapBank (rack.track, id); rack.stale = true; };
         addAndMakeVisible (fold);
         for (juce::Button* b : std::initializer_list<juce::Button*> { &power, &up, &down, &out, &remove }) addChildComponent (b);
         power.setWantsKeyboardFocus (false);
@@ -920,7 +933,7 @@ struct RackView::Unit : juce::Component
     bool isFolded() const               { return rack.folded.count (key()) > 0; }
     float scaleFor(int width) const
     {
-        if (!dynamic_cast<rackart::Face*>(face.get())) return 1.f;
+        if (!dynamic_cast<rackart::Face*>(face.get()) && !dynamic_cast<EQPanel*>(face.get()) && !dynamic_cast<DynamicsPanel*>(face.get()) && !dynamic_cast<SpatialPanel*>(face.get())) return 1.f;
         return juce::jlimit(.1f,1.f,float(width-2*pad)/float(face->getWidth()));
     }
     int height() const { return isFolded() || face==nullptr ? foldedHeight : header+juce::roundToInt(face->getHeight()*scaleFor(rack.view.getWidth()-rack.view.getScrollBarThickness()-rail-edge))+pad; }
@@ -928,6 +941,18 @@ struct RackView::Unit : juce::Component
     void follow (const Session::Device& d, int room, bool mayMove, bool isFirst, bool isLast)
     {
         device = d;
+        bank.setVisible (InsertUnit::stackable (device.unit));
+        bank.setEnabled (! rack.locked);
+        routing.setVisible (bank.isVisible());
+        routing.setEnabled (! rack.locked && ! rack.session.isPlaying());
+        if (bank.isVisible())
+            for (auto& fx : *rack.session.at (rack.track).json["effects"].getArray())
+                if (fx["type"].toString() == id)
+                {
+                    bank.setButtonText ((bool) fx["bankB"] ? "B" : "A");
+                    int m = (int) fx["channelMode"];
+                    routing.setButtonText (m == 2 ? "D" : m == 1 ? "M" : "ST");
+                }
         const bool plugin = ! device.standIn && dynamic_cast<te::ExternalPlugin*> (device.plugin) != nullptr;
         const auto isPlugin = [&] { return ! strip && device.unit.isEmpty() && (plugin || ! device.sound); };
         if (isFolded()) { if (isPlugin() || face == nullptr) face.reset(); }
@@ -942,10 +967,13 @@ struct RackView::Unit : juce::Component
                 s->onChange = [r = &rack] { r->touched(); };
                 face = std::move (s);
             }
-            else if (device.unit == InsertUnit::tapeType) face = std::make_unique<TapeFace> (rack);
-            else if (device.unit == InsertUnit::consoleType) face = std::make_unique<ConsoleFace> (rack);
-            else if (device.unit == InsertUnit::fetType) face = std::make_unique<FetFace> (rack);
-            else if (device.unit == InsertUnit::tubeType) face = std::make_unique<TubeFace> (rack);
+            else if(device.unit==InsertUnit::spaceType)face=std::make_unique<SpatialPanel>(rack.session,rack.track,[r=&rack]{r->touched();});
+            else if(device.unit==InsertUnit::dynType)face=std::make_unique<DynamicsPanel>(rack.session,rack.track,[r=&rack]{r->touched();});
+            else if(device.unit==InsertUnit::eqType)face=std::make_unique<EQPanel>(rack.session,rack.track,[r=&rack]{r->touched();});
+            else if (device.unit == InsertUnit::tapeType) face = std::make_unique<TapeFace> (rack, id);
+            else if (device.unit == InsertUnit::consoleType) face = std::make_unique<ConsoleFace> (rack, id);
+            else if (device.unit == InsertUnit::fetType) face = std::make_unique<FetFace> (rack, id);
+            else if (device.unit == InsertUnit::tubeType) face = std::make_unique<TubeFace> (rack, id);
             else if (device.unit == InsertUnit::kaleidoType) face = std::make_unique<KaleidoFace> (rack);
             else if (device.unit == InsertUnit::choirType) face = std::make_unique<ChoirFace> (rack);
             else if (device.unit == InsertUnit::boardType && channel != nullptr) face = std::make_unique<ChannelPanel::BoardPanel> (*channel);
@@ -957,6 +985,9 @@ struct RackView::Unit : juce::Component
         if (face != nullptr) face->setVisible (! isFolded());
         if (auto* s = dynamic_cast<SoundFace*> (face.get())) { s->name = device.name; s->choose.setEnabled (! rack.locked); s->repaint(); }
         if (auto* s = dynamic_cast<StripFace*> (face.get())) s->refresh (! rack.locked);
+        if(auto* sp=dynamic_cast<SpatialPanel*>(face.get())){sp->follow();sp->setEnabled(!rack.locked);}
+        if(auto* dyn=dynamic_cast<DynamicsPanel*>(face.get())){dyn->follow();dyn->setEnabled(!rack.locked);}
+        if(auto* eq=dynamic_cast<EQPanel*>(face.get())){eq->follow();eq->setEnabled(!rack.locked);}
         if (auto* s = dynamic_cast<TapeFace*> (face.get())) s->follow();
         if (auto* s = dynamic_cast<ConsoleFace*> (face.get())) s->follow();
         if (auto* s = dynamic_cast<FetFace*> (face.get())) s->follow();
@@ -983,13 +1014,13 @@ struct RackView::Unit : juce::Component
         fold.setBounds (6, 6, 24, 24);
         power.setBounds (36, 8, 38, 20);
         int x = getWidth() - 32;
-        for (juce::Component* c : std::initializer_list<juce::Component*> { &remove, &out, &down, &up }) if (c->isVisible()) { c->setBounds (x, 6, 24, 24); x -= 27; }
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &remove, &out, &down, &up, &bank, &routing }) if (c->isVisible()) { c->setBounds (x, 6, 24, 24); x -= 27; }
         keysFrom = x + 20;
         if (face != nullptr)
         {
             const float scale=scaleFor(getWidth());
             face->setTopLeftPosition((getWidth()-juce::roundToInt(face->getWidth()*scale))/2,header);
-            if (dynamic_cast<rackart::Face*>(face.get()))
+            if (dynamic_cast<rackart::Face*>(face.get()) || dynamic_cast<EQPanel*>(face.get()) || dynamic_cast<DynamicsPanel*>(face.get()) || dynamic_cast<SpatialPanel*>(face.get()))
                 face->setTransform(juce::AffineTransform::scale(scale,scale,float(face->getX()),float(header)));
         }
     }
@@ -1119,6 +1150,7 @@ struct RackView::Unit : juce::Component
     RackView& rack;
     const juce::String id;
     const bool strip;
+    juce::TextButton bank, routing;
     Session::Device device;
     juce::String seen;
     Glyph fold { Glyph::fold, "Fold", "Fold or unfold this unit" }, up { Glyph::up, "Move up", "Move up: the sound reaches it sooner" }, down { Glyph::down, "Move down", "Move down: the sound reaches it later" },
@@ -1214,7 +1246,7 @@ RackView::RackView (Session& s, int index) : session (s)
         b->onClick = [this, i, b]
         {
             if (i == InsertUnit::count) { if (onChoose && session.has (track)) onChoose (track, true, *b); return; }
-            if (session.addUnit (track, InsertUnit::types[i])) reveal (InsertUnit::types[i]);
+            if (session.addUnit (track, InsertUnit::types[i])) reveal (session.devices (track).getLast().id);
         };
     }
     session.ui().letGo = [this] (te::Plugin* p) { letGo (p); };
@@ -1392,7 +1424,7 @@ void RackView::resized()
     column.removeFromTop (4);
     status.setBounds (column.removeFromBottom (112));
     column.removeFromBottom (8);
-    for (int i = adds.size(); --i >= 0;) adds[i]->setBounds (column.removeFromBottom (32).reduced (0, 2));
+    for (int i = adds.size(); --i >= 0;) adds[i]->setBounds (column.removeFromBottom (juce::jlimit(23,31,(getHeight()-280)/adds.size())).reduced (0, 2));
     column.removeFromBottom (10);
     channelView.setBounds (column);
     sync();

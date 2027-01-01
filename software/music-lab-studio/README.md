@@ -221,6 +221,18 @@ inside Live, so presets using them are left out, and Live's effects, macros and 
 reorder it; drop it on a channel at the right to move it there, or hold Option to copy it. VST3s show their own live screens. One that is wider than the rack
 offers to widen it. `selftest.mjs --rack --effect X.vst3` tests only this; add `--device` to move units while the song plays.
 
+### Studio-only processors
+
+Add these from the rack. Each is one per channel, saves in the track's `effects` under its type, and is left alone by the web page. Neutral settings and bypass change no sample of an export.
+
+- **Spatial Mix** (`SpatialMix`, `SpatialPanel`; `studio-spatial`): width in three bands, a convolution room (Booth, Chamber or Hall) and distance. 100% width keeps the stereo as it was, and
+  it can't make stereo from a mono sound. Low width 0% puts the bass in the middle. Reverb starts at 0%. The rooms are made by the app, so they need no files; it can't load impulse responses yet.
+  The bands must add up to the side signal exactly, and the pre-delay must rest on whole samples: between two, it dulls the room.
+- **Advanced Dynamics** (`AdvancedDynamics`, `DynamicsPanel`; `studio-dynamics`): a three-band compressor with a filtered internal key, punch and sustain, and a de-esser.
+- **Advanced EQ** (`AdvancedEQ`, `EQPanel`; `studio-advancedEQ`): four bands that can also duck, on stereo, mid or side. It always adds 512 samples of delay, so take it out while tracking.
+
+1176, Tape Machine, Console Sum and 6SN7 can stand on a channel more than once. Their ids are the type, `@` and 32 hex digits; use `InsertUnit::model()` to get the type back.
+
 ## VU meters
 
 The light beside each plugin shows the level going in: green is healthy, amber is within 6 dB of 0 dBFS, and red went over and stays lit until Play or **Clear**.

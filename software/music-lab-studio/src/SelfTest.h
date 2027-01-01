@@ -26,3 +26,5 @@ int runRackTest (const juce::StringArray& args);
 
 /** Phase 2: autosave and coming back from a crash, count-in, punch, takes, hearing yourself, and a long recording. */
 int runTakeTest (const juce::StringArray& args);
+
+int runRoomTest(const juce::StringArray&);

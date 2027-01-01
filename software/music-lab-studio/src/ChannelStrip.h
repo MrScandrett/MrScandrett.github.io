@@ -1,4 +1,5 @@
 #pragma once
+#include "SpectrumFeed.h"
 #include "Common.h"
 #include "Probe.h"
 
@@ -51,6 +52,7 @@ public:
 
     /** The level as it comes in, and after trim and EQ. */
     enum Point { arrives, leaves, numPoints };
+    std::shared_ptr<SpectrumFeed> spectrum=std::make_shared<SpectrumFeed>();
     std::array<Probe, numPoints> probes;
 
     juce::String getName() const override                   { return getPluginName(); }
@@ -100,6 +102,7 @@ public:
             for (size_t i = 0; i < filters[0].size(); ++i)
                 if (used (now, i)) filters[(size_t) ch][i].processSamples (c.destBuffer->getWritePointer (ch, c.bufferStartSample), c.bufferNumSamples);
         look (leaves);
+        spectrum->write(*c.destBuffer,c.bufferStartSample,c.bufferNumSamples,rate);
     }
 
 private:

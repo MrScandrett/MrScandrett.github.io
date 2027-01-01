@@ -262,7 +262,95 @@ int runRackTest (const juce::StringArray& args)
         report ("1176: compression reaches export", compressed < plain-2 && compressed > plain-50, show (plain,compressed));
         s.setSlotOn (2,fet,false);
         report ("1176: bypass restores dry level", near (burst(),plain,.01));
+        report ("outboard: second FET", s.addUnit (2,fet) && wired());
+        const auto second = s.devices (2).getLast().id;
+        report ("outboard: independent ID", second != fet && InsertUnit::model (second) == fet);
+        s.setFet (2,0,24,second);
+        s.setFet (2,1,-24,second);
+        s.setFet (2,5,3,second);
+        report ("outboard: second instance reaches export", near (burst(),compressed,.05));
+        Session::Lane mixLane {second,"wet","Mix"};
+        s.writeLane (2, mixLane, juce::JSON::parse (R"([{"b":0,"v":0},{"b":8,"v":0}])"));
+        report ("outboard: mix automation renders dry", near (burst(),plain,.1));
+        s.writeLane (2, mixLane, juce::Array<juce::var>());
+        report ("outboard: removing lane restores knob", near (burst(),compressed,.1));
+        s.swapBank (2,second);
+        s.setFet (2,1,-12,second);
+        report ("outboard: independent output", Session::fetSettings (s.at (2).json).value[1] == -24 && burst() > compressed + 3);
+        s.swapBank (2,second);
+        s.cycleMode (2,second);
+        s.cycleMode (2,second);
+        auto route = s.mixRoute (2);
+        route.send[0] = .4;
+        route.pre[0] = true;
+        s.setMixRoute (2,route);
+        const auto stacked = out.getChildFile ("outboard.mlab.zip");
+        report ("outboard: save and open", s.save (stacked).wasOk() && s.open (stacked).wasOk() && wired());
+        report ("outboard: bank and dual recall", Session::fetSettings (s.at (2).json,second).value[1] == -24 && Session::stackMode (s.at (2).json,second)==2);
+        auto pre = [&] { auto& tr = s.at (2); auto& list = tr.track->pluginList; return tr.sends[0] && list.indexOf (tr.sends[0].get()) < list.indexOf (tr.track->getVolumePlugin()); };
+        report ("outboard: pre recall", s.mixRoute (2).pre[0] && pre());
+        route.pre[0] = false;
+        s.setMixRoute (2,route);
+        report ("outboard: post switch", !pre() && s.at (2).sends[0] != nullptr);
+        route.send[0] = 0;
+        s.setMixRoute (2,route);
+        s.removeSlot (2,second);
         s.removeSlot (2,fet);
+
+        // Spatial Mix: the processor by itself, then in a song.
+        {
+            const auto level = [] (const SpatialMix::Settings& p, double rate, double hz, bool side)
+            {
+                SpatialMix mix;
+                mix.prepare (rate);
+                std::vector<float> l (512), r (512);
+                double in = 0, came = 0;
+                const int blocks = int (rate * .5 / 512);
+                for (int b = 0; b < blocks; ++b)
+                {
+                    for (int i = 0; i < 512; ++i) { l[size_t (i)] = float (.5 * std::sin (juce::MathConstants<double>::twoPi * hz * (b * 512. + i) / rate)); r[size_t (i)] = side ? -l[size_t (i)] : l[size_t (i)]; }
+                    if (b >= blocks / 2) for (auto x : l) in += x * x;
+                    mix.render (l.data(), r.data(), 512, p);
+                    if (b >= blocks / 2) for (auto x : l) came += x * x;
+                }
+                return 10 * std::log10 (std::max (came, 1.e-12) / in);
+            };
+            SpatialMix::Settings narrow;
+            narrow.on = true;
+            narrow.v[0] = 0;
+            for (double rate : { 44100., 48000., 96000. })
+            {
+                const auto at = juce::String (rate / 1000, 1) + " kHz";
+                const double bass = level (narrow, rate, 80, true), high = level (narrow, rate, 5000, true), middle = level (narrow, rate, 80, false);
+                report ("spatial: low width 0 narrows the bass alone, " + at, bass < -12 && high > -.3 && near (middle, 0, .001), show (bass, high));
+                SpatialMix::Settings room;
+                room.on = true;
+                room.v[6] = 100;
+                room.v[7] = 15;
+                const double first = level (room, rate, 10000, false);
+                room.v[7] = 20;      // whole samples at every rate
+                const double whole = level (room, rate, 10000, false);
+                report ("spatial: pre-delay keeps the room's treble, " + at, near (first, whole, .1), show (first, whole));
+            }
+            const auto space = InsertUnit::spaceType, dyn = InsertUnit::dynType;
+            const auto dry = out.getChildFile ("spatial-dry.wav"), flat = out.getChildFile ("spatial-flat.wav"), wet = out.getChildFile ("spatial-wet.wav"), again = out.getChildFile ("spatial-again.wav"), off = out.getChildFile ("spatial-off.wav");
+            report ("spatial: dry export", s.exportWav (dry).wasOk());
+            report ("spatial: goes in once, with Advanced Dynamics", s.addUnit (2, dyn) && s.addUnit (2, space) && ! s.addUnit (2, space) && wired());
+            report ("spatial: neutral units change no sample", s.exportWav (flat).wasOk() && sameAudio (dry, flat));
+            SpatialMix::Settings hall;
+            hall.v[5] = 2; hall.v[6] = 40; hall.v[7] = 23; hall.v[8] = 50;
+            s.setSpatial (2, hall);
+            report ("spatial: the hall reaches the export", s.exportWav (wet).wasOk() && ! sameAudio (dry, wet) && loudness (wet, 1.75, 1.9) > loudness (dry, 1.75, 1.9) + 20, show (loudness (dry, 1.75, 1.9), loudness (wet, 1.75, 1.9)));
+            const auto kept = out.getChildFile ("spatial.mlab.zip");
+            report ("spatial: save and open", s.save (kept).wasOk() && s.open (kept).wasOk() && wired());
+            const auto back = Session::spatialSettings (s.at (2).json);
+            report ("spatial: settings recall", back.on && back.v[5] == 2 && back.v[6] == 40 && back.v[7] == 23 && back.v[8] == 50);
+            report ("spatial: sounds the same after reopening", s.exportWav (again).wasOk() && sameAudio (wet, again));
+            s.setSlotOn (2, space, false);
+            report ("spatial: bypass changes no sample", s.exportWav (off).wasOk() && sameAudio (dry, off));
+            s.removeSlot (2, space);
+            s.removeSlot (2, dyn);
+        }
 
         // Everything dry and 24 dB down: a gain, so what comes before the amp and after it can be told apart.
         Kaleido::Settings quiet;
@@ -426,7 +514,7 @@ int runRackTest (const juce::StringArray& args)
         for (auto& type : InsertUnit::types) s.addUnit (0, type);
         rack.sync(); wait (300);
         snap ("rack-5-units");
-        report ("rack window: all built-ins on an instrument, after its sound", rack.units().size() == InsertUnit::count + 2 && rack.units()[1] == "strip" && order (0) == "kaleido choir pedalboard amp pre fet76 console tape", order (0));
+        report ("rack window: eight built-ins on an instrument, after its sound", rack.units().size() == 8 + 2 && rack.units()[1] == "strip" && order (0) == "kaleido choir pedalboard amp pre fet76 console tape", order (0));
         rack.reveal (board); wait (300); snap ("rack-6-pedals");
         {
             // A light theme while the rack is open, with the first units folded and one bypassed
