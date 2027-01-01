@@ -7,6 +7,7 @@ struct VersionHistory : juce::Component
 {
     struct Entry { const char* version; const char* topic; const char* detail; };
     static constexpr Entry entries[] {
+        { "0.2.90", "Studio Engineer and true-peak export", "View > Studio Engineer takes short typed commands, compares matched A/B captures, undoes single moves and measures a starting mix. File > Export limited WAV keeps true peaks under -1 or -2 dBTP." },
         { "0.2.89", "Phase 19   /   Automation feedback", "The lane editor shows Read, Armed or Writing, the current beat, value and point count. Motor echoes no longer request another update." },
         { "0.2.88", "Phase 19   /   Control surface automation", "On X-Touch One, the motor and pan ring follow saved automation. Arm Volume or Pan in Auto, then play to record a pass. Touch returns on fader release or after a brief pause on the encoder. Stop returns to Read." },
         { "0.2.87", "Piano roll harmony", "Open Harmony to see the song scale, intervals and chords. Scale lock moves notes in scale steps. Hear next previews a nearby chord without changing the clip." },

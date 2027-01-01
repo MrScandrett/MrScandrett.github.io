@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(MusicLabStudio VERSION 0.2.81 LANGUAGES C CXX OBJC OBJCXX)
+project(MusicLabStudio VERSION 0.2.90 LANGUAGES C CXX OBJC OBJCXX)
 
 # The engine lives outside the repository; build.sh fetches the pinned release and passes its path.
 set(TRACKTION_DIR "" CACHE PATH "Checkout of tracktion_engine v3.2.0, with its JUCE submodule")
