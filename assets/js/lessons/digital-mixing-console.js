@@ -1,7 +1,7 @@
 import {
   peakDbfs, zone, suggestGain, SOURCES, phantomVerdict, phantomPop,
   faderDb, sendLevelDb, applyDca, recallScene,
-} from '../qu7-core.mjs';
+} from '../mixing-console-core.mjs';
 
 const Synth = window.AudioLabSynth;
 const $ = (id) => document.getElementById(id);
@@ -17,8 +17,8 @@ function ensureAudio() {
 
 /* ── 2 · Console Surface Tour ── */
 const PARTS = {
-  'p-screen': ['Touchscreen', 'A 7-inch capacitive screen showing the selected channel’s HPF, EQ, dynamics, routing, scenes, library, and PAFL meters.'],
-  'p-soft': ['SoftKeys', 'Eight assignable buttons for one-press mute groups, tap-tempo delay, or scene recalls during a live show.'],
+  'p-screen': ['Touchscreen', 'Shows the selected channel’s HPF, EQ, dynamics, routing, scenes, library, and PAFL meters.'],
+  'p-soft': ['Assignable keys', 'Buttons you program for one-press mute groups, tap-tempo delay, or scene recalls during a live show.'],
   'p-select': ['Selected-channel controls', 'Press SEL on any strip to bind the dedicated channel knobs (Gain, HPF, EQ, Comp) to that channel.'],
   'p-main': ['Main fader', 'Feeds Main LR out to the room speakers. Keep Main near unity (0 dB) while mixing primarily on the channel faders.'],
   'p-strips': ['Channel strips & layers', 'Motorized faders that jump automatically whenever you switch custom layers, recall a scene, or engage Sends on Faders.'],
@@ -419,9 +419,9 @@ const QUIZ = [
   { q: 'A vocal converter clips red at +2 dBFS. What is the right fix?', o: ['Pull the channel fader down.', 'Lower the preamp gain trim.', 'Mute and unmute the strip.'], a: 1, why: 'Converter clipping happens right after the preamp, before the fader.' },
   { q: 'Which key sends a single channel to your engineer headphones and meters without putting it in the room?', o: ['PAFL', 'DCA', 'SAFE'], a: 0, why: 'PAFL (Pre/After-Fade Listen) auditions privately in the engineer’s headphones and meters.' },
   { q: 'The singer says her stage monitor gets quieter whenever you pull her Main vocal fader down. Why?', o: ['Her monitor send is set post-fader.', 'The stage box cable is too long.', '+48V is off.'], a: 0, why: 'Monitor mixes must be pre-fader so FOH balance rides don’t shift the band’s wedges.' },
-  { q: 'What does a DCA fader do?', o: ['Records multitrack stems to USB-C.', 'Scales multiple assigned channels together while keeping their balance intact.', 'Adds +48V phantom power across a bank.'], a: 1, why: 'DCAs remotely scale a group (like Drums or Horns) without touching individual fader positions.' },
-  { q: 'You recall the Assembly scene mid-show, but the host’s podium vocal must stay unchanged. Which button protects it?', o: ['PAFL', 'Recall SAFE on the host vocal channel.', 'USB-A stereo record'], a: 1, why: 'Recall Safe shields critical live mics from scene changes.' },
-  { q: 'You want every channel recorded on its own track into a laptop DAW. Which Qu-7 port?', o: ['USB-A front stick', 'USB-C (32×32 audio interface)', 'Analog TRS Alt Out'], a: 1, why: 'USB-C carries full 32×32 multitrack I/O straight to and from your computer.' },
+  { q: 'What does a DCA fader do?', o: ['Records multitrack stems to a computer.', 'Scales multiple assigned channels together while keeping their balance intact.', 'Adds +48V phantom power across a bank.'], a: 1, why: 'DCAs remotely scale a group (like Drums or Horns) without touching individual fader positions.' },
+  { q: 'You recall the Assembly scene mid-show, but the host’s podium vocal must stay unchanged. Which button protects it?', o: ['PAFL', 'Recall SAFE on the host vocal channel.', 'USB drive stereo record'], a: 1, why: 'Recall Safe shields critical live mics from scene changes.' },
+  { q: 'You want every channel recorded on its own track into a laptop DAW. Which connection do you use?', o: ['USB drive', 'USB to computer (multichannel audio interface)', 'Analog TRS Alt Out'], a: 1, why: 'The computer USB connection carries every channel to and from your DAW on its own track.' },
   { q: 'A keyboard enters through an ACTIVE DI box over XLR and has zero signal, while a laptop feeds an unbalanced 3.5mm-to-XLR adapter. Where does +48V belong?', o: ['Both active DI and unbalanced adapter.', 'Active DI only (needs +48V to run its electronics); leave +48V OFF on the unbalanced 3.5mm-to-XLR adapter.', 'Neither needs phantom power.'], a: 1, why: 'Active DI boxes require +48V to operate cleanly, whereas unbalanced consumer headphone outputs can suffer clicks or hardware damage from +48V.' },
 ];
 

@@ -6,7 +6,7 @@ import { mountDock } from '../assets/js/workspace-ribbon.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const audio = 'lessons/technical-elements/audio-engineering/';
-for (const page of ['music-lab.html', audio + 'allen-heath-qu7-mixer.html']) {
+for (const page of ['music-lab.html', audio + 'digital-mixing-console.html']) {
   test(page + ' loads the built studio and switches views from the keyboard', async t => {
     const { window } = new JSDOM(read(page), { url:'https://example.org/' + page, runScripts:'outside-only' });
     t.after(() => window.close());

@@ -30,13 +30,13 @@
     },
     '3': {
       title: 'Phase 03 · Audio Chain, RF & Console Prep (Weeks 4–2)',
-      summary: 'Diagnose room reverberation, coordinate intermodulation-free UHF wireless frequencies, build Qu-7 scribble strips and DCA groups, and ring out stage monitors at show volume.',
+      summary: 'Diagnose room reverberation, coordinate intermodulation-free UHF wireless frequencies, build console scribble strips and DCA groups, and ring out stage monitors at show volume.',
       deliverable: 'Primary Deliverable: RF Frequency Chart + Console Patch & Scene File',
       checklistAnchor: '#check-group-3',
       links: [
         { label: 'Live Audio Signal Chain', href: 'audio-engineering/live-audio-signal-chain.html' },
         { label: 'Room Acoustics & Reverb', href: 'audio-engineering/room-acoustics.html' },
-        { label: 'Allen & Heath Qu-7 Lab', href: 'audio-engineering/allen-heath-qu7-mixer.html' },
+        { label: 'Digital Mixing Console Lab', href: 'audio-engineering/digital-mixing-console.html' },
         { label: 'Wireless Mic & RF Coordination', href: 'audio-engineering/wireless-mic-rf-coordination.html' },
         { label: 'Live Sound Reinforcement', href: 'audio-engineering/live-sound-reinforcement.html' }
       ]
@@ -92,7 +92,7 @@
         { key: 'scenic', tag: 'SCENIC / DECK', title: 'Locking Table Casters & Dance Apron', desc: 'Spike Deli Table at CS with blue tape; deck crew engages double wheel-locks on arrival; keep 5 ft downstage dance lane clear.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
         { key: 'props', tag: 'PROPS', title: 'Newspaper Bundles & Strike Signs', desc: 'Stage 18 tear-resistant canvas newspaper sacks in SL & SR wings; verify zero loose paper on the dance floor during tap/leap counts.', labLabel: 'Open Script Reader →', labHref: 'stagecraft/script-reader.html' },
         { key: 'lighting', tag: 'LIGHTING (LX)', title: 'High-Contrast Amber Side & Rim Light', desc: 'Cut soft wash by 30%; fire sharp golden side-light from 1st Electric and strong cool rim light to carve out dance silhouettes.', labLabel: 'Open Lighting Design Lab →', labHref: 'stagecraft/stage-lighting-design-lab.html' },
-        { key: 'audio', tag: 'AUDIO / RF', title: 'Sweat-Proof Beltpacks & 4:1 Vocal Bus', desc: 'Tape Jack Kelly earset with medical tape behind ear; set Qu-7 Vocal DCA compressor to 4:1 ratio, 10 ms attack for unison chorus belt.', labLabel: 'Open Compression Lab →', labHref: 'audio-engineering/audio-compression.html' },
+        { key: 'audio', tag: 'AUDIO / RF', title: 'Sweat-Proof Beltpacks & 4:1 Vocal Bus', desc: 'Tape Jack Kelly earset with medical tape behind ear; set the Vocal group compressor to 4:1 ratio, 10 ms attack for unison chorus belt.', labLabel: 'Open Compression Lab →', labHref: 'audio-engineering/audio-compression.html' },
         { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Headline Projection & 1/250s Stills', desc: 'Project New York World newspaper masthead via 0.8:1 short-throw lens above actors; use fast shutter for freeze-frame leaps.', labLabel: 'Open Projection Throw Lab →', labHref: 'stagecraft/projection-throw-ratio-lab.html' },
         { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Deck Brake Verification Before GO', desc: 'Require A2/Deck Chief visual thumbs-up that CS table brakes are locked before calling "LX 14 — GO" for Jack\'s table climb.', labLabel: 'Open Theatre Cue Sheets →', labHref: 'stagecraft/theatre-cue-sheets.html' }
       ]
@@ -122,7 +122,7 @@
         { key: 'scenic', tag: 'SCENIC / DECK', title: '48-Inch Upstage Crossover Corridor', desc: 'Maintain a completely unobstructed, dimly lit blue-LED crossover path behind the cyc with zero cables or prop crates.', labLabel: 'Open Stage Plotting →', labHref: 'stagecraft/stage-plotting.html' },
         { key: 'props', tag: 'COSTUMES / QC', title: 'SL Quick-Change Booth & Rigged Dress', desc: 'Pre-rig ballgown concentric puddle on SL QC booth floor; two dressers assigned (one on zipper/hooks, one on shoes/tiara).', labLabel: 'Open Script Reader →', labHref: 'stagecraft/script-reader.html' },
         { key: 'lighting', tag: 'LIGHTING (LX)', title: 'Blue Wing Running Lights', desc: 'Keep 15% blue work/running lights focused strictly into SL/SR wing booths with barn doors shuttered off the stage floor.', labLabel: 'Open Lighting Design Lab →', labHref: 'stagecraft/stage-lighting-design-lab.html' },
-        { key: 'audio', tag: 'AUDIO / RF', title: 'Mute Mic During Velcro & Zipper Shift', desc: 'A1 mutes Lead Channel 1 on the Qu-7 the instant she clears the SL leg so 800 audience members do not hear Velcro ripping!', labLabel: 'Open Qu-7 Console Lab →', labHref: 'audio-engineering/allen-heath-qu7-mixer.html' },
+        { key: 'audio', tag: 'AUDIO / RF', title: 'Mute Mic During Velcro & Zipper Shift', desc: 'A1 mutes Lead Channel 1 on the console the instant she clears the SL leg so 800 audience members do not hear Velcro ripping!', labLabel: 'Open Digital Console Lab →', labHref: 'audio-engineering/digital-mixing-console.html' },
         { key: 'camera', tag: 'PROJECTION / CAMERA', title: 'Downstage Traveler Transition Loop', desc: 'Project animated storybook turn onto closed mid-stage traveler curtain while deck crew shifts furniture upstage.', labLabel: 'Open Projection Mapping →', labHref: 'stagecraft/projection-mapping.html' },
         { key: 'sm', tag: 'STAGE MANAGEMENT', title: 'Stopwatch Transition & Unmute Call', desc: 'Track 25-second quick-change on booth stopwatch; A2 confirms "Lead clear in SR wing" on headset before SM calls "MIC 1, LX 42 — GO."', labLabel: 'Open Show Cue Desk →', labHref: 'audio-engineering/show-cue-desk.html' }
       ]

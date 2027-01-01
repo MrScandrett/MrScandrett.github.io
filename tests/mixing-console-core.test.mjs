@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   peakDbfs, zone, suggestGain, SOURCES, phantomVerdict, phantomPop,
   faderDb, dbToFader, sendLevelDb, applyDca, recallScene, GAIN_MAX,
-} from '../assets/js/qu7-core.mjs';
+} from '../assets/js/mixing-console-core.mjs';
 
 test('nominal arrives where input dBu + gain = 0 (spec-sheet sensitivity)', () => {
   assert.equal(peakDbfs(-60, 60), -18);

@@ -138,7 +138,8 @@
     "lessons/godot/godot-enemies-ai": "lessons/game-studio/game-studio-people-ai",
     "lessons/godot/godot-animation-game-feel": "lessons/game-studio/game-studio-animation",
     "lessons/godot/godot-levels-state": "lessons/game-studio/game-studio-worlds",
-    "lessons/godot/godot-export-publish": "lessons/game-studio/game-studio-publish"
+    "lessons/godot/godot-export-publish": "lessons/game-studio/game-studio-publish",
+    "lessons/technical-elements/audio-engineering/allen-heath-qu7-mixer": "lessons/technical-elements/audio-engineering/digital-mixing-console"
   };
   // Site path ("lessons/music/bach.html") → where it lives now, or null if it never moved.
   function resolve(path) {
@@ -152,5 +153,5 @@
     }
     return moved ? p : null;
   }
-  root.ClassroomOSLessonMoves = { version: 10, resolve: resolve };
+  root.ClassroomOSLessonMoves = { version: 11, resolve: resolve };
 }(typeof window !== 'undefined' ? window : globalThis));

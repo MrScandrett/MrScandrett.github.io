@@ -388,7 +388,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-09** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
 - **TEC-10** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
 - **TEC-11** — The Recording Session: Console, Cues & the Print
-- **TEC-12** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
+- **TEC-12** — Running a Digital Mixing Console — _also indexed in Engineering Systems & Electronics_
 - **TEC-13** — Live Sound Reinforcement: Feedback, the PA & Show Day
 - **TEC-14** — Impedance: Speakers, Cables & Inputs
 - **TEC-15** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
