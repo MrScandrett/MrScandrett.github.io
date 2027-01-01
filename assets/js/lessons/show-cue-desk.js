@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const palette = { Gray:'#a1a6b0', Blue:'#7ca6ff', Amber:'#ffc360', Green:'#80ca8d', Violet:'#bf98ff', Red:'#ff8888' };
   const MIME = { wav:'audio/wav', mp3:'audio/mpeg', m4a:'audio/mp4', aac:'audio/aac', aif:'audio/aiff', aiff:'audio/aiff', ogg:'audio/ogg', flac:'audio/flac' };
-  // GOs closer together than this count as one press (QLab calls it double-GO protection).
+  // GOs closer together than this count as one press (double-GO protection).
   const GO_LOCKOUT_MS = 300;
   const cues = [];
   let sessionName = 'sound-show';
@@ -339,7 +339,7 @@
     let report = 'Session opened.';
     try {
       if (/\.qlab5$/i.test(file.name)) {
-        const project = readQLab5(await file.arrayBuffer());
+        const project = readShowWorkspace(await file.arrayBuffer());
         if (!project.cues.length) throw Error('This workspace contains no audio cues.');
         const base = file.webkitRelativePath.slice(0,-file.name.length);
         for (const c of project.cues) {
@@ -362,7 +362,7 @@
       cues.forEach(dispose); cues.splice(0,cues.length);
       for (const cue of loaded) { if (!String(cue.number).trim()) cue.number = nextNumber(); cues.push(cue); }
       selected = cues[0]; dirty = /\.qlab5$/i.test(file.name); tell(report);
-    } catch { loaded.forEach(dispose); tell('Could not open this session. Choose a Cue Desk ZIP or a QLab 5 workspace containing audio cues.'); }
+    } catch { loaded.forEach(dispose); tell('Could not open this session. Choose a Cue Desk ZIP or a .qlab5 workspace containing audio cues.'); }
     finally { busy = false; render(); }
   };
 

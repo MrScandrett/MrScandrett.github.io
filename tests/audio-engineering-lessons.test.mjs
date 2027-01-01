@@ -14,7 +14,7 @@ const LESSONS = [
   'audio-compression.html',
   'audio-mixer-signal-flow.html',
   'recording-studio-sessions.html',
-  'allen-heath-qu7-mixer.html',
+  'digital-mixing-console.html',
   'live-sound-reinforcement.html',
   'wireless-mic-rf-coordination.html',
 ];
@@ -66,12 +66,12 @@ test('cross-lesson anchor targets remain intact across upgraded HTML', () => {
   }
 });
 
-test('corrected Wikimedia credits exist on studio & Qu-7 lessons', () => {
+test('corrected Wikimedia credits exist on studio & digital console lessons', () => {
   const studio = fs.readFileSync(path.join(DIR, 'recording-studio-sessions.html'), 'utf8');
   assert.ok(studio.includes('The Midnite Wolf'));
   assert.ok(studio.includes('Justin De La Ornellas'));
   assert.ok(!studio.includes('to Post-EQ'));
 
-  const qu7 = fs.readFileSync(path.join(DIR, 'allen-heath-qu7-mixer.html'), 'utf8');
-  assert.ok(qu7.includes('VK1LW'));
+  const consolePage = fs.readFileSync(path.join(DIR, 'digital-mixing-console.html'), 'utf8');
+  assert.ok(consolePage.includes('VK1LW'));
 });

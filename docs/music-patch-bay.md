@@ -47,7 +47,7 @@ Physical input selection and microphone monitoring use the recorder controls.
 
 Implementation: `music-patch-routing.js` validates a directed graph including
 implicit channel, aux and main paths, then connects the same graph in live and
-offline mixers. `music-patch-bay.js` presents the sockets and cords. The Qu-7
+offline mixers. `music-patch-bay.js` presents the sockets and cords. The Digital Console
 workspace loads the routing module too, so switching workspaces retains audio
 routing. Run `node --test tests/music-patch-bay.test.mjs` and, with the local
 server running, `node tests/pages/music-patch-bay.mjs` for graph, persistence,

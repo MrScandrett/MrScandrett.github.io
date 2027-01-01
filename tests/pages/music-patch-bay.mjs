@@ -123,7 +123,7 @@ try {
    const svg = page.locator('.pb-wires'); assert(await svg.locator('path').count() > 0);
  }
  await page.screenshot({path:'/tmp/music-patch-bay.png', fullPage:false});
- await page.goto(`${SITE}/lessons/technical-elements/audio-engineering/allen-heath-qu7-mixer.html`);
+ await page.goto(`${SITE}/lessons/technical-elements/audio-engineering/digital-mixing-console.html`);
  await page.waitForFunction(() => !!window.MusicDaw?.patchState);
  assert.equal(await page.evaluate(() => typeof MusicPatchRouting.create),'function');
  assert.deepEqual(errors, []);

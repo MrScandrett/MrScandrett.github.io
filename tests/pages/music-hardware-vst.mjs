@@ -194,7 +194,7 @@ try {
       assert.ok(dsp.tremPan.diff > 0.05, 'Rhodes stereo pan creates stereo L-R movement');
       assert.notEqual(dsp.dist0.rms.toFixed(4), dsp.dist2.rms.toFixed(4), '808 and Muff circuits produce distinct levels');
 
-      await page.goto(`${base}/lessons/technical-elements/audio-engineering/allen-heath-qu7-mixer.html`);
+      await page.goto(`${base}/lessons/technical-elements/audio-engineering/digital-mixing-console.html`);
       await page.waitForFunction(() => !!window.MusicHardwareVst && Object.keys(window.AudioEffects?.registry || {}).length >= 13);
     }
 

@@ -1,6 +1,6 @@
 // Read only the plist fields needed for audio cue sheets. Keyed archive UIDs
 // index the Foundation object array, separately from plist object references.
-function readQLab5(buffer) {
+function readShowWorkspace(buffer) {
   function archive(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const uint = (offset, size) => {
@@ -11,7 +11,7 @@ function readQLab5(buffer) {
       return n;
     };
     const decode = (encoding, pos, size) => new TextDecoder(encoding).decode(bytes.subarray(pos,pos+size));
-    if (decode('ascii',0,8) !== 'bplist00') throw Error('Expected a binary QLab workspace');
+    if (decode('ascii',0,8) !== 'bplist00') throw Error('Expected a binary .qlab5 workspace');
     const trailer = bytes.length-32, width = uint(trailer+6,1), ref = uint(trailer+7,1);
     const count = uint(trailer+8,8), offsets = uint(trailer+24,8);
     if (offsets + count*width > trailer) throw Error('Invalid plist index');

@@ -1,7 +1,7 @@
-// Pure logic for the Allen & Heath Qu-7 lesson. No DOM, so tests can run it.
+// Pure logic for the Digital Mixing Console lesson. No DOM, so tests can run it.
 //
-// Teaching model, not a console emulator. Gain staging follows the Qu-7 spec
-// sheet's own definition of input sensitivity: gain runs 0 to +60 dB and the
+// Teaching model, not a console emulator. Gain staging follows a common
+// definition of input sensitivity: gain runs 0 to +60 dB and the
 // input that reaches nominal level is -60 dBu at full gain, 0 dBu at none, so
 // "nominal at the meter" happens when inputDbu + gain = 0. Nominal sits at
 // -18 dBFS (the usual digital alignment), which leaves 18 dB of headroom.

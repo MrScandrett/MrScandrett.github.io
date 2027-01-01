@@ -207,7 +207,7 @@ test('offline trim preserves music and a short effect tail', () => {
   assert.equal(trimmed[1].length, 655);
 });
 
-test('Qu-7 scene safes survive the shared Music Lab project round trip', () => {
+test('Digital Console scene safes survive the shared Music Lab project round trip', () => {
   const song = Project.create();
   song.tracks[0].mixSafe = true;
   song.tracks[0].volume = .31;

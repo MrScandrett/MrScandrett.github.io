@@ -42,7 +42,7 @@ import { createScheduler } from "./scheduler.mjs";
   const root = document.getElementById('trackStudio');
   if (!root || !IO || !ChannelEQ || !ProjectModel || !Core || !AudioRuntime || !RenderEngine || !PluginHost) return;
 
-  const quConsole = root.dataset.console === 'qu7';
+  const quConsole = root.dataset.console === 'digital';
   if (quConsole) root.classList.add('qu-console');
   const SCRIPT_URL = document.currentScript ? document.currentScript.src : location.href;
   const siteURL = path => new URL('../../' + path, SCRIPT_URL).href;
@@ -1729,7 +1729,7 @@ import { createScheduler } from "./scheduler.mjs";
   if (quConsole) {
     views.querySelector('[data-view=instrument]').textContent = 'Console';
     views.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === 'instrument')));
-    root.querySelector('.daw-workflow').innerHTML = '<strong>Qu-7 / Music Lab</strong><span>Record & arrange in Tracks · Mix on the console · Shape the selected channel · Save scenes & export</span>';
+    root.querySelector('.daw-workflow').innerHTML = '<strong>Digital Console / Music Lab</strong><span>Record & arrange in Tracks · Mix on the console · Shape the selected channel · Save scenes & export</span>';
   }
   installWorkspaceBar({ root, views, commandStrip, quickStart });
   function setWorkspaceView(view) {
