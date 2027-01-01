@@ -26,6 +26,24 @@
     }
     states.delete(host); host.classList.remove('fb-arrangement');
   }
+  // The engraver sizes each tab number by adding it to the unfinished drawing and asking the browser to measure it,
+  // which lays the whole score out again. A long score asks thousands of times about the same few numbers (two
+  // minutes for 164 bars of seven parts), so each drawing measures a word in a font once and remembers the answer.
+  function rememberSizes(renderer) {
+    var create = renderer.createOrRefreshRenderBackend;
+    renderer.createOrRefreshRenderBackend = function () {
+      create.call(renderer);
+      renderer.Drawer.Backends.forEach(function (backend) {
+        var context = backend.getContext(), measure = context.measureText, sizes = new Map();
+        context.measureText = function (text) {
+          var font = context.attributes;
+          var key = [font['font-family'], font['font-size'], font['font-weight'], font['font-style'], text].join('|');
+          if (!sizes.has(key)) sizes.set(key, measure.call(context, text));
+          return sizes.get(key);
+        };
+      });
+    };
+  }
   function engrave(host, state) {
     if (states.get(host) !== state || !state.ready || !host.clientWidth) return;
     var width = Math.floor(host.clientWidth);
@@ -123,6 +141,7 @@
           // Source page/system breaks describe paper, not the current screen.
           newPageFromXML: false, newSystemFromXML: false
         });
+        rememberSizes(state.renderer);
         return state.renderer.load(new DOMParser().parseFromString(xml, 'application/xml')).then(function () {
           if (states.get(host) !== state) return;
           state.ready = true;
