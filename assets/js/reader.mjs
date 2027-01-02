@@ -31,7 +31,7 @@ import { BOOK_PROXY, matchSource, viaFor, gutenbergIdFromUrl, gutenbergEpubUrl }
 import { rememberReading } from "./reading-shelves.mjs";
 import { fileId, myFiles } from "./reader-files.mjs";
 import { createComfort } from "./reader-comfort.mjs";
-import { EDITIONS, createPager, firstFolio } from "./reader-pages.mjs";
+import { EDITIONS, createPager, firstFolio, wireTurns } from "./reader-pages.mjs";
 import { GOOGLE_CLIENT_ID } from "./drive-sync/config.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -1539,7 +1539,7 @@ async function openEpub(bytes, source, entry) {
   function openAt({ hit, target, block, fraction }) {
     counted.key === pager.key || counted.clear();
     counted.key = pager.key;
-    counted.set(current, pager.columns);
+    counted.set(current, pager.pages);
     let page = Math.round(fraction * (pager.views - 1));
     const found = hit && (rangesFor(hit.re)[hit.occ] || rangesFor(hit.re)[0]);
     if (found) {
@@ -1747,25 +1747,9 @@ async function openEpub(bytes, source, entry) {
   /* Paper editions: page corners, swipes, and a tap near the edge. Pictures change the page count as they load. */
   function wirePageTurns() {
     const book = $("rdBook");
-    const selecting = () => !!getSelection()?.toString();
     $("rdPageBack").addEventListener("click", () => viewer.step(-1));
     $("rdPageForward").addEventListener("click", () => viewer.step(1));
-    let from = null;
-    book.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
-    book.addEventListener("touchend", (e) => {
-      const to = e.changedTouches[0];
-      if (!pager.on || !from || e.touches.length || selecting()) return;
-      const dx = to.clientX - from.clientX;
-      const dy = to.clientY - from.clientY;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) viewer.step(dx < 0 ? 1 : -1);
-    }, { passive: true });
-    book.addEventListener("click", (e) => {
-      if (!pager.on || e.pointerType === "mouse" || !e.pointerType || e.target.closest("a, button") || selecting()) return;
-      const box = book.getBoundingClientRect();
-      const x = (e.clientX - box.left) / box.width;
-      if (x < 0.16) viewer.step(-1);
-      else if (x > 0.84) viewer.step(1);
-    });
+    wireTurns(book, { active: () => pager.on, step: (dir) => viewer.step(dir) });
     let settle = 0;
     const reset = () => {
       if (!pager.on || current < 0) return;

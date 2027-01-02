@@ -3,10 +3,16 @@
 //
 // Text: assets/data/bible/ (npm run build:bible). Progress stays in this browser:
 //   bible:progress:v1      chapters read, last place, translation, days read
+//   bible:pictures         "on" shows pictures beside the verses (off until chosen)
+//   bible:edition          the printing in use (bible-editions.mjs); reader:comfort is shared with reader.html
 //   reader:pos:bible.html  mirror in the reader's shape ({ title, p, at, label }) so the
 //                          library's reading shelves and My Stuff list the Bible like any book
 //
 // Routes: #/  ·  #/book/<slug>  ·  #/read/<slug>/<chapter>[/<verse>[-<verse>]]  ·  #/go/<reference>
+
+import { PRINTINGS, chapterHeading, opening } from "./bible-editions.mjs";
+import { createComfort } from "./reader-comfort.mjs";
+import { createPager, firstFolio, wireTurns } from "./reader-pages.mjs";
 
 const DATA = "assets/data/bible/";
 const KEY = "bible:progress:v1";
@@ -218,7 +224,7 @@ function speakVerses(nodes, btn) {
     const text = node.querySelector(".bb-vt")?.textContent.trim();
     if (!text) { next(); return; }
     node.classList.add("is-speaking");
-    node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (!reveal(node)) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.92;
     u.onend = next;
@@ -226,6 +232,41 @@ function speakVerses(nodes, btn) {
     window.speechSynthesis.speak(u);
   };
   next();
+}
+
+/* ── Pictures (bible-pictures.mjs, fetched only when wanted) ─────── */
+const picturesOn = () => store.get("bible:pictures") === "on";
+const pictureRef = (pic) => `${bySlug.get(pic.b)?.name} ${pic.c}:${pic.v}`;
+
+async function openPictures(id) {
+  try {
+    const { openGallery } = await import("./bible-pictures.mjs");
+    await openGallery(id, {
+      books,
+      slug: currentRead?.book.slug,
+      refOf: pictureRef,
+      hrefOf: (pic) => readHref(pic.b, pic.c, pic.v),
+      verseOf: async (pic) => (await loadBook(state.tr, pic.b))[pic.c - 1]?.[pic.v - 1],
+    });
+  } catch {
+    announce("The picture gallery couldn't load. Check your connection and try again.");
+  }
+}
+
+/* This chapter's pictures. None if they're off or can't load: the text never waits on, or fails with, a picture. */
+async function chapterPictures(slug, ch) {
+  if (!picturesOn()) return { items: [] };
+  try {
+    const { loadPictures, picturesIn, figure } = await import("./bible-pictures.mjs");
+    const items = picturesIn(await loadPictures(), slug, ch);
+    return { items, draw: (item, left) => figure(item, left, pictureRef, openPictures) };
+  } catch { return { items: [] }; }
+}
+
+function setPictures(on) {
+  store.set("bible:pictures", on ? "on" : "off");
+  announce(on ? "Pictures on." : "Pictures off.");
+  rerenderChapter();
 }
 
 /* ── Views ───────────────────────────────────────────────────────── */
@@ -240,6 +281,10 @@ function focusHeading() {
   const heading = main.querySelector("h1, h2");
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
+
+const pictureIcon = () =>
+  h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" },
+    h("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), h("circle", { cx: "9", cy: "10", r: "1.8" }), h("polyline", { points: "21 16 15.5 11 6 20" }));
 
 /* Home: greeting + verse of the day, continue reading, stats, go-to box, the shelf of 66 books. */
 function renderHome() {
@@ -258,6 +303,8 @@ function renderHome() {
     h("div", { class: "bb-home-grid" }, votd, continueCard()),
     statsRow(),
     gotoForm(),
+    h("p", { class: "bb-pic-entry" },
+      h("button", { type: "button", class: "bb-btn", onclick: () => openPictures(null) }, pictureIcon(), "Picture gallery")),
     shelf("OT", "Old Testament"),
     shelf("NT", "New Testament"),
     h("p", { class: "bb-credit" },
@@ -577,16 +624,142 @@ function neighbor(b, ch, dir) {
 
 let currentRead = null; // { book, ch } while a chapter is open
 
+/* ── Printings: the chapter as pages that turn (reader-pages.mjs, bible-editions.mjs) ── */
+const printing = () => PRINTINGS[root.dataset.readerEdition];
+const sheet = (() => {
+  const leaf = (side) => {
+    const run = h("p", { class: "rd-run" });
+    const folio = h("p", { class: "rd-folio" });
+    return { run, folio, el: h("div", { class: `rd-leaf is-${side}`, "aria-hidden": "true" }, run, folio) };
+  };
+  const left = leaf("left"), right = leaf("right");
+  const turn = (name, label, d, dir) => h("button", { type: "button", class: `rd-turn is-${name}`, "aria-label": label, title: label, onclick: () => step(dir) },
+    h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d })));
+  const page = h("div", { lang: "en" });
+  const back = turn("back", "Previous page", "M15 5l-7 7 7 7", -1);
+  const forward = turn("forward", "Next page", "M9 5l7 7-7 7", 1);
+  return { book: h("div", { class: "rd-book", id: "bbBook" }, left.el, right.el, page, back, forward), page, back, forward,
+    runLeft: left.run, runRight: right.run, folioLeft: left.folio, folioRight: right.folio };
+})();
+const leaves = createPager(sheet, {
+  editions: PRINTINGS,
+  open: () => !!currentRead && sheet.book.isConnected,
+  leading: () => ({ 1.55: "tight", 2: "loose" })[store.get("bible:lh")] || "normal",
+  onStray: () => turned(),
+});
+wireTurns(sheet.book, { active: () => leaves.on, step: (dir) => step(dir) });
+
+const counted = new Map(); // pages in each chapter laid out so far, for this book, translation and page size
+let pendingTurn = 0;       // set while a turn runs on into the next or previous chapter
+let place = 0;             // the verse to come back to when the page is set again
+
+/**
+ * After the open page changes: its number, the corners, the progress bar, and the reader's place. Pass the verse when the
+ * pages were only set again, or each change of size would slip back to the top of whatever page it landed on.
+ */
+function turned(verse = 0) {
+  if (!leaves.on) return;
+  const { book: b, ch } = currentRead;
+  const key = [b.slug, state.tr, root.dataset.readerEdition, leaves.key].join();
+  if (counted.key !== key) counted.clear();
+  counted.key = key;
+  counted.set(ch - 1, leaves.pages);
+  const heading = root.dataset.readerEdition === "gutenberg" ? `${b.name} ${chapterHeading("gutenberg", ch)}` : chapterHeading(root.dataset.readerEdition, ch);
+  const one = leaves.spread === 1 && (b.verses.length > 1 ? `${b.name} · ${chapterHeading(root.dataset.readerEdition, ch)}` : b.name); // a lone page names both
+  leaves.label({ title: one || b.name, chapter: one || heading, folio: firstFolio(ch - 1, b.verses, counted, leaves.facing) });
+  sheet.book.style.setProperty("--bk-read", ((ch - 1 + leaves.view / leaves.views) / b.verses.length).toFixed(3));
+  sheet.back.disabled = !leaves.view && !neighbor(b, ch, -1);
+  sheet.forward.disabled = leaves.view >= leaves.views - 1 && !neighbor(b, ch, 1);
+  place = verse || firstOnPage();
+  paintProgress();
+}
+
+/** The first verse that starts on the open page, or the one that fills it. */
+function firstOnPage() {
+  let fills = 0;
+  for (const v of sheet.page.querySelectorAll(".bb-v")) {
+    const [first, last] = leaves.viewsOf(v);
+    if (first === leaves.view) return Number(v.dataset.v);
+    if (first > leaves.view) break;
+    if (last >= leaves.view) fills = Number(v.dataset.v);
+  }
+  return fills;
+}
+
+function turnTo(view, dir) {
+  const leaving = leaves.capture();
+  leaves.goTo(view);
+  turned();
+  leaves.play(leaving, dir);
+}
+
+/** Turns to the page a verse is on. False when the chapter isn't in pages. */
+function reveal(node) {
+  if (!leaves.on) return false;
+  const [first, last] = leaves.viewsOf(node);
+  if (leaves.view < first || leaves.view > last) turnTo(first, Math.sign(first - leaves.view));
+  return true;
+}
+
+/** One page on or back, running into the next chapter at either end. */
+function step(dir) {
+  const view = leaves.view + dir;
+  if (view >= 0 && view < leaves.views) return turnTo(view, dir);
+  const { book: b, ch } = currentRead;
+  const to = neighbor(b, ch, dir);
+  if (!to) return;
+  if (dir > 0) setRead(b.slug, ch, true);
+  pendingTurn = dir;
+  location.hash = readHref(to.book.slug, to.ch).split("#")[1];
+}
+
+/** Sets the open chapter's pages again at the reader's place, after the window or a text setting changes. */
+function resetPages() {
+  if (!leaves.on) return;
+  const verse = place;
+  leaves.layout();
+  leaves.goTo(verse > 1 ? leaves.viewOf(document.getElementById(`v${verse}`)) : 0);
+  turned(verse);
+}
+let resizing = 0;
+window.addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(resetPages, 120); });
+
+/** The heading and the large capital that open a chapter in print. */
+function dressChapter(b, ch, blocks) {
+  const key = root.dataset.readerEdition;
+  const first = blocks.find((el) => el.matches(".bb-verses"))?.querySelector(".bb-v:first-child .bb-vt");
+  if (first) {
+    let [capital, word, rest] = opening(first.textContent);
+    if (sheet.page.hasAttribute("data-first")) [, word, rest] = /^( ?\S* ?the beginning)?([\s\S]*)$/i.exec(word + rest).map((part) => part || "");
+    if (capital) {
+      first.replaceChildren(h("span", { class: "bb-init", "data-letter": capital.at(-1).toUpperCase(), text: capital }), h("span", { class: "bb-init-word", text: word }), rest);
+      first.parentElement.classList.add("has-init");
+    }
+  }
+  return [h("div", { class: "bb-ed-head", "aria-hidden": "true" },
+    ch === 1 && h("p", { class: "bb-ed-book", text: b.name }),
+    b.verses.length > 1 && h("p", { class: "bb-ed-chap", text: chapterHeading(key, ch) })), ...blocks];
+}
+
+let renders = 0;
+
 /* Chapter: the text, verse numbers, mark-as-read, previous/next. */
 async function renderChapter(b, ch, v1, v2, keepVerse) {
   const tr = translation();
+  const mine = ++renders;
+  const paged = !!printing();
+  const turn = pendingTurn;
+  pendingTurn = 0;
+  const leaving = turn && paged ? leaves.capture() : null; // before the old chapter goes
   currentRead = { book: b, ch };
   state.last = { slug: b.slug, ch, at: Date.now() };
   save();
 
   const prev = neighbor(b, ch, -1);
   const next = neighbor(b, ch, 1);
-  const text = h("div", { class: "bb-text", lang: "en" },
+  const text = paged ? sheet.page : h("div", { lang: "en" });
+  text.className = "bb-text rd-page";
+  text.replaceChildren(
     h("div", { class: "bb-skel", role: "status", "aria-label": `Loading ${b.name} ${ch}` }, ...[0, 1, 2, 3, 4, 5, 6].map(() => h("span"))));
   const listen = window.speechSynthesis
     ? h("button", {
@@ -618,6 +791,17 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
           : [h("span", { text: `${place.book.name} ${place.ch}` }), h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "9 18 15 12 9 6" }))])
     : h("span");
 
+  const actions = h("div", { class: "bb-actions" },
+    h("a", { class: "bb-btn", href: `${PAGE}#/book/${b.slug}`, title: `All chapters in ${b.name}` },
+      h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M4 6h16M4 12h16M4 18h7" })),
+      `Chapters (${b.verses.length})`),
+    h("a", { class: "bb-btn bb-btn-ghost", href: `${PAGE}#/book/${b.slug}`, title: `About the book of ${b.name}` },
+      h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("circle", { cx: "12", cy: "12", r: "10" }), h("line", { x1: "12", y1: "16", x2: "12", y2: "12" }), h("line", { x1: "12", y1: "8", x2: "12.01", y2: "8" })),
+      "Book Info"),
+    h("button", { type: "button", class: "bb-btn", "aria-pressed": String(picturesOn()), title: "Show pictures beside the verses", onclick: () => setPictures(!picturesOn()) },
+      pictureIcon(), "Pictures"),
+    listen);
+
   setView(`${b.name} ${ch}`,
     h("nav", { class: "bb-crumbs", "aria-label": "Breadcrumb" },
       h("a", { href: `${PAGE}#/` }, "All Books"),
@@ -634,16 +818,10 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
           h("span", { class: "bb-chap-num", text: `Chapter ${ch}` })
         )
       ),
-      h("div", { class: "bb-actions" },
-        h("a", { class: "bb-btn", href: `${PAGE}#/book/${b.slug}`, title: `All chapters in ${b.name}` },
-          h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M4 6h16M4 12h16M4 18h7" })),
-          `Chapters (${b.verses.length})`),
-        h("a", { class: "bb-btn bb-btn-ghost", href: `${PAGE}#/book/${b.slug}`, title: `About the book of ${b.name}` },
-          h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("circle", { cx: "12", cy: "12", r: "10" }), h("line", { x1: "12", y1: "16", x2: "12", y2: "12" }), h("line", { x1: "12", y1: "8", x2: "12.01", y2: "8" })),
-          "Book Info"),
-        listen)),
-    text,
+      paged ? null : actions),
+    paged ? sheet.book : text,
     h("footer", { class: "bb-chap-foot" },
+      paged ? actions : null, // the page comes first
       mark,
       h("nav", { class: "bb-steps", "aria-label": "Chapters" }, navLink(prev, -1), navLink(next, 1)),
       h("p", { class: "bb-fine", text: `${tr.name} (${tr.label}) · ${tr.note}` })));
@@ -651,21 +829,21 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
   focusHeading();
   paintPager(b, ch, prev, next);
 
-  let chapters;
+  let chapters, pictures;
   try {
-    chapters = await loadBook(tr.code, b.slug);
+    [chapters, pictures] = await Promise.all([loadBook(tr.code, b.slug), chapterPictures(b.slug, ch), paged && leaves.ready()]);
   } catch {
-    if (currentRead?.book !== b || currentRead.ch !== ch) return;
+    if (mine !== renders || currentRead?.book !== b || currentRead.ch !== ch) return;
     text.replaceChildren(h("p", { class: "bb-error" }, `${b.name} couldn't load. Check your connection and `,
       h("button", { type: "button", class: "bb-linkbtn", onclick: () => route() }, "try again"), "."));
     return;
   }
-  if (currentRead?.book !== b || currentRead.ch !== ch || !text.isConnected) return;
+  if (mine !== renders || currentRead?.book !== b || currentRead.ch !== ch || !text.isConnected) return;
 
   const verses = chapters[ch - 1] || [];
-  const lines = root.dataset.bibleLayout === "lines" || (root.dataset.bibleLayout !== "flow" && b.cat === "Poetry & Wisdom");
+  const lines = root.dataset.bibleLayout === "lines" || (root.dataset.bibleLayout !== "flow" && (paged ? printing().lines : b.cat === "Poetry & Wisdom"));
   text.classList.toggle("bb-text--lines", lines);
-  text.replaceChildren(h("p", { class: "bb-verses" }, verses.map((v, i) => {
+  const verseNodes = verses.map((v, i) => {
     const n = i + 1;
     if (!v) {
       return h("span", { class: "bb-v bb-v--missing", id: `v${n}`, "data-v": String(n) },
@@ -677,7 +855,28 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
     return h("span", { class: "bb-v", id: `v${n}`, "data-v": String(n) },
       h("sup", { class: "bb-vn", text: String(n) }),
       h("span", { class: "bb-vt", text: v }), " ");
-  })));
+  });
+  // A picture comes just before its verse, so the paragraph breaks there and the words run on beside it.
+  const blocks = [];
+  let from = 0, left = true, run = Infinity; // run: letters since the last picture
+  const paragraph = (to) => { if (to > from) blocks.push(h("p", { class: "bb-verses" }, verseNodes.slice(from, to))); from = Math.max(from, to); };
+  for (const item of pictures.items) {
+    const to = Math.min(item.v, verseNodes.length) - 1;
+    for (let i = from; i < to; i++) run += verses[i]?.length || 0;
+    paragraph(to);
+    // Change sides only once the last picture is well past, or the words get squeezed between the two.
+    if (run > 800) left = !left;
+    run = 0;
+    blocks.push(pictures.draw(item, left));
+  }
+  paragraph(verseNodes.length);
+  if (paged) {
+    text.toggleAttribute("data-first", b === books[0] && ch === 1);
+    text.toggleAttribute("data-even", ch % 2 === 0);
+    text.replaceChildren(...dressChapter(b, ch, blocks));
+    leaves.layout();
+    leaves.goTo(turn < 0 ? leaves.views - 1 : 0);
+  } else text.replaceChildren(...blocks);
 
   if (v1) {
     const last = Math.max(v1, v2 || v1);
@@ -685,10 +884,15 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
     for (let n = v1; n <= last; n++) { const el = text.querySelector(`#v${n}`); if (el) hits.push(el); }
     hits.forEach((el) => el.classList.add("is-target"));
     if (hits[0]) {
-      if (keepVerse) hits[0].scrollIntoView({ block: "start" });
+      if (paged) leaves.goTo(leaves.viewOf(hits[0]));
+      else if (keepVerse) hits[0].scrollIntoView({ block: "start" });
       else hits[0].scrollIntoView({ block: "center" });
       if (!keepVerse) selectVerses(b, ch, hits.map((el) => Number(el.dataset.v)));
     }
+  }
+  if (paged) {
+    turned(v1);
+    leaves.play(leaving, turn);
   }
 }
 
@@ -912,8 +1116,16 @@ function route(keepVerse) {
 window.addEventListener("hashchange", () => route());
 
 document.addEventListener("keydown", (e) => {
-  if (!currentRead || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (!currentRead || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, textarea, select, dialog, [contenteditable]")) return;
   if (e.key === "Escape" && selection) { clearSelection(); return; }
+  if (leaves.on) {
+    const back = e.key === "ArrowLeft" || e.key === "PageUp" || (e.key === " " && e.shiftKey);
+    const on = e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !e.shiftKey);
+    if ((!back && !on) || (e.key === " " && e.target.closest("button, a, summary, [role]"))) return;
+    e.preventDefault();
+    step(back ? -1 : 1);
+    return;
+  }
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   const dir = e.key === "ArrowRight" ? 1 : -1;
   const place = neighbor(currentRead.book, currentRead.ch, dir);
@@ -924,8 +1136,16 @@ document.addEventListener("keydown", (e) => {
 
 /* ── Translation switcher and display settings ───────────────────── */
 function topVisibleVerse() {
+  if (leaves.on) return place;
   for (const v of document.querySelectorAll(".bb-v")) if (v.getBoundingClientRect().bottom > 80) return Number(v.dataset.v);
   return 0;
+}
+
+/* Draw the open chapter again after a setting changes, keeping the reader's place. */
+function rerenderChapter() {
+  if (!currentRead) return;
+  const keep = topVisibleVerse();
+  renderChapter(currentRead.book, currentRead.ch, keep > 1 ? keep : 0, 0, true);
 }
 
 function switchTranslation(code) {
@@ -960,6 +1180,31 @@ function initDisplay() {
   let size = Math.min(200, Math.max(80, Number(store.get("bible:size")) || 100));
   let lh = store.get("bible:lh") || "1.75";
   let width = store.get("bible:width") || "40";
+  const pageMode = () => root.dataset.readerMode || (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper");
+  const setMode = (mode) => { root.dataset.readerMode = mode; store.set("reader:mode", mode); }; // shared with reader.html
+  const comfort = createComfort({
+    store: { raw: (key, value) => (value === undefined ? store.get(key) : store.set(key, value)) },
+    settings: panel, mode: pageMode, setMode, reading: () => !!currentRead,
+    reflow: (change) => { change(); paint(); resetPages(); },
+  });
+  const about = document.getElementById("bbAbout");
+  const words = document.getElementById("bbWords");
+  document.getElementById("bbPrintings").append(...Object.entries(PRINTINGS).map(([key, p]) =>
+    h("button", { type: "button", "data-edition": key, "aria-pressed": "false" }, h("span", { text: p.name }), h("small", { text: p.date }))));
+  const setPrinting = (key) => {
+    const keep = currentRead ? topVisibleVerse() : 0;
+    if (key) {
+      root.dataset.readerMode = pageMode(); // a printing has its own paper for day and night
+      root.dataset.readerEdition = key;
+    } else {
+      delete root.dataset.readerEdition;
+      if (!store.get("reader:mode")) delete root.dataset.readerMode;
+    }
+    store.set("bible:edition", key);
+    leaves.layout();
+    if (currentRead) renderChapter(currentRead.book, currentRead.ch, keep > 1 ? keep : 0, 0, true);
+    announce(key ? `${PRINTINGS[key].name} printing. Turn pages with a swipe, the arrow keys or the page corners.` : "Screen reading.");
+  };
   const applySize = (v) => {
     size = Math.min(200, Math.max(80, v));
     root.style.setProperty("--bb-scale", size / 100);
@@ -970,14 +1215,26 @@ function initDisplay() {
   const setLayout = (v) => {
     root.dataset.bibleLayout = v;
     store.set("bible:layout", v);
-    if (currentRead) { const keep = topVisibleVerse(); renderChapter(currentRead.book, currentRead.ch, keep > 1 ? keep : 0, 0, true); }
+    rerenderChapter();
   };
   const paint = () => {
-    const mode = root.dataset.readerMode || "";
+    const mode = pageMode();
+    const key = printing() ? root.dataset.readerEdition : "";
+    panel.querySelectorAll("[data-edition]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.edition === key)));
+    panel.querySelectorAll("[data-screen-only]").forEach((el) => { el.hidden = !!key; }); // a printing brings its own type and width
+    panel.querySelectorAll("[data-paper-only]").forEach((el) => { el.hidden = !key; });
+    about.hidden = !key;
+    about.textContent = key ? PRINTINGS[key].about : "";
+    const match = key && meta.translations.find((t) => t.code === PRINTINGS[key].words);
+    words.hidden = !match || match.code === state.tr;
+    if (match) words.textContent = `Use its words: ${match.name}`;
+    document.getElementById("bbLetters").setAttribute("aria-pressed", String(root.dataset.bibleLetters === "plain"));
+    comfort.render();
     panel.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
     panel.querySelectorAll("[data-layout]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.layout === root.dataset.bibleLayout)));
     panel.querySelectorAll("[data-face]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.face === (root.dataset.bibleFace || "serif"))));
     panel.querySelectorAll("[data-hl]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hl === highlightColor)));
+    panel.querySelectorAll("[data-pictures]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.pictures === "on") === picturesOn())));
     sizeOut.textContent = size + "%";
     slider.value = size;
     panel.querySelectorAll("[data-lh]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lh === lh)));
@@ -990,29 +1247,39 @@ function initDisplay() {
     btn.setAttribute("aria-expanded", String(!panel.hidden));
     paint();
   });
-  slider.addEventListener("input", () => { applySize(Number(slider.value)); paint(); });
-  decBtn?.addEventListener("click", () => { applySize(size - 5); paint(); });
-  incBtn?.addEventListener("click", () => { applySize(size + 5); paint(); });
+  slider.addEventListener("input", () => { applySize(Number(slider.value)); paint(); resetPages(); });
+  decBtn?.addEventListener("click", () => { applySize(size - 5); paint(); resetPages(); });
+  incBtn?.addEventListener("click", () => { applySize(size + 5); paint(); resetPages(); });
   document.addEventListener("click", (e) => {
     if (!panel.hidden && !e.target.closest("#bbDisplay, #bbDisplayBtn")) closePanel();
   });
-  document.getElementById("bbFocusExit").addEventListener("click", () => { delete root.dataset.focus; paint(); });
+  document.getElementById("bbFocusExit").addEventListener("click", () => { delete root.dataset.focus; paint(); resetPages(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) { closePanel(); btn.focus(); }
-    else if (e.key === "Escape" && root.dataset.focus === "on") { delete root.dataset.focus; paint(); }
+    else if (e.key === "Escape" && root.dataset.focus === "on") { delete root.dataset.focus; paint(); resetPages(); }
   });
   panel.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.mode) {
-      root.dataset.readerMode = b.dataset.mode;
-      store.set("reader:mode", b.dataset.mode); // shared with reader.html
+    if (!b || comfort.press(b)) return;
+    if (b.dataset.edition !== undefined) {
+      if (b.dataset.edition !== (root.dataset.readerEdition || "")) setPrinting(b.dataset.edition);
+    } else if (b === words) {
+      switchTranslation(PRINTINGS[root.dataset.readerEdition].words);
+    } else if (b.id === "bbLetters") {
+      const plain = root.dataset.bibleLetters !== "plain";
+      if (plain) root.dataset.bibleLetters = "plain"; else delete root.dataset.bibleLetters;
+      store.set("bible:letters", plain ? "plain" : "");
+      resetPages();
+    } else if (b.dataset.mode) {
+      setMode(b.dataset.mode);
     } else if (b.dataset.lh) {
       applyLh(b.dataset.lh);
+      resetPages();
     } else if (b.dataset.width) {
       applyWidth(b.dataset.width);
     } else if (b.id === "bbFocusBtn") {
       root.dataset.focus = root.dataset.focus === "on" ? "off" : "on";
+      resetPages();
       if (root.dataset.focus === "on") { closePanel(); document.getElementById("bbFocusExit").focus(); }
     } else if (b.id === "bbReset") {
       applySize(100); applyLh("1.75"); applyWidth("40");
@@ -1025,6 +1292,11 @@ function initDisplay() {
       store.set("bible:face", b.dataset.face);
     } else if (b.dataset.layout) {
       setLayout(b.dataset.layout);
+    } else if (b.dataset.pictures) {
+      setPictures(b.dataset.pictures === "on");
+    } else if (b.id === "bbGalleryBtn") {
+      closePanel();
+      openPictures(null);
     } else if (b.dataset.hl) {
       setHighlightColor(b.dataset.hl);
     }
@@ -1068,7 +1340,7 @@ function paintProgress() {
   const t = main.querySelector(".bb-text");
   if (root.dataset.view !== "read" || !t) { progressBar.style.width = "0"; return; }
   const r = t.getBoundingClientRect();
-  const p = (window.innerHeight - r.top) / Math.max(r.height, 1);
+  const p = leaves.on ? (leaves.view + 1) / leaves.views : (window.innerHeight - r.top) / Math.max(r.height, 1);
   progressBar.style.width = `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%`;
 }
 

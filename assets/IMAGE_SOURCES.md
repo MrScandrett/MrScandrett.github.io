@@ -14,6 +14,16 @@ used by the lesson it names.
 
 ---
 
+## Bible reader pictures (`assets/images/bible/pictures/`)
+
+Public-domain art for `bible.html`: James Tissot, Gustave Doré, Julius Schnorr von Carolsfeld, the Providence
+Lithograph Company's Sunday school cards, and a few others. Each one's artist, date and Wikimedia
+Commons source page are in `assets/data/bible/pictures.json`; `tests/bible-pictures.test.mjs` checks them.
+Some of Tissot's prophets were finished by other artists after he died in 1902 and published in 1904: public domain in the
+United States, where this site is published.
+
+---
+
 ## Public Domain — NASA / U.S. Federal Government
 *Works of the U.S. Federal Government. Public domain under 17 U.S.C. § 105.*
 

@@ -6,6 +6,7 @@
 // The chapter's DOM is untouched, so search, highlights, notes and read-aloud keep working.
 //
 // To add an edition: an entry here, a button with its key in reader.html, and a block in the CSS.
+// The Bible reader uses the same pages with its own editions (bible-editions.mjs), most in two columns.
 
 export const EDITIONS = {
   paperback70: {
@@ -20,16 +21,21 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 /* ── The maths, kept apart from the DOM so it can be tested ─────────── */
 
-/** Page and type-area sizes in whole pixels, so columns never drift off the page. */
-export function pageGeometry({ width, height, font, line }) {
+/** Page and type-area sizes in whole pixels, so columns never drift off the page. `cols` is text columns on each page, `narrowest` the least a column
+    of two may be in ems, and `facing` whether two pages may lie side by side. */
+export function pageGeometry({ width, height, font, line, cols = 1, narrowest = 13.5, facing = true }) {
   const lead = Math.round(font * line);
   const h = Math.max(300, Math.floor(height));
+  if (cols === 2) {
+    const two = twoColumns({ width, h, font, lead, narrowest, facing });
+    if (two) return two; // otherwise too narrow: one column, as below
+  }
   const widest = Math.max(h * 0.76, font * 24);
   const margins = (leaf) => ({ outer: Math.round(clamp(leaf * 0.085, 18, 54)), inner: Math.round(clamp(leaf * 0.1, 18, 62)) });
   let leaf = Math.floor(Math.min(width / 2, widest, font * 36));
   let m = margins(leaf);
   // Two facing pages only when each still holds a comfortable line.
-  const spread = leaf - m.outer - m.inner >= font * 18 ? 2 : 1;
+  const spread = facing && leaf - m.outer - m.inner >= font * 18 ? 2 : 1;
   if (spread === 1) {
     leaf = Math.floor(Math.min(width, Math.max(widest, font * 30), font * 36));
     m = margins(leaf);
@@ -39,7 +45,24 @@ export function pageGeometry({ width, height, font, line }) {
   const foot = 50;
   const lines = Math.max(6, Math.floor((h - top - foot) / lead));
   const column = leaf - m.outer - m.inner;
-  return { spread, leaf, height: h, top, lead, lines, text: lines * lead, column, outer: m.outer, inner: m.inner, gap: m.inner * 2 };
+  return { spread, cols: 1, leaf, height: h, top, lead, lines, text: lines * lead, column, outer: m.outer, inner: m.inner, gap: m.inner * 2 };
+}
+
+/** Two columns on each page. CSS columns have one gap, so the spine margin is half of it on either side. */
+function twoColumns({ width, h, font, lead, narrowest, facing }) {
+  const gap = Math.round(clamp(font * 1.9, 28, 44) / 2) * 2;
+  const inner = gap / 2;
+  const top = 46;
+  const lines = Math.max(6, Math.floor((h - top - 50) / lead));
+  for (const spread of facing ? [2, 1] : [1]) {
+    const most = Math.floor(Math.min(width / spread, Math.max(h * 0.9, font * 34), font * 44));
+    const outer = Math.round(clamp(most * 0.07, 18, 50));
+    const column = Math.floor((most - outer - (spread === 2 ? inner : outer) - gap) / 2);
+    if (column < font * narrowest) continue;
+    const leaf = column * 2 + gap + outer + (spread === 2 ? inner : outer);
+    return { spread, cols: 2, leaf, height: h, top, lead, lines, text: lines * lead, column, outer, inner: spread === 2 ? inner : outer, gap };
+  }
+  return null;
 }
 
 /**
@@ -62,8 +85,8 @@ export function firstFolio(index, weights, counted, spread) {
 const TILE = 640;
 const papers = new Map();
 
-/** A seamless tile of cheap wood-pulp paper: uneven tone, fibres and dark flecks, all over transparency. */
-function drawPaper({ fibres, flecks, mottle, seed }) {
+/** A seamless tile of paper: uneven tone, fibres and dark flecks, all over transparency. `laid` adds the wire marks of a hand mould. */
+function drawPaper({ fibres, flecks, mottle, seed, laid = 0 }) {
   let s = seed;
   const rand = () => { // mulberry32
     s = (s + 0x6d2b79f5) | 0;
@@ -91,6 +114,7 @@ function drawPaper({ fibres, flecks, mottle, seed }) {
         const b = grid[y1 * cells + x0] * (1 - tx) + grid[y1 * cells + x1] * tx;
         v += (a * (1 - ty) + b * ty) * gain;
       }
+      if (laid) v += laid * (Math.sin((y / 5) * Math.PI * 2) * 0.5 - (x % 80 < 2 ? 1.1 : 0));
       const i = (y * TILE + x) * 4;
       const dark = v < 0;
       image.data[i] = dark ? 84 : 255;
@@ -130,24 +154,34 @@ const UNITS = "p,h1,h2,h3,h4,h5,h6,li,dt,dd,pre,tr,figcaption,img,hr,blockquote,
 const TURN_MS = 620;
 
 /**
- * @param {object} ui book, page, runLeft, runRight, folioLeft, folioRight, back, forward
- * @param {{onStray: () => void}} hooks called after the browser itself moved to another page (Tab, Find)
+ * @param {object} ui book, page, runLeft, runRight, folioLeft, folioRight
+ * @param {object} hooks
+ * @param {() => void} hooks.onStray called after the browser itself moved to another page (Tab, Find)
+ * @param {object} [hooks.editions] the looks to choose from, by their data-reader-edition
+ * @param {() => boolean} [hooks.open] whether there is text that can be paged
+ * @param {() => string} [hooks.leading] tight, normal or loose
  */
-export function createPager(ui, { onStray }) {
+export function createPager(ui, {
+  onStray, editions = EDITIONS,
+  open = () => document.documentElement.dataset.readerKind === "epub",
+  leading = () => document.documentElement.dataset.readerLeading,
+}) {
   const root = document.documentElement;
   const { book, page } = ui;
   let geo = null;
+  let usual = null; // the size most chapters open at; a short one may have a single page (`single` in its edition)
   let columns = 1;
   let view = 0;
   let turning = null;
   let fontsFor = "";
   let fontsReady = null;
 
-  const edition = () => EDITIONS[root.dataset.readerEdition];
-  const isOn = () => root.dataset.readerKind === "epub" && !!edition();
+  const edition = () => editions[root.dataset.readerEdition];
+  const isOn = () => open() && !!edition();
   const stride = () => geo.column + geo.gap;
   const PAD = 8; // room for italics that lean past the margin
-  const viewsIn = () => Math.max(1, Math.ceil(columns / geo.spread));
+  const across = () => geo.spread * geo.cols; // columns in one view
+  const viewsIn = () => Math.max(1, Math.ceil(columns / across()));
 
   const columnAt = (rect) => clamp(Math.floor((rect.left - page.getBoundingClientRect().left - PAD + page.scrollLeft + geo.gap / 2) / stride()), 0, columns - 1);
   /** First and last column an element or range is set in. */
@@ -174,7 +208,7 @@ export function createPager(ui, { onStray }) {
   function layout() {
     finishTurn();
     if (!isOn()) {
-      if (geo) { page.scrollLeft = 0; geo = null; page.classList.remove("has-blank"); delete book.dataset.spread; delete book.dataset.nightKeep; }
+      if (geo) { page.scrollLeft = 0; geo = null; page.classList.remove("has-blank", "is-short"); delete book.dataset.spread; delete book.dataset.cols; delete book.dataset.nightKeep; }
       return;
     }
     const stage = book.parentElement;
@@ -190,9 +224,27 @@ export function createPager(ui, { onStray }) {
     const tall = probe.offsetHeight;
     probe.remove();
     const font = parseFloat(getComputedStyle(page).fontSize);
-    geo = pageGeometry({ width, height: tall - above - 18, font, line: edition().line[root.dataset.readerLeading] ?? edition().line.normal });
+    const { line, cols, narrowest, evenFrom = 19, single } = edition();
+    const room = { width, height: tall - above - 18, font, line: line[leading()] ?? line.normal, cols, narrowest };
+    page.classList.remove("is-short");
+    usual = pageGeometry(room);
+    setPage(usual, font, evenFrom);
+    if (single && columns <= geo.cols) {
+      page.classList.add("is-short"); // the columns share it evenly
+      setPage(pageGeometry({ ...room, facing: false }), font, evenFrom);
+    }
+    // A last page or column that stops short faces a blank, and the blank has to exist for the book to open there.
+    const blank = (across() - (columns % across())) % across();
+    if (!blank) return;
+    book.style.setProperty("--bk-blank", blank);
+    page.classList.add("has-blank");
+  }
+
+  function setPage(size, font, evenFrom) {
+    geo = size;
     book.dataset.spread = geo.spread;
-    book.toggleAttribute("data-narrow", geo.column < font * 19); // too few words on a line to even out its edge
+    book.dataset.cols = geo.cols;
+    book.toggleAttribute("data-narrow", geo.column < font * evenFrom); // too few words on a line to even out its edge
     const set = (name, px) => book.style.setProperty(name, px + "px");
     set("--bk-leaf", geo.leaf);
     set("--bk-height", geo.height);
@@ -202,30 +254,32 @@ export function createPager(ui, { onStray }) {
     set("--bk-column", geo.column);
     set("--bk-gap", geo.gap);
     set("--bk-outer", geo.outer);
+    set("--bk-inner", geo.inner);
+    book.style.setProperty("--bk-across", across());
     page.classList.remove("has-blank");
     // Without the padding a chapter of n columns is n strides less the last gap.
     columns = Math.max(1, Math.round((page.scrollWidth - PAD * 2 + geo.gap) / stride()));
-    if (geo.spread === 1) return;
-    // An odd last page faces a blank one, and the blank has to exist for the book to open there.
-    if (columns % 2) page.classList.add("has-blank");
+    // One that doesn't fill the open book is as wide as the book all the same, so ask its last block.
+    const last = page.lastElementChild;
+    if (columns <= across() && last?.getClientRects().length) columns = columnsOf(last)[1] + 1;
   }
 
   function goTo(next) {
     view = clamp(next, 0, viewsIn() - 1);
-    page.scrollLeft = view * geo.spread * stride();
+    page.scrollLeft = view * across() * stride();
   }
 
   // Tab to a link or the browser's own Find can scroll the page part-way: settle on a whole one.
   page.addEventListener("scroll", () => {
     if (!isOn() || !geo) return;
-    const at = page.scrollLeft / (geo.spread * stride());
+    const at = page.scrollLeft / (across() * stride());
     if (Math.abs(at - view) < 0.01) return;
     finishTurn();
     const from = view;
     const focused = document.activeElement;
     // Browsers put the target either in the middle or just inside the edge.
-    let to = Math.floor((page.scrollLeft + page.clientWidth / 2) / (geo.spread * stride()));
-    if (focused !== page && page.contains(focused)) to = Math.floor(columnsOf(focused)[0] / geo.spread);
+    let to = Math.floor((page.scrollLeft + page.clientWidth / 2) / (across() * stride()));
+    if (focused !== page && page.contains(focused)) to = Math.floor(columnsOf(focused)[0] / across());
     else if (to === from) to += Math.sign(at - from);
     goTo(to);
     onStray();
@@ -234,7 +288,7 @@ export function createPager(ui, { onStray }) {
   /* The running heads and page numbers. */
   function label({ title, chapter, folio }) {
     const at = folio + view * geo.spread;
-    const blankRight = geo.spread === 2 && view * 2 + 1 >= columns;
+    const blankRight = geo.spread === 2 && (view * 2 + 1) * geo.cols >= columns;
     ui.folioLeft.textContent = at;
     ui.folioRight.textContent = blankRight ? "" : at + 1;
     ui.runLeft.textContent = geo.spread === 2 || at % 2 === 0 ? title : chapter;
@@ -246,13 +300,15 @@ export function createPager(ui, { onStray }) {
   // A copy of one page's text: only the blocks on it, pushed to the height where they started.
   function copyText(column) {
     const copy = document.createElement("div");
-    copy.className = "rd-page rd-copy";
+    copy.className = page.className + " rd-copy";
+    copy.classList.toggle("has-blank", geo.cols > 1); // so text that ends in the first column can still open there
+    copy.style.setProperty("--bk-blank", 1);
     copy.lang = page.lang;
     const units = [...page.querySelectorAll(UNITS)].filter((el) => !el.querySelector(UNITS) && el.getClientRects()[0]?.height); // a picture still loading has no place yet
     let lo = 0, hi = units.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (columnsOf(units[mid])[1] < column) lo = mid + 1; else hi = mid; }
     let end = lo;
-    while (end < units.length && columnsOf(units[end])[0] <= column) end++;
+    while (end < units.length && columnsOf(units[end])[0] < column + geo.cols) end++;
     if (end === lo) return { copy, skip: 0 };
     const first = units[lo];
     const [from] = columnsOf(first);
@@ -301,8 +357,8 @@ export function createPager(ui, { onStray }) {
   function capture() {
     if (!isOn() || !geo || matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return null;
     finishTurn();
-    const first = view * geo.spread;
-    return geo.spread === 2 ? [copyLeaf("left", first), copyLeaf("right", first + 1)] : [copyLeaf("left", first)];
+    const first = view * across();
+    return geo.spread === 2 ? [copyLeaf("left", first), copyLeaf("right", first + geo.cols)] : [copyLeaf("left", first)];
   }
 
   function play(old, dir) {
@@ -361,13 +417,36 @@ export function createPager(ui, { onStray }) {
     get on() { return isOn(); },
     get view() { return view; },
     get views() { return geo ? viewsIn() : 1; },
-    get column() { return geo ? view * geo.spread : 0; },
-    get columns() { return columns; },
+    get column() { return geo ? view * across() : 0; },
+    get pages() { return geo ? Math.ceil(columns / geo.cols) : 1; },
     get spread() { return geo?.spread ?? 1; },
-    get key() { return geo ? [geo.column, geo.text, geo.lead].join() : ""; },
-    viewOf: (target) => Math.floor(columnsOf(target)[0] / geo.spread),
-    viewsOf: (target) => columnsOf(target).map((c) => Math.floor(c / geo.spread)),
+    get facing() { return usual?.spread ?? 1; },
+    get key() { return geo ? [usual.column, usual.text, usual.lead, usual.cols].join() : ""; },
+    viewOf: (target) => Math.floor(columnsOf(target)[0] / across()),
+    viewsOf: (target) => columnsOf(target).map((c) => Math.floor(c / across())),
     lastColumnOf: (target) => columnsOf(target)[1],
     ready, layout, goTo, label, capture, play,
   };
+}
+
+/** Swipes, and a tap by touch or pen near the side of the book. A tap that turns the page does nothing else. */
+export function wireTurns(book, { active, step }) {
+  const selecting = () => !!getSelection()?.toString();
+  let from = null;
+  book.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  book.addEventListener("touchend", (e) => {
+    const to = e.changedTouches[0];
+    if (!active() || !from || e.touches.length || selecting()) return;
+    const dx = to.clientX - from.clientX;
+    const dy = to.clientY - from.clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  book.addEventListener("click", (e) => {
+    if (!active() || e.pointerType === "mouse" || !e.pointerType || e.target.closest("a, button") || selecting()) return;
+    const box = book.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    if (x >= 0.16 && x <= 0.84) return;
+    e.stopPropagation();
+    step(x < 0.5 ? -1 : 1);
+  });
 }

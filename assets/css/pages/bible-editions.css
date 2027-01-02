@@ -1,0 +1,242 @@
+/* Famous Bible printings for bible.html (assets/js/bible-editions.mjs), set on the book reader's pages.
+   Loaded after reader-comfort.css and reader-editions.css, which bring the light, the paper and the turning leaf. */
+
+/* Unifraktur Maguntia is the closest open match here for Gutenberg's and Barker's black letter. Cardo, after a Venetian
+   roman, stands in for the Doves type, and Libre Baskerville for Baskerville's own. */
+@font-face { font-family: "Bible Blackletter"; src: url("../../fonts/stage-lettering/unifrakturmaguntia-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Bible Baskerville"; src: url("../../fonts/literature-eras/libre-baskerville-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Bible Cardo"; src: url("../../fonts/literature-eras/cardo-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+
+/* ── Dusk and Ember, for the whole Bible reader ──────── */
+:root[data-reader-mode="dusk"] {
+  --bb-bg: #a59579; --bb-page: #c8b89e; --bb-text: #0e0a05; --bb-muted: #33291c; --bb-line: rgba(23, 17, 10, 0.28);
+  --bb-accent: #4a1f05; --bb-accent-soft: rgba(74, 31, 5, 0.14); --bb-bar: rgba(178, 162, 135, 0.95);
+  --bb-hover: rgba(74, 31, 5, 0.1); --bb-target: rgba(74, 31, 5, 0.16); --bb-done: #14502a; --bb-done-soft: rgba(20, 80, 42, 0.16);
+  --cat-law: #4a1f05; --cat-history: #0c3b2c; --cat-poetry: #3a2152; --cat-major: #5c1414; --cat-minor: #4c2803;
+  --cat-gospels: #5f140c; --cat-paul: #10324f; --cat-general: #17392a; --cat-prophecy: #331c50;
+}
+:root[data-reader-mode="ember"] {
+  --bb-bg: #080503; --bb-page: #110b07; --bb-text: #f2b57a; --bb-muted: #cf9560; --bb-line: rgba(221, 154, 92, 0.24);
+  --bb-accent: #f0a050; --bb-accent-text: #140b04; --bb-accent-soft: rgba(240, 160, 80, 0.16); --bb-bar: rgba(14, 9, 6, 0.95);
+  --bb-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 12px 36px rgba(0, 0, 0, 0.4);
+  --bb-hover: rgba(240, 160, 80, 0.1); --bb-target: rgba(240, 160, 80, 0.18); --bb-done: #c79a4a; --bb-done-soft: rgba(199, 154, 74, 0.16);
+  --bb-select-gold: rgba(240, 160, 80, 0.32); --bb-select-sage: rgba(150, 150, 60, 0.34); --bb-select-blue: rgba(130, 120, 120, 0.36);
+  --bb-select-rose: rgba(210, 90, 50, 0.34); --bb-select-purple: rgba(160, 90, 90, 0.36);
+  --cat-law: #e3a35f; --cat-history: #d0a860; --cat-poetry: #dc9c78; --cat-major: #ec8f6f; --cat-minor: #f0b46b;
+  --cat-gospels: #f09464; --cat-paul: #d8a878; --cat-general: #d4b070; --cat-prophecy: #e0a080;
+  color-scheme: dark;
+}
+:root[data-reader-mode="ember"] .bb-mark.is-on { color: #140b04; }
+
+/* The shared files speak in --rd-*; here those follow the Bible's own colors. */
+:root:root:root {
+  --rd-bg: var(--bb-bg); --rd-page: var(--bb-page); --rd-text: var(--bb-text); --rd-muted: var(--bb-muted); --rd-line: var(--bb-line);
+  --rd-accent: var(--bb-accent); --rd-accent-soft: var(--bb-accent-soft); --rd-shadow: var(--bb-shadow); --rd-ui: var(--bb-ui);
+}
+/* With a chapter open in a dim page color, bright scenery behind it is the glare. */
+:root[data-view="read"]:is([data-reader-mode="night"], [data-reader-mode="ember"], [data-reader-mode="dusk"]) #site-canvas-bg { display: none !important; }
+:root[data-view="read"]:is([data-reader-mode="night"], [data-reader-mode="ember"], [data-reader-mode="dusk"]) body { background: var(--bb-bg) !important; }
+
+/* ── The printings ───────────────────────────────────── */
+:root[data-view][data-reader-edition] {
+  --rd-text: #1d150d;
+  --bk-red: #9a1b10;
+  --bk-blue: #1f3f7a;
+  --bk-sheet: #ebe0c6;
+  --bk-burn: 128, 88, 40;
+  --bk-burn-by: 0.16;
+  --bk-cut: #cdbb94;
+  --bk-cut-line: #9a845a;
+  --bk-ink: 0.012em;
+  --bk-type: 1;
+  --bk-desk: radial-gradient(120% 90% at 50% 20%, #6b5138 0%, #4b3623 55%, #312216 100%);
+  --bk-desk-text: #f4e8d0;
+  --rd-face: "Reader Fell", "Iowan Old Style", Georgia, serif;
+  --bk-display: var(--rd-face);
+}
+:root[data-view][data-reader-edition="gutenberg"] { --rd-face: "Bible Blackletter", "Reader Gothic", serif; --bk-type: 1.12; --bk-sheet: #ece1c8; --bk-ink: 0em; }
+:root[data-view][data-reader-edition="geneva"] { --bk-type: 1.06; --bk-sheet: #e8dcc0; --bk-burn-by: 0.2; --bk-ink: 0em; }
+:root[data-view][data-reader-edition="king1611"] { --rd-face: "Bible Blackletter", "Reader Gothic", serif; --bk-display: "Reader Fell", Georgia, serif; --bk-type: 1.12; --bk-sheet: #e6d9bb; --bk-burn-by: 0.22; --bk-ink: 0em; }
+:root[data-view][data-reader-edition="baskerville"] { --rd-face: "Bible Baskerville", Baskerville, Georgia, serif; --bk-type: 0.9; --bk-sheet: #f1e9d6; --bk-burn-by: 0.1; --bk-ink: 0em; }
+:root[data-view][data-reader-edition="doves"] { --rd-face: "Bible Cardo", "Iowan Old Style", Palatino, serif; --bk-type: 1.16; --bk-sheet: #f2ecdd; --bk-burn-by: 0.08; --bk-ink: 0.016em; }
+:root[data-view][data-reader-edition="india"] { --rd-face: "Reader Old Standard", "Century Schoolbook", Georgia, serif; --bk-type: 1.02; --bk-sheet: #f5f0e3; --bk-burn-by: 0.05; --bk-ink: 0.014em; --bk-cut: #dcb65c; --bk-cut-line: #a8502c; }
+:root[data-view][data-bible-letters="plain"][data-reader-edition] { --rd-face: "Reader Literata", Georgia, serif; --bk-display: var(--rd-face); --bk-type: 0.96; --bk-ink: 0em; }
+
+:root[data-view][data-reader-edition][data-reader-mode="sepia"] { --rd-text: #1b130a; --bk-sheet: #dfcea8; --bk-burn-by: 0.3; --bk-red: #861509; --bk-blue: #1b366b; }
+:root[data-view][data-reader-edition][data-reader-mode="dusk"] {
+  --rd-text: #0e0905; --bk-red: #5a0e05; --bk-blue: #14284f; --bk-sheet: #c6b28d; --bk-burn: 60, 36, 10; --bk-burn-by: 0.16;
+  --bk-cut: #8b7650; --bk-cut-line: #5f4c30; --bk-desk: radial-gradient(120% 90% at 50% 20%, #40342a 0%, #2b2118 100%); --bk-desk-text: #dccbad;
+}
+:root[data-view][data-reader-edition][data-reader-mode="night"] {
+  --rd-text: #dfd1b3; --bk-red: #f0917c; --bk-blue: #9dbbe6; --bk-sheet: #2a241b; --bk-burn: 8, 5, 2; --bk-burn-by: 0.45; --bk-ink: 0em;
+  --bk-cut: #4a3e2b; --bk-cut-line: #2a2217; --bk-desk: radial-gradient(120% 90% at 50% 20%, #221b13 0%, #15100b 70%); --bk-desk-text: #d6c7a8;
+}
+:root[data-view][data-reader-edition][data-reader-mode="ember"] {
+  --rd-text: #f2b57a; --bk-red: #ef8a5a; --bk-blue: #d9a066; --bk-sheet: #150d08; --bk-burn: 0, 0, 0; --bk-burn-by: 0.5; --bk-ink: 0em;
+  --bk-cut: #2c1c10; --bk-cut-line: #150d07; --bk-desk: #070402; --bk-desk-text: #c98b54;
+}
+
+@media screen {
+  /* The desk, and the chapter's own title moved onto the page. */
+  :root[data-view="read"][data-reader-edition] .bb-main { width: 100%; min-height: 100vh; padding: 1rem max(16px, env(safe-area-inset-right)) 5rem max(16px, env(safe-area-inset-left)); background: var(--bk-desk); }
+  :root[data-view="read"][data-reader-edition] .bb-crumbs { display: none; }
+  :root[data-view="read"][data-reader-edition] .bb-chap-head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  :root[data-view="read"][data-reader-edition] .bb-pager { display: none; }
+  :root[data-view="read"][data-reader-edition] .bb-steps { display: flex; }
+  [data-reader-edition] .bb-chap-foot .bb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+  [data-reader-edition] .bb-chap-foot .bb-actions .bb-btn:not([aria-pressed="true"]) { background: var(--bb-page); color: var(--bb-text); }
+  [data-reader-edition] .bb-chap-foot .bb-fine { color: var(--bk-desk-text); }
+
+  [data-reader-edition] .rd-book[data-spread] .bb-text {
+    --bb-face: var(--rd-face);
+    font-size: calc(1.22rem * var(--bb-scale) * var(--bk-type)); font-variant: normal; border: 0; container-type: normal;
+    hyphens: auto; -webkit-hyphens: auto; text-wrap: wrap; transition: none;
+  }
+  [data-reader-edition][data-reader-ragged] .rd-book[data-spread] .bb-text { hyphens: manual; -webkit-hyphens: manual; }
+  [data-reader-edition] .rd-book[data-spread] .rd-run { font-family: var(--bk-display) !important; }
+  [data-reader-edition] .rd-book[data-spread] .bb-skel { padding-top: 2rem; }
+
+  /* Verses */
+  [data-reader-edition] .rd-book[data-spread] .bb-text .bb-verses { display: block; margin: 0; text-indent: 0; }
+  [data-reader-edition] .rd-book[data-spread] .bb-v { padding: 0; border: 0; border-radius: 2px; }
+  [data-reader-edition] .rd-book[data-spread] .bb-text--lines .bb-v { display: block; text-indent: 0.9em; }
+  [data-reader-edition] .rd-book[data-spread] .bb-vn {
+    display: inline; width: auto; margin: 0 0.3em 0 0; font-size: 0.62em; font-weight: 400; color: var(--bk-red); opacity: 1; text-align: left; vertical-align: 0.4em; line-height: 0;
+  }
+  [data-reader-edition] .rd-book[data-spread] .bb-text--lines .bb-vn { margin-right: 0.45em; font-size: 0.86em; color: inherit; vertical-align: baseline; }
+  /* A chapter's first verse is marked by its capital, as it always was in print. */
+  [data-reader-edition] .rd-book[data-spread] .bb-v.has-init { text-indent: 0; }
+  [data-reader-edition] .rd-book[data-spread] .bb-v.has-init > .bb-vn { display: none; }
+  [data-reader-edition] .rd-book[data-spread] .bb-missing { padding: 0 0.2em; background: none; }
+
+  /* Headings */
+  [data-reader-edition] .rd-book[data-spread] .bb-ed-head { margin: 0; padding: 0 0 calc(var(--bk-lead) * 0.5); text-align: center; break-after: avoid; break-inside: avoid; -webkit-text-stroke: 0; }
+  [data-reader-edition] body .rd-book[data-spread] .bb-ed-head p { margin: 0; text-indent: 0; font-family: var(--bk-display) !important; }
+  [data-reader-edition] .rd-book[data-spread] .bb-ed-book { box-sizing: border-box; min-height: calc(var(--bk-lead) * 2); font-size: 1.7em; line-height: calc(var(--bk-lead) * 1.8); letter-spacing: 0.06em; text-transform: uppercase; text-wrap: balance; hyphens: manual; }
+  [data-reader-edition] .rd-book[data-spread] .bb-ed-chap { padding-top: calc(var(--bk-lead) * 0.5); line-height: var(--bk-lead); font-size: 1.1em; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* A chapter that fits on one page shares it evenly between the columns. */
+  [data-reader-edition] .rd-book[data-spread="1"][data-cols="2"] .bb-text.is-short { column-fill: balance; }
+
+  /* The large capital */
+  [data-reader-edition] .rd-book[data-spread] .bb-init { float: left; text-indent: 0; text-align: center; -webkit-text-stroke: 0; text-transform: uppercase; }
+  [data-reader-edition] .rd-book[data-spread] .bb-init-word { text-transform: uppercase; }
+
+  /* Gutenberg: a red or blue Lombard capital and rubric, painted in by hand. No folios. */
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .rd-folio { visibility: hidden; }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .rd-run { color: var(--bk-red); opacity: 1; font-size: 1.1rem !important; letter-spacing: 0.02em; text-transform: none; top: 15px; }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-ed-book { color: var(--bk-red); font-size: 1.35em; letter-spacing: 0; text-transform: none; }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-ed-chap { color: var(--bk-blue); }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-init {
+    margin: 0 0.14em 0 0; font-size: calc(var(--bk-lead) * 2.9); line-height: calc(var(--bk-lead) * 3); color: var(--bk-blue);
+  }
+  [data-reader-edition="gutenberg"] body .rd-book[data-spread] .bb-init { font-family: "Reader Uncial", serif !important; text-transform: lowercase; } /* its small letters are the round ones painters used */
+  [data-reader-edition="gutenberg"] body .rd-book[data-spread] .bb-init[data-letter="I"] { text-transform: uppercase; } /* no dot */
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-text[data-even] .bb-init { color: var(--bk-red); }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-text[data-even] .bb-ed-chap { color: var(--bk-red); }
+  [data-reader-edition]:is([data-reader-edition="gutenberg"], [data-reader-edition="king1611"]) .rd-book[data-spread] .bb-init-word { text-transform: none; } /* black letter capitals in a row can't be read */
+
+  /* Geneva and King James: a woodcut block behind the capital. */
+  [data-reader-edition]:is([data-reader-edition="geneva"], [data-reader-edition="king1611"]) .rd-book[data-spread] .bb-init {
+    position: relative; isolation: isolate; box-sizing: border-box; width: calc(var(--bk-lead) * 4 - 6px); height: calc(var(--bk-lead) * 4 - 6px); margin: 4px 0.11em 0 1px;
+    border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: 1px; font-size: calc(var(--bk-lead) * 3); line-height: calc(var(--bk-lead) * 4 - 10px);
+  }
+  [data-reader-edition]:is([data-reader-edition="geneva"], [data-reader-edition="king1611"]) body .rd-book[data-spread] .bb-init { font-family: "Reader Fell", Georgia, serif !important; }
+  [data-reader-edition]:is([data-reader-edition="geneva"], [data-reader-edition="king1611"]) .rd-book[data-spread] .bb-init { text-shadow: 2px 0 var(--bk-sheet), -2px 0 var(--bk-sheet), 0 2px var(--bk-sheet), 0 -2px var(--bk-sheet), 3px 3px 2px var(--bk-sheet), -3px -3px 2px var(--bk-sheet); }
+  [data-reader-edition]:is([data-reader-edition="geneva"], [data-reader-edition="king1611"]) .rd-book[data-spread] .bb-init::before {
+    content: ""; position: absolute; inset: 1px; z-index: -1; background: currentColor; opacity: 0.72;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M50 98C50 78 30 82 18 74S4 48 18 42s26 8 20 18-18 4-14-4M50 98c0-20 20-16 32-24s14-26 0-32-26 8-20 18 18 4 14-4M50 2c0 18-18 12-30 16S6 34 14 38M50 2c0 18 18 12 30 16s14 16 6 20%22/%3E%3Cpath fill=%22%23000%22 stroke=%22none%22 d=%22M8 62q-8-6-5-14 8 4 5 14zM92 62q8-6 5-14-8 4-5 14zM28 84q-8 6-16 2 6-8 16-2zM72 84q8 6 16 2-6-8-16-2zM30 14q-4-8-14-8 2 10 14 8zM70 14q4-8 14-8-2 10-14 8z%22/%3E%3Cg fill=%22%23000%22 stroke=%22none%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%223%22/%3E%3Ccircle cx=%2292%22 cy=%228%22 r=%223%22/%3E%3Ccircle cx=%226%22 cy=%2293%22 r=%223%22/%3E%3Ccircle cx=%2294%22 cy=%2293%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.6%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M50 98C50 78 30 82 18 74S4 48 18 42s26 8 20 18-18 4-14-4M50 98c0-20 20-16 32-24s14-26 0-32-26 8-20 18 18 4 14-4M50 2c0 18-18 12-30 16S6 34 14 38M50 2c0 18 18 12 30 16s14 16 6 20%22/%3E%3Cpath fill=%22%23000%22 stroke=%22none%22 d=%22M8 62q-8-6-5-14 8 4 5 14zM92 62q8-6 5-14-8 4-5 14zM28 84q-8 6-16 2 6-8 16-2zM72 84q8 6 16 2-6-8-16-2zM30 14q-4-8-14-8 2 10 14 8zM70 14q4-8 14-8-2 10-14 8z%22/%3E%3Cg fill=%22%23000%22 stroke=%22none%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%223%22/%3E%3Ccircle cx=%2292%22 cy=%228%22 r=%223%22/%3E%3Ccircle cx=%226%22 cy=%2293%22 r=%223%22/%3E%3Ccircle cx=%2294%22 cy=%2293%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  /* A rule across the head of the chapter */
+  [data-reader-edition="geneva"] .rd-book[data-spread] .bb-ed-book { border-bottom: 3px double currentColor; }
+
+  /* King James: every column boxed in by rules. */
+  [data-reader-edition="king1611"] .rd-book[data-spread] .rd-leaf::before {
+    content: ""; position: absolute; top: 12px; bottom: 12px; left: calc(var(--bk-outer) - 9px); right: calc(var(--bk-inner) - 9px); border: 1px solid var(--rd-text); opacity: 0.6;
+    background: linear-gradient(var(--rd-text), var(--rd-text)) 0 27px / 100% 1px no-repeat;
+  }
+  [data-reader-edition="king1611"] .rd-book[data-spread] .rd-leaf.is-right::before { left: calc(var(--bk-inner) - 9px); right: calc(var(--bk-outer) - 9px); }
+  [data-reader-edition="king1611"] .rd-book[data-spread] .rd-run { top: 20px; }
+  [data-reader-edition="king1611"] .rd-book[data-spread] .rd-folio { bottom: 19px; }
+  [data-reader-edition]:is([data-reader-edition="king1611"], [data-reader-edition="india"]) .rd-book[data-cols="2"] .rd-leaf::after {
+    content: ""; position: absolute; top: 40px; bottom: 40px; left: calc(var(--bk-outer) + var(--bk-column) + var(--bk-gap) / 2); width: 1px; background: var(--rd-text); opacity: 0.55;
+  }
+  [data-reader-edition]:is([data-reader-edition="king1611"], [data-reader-edition="india"]) .rd-book[data-cols="2"] .rd-leaf.is-right::after { left: calc(var(--bk-inner) + var(--bk-column) + var(--bk-gap) / 2); }
+
+  /* Baskerville: plain, wide and open. */
+  [data-reader-edition="baskerville"] .rd-book[data-spread] .bb-ed-book { font-size: 1.75em; letter-spacing: 0.16em; margin-right: -0.16em !important; }
+  [data-reader-edition="baskerville"] .rd-book[data-spread] .bb-ed-chap { letter-spacing: 0.14em; }
+  [data-reader-edition]:is([data-reader-edition="baskerville"], [data-reader-edition="india"]) .rd-book[data-spread] .bb-init { margin: 0 0.07em 0 0; font-size: calc(var(--bk-lead) * 2.3); line-height: calc(var(--bk-lead) * 2); }
+
+  /* Doves: one measure, no ornament, red capitals. */
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-ed-head { text-align: left; }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-ed-book { font-size: 1.25em; }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-ed-chap { font-size: 0.95em; color: var(--bk-red); }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-init { margin: 0 0.1em 0 0; font-size: calc(var(--bk-lead) * 3.4); line-height: calc(var(--bk-lead) * 3); color: var(--bk-red); }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-text[data-first] .bb-ed-head { display: none; }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-text[data-first] .bb-init-word { color: var(--bk-red); }
+  [data-reader-edition="doves"] .rd-book[data-spread] .bb-text[data-first] .bb-init {
+    width: 0.34em; height: var(--bk-text); margin-right: 0.26em; line-height: 1; color: transparent; text-shadow: none;
+    background: linear-gradient(var(--bk-red), var(--bk-red)) center / 46% 100% no-repeat, linear-gradient(var(--bk-red), var(--bk-red)) top / 100% 4px no-repeat, linear-gradient(var(--bk-red), var(--bk-red)) bottom / 100% 4px no-repeat;
+  }
+
+  /* India paper: the lines printed on the other side show through, faintly. */
+  [data-reader-edition="india"]:not([data-reader-smooth]) .rd-book[data-spread] .rd-leaf::before {
+    content: ""; position: absolute; top: var(--bk-top); height: var(--bk-text); left: var(--bk-outer); right: var(--bk-inner); opacity: 0.03; filter: blur(1.2px);
+    background: repeating-linear-gradient(97deg, transparent 0 5px, var(--rd-text) 5px 31px, transparent 31px 36px, var(--rd-text) 36px 84px, transparent 84px 89px, var(--rd-text) 89px 107px, transparent 107px 113px, var(--rd-text) 113px 149px);
+    -webkit-mask: repeating-linear-gradient(transparent 0 calc(var(--bk-lead) * 0.34), #000 calc(var(--bk-lead) * 0.34) calc(var(--bk-lead) * 0.68), transparent calc(var(--bk-lead) * 0.68) var(--bk-lead));
+    mask: repeating-linear-gradient(transparent 0 calc(var(--bk-lead) * 0.34), #000 calc(var(--bk-lead) * 0.34) calc(var(--bk-lead) * 0.68), transparent calc(var(--bk-lead) * 0.68) var(--bk-lead));
+  }
+  [data-reader-edition="india"] .rd-book[data-spread] .rd-leaf.is-right { border-radius: 0 14px 14px 0; }
+  [data-reader-edition="india"] .rd-book[data-spread] .rd-leaf.is-left { border-radius: 14px 0 0 14px; }
+  [data-reader-edition="india"] .rd-book[data-spread="1"] .rd-leaf.is-left { border-radius: 0 14px 14px 0; }
+  [data-reader-edition="india"] .rd-book[data-spread] { border-radius: 14px; }
+
+  /* Pictures sit in the column, printed in the page's ink. Gutenberg's were painted, so those keep their color. */
+  [data-reader-edition] .rd-book[data-spread] .bb-pic { float: none; width: 100%; margin: calc(var(--bk-lead) * 0.5) 0; break-inside: avoid; text-indent: 0; text-align: center; hyphens: manual; }
+  /* The frame fits the picture at its tallest (just over half a page), and keeps that size before the picture loads, so pages never shift. */
+  [data-reader-edition] .rd-book[data-spread] .bb-pic-open { border-radius: 0; background: none; width: min(100%, var(--bk-text) * 0.55 * var(--ratio)); margin-inline: auto; }
+  [data-reader-edition] .rd-book[data-spread] .bb-pic img { width: 100%; height: auto; max-height: none; margin: 0; }
+  [data-reader-edition="gutenberg"] .rd-book[data-spread] .bb-pic img { filter: none; }
+  [data-reader-edition="gutenberg"][data-reader-mode="night"] .rd-book[data-spread] .bb-text .bb-pic img { filter: brightness(0.72); }
+  [data-reader-edition] .rd-book[data-spread] .bb-pic figcaption { color: inherit; line-height: 1.35; }
+  [data-reader-edition] .rd-book[data-spread] .bb-pic figcaption strong { color: inherit; }
+}
+@media screen and (max-width: 700px) {
+  :root[data-view="read"][data-reader-edition] .bb-main { padding: 0.5rem 0.5rem 5rem; }
+}
+@media print { .bb-ed-head { display: none; } }
+
+/* ── Display panel ───────────────────────────────────── */
+.bb-printings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.bb-printings button {
+  display: grid; align-content: center; gap: 0.1rem; min-height: 3.5rem; padding: 0.4rem 0.5rem; cursor: pointer;
+  border: 1px solid var(--bb-line); border-radius: 10px; background: var(--bb-bg); color: var(--bb-text); text-align: center; line-height: 1.2;
+}
+.bb-printings button:first-child { grid-column: 1 / -1; min-height: 2.9rem; }
+.bb-printings button[aria-pressed="true"] { border-color: var(--bb-accent); box-shadow: inset 0 0 0 1px var(--bb-accent); background: var(--bb-accent-soft); }
+.bb-printings span { font-size: 1.02rem; }
+.bb-printings small { font-size: 0.78rem; color: var(--bb-muted); }
+body.bible-page .bb-printings [data-edition="gutenberg"] span, body.bible-page .bb-printings [data-edition="king1611"] span { font-family: "Bible Blackletter", serif !important; font-size: 1.2rem; }
+body.bible-page .bb-printings [data-edition="geneva"] span { font-family: "Reader Fell", serif !important; font-size: 1.12rem; }
+body.bible-page .bb-printings [data-edition="baskerville"] span { font-family: "Bible Baskerville", serif !important; }
+body.bible-page .bb-printings [data-edition="doves"] span { font-family: "Bible Cardo", serif !important; font-size: 1.1rem; }
+body.bible-page .bb-printings [data-edition="india"] span { font-family: "Reader Old Standard", serif !important; font-size: 1.08rem; }
+.bb-display .bb-about { margin: 0.2rem 0 0; font-size: 0.88rem; line-height: 1.45; color: var(--bb-text); }
+.bb-display .bb-seg.bb-wrap { flex-wrap: wrap; border-radius: 14px; max-width: none; }
+.bb-display .bb-seg.bb-wrap button { flex: 1 1 28%; }
+.bb-display .bb-seg.bb-lights button { flex-basis: 44%; }
+.bb-toggle {
+  display: grid; gap: 0.1rem; width: 100%; min-height: 2.9rem; padding: 0.45rem 3.6rem 0.45rem 0.75rem; position: relative; text-align: left; cursor: pointer;
+  border: 1px solid var(--bb-line); border-radius: 10px; background: transparent; color: var(--bb-text); font-size: 0.92rem; font-weight: 600; line-height: 1.3;
+}
+.bb-toggle[hidden] { display: none; }
+.bb-toggle small { font-size: 0.8rem; font-weight: 400; color: var(--bb-muted); }
+.bb-toggle::before, .bb-toggle::after { content: ""; position: absolute; top: 50%; border-radius: 999px; transform: translateY(-50%); transition: right 0.15s ease, background-color 0.15s ease; }
+.bb-toggle::before { right: 0.75rem; width: 2.3rem; height: 1.3rem; border: 2px solid var(--bb-muted); box-sizing: border-box; }
+.bb-toggle::after { right: 1.85rem; width: 0.75rem; height: 0.75rem; background: var(--bb-muted); }
+.bb-toggle[aria-pressed="true"]::before { border-color: var(--bb-accent); background: var(--bb-accent); }
+.bb-toggle[aria-pressed="true"]::after { right: 1.05rem; background: var(--bb-accent-text); }
+.bb-toggle:focus-visible, .bb-printings button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+.bb-display .rd-slider { font-size: 0.92rem; }
+@media (prefers-reduced-motion: reduce) { .bb-toggle::before, .bb-toggle::after { transition: none; } }

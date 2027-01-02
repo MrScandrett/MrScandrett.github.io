@@ -71,6 +71,7 @@ export function createComfort({ store, settings, reflow, mode, setMode, reading 
     const color = lightColor(now);
     layer.hidden = color.every((v) => v === 255);
     layer.style.backgroundColor = `rgb(${color})`;
+    root.style.setProperty("--rd-light", layer.hidden ? "transparent" : `rgb(${color})`);
   }
 
   function render() {
@@ -138,6 +139,10 @@ export function createComfort({ store, settings, reflow, mode, setMode, reading 
     card.hidden = false;
   }, 1000);
   setInterval(light, 60000);
+
+  // The site's contrast guard doesn't watch these, and would keep the ink it chose for the last page color.
+  // Run it now, not next frame: buttons fade, and half-way through is the wrong color to measure.
+  new MutationObserver(() => window.ClassroomOSContrastGuard?.runNow()).observe(root, { attributeFilter: ["data-reader-mode", "data-reader-edition"] });
 
   return { render, press };
 }

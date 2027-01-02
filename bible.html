@@ -9,11 +9,21 @@
   <link rel="stylesheet" href="assets/css/classroom-home.css" />
   <link rel="stylesheet" href="assets/css/reader-fonts.css" />
   <link rel="stylesheet" href="assets/css/pages/bible.css" />
+  <link rel="stylesheet" href="assets/css/components/bible-pictures.css" />
+  <link rel="stylesheet" href="assets/css/pages/reader-comfort.css" />
+  <link rel="stylesheet" href="assets/css/pages/reader-editions.css" />
+  <link rel="stylesheet" href="assets/css/pages/bible-editions.css" />
   <script>
     try {
       var d = document.documentElement;
       var m = localStorage.getItem('reader:mode');
       if (m) d.dataset.readerMode = m;
+      var ed = localStorage.getItem('bible:edition');
+      if (ed) {
+        d.dataset.readerEdition = ed;
+        if (!m) d.dataset.readerMode = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper';
+      }
+      if (localStorage.getItem('bible:letters') === 'plain') d.dataset.bibleLetters = 'plain';
       var s = Number(localStorage.getItem('bible:size'));
       if (s) d.style.setProperty('--bb-scale', s / 100);
       d.dataset.bibleLayout = localStorage.getItem('bible:layout') || 'auto';
@@ -91,12 +101,46 @@
   <div class="bb-display" id="bbDisplay" role="region" aria-label="Display settings" hidden>
     <p class="bb-preview" aria-hidden="true">In the beginning God created the heavens and the earth.</p>
     <fieldset>
-      <legend>Page</legend>
-      <div class="bb-seg" role="group">
+      <legend>Printing</legend>
+      <div class="bb-printings" id="bbPrintings" role="group" aria-label="Printing">
+        <button type="button" data-edition="" aria-pressed="true"><span>Screen</span><small>Clean and scrolling</small></button>
+      </div>
+      <p class="bb-about" id="bbAbout" aria-live="polite" hidden></p>
+      <button type="button" class="bb-btn" id="bbWords" hidden></button>
+      <button type="button" class="bb-toggle" id="bbLetters" aria-pressed="false" data-paper-only hidden>
+        <span>Easy letters</span><small>Keep the old page, with clear modern type</small>
+      </button>
+    </fieldset>
+    <fieldset>
+      <legend>Page color</legend>
+      <div class="bb-seg bb-wrap" role="group" aria-label="Page color">
         <button type="button" data-mode="paper" aria-pressed="false">Paper</button>
         <button type="button" data-mode="sepia" aria-pressed="false">Sepia</button>
+        <button type="button" data-mode="dusk" aria-pressed="false">Dusk</button>
         <button type="button" data-mode="night" aria-pressed="false">Night</button>
+        <button type="button" data-mode="ember" aria-pressed="false">Ember</button>
       </div>
+    </fieldset>
+    <fieldset>
+      <legend>Eye comfort</legend>
+      <div class="bb-seg bb-wrap bb-lights" role="group" aria-label="Reading light">
+        <button type="button" data-light="day" aria-pressed="false">Day</button>
+        <button type="button" data-light="evening" aria-pressed="false">Evening</button>
+        <button type="button" data-light="bedtime" aria-pressed="false">Bedtime</button>
+        <button type="button" data-light="sore" aria-pressed="false">Sore eyes</button>
+      </div>
+      <label class="rd-slider" for="bbWarm">Warmth <output data-comfort-out="warm">Off</output>
+        <input type="range" min="0" max="100" step="5" value="0" id="bbWarm" aria-label="Warmth" data-comfort-range="warm" />
+      </label>
+      <label class="rd-slider" for="bbDim">Dimming <output data-comfort-out="dim">Off</output>
+        <input type="range" min="0" max="60" step="5" value="0" id="bbDim" aria-label="Dimming" data-comfort-range="dim" />
+      </label>
+      <button type="button" class="bb-toggle" data-comfort="evening" aria-pressed="false">
+        <span>Warm and dim at night</span><small>By itself, from 7 pm to 6 am</small>
+      </button>
+      <button type="button" class="bb-toggle" data-comfort="breaks" aria-pressed="false">
+        <span>Eye breaks</span><small>Every 20 minutes, look far away for 20 seconds</small>
+      </button>
     </fieldset>
     <fieldset>
       <legend>Text size <output id="bbSizeOut">100%</output></legend>
@@ -115,6 +159,26 @@
       </div>
     </fieldset>
     <fieldset>
+      <legend>Ink</legend>
+      <div class="bb-seg" role="group" aria-label="Ink strength">
+        <button type="button" data-comfort="ink" value="soft" aria-pressed="false">Soft</button>
+        <button type="button" data-comfort="ink" value="standard" aria-pressed="true">Standard</button>
+        <button type="button" data-comfort="ink" value="strong" aria-pressed="false">Strong</button>
+      </div>
+      <button type="button" class="bb-toggle" data-comfort="heavy" aria-pressed="false">
+        <span>Heavier letters</span><small>Thicker strokes, easier on tired eyes</small>
+      </button>
+      <button type="button" class="bb-toggle" data-comfort="spaced" aria-pressed="false">
+        <span>Wider letter spacing</span><small>More room between letters and words</small>
+      </button>
+      <button type="button" class="bb-toggle" data-comfort="ragged" aria-pressed="true" data-paper-only hidden>
+        <span>Even right edge</span><small>Off keeps every word space the same</small>
+      </button>
+      <button type="button" class="bb-toggle" data-comfort="texture" aria-pressed="true" data-paper-only hidden>
+        <span>Paper texture</span><small>Off for a smooth, plain page</small>
+      </button>
+    </fieldset>
+    <fieldset data-screen-only>
       <legend>Column width</legend>
       <div class="bb-seg" role="group">
         <button type="button" data-width="34" aria-pressed="false">Narrow</button>
@@ -122,7 +186,7 @@
         <button type="button" data-width="52" aria-pressed="false">Wide</button>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset data-screen-only>
       <legend>Typeface</legend>
       <div class="bb-seg bb-face-options" role="group" aria-label="Typeface">
         <button type="button" data-face="serif" aria-pressed="false">Serif</button>
@@ -140,10 +204,18 @@
     <fieldset>
       <legend>Verses</legend>
       <div class="bb-seg" role="group">
-        <button type="button" data-layout="auto" aria-pressed="false" title="Poetry one verse per line, everything else as paragraphs">Auto</button>
+        <button type="button" data-layout="auto" aria-pressed="false" title="However the page sets it: poetry one verse per line, or the printing's own way">Auto</button>
         <button type="button" data-layout="flow" aria-pressed="false">Paragraph</button>
         <button type="button" data-layout="lines" aria-pressed="false">Verse by verse</button>
       </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pictures</legend>
+      <div class="bb-seg" role="group" aria-label="Pictures beside the verses">
+        <button type="button" data-pictures="off" aria-pressed="true">Off</button>
+        <button type="button" data-pictures="on" aria-pressed="false">Beside the verses</button>
+      </div>
+      <button type="button" class="bb-btn" id="bbGalleryBtn">Open the picture gallery</button>
     </fieldset>
     <fieldset>
       <legend>Highlight</legend>
@@ -203,6 +275,13 @@
       </div>
     </div>
   </div>
+
+  <div class="rd-break" id="rdBreak" role="status" hidden>
+    <span id="rdBreakCount" aria-hidden="true">20</span>
+    <p><strong>Rest your eyes</strong> Look at something far away for 20 seconds.</p>
+    <button type="button" class="bb-btn" id="rdBreakSkip">Skip</button>
+  </div>
+  <div class="rd-light" id="rdLight" aria-hidden="true" hidden></div>
 
   <p class="bb-sr" id="bbStatus" role="status" aria-live="polite"></p>
 

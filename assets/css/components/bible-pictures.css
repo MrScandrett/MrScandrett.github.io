@@ -1,0 +1,110 @@
+/* Pictures in the Bible reader (assets/js/bible-pictures.mjs): beside the verses, and in the wide gallery. */
+
+/* ── Beside the text ─────────────────────────────────────────────── */
+.bb-text:has(.bb-pic) { display: flow-root; container-type: inline-size; }
+.bb-pic {
+  float: right; clear: both; width: 46%;
+  margin: 0.45rem 0 0.9rem 1.5rem; padding: 0;
+  font-family: var(--bb-ui); text-wrap: balance;
+}
+.bb-pic--left { float: left; margin: 0.45rem 1.5rem 0.9rem 0; }
+.bb-pic--tall { width: 34%; }
+.bb-pic--wide, .bb-text--lines .bb-pic { float: none; width: 100%; margin: 1.1rem 0 1.3rem; }
+.bb-text--lines .bb-pic { width: min(100%, 26rem); margin-inline: auto; }
+.bb-text--lines .bb-pic--wide { width: 100%; }
+.bb-text--lines .bb-pic--tall { width: min(100%, 17rem); }
+.bb-pic-open {
+  display: block; width: 100%; padding: 0; border: 1px solid var(--bb-line); border-radius: 10px;
+  overflow: hidden; background: var(--bb-bg); cursor: zoom-in;
+}
+.bb-pic-open:hover { border-color: var(--bb-accent); }
+.bb-pic-open:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+.bb-pic img { display: block; width: 100%; height: auto; }
+.bb-pic figcaption { margin-top: 0.4rem; font-size: 0.8rem; line-height: 1.4; color: var(--bb-muted); }
+.bb-pic figcaption strong { display: block; font-size: 0.9rem; color: var(--bb-text); }
+@container (max-width: 30rem) {
+  .bb-pic, .bb-pic--left { float: none; width: 100%; margin: 1rem 0 1.2rem; }
+  .bb-pic--tall { width: min(100%, 15rem); margin-inline: auto; }
+}
+.bb-pic-entry { margin: 0 0 1.5rem; }
+@media print { .bb-pic { break-inside: avoid; } .bb-gal { display: none !important; } }
+
+/* ── Gallery: one wide strip of every picture. Dark in every theme, like a darkened gallery. ── */
+.bb-gal {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: #14110e; color: #f6f0e6; font-family: var(--bb-ui);
+  --focus-ring: #f0b46b; --vr-ring: #f0b46b; /* the day themes' blue ring can't be seen on black */
+}
+.bb-gal[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.bb-gal::backdrop { background: #14110e; }
+.bb-gal-bar {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: max(0.7rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.7rem max(1rem, env(safe-area-inset-left));
+}
+.bb-gal-gap { flex: 1; }
+.bb-gal-count { font-size: 0.9rem; color: #cfc5b4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bb-gal-btn, .bb-gal-jump {
+  min-height: 2.75rem; min-width: 2.75rem; padding: 0.4rem 1rem;
+  border: 1px solid rgba(246, 240, 230, 0.32); border-radius: 999px;
+  background: #241f19; color: #f6f0e6; font: inherit; font-size: 0.95rem; font-weight: 600;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.bb-gal-jump { min-width: 0; max-width: 12rem; text-overflow: ellipsis; }
+.bb-gal-btn:hover:not(:disabled), .bb-gal-jump:hover { background: #3a3228; }
+.bb-gal-btn:disabled { opacity: 0.35; cursor: default; }
+.bb-gal :focus-visible { outline: 3px solid #f0b46b; outline-offset: 2px; }
+
+.bb-gal-track {
+  position: relative; display: flex; align-items: center; gap: clamp(0.8rem, 2vw, 2rem);
+  margin: 0; padding: 0.5rem 50vw; list-style: none;
+  overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: thin; scrollbar-color: #6d6152 transparent;
+}
+.bb-gal-track.is-playing { scroll-snap-type: none; }
+.bb-gal-slide { flex: none; scroll-snap-align: center; }
+.bb-gal-slide button {
+  display: block; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #2a241d;
+  cursor: pointer; opacity: 0.42; transition: opacity 0.35s ease;
+}
+.bb-gal-slide.is-on button, .is-playing .bb-gal-slide button { opacity: 1; cursor: default; }
+.bb-gal-slide button:hover { opacity: 0.8; }
+.bb-gal-slide.is-on button:hover { opacity: 1; }
+/* As tall as the strip allows, unless that would make it wider than the screen. --ratio is width / height. */
+.bb-gal-slide img {
+  display: block; width: auto; aspect-ratio: var(--ratio);
+  height: min(100dvh - 17rem, 88vw / var(--ratio));
+}
+
+.bb-gal-foot {
+  display: flex; align-items: center; justify-content: center; gap: clamp(0.6rem, 2vw, 2rem);
+  padding: 0.6rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.bb-gal-step { font-size: 1.5rem; line-height: 1; padding: 0.3rem; flex: none; }
+.bb-gal-text { flex: 0 1 46rem; min-width: 0; min-height: 9.4rem; text-align: center; display: grid; align-content: center; gap: 0.35rem; }
+.bb-gal-title { margin: 0; font-family: var(--bb-face); font-size: clamp(1.25rem, 2.6vw, 1.75rem); line-height: 1.2; color: inherit; }
+.bb-gal-verse {
+  margin: 0; font-family: var(--bb-face); font-size: 1.02rem; line-height: 1.45; color: #e3d9c8;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.bb-gal-verse:empty { display: none; }
+.bb-gal-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 1rem; }
+.bb-gal-read { display: inline-flex; align-items: center; min-height: 2.5rem; background: #f0b46b; border-color: #f0b46b; color: #17130e; }
+.bb-gal-read:hover:not(:disabled) { background: #f7c98d; }
+.bb-gal-credit { margin: 0; font-size: 0.85rem; color: #cfc5b4; }
+.bb-gal-credit a { color: inherit; }
+@media (max-width: 560px) {
+  .bb-gal-bar { gap: 0.4rem; padding-inline: 0.6rem; }
+  .bb-gal-bar .bb-gal-btn { flex: none; padding-inline: 0.6rem; }
+  .bb-gal-jump { flex: 0 1 8rem; padding-inline: 0.8rem 0.3rem; }
+  .bb-gal-count { font-size: 0.8rem; }
+  .bb-gal-text { min-height: 11rem; }
+  .bb-gal-slide img { height: min(100dvh - 19.5rem, 88vw / var(--ratio)); }
+  .bb-gal-step { display: none; }
+}
+@media (max-height: 520px) {
+  .bb-gal-verse { display: none; }
+  .bb-gal-text { min-height: 0; }
+  .bb-gal-slide img { height: min(100dvh - 12rem, 88vw / var(--ratio)); }
+}
+@media (prefers-reduced-motion: reduce) { .bb-gal-slide button { transition: none; } }

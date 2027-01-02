@@ -3,6 +3,8 @@ paths:
   - "reader.html"
   - "assets/js/reader*.mjs"
   - "assets/css/pages/reader*.css"
+  - "assets/js/bible-editions.mjs"
+  - "assets/css/pages/bible-editions.css"
 ---
 
 # The Reader: paper editions and eye comfort
@@ -12,7 +14,8 @@ paths:
 ## Paper editions (`reader-pages.mjs`, `reader-editions.css`)
 
 An edition (Display > Edition, `data-reader-edition` on `<html>`) sets a chapter as real pages that turn, with period type and paper.
-Only `paperback70` exists. To add one: an entry in `EDITIONS` (fonts to wait for, line spacing, paper grain), a `data-edition` button in
+Only `paperback70` exists here; the Bible reader has its own set on the same pages (`bible.md`, "Printings"), so check both after changing
+`reader-pages.mjs`. To add one: an entry in `EDITIONS` (fonts to wait for, line spacing, paper grain), a `data-edition` button in
 `reader.html`, and a block of `--rd-*` / `--bk-*` variables in the CSS for each page color (paper, sepia, dusk, night, ember).
 
 - Pages are CSS columns in `#rdPage`, moved with `scrollLeft`. The chapter's DOM is never split, so search, highlights and read-aloud work

@@ -185,7 +185,9 @@
   :is([data-reader-edition] .rd-book[data-narrow], [data-reader-edition][data-reader-ragged] .rd-book)[data-spread] .rd-page { text-align: left; }
   [data-reader-edition][data-reader-smooth] .rd-book[data-spread] .rd-leaf { background-image: linear-gradient(var(--to-spine), transparent 86%, rgba(50, 30, 8, 0.1) 96%, rgba(40, 22, 4, 0.28) 100%); }
   [data-reader-edition] .rd-book[data-spread="2"] > .rd-page { width: calc(var(--bk-column) * 2 + var(--bk-gap) + 16px); column-count: 2; column-width: auto; }
-  [data-reader-edition] .rd-page.has-blank::after { content: ""; display: block; height: 1px; break-before: column; }
+  [data-reader-edition] .rd-book[data-cols="2"] > .rd-page { width: calc(var(--bk-column) * var(--bk-across) + var(--bk-gap) * (var(--bk-across) - 1) + 16px); column-count: var(--bk-across); column-width: auto; }
+  [data-reader-edition] .rd-book[data-spread][data-cols="2"] .rd-copy { width: calc(var(--bk-column) * 2 + var(--bk-gap) + 16px); column-count: 2; column-width: auto; }
+  [data-reader-edition] .rd-page.has-blank::after { content: ""; display: block; height: calc((var(--bk-blank, 1) - 1) * var(--bk-text) + 1px); break-before: column; }
 
   [data-reader-edition] .rd-book[data-spread] .rd-page p { margin: 0; text-indent: 1.5em; }
   [data-reader-edition] .rd-book[data-spread] .rd-page :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure) + p,

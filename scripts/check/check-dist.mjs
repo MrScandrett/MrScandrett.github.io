@@ -21,8 +21,10 @@ const FORBIDDEN = [
 // 28 MiB of headroom for lesson updates while still catching unexpected growth
 // (GitHub Pages itself allows 1 GB). On 10 Dec 2026 more lesson updates (the
 // Green Screen lesson's photos among them) reached 544.0 MiB, so the budget
-// moved to 576 MiB, again ~32 MiB of headroom.
-const MAX_BYTES = 576 * 1024 * 1024;
+// moved to 576 MiB, again ~32 MiB of headroom. On 1 Jan 2027 the site stood at
+// about 570 MiB and the Bible reader's 287 public-domain pictures (up to 38 MiB)
+// needed room, so the budget moved to 640 MiB, ~32 MiB of headroom once more.
+const MAX_BYTES = 640 * 1024 * 1024;
 // A single oversized thumbnail (a full-resolution photo dropped in instead of
 // a resized one) can silently eat most of the MAX_BYTES margin on its own —
 // see vla-telescope.jpg, once 9.1 MiB. Cap individual thumbnails well above
