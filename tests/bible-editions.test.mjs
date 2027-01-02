@@ -9,6 +9,7 @@ test('chapters are numbered in Roman numerals', () => {
   assert.deepEqual([1, 4, 9, 14, 40, 49, 90, 119, 150].map(roman), ['I', 'IV', 'IX', 'XIV', 'XL', 'XLIX', 'XC', 'CXIX', 'CL']);
   assert.equal(chapterHeading('king1611', 23), 'Chap. XXIII.');
   assert.equal(chapterHeading('india', 8), 'Chapter 8');
+  for (const key of Object.keys(PRINTINGS)) assert.match(chapterHeading(key, 23, true), /^Psalm (?:XXIII\.?|23)$/, key);
 });
 
 test('splitting the opening never loses a letter', () => {

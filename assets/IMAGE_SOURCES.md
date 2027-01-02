@@ -24,6 +24,12 @@ United States, where this site is published.
 
 ---
 
+## Bible glossary pictures (`assets/images/bible/glossary/`)
+
+Public-domain and CC0 pictures for the glossary cards in `bible.html`, from Wikimedia Commons (the Matson Collection and other
+Library of Congress photographs, The Met and the American Numismatic Society). Each one's maker, license and source page are in the `pics` part of
+`assets/data/bible/glossary.json`, with those of the lesson pictures the cards reuse; `tests/bible-glossary.test.mjs` checks them.
+
 ## Public Domain — NASA / U.S. Federal Government
 *Works of the U.S. Federal Government. Public domain under 17 U.S.C. § 105.*
 
@@ -257,3 +263,5 @@ specific creator and source records.
 | wilson-cycle-diagram.svg | ClassroomOS original diagram | CC0 | Generated locally |
 
 Modern plate boundary & polygon data (`assets/geodata/tectonics/pb2002-*.json`): Peter Bird (2003), *An updated digital model of plate boundaries* (DOI `10.1029/2001GC000252`), converted to GeoJSON by Hugo Ahlenius (Nordpil) & csterling (`https://github.com/fraxen/tectonicplates`), licensed under **ODC-BY v1.0**. See `assets/geodata/tectonics/sources.json` for SHA-256 hashes.
+
+Bible reader Study map (`assets/data/bible/map.json`): coasts, lakes and rivers from Natural Earth 1:10m (`https://www.naturalearthdata.com/`), public domain, trimmed and simplified by `scripts/build/build-bible-map.mjs`.

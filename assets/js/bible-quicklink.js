@@ -111,6 +111,7 @@
     if (!m) return null;
     var book = findBook(m[1]);
     if (!book) return null;
+    if (single(book) && Number(m[2]) > 1 && !m[3]) return { book: book, ch: 1, v1: Math.min(Number(m[2]), book.verses[0]), v2: 0 }; // "Jude 3" is verse 3
     var ch = m[2] ? Math.min(Math.max(1, Number(m[2])), book.verses.length) : 0;
     return { book: book, ch: ch, v1: m[3] ? Number(m[3]) : 0, v2: m[4] ? Number(m[4]) : 0 };
   }
@@ -131,10 +132,13 @@
     return null;
   }
 
+  // The reader's own wording (bible-refs.mjs): "Psalm 23", and "Jude" and "Jude 3" for a book with one chapter.
+  function single(book) { return book.verses.length === 1; }
+  function placeLabel(book, ch) { return book.slug === 'psalms' ? 'Psalm ' + ch : single(book) ? book.name : book.name + ' ' + ch; }
   function refLabel(ref) {
-    var s = ref.book.name + ' ' + ref.ch;
-    if (ref.v1) s += ':' + ref.v1 + (ref.v2 > ref.v1 ? '–' + ref.v2 : '');
-    return s;
+    if (!ref.v1) return placeLabel(ref.book, ref.ch);
+    var verses = ref.v1 + (ref.v2 > ref.v1 ? '–' + ref.v2 : '');
+    return single(ref.book) ? ref.book.name + ' ' + verses : placeLabel(ref.book, ref.ch) + ':' + verses;
   }
 
   function readerHref(ref) {
@@ -173,7 +177,9 @@
       if (!entry || !entry.book) continue;
       var v1 = m[4] ? Number(m[4]) : 0;
       if (!v1 && (!entry.full || VERSE_ONLY[entry.text])) continue;
-      var ref = validRef(entry.book, Number(m[3]), v1, m[5] ? Number(m[5]) : 0);
+      var ref = single(entry.book) && !v1 && (Number(m[3]) > 1 || m[6]) // "Philemon 10" is verse 10
+        ? validRef(entry.book, 1, Number(m[3]), Number(m[6]) || 0)
+        : validRef(entry.book, Number(m[3]), v1, m[5] ? Number(m[5]) : 0);
       if (!ref) continue;
       if (start > last) out.push(document.createTextNode(text.slice(last, start)));
       out.push(refLink(ref, text.slice(start, re.lastIndex)));
@@ -281,9 +287,14 @@
     var ref = current;
     var t = translation();
     var focus = ref.v1 && !wholeChapter;
-    peek.querySelector('#bq-peek-title').textContent = focus ? refLabel(ref) : ref.book.name + ' ' + ref.ch;
+    peek.querySelector('#bq-peek-title').textContent = focus ? refLabel(ref) : placeLabel(ref.book, ref.ch);
     peek.querySelector('.bq-tr').value = t.code;
     peek.querySelector('[data-open]').href = readerHref(ref);
+    var unit = ref.book.slug === 'psalms' ? 'psalm' : single(ref.book) ? 'book' : 'chapter';
+    peek.querySelector('[data-whole]').textContent = 'Show the whole ' + unit;
+    peek.querySelector('[data-step="-1"]').textContent = '‹ Previous ' + unit;
+    peek.querySelector('[data-step="1"]').textContent = 'Next ' + unit + ' ›';
+    peek.querySelectorAll('[data-step]').forEach(function (b) { b.hidden = single(ref.book); });
     peek.querySelector('[data-whole]').hidden = !focus;
     peek.querySelector('[data-step="-1"]').disabled = ref.ch <= 1;
     peek.querySelector('[data-step="1"]').disabled = ref.ch >= ref.book.verses.length;
@@ -367,7 +378,7 @@
       if (last) {
         var pct = pos && typeof pos.p === 'number' ? Math.round(pos.p * 1000) / 10 : 0;
         links.append(el('a', { className: 'bq-link', href: BIBLE + '#/read/' + last.slug + '/' + saved.last.ch }, [
-          el('strong', { text: 'Continue reading · ' + last.name + ' ' + saved.last.ch }),
+          el('strong', { text: 'Continue reading · ' + placeLabel(last, saved.last.ch) }),
           el('small', { text: pct ? pct + '% of the Bible read on this device' : 'Pick up where you left off' }),
         ]));
       }
@@ -375,7 +386,7 @@
       if (own && own.book) {
         links.append(el('a', { className: 'bq-link', href: BIBLE + '#/book/' + own.book.slug }, [
           el('strong', { text: 'This lesson’s book · ' + own.book.name }),
-          el('small', { text: own.book.verses.length + ' chapters — choose one to read' }),
+          el('small', { text: single(own.book) ? own.book.verses[0] + ' verses' : own.book.verses.length + (own.book.slug === 'psalms' ? ' psalms' : ' chapters') + ' — choose one to read' }),
         ]));
       }
       links.append(el('a', { className: 'bq-link', href: BIBLE }, [

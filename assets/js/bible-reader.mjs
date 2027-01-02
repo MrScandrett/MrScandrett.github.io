@@ -4,6 +4,7 @@
 // Text: assets/data/bible/ (npm run build:bible). Progress stays in this browser:
 //   bible:progress:v1      chapters read, last place, translation, days read
 //   bible:pictures         "on" shows pictures beside the verses (off until chosen)
+//   bible:glossary         "on" underlines names, customs and old words, each with a card (off until chosen)
 //   bible:edition          the printing in use (bible-editions.mjs); reader:comfort is shared with reader.html
 //   reader:pos:bible.html  mirror in the reader's shape ({ title, p, at, label }) so the
 //                          library's reading shelves and My Stuff list the Bible like any book
@@ -11,6 +12,7 @@
 // Routes: #/  ·  #/book/<slug>  ·  #/read/<slug>/<chapter>[/<verse>[-<verse>]]  ·  #/go/<reference>
 
 import { PRINTINGS, chapterHeading, opening } from "./bible-editions.mjs";
+import { isPsalms, isSingle, openUnit, partName, placeName, readNumbers, unitOf, verseName } from "./bible-refs.mjs";
 import { createComfort } from "./reader-comfort.mjs";
 import { createPager, firstFolio, wireTurns } from "./reader-pages.mjs";
 
@@ -60,7 +62,7 @@ function save() {
       title: "The Bible",
       p: Math.round((chaptersRead() / TOTAL) * 10000) / 10000,
       at: state.last.at || Date.now(),
-      label: b ? `${b.name} ${state.last.ch}` : "",
+      label: b ? placeName(b, state.last.ch) : "",
     }));
   }
 }
@@ -167,12 +169,12 @@ function findBook(text) {
 }
 
 function parseRef(text) {
-  const m = norm(text).match(/^((?:[123] ?)?[a-z][a-z ]*?) ?(?:(\d+)(?: ?: ?(\d+)(?: ?[-–] ?(\d+))?)?)?$/);
+  const m = norm(text).match(/^((?:[123] ?)?[a-z][a-z ]*?) ?(?:(\d+)(?: ?: ?(\d+)(?: ?[-–] ?(\d+))?| ?[-–] ?(\d+))?)?$/);
   if (!m) return null;
   const book = findBook(m[1]);
   if (!book) return null;
-  const ch = m[2] ? Math.min(Math.max(1, Number(m[2])), book.verses.length) : 0;
-  return { book, ch, v1: m[3] ? Number(m[3]) : 0, v2: m[4] ? Number(m[4]) : 0 };
+  if (m[5] && !isSingle(book)) return null; // "Genesis 1-3" is more than one page can show
+  return { book, ...readNumbers(book, ...[m[2], m[3], m[4], m[5]].map((n) => Number(n) || 0)) };
 }
 
 const readHref = (slug, ch, v1, v2) => `${PAGE}#/read/${slug}/${ch}` + (v1 ? `/${v1}${v2 && v2 > v1 ? "-" + v2 : ""}` : "");
@@ -236,7 +238,7 @@ function speakVerses(nodes, btn) {
 
 /* ── Pictures (bible-pictures.mjs, fetched only when wanted) ─────── */
 const picturesOn = () => store.get("bible:pictures") === "on";
-const pictureRef = (pic) => `${bySlug.get(pic.b)?.name} ${pic.c}:${pic.v}`;
+const pictureRef = (pic) => verseName(bySlug.get(pic.b), pic.c, pic.v);
 
 async function openPictures(id) {
   try {
@@ -269,6 +271,55 @@ function setPictures(on) {
   rerenderChapter();
 }
 
+/* ── Glossary (bible-glossary.mjs, fetched only when wanted) ─────── */
+const glossaryOn = () => store.get("bible:glossary") === "on";
+let glossary = null; // { data, openCard } once loaded
+
+/* Loads the glossary. Null if it's off or can't load: like the pictures, it never holds up the text. */
+async function chapterGlossary() {
+  if (!glossaryOn()) return null;
+  try {
+    const { loadGlossary, underline, openCard } = await import("./bible-glossary.mjs");
+    glossary = { data: await loadGlossary(), openCard };
+    return (text, where) => underline(text, glossary.data, where);
+  } catch {
+    announce("The glossary couldn't load. Check your connection and try again.");
+    return null;
+  }
+}
+
+function setGlossary(on) {
+  store.set("bible:glossary", on ? "on" : "off");
+  announce(on ? "Glossary on. Press an underlined word to see what it means." : "Glossary off.");
+  rerenderChapter();
+}
+
+function openTerm(term) {
+  const verse = term.closest(".bb-v")?.dataset.v;
+  glossary?.openCard(term, glossary.data, {
+    books,
+    ref: verseName(currentRead.book, currentRead.ch, verse),
+    hrefOf: (slug, ch, v) => readHref(slug, ch, v),
+    openPicture: openPictures,
+  });
+}
+/* ── Study (bible-study.mjs, fetched only when wanted) ───────────── */
+async function openStudyPanel(b, ch, button) {
+  button.setAttribute("aria-busy", "true");
+  try {
+    const [{ openStudy }, chapters] = await Promise.all([import("./bible-study.mjs"), loadBook(state.tr, b.slug)]);
+    if (currentRead?.book !== b || currentRead.ch !== ch) return;
+    await openStudy({ book: b, bookIndex: books.indexOf(b), ch, tr: state.tr, verses: chapters[ch - 1] || [], reader: { books, hrefOf: (slug, c, v) => readHref(slug, c, v), openPicture: openPictures } });
+  } catch {
+    announce("The Study panel couldn't load. Check your connection and try again.");
+  } finally { button.removeAttribute("aria-busy"); }
+}
+
+main.addEventListener("keydown", (e) => {
+  const term = (e.key === "Enter" || e.key === " ") && e.target.closest?.(".bb-term");
+  if (term) { e.preventDefault(); openTerm(term); }
+});
+
 /* ── Views ───────────────────────────────────────────────────────── */
 function setView(title, ...nodes) {
   stopSpeaking();
@@ -281,6 +332,12 @@ function focusHeading() {
   const heading = main.querySelector("h1, h2");
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
+
+const glossaryIcon = () =>
+  h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M5 15 9 5l4 10M6.4 11.5h5.2M4 20h16" }), h("circle", { cx: "17.5", cy: "12.5", r: "2.5" }), h("path", { d: "M20 10v5" }));
+
+const studyIcon = () =>
+  h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" }), h("circle", { cx: "12", cy: "10", r: "2.3" }));
 
 const pictureIcon = () =>
   h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" },
@@ -339,7 +396,7 @@ async function fillVotd(card) {
     ),
     h("blockquote", { class: "bb-votd-text" }, h("p", { text: `“${text}”` })),
     h("div", { class: "bb-actions" },
-      ref?.ch ? h("a", { class: "bb-btn bb-primary", href: readHref(ref.book.slug, ref.ch, ref.v1, ref.v2) }, `Read ${ref.book.name} ${ref.ch} →`) : null,
+      ref?.ch ? h("a", { class: "bb-btn bb-primary", href: readHref(ref.book.slug, ref.ch, ref.v1, ref.v2) }, `Read ${placeName(ref.book, ref.ch)} →`) : null,
       listen),
     h("p", { class: "bb-fine", text: data?.sourceLabel ? `${data.sourceLabel} · Verse shared with the ClassroomOS home page` : "" }));
 }
@@ -365,7 +422,7 @@ function continueCard() {
           .map(([slug, ch, note, cat]) => h("li", null,
             h("a", { href: readHref(slug, ch), "data-cat": cat, class: "bb-start-tile" },
               h("div", { class: "bb-start-info" },
-                h("strong", { text: `${bySlug.get(slug).name} ${ch}` }),
+                h("strong", { text: placeName(bySlug.get(slug), ch) }),
                 h("span", { class: "bb-start-note", text: note })
               ),
               h("span", { class: "bb-start-cat", text: cat })
@@ -376,12 +433,12 @@ function continueCard() {
   const pct = Math.round((done / total) * 100);
   return h("article", { class: "bb-card bb-continue" },
     h("p", { class: "bb-kicker", text: "Continue reading" }),
-    h("h2", { text: `${place.book.name} ${place.ch}` }),
-    h("p", { class: "bb-fine", text: `${done} of ${plural(total, "chapter")} read in ${place.book.name} (${pct}%)` }),
+    h("h2", { text: placeName(place.book, place.ch) }),
+    h("p", { class: "bb-fine", text: isSingle(place.book) ? (done ? "Read" : "Not read yet") : `${done} of ${plural(total, unitOf(place.book))} read in ${place.book.name} (${pct}%)` }),
     meter(done / total, `${place.book.name} progress`),
     h("div", { class: "bb-actions" },
       h("a", { class: "bb-btn bb-primary", href: readHref(place.book.slug, place.ch) }, "Continue Reading →"),
-      h("a", { class: "bb-btn", href: `${PAGE}#/book/${place.book.slug}` }, "All chapters")));
+      h("a", { class: "bb-btn", href: `${PAGE}#/book/${place.book.slug}` }, isSingle(place.book) ? "Book info" : `All ${unitOf(place.book)}s`)));
 }
 
 function statsRow() {
@@ -451,6 +508,9 @@ function shelf(testament, title) {
       h("ul", { class: "bb-tiles" }, list.filter((b) => b.cat === cat).map(tile)))));
 }
 
+/** How far through a book, or how long it is: "3/50", "50 ch", "150 psalms", "25 verses". */
+const badge = (b, done) => (isSingle(b) ? (done ? "✓" : `${b.verses[0]} verses`) : done ? `${done}/${b.verses.length}` : `${b.verses.length} ${isPsalms(b) ? "psalms" : "ch"}`);
+
 function tile(b) {
   const done = readSet(b.slug).size;
   const total = b.verses.length;
@@ -460,15 +520,13 @@ function tile(b) {
       class: "bb-tile" + (finished ? " is-done" : done ? " is-started" : ""),
       href: `${PAGE}#/book/${b.slug}`,
       "data-cat": b.cat,
-      "aria-label": `${b.name}, ${plural(total, "chapter")}${finished ? ", finished" : done ? `, ${done} read` : ""}`
+      "aria-label": `${b.name}, ${plural(total, unitOf(b))}${finished ? ", finished" : done ? `, ${done} read` : ""}`
     },
       h("div", { class: "bb-tile-top" },
         h("span", { class: "bb-tile-name", text: b.name }),
         finished
           ? h("span", { class: "bb-tile-badge is-done", text: "✓ Done" })
-          : done
-          ? h("span", { class: "bb-tile-badge is-started", text: `${done}/${total}` })
-          : h("span", { class: "bb-tile-badge", text: `${total} ch` })
+          : h("span", { class: `bb-tile-badge${done ? " is-started" : ""}`, text: badge(b, done) })
       ),
       done && !finished ? meter(done / total, `${b.name} progress`) : null
     ));
@@ -480,7 +538,7 @@ function renderBook(b) {
   const total = b.verses.length;
   const firstUnread = b.verses.findIndex((_, i) => !read.has(i + 1)) + 1;
   const start = firstUnread || 1;
-  const label = !read.size ? `Start ${b.name} 1` : firstUnread ? `Continue at chapter ${firstUnread}` : "Read again from chapter 1";
+  const label = !read.size ? `Start ${placeName(b, 1)}` : isSingle(b) ? `Read ${b.name} again` : firstUnread ? `Continue at ${unitOf(b)} ${firstUnread}` : `Read again from ${unitOf(b)} 1`;
   const info = bookWiki[b.slug] || {};
 
   const context = [["Author", info.author], ["Date", info.date], ["Origin", info.place], ["Audience", info.audience]]
@@ -490,7 +548,7 @@ function renderBook(b) {
   if (ref?.v1 && ref.book.slug === b.slug) {
     const quote = h("blockquote");
     const link = h("a", { href: readHref(b.slug, ref.ch, ref.v1, ref.v2) },
-      info.keyVerse.ref + " · " + translation().label + " →");
+      verseName(b, ref.ch, ref.v1 + (ref.v2 > ref.v1 ? "–" + ref.v2 : "")) + " · " + translation().label + " →");
     keyVerse = h("div", { class: "bb-book-keyverse" },
       h("div", { class: "bb-keyverse-header" },
         h("span", { class: "bb-keyverse-title", text: "Read in context" }), link),
@@ -553,7 +611,7 @@ function renderBook(b) {
         } }, "Clear progress") : null
       ),
       h("div", { class: "bb-progress-box" },
-        h("p", { class: "bb-fine", text: `${read.size} of ${plural(total, "chapter")} read (${Math.round((read.size / total) * 100)}%)` }),
+        h("p", { class: "bb-fine", text: isSingle(b) ? (read.size ? "Read" : "Not read yet") : `${read.size} of ${plural(total, unitOf(b))} read (${Math.round((read.size / total) * 100)}%)` }),
         meter(read.size / total, `${b.name} progress`)
       )
     )
@@ -564,8 +622,8 @@ function renderBook(b) {
   const chapterTitles = compact ? (info.outline || []).map(([, title]) => title) : [];
   const chapters = h("section", { class: "bb-chapters-sec" },
       h("div", { class: "bb-chapters-head" },
-        h("h2", { class: "bb-sub", text: "Chapters" }),
-        h("span", { class: "bb-fine", text: `${plural(total, "chapter")} · ${b.verses.reduce((sum, n) => sum + n, 0).toLocaleString()} verses` })
+        h("h2", { class: "bb-sub", text: single ? "Read the book" : isPsalms(b) ? "Psalms" : "Chapters" }),
+        h("span", { class: "bb-fine", text: `${single ? "" : `${plural(total, unitOf(b))} · `}${b.verses.reduce((sum, n) => sum + n, 0).toLocaleString()} verses` })
       ),
       h("ol", { class: total <= 8 ? "bb-chapters bb-short" : "bb-chapters" }, b.verses.map((count, i) => {
         const ch = i + 1;
@@ -573,16 +631,16 @@ function renderBook(b) {
         return h("li", null, h("a", {
           class: "bb-ch" + (done ? " is-read" : "") + (state.last?.slug === b.slug && state.last.ch === ch ? " is-last" : ""),
           href: readHref(b.slug, ch),
-          "aria-label": `Chapter ${ch}, ${chapterTitles[i] || ""} ${count} verses${done ? ", read" : ""}`,
+          "aria-label": `${partName(b, ch)}, ${chapterTitles[i] || ""} ${count} verses${done ? ", read" : ""}`,
           title: `${count} verses`,
         }, done ? h("span", { class: "bb-ch-done-icon", "aria-hidden": "true", text: "✓" }) : null, total <= 8 ? [
-          h("strong", { text: chapterTitles[i] ? ch + " · " + chapterTitles[i] : "Chapter " + ch }),
+          h("strong", { text: chapterTitles[i] ? ch + " · " + chapterTitles[i] : partName(b, ch) }),
           h("small", { text: count + " verses" })
         ] : String(ch)));
       }))
     );
   const outline = info.outline && h("nav", { class: "bb-outline", "aria-label": b.name + " reading guide" },
-    h("h2", { text: single ? "Explore by verse" : "Explore by chapter" }),
+    h("h2", { text: single ? "Explore by verse" : `Explore by ${unitOf(b)}` }),
     h("ol", null, info.outline.map(([from, title], i) => {
       const next = info.outline[i + 1];
       const end = next ? next[0] - 1 : single ? b.verses[0] : total;
@@ -664,8 +722,9 @@ function turned(verse = 0) {
   if (counted.key !== key) counted.clear();
   counted.key = key;
   counted.set(ch - 1, leaves.pages);
-  const heading = root.dataset.readerEdition === "gutenberg" ? `${b.name} ${chapterHeading("gutenberg", ch)}` : chapterHeading(root.dataset.readerEdition, ch);
-  const one = leaves.spread === 1 && (b.verses.length > 1 ? `${b.name} · ${chapterHeading(root.dataset.readerEdition, ch)}` : b.name); // a lone page names both
+  const edition = root.dataset.readerEdition, words = isSingle(b) ? b.name : chapterHeading(edition, ch, isPsalms(b));
+  const heading = edition === "gutenberg" && !isSingle(b) && !isPsalms(b) ? `${b.name} ${words}` : words;
+  const one = leaves.spread === 1 && (isSingle(b) || isPsalms(b) ? words : `${b.name} · ${words}`); // a lone page names both
   leaves.label({ title: one || b.name, chapter: one || heading, folio: firstFolio(ch - 1, b.verses, counted, leaves.facing) });
   sheet.book.style.setProperty("--bk-read", ((ch - 1 + leaves.view / leaves.views) / b.verses.length).toFixed(3));
   sheet.back.disabled = !leaves.view && !neighbor(b, ch, -1);
@@ -738,7 +797,7 @@ function dressChapter(b, ch, blocks) {
   }
   return [h("div", { class: "bb-ed-head", "aria-hidden": "true" },
     ch === 1 && h("p", { class: "bb-ed-book", text: b.name }),
-    b.verses.length > 1 && h("p", { class: "bb-ed-chap", text: chapterHeading(key, ch) })), ...blocks];
+    !isSingle(b) && h("p", { class: "bb-ed-chap", text: chapterHeading(key, ch, isPsalms(b)) })), ...blocks];
 }
 
 let renders = 0;
@@ -760,14 +819,14 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
   const text = paged ? sheet.page : h("div", { lang: "en" });
   text.className = "bb-text rd-page";
   text.replaceChildren(
-    h("div", { class: "bb-skel", role: "status", "aria-label": `Loading ${b.name} ${ch}` }, ...[0, 1, 2, 3, 4, 5, 6].map(() => h("span"))));
+    h("div", { class: "bb-skel", role: "status", "aria-label": `Loading ${placeName(b, ch)}` }, ...[0, 1, 2, 3, 4, 5, 6].map(() => h("span"))));
   const listen = window.speechSynthesis
     ? h("button", {
         type: "button",
         class: "bb-btn bb-btn-listen",
         id: "bbListen",
         "aria-pressed": "false",
-        title: `Listen to ${b.name} ${ch}`,
+        title: `Listen to ${placeName(b, ch)}`,
         onclick: (e) => speakVerses([...text.querySelectorAll(".bb-v")], e.currentTarget)
       },
         h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "bb-icon" },
@@ -777,45 +836,51 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
   const mark = h("button", { type: "button", class: "bb-mark", "aria-pressed": String(isRead(b.slug, ch)), onclick: () => {
       const on = !isRead(b.slug, ch);
       setRead(b.slug, ch, on);
-      syncMark(mark, on);
-      if (on && readSet(b.slug).size === b.verses.length) announce(`Chapter marked as read. You've finished every chapter of ${b.name}!`);
-      else announce(on ? `${b.name} ${ch} marked as read.` : `${b.name} ${ch} marked as unread.`);
+      syncMark(mark, on, b);
+      const name = placeName(b, ch);
+      if (on && !isSingle(b) && readSet(b.slug).size === b.verses.length) announce(`${name} marked as read. You've finished every ${unitOf(b)}${isPsalms(b) ? "" : ` of ${b.name}`}!`);
+      else announce(`${name} marked as ${on ? "read" : "unread"}.`);
     } });
-  syncMark(mark, isRead(b.slug, ch));
+  syncMark(mark, isRead(b.slug, ch), b);
 
   const navLink = (place, dir) => place
     ? h("a", { class: `bb-btn bb-step ${dir > 0 ? "bb-step-next" : "bb-step-prev"}`, href: readHref(place.book.slug, place.ch), rel: dir > 0 ? "next" : "prev",
         onclick: dir > 0 ? () => setRead(b.slug, ch, true) : null },
         dir < 0
-          ? [h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "15 18 9 12 15 6" })), h("span", { text: `${place.book.name} ${place.ch}` })]
-          : [h("span", { text: `${place.book.name} ${place.ch}` }), h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "9 18 15 12 9 6" }))])
+          ? [h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "15 18 9 12 15 6" })), h("span", { text: placeName(place.book, place.ch) })]
+          : [h("span", { text: placeName(place.book, place.ch) }), h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "9 18 15 12 9 6" }))])
     : h("span");
 
   const actions = h("div", { class: "bb-actions" },
-    h("a", { class: "bb-btn", href: `${PAGE}#/book/${b.slug}`, title: `All chapters in ${b.name}` },
+    !isSingle(b) && h("a", { class: "bb-btn", href: `${PAGE}#/book/${b.slug}`, title: isPsalms(b) ? "All the psalms" : `All chapters in ${b.name}` },
       h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: "M4 6h16M4 12h16M4 18h7" })),
-      `Chapters (${b.verses.length})`),
+      `${isPsalms(b) ? "Psalms" : "Chapters"} (${b.verses.length})`),
     h("a", { class: "bb-btn bb-btn-ghost", href: `${PAGE}#/book/${b.slug}`, title: `About the book of ${b.name}` },
       h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("circle", { cx: "12", cy: "12", r: "10" }), h("line", { x1: "12", y1: "16", x2: "12", y2: "12" }), h("line", { x1: "12", y1: "8", x2: "12.01", y2: "8" })),
       "Book Info"),
+    h("button", { type: "button", class: "bb-btn", "aria-haspopup": "dialog", title: `Lessons and a map for ${placeName(b, ch)}`, onclick: (e) => openStudyPanel(b, ch, e.currentTarget) },
+      studyIcon(), "Study"),
     h("button", { type: "button", class: "bb-btn", "aria-pressed": String(picturesOn()), title: "Show pictures beside the verses", onclick: () => setPictures(!picturesOn()) },
       pictureIcon(), "Pictures"),
+    h("button", { type: "button", class: "bb-btn", "aria-pressed": String(glossaryOn()), title: "Underline names, places, customs and old words you can look up", onclick: () => setGlossary(!glossaryOn()) },
+      glossaryIcon(), "Glossary"),
     listen);
 
-  setView(`${b.name} ${ch}`,
+  setView(placeName(b, ch),
     h("nav", { class: "bb-crumbs", "aria-label": "Breadcrumb" },
       h("a", { href: `${PAGE}#/` }, "All Books"),
       h("span", { class: "bb-crumb-sep", "aria-hidden": "true", text: " › " }),
-      h("a", { href: `${PAGE}#/book/${b.slug}` }, b.name),
-      h("span", { class: "bb-crumb-sep", "aria-hidden": "true", text: " › " }),
-      h("span", { class: "bb-crumb-current", text: `Chapter ${ch}` })),
+      isSingle(b) ? h("span", { class: "bb-crumb-current", text: b.name }) : [
+        h("a", { href: `${PAGE}#/book/${b.slug}` }, b.name),
+        h("span", { class: "bb-crumb-sep", "aria-hidden": "true", text: " › " }),
+        h("span", { class: "bb-crumb-current", text: partName(b, ch) })]),
     h("header", { class: "bb-chap-head", "data-cat": b.cat },
       h("div", { class: "bb-chap-intro" },
         h("span", { class: "bb-chap-badge", "data-cat": b.cat, text: `${b.t === "OT" ? "Old Testament" : "New Testament"} · ${b.cat}` }),
         h("h1", { class: "bb-chap-title" },
-          h("span", { class: "bb-chap-book", text: b.name }),
-          h("span", { class: "bb-chap-divider", "aria-hidden": "true", text: "·" }),
-          h("span", { class: "bb-chap-num", text: `Chapter ${ch}` })
+          ...(isSingle(b) ? [h("span", { class: "bb-chap-book", text: b.name })]
+            : isPsalms(b) ? [h("span", { class: "bb-chap-book", text: "Psalm" }), " ", h("span", { class: "bb-chap-num", text: String(ch) })]
+            : [h("span", { class: "bb-chap-book", text: b.name }), h("span", { class: "bb-chap-divider", "aria-hidden": "true", text: "·" }), h("span", { class: "bb-chap-num", text: `Chapter ${ch}` })])
         )
       ),
       paged ? null : actions),
@@ -829,9 +894,9 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
   focusHeading();
   paintPager(b, ch, prev, next);
 
-  let chapters, pictures;
+  let chapters, pictures, underline;
   try {
-    [chapters, pictures] = await Promise.all([loadBook(tr.code, b.slug), chapterPictures(b.slug, ch), paged && leaves.ready()]);
+    [chapters, pictures, underline] = await Promise.all([loadBook(tr.code, b.slug), chapterPictures(b.slug, ch), chapterGlossary(), paged && leaves.ready()]);
   } catch {
     if (mine !== renders || currentRead?.book !== b || currentRead.ch !== ch) return;
     text.replaceChildren(h("p", { class: "bb-error" }, `${b.name} couldn't load. Check your connection and `,
@@ -870,13 +935,18 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
     blocks.push(pictures.draw(item, left));
   }
   paragraph(verseNodes.length);
+  const words = { bookIndex: books.indexOf(b), slug: b.slug, ch, tr: tr.code, verses };
   if (paged) {
     text.toggleAttribute("data-first", b === books[0] && ch === 1);
     text.toggleAttribute("data-even", ch % 2 === 0);
     text.replaceChildren(...dressChapter(b, ch, blocks));
+    underline?.(text, words); // before the pages are measured
     leaves.layout();
     leaves.goTo(turn < 0 ? leaves.views - 1 : 0);
-  } else text.replaceChildren(...blocks);
+  } else {
+    text.replaceChildren(...blocks);
+    underline?.(text, words);
+  }
 
   if (v1) {
     const last = Math.max(v1, v2 || v1);
@@ -896,10 +966,10 @@ async function renderChapter(b, ch, v1, v2, keepVerse) {
   }
 }
 
-function syncMark(btn, on) {
+function syncMark(btn, on, b) {
   btn.setAttribute("aria-pressed", String(on));
   btn.classList.toggle("is-on", on);
-  btn.textContent = on ? "✓ Read · tap to undo" : "Mark chapter as read";
+  btn.textContent = on ? "✓ Read · tap to undo" : `Mark ${openUnit(b)} as read`;
 }
 
 /* ── Verse selection: tap verses, then copy, link, listen, or share. ─ */
@@ -951,7 +1021,7 @@ function selectionRef(useEnDash = true) {
     parts.push(i === j ? `${nums[i]}` : `${nums[i]}${dash}${nums[j]}`);
     i = j;
   }
-  return `${selection.book.name} ${selection.ch}:${parts.join(",")} (${translation().label})`;
+  return `${verseName(selection.book, selection.ch, parts.join(","))} (${translation().label})`;
 }
 
 function selectionUrl() {
@@ -993,6 +1063,8 @@ function clearSelection() {
 main.addEventListener("click", (e) => {
   // If user has actively dragged native text selection, don't trigger verse selection
   if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+  const term = e.target.closest(".bb-term");
+  if (term) return openTerm(term);
   const v = e.target.closest(".bb-v");
   if (!v || !currentRead || e.target.closest("button, a")) return;
   if (!selection || selection.book !== currentRead.book || selection.ch !== currentRead.ch) {
@@ -1092,7 +1164,7 @@ function route(keepVerse) {
   const rb = bySlug.get(parts[1]);
   const view = parts[0] === "read" && rb ? "read" : parts[0] === "book" && rb ? "book" : "home";
   root.dataset.view = view;
-  setRefLabel(view === "read" ? `${rb.name} ${Math.min(Math.max(1, parseInt(parts[2], 10) || 1), rb.verses.length)}` : view === "book" ? rb.name : "Books");
+  setRefLabel(view === "read" ? placeName(rb, Math.min(Math.max(1, parseInt(parts[2], 10) || 1), rb.verses.length)) : view === "book" ? rb.name : "Books");
   const wasHome = main.querySelector(".bb-hello");
   if (wasHome) homeScroll = window.scrollY;
   if (parts[0] === "go") { // #/go/Hebrews 12:14 — used by the homepage verse of the day
@@ -1235,6 +1307,7 @@ function initDisplay() {
     panel.querySelectorAll("[data-face]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.face === (root.dataset.bibleFace || "serif"))));
     panel.querySelectorAll("[data-hl]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hl === highlightColor)));
     panel.querySelectorAll("[data-pictures]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.pictures === "on") === picturesOn())));
+    panel.querySelectorAll("[data-glossary]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.glossary === "on") === glossaryOn())));
     sizeOut.textContent = size + "%";
     slider.value = size;
     panel.querySelectorAll("[data-lh]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lh === lh)));
@@ -1294,6 +1367,8 @@ function initDisplay() {
       setLayout(b.dataset.layout);
     } else if (b.dataset.pictures) {
       setPictures(b.dataset.pictures === "on");
+    } else if (b.dataset.glossary) {
+      setGlossary(b.dataset.glossary === "on");
     } else if (b.id === "bbGalleryBtn") {
       closePanel();
       openPictures(null);
@@ -1315,7 +1390,7 @@ const pager = document.getElementById("bbPager");
 function paintPager(b, ch, prev, next) {
   const link = (place, dir) => place
     ? h("a", { class: `bb-pg ${dir > 0 ? "bb-pg-next" : "bb-pg-prev"}`, href: readHref(place.book.slug, place.ch), rel: dir > 0 ? "next" : "prev",
-        title: `${place.book.name} ${place.ch}`, "aria-label": `${dir > 0 ? "Next" : "Previous"} chapter, ${place.book.name} ${place.ch}`,
+        title: placeName(place.book, place.ch), "aria-label": `${dir > 0 ? "Next" : "Previous"}: ${placeName(place.book, place.ch)}`,
         onclick: dir > 0 ? () => setRead(b.slug, ch, true) : null },
         dir < 0
           ? [h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "15 18 9 12 15 6" })), h("span", { text: "Prev" })]
@@ -1327,7 +1402,7 @@ function paintPager(b, ch, prev, next) {
     class: "bb-pg-ref",
     title: "Change book or chapter",
     onclick: openPicker
-  }, `${b.name} ${ch}`);
+  }, placeName(b, ch));
 
   pager.replaceChildren(link(prev, -1), centerBtn, link(next, 1));
   paintProgress();
@@ -1389,9 +1464,9 @@ function pickBooks(filterList) {
   const list = filterList || books.filter((b) => b.t === pickT);
   pickBody.replaceChildren(h("ul", { class: "bb-pick-books" }, list.map((b) => {
     const done = readSet(b.slug).size;
-    return h("li", null, h("button", { type: "button", class: "bb-pick-book", "data-cat": b.cat, onclick: () => pickChapters(b) },
+    return h("li", null, h("button", { type: "button", class: "bb-pick-book", "data-cat": b.cat, onclick: () => pickBook(b) },
       h("span", { class: "bb-pick-name", text: b.name }),
-      h("small", { class: "bb-pick-badge", text: done ? `${done}/${b.verses.length}` : `${b.verses.length} ch` })));
+      h("small", { class: "bb-pick-badge", text: badge(b, done) })));
   })));
 }
 
@@ -1424,7 +1499,7 @@ function handlePickFilter() {
           location.hash = readHref(ref.book.slug, ref.ch, ref.v1, ref.v2).split("#")[1];
         }
       },
-        h("span", { text: `Go directly to ${ref.book.name} ${ref.ch}${ref.v1 ? ":" + ref.v1 + (ref.v2 ? "–" + ref.v2 : "") : ""}` }),
+        h("span", { text: `Go directly to ${ref.v1 ? verseName(ref.book, ref.ch, ref.v1 + (ref.v2 ? "–" + ref.v2 : "")) : placeName(ref.book, ref.ch)}` }),
         h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("polyline", { points: "9 18 15 12 9 6" }))
       )
     ));
@@ -1441,17 +1516,24 @@ function handlePickFilter() {
       type: "button",
       class: "bb-pick-book",
       "data-cat": b.cat,
-      onclick: () => pickChapters(b)
+      onclick: () => pickBook(b)
     },
       h("span", { class: "bb-pick-info" },
         h("span", { class: "bb-pick-name", text: b.name }),
         h("span", { class: "bb-pick-testament", text: `${b.t === "OT" ? "Old Testament" : "New Testament"} · ${b.cat}` })
       ),
-      h("small", { class: "bb-pick-badge", text: done ? `${done}/${b.verses.length}` : `${b.verses.length} ch` })
+      h("small", { class: "bb-pick-badge", text: badge(b, done) })
     ));
   }));
 
   pickBody.replaceChildren(...nodes, bookList);
+}
+
+/** A book's chapters, or straight to the text when there is only one. */
+function pickBook(b) {
+  if (!isSingle(b)) { pickChapters(b); return; }
+  picker.close();
+  location.hash = readHref(b.slug, 1).split("#")[1];
 }
 
 function pickChapters(b) {
@@ -1462,7 +1544,7 @@ function pickChapters(b) {
     h("h3", { class: "bb-pick-title", text: b.name }),
     h("ol", { class: "bb-chapters" }, b.verses.map((_, i) => h("li", null, h("a", {
       class: "bb-ch" + (read.has(i + 1) ? " is-read" : "") + (currentRead?.book === b && currentRead.ch === i + 1 ? " is-last" : ""),
-      href: readHref(b.slug, i + 1), "aria-label": `Chapter ${i + 1}${read.has(i + 1) ? ", read" : ""}`,
+      href: readHref(b.slug, i + 1), "aria-label": `${partName(b, i + 1)}${read.has(i + 1) ? ", read" : ""}`,
       onclick: () => picker.close(),
     }, String(i + 1))))));
   pickBody.querySelector(".bb-ch.is-last, .bb-ch")?.scrollIntoView({ block: "nearest" });
@@ -1471,7 +1553,7 @@ function pickChapters(b) {
 function openPicker() {
   pickMsg.textContent = "";
   pickInput.value = "";
-  if (currentRead) pickChapters(currentRead.book); else pickBooks();
+  if (currentRead && !isSingle(currentRead.book)) pickChapters(currentRead.book); else pickBooks();
   if (picker.showModal) picker.showModal(); else picker.setAttribute("open", "");
 }
 document.getElementById("bbPickBtn").addEventListener("click", openPicker);

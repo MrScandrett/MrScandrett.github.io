@@ -38,7 +38,11 @@
 
 /* The light */
 .rd-light, dialog[open]::after { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; mix-blend-mode: multiply; }
-dialog[open]::after { content: ""; background: var(--rd-light, transparent); } /* an open dialog is above the light, so it carries its own */
+/* An open dialog is above the light, so it carries its own, over its own box only: up there a blend can't reach the page below,
+   so a sheet over the whole screen would be solid color and hide the text. */
+dialog[open]::after { content: ""; position: absolute; background: var(--rd-light, transparent); }
+dialog.bb-picker[open] { clip-path: inset(0 round 18px); } /* this one scrolls, so its light stays put and is cut to the box */
+dialog.bb-picker[open]::after { position: fixed; }
 
 /* Ink and letters */
 :root { --rd-ink: var(--rd-text); --rd-weight: 0em; }

@@ -1,0 +1,100 @@
+/* The Bible reader's Study panel (assets/js/bible-study.mjs): lessons for a chapter and a map of its places.
+   Chips, buttons and cards come from bible-glossary.css. */
+
+.bb-st {
+  position: fixed; inset: 0; margin: auto; padding: 0; width: min(74rem, calc(100vw - 2rem)); max-width: none; max-height: min(54rem, calc(100dvh - 2rem));
+  border: 1px solid var(--bb-line); border-radius: 18px; overflow: hidden; background: var(--bb-page); color: var(--bb-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14), 0 24px 64px rgba(0, 0, 0, 0.3); font-family: var(--bb-ui); font-size: 1rem; line-height: 1.5;
+}
+.bb-st[open] { display: flex; flex-direction: column; }
+.bb-st::backdrop { background: rgba(0, 0, 0, 0.35); }
+.bb-st-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.6rem 0.5rem 1.4rem; border-bottom: 1px solid var(--bb-line); }
+.bb-st-bar h2 { margin: 0; padding: 0; border: 0; font: 700 1.35rem/1.25 var(--bb-face); color: var(--bb-text); }
+.bb-st-bar h2:focus { outline: none; }
+.bb-st-body { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; gap: 1.6rem; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.4rem 1.4rem; }
+.bb-st-places { order: -1; }
+.bb-st-body.is-placeless { grid-template-columns: minmax(0, 1fr); }
+.bb-st-body.is-placeless .bb-st-places { order: 0; }
+.bb-st-body h3, .bb-st-body h4 { margin: 0 0 0.6rem; font: 700 1.05rem/1.3 var(--bb-ui); color: var(--bb-text); }
+.bb-st-body h4 { margin-top: 1.2rem; font-size: 0.95rem; color: var(--bb-muted); }
+.bb-st-body p { margin: 0 0 0.7rem; }
+.bb-st-lessons ul { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.bb-st-lesson {
+  display: block; padding: 0.7rem 0.9rem; border: 1px solid var(--bb-line); border-radius: 12px; background: var(--bb-bg);
+  color: var(--bb-text); text-decoration: none;
+}
+.bb-st-lesson:hover { border-color: var(--bb-accent); }
+.bb-st-lesson strong { display: block; line-height: 1.3; color: var(--bb-accent); }
+.bb-st-lesson span { display: block; margin-top: 0.2rem; font-size: 0.95rem; }
+.bb-st .bb-gl-chip small { font-size: 0.8rem; color: var(--bb-muted); }
+.bb-st-body .bb-st-lost { margin: 0.9rem 0 0.4rem; font-weight: 600; }
+.bb-st :focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+
+/* ── Map ── */
+.bb-map {
+  --map-sea: color-mix(in srgb, #4b93bb 30%, var(--bb-page)); --map-land: color-mix(in srgb, #c49a4a 15%, var(--bb-page));
+  --map-water: color-mix(in srgb, #2f7ca6 42%, var(--bb-text));
+  position: relative; height: clamp(17rem, 52vh, 30rem); overflow: hidden; border: 1px solid var(--bb-line); border-radius: 12px;
+  background: var(--map-sea); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.bb-map:active { cursor: grabbing; }
+.bb-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bb-map path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bb-map-land { fill: var(--map-land); fill-rule: evenodd; stroke: color-mix(in srgb, var(--map-water) 55%, transparent); stroke-width: 1; }
+.bb-map-river { fill: none; stroke: color-mix(in srgb, #4b93bb 75%, var(--map-land)); stroke-width: 1.6; }
+.bb-map-lake { fill: var(--map-sea); stroke: color-mix(in srgb, var(--map-water) 55%, transparent); stroke-width: 1; }
+.bb-pin {
+  position: absolute; width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--bb-text); cursor: pointer;
+  font: 600 13px/18px var(--bb-ui); white-space: nowrap; transform: translate(-50%, -50%);
+}
+.bb-pin-dot {
+  position: absolute; left: calc(50% - 6px); top: calc(50% - 6px); width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--bb-accent); background: var(--bb-accent); box-shadow: 0 0 0 1.5px var(--map-land, transparent);
+}
+.bb-pin-dot[data-how="2"] { background: linear-gradient(90deg, var(--bb-accent) 50%, var(--bb-page) 50%); }
+.bb-pin-dot[data-how="1"] { background: var(--bb-page); border-style: dotted; }
+.bb-pin-name { position: absolute; padding: 0 2px; text-shadow: 0 0 2px var(--map-land), 0 0 2px var(--map-land), 0 0 3px var(--map-land), 0 0 4px var(--map-land); }
+.bb-pin[data-side="right"] .bb-pin-name { left: calc(50% + 9px); top: 4px; }
+.bb-pin[data-side="left"] .bb-pin-name { right: calc(50% + 9px); top: 4px; }
+.bb-pin[data-side="top"] .bb-pin-name { bottom: calc(50% + 9px); left: 50%; transform: translateX(-50%); }
+.bb-pin[data-side="bottom"] .bb-pin-name { top: calc(50% + 9px); left: 50%; transform: translateX(-50%); }
+.bb-pin[data-side="topleft"] .bb-pin-name { right: calc(50% + 4px); bottom: calc(50% + 8px); }
+.bb-pin[data-side="topright"] .bb-pin-name { left: calc(50% + 4px); bottom: calc(50% + 8px); }
+.bb-pin[data-side="bottomleft"] .bb-pin-name { right: calc(50% + 4px); top: calc(50% + 8px); }
+.bb-pin[data-side="bottomright"] .bb-pin-name { left: calc(50% + 4px); top: calc(50% + 8px); }
+.bb-pin:is([data-kind="area"], [data-kind="water"]) { width: auto; height: auto; border-radius: 4px; } /* a name alone, no dot */
+.bb-pin:is([data-kind="area"], [data-kind="water"]) .bb-pin-name { position: static; transform: none; }
+.bb-pin[data-side="top"]:not([data-kind="point"]) { transform: translate(-50%, calc(-50% - 18px)); }
+.bb-pin[data-side="bottom"]:not([data-kind="point"]) { transform: translate(-50%, calc(-50% + 18px)); }
+.bb-pin[data-kind="area"], .bb-pin[data-kind="water"] { font-style: italic; }
+.bb-pin[data-kind="water"] { color: var(--map-water); }
+.bb-pin:not(.is-guide):hover .bb-pin-name, .bb-pin.is-lit .bb-pin-name, .bb-pin.is-open .bb-pin-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.bb-pin.is-lit, .bb-pin:hover, .bb-pin.is-open { z-index: 1; }
+.bb-pin.is-lit .bb-pin-dot, .bb-pin.is-open .bb-pin-dot { transform: scale(1.25); }
+.bb-pin.is-guide { color: color-mix(in srgb, var(--bb-muted) 55%, var(--bb-text)); font-weight: 500; pointer-events: none; }
+.bb-pin.is-guide[data-kind="water"] { color: var(--map-water); }
+.bb-pin.is-guide .bb-pin-dot { left: calc(50% - 3px); top: calc(50% - 3px); width: 6px; height: 6px; border: 0; background: var(--bb-muted); }
+.bb-map-tools { position: absolute; top: 0.6rem; right: 0.6rem; display: grid; gap: 0.35rem; cursor: default; }
+.bb-map-tools button {
+  width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--bb-line); border-radius: 10px; background: var(--bb-page); color: var(--bb-text);
+  font: 600 1.25rem/1 var(--bb-ui); cursor: pointer;
+}
+.bb-map-tools button:last-child { font-size: 0.95rem; }
+.bb-map-tools button:hover { border-color: var(--bb-accent); }
+.bb-map-tools button:disabled { opacity: 0.5; cursor: default; }
+.bb-map-scale { position: absolute; left: 0.7rem; bottom: 0.55rem; font-size: 0.8rem; line-height: 1.3; white-space: nowrap; color: var(--bb-text); pointer-events: none; text-shadow: 0 0 3px var(--map-land); }
+.bb-map-scale i { display: block; height: 6px; box-sizing: border-box; border: 2px solid var(--bb-text); border-top: 0; }
+.bb-st-body .bb-map-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0.5rem 0 0.9rem; font-size: 0.85rem; color: var(--bb-muted); }
+.bb-map-key .bb-pin-dot { position: static; display: inline-block; margin-right: 0.4rem; vertical-align: -1px; }
+
+@media (max-width: 860px) {
+  .bb-st-body { grid-template-columns: minmax(0, 1fr); }
+  .bb-st-places { order: 0; }
+}
+@media (max-width: 640px) {
+  .bb-st { inset: auto 0 0; margin: 0; width: 100%; max-height: 92dvh; border-width: 1px 0 0; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .bb-st-bar { padding-left: 1rem; }
+  .bb-st-body { padding: 0.9rem 1rem 1.2rem; }
+  .bb-map { height: 46dvh; min-height: 15rem; }
+}
+@media print { .bb-st { display: none !important; } }

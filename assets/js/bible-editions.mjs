@@ -71,8 +71,9 @@ export function opening(text) {
   return m ? [m[1], m[2], m[3]] : ["", "", text];
 }
 
-/** The chapter heading as the printing words it. */
-export function chapterHeading(key, ch) {
+/** The chapter heading as the printing words it. A psalm is headed as a psalm in every one. */
+export function chapterHeading(key, ch, psalm = false) {
+  if (psalm) return `Psalm ${key === "india" ? ch : roman(ch)}${key === "india" || key === "gutenberg" || key === "doves" ? "" : "."}`;
   if (key === "india") return `Chapter ${ch}`;
   if (key === "gutenberg") return roman(ch);
   if (key === "doves") return `Chapter ${roman(ch)}`;

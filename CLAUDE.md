@@ -58,7 +58,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `classroom-api.md` | Public ClassroomOS API: versioned routes, local parity, static fallback, privacy and release checks |
 | `vr.md` | VR: VR mode, the 360° page sphere, the VR Lab pages |
 | `reader.md` | Book Reader: paper editions (the 1970s paperback), page turning, eye comfort and night light |
-| `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
+| `bible.md` | Bible reader: the reader, its texts, Glossary, Study panel (list every new Bible lesson in `lessons.json`), and `bible-quicklink.js` for Bible lessons |
 | `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
 | `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
 | `music-lab-studio.md` | Music Lab Studio: the Mac app that opens Music Lab songs |

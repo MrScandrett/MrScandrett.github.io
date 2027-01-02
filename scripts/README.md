@@ -41,6 +41,8 @@ lesson or tool and use it. They aren't part of the deploy, so run the ones for a
 | Script | What it makes |
 |---|---|
 | `build-allsky-data.mjs` | The sky dataset, `assets/data/sky/allsky.json` |
+| `build-bible-names.mjs` (`npm run build:bible-names`) | The names, families and places behind the Bible reader's Glossary |
+| `build-bible-map.mjs` (`npm run build:bible-map`) | The coasts, lakes and rivers on the Bible reader's Study map |
 | `build-bible-wiki.mjs`, `build-bible-world-map.mjs` (with `bible-world-realms.json`) | The Bible world map's articles, coastlines and regions |
 | `build-book-charts.mjs` | The library's charts, from the reviewed snapshot |
 | `build-breadboard-model.mjs`, `build-earth-model.mjs`, `build-cosmos.mjs` | 3D breadboard, Earth and solar system files |
