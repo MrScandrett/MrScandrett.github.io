@@ -50,7 +50,27 @@ void StudioLook::apply()
     setColour (juce::TextButton::textColourOffId, c (t.text));
     setColour (juce::TextButton::textColourOnId, theme::onInk);
     setColour (juce::ComboBox::backgroundColourId, c (t.raised));
-    setColour (juce::ScrollBar::thumbColourId, c (t.line));
+    setColour (juce::ScrollBar::thumbColourId, c (t.line).interpolatedWith(c(t.text),.25f));
+    setColour (juce::ComboBox::textColourId, c(t.text));
+    setColour (juce::PopupMenu::backgroundColourId, c(t.panel));
+    setColour (juce::PopupMenu::textColourId, c(t.text));
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, c(t.bright).interpolatedWith(c(t.accent),.2f));
+    setColour (juce::PopupMenu::highlightedTextColourId, c(t.text));
+    setColour (juce::TextEditor::focusedOutlineColourId, c(t.accent));
+}
+
+void StudioLook::drawPopupMenuBackground(juce::Graphics& g,int w,int h)
+{
+    g.fillAll(findColour(juce::PopupMenu::backgroundColourId));
+    g.setColour(findColour(juce::PopupMenu::textColourId).withAlpha(.22f));
+    g.drawRect(0,0,w,h);
+}
+
+void StudioLook::drawPopupMenuSectionHeader(juce::Graphics& g,const juce::Rectangle<int>& area,const juce::String& label)
+{
+    g.setColour(findColour(juce::PopupMenu::textColourId).withAlpha(.82f));
+    g.setFont(juce::FontOptions(12.f,juce::Font::bold));
+    g.drawFittedText(label.toUpperCase(),area.reduced(10,1),juce::Justification::centredLeft,1);
 }
 
 void StudioLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& fill, bool over, bool down)
@@ -74,10 +94,18 @@ void StudioLook::drawButtonBackground (juce::Graphics& g, juce::Button& b, const
         g.setColour(lit?lamp:juce::Colour(0x99090b10));g.fillRoundedRectangle(slot,1);
         return;
     }
-    g.setColour (colour);
-    g.fillRoundedRectangle (box, 2.0f);
-    g.setColour (juce::Colour (theme::now().line).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.5f));
-    g.drawRoundedRectangle (box, 2.0f, 1.0f);
+    const bool tab=b.getProperties().contains("workspaceTab");
+    const bool selected=tab && b.getToggleState();
+    const auto border=juce::Colour(theme::now().line);
+    if(tab && !selected)colour=juce::Colour(over?theme::now().bright:theme::now().panel);
+    g.setGradientFill(juce::ColourGradient(colour.brighter(.055f),0,0,colour.darker(.06f),0,box.getHeight(),false));
+    g.fillRoundedRectangle(box,4);
+    g.setColour(b.hasKeyboardFocus(false)?juce::Colour(theme::now().text):border.withAlpha(b.isEnabled()?.82f:.4f));
+    g.drawRoundedRectangle(box.reduced(.5f),4,b.hasKeyboardFocus(false)?2.f:1.f);
+    if(selected){
+        g.setColour(theme::onInk.withAlpha(.72f));
+        g.fillRoundedRectangle(box.reduced(10,0).withHeight(2).withY(box.getBottom()-4),1);
+    }
 
     if (b.getComponentID() == "track-arm")        // a dot the size of the letters beside it
     {
@@ -90,9 +118,10 @@ void StudioLook::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, 
 {
     const auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
     g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
-    g.fillRoundedRectangle (r, 2.0f);
-    g.setColour (juce::Colour (theme::now().line));
-    g.drawRoundedRectangle (r, 2.0f, 1.0f);
+    g.fillRoundedRectangle (r, 4.0f);
+    const bool focus=box.hasKeyboardFocus(true) || box.isPopupActive();
+    g.setColour (juce::Colour (focus?theme::now().accent:theme::now().line));
+    g.drawRoundedRectangle (r, 4.0f, focus?2.f:1.f);
     icons::draw (g, box, r.withTrimmedRight (14), box.findColour (juce::ComboBox::textColourId).withAlpha (box.isEnabled() ? 1.0f : 0.4f));
     juce::Path p;
     p.addTriangle ((float) w - 18, (float) h / 2 - 3, (float) w - 8, (float) h / 2 - 3, (float) w - 13, (float) h / 2 + 3);

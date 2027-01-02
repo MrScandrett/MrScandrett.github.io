@@ -60,15 +60,28 @@ inline void reel (Graphics& g, float x, float angle, float spool)
     screw (g,0,0);
 }
 
-inline void meter (Graphics& g, int x, int y, float level, bool power, bool left)
+inline void meter (Graphics& g, int x, int y, float level, bool power, bool left, int warning=0)
 {
     Graphics::ScopedSaveState state (g);
     g.setOrigin (x,y);
-    g.setColour (Colour (0xff0b0c0c));
+    const Rectangle<float> lens (5,5,176,88);
+    // Machined bezel, recessed aperture and two warm bulbs behind the diffuser.
+    g.setGradientFill (ColourGradient (Colour (0xff777572),0,0,Colour (0xff161619),0,98,false));
     g.fillRoundedRectangle (0,0,186,98,7);
-    const Colour paper (power ? 0xfffff2c7 : 0xff9a9588);
-    g.setGradientFill (ColourGradient (paper,93,44,power ? Colour (0xffd59a4e) : Colour (0xff625e56),0,0,true));
-    g.fillRoundedRectangle (5,5,176,88,4);
+    g.setColour (Colour (0xff101011));
+    g.fillRoundedRectangle (1,1,184,96,6);
+    Path aperture;
+    aperture.addRoundedRectangle (lens, 4);
+    g.reduceClipRegion (aperture);
+    g.setGradientFill (ColourGradient (Colour (power ? 0xffffefc6 : 0xffa59f92),93,48,
+                                      Colour (power ? 0xffbd8548 : 0xff635f59),3,8,true));
+    g.fillRect (lens);
+    if (power)
+        for (float bulbX : {27.f,159.f})
+        {
+            g.setGradientFill (ColourGradient (Colour (0xbaffdf91),bulbX,9,Colour (0x00ffb849),bulbX,65,true));
+            g.fillRect (lens);
+        }
     const Colour black (0xff241c14), red (0xffa7281b);
     const Point<float> pivot (93,102);
     const auto angle = [](float db) { return 1.66f*jlimit (0.f,1.f,std::pow (10.f,(db-3)/20))-.83f; };
@@ -90,18 +103,60 @@ inline void meter (Graphics& g, int x, int y, float level, bool power, bool left
     }
     g.setColour (black);
     g.drawText (left ? "L" : "R",14,68,18,18,Justification::centred);
+    g.drawText ("PK",136,68,19,18,Justification::centred);
+    const Colour led (warning==2 ? 0xffff3925 : 0xffffaa16);
+    if (power && warning)
+    {
+        g.setGradientFill (ColourGradient (led.withAlpha (.82f),163,77,led.withAlpha (0.f),178,77,true));
+        g.fillEllipse (148,62,30,30);
+    }
+    g.setColour (black);
+    g.fillEllipse (157,71,12,12);
+    g.setColour (power && warning ? led : Colour (0xff522b23));
+    g.fillEllipse (158,72,10,10);
+    g.setColour (Colours::white.withAlpha (.6f));
+    g.fillEllipse (160,73,4,2);
+    g.setColour (black);
     g.setFont (FontOptions (17.f,Font::bold));
     g.drawText ("VU",66,52,54,21,Justification::centred);
-    g.reduceClipRegion (5,5,176,88);
-    g.drawLine ({pivot,pivot.getPointOnCircumference (79,angle(power ? level+18 : -100))},1.6f);
+    const auto end = pivot.getPointOnCircumference (79,angle(power ? level+18 : -100));
+    g.setColour (Colours::black.withAlpha (.22f));
+    g.drawLine ({pivot.translated(2,2),end.translated(2,2)},2.3f);
+    g.setColour (Colour (0xff201913));
+    g.drawLine ({pivot,end},1.6f);
     g.fillEllipse (83,83,20,20);
-    studioFinish::glass (g,{5,5,176,88});
+    g.setColour (Colour (0xff796753));
+    g.drawEllipse (84,84,18,18,1);
+    // The reflection crosses the needle. Keep the centre of the scale clear.
+    ColourGradient reflection (Colour (0x4fd5edff),19,3,Colour (0x00f4fbff),44,76,false);
+    reflection.addColour (.44, Colour (0x16e7f6ff));
+    reflection.addColour (.46, Colour (0x00ffffff));
+    g.setGradientFill (reflection);
+    g.fillRect (lens);
+    Path softbox;
+    softbox.startNewSubPath (6,6);
+    softbox.lineTo (166,6);
+    softbox.quadraticTo (93,15,6,52);
+    softbox.closeSubPath();
+    g.setGradientFill (ColourGradient (Colour (0x48f5faff),6,30,Colour (0x0affffff),124,6,false));
+    g.fillPath (softbox);
+    g.setGradientFill (ColourGradient (Colour (0x880e0b09),0,5,Colour (0x000e0b09),0,16,false));
+    g.fillRect (lens);
+    g.setColour (Colour (0x70000000));
+    g.drawRoundedRectangle (lens.reduced(1),4,2);
+    g.setColour (Colour (0x90fff9e7));
+    g.drawLine (11,91,174,91,1);
+    g.setColour (Colour (0x78ffffff));
+    g.drawLine (9,11,9,44,1);
+
 }
 
 struct Face : Component
 {
     float levels[2] {-100,-100}, displayed[2] {-100,-100};
     deskMeter::Needle movements[2];
+    deskMeter::Lamp lamps[2];
+    float warmth=0;
     double phase = 0, last = 0;
     bool power = true, tape = false;
     Series series=Series::line;
@@ -131,12 +186,25 @@ struct Face : Component
         {
             const float next = on && probe ? probe->level[c] : -100.f;
             levels[c]=next;
+            const int previous=lamps[c].warning();
+            lamps[c].update(probe ? probe->peak[c] : -100.f,next,on,elapsed);
             if (!on) movements[c]={};
             const auto reading=movements[c].step(next,elapsed);
-            if (std::abs (reading-displayed[c])>.03f)
+            if (std::abs (reading-displayed[c])>.03f || previous!=lamps[c].warning())
             {
                 displayed[c]=reading;
                 repaint (478+194*c,meterY(),186,98);
+            }
+        }
+        if (series==Series::valve)
+        {
+            // V1 and V2 are serial stages, not separate left/right channels.
+            const float energy=std::max(lamps[0].warmth,lamps[1].warmth);
+            if (!on || std::abs(energy-warmth)>.008f)
+            {
+                const bool changed=warmth!=energy;
+                warmth=energy;
+                if (changed) repaint(478,8,380,86);
             }
         }
         if (tape && on && ips>0)
@@ -184,11 +252,11 @@ struct Face : Component
             g.setColour (power ? Colour (0xffffbb5c) : Colour (0xff665440));
             g.fillEllipse (664,127,8,8);
         }
-        for (int c=0;c<2;++c) meter (g,478+194*c,meterY(),displayed[c],power,c==0);
+        for (int c=0;c<2;++c) meter (g,478+194*c,meterY(),displayed[c],power,c==0,lamps[c].warning());
         g.setColour (Colour (0xffe4d5b8));
         g.setFont (FontOptions (11.f,Font::bold));
         g.drawText (power ? "OUTPUT     /     0 VU = -18 dBFS" : "BYPASS",478,meterY()+99,380,18,Justification::centred);
-        fascia(g,series,power,getHeight());
+        fascia(g,series,power,getHeight(),warmth);
         g.setOrigin (32,10);
         g.setFont (FontOptions (14.f,Font::bold));
     }

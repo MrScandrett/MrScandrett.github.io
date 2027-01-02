@@ -13,6 +13,7 @@ struct MainView::ConsoleDeck : juce::Component
     const Theme* palette = &theme::now();
     juce::TextButton faders { "Faders" };
     PatchPanel board;
+    juce::TextButton flow{"Signal Flow"};
     MainView& host;
     Session& s;
     MasterBridge bridge {s};
@@ -52,6 +53,8 @@ struct MainView::ConsoleDeck : juce::Component
         sends.setLookAndFeel (&hardware);
         cables.setLookAndFeel (&hardware);
         cables.addAndMakeVisible(board);
+        cables.addAndMakeVisible(flow);
+        flow.onClick=[this]{host.showFlow();};
         board.refresh=[this]{patchJacks();};
         board.connect=[this](int mode,int id,bool active){
             if (!valid() || !cables.isVisible() || !host.consoleOpen || host.busy || s.isRecording()
@@ -278,7 +281,8 @@ struct MainView::ConsoleDeck : juce::Component
         {
             cables.setBounds(area.removeFromRight(260));
             auto r=cables.getLocalBounds().reduced(5);
-            title.setBounds(r.removeFromTop(23));
+            auto heading=r.removeFromTop(25);
+            flow.setBounds(heading.removeFromRight(104));title.setBounds(heading);
             board.setBounds(r.removeFromTop(juce::jmin(172,juce::jmax(110,r.getHeight()-128))));
             auto out=r.removeFromTop(32);
             outLabel.setBounds(out.removeFromLeft(64));

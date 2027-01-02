@@ -1,3 +1,4 @@
+#include "PresetBrowser.h"
 #include "MechanicalSlider.h"
 #pragma once
 #include "VuView.h"
@@ -12,7 +13,27 @@ struct ChannelPanel : juce::Component
         juce::Component::SafePointer<ChannelPanel> owner;
         Pedalboard::State state;
         std::array<MechanicalSlider,8> knobs;
-        std::array<juce::TextButton,4> stomps, left, right;
+        struct Footswitch : juce::TextButton
+        {
+            void paintButton(juce::Graphics& g, bool over, bool down) override
+            {
+                using namespace juce;
+                auto r=getLocalBounds().toFloat().reduced(1);
+                g.setColour(over || hasKeyboardFocus(true) ? Colours::wheat : Colour(0xff575557));
+                g.drawRoundedRectangle(r,6,1.5f);
+                auto rim=Rectangle<float>(28,28).withCentre({17,19});
+                g.setGradientFill(ColourGradient(Colour(0xffeee6d6),17,5,Colour(0xff56565b),17,33,false));
+                g.fillEllipse(rim);
+                g.setColour(Colour(0xff1d1d1f));g.fillEllipse(rim.reduced(3));
+                g.setGradientFill(ColourGradient(Colour(0xfffcf9ed),14,11,Colour(0xff85888b),20,27,false));
+                g.fillEllipse(rim.reduced(down?6.f:4.f).translated(0,down?1.f:-1.f));
+                g.setColour(getButtonText()=="ON" ? Colours::wheat : Colour(0xffdbdbda));
+                g.setFont(FontOptions(12.f,Font::bold));
+                g.drawText(getButtonText(),31,0,32,38,Justification::centred);
+            }
+        };
+        std::array<Footswitch,4> stomps;
+        std::array<juce::TextButton,4> left, right;
         juce::TextButton position, remove {"Remove"}, bypass, anti {"Drive / Fuzz ADAA"};
         bool off = false;
         float wet = 1;
@@ -56,7 +77,7 @@ struct ChannelPanel : juce::Component
             }
             for (size_t i=0;i<4;++i)
             {
-                for (auto* b : {&stomps[i],&left[i],&right[i]}) addAndMakeVisible (b);
+                for (auto* b : {static_cast<juce::TextButton*>(&stomps[i]),&left[i],&right[i]}) addAndMakeVisible (b);
                 stomps[i].setTitle (Pedalboard::names[i]);
                 stomps[i].onClick = [this,i] { state.on[i]=!state.on[i]; save(); };
                 left[i].setButtonText ("<"); right[i].setButtonText (">");
@@ -122,6 +143,15 @@ struct ChannelPanel : juce::Component
                 g.drawText (Pedalboard::names[id],x,49,132,25,juce::Justification::centred);
                 g.fillRoundedRectangle ((float)x+3,76,126,89,5);
                 for (size_t j=0;j<2;++j) g.drawText (knobs[id*2+j].getTitle().toUpperCase(),x+4+(int)j*61,166,61,20,juce::Justification::centred);
+                g.setColour(juce::Colours::white.withAlpha(.38f));
+                g.drawRoundedRectangle(float(x)+1,46,130,189,8,1);
+                g.setColour(juce::Colours::black.withAlpha(.45f));
+                g.fillRoundedRectangle(float(x)+31,192,70,43,8);
+                if(state.on[id] && !off)
+                {
+                    g.setGradientFill(juce::ColourGradient(juce::Colour(0xcaffdf61),x+17.f,212,juce::Colour(0x00ff9f00),x+32.f,212,true));
+                    g.fillEllipse(float(x)+3,198,29,29);
+                }
                 g.setColour (state.on[id] && !off ? juce::Colours::yellow : juce::Colours::black);
                 g.fillEllipse ((float)x+12,207,11,11);
             }
@@ -135,7 +165,38 @@ struct ChannelPanel : juce::Component
     struct AmpPanel : juce::Component
     {
         juce::Component::SafePointer<ChannelPanel> owner;
-        juce::ComboBox model;
+        juce::ComboBox model, mic;
+        studioPresets::Picker programs;
+        std::array<juce::Slider,3> placement;
+        bool moving=false, below=false;
+        const juce::Rectangle<int> field {16,198,237,140};
+        CabinetMic::Placement position() const
+        {
+            return {mic.getSelectedItemIndex(),int(placement[0].getValue()),
+                    int(placement[1].getValue()),int(placement[2].getValue())};
+        }
+        void place (CabinetMic::Placement v)
+        {
+            mic.setSelectedId (v.mic+1,juce::dontSendNotification);
+            const int values[]{v.edge,v.distance,v.angle};
+            for (int i=0;i<3;++i) placement[i].setValue(values[i],juce::dontSendNotification);
+        }
+        void moveMic (juce::Point<int> p)
+        {
+            auto v=position();
+            v.distance=juce::jlimit(1,100,1+juce::roundToInt((p.x-64)*99./142));
+            below=p.y>268;
+            v.edge=juce::jlimit(0,100,juce::roundToInt(std::abs(p.y-268)*100./54));
+            place(v);
+            save();
+        }
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            moving=owner && field.contains(e.getPosition()) && mic.getSelectedItemIndex()>0;
+            if (moving) { owner->session.checkpoint(); moveMic(e.getPosition()); }
+        }
+        void mouseDrag (const juce::MouseEvent& e) override { if (moving) moveMic(e.getPosition()); }
+        void mouseUp (const juce::MouseEvent&) override { moving=false; }
         juce::TextButton power {"Bypass"}, remove {"Remove"};
         std::array<MechanicalSlider,6> knobs;
         bool active = false;
@@ -149,14 +210,98 @@ struct ChannelPanel : juce::Component
             addAndMakeVisible (model);
             addAndMakeVisible (power);
             addAndMakeVisible (remove);
-            model.setBounds (16,12,188,30);
-            power.setBounds (216,12,94,30);
-            remove.setBounds (322,12,90,30);
+            model.setBounds (12,12,144,30);
+            model.setTitle ("Amp voice");
+            addAndMakeVisible(programs);
+            programs.setBounds(162,12,218,30);
+            programs.setTitle("Amp and mic presets by decade");
+            programs.setTextWhenNothingSelected("Decade presets");
+            for (int i=0;i<int(std::size(CabinetMic::presets));++i)
+                programs.addItem(CabinetMic::presets[i].name,i+1);
+            using namespace studioPresets;
+            programs.family="Guitar Amp";
+            programs.read=[this](int i){
+                auto v=position();
+                Values result{double(model.getSelectedItemIndex())};
+                if(i>=0){
+                    const auto& patch=CabinetMic::presets[i];
+                    result[0]=patch.model;
+                    result.insert(result.end(),patch.knobs.begin(),patch.knobs.end());
+                    v=patch.placement;
+                }else for(int k=0;k<5;++k)result.push_back(knobs[k].getValue());
+                for(int x:{v.mic,v.edge,v.distance,v.angle})result.push_back(x);
+                result.push_back(knobs[5].getValue());
+                return result;
+            };
+            programs.valid=[](const Values& v){
+                constexpr int limits[]{3,10,10,10,10,10,5,100,100,75,10};
+                if(v.size()!=std::size(limits))return false;
+                for(size_t i=0;i<v.size();++i)
+                    if(!std::isfinite(v[i]) || v[i]<0 || v[i]>limits[i] || ((i==0 || (i>=6 && i<=9)) && std::floor(v[i])!=v[i]))return false;
+                return v[8]>=1;
+            };
+            auto placementOf=[](const Values& v){return CabinetMic::Placement{int(v[6]),int(v[7]),int(v[8]),int(v[9])};};
+            programs.audition=[this,placementOf](const Values& v)->Stop{
+                if(!owner || owner->session.isRecording())return {};
+                for(auto& d:owner->session.devices(owner->track))
+                    if(d.unit==InsertUnit::ampType && d.on)
+                        if(auto* u=dynamic_cast<InsertUnit*>(d.plugin)){
+                            auto settings=u->currentSettings();
+                            settings.amp.model=int(v[0]);
+                            std::copy_n(v.begin()+1,5,settings.amp.values.begin());
+                            settings.amp.placement=placementOf(v);
+                            settings.amp.wet=v[10]/10;
+                            return u->comparison->begin(settings);
+                        }
+                return {};
+            };
+            programs.commit=[this,placementOf](const Values& v){
+                if(!owner || owner->session.isRecording())return;
+                owner->session.checkpoint();
+                model.setSelectedId(int(v[0])+1,juce::dontSendNotification);
+                for(size_t i=0;i<5;++i)knobs[i].setValue(v[i+1],juce::dontSendNotification);
+                knobs[5].setValue(v[10],juce::dontSendNotification);
+                place(placementOf(v));
+                active=true;
+                save();
+            };
+            programs.onChange=[this]{if(programs.getSelectedId())programs.commit(programs.read(programs.getSelectedItemIndex()));};
+            addAndMakeVisible(mic);
+            mic.setTitle("Cabinet microphone");
+            mic.setTooltip("Direct cabinet preserves the original tone. Drag toward the rim for a softer top end.");
+            mic.setBounds(268,170,292,29);
+            for (int i=0;i<int(std::size(CabinetMic::profiles));++i)
+                mic.addItem(CabinetMic::profiles[i].name,i+1);
+            mic.onChange=[this] { if(owner){ owner->session.checkpoint(); save(); } };
+            const char* titles[]{"Cone position","Distance","Off axis"};
+            const char* units[]{" %"," cm"," deg"};
+            for(int i=0;i<3;++i)
+            {
+                auto& slider=placement[i];
+                addAndMakeVisible(slider);
+                slider.setTitle(titles[i]);
+                const char* tips[]{"Move from the bright centre to the darker rim.",
+                                   "Move closer for more bass with directional mics.",
+                                   "Turn away from the cone to soften high frequencies."};
+                slider.setTooltip(tips[i]);
+                slider.setSliderStyle(juce::Slider::LinearHorizontal);
+                slider.setTextBoxStyle(juce::Slider::TextBoxRight,false,62,23);
+                slider.setBounds(268,218+46*i,292,27);
+                slider.setRange(i==1?1:0,i==2?75:100,1);
+                slider.setTextValueSuffix(units[i]);
+                slider.setScrollWheelEnabled(false);
+                slider.setColour(juce::Slider::trackColourId,juce::Colour(0xffe2af66));
+                slider.onDragStart=[this]{ if(owner) owner->session.checkpoint(); };
+                slider.onValueChange=[this]{save();};
+            }
+            place(state.placement);
+            power.setBounds (386,12,85,30);
+            remove.setBounds (477,12,85,30);
             for (size_t i=0;i<6;++i)
             {
                 auto& k = knobs[i];
                 addAndMakeVisible (k);
-                k.setBounds (10+(int)i*68,52,66,82);
+                k.setBounds (17+(int)i*95,52,66,82);
                 k.setTitle (i==5 ? "Mix" : GuitarAmp::keys[i]);
                 k.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
                 k.setTextBoxStyle (juce::Slider::TextBoxBelow,false,52,19);
@@ -182,10 +327,21 @@ struct ChannelPanel : juce::Component
                 if (auto* box = findParentComponentOfClass<juce::CallOutBox>()) box->dismiss();
             };
             sync();
-            setSize (428,202);
+            setSize (574,368);
         }
         void sync()
         {
+            int selected=0;
+            for(int i=0;i<int(std::size(CabinetMic::presets));++i)
+            {
+                const auto& patch=CabinetMic::presets[i];
+                if (patch.model!=model.getSelectedItemIndex() || patch.placement!=position()) continue;
+                bool match=true;
+                for(size_t k=0;k<5;++k) match &= std::abs(knobs[k].getValue()-patch.knobs[k])<.001;
+                if(match) selected=i+1;
+            }
+            programs.setSelectedId(selected,juce::dontSendNotification);
+            for(auto& slider:placement) slider.setEnabled(mic.getSelectedItemIndex()>0);
             power.setButtonText (active ? "Bypass" : "Enable");
             remove.setEnabled (owner && GuitarAmp::find (owner->session.tracks[owner->track]->json).isObject());
             repaint();
@@ -194,6 +350,11 @@ struct ChannelPanel : juce::Component
         {
             if (! owner) return;
             juce::var fx (new juce::DynamicObject()), params (new juce::DynamicObject());
+            const auto v=position();
+            params.getDynamicObject()->setProperty("studioMic",v.mic);
+            params.getDynamicObject()->setProperty("studioEdge",v.edge);
+            params.getDynamicObject()->setProperty("studioDistance",v.distance);
+            params.getDynamicObject()->setProperty("studioAngle",v.angle);
             params.getDynamicObject()->setProperty ("model",model.getSelectedId()-1);
             for (size_t i=0;i<5;++i) params.getDynamicObject()->setProperty (GuitarAmp::keys[i],knobs[i].getValue());
             auto& obj = *fx.getDynamicObject();
@@ -207,16 +368,50 @@ struct ChannelPanel : juce::Component
         }
         void paint (juce::Graphics& g) override
         {
-            g.fillAll (juce::Colour (0xff211f1c));
-            g.setColour (juce::Colour (0xffe7c68b));
-            for (auto& k : knobs) g.drawText (k.getTitle().toUpperCase(),k.getX(),135,66,18,juce::Justification::centred);
-            for (int y=158;y<202;y+=4) g.drawHorizontalLine (y,0,428);
-            g.setColour (juce::Colour (0xff211f1c));
-            g.fillRect (94,163,240,32);
-            g.setColour (active ? juce::Colours::orangered : juce::Colours::darkgrey);
-            g.fillEllipse (104.f,173.f,12.f,12.f);
-            g.setColour (juce::Colours::wheat);
-            g.drawText ("GUITAR AMP   /   " + model.getText(),118,163,210,32,juce::Justification::centred);
+            using namespace juce;
+            const Colour brass(0xffedbf72), cream(0xfff5e5c8);
+            const Colour finishes[]{Colour(0xff415359),Colour(0xff71412c),Colour(0xff66502b),Colour(0xff31313a)};
+            g.fillAll(Colour(0xff191816));
+            g.setGradientFill(ColourGradient(finishes[model.getSelectedItemIndex()],0,0,Colour(0xff1e1c1a),0,155,false));
+            g.fillRect(0,0,574,156);
+            g.setColour(brass);
+            g.fillRect(0,155,574,2);
+            g.setFont(FontOptions(12.f,Font::bold));
+            for (auto& k : knobs) g.drawText(k.getTitle().toUpperCase(),k.getX(),135,66,18,Justification::centred);
+            g.setColour(active?Colour(0xffff923c):Colours::darkgrey);
+            g.fillEllipse(19.f,177.f,9.f,9.f);
+            g.setColour(cream);
+            g.drawText("CABINET   /   MIC POSITION",35,170,215,24,Justification::centredLeft);
+            for (auto& slider:placement)
+                g.drawText(slider.getTitle().toUpperCase(),270,slider.getY()-17,175,17,Justification::centredLeft);
+            const auto v=position();
+            g.setColour(Colour(0xff0e1112));g.fillRoundedRectangle(field.toFloat(),5);
+            g.setColour(Colour(0xff273031));
+            for(int x=64;x<250;x+=18) g.drawVerticalLine(x,201,335);
+            for(int y=214;y<=322;y+=18) g.drawHorizontalLine(y,62,250);
+            // Side view. The cone is radially symmetric about the dotted centre line.
+            g.setColour(Colour(0xff96744d));g.fillRect(21,206,40,124);
+            g.setColour(Colour(0xff322a22));
+            for(int y=207;y<329;y+=4) g.drawHorizontalLine(y,21,60);
+            for(int x=23;x<60;x+=5) g.drawVerticalLine(x,206,330);
+            g.setColour(cream);
+            g.drawLine(55,214,30,265,3);g.drawLine(30,271,55,322,3);
+            g.fillEllipse(26.f,258.f,16.f,20.f);
+            g.setColour(brass);
+            g.drawText(v.mic?"Drag mic or adjust sliders":"Select a microphone to place it",13,340,245,22,Justification::centred);
+            g.drawText("0% centre    /    100% rim",267,340,290,22,Justification::centred);
+            if(!v.mic) return;
+            const float x=64+(v.distance-1)*142.f/99, y=268+(below?1.f:-1.f)*v.edge*.54f;
+            g.setColour(brass.withAlpha(.62f));g.drawLine(60,y,x,y,1.5f);
+            g.fillEllipse(56,y-3,6,6);
+            Graphics::ScopedSaveState state(g);
+            g.addTransform(AffineTransform::rotation((below?-1.f:1.f)*v.angle*MathConstants<float>::pi/180).translated(x,y));
+            g.setGradientFill(ColourGradient(Colour(0xffccc9c4),0,-5,Colour(0xff3d4247),0,5,false));
+            g.fillRoundedRectangle(9,-5,29,10,2);
+            g.setColour(Colour(0xff24282a));g.fillRoundedRectangle(0,-8,14,16,4);
+            g.setColour(cream);
+            for(int i=2;i<13;i+=3)g.drawVerticalLine(i,-6,6);
+            g.setColour(brass);g.fillRect(14,-6,3,12);
         }
     };
     VuButton ampButton {"Amp"};

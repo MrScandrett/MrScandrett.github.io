@@ -28,6 +28,24 @@ struct Peak
     bool clipped() const { return high>=0; }
 };
 
+// Display only. A short warning hold catches transients without making
+// the VU needle chase peaks. The heater follows slower programme energy.
+struct Lamp
+{
+    double red=0, amber=0;
+    float warmth=0;
+    int warning() const { return red>0 ? 2 : amber>0 ? 1 : 0; }
+    void update(float peak, float vu, bool powered, double dt)
+    {
+        if (!powered) { *this={}; return; }
+        dt=std::max(0.,dt);
+        red=peak>=0 ? .85 : std::max(0.,red-dt);
+        amber=peak>=-6 ? .38 : std::max(0.,amber-dt);
+        const float target=std::isfinite(vu) ? std::clamp((vu+42.f)/36.f,0.f,1.f) : 0.f;
+        warmth+=float(-std::expm1(-dt/(target>warmth?.095:.55)))*(target-warmth);
+    }
+};
+
 // Critically damped movement in linear amplitude. The probe already rectifies
 // and averages the samples. The movement adds inertia only to the drawing.
 struct Needle

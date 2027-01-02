@@ -2163,6 +2163,26 @@ te::AutomatableParameter::Ptr Session::control (int index, const String& id, int
     return {};
 }
 
+static String patchStep (const String& id, const var& values)
+{
+    var step (new juce::DynamicObject());
+    step.getDynamicObject()->setProperty ("patchDevice", id);
+    step.getDynamicObject()->setProperty ("patchValues", values);
+    return juce::JSON::toString (step, true);
+}
+
+void Session::holdPatch (int index, const String& id, const juce::Array<int>& parameters)
+{
+    var values (new juce::DynamicObject());
+    for (int i : parameters)
+        if (auto p = control (index, id, i))
+            values.getDynamicObject()->setProperty (p->paramID, double(p->getCurrentNormalisedValue()));
+    if (values.getDynamicObject()->getProperties().size()==0) return;
+    past.add (patchStep (id, values));
+    trimHistory (past);
+    future.clear();
+}
+
 void Session::holdControl (int index, const String& id, int parameter)
 {
     if (auto p = control (index, id, parameter))
@@ -2215,6 +2235,26 @@ bool Session::travel (juce::StringArray& from, juce::StringArray& to)
     const auto there = juce::JSON::parse (from[from.size() - 1]);
     from.remove (from.size() - 1);
 
+    if (auto* values = there["patchValues"].getDynamicObject())
+    {
+        for (auto* t : allTracks())
+            for (auto& d : devices (indexOf (t)))
+                if (d.plugin != nullptr && d.id == there["patchDevice"].toString())
+                {
+                    var previous (new juce::DynamicObject());
+                    for (const auto& entry : values->getProperties())
+                        if (auto p = d.plugin->getAutomatableParameterByID (entry.name.toString()))
+                        {
+                            previous.getDynamicObject()->setProperty (entry.name, double(p->getCurrentNormalisedValue()));
+                            p->setNormalisedParameter (float(double(entry.value)), juce::sendNotificationSync);
+                        }
+                    to.add (patchStep (d.id, previous));
+                    dirty = true;
+                    changed();
+                    return true;
+                }
+        return travel (from, to);
+    }
     if (const auto turned = there["control"]; turned.isObject())        // one knob: put it back and leave everything else alone
     {
         for (auto* t : allTracks())

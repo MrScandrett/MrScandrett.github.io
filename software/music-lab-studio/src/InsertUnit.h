@@ -1,5 +1,6 @@
 #pragma once
 #include "Common.h"
+#include "LivePreset.h"
 #include "AdvancedEQ.h"
 #include "AdvancedDynamics.h"
 #include "SpatialMix.h"
@@ -62,6 +63,12 @@ public:
         Kaleido::Settings kaleido;
     };
 
+    std::shared_ptr<LivePreset<Settings>> comparison=std::make_shared<LivePreset<Settings>>();
+    Settings currentSettings()
+    {
+        const juce::SpinLock::ScopedLockType sl(lock);
+        return wanted;
+    }
     explicit InsertUnit (te::PluginCreationInfo info) : Plugin (info) {}
     ~InsertUnit() override                                  { notifyListenersOfDeletion(); }
     static const char* getPluginName()                      { return "Insert unit"; }
@@ -123,7 +130,7 @@ public:
         factor = edit.isRendering() ? renderFactor : liveFactor;
         if (factor > 1) filters = std::make_unique<FilteredDrive>();
         else filters.reset();
-        { const juce::SpinLock::ScopedLockType sl (lock); now = wanted; }
+        { const juce::SpinLock::ScopedLockType sl (lock); committed = now = wanted; }
         if(spatial)spatial->prepare(rate);
         if(dynamics)dynamics->prepare(rate);
         if(advanced)advanced->prepare(rate);
@@ -144,7 +151,9 @@ public:
     void applyToBuffer (const te::PluginRenderContext& c) override
     {
         if (c.destBuffer == nullptr || c.destBuffer->getNumChannels() < 1) return;
-        if (const juce::SpinLock::ScopedTryLockType sl (lock); sl.isLocked()) now = wanted;
+        if (const juce::SpinLock::ScopedTryLockType sl (lock); sl.isLocked()) committed = wanted;
+        now = committed;
+        if (!c.isRendering && !edit.isRendering()) comparison->read(now);
         if (mixParam)
         {
             auto* values = fet ? now.fet.value : tube ? now.tube.value : console ? now.console.value : now.tape.value;
@@ -198,7 +207,7 @@ private:
     std::unique_ptr<Kaleido> kaleido;
     juce::String name { "Insert unit" };
     juce::SpinLock lock;
-    Settings wanted, now;
+    Settings wanted, committed, now;
     int factor = 1, liveFactor = 1, renderFactor = 1;
     std::unique_ptr<FilteredDrive> filters;
     double rate = 44100;

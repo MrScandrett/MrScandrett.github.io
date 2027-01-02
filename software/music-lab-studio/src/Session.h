@@ -415,6 +415,7 @@ public:
     /** Copies an effect with its settings to a place on any track; -1 for the end. Without keep it moves. */
     juce::Result copyDevice (int trackIndex, const juce::String& id, int toTrack, int place, bool keep);
     /** Turning a control: hold it once (that is the undo step), turn it as often as needed (0 to 1), then say it is done. */
+    void holdPatch (int trackIndex, const juce::String& id, const juce::Array<int>& parameters);
     void holdControl (int trackIndex, const juce::String& id, int parameter);
     void turnControl (int trackIndex, const juce::String& id, int parameter, float amount);
     void controlDone()                              { changed(); }

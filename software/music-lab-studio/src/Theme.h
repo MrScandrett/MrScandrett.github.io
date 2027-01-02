@@ -20,11 +20,14 @@ namespace theme
     const juce::Colour on (0xffffb02e), onInk (0xff1b1305), red (0xffe5484d), green (0xff2fbf62);
 }
 
-/** Square-cornered buttons with a thin line, like the web studio's. */
+/** The shared workspace, menu and control surfaces. */
 struct StudioLook : juce::LookAndFeel_V4
 {
     StudioLook()    { apply(); }
     void apply();
+    juce::Font getPopupMenuFont() override { return juce::FontOptions(15.f); }
+    void drawPopupMenuBackground(juce::Graphics&,int,int) override;
+    void drawPopupMenuSectionHeader(juce::Graphics&,const juce::Rectangle<int>&,const juce::String&) override;
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
     void drawComboBox (juce::Graphics&, int w, int h, bool down, int, int, int, int, juce::ComboBox&) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float pos, float, float, juce::Slider::SliderStyle, juce::Slider&) override;

@@ -18,14 +18,14 @@ inline void vents(Graphics& g,int x,int y,int count)
     }
 }
 
-inline void valve(Graphics& g,float x,float y,bool power)
+inline void valve(Graphics& g,float x,float y,bool power,float warmth)
 {
     Graphics::ScopedSaveState state(g);
     g.setOrigin(roundToInt(x),roundToInt(y));
     Rectangle<float> bulb(-21,0,42,69);
     if (power)
     {
-        g.setGradientFill(ColourGradient(Colour(0x99ff711c),0,41,Colour(0x00ff6710),49,41,true));
+        g.setGradientFill(ColourGradient(Colour(0xffff711c).withAlpha(.32f+.41f*warmth),0,41,Colour(0x00ff6710),49,41,true));
         g.fillRect(-53,0,106,80);
     }
     g.setColour(Colour(0xff07080a));
@@ -46,9 +46,9 @@ inline void valve(Graphics& g,float x,float y,bool power)
         }
         if (power)
         {
-            g.setGradientFill(ColourGradient(Colour(0xfffea036),a,49,Colour(0x00ec3702),a,25,true));
+            g.setGradientFill(ColourGradient(Colour(0xffd66421).interpolatedWith(Colour(0xffffbb4e),warmth),a,49,Colour(0x00ec3702),a,25,true));
             g.fillRect(a-7,14.f,14.f,47.f);
-            g.setColour(Colour(0xffffe699));
+            g.setColour(Colour(0xffffb450).interpolatedWith(Colour(0xffffefb6),warmth));
             g.drawLine(a-2,55,a,35,1.4f);
             g.drawLine(a,35,a+2,55,1.4f);
         }
@@ -64,7 +64,7 @@ inline void valve(Graphics& g,float x,float y,bool power)
     g.fillRect(-22,58,44,2);
 }
 
-inline void fascia(Graphics& g, Series kind, bool on, int height)
+inline void fascia(Graphics& g, Series kind, bool on, int height, float warmth)
 {
     Graphics::ScopedSaveState state(g);
     const bool line=kind==Series::line, tube=kind==Series::valve, fet=kind==Series::limiter;
@@ -86,7 +86,7 @@ inline void fascia(Graphics& g, Series kind, bool on, int height)
         for(int k : {0,1})
         {
             const int x=571+194*k;
-            valve(g,float(x),14,on);
+            valve(g,float(x),14,on,warmth);
             vents(g,x-77,38,5);
             vents(g,x+38,38,5);
         }

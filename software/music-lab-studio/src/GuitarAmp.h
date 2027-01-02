@@ -1,5 +1,6 @@
 #pragma once
-#include "Common.h"
+#include <juce_audio_basics/juce_audio_basics.h>
+#include "CabinetMic.h"
 
 // Matches browser-guitar-amp in music-hardware-vst.js. One native slot per strip.
 struct GuitarAmp
@@ -20,6 +21,7 @@ struct GuitarAmp
     }
     struct State
     {
+        CabinetMic::Placement placement;
         int model = 0;
         double wet = 0;
         std::array<double,5> values = voices[0].defaults;
@@ -29,11 +31,18 @@ struct GuitarAmp
             if (! fx.isObject()) return;
             const auto& p = fx["params"];
             model = juce::jlimit (0,3,juce::roundToInt (juce::jlimit (0.,3.,(double) p["model"])));
+            auto read = [&p](const char* key, int fallback, int lo, int hi)
+            {
+                return juce::roundToInt (juce::jlimit (double(lo), double(hi), (double)p.getProperty(key,fallback)));
+            };
+            placement = {read("studioMic",0,0,int(std::size(CabinetMic::profiles))-1),
+                         read("studioEdge",30,0,100), read("studioDistance",8,1,100), read("studioAngle",0,0,75)};
             wet = (bool) fx["bypass"] ? 0 : juce::jlimit (0.,1.,(double) fx.getProperty ("wet",1.));
             for (size_t i=0;i<5;++i) values[i] = juce::jlimit (0.,10.,(double) p.getProperty (keys[i],voices[0].defaults[i]));
         }
     };
     std::array<std::array<juce::IIRFilter,5>,2> filters;
+    CabinetMic cabinet;
     State last;
     double rate = 0;
     float drive = 0, master = 0;
@@ -41,6 +50,11 @@ struct GuitarAmp
     void render (const State& s, double hz, float* left, float* right, int frames)
     {
         if (s.wet == 0) { if (rate != 0) reset(); return; }
+        if (rate != hz || last.placement != s.placement)
+        {
+            cabinet.configure (s.placement, hz, rate != hz);
+            last.placement = s.placement;
+        }
         if (rate != hz || last.model != s.model || last.values != s.values)
         {
             using F = juce::IIRCoefficients;
@@ -63,6 +77,7 @@ struct GuitarAmp
             {
                 float y = std::tanh (juce::jlimit (-3.f,3.f,drive*f[0].processSingleSampleRaw (x[n])));
                 for (size_t i=1;i<5;++i) y = f[i].processSingleSampleRaw (y);
+                y = cabinet.process (ch,y);
                 x[n] += (float) s.wet * (master*y-x[n]);
             }
         }

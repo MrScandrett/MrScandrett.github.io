@@ -1,3 +1,6 @@
+#include "PresetBrowser.h"
+#include "RackPrograms.h"
+#include "DialIndex.h"
 #include "MechanicalSlider.h"
 #include "StudioMaterials.h"
 #include "RackView.h"
@@ -37,6 +40,7 @@ void RackView::Look::drawButtonBackground (juce::Graphics& g, juce::Button& b, c
     g.fillRoundedRectangle (key,3);
     g.setColour (juce::Colours::white.withAlpha (inset ? .12f : .32f));
     g.drawRoundedRectangle (key,3,.8f);
+    if(b.hasKeyboardFocus(false)){g.setColour(glow);g.drawRoundedRectangle(box.reduced(.5f),4,1.5f);}
 }
 
 void RackView::Look::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
@@ -44,7 +48,7 @@ void RackView::Look::drawComboBox (juce::Graphics& g, int w, int h, bool, int, i
     const auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
     g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
     g.fillRoundedRectangle (r, 3);
-    g.setColour (glow.withAlpha (0.35f));
+    g.setColour (glow.withAlpha (box.hasKeyboardFocus(true) || box.isMouseOver() ? .95f : .45f));
     g.drawRoundedRectangle (r, 3, 1);
     juce::Path p;
     p.addTriangle ((float) w - 14, (float) h / 2 - 2, (float) w - 6, (float) h / 2 - 2, (float) w - 10, (float) h / 2 + 3);
@@ -65,6 +69,7 @@ void RackView::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
     g.strokePath (ring, juce::PathStrokeType (3));
     g.setColour (lit.withMultipliedAlpha (s.isEnabled() ? 1.0f : 0.4f));
     g.strokePath (turn, juce::PathStrokeType (2.5f));
+    studioFinish::resetIndex (g, s, box.getCentre(), size / 2 - 1, -reach, reach);
     const auto cap = box.reduced (size * 0.13f);
     const auto center = box.getCentre();
     g.setColour (juce::Colours::black.withAlpha (.65f));
@@ -157,6 +162,68 @@ struct RackView::StripFace : ChannelPanel
     }
 };
 
+struct RackView::RackMenu : studioPresets::Picker
+{
+    template<class Face, class Unit, size_t N, class Setter>
+    void bind (Face& face, const rackPrograms::Program<Unit> (&bank)[N], Setter setter,
+               typename Unit::Settings InsertUnit::Settings::* field,
+               typename Unit::Settings (*get)(const juce::var&, const juce::String&))
+    {
+        using namespace studioPresets;
+        family=InsertUnit::nameOf(face.slot);
+        for (int i=0;i<int(N);++i) addItem (bank[i].name,i+1);
+        read=[&face,&bank,get](int i){
+            auto settings=get(face.rack.session.at(face.rack.track).json,face.slot);
+            auto& values=settings.value;
+            if(i>=0)for(int k=0;k<int(std::size(values));++k)
+                if(bank[i].includes(k))values[k]=bank[i].settings.value[k];
+            return Values(std::begin(values),std::end(values));
+        };
+        valid=[](const Values& v){
+            if(v.size()!=std::size(Unit::low))return false;
+            for(size_t k=0;k<v.size();++k)
+                if(!std::isfinite(v[k]) || v[k]<Unit::low[k] || v[k]>Unit::high[k])return false;
+            return std::floor(v.back())==v.back() || std::is_same_v<Unit,ConsoleSum>;
+        };
+        audition=[&face,field](const Values& v)->Stop{
+            auto& rack=face.rack;
+            if(rack.session.isRecording())return {};
+            for(auto& d:rack.session.devices(rack.track))
+                if(d.id==face.slot && d.on)
+                    if(auto* u=dynamic_cast<InsertUnit*>(d.plugin)){
+                        auto settings=u->currentSettings();
+                        std::copy(v.begin(),v.end(),(settings.*field).value);
+                        return u->comparison->begin(settings);
+                    }
+            return {};
+        };
+        commit=[&face,setter](const Values& values){
+            auto& rack=face.rack;
+            if(rack.locked || rack.session.isRecording())return;
+            rack.session.checkpoint();
+            for(int k=0;k<int(values.size());++k)
+                (rack.session.*setter)(rack.track,k,values[size_t(k)],face.slot);
+            face.follow();
+            rack.touched();
+        };
+        onChange=[this]{if(getSelectedId())commit(read(getSelectedItemIndex()));};
+    }
+
+    template<class Bank, class Settings>
+    void reflect (const Bank& bank, const Settings& current)
+    {
+        int match = 0;
+        for (int i=0; i<int(std::size(bank)); ++i)
+        {
+            bool same = true;
+            for (int k=0; k<int(std::size(current.value)); ++k)
+                if (bank[i].includes(k) && std::abs(current.value[k]-bank[i].settings.value[k]) > .0001) same = false;
+            if (same) { match=i+1; break; }
+        }
+        setSelectedId (match, juce::dontSendNotification);
+    }
+};
+
 struct RackView::TapeFace : rackart::Face
 {
     RackView& rack;
@@ -164,10 +231,21 @@ struct RackView::TapeFace : rackart::Face
     MechanicalSlider knobs[8];
     juce::ComboBox speed;
     const char* labels[8] { "Drive", "Bias", "Bump", "Trim", "Mix", "Wow", "Flutter", "Hiss" };
+    RackMenu programs;
+    void refreshProgram()
+    {
+        programs.reflect (rackPrograms::tape, Session::tapeSettings (rack.session.at (rack.track).json, slot));
+    }
     juce::String slot;
     explicit TapeFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 266);
+        addAndMakeVisible (programs);
+        programs.setBounds (212, 3, 208, 26);
+        programs.setTitle ("Tape presets");
+        programs.setTextWhenNothingSelected ("Custom");
+        programs.setTooltip ("Sets speed, mix and tape controls. Home reel and Worn loop include hiss.");
+        programs.bind (*this, rackPrograms::tape, &Session::setTape, &InsertUnit::Settings::tape, &Session::tapeSettings);
         addAndMakeVisible (speed);
         speed.setBounds (267,191,143,32);
         speed.setTitle ("Tape speed");
@@ -177,6 +255,7 @@ struct RackView::TapeFace : rackart::Face
             if (!speed.getSelectedId()) return;
             rack.session.checkpoint();
             rack.session.setTape (rack.track,TapeMachine::speed,speed.getSelectedItemIndex(), slot);
+            refreshProgram();
             rack.touched();
         };
         for (int k=0;k<8;++k)
@@ -201,6 +280,7 @@ struct RackView::TapeFace : rackart::Face
             {
                 if (! turning) rack.session.checkpoint();
                 rack.session.setTape (rack.track,k,knobs[k].getValue(), slot);
+                refreshProgram();
                 if (! turning) rack.touched();
             };
         }
@@ -211,13 +291,14 @@ struct RackView::TapeFace : rackart::Face
         const auto s = Session::tapeSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<8;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         speed.setSelectedId (1+juce::roundToInt (s.value[TapeMachine::speed]),juce::dontSendNotification);
+        refreshProgram();
         setEnabled (! rack.locked);
     }
     void paint (juce::Graphics& g) override
     {
         plate (g, juce::Colour (0xff30241f));
         g.setColour (amber);
-        g.drawText ("TAPE MACHINE    /    STEREO REEL",12,4,408,24,juce::Justification::centredLeft);
+        g.drawText ("TAPE MACHINE    /    REEL",12,4,196,24,juce::Justification::centredLeft);
         g.setColour (ink);
         for (int k=0;k<8;++k) g.drawText (labels[k],8+83*(k%5),k<5 ? 32 : 149,82,20,juce::Justification::centred);
         g.drawText ("TAPE SPEED",267,150,143,28,juce::Justification::centred);
@@ -230,10 +311,16 @@ struct RackView::ConsoleFace : rackart::Face
     bool turning = false;
     MechanicalSlider knobs[5];
     const char* labels[5] { "Drive", "Bleed", "Tolerance", "Trim", "Mix" };
+    RackMenu programs;
     juce::String slot;
     explicit ConsoleFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 182);
+        addAndMakeVisible(programs);
+        programs.setBounds(212,3,208,26);
+        programs.setTitle("Console presets");
+        programs.setTextWhenNothingSelected("Custom");
+        programs.bind(*this,rackPrograms::console,&Session::setConsole,&InsertUnit::Settings::console,&Session::consoleSettings);
         for (int k=0;k<5;++k)
         {
             auto& d = knobs[k];
@@ -257,6 +344,7 @@ struct RackView::ConsoleFace : rackart::Face
             {
                 if (! turning) rack.session.checkpoint();
                 rack.session.setConsole (rack.track,k,knobs[k].getValue(), slot);
+                programs.reflect(rackPrograms::console,Session::consoleSettings(rack.session.at(rack.track).json,slot));
                 if (! turning) rack.touched();
             };
         }
@@ -266,13 +354,14 @@ struct RackView::ConsoleFace : rackart::Face
     {
         const auto s = Session::consoleSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
+        programs.reflect(rackPrograms::console,s);
         setEnabled (! rack.locked);
     }
     void paint (juce::Graphics& g) override
     {
         plate (g, juce::Colour (0xff153537));
         g.setColour (amber);
-        g.drawText ("CONSOLE SUM    /    STEREO LINE STAGE",12,4,408,24,juce::Justification::centredLeft);
+        g.drawText ("CONSOLE SUM",12,4,192,24,juce::Justification::centredLeft);
         g.setColour (ink);
         for (int k=0;k<5;++k) g.drawText (labels[k],8+83*k,32,82,20,juce::Justification::centred);
         g.drawText ("Route tracks to this bus to saturate their sum.",8,143,414,28,juce::Justification::centred);
@@ -285,10 +374,21 @@ struct RackView::FetFace : rackart::Face
     bool turning = false;
     MechanicalSlider knobs[5];
     const char* labels[5] { "Input", "Output", "Attack", "Release", "Mix" };
+    RackMenu programs;
+    void refreshProgram()
+    {
+        programs.reflect (rackPrograms::fet, Session::fetSettings (rack.session.at (rack.track).json, slot));
+    }
     juce::String slot;
     explicit FetFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 182);
+        addAndMakeVisible (programs);
+        programs.setBounds (8, 3, 192, 26);
+        programs.setTitle ("FET compressor presets");
+        programs.setTextWhenNothingSelected ("Custom");
+        programs.setTooltip ("Sets input, output, timing, mix and ratio. Adjust Input while watching GR.");
+        programs.bind (*this, rackPrograms::fet, &Session::setFet, &InsertUnit::Settings::fet, &Session::fetSettings);
         for (int k=0;k<5;++k)
         {
             auto& d = knobs[k];
@@ -308,6 +408,7 @@ struct RackView::FetFace : rackart::Face
             {
                 if (! turning) rack.session.checkpoint();
                 rack.session.setFet (rack.track,k,knobs[k].getValue(), slot);
+                refreshProgram();
                 if (! turning) rack.touched();
             };
         }
@@ -331,9 +432,11 @@ struct RackView::FetFace : rackart::Face
     }
     juce::TextButton ratios[5];
     float gr = 0;
-    void tick (bool idle)
+    void tick (bool idle, double elapsed)
     {
-        gr = std::max (idle ? 0.f : rack.session.fetReduction (rack.track, slot), gr-1.f);
+        const float next = power ? std::max (idle ? 0.f : rack.session.fetReduction (rack.track, slot), gr-float(30*elapsed)) : 0.f;
+        if (gr==next) return;
+        gr=next;
         repaint (237,10,225,32);
     }
     void follow()
@@ -341,17 +444,24 @@ struct RackView::FetFace : rackart::Face
         const auto s = Session::fetSettings (rack.session.at (rack.track).json, slot);
         for (int k=0;k<5;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         for (int k=0;k<5;++k) ratios[k].setToggleState (k==int(s.value[5]+.5),juce::dontSendNotification);
+        refreshProgram();
         setEnabled (! rack.locked);
     }
     void paint (juce::Graphics& g) override
     {
         plate (g, juce::Colour (0xff111922));
         g.setColour (amber);
-        g.drawText ("1176   /   FET LIMITER",12,4,190,24,juce::Justification::centredLeft);
+
         for (int i=0; i<24; ++i)
         {
             const auto light=i>=12 ? theme::red : amber;
-            g.setColour(light.withAlpha(gr>=float(i)+.5f ? 1.f : .16f));
+            const float amount=juce::jlimit(0.f,1.f,gr-i);
+            if (amount>0)
+            {
+                g.setColour(light.withAlpha(.13f*amount));
+                g.fillRoundedRectangle(float(300-i*4),9,7,13,2);
+            }
+            g.setColour(light.withAlpha(.16f+.84f*amount));
             g.fillRect(302-i*4,11,3,9);
         }
         g.setColour (juce::Colours::white);
@@ -367,20 +477,21 @@ struct RackView::TubeFace : rackart::Face
     MechanicalSlider knobs[TubePre::model];
     juce::ComboBox mode;
     const char* labels[TubePre::model] { "Drive", "Treble", "Bass", "Output", "Mix", "Bias", "Shift", "Sag", "Recovery", "Core" };
-    juce::TextButton redd { "REDD.47" };
-    static constexpr double reddValues[] { 12, .5, 1.5, 1 };
-    void showPreset()
+    RackMenu programs;
+    void refreshProgram()
     {
-        bool match = true;
-        for (int k=0;k<4;++k)
-            match &= std::abs (knobs[k].getValue() - reddValues[k]) < .0001;
-        redd.setToggleState (match, juce::dontSendNotification);
-        repaint();
+        programs.reflect (rackPrograms::valves, Session::tubeSettings (rack.session.at (rack.track).json, slot));
     }
     juce::String slot;
     explicit TubeFace (RackView& r, juce::String uid) : rack (r), slot (uid)
     {
         setSize (430, 288);
+        addAndMakeVisible (programs);
+        programs.setBounds (212, 3, 208, 26);
+        programs.setTitle ("Tube presets");
+        programs.setTextWhenNothingSelected ("Custom");
+        programs.setTooltip ("Keeps Mix. Valve 47 restores the previous four-control tone and retains model settings.");
+        programs.bind (*this, rackPrograms::valves, &Session::setTube, &InsertUnit::Settings::tube, &Session::tubeSettings);
         addAndMakeVisible (mode);
         mode.setBounds (161, 146, 259, 28);
         mode.setTitle ("Triode model");
@@ -391,16 +502,6 @@ struct RackView::TubeFace : rackart::Face
             if (! mode.getSelectedId()) return;
             rack.session.checkpoint();
             rack.session.setTube (rack.track, TubePre::model, mode.getSelectedItemIndex(), slot);
-            follow();
-            rack.touched();
-        };
-        addAndMakeVisible (redd);
-        redd.setBounds (315, 4, 105, 25);
-        redd.setTooltip ("REDD.47-inspired tone on the 6SN7. Keeps your mix.");
-        redd.onClick = [this]
-        {
-            rack.session.checkpoint();
-            for (int k=0;k<4;++k) rack.session.setTube (rack.track,k,reddValues[k], slot);
             follow();
             rack.touched();
         };
@@ -431,7 +532,7 @@ struct RackView::TubeFace : rackart::Face
             {
                 if (! turning) rack.session.checkpoint();
                 rack.session.setTube (rack.track,k,knobs[k].getValue(), slot);
-                showPreset();
+                refreshProgram();
                 if (! turning) rack.touched();
             };
         }
@@ -443,14 +544,14 @@ struct RackView::TubeFace : rackart::Face
         for (int k=0;k<TubePre::model;++k) knobs[k].setValue (s.value[k],juce::dontSendNotification);
         mode.setSelectedId (1+juce::roundToInt (s.value[TubePre::model]), juce::dontSendNotification);
         for (int k=5; k<TubePre::core; ++k) knobs[k].setEnabled (mode.getSelectedId() > 1);
-        showPreset();
+        refreshProgram();
         setEnabled (! rack.locked);
     }
     void paint (juce::Graphics& g) override
     {
         plate (g, juce::Colour (0xff473834));
         g.setColour (amber);
-        g.drawText ("6SN7 GT     /     DUAL TRIODE PREAMP", 0, 4, 310, 24, juce::Justification::centred);
+        g.drawText ("6SN7 GT   /   DUAL TRIODE", 0, 4, 210, 24, juce::Justification::centred);
         g.setColour (ink);
         g.setColour (juce::Colour (0xff211913));
         g.fillRect (0, 141, 430, 39);
@@ -485,6 +586,41 @@ struct RackView::KaleidoFace : juce::Component
             programs.addItem (p.name, i + 1);
         }
         programs.setTextWhenNothingSelected ("Your own settings");
+        programs.setWantsKeyboardFocus(true);
+        programs.family="Kaleido 8";
+        using namespace studioPresets;
+        programs.read=[this](int i){
+            const auto& patch=i<0 ? now.v : kaleido::programs[i].values;
+            Values result(patch.begin(),patch.end());
+            result.push_back(now.wet);
+            return result;
+        };
+        programs.valid=[](const Values& v){
+            if(v.size()!=kaleido::numKeys+1 || !(v.back()>=0 && v.back()<=1))return false;
+            Kaleido::Settings checked;
+            std::copy_n(v.begin(),checked.v.size(),checked.v.begin());
+            checked.tidy();
+            return std::equal(checked.v.begin(),checked.v.end(),v.begin());
+        };
+        programs.audition=[this](const Values& v)->Stop{
+            if(rack.session.isRecording())return {};
+            for(auto& d:rack.session.devices(rack.track))
+                if(d.unit==InsertUnit::kaleidoType && d.on)
+                    if(auto* u=dynamic_cast<InsertUnit*>(d.plugin)){
+                        auto settings=u->currentSettings();
+                        std::copy_n(v.begin(),settings.kaleido.v.size(),settings.kaleido.v.begin());
+                        settings.kaleido.wet=v.back();
+                        settings.kaleido.tidy();
+                        return u->comparison->begin(settings);
+                    }
+            return {};
+        };
+        programs.commit=[this](const Values& v){
+            if(!rack.session.isRecording())change([&]{
+                std::copy_n(v.begin(),now.v.size(),now.v.begin());
+                now.wet=v.back();
+            });
+        };
         for (int i = 0; i < 3; ++i)
         {
             auto& b = routes[i];
@@ -740,7 +876,8 @@ struct RackView::KaleidoFace : juce::Component
     juce::String reading { "Listening" };
     float lamps[4] {};
     juce::TextButton back { "<" }, next { ">" }, routes[3];
-    juce::ComboBox programs, types[2], lists[2][6], movers[2], shape;
+    studioPresets::Picker programs;
+    juce::ComboBox types[2], lists[2][6], movers[2], shape;
     Dial dials[2][6], mixes[2], rate, depth, loud, level, wet;
 };
 
@@ -933,7 +1070,7 @@ struct RackView::Unit : juce::Component
     bool isFolded() const               { return rack.folded.count (key()) > 0; }
     float scaleFor(int width) const
     {
-        if (!dynamic_cast<rackart::Face*>(face.get()) && !dynamic_cast<EQPanel*>(face.get()) && !dynamic_cast<DynamicsPanel*>(face.get()) && !dynamic_cast<SpatialPanel*>(face.get())) return 1.f;
+        if (!face || face->getWidth()<=0 || dynamic_cast<PluginFace*>(face.get())) return 1.f;
         return juce::jlimit(.1f,1.f,float(width-2*pad)/float(face->getWidth()));
     }
     int height() const { return isFolded() || face==nullptr ? foldedHeight : header+juce::roundToInt(face->getHeight()*scaleFor(rack.view.getWidth()-rack.view.getScrollBarThickness()-rail-edge))+pad; }
@@ -1020,19 +1157,32 @@ struct RackView::Unit : juce::Component
         {
             const float scale=scaleFor(getWidth());
             face->setTopLeftPosition((getWidth()-juce::roundToInt(face->getWidth()*scale))/2,header);
-            if (dynamic_cast<rackart::Face*>(face.get()) || dynamic_cast<EQPanel*>(face.get()) || dynamic_cast<DynamicsPanel*>(face.get()) || dynamic_cast<SpatialPanel*>(face.get()))
+            if (!dynamic_cast<PluginFace*>(face.get()))
                 face->setTransform(juce::AffineTransform::scale(scale,scale,float(face->getX()),float(header)));
         }
     }
 
-    juce::Rectangle<int> meter() const    { return { keysFrom - 112, header / 2 - 3, 100, 6 }; }
+    juce::Rectangle<int> meter() const    { return { keysFrom - 112, header / 2 - 6, 100, 12 }; }
 
     void tick()
     {
         if (auto* f = dynamic_cast<KaleidoFace*> (face.get()); f != nullptr && f->isVisible()) f->tick();
         if (auto* f = dynamic_cast<PluginFace*> (face.get()); f != nullptr && f->state == PluginFace::elsewhere && f->plugin != nullptr && ! f->plugin->windowState->isWindowShowing()) rack.stale = true;
-        if (isFolded() || strip) return;
-        std::array<float, 1024> sound {};
+        if (strip) return;
+        const double clock=juce::Time::getMillisecondCounterHiRes()*.001;
+        const double dt=lastRead>0 ? juce::jlimit(0.,1.,clock-lastRead) : 1./30;
+        lastRead=clock;
+        // Read the stereo probe already collected by the main view. Summing
+        // the waveform here would cancel equal, opposite-polarity signals.
+        for (int c=0;c<2;++c)
+        {
+            auto& channel=peaks[c];
+            const auto old=channel;
+            const float db=device.tap ? device.tap->probe.peak[c] : -100.f;
+            channel.read(db,dt);
+            if (old.bar!=channel.bar || old.marker!=channel.marker) repaint(meter().expanded(2));
+        }
+        if (isFolded()) return;
         const auto count = device.tap != nullptr ? device.tap->count() : 0;
         still = count == heard ? still + 1 : 0;
         heard = count;
@@ -1044,12 +1194,7 @@ struct RackView::Unit : juce::Component
             panel->update (device.tap != nullptr ? &device.tap->probe : nullptr, device.on, ips,
                            juce::Time::getMillisecondCounterHiRes()*.001);
         }
-        if (auto* f = dynamic_cast<FetFace*> (face.get())) f->tick (still >= 7);
-        if (device.tap != nullptr && still < 7) device.tap->latest (sound.data(), (int) sound.size());
-        float top = 0;
-        for (const float x : sound) top = juce::jmax (top, std::abs (x));
-        const float now = juce::jmax (juce::Decibels::gainToDecibels (top), level - 1.5f, -100.0f);
-        if (now != level) { level = now; repaint (meter().expanded (1)); }
+        if (auto* f = dynamic_cast<FetFace*> (face.get())) f->tick (still >= 7,dt);
     }
 
     void paint (juce::Graphics& g) override
@@ -1080,12 +1225,28 @@ struct RackView::Unit : juce::Component
         g.drawText (also, from + name + 8, 0, 72, header, juce::Justification::centredLeft);
 
         if (strip) return;
-        const auto m = meter().toFloat();
-        g.setColour (text.withAlpha (0.16f));
-        g.fillRoundedRectangle (m, 3);
-        const float wide = juce::jlimit (0.0f, 1.0f, (level + 60) / 60) * m.getWidth();
-        g.setColour (level > -0.1f ? theme::red : level > -9 ? theme::on : theme::green);
-        if (wide > 1) g.fillRoundedRectangle (m.withWidth (wide), 3);
+        const auto m = meter();
+        g.setColour (juce::Colour (0xff0b1014));
+        g.fillRoundedRectangle (m.expanded(2).toFloat(), 3);
+        for (int c=0;c<2;++c)
+        {
+            const auto& channel=peaks[c];
+            const int y=m.getY()+7*c;
+            for (int i=0;i<25;++i)
+            {
+                const float threshold=i==24 ? 0.f : -60.f+2.5f*i;
+                const auto lamp=i==24 ? theme::red : threshold>=-10 ? amber : theme::green;
+                const bool lit=channel.bar>=threshold;
+                g.setColour(lamp.withAlpha(lit ? .94f : .15f));
+                g.fillRect(m.getX()+4*i,y,3,5);
+            }
+            if (channel.marker>=-60)
+            {
+                const int cell=juce::jlimit(0,24,int((channel.marker+60)/2.5f));
+                g.setColour(channel.marker>=0 ? theme::red : juce::Colours::white);
+                g.fillRect(m.getX()+4*cell,y,2,5);
+            }
+        }
     }
 
     void paintOverChildren (juce::Graphics& g) override
@@ -1157,7 +1318,8 @@ struct RackView::Unit : juce::Component
           out { Glyph::out, "Own window", "Open its screen in a window of its own" }, remove { Glyph::remove, "Remove", "Take this unit out of the rack" };
     Switch power;
     std::unique_ptr<juce::Component> face;
-    float level = -100;
+    deskMeter::Peak peaks[2];
+    double lastRead=0;
     int still = 0, keysFrom = 0;
     juce::uint32 heard = 0;
     bool dragged = false;
@@ -1233,16 +1395,21 @@ RackView::RackView (Session& s, int index) : session (s)
     channelView.setScrollBarsShown (true, false);
     channelView.setScrollBarThickness (8);
     for (auto* l : { &title, &status }) addAndMakeVisible (l);
+    addAndMakeVisible(category);
+    category.setTitle("Filter rack effects");
+    category.addItemList({"All effects","Dynamics and EQ","Tone and tape","Guitar","Voice and space"},1);
+    category.setSelectedId(1,juce::dontSendNotification);
+    category.onChange=[this]{resized();};
     title.setFont (juce::FontOptions (17.0f, juce::Font::bold));
     title.setMinimumHorizontalScale (0.7f);
     status.setFont (juce::FontOptions (12.5f));
     status.setJustificationType (juce::Justification::topLeft);
-    say ("The sound runs from top to bottom. Drag a unit by its header, or onto a channel above to move it there. Hold Option to copy.");
+    say ("Drag headers to reorder. Option-drag to copy. Open a preset menu to compare sounds.");
     for (int i = 0; i <= InsertUnit::count; ++i)
     {
-        auto* b = adds.add (new juce::TextButton (i < InsertUnit::count ? "+ " + InsertUnit::nameOf (InsertUnit::types[i]) : juce::String ("+ VST3 plugin...")));
+        auto* b = adds.add (new juce::TextButton (i < InsertUnit::count ? "+ " + InsertUnit::nameOf (InsertUnit::types[i]) : juce::String ("Browse plug-ins and chains…")));
         addAndMakeVisible (b);
-        b->setWantsKeyboardFocus (false);
+        b->setWantsKeyboardFocus (true);
         b->onClick = [this, i, b]
         {
             if (i == InsertUnit::count) { if (onChoose && session.has (track)) onChoose (track, true, *b); return; }
@@ -1375,7 +1542,7 @@ void RackView::sync()
     {
         const bool may = i == InsertUnit::count ? session.has (track) && ! locked : session.canAddUnit (track, InsertUnit::types[i]);
         adds[i]->setEnabled (may);
-        adds[i]->setTooltip (i == InsertUnit::count ? "Any VST3 on this Mac. Its own screen appears in the rack." : may ? "Put it at the bottom of the rack"
+        adds[i]->setTooltip (i == InsertUnit::count ? "Search Music Lab effects, VST3, Audio Units and saved chains." : may ? "Put it at the bottom of the rack"
                              : track == Session::masterIndex ? "The app's own units go on channels. The master takes VST3 plugins."
                              : session.has (track) && Session::hasUnit (session.at (track).json, InsertUnit::types[i]) ? "This channel has one already" : "Not now, or all eight inserts are in use");
     }
@@ -1422,15 +1589,42 @@ void RackView::resized()
     view.setBounds (r);
     title.setBounds (column.removeFromTop (28));
     column.removeFromTop (4);
-    status.setBounds (column.removeFromBottom (112));
-    column.removeFromBottom (8);
-    for (int i = adds.size(); --i >= 0;) adds[i]->setBounds (column.removeFromBottom (juce::jlimit(23,31,(getHeight()-280)/adds.size())).reduced (0, 2));
+    const bool compact=getHeight()<620;
+    status.setBounds(column.removeFromBottom(compact?54:86));
+    column.removeFromBottom(5);
+    // Keep at least two channel rows visible, even with all effects shown.
+    const int id=category.getSelectedId();
+    int visible=0;
+    for(int i=0;i<adds.size();++i)
+    {
+        const auto type=i==InsertUnit::count ? juce::String() : juce::String(InsertUnit::types[i]);
+        const int group=type==InsertUnit::fetType || type==InsertUnit::dynType || type==InsertUnit::eqType ? 2
+                       :type==InsertUnit::tubeType || type==InsertUnit::consoleType || type==InsertUnit::tapeType ? 3
+                       :type==InsertUnit::ampType || type==InsertUnit::boardType ? 4 : 5;
+        adds[i]->setVisible(id==1 || group==id || i==InsertUnit::count);
+        if(adds[i]->isVisible())++visible;
+    }
+    const int h=juce::jlimit(20,34,(column.getHeight()-112)/juce::jmax(1,visible));
+    for(int i=adds.size();--i>=0;)if(adds[i]->isVisible())
+        adds[i]->setBounds(column.removeFromBottom(h).reduced(0,1));
+    column.removeFromBottom(5);
+    category.setBounds(column.removeFromBottom(28));
     column.removeFromBottom (10);
     channelView.setBounds (column);
     sync();
 }
 
-void RackView::paint (juce::Graphics& g)    { g.fillAll (juce::Colour (theme::now().panel)); }
+void RackView::paint (juce::Graphics& g)
+{
+    const auto& t=theme::now();
+    g.fillAll(juce::Colour(t.panel));
+    const auto railArea=getLocalBounds().removeFromRight(side);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(t.raised),0,0,juce::Colour(t.panel),0,float(getHeight()),false));
+    g.fillRect(railArea);
+    g.setColour(juce::Colour(t.line));
+    g.drawVerticalLine(railArea.getX(),0,float(getHeight()));
+    g.drawHorizontalLine(category.getY()-5,float(railArea.getX()+12),float(getWidth()-12));
+}
 
 void RackView::timerCallback()
 {

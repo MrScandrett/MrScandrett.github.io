@@ -172,30 +172,32 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
     }
     else if (name == "View")
     {
-        m.add("Listening Environments", [this]{
+        MenuMaker listen { *this, {} };
+        listen.add("Listening Environments", [this]{
             if(!environmentWindow)environmentWindow=std::make_unique<EnvironmentWindow>(session);
             environmentWindow->setVisible(true);environmentWindow->toFront(true);
         },true,session.monitorOut->environment.requested.enabled);
-        m.add("Monitoring Correction", [this]{
+        listen.add("Monitoring Correction", [this]{
             if(!correctionWindow)correctionWindow=std::make_unique<CorrectionWindow>(session);
             correctionWindow->setVisible(true);correctionWindow->toFront(true);
         });
-        m.add("Reference Studio", [this]{
+        listen.add("Reference Studio", [this]{
             if(!referenceWindow)referenceWindow=std::make_unique<ReferenceWindow>(session);
             static_cast<ReferenceWindow*>(referenceWindow.get())->open();
         });
-        m.add("Studio Engineer", [this]{
+        listen.add("Studio Engineer", [this]{
             if(!spectrumWindow)spectrumWindow=std::make_unique<SpectrumWindow>(session);
             static_cast<SpectrumWindow*>(spectrumWindow.get())->command(selected);
         }, !busy, false, key('k',cmd|shift));
-        m.add("Spectrum Analyzer", [this]{
+        listen.add("Spectrum Analyzer", [this]{
             if(!spectrumWindow)spectrumWindow=std::make_unique<SpectrumWindow>(session);
             static_cast<SpectrumWindow*>(spectrumWindow.get())->open();
         });
-        m.add("Mix Meters", [this]{
+        listen.add("Mix Meters", [this]{
             if(!mixMeters)mixMeters=std::make_unique<MixWindow>(*session.monitorOut->feed);
             static_cast<MixWindow*>(mixMeters.get())->open();
         });
+        m.menu.addSubMenu("Monitoring and analysis",listen.menu);
         m.line();
         MenuMaker access { *this, {} };
         for(int scale:{100,110,125,150,175,200})
@@ -210,7 +212,11 @@ juce::PopupMenu MainView::getMenuForIndex (int, const juce::String& name)
         access.add("Reset Interface Size",[this]{setAccess(100,reducedMotion);},true,false,key('0',cmd|shift));
         m.menu.addSubMenu("Accessibility",access.menu);
         m.line();
-        for (int i=0;i<5;++i) m.press (layouts[i], layouts[i].getButtonText() + " Workspace", key ('1'+i,cmd|shift), true);
+        MenuMaker spaces { *this, {} };
+        for (int i=0;i<5;++i) spaces.press (layouts[i],layouts[i].getButtonText(),key ('1'+i,cmd|shift),true);
+        m.menu.addSubMenu("Workspaces",spaces.menu);
+        m.press (rackButton, "Insert Rack", {}, true);
+        m.add ("Signal Flow…", [this]{showFlow();}, !busy);
         m.press (stageButton, "Toggle Live Stage", key ('p',cmd|shift));
         m.press (foldPanel, foldPanel.getButtonText());
         m.press (mixerButton, "Mixer", {}, true);

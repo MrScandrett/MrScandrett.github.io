@@ -305,11 +305,19 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
     {
         const auto area = scope().toFloat();
         const bool spectrum = owner.spectra.count (id) > 0;
-        g.setColour (juce::Colour (0xff14171d));        // a screen: dark in every theme
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff081016), area.getCentreX(), area.getY(),
+                                                 juce::Colour (0xff192730), area.getCentreX(), area.getBottom(), false));
         g.fillRoundedRectangle (area, 3);
         juce::Graphics::ScopedSaveState state (g);
         g.reduceClipRegion (scope());
         const auto trace = colour.brighter (0.3f).withMultipliedAlpha (device.on ? 1.0f : 0.4f);
+        g.setColour (juce::Colours::white.withAlpha (.07f));
+        for (int i = 1; i < 4; ++i)
+            g.fillRect (area.withHeight (1).withY (area.getY() + area.getHeight() * i / 4));
+        if (!spectrum)
+            for (int i = 1; i < 10; ++i)
+                g.fillRect (area.withWidth (1).withX (area.getX() + area.getWidth() * i / 10));
+
         juce::Path p;
         for (size_t i = 0; i < line.size(); ++i)
         {
@@ -324,14 +332,38 @@ struct DeviceView::Card : juce::Component, juce::SettableTooltipClient
         {
             auto fill = p;
             fill.lineTo (area.getBottomRight()); fill.lineTo (area.getBottomLeft()); fill.closeSubPath();
-            g.setColour (trace.withMultipliedAlpha (0.3f));
+            g.setGradientFill (juce::ColourGradient (trace.withMultipliedAlpha (.55f), 0, area.getY(),
+                                                     trace.withMultipliedAlpha (.04f), 0, area.getBottom(), false));
             g.fillPath (fill);
         }
+        g.setColour (trace.withMultipliedAlpha (.16f));
+        g.strokePath (p, juce::PathStrokeType (4));
         g.setColour (trace);
         g.strokePath (p, juce::PathStrokeType (1.5f));
-        g.setColour (juce::Colours::white.withAlpha (0.55f));
-        g.setFont (juce::FontOptions (10.0f));
-        g.drawText (spectrum ? "Low to high" : "Wave", area.reduced (5, 2), juce::Justification::topRight);
+
+        const auto cursor = getMouseXYRelative();
+        const bool probing = isMouseOver() && scope().contains (cursor);
+        juce::String caption = spectrum ? "SPECTRUM" : "WAVE";
+        if (probing)
+        {
+            const float fraction = (cursor.x - area.getX()) / area.getWidth();
+            g.setColour (juce::Colours::white.withAlpha (.65f));
+            g.drawVerticalLine (cursor.x, area.getY(), area.getBottom());
+            // Read the logarithmic axis, not a detected fundamental.
+            if (spectrum)
+                caption = juce::String (juce::roundToInt (30.0 * std::pow (600.0, fraction))) + " Hz";
+            else
+                caption = juce::String (line[size_t (juce::roundToInt (fraction * (line.size()-1)))], 3);
+            caption += spectrum ? "  /  Click for wave" : "  /  Click for spectrum";
+        }
+        const float width = juce::jmin (area.getWidth()-6, probing ? 148.f : 72.f);
+        auto badge = area.reduced (3).withSize (width, 15);
+        if (!probing || cursor.x < area.getCentreX()) badge = badge.withRightX (area.getRight()-3);
+        g.setColour (juce::Colour (0xe3091117));
+        g.fillRoundedRectangle (badge, 3);
+        g.setColour (juce::Colour (0xffdeedf4));
+        g.setFont (juce::FontOptions (11.f, juce::Font::bold));
+        g.drawText (caption, badge, juce::Justification::centred);
     }
 
     void mouseDown (const juce::MouseEvent& e) override

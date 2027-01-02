@@ -1,3 +1,4 @@
+#include "FlowWindow.h"
 #include "MonumentRack.h"
 #include "MechanicalSlider.h"
 #include "RackHardware.h"
@@ -1176,6 +1177,7 @@ MainView::MainView (Session& s) : session (s)
     {
         if (saved[i].getIntValue() >= 230) sizes[i] = juce::jmin (520, saved[i].getIntValue());
         addAndMakeVisible (layouts[i]);
+        layouts[i].getProperties().set("workspaceTab",true);
         layouts[i].setButtonText (names[i]);
         layouts[i].setTooltip (hints[i]);
         layouts[i].onClick = [this,i] { applyLayout (i); };
@@ -1381,6 +1383,7 @@ MainView::~MainView()
     for(int i=juce::TopLevelWindow::getNumTopLevelWindows();i-->0;)
         if(auto* w=dynamic_cast<monumentUI::Window*>(juce::TopLevelWindow::getTopLevelWindow(i)))
             if(static_cast<monumentUI::Frame*>(w->getContentComponent())->rack.owner.getComponent()==this)delete w;
+    flowWindow.reset();
     referenceWindow.reset();
     if(liveStage && liveStage->active)liveStage->leave();
     liveStage.reset();
@@ -1923,6 +1926,26 @@ void MainView::showVu (int row, const juce::String& id)
     if (isShowing()) vu->toFront (true);
 }
 
+void MainView::showFlow()
+{
+    if(!flowWindow)
+    {
+        auto window=std::make_unique<signalFlow::Window>(session,*this);
+        auto& p=window->panel;
+        p.busy=[this]{return busy;};
+        p.showRack=[this](int i){showRack(i);};
+        p.routing=[this](int i){return outputMenu(i);};
+        p.undoEdit=[this]{travel(false);};
+        flowWindow=std::move(window);
+    }
+    auto& p=static_cast<signalFlow::Window*>(flowWindow.get())->panel;
+    p.refresh();
+    if(session.has(selected))p.choose(p.trackID(selected));
+    p.centre();
+    flowWindow->setVisible(true);
+    flowWindow->toFront(true);
+}
+
 void MainView::showRack (int row, const juce::String& id)
 {
     if (! session.has (row)) return;
@@ -1963,6 +1986,7 @@ juce::PopupMenu MainView::outputMenu (int row)
     juce::PopupMenu menu;
     const int now = session.output (row);
     const bool may = ! busy && ! session.isRecording();
+    menu.addItem ("Signal Flow…", [this]{showFlow();});
     menu.addItem ("Sends, returns and sidechain…", may, false, [this, row]
     {
         juce::DialogWindow::LaunchOptions o;
@@ -2577,7 +2601,7 @@ static void pluginPrompt (MainView& view, juce::String title, juce::String initi
     }), true);
 }
 
-void MainView::presetMenu (juce::PopupMenu& menu, int row)
+void MainView::presetMenu (juce::PopupMenu& menu, int row, juce::String filter)
 {
     const auto folder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
         .getChildFile ("Application Support/Music Lab Studio/Insert Presets");
@@ -2600,7 +2624,7 @@ void MainView::presetMenu (juce::PopupMenu& menu, int row)
     for (auto& device : session.devices (row))
         if (! device.sound && device.plugin != nullptr)
             singles.addItem (device.name, [save, id = device.id, name = device.name] { save (id, name); });
-    if (singles.getNumItems())
+    if (filter.isEmpty() && singles.getNumItems())
     {
         menu.addSubMenu ("Save effect preset", singles);
         menu.addItem ("Save insert chain…", [save] { save ({}, "My chain"); });
@@ -2608,7 +2632,7 @@ void MainView::presetMenu (juce::PopupMenu& menu, int row)
     auto files = folder.findChildFiles (juce::File::findFiles, false, "*.json");
     files.sort();
     for (auto file : files)
-        saved.addItem (file.getFileNameWithoutExtension(), [safe, file, row]
+        if(file.getFileNameWithoutExtension().containsIgnoreCase(filter)) saved.addItem (file.getFileNameWithoutExtension(), [safe, file, row]
         {
             if (! safe || safe->busy || safe->session.isRecording()) return;
             safe->busy = true;
@@ -2622,9 +2646,9 @@ void MainView::presetMenu (juce::PopupMenu& menu, int row)
                 safe->say (r.wasOk() ? "Preset added after the existing inserts. Undo removes it." : r.getErrorMessage());
             });
         });
-    if (! files.isEmpty())
+    if (saved.getNumItems())
     {
-        menu.addSubMenu ("Append preset or chain", saved);
+        menu.addSubMenu ("Saved inserts and chains", saved);
         menu.addItem ("Manage presets in Finder", [folder] { folder.revealToUser(); });
     }
     menu.addSeparator();
@@ -2645,12 +2669,12 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near, juce
             safe->say(result.wasOk() ? "Monument 55 ready. Use Devices for oscillator, filter and CV controls." : result.getErrorMessage());
             safe->grabKeyboardFocus();
         });
-    menu.addItem ("Search plugins…", [safe, row, asEffect, filter]
+    menu.addItem (asEffect ? "Search effects and chains…" : "Search instruments and sounds…", [safe, row, asEffect, filter]
     {
         if (! safe) return;
-        pluginPrompt (*safe, "Search VST3 and Audio Units", filter, [safe, row, asEffect] (juce::String text)
+        pluginPrompt (*safe, asEffect ? "Search effects and saved chains" : "Search instruments and library sounds", filter, [safe, row, asEffect] (juce::String text)
         {
-            if (safe->session.has (row)) safe->choosePlugin (row, asEffect, *safe, text);
+            if (safe->session.has (row)) safe->choosePlugin (row, asEffect, *safe, text.trim());
         });
     });
     if (filter.isNotEmpty())
@@ -2672,21 +2696,45 @@ void MainView::choosePlugin (int row, bool asEffect, juce::Component& near, juce
             safe->say (item.name + (item.favorite ? " removed from favorites." : " added to favorites."));
         });
     }
+    const int beforeResults=menu.getNumItems();
+    if (asEffect && row!=masterRow)
+    {
+        juce::PopupMenu builtIn;
+        for (auto* type : InsertUnit::types)
+        {
+            const auto label=InsertUnit::nameOf(type);
+            juce::String tags=label;
+            if(type==InsertUnit::fetType)tags+=" compressor limiter";
+            if(type==InsertUnit::tubeType)tags+=" preamp valve";
+            if(type==InsertUnit::ampType)tags+=" amplifier cabinet microphone";
+            if(!tags.containsIgnoreCase(filter))continue;
+            builtIn.addItem(label,session.canAddUnit(row,type),false,[safe,row,type]{
+                if(!safe || safe->busy || !safe->session.canAddUnit(row,type))return;
+                if(safe->session.addUnit(row,type))
+                    safe->showRack(row,safe->session.devices(row).getLast().id);
+            });
+        }
+        if(builtIn.getNumItems())menu.addSubMenu("Music Lab effects",builtIn);
+    }
     if (favorites.getNumItems()) menu.addSubMenu ("Favorites", favorites);
     if (plugins.getNumItems()) { menu.addSubMenu ("VST3", plugins); editStars.addSubMenu ("VST3", vstStars); }
     if (units.getNumItems()) { menu.addSubMenu ("Audio Units", units); editStars.addSubMenu ("Audio Units", auStars); }
     if (! units.getNumItems() && filter.isEmpty()) menu.addItem (-1, "No compatible Audio Units registered", false);
     if (editStars.getNumItems()) menu.addSubMenu ("Edit favorites", editStars);
-    else menu.addItem (-1, "No plugins found", false);
-    if (asEffect && filter.isEmpty()) presetMenu (menu, row);
+    if (asEffect) presetMenu (menu, row, filter);
+    if(asEffect && beforeResults==menu.getNumItems())menu.addItem(-1,"No matching effects or chains",false);
 
-    if (filter.isEmpty() && ! asEffect && session.at (row).isInstrument())
+    if (! asEffect && session.at (row).isInstrument())
     {
         std::map<juce::String, juce::PopupMenu> groups;
-        for (int i = 0; i < presets.size(); ++i) groups[presets.getReference (i).group].addItem (firstPreset + i, presets.getReference (i).name);
+        for (int i = 0; i < presets.size(); ++i)
+        {
+            const auto& p=presets.getReference(i);
+            if((p.group+" "+p.name).containsIgnoreCase(filter))groups[p.group].addItem(firstPreset+i,p.name);
+        }
 
         menu.addSectionHeader ("Ableton sounds");
-        if (groups.empty()) menu.addItem (-1, abletonReady ? "No Ableton Live library on this Mac" : "Still looking through your Ableton library...", false);
+        if (groups.empty()) menu.addItem (-1, filter.isNotEmpty() ? "No matching library sounds" : abletonReady ? "No Ableton Live library on this Mac" : "Still looking through your Ableton library...", false);
         if (auto kits = groups.find ("Drum kits"); kits != groups.end()) { menu.addSubMenu (kits->first, kits->second); groups.erase (kits); }
         for (auto& [name, sounds] : groups) menu.addSubMenu (name, sounds);
     }
@@ -3127,8 +3175,9 @@ void MainView::resized()
     const bool shortWindow = getHeight() < 600;      // the console's strips need the height more than the workspace bar does
     r.removeFromTop (shortWindow ? 4 : 10);
 
-    auto strip = r.removeFromTop (shortWindow ? 24 : 30);
-    for (auto& b : layouts) { b.setBounds (strip.removeFromLeft (88).reduced (2,0)); }
+    auto strip = r.removeFromTop (shortWindow ? 26 : 32);
+    const int tabWidth=juce::jlimit(79,111,(strip.getWidth()-514)/5);
+    for (auto& b : layouts) { b.setBounds (strip.removeFromLeft (tabWidth).reduced (2,0)); }
     hearButton.setBounds(strip.removeFromLeft(112).reduced(2,0));
     resetPanel.setBounds (strip.removeFromRight (72).reduced (2,0));
     foldPanel.setBounds (strip.removeFromRight (122).reduced (2,0));

@@ -50,6 +50,7 @@ private:
     struct Glyph;
     struct Unit;
     struct StripFace;
+    struct RackMenu;
     struct TapeFace;
     struct ConsoleFace;
     struct FetFace;
@@ -84,6 +85,7 @@ private:
     juce::OwnedArray<ChannelRow> channels;
     juce::OwnedArray<juce::TextButton> adds;    // InsertUnit::types, then a VST3
     juce::Label title, status;
+    juce::ComboBox category;
     std::set<juce::String> folded;              // by track and device id, while the window is open
     Tips tips { this };
 };
@@ -92,11 +94,13 @@ struct RackWindow : juce::DocumentWindow
 {
     RackWindow (Session& s, int track, juce::Component& near) : DocumentWindow ("Insert Rack", juce::Colour (0xff17181b), closeButton), view (s, track)
     {
-        view.setSize (1240, 800);
+        auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(near.getScreenBounds());
+        auto area = display ? display->userArea : juce::Rectangle<int>(1280,880);
+        view.setSize (juce::jlimit(860,1240,area.getWidth()-48),juce::jlimit(480,800,area.getHeight()-80));
         setUsingNativeTitleBar (true);
         setContentNonOwned (&view, true);
         setResizable (true, false);
-        setResizeLimits (1240, 480, 3000, 2000);
+        setResizeLimits (860, 480, 3000, 2000);
         centreAroundComponent (&near, getWidth(), getHeight());
         view.onWiden = [this] (int by)
         {

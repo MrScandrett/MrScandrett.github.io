@@ -109,6 +109,7 @@ private:
     std::unique_ptr<ChoirWindow> choir;
     std::unique_ptr<VuWindow> vu;
     std::unique_ptr<RackWindow> rack;
+    std::unique_ptr<juce::DocumentWindow> flowWindow;
     std::unique_ptr<juce::DocumentWindow> environmentWindow;
     std::unique_ptr<juce::DocumentWindow> correctionWindow;
     std::unique_ptr<juce::DocumentWindow> referenceWindow;
@@ -154,7 +155,7 @@ private:
     void showKeyboards();
     void toggleRecord();
     void choosePlugin (int row, bool asEffect, juce::Component& near, juce::String filter = {});
-    void presetMenu (juce::PopupMenu&, int row);
+    void presetMenu (juce::PopupMenu&, int row, juce::String filter = {});
     void showInserts (int row, juce::Component& near);
     juce::PopupMenu slotMenu (int row, const juce::String& id);
     void showClipMenu();
@@ -168,6 +169,7 @@ private:
     void showChoir (int row);
     /** How hard each step of a channel is hit. An empty id chooses its first plugin. */
     void showVu (int row, const juce::String& id = {});
+    void showFlow();
     void showRack (int row, const juce::String& id = {});
     void showSettings();
     /** Where a channel goes, and printing it. */
