@@ -30,6 +30,8 @@ import { BOOK_PROXY, matchSource, viaFor, gutenbergIdFromUrl, gutenbergEpubUrl }
 
 import { rememberReading } from "./reading-shelves.mjs";
 import { fileId, myFiles } from "./reader-files.mjs";
+import { createComfort } from "./reader-comfort.mjs";
+import { EDITIONS, createPager, firstFolio } from "./reader-pages.mjs";
 import { GOOGLE_CLIENT_ID } from "./drive-sync/config.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -75,6 +77,12 @@ const ui = {
   speakRate: $("rdSpeakRate"), speakVoice: $("rdSpeakVoice"), speakClose: $("rdSpeakClose"),
   ruler: $("rdRuler"), status: $("rdStatus"), toast: $("rdToast"),
 };
+
+// Paper editions: the chapter as pages that turn, instead of one long scroll (reader-pages.mjs).
+const pager = createPager({
+  book: $("rdBook"), page: ui.page,
+  runLeft: $("rdRunLeft"), runRight: $("rdRunRight"), folioLeft: $("rdFolioLeft"), folioRight: $("rdFolioRight"),
+}, { onStray: () => viewer?.onScroll?.() });
 
 const store = {
   get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
@@ -230,12 +238,25 @@ document.addEventListener("click", (e) => {
 });
 
 const SIZES = [0.95, 1.05, 1.18, 1.3, 1.45, 1.62, 1.8];
+// Warm and dim light, ink, easier letters, eye breaks (reader-comfort.mjs).
+const pageMode = () => root.dataset.readerMode || (!EDITIONS[root.dataset.readerEdition] && matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper");
+const comfort = createComfort({
+  store, settings: ui.settings, reflow: (change) => reflow(change), mode: pageMode, reading: () => !!viewer,
+  setMode(mode) { root.dataset.readerMode = mode; store.raw("reader:mode", mode); },
+});
 let sizeIndex = clamp(Number(store.raw("reader:size") ?? 2), 0, SIZES.length - 1);
 function applyDisplay() {
-  const mode = root.dataset.readerMode || "";
+  const mode = pageMode();
+  const edition = EDITIONS[root.dataset.readerEdition] ? root.dataset.readerEdition : "";
+  ui.settings.querySelectorAll("[data-edition]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.edition === edition)));
+  // An edition brings its own typeface, spacing and page width.
+  ui.settings.querySelectorAll("[data-screen-only]").forEach((f) => { f.hidden = !!edition || root.dataset.readerKind === "pdf"; });
+  ui.settings.querySelectorAll("[data-paper-only]").forEach((f) => { f.hidden = !edition || root.dataset.readerKind === "pdf"; });
+  comfort.render();
+  ui.prev.querySelector("span").textContent = edition ? "Previous chapter" : "Previous";
+  ui.next.querySelector("span").textContent = edition ? "Next chapter" : "Next";
   ui.settings.querySelectorAll("[data-mode]").forEach((b) => {
-    const auto = !mode && (b.dataset.mode === (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "paper"));
-    b.setAttribute("aria-pressed", String(b.dataset.mode === mode || auto));
+    b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   });
   for (const key of ["face", "leading", "width"]) {
     const ds = "reader" + key[0].toUpperCase() + key.slice(1);
@@ -261,9 +282,11 @@ document.addEventListener("fullscreenchange", applyDisplay);
 let reflowAnchor = null;
 let reflowFrame = 0;
 function reflow(change) {
+  const atTop = scrollY < 4 && !pager.on;
   if (viewer?.kind === "epub") reflowAnchor ||= viewer.here();
   change();
   applyDisplay();
+  if (atTop && !pager.on) reflowAnchor = null; // nothing read yet: keep the title in view
   if (!reflowAnchor) return;
   cancelAnimationFrame(reflowFrame);
   reflowFrame = requestAnimationFrame(async () => {
@@ -274,8 +297,16 @@ function reflow(change) {
 
 ui.settings.addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
-  if (b.dataset.preset) {
+  if (!b || comfort.press(b)) return;
+  if (b.dataset.edition !== undefined) {
+    if (b.dataset.edition === (root.dataset.readerEdition || "")) return;
+    return reflow(() => {
+      if (b.dataset.edition) root.dataset.readerEdition = b.dataset.edition;
+      else delete root.dataset.readerEdition;
+      store.raw("reader:edition", b.dataset.edition);
+      if (pager.on) toast("Turn pages with a swipe, the arrow keys or the page corners");
+    });
+  } else if (b.dataset.preset) {
     const preset = { comfort: [2, "normal", "medium"], compact: [1, "tight", "medium"], large: [4, "loose", "wide"] }[b.dataset.preset];
     return reflow(() => {
       sizeIndex = preset[0];
@@ -286,8 +317,10 @@ ui.settings.addEventListener("click", (e) => {
       }
     });
   } else if (b.dataset.mode) {
-    root.dataset.readerMode = b.dataset.mode;
-    store.raw("reader:mode", b.dataset.mode);
+    return reflow(() => { // dim page colors put the site header away, which moves the text
+      root.dataset.readerMode = b.dataset.mode;
+      store.raw("reader:mode", b.dataset.mode);
+    });
   } else if (b.dataset.face || b.dataset.leading || b.dataset.width) {
     const key = b.dataset.face ? "face" : b.dataset.leading ? "leading" : "width";
     return reflow(() => {
@@ -342,7 +375,7 @@ addEventListener("scroll", () => {
   ticking = true;
   requestAnimationFrame(() => {
     const y = scrollY;
-    const tuck = y > lastY && y > 120 && ui.settings.hidden && ui.toc.hidden;
+    const tuck = y > lastY && y > 120 && ui.settings.hidden && ui.toc.hidden && !pager.on;
     tuckBar(tuck);
     lastY = y;
     viewer?.onScroll?.();
@@ -388,6 +421,9 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     if (e.target.closest('[role="tablist"]')) return;
     viewer.step?.(e.key === "ArrowRight" ? 1 : -1, e);
+  } else if (pager.on && (e.key === "PageDown" || e.key === "PageUp" || (e.key === " " && !e.target.closest("button, a, summary, [role]")))) {
+    e.preventDefault();
+    viewer.step?.(e.key === "PageUp" || (e.key === " " && e.shiftKey) ? -1 : 1, e);
   } else if (e.key === "/") {
     e.preventDefault();
     openDrawer("search", document.activeElement);
@@ -891,7 +927,9 @@ const speech = (() => {
       blocks.forEach((b) => b.classList.remove("rd-speaking"));
       blocks[bi].classList.add("rd-speaking");
     }
+    viewer?.reveal?.(range); // in a paper edition, turn to the page being read
     const r = range.getBoundingClientRect();
+    if (pager.on) return moveRuler(r.top + r.height / 2);
     if (r.top < TOP || r.bottom > innerHeight - 110) {
       window.scrollTo({ top: scrollY + r.top - innerHeight * 0.35, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       moveRuler(innerHeight * 0.35 + r.height / 2);
@@ -956,7 +994,8 @@ const speech = (() => {
     segs = sentences(blocks[bi]);
     si = 0;
     // Start at the first sentence that is actually on screen.
-    while (si < segs.length - 1 && rangeOf(blocks[bi], segs[si].start, segs[si].end).getBoundingClientRect().bottom < TOP) si++;
+    const passed = (range) => (pager.on ? pager.lastColumnOf(range) < pager.column : range.getBoundingClientRect().bottom < TOP);
+    while (si < segs.length - 1 && passed(rangeOf(blocks[bi], segs[si].start, segs[si].end))) si++;
     if (!segs.length) { si = -1; if (!(await advance(1))) return; }
     ui.player.hidden = false;
     ui.listenBtn.setAttribute("aria-expanded", "true");
@@ -1407,12 +1446,13 @@ async function openEpub(bytes, source, entry) {
   const leafBlocks = () =>
     (blockCache ||= [...ui.page.querySelectorAll(BLOCKS)].filter((el) => !el.querySelector(BLOCKS) && /\S/.test(el.textContent)));
   // Index of the first leaf block whose bottom is below the bar (binary search: blocks run top to bottom).
+  // In a paper edition, the first one that reaches the open page.
   function firstVisible(blocks = leafBlocks()) {
     let lo = 0;
     let hi = blocks.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (blocks[mid].getBoundingClientRect().bottom > TOP) hi = mid;
+      if (pager.on ? pager.lastColumnOf(blocks[mid]) >= pager.column : blocks[mid].getBoundingClientRect().bottom > TOP) hi = mid;
       else lo = mid + 1;
     }
     return Math.max(0, lo);
@@ -1436,10 +1476,13 @@ async function openEpub(bytes, source, entry) {
   }
   function paintHits() { paint("rd-hits", activeQuery && current >= 0 ? rangesFor(activeQuery) : null); if (!activeQuery) paint("rd-hit", null); }
 
-  async function show(index, { frag = "", fraction = 0, block = null, hit = null, focus = false, keepSpeech = false } = {}) {
+  async function show(index, { frag = "", fraction = 0, block = null, hit = null, focus = false, keepSpeech = false, turn = 0 } = {}) {
     index = clamp(index, 0, spine.length - 1);
     const token = ++showToken;
     closeNote();
+    if (pager.on) await pager.ready();
+    if (token !== showToken) return;
+    const leaving = turn ? pager.capture() : null;
     if (index !== current) {
       if (!keepSpeech) speech?.stop();
       const item = spine[index];
@@ -1462,10 +1505,13 @@ async function openEpub(bytes, source, entry) {
       paintHits();
       paintAnnotations();
     }
-    await nextFrame();
+    if (!pager.on) await nextFrame(); // pages are measured at once, so a wrong one never shows
     if (token !== showToken) return;
     const target = frag && document.getElementById("bk-" + frag);
-    if (hit) {
+    pager.layout();
+    if (pager.on) {
+      openAt({ hit, target, block, fraction });
+    } else if (hit) {
       const ranges = rangesFor(hit.re);
       const r = ranges[hit.occ] || ranges[0];
       if (r) {
@@ -1486,9 +1532,48 @@ async function openEpub(bytes, source, entry) {
     }
     if (focus) ui.page.focus({ preventScroll: true });
     onScroll();
+    pager.play(leaving, turn); // after onScroll, so the new page carries its own number
+  }
+
+  /* The same four ways in, for a paper edition: find the page instead of a scroll height. */
+  function openAt({ hit, target, block, fraction }) {
+    counted.key === pager.key || counted.clear();
+    counted.key = pager.key;
+    counted.set(current, pager.columns);
+    let page = Math.round(fraction * (pager.views - 1));
+    const found = hit && (rangesFor(hit.re)[hit.occ] || rangesFor(hit.re)[0]);
+    if (found) {
+      page = pager.viewOf(found);
+      if (canHighlight) paint("rd-hit", [found]);
+      else { getSelection().removeAllRanges(); getSelection().addRange(found); }
+    } else if (target) {
+      page = pager.viewOf(target);
+      target.classList.add("rd-flash");
+      setTimeout(() => target.classList.remove("rd-flash"), 1700);
+    } else if (block != null && leafBlocks()[block]) {
+      // A long paragraph covers several pages: the fraction says which one was open.
+      const [first, last] = pager.viewsOf(leafBlocks()[block]);
+      page = clamp(page, first, last);
+    }
+    pager.goTo(page);
+    if ($("rdBook").getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  }
+  const counted = new Map(); // pages in each chapter laid out so far, at this page size
+  function turnTo(view, dir) {
+    const leaving = pager.capture();
+    pager.goTo(view);
+    onScroll();
+    pager.play(leaving, dir);
+  }
+  function reveal(range) {
+    if (!pager.on) return false;
+    const view = pager.viewOf(range);
+    if (view !== pager.view) turnTo(view, Math.sign(view - pager.view));
+    return true;
   }
 
   function chapterFraction() {
+    if (pager.on) return pager.views > 1 ? pager.view / (pager.views - 1) : 1;
     const max = document.documentElement.scrollHeight - innerHeight;
     return max > 0 ? Math.min(1, scrollY / max) : 1;
   }
@@ -1512,6 +1597,13 @@ async function openEpub(bytes, source, entry) {
     const f = chapterFraction();
     const overall = (before[current] + weights[current] * f) / totalWeight;
     setProgress(overall);
+    if (pager.on) {
+      pager.label({ title: ui.title.textContent, chapter: chapterLabels[current], folio: firstFolio(current, weights, counted, pager.spread) });
+      $("rdBook").style.setProperty("--bk-read", overall.toFixed(3));
+      $("rdPageBack").disabled = current === 0 && pager.view === 0;
+      $("rdPageForward").disabled = current === spine.length - 1 && pager.view >= pager.views - 1;
+      if (!resizeAnchor) stableReadingAnchor = here(); // pages turn without a window scroll
+    }
     ui.status.textContent = `${Math.round(overall * 100)}% · ${minutesLeft(chapterWords * (1 - f))} in ${spine.length > 1 ? "this section" : "the book"}`;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -1589,6 +1681,7 @@ async function openEpub(bytes, source, entry) {
   });
   ui.prev.addEventListener("click", () => show(current - 1, { focus: true }));
   ui.next.addEventListener("click", () => show(current + 1, { focus: true }));
+  wirePageTurns();
 
   viewer = {
     kind: "epub",
@@ -1602,9 +1695,16 @@ async function openEpub(bytes, source, entry) {
     async goAnnotation(a) {
       await show(a.chapter, { focus: true });
       const range = annotationRangeIn(ui.page, a);
-      if (range) window.scrollTo(0, scrollY + range.getBoundingClientRect().top - innerHeight * 0.35);
+      if (range && !reveal(range)) window.scrollTo(0, scrollY + range.getBoundingClientRect().top - innerHeight * 0.35);
     },
-    step(dir) { show(current + dir, { focus: true }); },
+    reveal,
+    step(dir) {
+      if (!pager.on) return show(current + dir, { focus: true });
+      const view = pager.view + dir;
+      if (view >= 0 && view < pager.views) return turnTo(view, dir);
+      if (current + dir < 0 || current + dir >= spine.length) return;
+      show(current + dir, { focus: true, fraction: dir < 0 ? 1 : 0, turn: dir });
+    },
     go(pos, opts = {}) { return show(pos.i, { block: pos.b, fraction: pos.f || 0, ...opts }); },
     samePlace: (a, b) => a.i === b.i && a.b === b.b,
     order: (m) => m.i * 1e6 + (m.b || 0),
@@ -1644,9 +1744,42 @@ async function openEpub(bytes, source, entry) {
     },
   };
 
+  /* Paper editions: page corners, swipes, and a tap near the edge. Pictures change the page count as they load. */
+  function wirePageTurns() {
+    const book = $("rdBook");
+    const selecting = () => !!getSelection()?.toString();
+    $("rdPageBack").addEventListener("click", () => viewer.step(-1));
+    $("rdPageForward").addEventListener("click", () => viewer.step(1));
+    let from = null;
+    book.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+    book.addEventListener("touchend", (e) => {
+      const to = e.changedTouches[0];
+      if (!pager.on || !from || e.touches.length || selecting()) return;
+      const dx = to.clientX - from.clientX;
+      const dy = to.clientY - from.clientY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) viewer.step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    book.addEventListener("click", (e) => {
+      if (!pager.on || e.pointerType === "mouse" || !e.pointerType || e.target.closest("a, button") || selecting()) return;
+      const box = book.getBoundingClientRect();
+      const x = (e.clientX - box.left) / box.width;
+      if (x < 0.16) viewer.step(-1);
+      else if (x > 0.84) viewer.step(1);
+    });
+    let settle = 0;
+    const reset = () => {
+      if (!pager.on || current < 0) return;
+      clearTimeout(settle);
+      settle = setTimeout(() => viewer.go(stableReadingAnchor || here()), 80);
+    };
+    ui.page.addEventListener("load", reset, true);
+    document.fonts?.addEventListener?.("loadingdone", reset);
+  }
+
   configureJump(spine.length, "Chapter", chapterLabels);
   root.dataset.readerKind = "epub";
   ui.settings.querySelectorAll('[data-for="pdf"]').forEach((f) => (f.hidden = true));
+  applyDisplay();
   ui.loading.hidden = true;
   ui.page.hidden = false;
   ui.chapterNav.hidden = spine.length < 2;

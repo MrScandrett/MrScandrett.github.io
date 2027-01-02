@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="assets/css/classroom-home.css" />
   <link rel="stylesheet" href="assets/css/reader-fonts.css" />
   <link rel="stylesheet" href="assets/css/pages/reader.css" />
+  <link rel="stylesheet" href="assets/css/pages/reader-comfort.css" />
+  <link rel="stylesheet" href="assets/css/pages/reader-editions.css" />
   <script>
     try {
       var d = document.documentElement.dataset;
@@ -17,6 +19,8 @@
       d.readerFace = localStorage.getItem('reader:face') || 'serif';
       d.readerLeading = localStorage.getItem('reader:leading') || 'normal';
       d.readerWidth = localStorage.getItem('reader:width') || 'medium';
+      var ed = localStorage.getItem('reader:edition');
+      if (ed) d.readerEdition = ed;
     } catch (e) {}
   </script>
 <script src="assets/js/vr-mode.js" defer></script>
@@ -78,6 +82,13 @@
       <button type="button" class="rd-btn" id="rdSettingsClose" aria-label="Close display settings">Close</button>
     </div>
     <fieldset data-for="epub">
+      <legend>Edition</legend>
+      <div class="rd-seg rd-editions" role="group" aria-label="Edition">
+        <button type="button" data-edition="" aria-pressed="true"><span>Screen</span><small>Clean and scrolling</small></button>
+        <button type="button" data-edition="paperback70" aria-pressed="false"><span>1970s sci-fi</span><small>Pulp paper, pages that turn</small></button>
+      </div>
+    </fieldset>
+    <fieldset data-for="epub" data-screen-only>
       <legend>Reading comfort</legend>
       <div class="rd-seg" role="group" aria-label="Reading comfort presets">
         <button type="button" data-preset="comfort">Comfort</button>
@@ -87,11 +98,28 @@
     </fieldset>
     <fieldset>
       <legend>Page</legend>
-      <div class="rd-seg" role="group">
+      <div class="rd-seg rd-modes" role="group" aria-label="Page color">
         <button type="button" data-mode="paper" aria-pressed="false">Paper</button>
         <button type="button" data-mode="sepia" aria-pressed="false">Sepia</button>
+        <button type="button" data-mode="dusk" aria-pressed="false">Dusk</button>
         <button type="button" data-mode="night" aria-pressed="false">Night</button>
+        <button type="button" data-mode="ember" aria-pressed="false">Ember</button>
       </div>
+    </fieldset>
+    <fieldset>
+      <legend>Eye comfort</legend>
+      <div class="rd-seg rd-lights" role="group" aria-label="Reading light">
+        <button type="button" data-light="day" aria-pressed="false">Day</button>
+        <button type="button" data-light="evening" aria-pressed="false">Evening</button>
+        <button type="button" data-light="bedtime" aria-pressed="false">Bedtime</button>
+        <button type="button" data-light="sore" aria-pressed="false">Sore eyes</button>
+      </div>
+      <label class="rd-slider" for="rdWarm">Warmth <output data-comfort-out="warm">Off</output>
+        <input type="range" min="0" max="100" step="5" value="0" id="rdWarm" aria-label="Warmth" data-comfort-range="warm" />
+      </label>
+      <label class="rd-slider" for="rdDim">Dimming <output data-comfort-out="dim">Off</output>
+        <input type="range" min="0" max="60" step="5" value="0" id="rdDim" aria-label="Dimming" data-comfort-range="dim" />
+      </label>
     </fieldset>
     <fieldset data-for="epub">
       <legend>Text size</legend>
@@ -101,7 +129,7 @@
         <button type="button" data-size="1" aria-label="Larger text">A+</button>
       </div>
     </fieldset>
-    <fieldset data-for="epub">
+    <fieldset data-for="epub" data-screen-only>
       <legend>Typeface</legend>
       <div class="rd-seg rd-face-options" role="group" aria-label="Typeface">
         <button type="button" data-face="serif" aria-pressed="false">Serif</button>
@@ -113,6 +141,14 @@
       </div>
     </fieldset>
     <fieldset data-for="epub">
+      <legend>Ink</legend>
+      <div class="rd-seg" role="group" aria-label="Ink strength">
+        <button type="button" data-comfort="ink" value="soft" aria-pressed="false">Soft</button>
+        <button type="button" data-comfort="ink" value="standard" aria-pressed="true">Standard</button>
+        <button type="button" data-comfort="ink" value="strong" aria-pressed="false">Strong</button>
+      </div>
+    </fieldset>
+    <fieldset data-for="epub">
       <legend>Line spacing</legend>
       <div class="rd-seg" role="group">
         <button type="button" data-leading="tight" aria-pressed="false">Tight</button>
@@ -120,7 +156,7 @@
         <button type="button" data-leading="loose" aria-pressed="false">Loose</button>
       </div>
     </fieldset>
-    <fieldset data-for="epub">
+    <fieldset data-for="epub" data-screen-only>
       <legend>Column width</legend>
       <div class="rd-seg" role="group">
         <button type="button" data-width="narrow" aria-pressed="false">Narrow</button>
@@ -138,6 +174,24 @@
       </div>
     </fieldset>
     <div class="rd-toggles">
+      <button type="button" class="rd-toggle" data-comfort="heavy" aria-pressed="false" data-for="epub">
+        <span>Heavier letters</span><small>Thicker strokes, easier on tired eyes</small>
+      </button>
+      <button type="button" class="rd-toggle" data-comfort="spaced" aria-pressed="false" data-for="epub">
+        <span>Wider letter spacing</span><small>More room between letters and words</small>
+      </button>
+      <button type="button" class="rd-toggle" data-comfort="ragged" aria-pressed="true" data-for="epub" data-paper-only>
+        <span>Even right edge</span><small>Off keeps every word space the same</small>
+      </button>
+      <button type="button" class="rd-toggle" data-comfort="texture" aria-pressed="true" data-for="epub" data-paper-only>
+        <span>Paper texture</span><small>Off for a smooth, plain page</small>
+      </button>
+      <button type="button" class="rd-toggle" data-comfort="evening" aria-pressed="false">
+        <span>Warm and dim at night</span><small>By itself, from 7 pm to 6 am</small>
+      </button>
+      <button type="button" class="rd-toggle" data-comfort="breaks" aria-pressed="false">
+        <span>Eye breaks</span><small>Every 20 minutes, look far away for 20 seconds</small>
+      </button>
       <button type="button" class="rd-toggle" data-toggle="ruler" aria-pressed="false" data-for="epub">
         <span>Reading ruler</span><small>Keep a clear band while you scroll</small>
       </button>
@@ -223,7 +277,13 @@
       <ul class="rd-mine" id="rdMineList" aria-labelledby="rdMineTitle"></ul>
       <p class="rd-shelf-foot">Need something to read? <a href="library.html#section-classics">Browse the library</a> for 100 free classics. Copy-protected (DRM) e-books and Kindle files can’t open here; please only open books you have the right to read.</p>
     </section>
-    <article class="rd-page" id="rdPage" tabindex="-1" hidden></article>
+    <div class="rd-book" id="rdBook">
+      <div class="rd-leaf is-left" aria-hidden="true"><p class="rd-run" id="rdRunLeft"></p><p class="rd-folio" id="rdFolioLeft"></p></div>
+      <div class="rd-leaf is-right" aria-hidden="true"><p class="rd-run" id="rdRunRight"></p><p class="rd-folio" id="rdFolioRight"></p></div>
+      <article class="rd-page" id="rdPage" tabindex="-1" hidden></article>
+      <button type="button" class="rd-turn is-back" id="rdPageBack" aria-label="Previous page" title="Previous page (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <button type="button" class="rd-turn is-forward" id="rdPageForward" aria-label="Next page" title="Next page (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
     <div class="rd-chapter-nav" id="rdChapterNav" hidden>
       <button type="button" class="rd-btn" id="rdPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>Previous</span></button>
       <span id="rdChapterPos"></span>
@@ -305,6 +365,12 @@
     <button type="button" class="rd-btn rd-primary" id="rdAwayGo">Go there</button>
     <button type="button" class="rd-btn" id="rdAwayStay">Stay here</button>
   </div>
+  <div class="rd-break" id="rdBreak" role="status" hidden>
+    <span id="rdBreakCount" aria-hidden="true">20</span>
+    <p><strong>Rest your eyes</strong> Look at something far away for 20 seconds.</p>
+    <button type="button" class="rd-btn" id="rdBreakSkip">Skip</button>
+  </div>
+  <div class="rd-light" id="rdLight" aria-hidden="true" hidden></div>
   <div class="rd-toast" id="rdToast" role="status" aria-live="polite"></div>
 
   <script src="assets/vendor/jszip.min.js"></script>

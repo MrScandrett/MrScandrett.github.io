@@ -1,0 +1,261 @@
+/* Paper editions for the Reader (reader.html, assets/js/reader-pages.mjs).
+   With no edition chosen .rd-book is not a box at all, so the scrolling reader is unchanged. */
+
+/* Old Standard is a revival of the Scotch and Modern faces that Linotype's Caledonia and Bodoni Book,
+   the usual text of 1960s-70s paperbacks and magazines, were cut from. Jost stands in for Futura. */
+@font-face {
+  font-family: "Reader Old Standard";
+  src: url("../../fonts/literature-eras/old-standard-tt-latin-400-normal.woff2") format("woff2");
+  font-style: normal; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Reader Old Standard";
+  src: url("../../fonts/literature-eras/old-standard-tt-latin-400-italic.woff2") format("woff2");
+  font-style: italic; font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Reader Old Standard";
+  src: url("../../fonts/literature-eras/old-standard-tt-latin-700-normal.woff2") format("woff2");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+@font-face {
+  font-family: "Reader Jost";
+  src: url("../../fonts/reader/jost/Jost-Bold.woff") format("woff");
+  font-style: normal; font-weight: 700; font-display: swap;
+}
+
+.rd-book { display: contents; }
+.rd-leaf, .rd-turn { display: none; }
+.rd-editions { align-items: stretch; }
+.rd-editions button { display: grid; align-content: center; gap: 0.15rem; padding: 0.45rem 0.4rem; line-height: 1.2; }
+.rd-editions small { font-size: 0.75rem; font-weight: 400; color: var(--rd-muted); }
+
+/* ── 1970s science-fiction paperback ─────────────────── */
+:root[data-reader-kind="epub"][data-reader-edition="paperback70"] {
+  color-scheme: light;
+  --rd-bg: #d9c8a6;
+  --rd-page: #eadcbf;
+  --rd-text: #2a2119;
+  --rd-muted: #5f4e39;
+  --rd-line: rgba(60, 42, 20, 0.22);
+  --rd-accent: #7d3510;
+  --rd-accent-soft: rgba(125, 53, 16, 0.12);
+  --rd-bar: rgba(226, 211, 180, 0.94);
+  --rd-shadow: 0 2px 4px rgba(30, 18, 6, 0.2), 0 14px 40px rgba(30, 18, 6, 0.28);
+  --rd-speak: rgba(214, 140, 30, 0.36);
+  --rd-ruler-dim: rgba(30, 20, 8, 0.42);
+  --rd-face: "Reader Old Standard", "Century Schoolbook", "Bodoni 72", Georgia, serif;
+  --bk-display: "Reader Jost", Futura, "Century Gothic", sans-serif;
+  --bk-sheet: #e2d5b8;      /* groundwood pulp a few decades on */
+  --bk-burn: 128, 82, 30;   /* the browning that creeps in from the edges */
+  --bk-burn-by: 0.22;
+  --bk-cut: #c3ab7d;        /* the trimmed edge of the block */
+  --bk-cut-line: #8d7347;
+  --bk-ink: 0.02em;         /* how far the ink spreads into the paper */
+  --bk-desk: radial-gradient(120% 90% at 50% 20%, #77614a 0%, #574330 55%, #3b2c1e 100%);
+  --bk-desk-text: #f4e8d0;
+}
+:root[data-reader-kind="epub"][data-reader-edition="paperback70"][data-reader-mode="sepia"] {
+  --rd-page: #e4d2ab;
+  --rd-text: #1d150d;
+  --bk-sheet: #dac79f;
+  --bk-burn-by: 0.36;
+  --bk-cut: #ad9160;
+}
+:root[data-reader-kind="epub"][data-reader-edition="paperback70"][data-reader-mode="night"] {
+  color-scheme: dark;
+  --rd-bg: #1b1610;
+  --rd-page: #2c251b;
+  --rd-text: #dccdad;
+  --rd-muted: #b3a283;
+  --rd-line: rgba(220, 205, 173, 0.18);
+  --rd-accent: #e9ab62;
+  --rd-accent-soft: rgba(233, 171, 98, 0.14);
+  --rd-bar: rgba(30, 24, 17, 0.94);
+  --rd-speak: rgba(233, 171, 98, 0.3);
+  --bk-sheet: #2e271d;
+  --bk-burn: 8, 5, 2;
+  --bk-burn-by: 0.5;
+  --bk-cut: #4a3e2b;
+  --bk-cut-line: #2a2217;
+  --bk-ink: 0em;
+  --bk-desk: radial-gradient(120% 90% at 50% 20%, #221b13 0%, #15100b 70%);
+  --bk-desk-text: #d6c7a8;
+}
+:root[data-reader-kind="epub"][data-reader-edition="paperback70"][data-reader-mode="dusk"] {
+  --rd-bg: #7d6d55;
+  --rd-page: #cbb792;
+  --rd-text: #0e0905;
+  --rd-muted: #33281a;
+  --rd-line: rgba(23, 16, 10, 0.28);
+  --rd-accent: #4a1f05;
+  --rd-accent-soft: rgba(74, 31, 5, 0.14);
+  --rd-bar: rgba(158, 138, 106, 0.95);
+  --bk-sheet: #c6b28d;
+  --bk-burn: 60, 36, 10;
+  --bk-cut: #8b7650;
+  --bk-cut-line: #5f4c30;
+  --bk-desk: radial-gradient(120% 90% at 50% 20%, #40342a 0%, #2b2118 100%);
+  --bk-desk-text: #dccbad;
+}
+:root[data-reader-kind="epub"][data-reader-edition="paperback70"][data-reader-mode="ember"] {
+  color-scheme: dark;
+  --rd-bg: #080503;
+  --rd-page: #150d08;
+  --rd-text: #f2b57a;
+  --rd-muted: #cf9560;
+  --rd-line: rgba(221, 154, 92, 0.2);
+  --rd-accent: #f0a050;
+  --rd-accent-soft: rgba(240, 160, 80, 0.14);
+  --rd-bar: rgba(14, 9, 6, 0.95);
+  --rd-speak: rgba(240, 160, 80, 0.26);
+  --rd-ruler-dim: rgba(0, 0, 0, 0.6);
+  --bk-sheet: #150d08;
+  --bk-burn: 0, 0, 0;
+  --bk-burn-by: 0.5;
+  --bk-cut: #2c1c10;
+  --bk-cut-line: #150d07;
+  --bk-ink: 0em;
+  --bk-desk: #070402;
+  --bk-desk-text: #c98b54;
+}
+
+@media screen {
+  :root[data-reader-kind="epub"][data-reader-edition] body { background: var(--rd-bg); }
+  :root[data-reader-kind="epub"][data-reader-edition] .rd-stage { width: 100%; margin: 0; min-height: 100vh; padding: 1rem 16px 4rem; background: var(--bk-desk); }
+  :root[data-reader-kind="epub"][data-reader-edition] :is(.rd-chapter-nav, .rd-credit) { color: var(--bk-desk-text); max-width: 46rem; }
+  :root[data-reader-kind="epub"][data-reader-edition] .rd-chapter-nav .rd-btn { border-color: color-mix(in srgb, var(--bk-desk-text) 45%, transparent); }
+  :root[data-reader-kind="epub"][data-reader-edition] .rd-status { display: none; }
+
+  /* The open book */
+  [data-reader-edition] .rd-book[data-spread] {
+    display: block; position: relative; isolation: isolate; margin: 0 auto;
+    width: var(--bk-leaf); height: var(--bk-height);
+    background-color: var(--bk-sheet); /* also what contrast-guard.js measures the ink against */
+    color: var(--rd-text); touch-action: pan-y pinch-zoom;
+    box-shadow: 0 4px 5px rgba(15, 8, 2, 0.35), 0 18px 34px rgba(15, 8, 2, 0.45);
+  }
+  [data-reader-edition] .rd-book[data-spread="2"] { width: calc(var(--bk-leaf) * 2); }
+
+  /* The pages underneath: the stack on the right thins as the one on the left grows. */
+  [data-reader-edition] .rd-book[data-spread]::before, [data-reader-edition] .rd-book[data-spread]::after {
+    content: ""; position: absolute; z-index: -1; top: 3px; bottom: -3px;
+    background: repeating-linear-gradient(90deg, var(--bk-cut) 0 1.4px, var(--bk-cut-line) 1.4px 2px);
+  }
+  [data-reader-edition] .rd-book[data-spread]::before { right: 100%; width: calc(2px + 12px * var(--bk-read, 0)); border-radius: 2px 0 0 2px; }
+  [data-reader-edition] .rd-book[data-spread]::after { left: 100%; width: calc(14px - 12px * var(--bk-read, 0)); border-radius: 0 2px 2px 0; }
+  [data-reader-edition] .rd-book[data-spread="1"]::before { display: none; }
+
+  [data-reader-edition] .rd-book[data-spread] .rd-leaf {
+    display: block; position: absolute; top: 0; left: 0; width: var(--bk-leaf); height: 100%; overflow: hidden;
+    background-color: var(--bk-sheet);
+    background-image:
+      linear-gradient(var(--to-spine), transparent 74%, rgba(50, 30, 8, 0.07) 88%, rgba(50, 30, 8, 0.2) 97%, rgba(40, 22, 4, 0.42) 100%),
+      linear-gradient(var(--to-edge), transparent 62%, rgba(var(--bk-burn), calc(var(--bk-burn-by) * 0.35)) 90%, rgba(var(--bk-burn), var(--bk-burn-by)) 100%),
+      linear-gradient(to bottom, rgba(var(--bk-burn), calc(var(--bk-burn-by) * 0.8)) 0, transparent 9%, transparent 91%, rgba(var(--bk-burn), calc(var(--bk-burn-by) * 0.8)) 100%),
+      var(--bk-paper, none);
+    background-size: auto, auto, auto, 320px 320px;
+  }
+  [data-reader-edition] .rd-leaf.is-left { --to-spine: to right; --to-edge: to left; border-radius: 3px 0 0 3px; }
+  [data-reader-edition] .rd-book[data-spread] .rd-leaf.is-right { --to-spine: to left; --to-edge: to right; left: var(--bk-leaf); border-radius: 0 3px 3px 0; background-position: 0 0, 0 0, 0 0, 137px 61px; }
+  /* One page at a time is always held by its left edge. */
+  [data-reader-edition] .rd-book[data-spread="1"] .rd-leaf.is-left { --to-spine: to left; --to-edge: to right; border-radius: 0 3px 3px 0; }
+  [data-reader-edition] .rd-book[data-spread="1"] > .rd-leaf.is-right { display: none; }
+
+  [data-reader-edition] .rd-book[data-spread] :is(.rd-run, .rd-folio) {
+    position: absolute; left: var(--bk-outer); right: var(--bk-outer); margin: 0; text-align: center;
+    font: 400 0.82rem/1 var(--rd-face) !important; color: var(--rd-text); opacity: 0.86;
+  }
+  [data-reader-edition] .rd-run { top: 19px; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [data-reader-edition] .rd-folio { bottom: 17px; font-size: 0.95rem !important; font-variant-numeric: lining-nums; }
+
+  /* The type */
+  [data-reader-edition] .rd-book[data-spread] .rd-page {
+    position: absolute; top: var(--bk-top); left: calc(var(--bk-outer) - 8px);
+    box-sizing: border-box; width: calc(var(--bk-column) + 16px); height: var(--bk-text); max-width: none;
+    margin: 0; padding: 0 8px; overflow: hidden; overflow-anchor: none;
+    column-width: var(--bk-column); column-gap: var(--bk-gap); column-fill: auto;
+    background: none; box-shadow: none; border-radius: 0;
+    line-height: var(--bk-lead); text-align: justify; orphans: 2; widows: 2;
+    font-size: calc(var(--rd-size) * 1.08); /* Old Standard is small for its size */
+    font-kerning: normal;
+    -webkit-text-stroke: calc(var(--bk-ink) + var(--rd-weight)) currentColor;
+  }
+  /* Narrow pages and "Even right edge" off: plain word spaces instead of stretched ones. */
+  :is([data-reader-edition] .rd-book[data-narrow], [data-reader-edition][data-reader-ragged] .rd-book)[data-spread] .rd-page { text-align: left; }
+  [data-reader-edition][data-reader-smooth] .rd-book[data-spread] .rd-leaf { background-image: linear-gradient(var(--to-spine), transparent 86%, rgba(50, 30, 8, 0.1) 96%, rgba(40, 22, 4, 0.28) 100%); }
+  [data-reader-edition] .rd-book[data-spread="2"] > .rd-page { width: calc(var(--bk-column) * 2 + var(--bk-gap) + 16px); column-count: 2; column-width: auto; }
+  [data-reader-edition] .rd-page.has-blank::after { content: ""; display: block; height: 1px; break-before: column; }
+
+  [data-reader-edition] .rd-book[data-spread] .rd-page p { margin: 0; text-indent: 1.5em; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page :is(h1, h2, h3, h4, h5, h6, hr, blockquote, figure) + p,
+  [data-reader-edition] .rd-book[data-spread] .rd-page :is([data-align="center"], li > p:first-child, td p) { text-indent: 0; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page :is(h1, h2, h3, h4, h5, h6) {
+    margin: calc(var(--bk-lead) * 1.5) 0 calc(var(--bk-lead) * 0.5); text-align: center; break-after: avoid; break-inside: avoid;
+    font-weight: 700; line-height: 1.22; -webkit-text-stroke: 0;
+  }
+  [data-reader-edition] body .rd-book[data-spread] .rd-page :is(h1, h2, h3, h4, h5, h6, blockquote :is(cite, footer)),
+  [data-reader-edition] body .rd-book[data-spread] .rd-page :is(h1, h2, h3, h4, h5, h6) * { font-family: var(--bk-display) !important; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page h1 { font-size: 1.55em; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page h2 { font-size: 1.28em; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page h3 { font-size: 1.08em; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page :is(h4, h5, h6) { font-size: 0.95em; }
+  /* A chapter starts low on its page. */
+  [data-reader-edition] .rd-book[data-spread] .rd-page:not(.rd-copy) > :is(h1, h2, h3):first-child { margin-top: 0; padding-top: calc(var(--bk-lead) * 3); }
+
+  /* Quoted passages: italic, with the source in bold sans, as the chapter epigraphs were set. */
+  [data-reader-edition] .rd-book[data-spread] .rd-page blockquote { margin: var(--bk-lead) 0; padding: 0 1.4em; border: 0; font-style: italic; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page blockquote :is(em, i) { font-style: normal; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page blockquote :is(cite, footer) { display: block; margin-top: 0.3em; font-size: 0.84em; font-style: normal; font-weight: 700; text-align: left; -webkit-text-stroke: 0; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page hr { width: auto; height: var(--bk-lead); margin: var(--bk-lead) 0; border: 0; text-align: center; }
+  [data-reader-edition] .rd-book[data-spread] .rd-page hr::before { content: "*\2003*\2003*"; }
+
+  /* Pictures are printed in the same ink, straight onto the paper. */
+  [data-reader-edition] .rd-book[data-spread] .rd-page img {
+    width: auto; max-width: 100%; max-height: calc(var(--bk-text) - var(--bk-lead) * 2); margin: calc(var(--bk-lead) * 0.5) auto;
+    object-fit: contain; break-inside: avoid; border-radius: 0; filter: grayscale(1) sepia(0.25) contrast(1.08); mix-blend-mode: multiply;
+  }
+  [data-reader-edition]:is([data-reader-mode="night"], [data-reader-mode="ember"]) .rd-book[data-spread] .rd-page img { mix-blend-mode: normal; filter: grayscale(1) sepia(0.35) brightness(0.72); }
+  /* A scrolling table can't be split between pages, so let it wrap. */
+  [data-reader-edition] .rd-book[data-spread] .rd-page table { display: table; width: 100%; overflow: visible; text-align: left; overflow-wrap: anywhere; }
+
+  /* Page corners. The button also covers the margin above it. */
+  [data-reader-edition] .rd-book[data-spread] .rd-turn {
+    display: grid; place-items: center; position: absolute; bottom: 2px; width: 46px; height: 46px; padding: 0;
+    border: 0; border-radius: 8px; background: transparent; color: var(--rd-text); opacity: 0.55; cursor: pointer;
+  }
+  [data-reader-edition] .rd-turn.is-back { left: 2px; }
+  [data-reader-edition] .rd-turn.is-forward { right: 2px; }
+  [data-reader-edition] .rd-turn::before { content: ""; position: absolute; bottom: 100%; width: calc(var(--bk-outer) - 8px); height: calc(var(--bk-height) - 60px); }
+  [data-reader-edition] .rd-turn.is-back::before { left: -2px; }
+  [data-reader-edition] .rd-turn.is-forward::before { right: -2px; }
+  [data-reader-edition] .rd-turn:hover { opacity: 1; background: var(--rd-accent-soft); }
+  [data-reader-edition] .rd-turn:focus-visible { opacity: 1; outline: 2px solid var(--rd-accent); outline-offset: -2px; }
+  [data-reader-edition] .rd-book[data-spread] .rd-turn:disabled { visibility: hidden; }
+
+  /* Both corners on the right: the site's VR button floats over the left one. */
+  [data-reader-edition] .rd-book[data-spread="1"] .rd-turn.is-back { left: auto; right: 48px; }
+  [data-reader-edition] .rd-book[data-spread="1"] .rd-turn.is-back::before { display: none; }
+
+  /* The turning leaf */
+  .rd-turning { position: absolute; inset: 0; pointer-events: none; perspective: 2400px; perspective-origin: 50% 45%; }
+  .rd-flap { position: absolute; top: 0; width: var(--bk-leaf); height: 100%; transform-style: preserve-3d; will-change: transform; }
+  .rd-flap.on-right { transform-origin: left center; left: 0; }
+  .rd-flap.on-left { transform-origin: right center; left: 0; }
+  [data-spread="2"] .rd-flap.on-right { left: var(--bk-leaf); }
+  .rd-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .rd-face.is-back { transform: rotateY(180deg); }
+  [data-reader-edition] .rd-book[data-spread] .rd-face .rd-leaf { left: 0; }
+  .rd-shade { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to right, rgba(30, 16, 2, 0.45), rgba(30, 16, 2, 0.12)); }
+  [data-reader-edition] .rd-book[data-spread="2"] .rd-leaf.is-right > .rd-copy { left: calc(var(--bk-gap) / 2 - 8px); }
+
+  [data-reader-edition]:fullscreen .site-header { display: none; }
+}
+@media screen and (max-width: 700px) {
+  :root[data-reader-kind="epub"][data-reader-edition] .rd-stage { padding: 0.5rem 0.5rem 4rem; }
+  [data-reader-edition] .rd-book[data-spread]::after { width: 4px; }
+}
+@media screen and (max-height: 600px) {
+  :root[data-reader-kind="epub"][data-reader-edition] .site-header { display: none; }
+  :root[data-reader-kind="epub"][data-reader-edition] .rd-stage { padding-top: 0.5rem; }
+}

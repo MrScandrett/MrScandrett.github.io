@@ -1,0 +1,76 @@
+/* Eye comfort for the Reader (assets/js/reader-comfort.mjs): two more page colors, the light, and easier letters. */
+
+/* Dusk: a page in a dim room. Dark ink on a mid-tone, so nothing glares and nothing glows. */
+:root[data-reader-mode="dusk"] {
+  --rd-bg: #7d715f;
+  --rd-page: #c8b89e;
+  --rd-text: #0e0a05;
+  --rd-muted: #33291c;
+  --rd-line: rgba(23, 17, 10, 0.26);
+  --rd-accent: #4a1f05;
+  --rd-accent-soft: rgba(74, 31, 5, 0.14);
+  --rd-bar: rgba(160, 145, 122, 0.95);
+  color-scheme: light;
+}
+/* Ember: amber on near black, with almost no blue, for reading in the dark. */
+:root[data-reader-mode="ember"] {
+  --rd-bg: #080503;
+  --rd-page: #110b07;
+  --rd-text: #f2b57a;
+  --rd-muted: #cf9560;
+  --rd-line: rgba(221, 154, 92, 0.2);
+  --rd-accent: #f0a050;
+  --rd-accent-soft: rgba(240, 160, 80, 0.14);
+  --rd-bar: rgba(14, 9, 6, 0.95);
+  --rd-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 40px rgba(0, 0, 0, 0.4);
+  --rd-speak: rgba(240, 160, 80, 0.26);
+  --rd-ruler-dim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+:root[data-reader-mode="ember"] .rd-page img { filter: grayscale(1) sepia(0.6) brightness(0.6); }
+
+/* With a book open in a dim page color, the white site header and the bright scenery behind it are the glare.
+   The reader's own bar keeps the way back to the library. */
+:root[data-reader-kind]:is([data-reader-mode="night"], [data-reader-mode="ember"], [data-reader-mode="dusk"]) :is(.site-header, #site-canvas-bg) { display: none !important; }
+:root[data-reader-kind]:is([data-reader-mode="night"], [data-reader-mode="ember"], [data-reader-mode="dusk"]) body { background: var(--rd-bg) !important; }
+
+:root[data-reader-kind] .rd-chapter-nav .rd-btn:disabled { background: transparent !important; color: inherit !important; }
+
+/* The light */
+.rd-light { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; mix-blend-mode: multiply; }
+
+/* Ink and letters */
+:root { --rd-ink: var(--rd-text); --rd-weight: 0em; }
+:root[data-reader-ink="soft"] { --rd-ink: color-mix(in srgb, var(--rd-text) 84%, var(--rd-page)); }
+:root[data-reader-ink="strong"] { --rd-ink: color-mix(in srgb, var(--rd-text) 45%, #000); }
+:root[data-reader-ink="strong"][data-reader-mode="night"] { --rd-ink: #fffaf0; }
+:root[data-reader-ink="strong"][data-reader-mode="ember"] { --rd-ink: #ffd0a0; }
+@media (prefers-color-scheme: dark) {
+  :root[data-reader-ink="strong"]:not([data-reader-mode]):not([data-reader-edition]) { --rd-ink: #fffaf0; }
+}
+:root[data-reader-heavy] { --rd-weight: 0.022em; }
+.rd-page:not(.is-pdf) { color: var(--rd-ink); -webkit-text-stroke: var(--rd-weight) currentColor; }
+:root[data-reader-spaced] .rd-page:not(.is-pdf) { letter-spacing: 0.035em; word-spacing: 0.14em; font-variant-ligatures: none; }
+
+/* ── Settings ────────────────────────────────────────── */
+.rd-modes { flex-wrap: wrap; }
+.rd-modes button, .rd-lights button { flex: 1 1 28%; }
+.rd-lights { flex-wrap: wrap; }
+.rd-lights button { flex-basis: 44%; }
+.rd-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 0.6rem; padding: 0.35rem 0.2rem 0; font: 500 0.88rem/1.3 var(--rd-ui); }
+.rd-slider output { font-size: 0.82rem; color: var(--rd-muted); font-variant-numeric: tabular-nums; }
+.rd-slider input { grid-column: 1 / -1; width: 100%; min-height: 36px; margin: 0; accent-color: var(--rd-accent); }
+@media (pointer: coarse) { .rd-slider input { min-height: 44px; } }
+
+/* ── Eye break ───────────────────────────────────────── */
+.rd-break {
+  position: fixed; z-index: 44; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 0.9rem; width: max-content; max-width: calc(100vw - 1.5rem); padding: 0.8rem 1rem;
+  border: 1px solid var(--rd-line); border-radius: 14px; background: var(--rd-page); color: var(--rd-text); box-shadow: var(--rd-shadow);
+  font: 500 0.92rem/1.4 var(--rd-ui);
+}
+.rd-break p { margin: 0; }
+.rd-break strong { display: block; }
+.rd-break #rdBreakCount { min-width: 1.6em; font-size: 1.6rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+@media print { .rd-light, .rd-break { display: none !important; } .rd-page:not(.is-pdf) { -webkit-text-stroke: 0; } }

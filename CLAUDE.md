@@ -57,6 +57,7 @@ open the one you need. When you learn a rule, put it in its topic's file, not he
 | `drive-sync.md` | Google Drive sync and My Work: the account, books, every tool's saved work, and the list a new tool must join |
 | `classroom-api.md` | Public ClassroomOS API: versioned routes, local parity, static fallback, privacy and release checks |
 | `vr.md` | VR: VR mode, the 360° page sphere, the VR Lab pages |
+| `reader.md` | Book Reader: paper editions (the 1970s paperback), page turning, eye comfort and night light |
 | `bible.md` | Bible reader: the reader, its texts, and `bible-quicklink.js` for Bible lessons |
 | `composer-scores.md` | Composer scores: the score engine: whole pieces, playback, engraving, guided listening, practice, recordings, scans |
 | `instruments.md` | Instrument lessons and drums: the opening sandbox, the Drums workspace, the rhythm engine |
