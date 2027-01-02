@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Walk a Japanese garden. Keep a bonsai alive, rake the sand, play the koto, fold, mend, cut paper, grow square fruit and 3D print." />
+    <meta name="theme-color" content="#1c2a33" />
+    <title>Niwa: A Japanese Garden</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="at-gate">
+    <main id="garden">
+      <h1 class="sr-only">Niwa: a Japanese garden</h1>
+      <canvas id="view" tabindex="0" aria-label="The garden. Walk with W A S D or the arrow keys, turn with the mouse, press F to use something. The Places list goes straight to any station."></canvas>
+      <div id="marks"></div>
+
+      <header class="hud top" id="hud-top">
+        <p class="chip season" id="season"><span lang="ja" id="season-jp">立春</span><span><b id="season-en">Spring begins</b><small id="season-day">Day 1</small></span></p>
+        <div class="tools">
+          <button type="button" id="open-nursery" aria-haspopup="dialog">Nursery</button>
+          <button type="button" id="open-places" aria-haspopup="dialog">Places</button>
+          <button type="button" id="open-book" aria-haspopup="dialog">Notebook <span id="book-count" class="count">0</span></button>
+          <button type="button" id="light" aria-label="Light: afternoon">Afternoon</button>
+          <button type="button" id="idle" aria-pressed="false">Idle garden</button>
+          <button type="button" id="sound" aria-pressed="true">Sound on</button>
+          <button type="button" id="open-help" aria-haspopup="dialog">Help</button>
+        </div>
+      </header>
+
+      <div class="hud care" id="care">
+        <button type="button" class="chip tree" id="tree-chip"><span class="face" id="tree-face" aria-hidden="true"></span><span><b id="tree-name">Your bonsai</b><small id="tree-need">Doing well</small></span></button>
+        <div class="chip" id="listening" hidden><small id="sound-mode">Otone · Dream koto</small><strong id="song-name"></strong><div class="listen-actions"><button type="button" id="nature-only">Nature only</button><button type="button" id="next-song">Next song</button></div></div>
+        <fieldset class="chip time" id="time"><legend class="sr-only">How fast garden time passes</legend>
+          <label><input type="radio" name="speed" value="0" /><span>Rest</span></label>
+          <label><input type="radio" name="speed" value="1" checked /><span>Slow</span></label>
+          <label><input type="radio" name="speed" value="2" /><span>Fast</span></label>
+          <label><input type="radio" name="speed" value="3" /><span>Rushing</span></label>
+        </fieldset>
+      </div>
+
+      <button type="button" id="guest" class="guest" hidden><b id="guest-name"></b> <span>Talk</span></button>
+      <button type="button" id="use" class="use" hidden><kbd>F</kbd> <span id="use-label"></span></button>
+      <div id="stick" aria-hidden="true"><i></i></div>
+      <p id="note" class="note" role="status" hidden></p>
+
+      <section id="talk" class="talk" aria-labelledby="talk-name" hidden><div id="talk-face" class="talk-face" aria-hidden="true"></div><h2 id="talk-name"></h2><p id="talk-text" aria-live="polite"></p><div id="talk-choices"></div></section>
+
+      <section id="panel" class="panel" aria-labelledby="panel-title" hidden>
+        <header><p lang="ja" id="panel-jp"></p><h2 id="panel-title" tabindex="-1"></h2><button type="button" id="return" hidden></button><button type="button" id="leave">Back to the garden</button></header>
+        <div id="panel-body"></div>
+        <p id="panel-say" class="say" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <dialog id="nursery" class="sheet" aria-labelledby="nursery-title">
+      <form method="dialog" class="estate-close"><button>Close</button></form>
+      <h2 id="nursery-title">The family nursery</h2>
+      <p id="estate-balance" aria-live="polite"></p><div id="nursery-body"></div>
+    </dialog>
+    <dialog id="places" class="sheet" aria-labelledby="places-title"><h2 id="places-title">Places</h2><ul id="places-list"></ul><form method="dialog"><button>Close</button></form></dialog>
+    <dialog id="book" class="sheet wide" aria-labelledby="book-title"><h2 id="book-title">Notebook</h2><p id="book-lede"></p><section id="songbook"></section><ul id="book-list"></ul><div id="book-past"></div><form method="dialog"><button>Close</button></form></dialog>
+    <dialog id="help" class="sheet" aria-labelledby="help-title"><h2 id="help-title">How to play</h2>
+      <dl><dt>Idle garden</dt><dd>Leave this tab open while you work. Hana cares for your tree at one garden day per minute. Otone writes new music. Replay her last 12 songs in Notebook. Your browser may pause audio in the background.</dd><dt>Walk</dt><dd>W A S D or arrow keys. Hold Shift to run. On a touch screen, drag the circle.</dd><dt>Look</dt><dd>Drag the garden, or press Q and E. Scroll or pinch to zoom.</dd><dt>Menus</dt><dd>Move the cursor with the up and down arrows. Press Enter to choose and Esc to close.</dd><dt>Use something</dt><dd>Walk up to it and press F, or tap the button that appears.</dd><dt>Leave a station</dt><dd>Press Esc or “Back to the garden”.</dd><dt>Time</dt><dd>Slow is one garden day a minute. Fast is 5 times quicker and Rushing 20 times. Time keeps passing while you do other things. Only Rest stops it.</dd><dt>Nursery</dt><dd>Order seeds and pots on the shed computer. Plant them, then sell the trees after three days. Coins buy racks, which hold more trees. Mark a tree as a favorite to stand it in the garden.</dd><dt>Crafts</dt><dd>Fold origami and sell it, or mend a bowl with gold. Sell the bowl as it is, or plant a bonsai in it for a better price. You start with one mending kit and five sheets of paper. Buy more on the shed computer.</dd><dt>Fruit garden</dt><dd>Sow a seed, and put a mold on while the fruit is small. It grows to fill the mold. Print molds on the 3D printer in the shed, or download the file and print a real one.</dd><dt>The shed</dt><dd>It looks old from outside. Go in. Everything you buy comes through the computer, which is from 2003.</dd><dt>Family</dt><dd>Now and then a relative comes to the gate with a dare. Finish it before the next visit to win coins. They never take a tree.</dd><dt>When you are away</dt><dd>Hana waters the tree. It gets a little untidy, but it will not die while the page is closed.</dd></dl>
+      <form method="dialog"><button>Close</button></form></dialog>
+
+    <section id="gate" class="gate" aria-labelledby="gate-title">
+      <div class="gate-card">
+        <p class="gate-jp" lang="ja">庭</p>
+        <h2 id="gate-title">Niwa</h2>
+        <p id="gate-text">In 1694, Sōbei left a fortune to keep this garden alive until the right heir came along: someone patient, calm, and good at making the world happier. He was picky. It took over three hundred years. The right heir is you. Your relatives have just one question: “Who?”</p>
+        <fieldset id="gate-trees" class="pick"><legend>Choose your tree</legend></fieldset>
+        <button type="button" id="enter" class="main" disabled>Opening the garden…</button>
+      </div>
+    </section>
+    <p id="broken" class="broken" hidden>This garden needs WebGL, which this browser has turned off or does not have. Try an up-to-date Chrome, Edge, Firefox or Safari.</p>
+    <script src="script.js"></script>
+  </body>
+</html>

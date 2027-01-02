@@ -279,6 +279,7 @@ const SKIP_DIR_NAMES = new Set([
 // docs) and shouldn't be published to apps/<slug>/. Keyed by slug.
 const PROJECT_EXTRA_SKIP_DIRS = {
   thomas: new Set(["docs", "scripts", "update-repo"]),
+  niwa: new Set(["src"]),   // bundled in app.min.js
 };
 const PROJECT_EXTRA_SKIP_FILES = {
   thomas: new Set(["server.py"]),

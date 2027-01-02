@@ -46,6 +46,7 @@ export const TOOLS = [
   { id: "solar-walk", name: "Solar System Walk", icon: "🪐", href: "vr/solar-system.html", what: "Light angles and expedition badges", pages: /^vr\/solar-system\.html$/, keys: /^classroomos:solar-walk:v1$/ },
   { id: "steam-gallery", name: "Student STEAM Museum", icon: "🏛️", href: "vr/showcase-gallery.html", what: "Exhibition picks and curator badges", pages: /^vr\/showcase-gallery\.html$/, keys: /^classroomos:steam-gallery:v1$/ },
   { id: "bark-park", name: "Bark Park", icon: "🐾", href: "apps/bark-park/index.html", what: "Treats, upgrades and park badges", pages: /^apps\/bark-park\/(?:index\.html)?$/, keys: /^barkpark_save_v1$/ },
+  { id: "niwa", name: "Niwa: A Japanese Garden", icon: "🪴", href: "apps/niwa/index.html", what: "Your bonsai, raked sand and finished crafts", pages: /^apps\/niwa\/(?:index\.html)?$/, keys: /^classroomos:niwa:v1$/ },
   { id: "puzzles", name: "Daily puzzles", icon: "🧩", href: "index.html#home-puzzles", what: "Puzzles solved", pages: /^(?:index\.html)?$/, keys: /^classroomos:puzzles/ },
   { id: "lessons", name: "Other lessons", icon: "🎓", href: "steam-lessons.html", what: "Notes, progress and scores from other lessons", pages: /^lessons\//,
     keys: /^(?:classroomos[-:._]|classroom-food-lab|classroom_cuneiform|math-foundations|perceptron_lab|plato-cave|oz-reflection|gnca-|hms-|wtt-|gt-cyoa-|steam_cymatics|vscode-setup|vl-watched|bridge-lab|mother-earth-best)/ },
