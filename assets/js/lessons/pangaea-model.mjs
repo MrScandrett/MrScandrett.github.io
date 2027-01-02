@@ -615,3 +615,214 @@ export function gradeQuiz(answers) {
   });
   return { score, total: QUIZ_QUESTIONS.length, details };
 }
+
+/* ── Extended Textbook & Plate Visualization Helpers ── */
+
+/**
+ * Parsons & Sclater (1977) thermal boundary-layer subsidence estimate for
+ * oceanic seafloor depth as a function of lithospheric age (Ma).
+ * Returns depth below sea level in km.
+ */
+export function parsonsSclaterDepthKm(ageMa) {
+  const t = Math.max(0, Number(ageMa) || 0);
+  if (t <= 70) return Number((2.5 + 0.35 * Math.sqrt(t)).toFixed(2));
+  // Plate cooling asymptote toward ~6.4 km for very old crust
+  const d = 6.4 - 3.2 * Math.exp(-t / 62.8);
+  return Number(Math.min(6.2, Math.max(5.43, d)).toFixed(2));
+}
+
+/**
+ * Compute approximate plate speed (cm/yr) from a volcanic hotspot chain
+ * distance (km) and radiometric age difference (Ma).
+ * 1 km / 1 Ma = 0.1 cm/yr.
+ */
+export function computeHotspotSpeed(distanceKm, ageDiffMa) {
+  const d = Math.max(0, Number(distanceKm) || 0);
+  const dt = Math.max(0.01, Number(ageDiffMa) || 1);
+  return Number((d / dt * 0.1).toFixed(2));
+}
+
+function sphericalDistanceKm(a, b) {
+  const R = 6371;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLon = toRad(b[0] - a[0]);
+  const lat1 = toRad(a[1]);
+  const lat2 = toRad(b[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Real great-circle velocity vectors derived directly from the verified
+ * GPlates MULLER2019 continental centroid tracks.
+ */
+export function getContinentVelocityVectors(ageMa) {
+  const age = Math.max(0, Math.min(240, Number(ageMa) || 0));
+  // Step forward in geologic time (toward smaller Ma); at 0 Ma look back 20 Ma.
+  const tStart = age <= 10 ? 20 : age;
+  const tEnd = age <= 10 ? 0 : Math.max(0, age - 20);
+  const dtMa = Math.max(1, tStart - tEnd);
+
+  return CONTINENT_TRACKS.map((entry) => {
+    const from = interpolateTrack(entry.track, tStart);
+    const to = interpolateTrack(entry.track, tEnd);
+    const distKm = sphericalDistanceKm(from, to);
+    const cmPerYr = Number(((distKm / dtMa) * 0.1).toFixed(1));
+    return {
+      id: entry.id,
+      name: entry.name,
+      origin: interpolateTrack(entry.track, age),
+      from,
+      to,
+      cmPerYr
+    };
+  });
+}
+
+export const MAJOR_PLATE_METADATA = Object.freeze({
+  PA: { type: 'Oceanic', speedCmYr: '7–11', color: '#38bdf8', note: 'Largest tectonic plate (~103 million km²); bordered by the Pacific Ring of Fire subduction trenches.' },
+  NA: { type: 'Mixed', speedCmYr: '2–3', color: '#a78bfa', note: 'Carries North America, Greenland, and the western North Atlantic seafloor from the Mid-Atlantic Ridge.' },
+  SA: { type: 'Mixed', speedCmYr: '2.5–3.5', color: '#4ade80', note: 'Drifts westward away from Africa while overriding the subducting Nazca Plate beneath the Andes.' },
+  AF: { type: 'Mixed', speedCmYr: '2–2.5', color: '#fbbf24', note: 'Slow-moving plate splitting internally along the East African Rift Valley.' },
+  EU: { type: 'Mixed', speedCmYr: '1–2', color: '#fb923c', note: 'Mostly continental Eurasia; absorbing India’s collision along the Himalayan–Tibetan orogen.' },
+  AU: { type: 'Mixed', speedCmYr: '6–7', color: '#2dd4bf', note: 'Fastest-moving major continent today, advancing northeast toward Indonesia and Eurasia.' },
+  IN: { type: 'Mixed', speedCmYr: '4–5', color: '#f472b6', note: 'Once raced at ~15 cm/yr in the Cretaceous; still drives Himalayan uplift and earthquakes.' },
+  AN: { type: 'Mixed', speedCmYr: '1–2', color: '#bae6fd', note: 'Surrounded almost entirely by divergent spreading ridges; centered over the South Pole.' },
+  NZ: { type: 'Oceanic', speedCmYr: '6–8', color: '#60a5fa', note: 'Subducts rapidly beneath South America along the Peru–Chile Trench, raising the Andes.' },
+  CO: { type: 'Oceanic', speedCmYr: '6–7', color: '#818cf8', note: 'Small, dense oceanic plate sinking beneath Central America and Mexico.' },
+  JF: { type: 'Oceanic', speedCmYr: '3–4', color: '#34d399', note: 'Remnant of the ancient Farallon Plate; feeds the Cascade volcanoes and megathrust quakes.' },
+  AR: { type: 'Continental', speedCmYr: '2–3', color: '#facc15', note: 'Splitting from Africa at the Red Sea and colliding north into Eurasia (Zagros Mountains).' },
+  PH: { type: 'Oceanic', speedCmYr: '6–8', color: '#fb7185', note: 'Oceanic plate ringed by deep trenches including the Mariana Trench (~11 km deep).' },
+  CA: { type: 'Mixed', speedCmYr: '2', color: '#c084fc', note: 'Small plate bordered by the Lesser Antilles subduction arc and northern transform faults.' },
+  SC: { type: 'Oceanic', speedCmYr: '2', color: '#67e8f9', note: 'Narrow plate wedged between South America and Antarctica.' }
+});
+
+export const BOUNDARY_REGIMES = Object.freeze([
+  {
+    id: 'divergent',
+    title: 'Divergent Boundary',
+    subtitle: 'Seafloor Spreading & Continental Rifting',
+    stress: 'Tensional (pulling apart)',
+    crustAction: 'Constructive — creates new basaltic crust',
+    depthQuakes: 'Shallow (0–30 km)',
+    magmatism: 'Decompression melting of mantle → basalt',
+    rate: '1–16 cm/yr full spreading',
+    examples: 'Mid-Atlantic Ridge, East Pacific Rise, Red Sea, East African Rift',
+    summary: 'As plates separate, hot asthenospheric mantle rises and undergoes decompression melting. Basaltic magma fills the axial rift, solidifying into pillow lavas, sheeted dikes, and gabbro while locking in Earth’s magnetic polarity.'
+  },
+  {
+    id: 'convergent-oc',
+    title: 'Convergent · Oceanic–Continental',
+    subtitle: 'Subduction Trench & Continental Volcanic Arc',
+    stress: 'Compressional (pushing together)',
+    crustAction: 'Destructive — dense oceanic slab recycled',
+    depthQuakes: 'Shallow to deep (0–700 km, Wadati–Benioff zone)',
+    magmatism: 'Flux melting from slab water → andesite/rhyolite',
+    rate: '3–10 cm/yr convergence',
+    examples: 'Andes Mountains (Peru–Chile Trench), Cascades (Juan de Fuca)',
+    summary: 'Older, denser oceanic basalt (~3.0 g/cm³) dives beneath buoyant continental granite (~2.7 g/cm³). Water expelled from the sinking slab lowers mantle melting temperature, triggering explosive continental arc volcanism.'
+  },
+  {
+    id: 'convergent-oo',
+    title: 'Convergent · Oceanic–Oceanic',
+    subtitle: 'Deep Ocean Trench & Volcanic Island Arc',
+    stress: 'Compressional (subduction)',
+    crustAction: 'Destructive — older, colder oceanic plate sinks',
+    depthQuakes: 'Shallow to deep (0–700 km)',
+    magmatism: 'Flux melting → basaltic–andesitic island arcs',
+    rate: '5–11 cm/yr convergence',
+    examples: 'Mariana Trench (~10.9 km deep), Japan, Aleutian Islands, Tonga',
+    summary: 'When two oceanic plates collide, the older, colder, and therefore denser plate subducts beneath the younger one. Melt rises through the overriding seafloor to build curved chains of volcanic islands.'
+  },
+  {
+    id: 'convergent-cc',
+    title: 'Convergent · Continental–Continental',
+    subtitle: 'Orogenic Collision & Suture Zone',
+    stress: 'Extreme compression & crustal shortening',
+    crustAction: 'Crustal thickening (~60–75 km double root)',
+    depthQuakes: 'Shallow to intermediate, very high magnitude',
+    magmatism: 'Minimal active volcanism; regional metamorphism',
+    rate: '2–5 cm/yr collision',
+    examples: 'Himalayas & Tibetan Plateau, Alps, Zagros Mountains',
+    summary: 'After an intervening ocean fully subducts, buoyant continental blocks resist sinking. Thrust faults stack crust upward and downward into towering mountain belts supported by deep isostatic roots.'
+  },
+  {
+    id: 'transform',
+    title: 'Transform Boundary',
+    subtitle: 'Strike-Slip Offsets & Fracture Zones',
+    stress: 'Shear (horizontal grinding past)',
+    crustAction: 'Conservative — crust neither created nor destroyed',
+    depthQuakes: 'Shallow (0–25 km), frequent & damaging',
+    magmatism: 'Virtually none (rare small pull-apart basins)',
+    rate: '2–6 cm/yr lateral slip',
+    examples: 'San Andreas Fault (CA), Alpine Fault (NZ), North Anatolian Fault',
+    summary: 'First recognized by J. Tuzo Wilson (1965), transform faults link offset segments of spreading ridges and subduction zones across Earth’s curved surface, accommodating lateral slip without creating or destroying crust.'
+  },
+  {
+    id: 'hotspot',
+    title: 'Intraplate Mantle Hotspot',
+    subtitle: 'Fixed Plume & Age-Progressive Seamount Chain',
+    stress: 'Thermal uplift & intraplate volcanism',
+    crustAction: 'Adds volcanic shields atop moving plate',
+    depthQuakes: 'Shallow harmonic tremor & dike swarms',
+    magmatism: 'Deep plume decompression → ocean-island basalt',
+    rate: 'Track records absolute plate motion (~8–9 cm/yr)',
+    examples: 'Hawaiʻi–Emperor Seamount Chain, Yellowstone, Réunion, Galápagos',
+    summary: 'Because a mantle plume stays nearly stationary while a lithospheric plate glides over it, older volcanoes drift away, cool, erode, and subside—creating a measurable ruler of both plate speed and direction changes (note the sharp ~47 Ma bend in the Hawaiʻi–Emperor chain).'
+  }
+]);
+
+export const EARTH_LAYERS_TABLE = Object.freeze([
+  { layer: 'Continental Crust', kind: 'Chemical', depth: '0–35 (to 70) km', density: '2.6–2.8 g/cm³', state: 'Solid, brittle', composition: 'Granitic / felsic rocks (Si, Al, O)' },
+  { layer: 'Oceanic Crust', kind: 'Chemical', depth: '0–7 km', density: '2.9–3.0 g/cm³', state: 'Solid, brittle', composition: 'Basalt & gabbro (Fe, Mg, Si)' },
+  { layer: 'Lithosphere', kind: 'Mechanical', depth: '0–100+ km', density: '2.7–3.3 g/cm³', state: 'Rigid plates', composition: 'Crust + uppermost lithospheric mantle' },
+  { layer: 'Asthenosphere', kind: 'Mechanical', depth: '~100–410 km', density: '3.3–3.6 g/cm³', state: 'Ductile solid creep', composition: 'Hot peridotite (~1–2% partial melt)' },
+  { layer: 'Lower Mantle (Mesosphere)', kind: 'Both', depth: '660–2,890 km', density: '4.4–5.6 g/cm³', state: 'Stiff, convecting solid', composition: 'High-pressure Mg-silicate perovskite' },
+  { layer: 'Outer Core', kind: 'Both', depth: '2,890–5,150 km', density: '9.9–12.2 g/cm³', state: 'Liquid (blocks S-waves)', composition: 'Molten Fe–Ni alloy (geodynamo!)' },
+  { layer: 'Inner Core', kind: 'Both', depth: '5,150–6,371 km', density: '12.8–13.1 g/cm³', state: 'Solid (extreme pressure)', composition: 'Crystalline Fe–Ni alloy (~5,400 °C)' }
+]);
+
+export const SUPERCONTINENT_CYCLE = Object.freeze([
+  { name: 'Nuna / Columbia', age: '~1.8–1.5 Ga', note: 'Early Proterozoic assembly uniting ancestral cores of North America, Baltica, and Siberia.' },
+  { name: 'Rodinia', age: '~1.1–0.75 Ga', note: 'Neoproterozoic supercontinent whose breakup triggered equatorial rifting and Snowball Earth glaciations.' },
+  { name: 'Pannotia', age: '~0.63–0.55 Ga', note: 'Short-lived assembly near the Ediacaran–Cambrian boundary just before the Cambrian explosion.' },
+  { name: 'Pangaea', age: '~335–175 Ma', note: 'Most recent supercontinent, uniting Laurasia and Gondwana around the Tethys Ocean.' },
+  { name: 'Future Assembly?', age: '+200–250 Ma', note: 'Geologists model candidates such as Pangaea Proxima (Atlantic closes), Amasia (Arctic closes), or Aurica.' }
+]);
+
+export const BONUS_CHALLENGE_QUESTIONS = Object.freeze([
+  {
+    id: 'pd-b1',
+    prompt: 'Challenge 1: Why does oceanic crust rarely exceed ~200 million years in age, while continental cratons survive for >3 billion years?',
+    options: [
+      { value: 'erosion', label: 'Ocean water chemically dissolves basalt in 200 million years' },
+      { value: 'density', label: 'Cold oceanic lithosphere grows denser than the asthenosphere and subducts, whereas buoyant granite resists subduction' },
+      { value: 'volcanoes', label: 'Continents stopped experiencing plate motion during the Jurassic' }
+    ],
+    answer: 'density',
+    explanation: 'Oceanic basalt cools into dense lithosphere (>3.3 g/cm³ including mantle lid) and gets recycled into subduction trenches, while felsic continental crust (~2.7 g/cm³) stays too buoyant to sink.'
+  },
+  {
+    id: 'pd-b2',
+    prompt: 'Challenge 2: Hawaiʻi (0 Ma) sits ~2,400 km southeast of Midway Atoll (~27.7 Ma). Roughly how fast has the Pacific Plate moved over the hotspot?',
+    options: [
+      { value: 'slow', label: '~0.9 cm/yr' },
+      { value: 'fast', label: '~8.7 cm/yr' },
+      { value: 'extreme', label: '~87 cm/yr' }
+    ],
+    answer: 'fast',
+    explanation: 'v = d / t = 2,400 km / 27.7 Ma = 86.6 km/Ma ≈ 8.7 cm/yr — confirming GPS satellite measurements of the Pacific Plate!'
+  },
+  {
+    id: 'pd-b3',
+    prompt: 'Challenge 3: What does the sharp 1963 seismic discovery of a Wadati–Benioff zone (earthquakes sloping from 0 to ~700 km deep) reveal?',
+    options: [
+      { value: 'slab', label: 'A cold, brittle oceanic slab descending deep into the hot mantle beneath a trench' },
+      { value: 'tide', label: 'Tidal flexing of continental shelf sands' },
+      { value: 'ridge', label: 'Shallow tension faults at mid-ocean spreading ridges' }
+    ],
+    answer: 'slab',
+    explanation: 'Deep earthquakes only occur inside cold, brittle rock. An inclined plane of foci down to ~700 km directly maps a subducting oceanic plate entering the mantle.'
+  }
+]);

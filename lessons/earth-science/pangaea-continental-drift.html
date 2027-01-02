@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pangaea and Continental Drift · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Earth Science Lesson 03 - follow a guided 240-million-year GPlates timelapse and 3D globe simulation, explore seafloor magnetic stripes, calculate plate drift speed, and investigate continental drift evidence." />
+  <meta name="description" content="Earth Science Lesson 03 - explore 240 million years of plate motion with 25 GPlates MULLER2019 snapshots, 6 map projections, live PB2002 tectonic plates, seafloor magnetic stripes, Earth interior layers, and public-domain USGS/NOAA diagrams." />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/pangaea-continental-drift.css" />
@@ -44,21 +44,23 @@
           <header class="pd-hero">
             <p class="pd-eyebrow">Earth Science · Plate Tectonics</p>
             <h1>Pangaea and Continental Drift</h1>
-            <p>Explore 240 million years of plate motion using 25 local GPlates MULLER2019 snapshots spaced 10 million years apart. Every frame renders an actual model snapshot—we never cross-fade shapes or invent intermediate coastlines.</p>
+            <p>Explore 240 million years of plate motion using 25 local GPlates MULLER2019 snapshots, 6 projections, live PB2002 modern plate boundaries, seafloor magnetometry, and textbook-depth Earth science diagrams.</p>
           </header>
 
           <nav class="ll-lesson-steps pd-steps" aria-label="Lesson sections">
-            <a href="#pd-timelapse">1 · Timelapse &amp; Globe</a>
-            <a href="#pd-evidence">2 · Evidence</a>
-            <a href="#pd-seafloor-lab">3 · Seafloor Stripes Lab</a>
-            <a href="#pd-speed-lab">4 · Drift Speed</a>
-            <a href="#pd-engine">5 · Tectonic Engine</a>
-            <a href="#pd-quiz">6 · Quick Check</a>
+            <a href="#pd-timelapse">1 · Atlas &amp; Globe</a>
+            <a href="#pd-history">2 · History</a>
+            <a href="#pd-evidence">3 · Evidence</a>
+            <a href="#pd-seafloor-lab">4 · Seafloor Lab</a>
+            <a href="#pd-interior">5 · Earth &amp; Boundaries</a>
+            <a href="#pd-speed-lab">6 · Drift Speed</a>
+            <a href="#pd-engine">7 · Tectonic Engine</a>
+            <a href="#pd-quiz">8 · Quick Check</a>
           </nav>
 
-          <!-- ═════════ 1 · Interactive Timelapse & Globe ═════════ -->
+          <!-- ═════════ 1 · Interactive Timelapse, Globe & Plate Mosaic ═════════ -->
           <section id="pd-timelapse" aria-labelledby="timelapse-title">
-            <div class="pd-stage-shell">
+            <div class="pd-stage-shell" data-present>
               <div class="pd-toolbar">
                 <div class="pd-toolbar-group" role="group" aria-label="Playback controls">
                   <button type="button" class="pd-btn pd-play-button" id="playButton" aria-label="Play timelapse simulation" aria-pressed="false">Play timelapse</button>
@@ -86,22 +88,39 @@
                   <div class="pd-seg" role="group" aria-label="Map projection mode">
                     <button type="button" class="pd-seg-btn" data-proj="flat" aria-pressed="true">Flat Map</button>
                     <button type="button" class="pd-seg-btn" data-proj="globe" aria-pressed="false">3D Globe</button>
+                    <button type="button" class="pd-seg-btn" data-proj="south-polar" aria-pressed="false">S. Polar</button>
+                    <button type="button" class="pd-seg-btn" data-proj="north-polar" aria-pressed="false">N. Polar</button>
+                    <button type="button" class="pd-seg-btn" data-proj="robinson" aria-pressed="false">Robinson</button>
+                    <button type="button" class="pd-seg-btn" data-proj="peters" aria-pressed="false">Equal-Area</button>
                   </div>
 
                   <div class="pd-seg pd-cam-group" id="camGroup" role="group" aria-label="Globe camera focus" hidden>
                     <button type="button" class="pd-seg-btn" data-cam="atlantic" aria-pressed="false">Atlantic</button>
                     <button type="button" class="pd-seg-btn" data-cam="gondwana" aria-pressed="false">Gondwana</button>
                     <button type="button" class="pd-seg-btn" data-cam="tethys" aria-pressed="false">India &amp; Tethys</button>
+                    <button type="button" class="pd-seg-btn" data-cam="pacific" aria-pressed="false">Ring of Fire</button>
                     <button type="button" class="pd-seg-btn" data-cam="global" aria-pressed="true">Global</button>
                   </div>
                 </div>
 
                 <div class="pd-toolbar-group" role="group" aria-label="Map data overlays">
-                  <span class="pd-overlay-label">Overlays</span>
+                  <span class="pd-overlay-label">Layers</span>
                   <button type="button" class="pd-pill-btn" id="toggleLabelsBtn" aria-pressed="true">Labels</button>
                   <button type="button" class="pd-pill-btn" id="toggleFossilsBtn" aria-pressed="false">Fossil Clues</button>
                   <button type="button" class="pd-pill-btn" id="toggleTectonicsBtn" aria-pressed="false">Tectonic Zones</button>
+                  <button type="button" class="pd-pill-btn" id="togglePlatesBtn" aria-pressed="false">Plate Mosaic</button>
+                  <button type="button" class="pd-pill-btn" id="toggleVectorsBtn" aria-pressed="false">Velocity Vectors</button>
+                  <button type="button" class="pd-pill-btn" id="toggleClimateBtn" aria-pressed="false">Climate Belts</button>
                   <button type="button" class="pd-pill-btn" id="toggleOutlineBtn" aria-pressed="false">0 Ma Outline</button>
+                  <label class="pd-compare-wrap" for="compareSelect">
+                    <span class="pd-sr-only">Compare reference era outline</span>
+                    <select id="compareSelect" class="pd-compare-select" aria-label="Compare reference era outline">
+                      <option value="off">Compare: Off</option>
+                      <option value="0">vs. 0 Ma</option>
+                      <option value="120">vs. 120 Ma</option>
+                      <option value="240">vs. 240 Ma</option>
+                    </select>
+                  </label>
                 </div>
               </div>
 
@@ -110,11 +129,12 @@
                   <div class="pd-badge-stack">
                     <span class="pd-badge" id="timeBadge">240 Ma</span>
                     <span class="pd-period-badge" id="periodBadge">Triassic</span>
+                    <span class="pd-hover-badge" id="hoverReadout" hidden></span>
                   </div>
                   <span class="pd-outline-badge" id="outlineBadge" hidden>Overlay: 0 Ma modern outline · Frame: 240 Ma</span>
                 </div>
 
-                <canvas id="driftMap" width="1000" height="600" aria-label="Interactive continental drift reconstruction map based on GPlates MULLER2019 snapshots. Click to probe paleolatitude or drag in globe mode to rotate."></canvas>
+                <canvas id="driftMap" width="1000" height="600" aria-label="Interactive continental drift reconstruction map based on GPlates MULLER2019 snapshots. Click to probe paleolatitude and tectonic plate, or drag in globe mode to rotate."></canvas>
 
                 <div class="pd-probe-card" id="probeCard" hidden aria-live="polite">
                   <div class="pd-probe-head">
@@ -123,14 +143,23 @@
                   </div>
                   <div class="pd-probe-surface" id="probeSurface">Continental Crust</div>
                   <div class="pd-probe-belt" id="probeBelt">Subtropical Arid Belt</div>
+                  <div class="pd-probe-plate" id="probePlate" hidden></div>
                   <p class="pd-probe-note" id="probeNote"></p>
                 </div>
 
-                <div class="pd-fossil-legend" id="fossilLegend" hidden aria-label="Fossil evidence legend">
-                  <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#38bdf8"></i>Mesosaurus</span>
-                  <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#fb923c"></i>Cynognathus</span>
-                  <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#fbbf24"></i>Lystrosaurus</span>
-                  <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#4ade80"></i>Glossopteris</span>
+                <div class="pd-legend-stack">
+                  <div class="pd-fossil-legend" id="platesLegend" hidden aria-label="Plate boundary legend">
+                    <span class="pd-fossil-key"><i class="pd-boundary-swatch" style="background:#fb923c"></i>Divergent Ridge</span>
+                    <span class="pd-fossil-key"><i class="pd-boundary-swatch" style="background:#fb7185"></i>Subduction</span>
+                    <span class="pd-fossil-key"><i class="pd-boundary-swatch" style="background:#e879f9"></i>Collision</span>
+                    <span class="pd-fossil-key"><i class="pd-boundary-swatch" style="background:#fde047"></i>Transform</span>
+                  </div>
+                  <div class="pd-fossil-legend" id="fossilLegend" hidden aria-label="Fossil evidence legend">
+                    <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#38bdf8"></i>Mesosaurus</span>
+                    <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#fb923c"></i>Cynognathus</span>
+                    <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#fbbf24"></i>Lystrosaurus</span>
+                    <span class="pd-fossil-key"><i class="pd-fossil-dot" style="background:#4ade80"></i>Glossopteris</span>
+                  </div>
                 </div>
 
                 <div id="mapLoading" class="pd-map-loading">
@@ -138,8 +167,8 @@
                   <span>Loading local GPlates reconstruction frames…</span>
                 </div>
 
-                <span class="pd-attribution" aria-hidden="true">EarthByte · MULLER2019 · 10 Ma snapshots</span>
-                <div class="pd-map-hint">Click map to probe paleolatitude · Space to play/pause · &larr;/&rarr; to step · G for 3D Globe</div>
+                <span class="pd-attribution" aria-hidden="true">EarthByte MULLER2019 · Bird PB2002</span>
+                <div class="pd-map-hint">Click to probe crust &amp; plate · Space to play · &larr;/&rarr; step · G for 3D Globe</div>
               </div>
 
               <div class="pd-narrative-strip" aria-live="polite">
@@ -156,7 +185,10 @@
               <div class="pd-timeline">
                 <div class="pd-timeline-head">
                   <strong id="timelapse-title">Geologic Timeline (10 Ma Steps)</strong>
-                  <span id="timeLabel">240 Ma</span>
+                  <div class="pd-toolbar-group">
+                    <button type="button" class="pd-pill-btn pd-modern-plates-btn" id="exploreModernPlatesBtn">Inspect Today’s 54 Plates (PB2002)</button>
+                    <span id="timeLabel">240 Ma</span>
+                  </div>
                 </div>
                 <input id="timeSlider" type="range" min="0" max="240" value="0" step="10" aria-label="Geologic time slider from 240 million years ago to today" aria-valuemin="0" aria-valuemax="240" aria-valuenow="0" aria-valuetext="240 million years ago" />
                 <div class="pd-period-bar" role="group" aria-label="Jump to geologic period">
@@ -174,56 +206,106 @@
               </div>
             </div>
 
-            <p class="pd-source-note">Geography: <a href="https://gwsdoc.gplates.org/reconstruction/reconstruct-coastlines/" target="_blank" rel="noopener">GPlates Web Service</a>, MULLER2019 model, anchor plate 0; EarthByte / University of Sydney, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Retrieved October 12, 2026. Modern outlines are reconstructed and simplified within 0.025&deg; in longitude/latitude; they are not independently reconstructed paleo-shorelines. Compare the <a href="https://www.earthbyte.org/gplates-2-3-software-and-data-sets/" target="_blank" rel="noopener">EarthByte model and paleogeography datasets</a>.</p>
+            <!-- 4-Era Live Synchronized Strip -->
+            <div class="pd-era-strip" aria-label="Compare four key geologic eras side by side">
+              <button type="button" class="pd-era-card is-current" data-era-jump="240">
+                <canvas class="pd-era-mini-canvas" data-era-age="240" width="220" height="120" aria-hidden="true"></canvas>
+                <span class="pd-era-meta"><strong>240 Ma · Pangaea</strong><small>Single supercontinent</small></span>
+              </button>
+              <button type="button" class="pd-era-card" data-era-jump="160">
+                <canvas class="pd-era-mini-canvas" data-era-age="160" width="220" height="120" aria-hidden="true"></canvas>
+                <span class="pd-era-meta"><strong>160 Ma · Jurassic</strong><small>Central Atlantic opens</small></span>
+              </button>
+              <button type="button" class="pd-era-card" data-era-jump="80">
+                <canvas class="pd-era-mini-canvas" data-era-age="80" width="220" height="120" aria-hidden="true"></canvas>
+                <span class="pd-era-meta"><strong>80 Ma · Cretaceous</strong><small>India sprints north</small></span>
+              </button>
+              <button type="button" class="pd-era-card" data-era-jump="0">
+                <canvas class="pd-era-mini-canvas" data-era-age="0" width="220" height="120" aria-hidden="true"></canvas>
+                <span class="pd-era-meta"><strong>0 Ma · Today</strong><small>54 active plates (PB2002)</small></span>
+              </button>
+            </div>
+
+            <p class="pd-source-note">Geography: <a href="https://gwsdoc.gplates.org/reconstruction/reconstruct-coastlines/" target="_blank" rel="noopener">GPlates Web Service</a>, MULLER2019 model, anchor plate 0 (EarthByte / University of Sydney, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Modern plate polygons &amp; typed boundaries: <a href="https://github.com/fraxen/tectonicplates" target="_blank" rel="noopener">PB2002</a> by Peter Bird (2003, DOI 10.1029/2001GC000252), converted by Hugo Ahlenius (Nordpil), <a href="https://opendatacommons.org/licenses/by/1.0/" target="_blank" rel="noopener">ODC-BY v1.0</a>. Reconstructed outlines represent simplified modern shapes, not independently surveyed ancient shorelines; latitude shading indicates conceptual paleoclimate zones rather than measured paleotopography.</p>
           </section>
 
-          <!-- ═════════ 2 · Core Concepts & Evidence ═════════ -->
+          <!-- ═════════ 2 · Historical Scientific Revolution ═════════ -->
+          <section class="pd-section" id="pd-history" aria-labelledby="history-title">
+            <div class="pd-section-head">
+              <p class="pd-card-kicker">Section 2 · How Science Built the Theory</p>
+              <h2 id="history-title">From Continental Drift (1912) to Plate Tectonics (1968)</h2>
+              <p>Plate tectonics is a textbook example of how a bold hypothesis is rejected when its physical mechanism fails, then revolutionized decades later once new ocean-floor instruments supply decisive evidence.</p>
+            </div>
+
+            <ol data-timeline data-timeline-title="The Plate Tectonics Revolution (1858–Present)">
+              <li data-when="1858" data-label="Snider-Pellegrini map">Antonio Snider-Pellegrini publishes before-and-after maps proposing the Americas once fit tightly against Europe and Africa, explaining matching Coal Measures plant fossils.</li>
+              <li data-when="1912" data-label="Wegener hypothesis" data-major>German meteorologist Alfred Wegener proposes <em>Kontinentalverschiebung</em> (continental drift), assembling coastline, fossil, rock, and glacial clues into a single supercontinent he later names Pangaea (“all-Earth”).</li>
+              <li data-when="1915" data-label="Origin of Continents &amp; Oceans">Wegener publishes <em>Die Entstehung der Kontinente und Ozeane</em> (expanded through 1929). Critics reject his lunar-tidal and pole-fleeing driving forces as far too weak to push continents through basalt.</li>
+              <li data-when="1929" data-label="Arthur Holmes convection">British geologist Arthur Holmes proposes thermal convection in Earth’s solid mantle as a plausible heat engine capable of splitting continents and dragging seafloor apart.</li>
+              <li data-when="1953–57" data-label="Tharp &amp; Heezen ocean map" data-major>Marie Tharp and Bruce Heezen map the North Atlantic ocean floor from sonar soundings, discovering a continuous global mid-ocean ridge system with a central rift valley—first dismissed by Heezen as “girl talk” before earthquake epicenters confirmed it.</li>
+              <li data-when="1962" data-label="Hess seafloor spreading" data-major>Harry Hess (building on Robert Dietz) proposes seafloor spreading: new basaltic crust forms at mid-ocean ridges and is recycled downward at deep oceanic trenches, acting like a giant conveyor belt.</li>
+              <li data-when="1963" data-label="Vine–Matthews–Morley stripes" data-major>Fred Vine, Drummond Matthews, and Lawrence Morley independently explain symmetrical magnetic polarity stripes flanking ocean ridges as basalt recording periodic geomagnetic reversals.</li>
+              <li data-when="1965" data-label="J. Tuzo Wilson transform faults">Canadian geophysicist J. Tuzo Wilson identifies transform faults linking offset ridges and trenches, and predicts the ocean-opening/closing cycle later named the Wilson Cycle.</li>
+              <li data-when="1967–68" data-label="Global plate tectonics" data-major>Dan McKenzie, Robert Parker, Jason Morgan, and Xavier Le Pichon formulate rigid-plate motion on a sphere using Euler poles—unifying earthquakes, volcanoes, mountain belts, and fossil distributions into modern plate tectonics.</li>
+              <li data-when="1986–2026" data-label="Space GPS geodesy">Very Long Baseline Interferometry (VLBI) and GPS stations measure tectonic plates moving in real time—matching paleomagnetic predictions to within millimeters per year.</li>
+            </ol>
+
+            <div class="pd-archive-grid">
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/alfred-wegener-1924.webp" alt="Portrait photograph of Alfred Wegener circa 1924–1930" loading="lazy" />
+                <figcaption><strong>Alfred Wegener (1880–1930):</strong> Trained as an astronomer and polar meteorologist, Wegener died on the Greenland ice sheet in 1930—three decades before seafloor spreading vindicated his central insight. <small class="pd-credit">Wikimedia Commons &middot; Public domain</small></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/snider-pellegrini-1858.webp" alt="Antonio Snider-Pellegrini 1858 engraving showing continents before and after separation" loading="lazy" />
+                <figcaption><strong>Snider-Pellegrini (1858):</strong> One of the earliest published illustrations showing “Avant la séparation” (before separation) and “Après la séparation” (after opening of the Atlantic). <small class="pd-credit">Wikimedia Commons &middot; Public domain</small></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/wegener-pangaea-1929.webp" alt="Alfred Wegener's 1929 diagram of Pangaea breakup in three epochs" loading="lazy" />
+                <figcaption><strong>Wegener’s original 1929 reconstruction:</strong> From the 4th edition of <em>Die Entstehung der Kontinente und Ozeane</em> showing Upper Carboniferous (top), Eocene (middle), and Older Quaternary (bottom). <small class="pd-credit">Wikimedia Commons &middot; Public domain</small></figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- ═════════ 3 · Core Concepts & Five Lines of Evidence ═════════ -->
           <section class="pd-section" id="pd-evidence" aria-labelledby="evidence-title">
             <div class="pd-section-head">
-              <p class="pd-card-kicker">Section 2 · Why Continents Move</p>
-              <h2 id="evidence-title">Four Big Ideas &amp; Three Lines of Evidence</h2>
-              <p>Alfred Wegener noticed in 1912 that continents looked like torn pieces of a single newspaper. Explore the evidence that convinced geologists Earth’s crust really moves.</p>
+              <p class="pd-card-kicker">Section 3 · Multiple Independent Lines of Evidence</p>
+              <h2 id="evidence-title">Five Independent Proofs That Continents Move</h2>
+              <p>Scientists never rely on one clue alone. Plate tectonics stands on five independent lines of evidence spanning bathymetry, paleontology, glacial geology, geomagnetism, and modern satellite geodesy.</p>
             </div>
 
             <div class="pd-info-grid">
               <article class="pd-info-card">
                 <p class="pd-card-kicker">Concept 01</p>
-                <h3>Pangaea was not permanent</h3>
-                <p>Supercontinents assemble and break apart over hundreds of millions of years because tectonic plates keep moving beneath our feet.</p>
+                <h3>Pangaea was one chapter</h3>
+                <p>Earth’s continents assemble and disperse repeatedly over 300–500 million-year Wilson cycles.</p>
               </article>
               <article class="pd-info-card">
                 <p class="pd-card-kicker">Concept 02</p>
-                <h3>Oceans can open</h3>
-                <p>When crust stretches and splits, magma rises and cools into new oceanic basalt—building basins like the Atlantic Ocean.</p>
+                <h3>Seafloor is recycled</h3>
+                <p>New basalt forms at ridges and sinks at trenches—which is why almost no ocean crust is older than ~200 Ma.</p>
               </article>
               <article class="pd-info-card">
                 <p class="pd-card-kicker">Concept 03</p>
-                <h3>Continents can collide</h3>
-                <p>India detached from Gondwana, raced north across the Tethys Ocean, and crashed into Asia, crumpling the crust into the Himalayas.</p>
+                <h3>Continents ride passively</h3>
+                <p>Granitic continents do not plow through solid ocean basalt; they float inside thick rigid lithospheric plates.</p>
               </article>
               <article class="pd-info-card">
                 <p class="pd-card-kicker">Concept 04</p>
-                <h3>Motion continues today</h3>
-                <p>The Atlantic is still widening by ~2.5 cm/yr and Australia moves ~7 cm/yr north. Today’s world map is just one frame in an ongoing movie.</p>
+                <h3>Motion is measurable live</h3>
+                <p>GPS tracks the Atlantic widening ~2.5 cm/yr and Australia drifting ~7 cm/yr north every single year.</p>
               </article>
             </div>
 
-            <div class="pd-overview-figure-wrap">
-              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig">
-                <img src="../../assets/thumbs/pangaea.png" alt="Reconstruction of the supercontinent Pangaea 240 million years ago" loading="lazy" />
-                <figcaption><strong>Pangaea assembled (~240 Ma):</strong> At the start of the Triassic period, almost all of Earth’s continental crust was united into a single supercontinent surrounded by the global ocean Panthalassa. Restoring continents to this assembly connects ancient mountain chains, rock belts, and fossil zones across modern oceans. <small class="pd-credit">EarthByte / GPlates MULLER2019 model &middot; CC BY 4.0</small></figcaption>
-              </figure>
-            </div>
-
-            <div class="pd-evidence-grid">
+            <div class="pd-evidence-grid pd-evidence-grid-2">
               <article class="pd-info-card">
                 <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
-                  <img src="../../assets/images/lessons/pangaea-continental-drift/continental-fit-geology.svg" alt="Continental shelf jigsaw fit between South America and Africa with matching cratons and mountain belts" loading="lazy" />
-                  <figcaption><strong>Matching continental shelves &amp; rock belts:</strong> When fitted along the 1,000 m ocean depth (modeled by Sir Edward Bullard in 1965), South America and Africa match with less than 1&deg; average mismatch. Ancient Pre-Cambrian cratons (&gt;2 Ga) and folded mountain belts align continuously across the Atlantic. <small class="pd-credit">Bullard, Everett, and Smith (1965) / Royal Society of London</small></figcaption>
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/continental-fit-geology.svg" alt="Real GPlates 240 Ma coastline fit between South America, Africa, North America, and Europe with matching cratons and orogenic belts" loading="lazy" />
+                  <figcaption><strong>Real GPlates 240 Ma fit &amp; matching rock belts:</strong> Fitting South America and Africa along the 1,000 m continental slope (Bullard, Everett &amp; Smith, 1965) leaves less than 1&deg; RMS mismatch. The 450–300 Ma Appalachian–Caledonian mountain chain and 2.0 Ga cratons run continuously across the closed Atlantic seam. <small class="pd-credit">Projected from EarthByte GPlates MULLER2019 (CC BY 4.0); belts schematic</small></figcaption>
                 </figure>
-                <p class="pd-card-kicker">Evidence 01</p>
-                <h4>Matching coastlines &amp; rock layers</h4>
-                <p>South America and Africa fit best along their submerged continental shelves, and ancient rock belts match across the ocean gap.</p>
+                <p class="pd-card-kicker">Evidence 01 · Structure &amp; Fit</p>
+                <h4>Continental shelves, mountain belts &amp; cratons</h4>
+                <p>Submerged continental shelves match far tighter than sea-level beaches. Truncated mountain chains (Appalachians, Scottish Highlands, Mauritanides) and radiometrically dated Precambrian cratons rejoin when the Atlantic is closed.</p>
                 <div class="pd-jump-btn">
                   <button type="button" class="pd-btn" data-jump-age="120" data-jump-overlay="outline">View South Atlantic fit at 120 Ma &uarr;</button>
                 </div>
@@ -231,12 +313,12 @@
 
               <article class="pd-info-card">
                 <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
-                  <img src="../../assets/images/lessons/pangaea-continental-drift/fossil-evidence.svg" alt="Continuous fossil bands of Mesosaurus, Glossopteris, Cynognathus, and Lystrosaurus across southern continents" loading="lazy" />
-                  <figcaption><strong>Fossil correlation across oceans:</strong> Identical fossil species—such as the freshwater reptile <em>Mesosaurus</em> and land-dwelling <em>Cynognathus</em>, <em>Lystrosaurus</em>, and <em>Glossopteris</em> seed ferns—appear across South America, Africa, India, Antarctica, and Australia. None could cross thousands of kilometers of open saltwater. <small class="pd-credit">Alfred Wegener (1912) / Paleontological evidence for continental drift</small></figcaption>
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/fossil-evidence.svg" alt="South Polar GPlates 240 Ma Gondwana map showing continuous bands of Mesosaurus, Cynognathus, Lystrosaurus, and Glossopteris" loading="lazy" />
+                  <figcaption><strong>South Polar fossil correlation (~240 Ma):</strong> Freshwater reptile <em>Mesosaurus</em>, land reptiles <em>Cynognathus</em> and <em>Lystrosaurus</em>, and heavy-seeded fern <em>Glossopteris</em> link South America, Africa, India, Antarctica, and Australia into one continuous Gondwana biosphere. <small class="pd-credit">Projected from EarthByte GPlates MULLER2019 (CC BY 4.0)</small></figcaption>
                 </figure>
-                <p class="pd-card-kicker">Evidence 02</p>
-                <h4>Fossils on separate continents</h4>
-                <p>Freshwater reptiles and heavy-seeded ferns span continents now divided by wide oceans—clear proof those landmasses were once joined.</p>
+                <p class="pd-card-kicker">Evidence 02 · Paleontology</p>
+                <h4>Matching fossils across modern oceans</h4>
+                <p>None of these land- or freshwater-dwelling species could cross 4,000+ km of open saltwater. Nor could tropical/temperate <em>Glossopteris</em> forests flourish at today’s frozen South Pole without continental drift and climate change.</p>
                 <div class="pd-jump-btn">
                   <button type="button" class="pd-btn" data-jump-age="240" data-jump-overlay="fossils">View Fossil Clues on Pangaea &uarr;</button>
                 </div>
@@ -244,28 +326,53 @@
 
               <article class="pd-info-card">
                 <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
-                  <img src="../../assets/images/lessons/pangaea-continental-drift/seafloor-spreading.svg" alt="Mid-ocean ridge seafloor spreading with symmetrical alternating magnetic polarity reversal stripes" loading="lazy" />
-                  <figcaption><strong>Seafloor spreading &amp; paleomagnetic stripes:</strong> Magma upwells at mid-ocean ridges, cooling into new basaltic crust that locks in Earth’s magnetic field direction. Symmetrical bands of normal and reversed polarity mirror each other across the ridge axis, proving the ocean floor continuously widens. <small class="pd-credit">Vine, Matthews, and Morley (1963) / Lamont-Doherty Earth Observatory</small></figcaption>
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/usgs-snider-wegener-fossils.png" alt="Classic USGS public-domain diagram of fossil species spanning southern continents" loading="lazy" />
+                  <figcaption><strong>Classic USGS Gondwana fossil diagram:</strong> Compare this iconic public-domain illustration from <em>This Dynamic Earth</em> with our real GPlates polar projection above. Notice how <em>Glossopteris</em> ties all five southern landmasses together. <small class="pd-credit">USGS, This Dynamic Earth &middot; Public domain</small></figcaption>
                 </figure>
-                <p class="pd-card-kicker">Evidence 03</p>
-                <h4>Magnetic stripes on the seafloor</h4>
-                <p>Earth’s magnetic field flips periodically. New basalt at mid-ocean ridges records those flips like a two-sided geological tape recorder.</p>
+                <p class="pd-card-kicker">Evidence 03 · Paleoclimate &amp; Glaciers</p>
+                <h4>Glacial tillites, coal swamps &amp; arid belts</h4>
+                <p>Around 300 Ma, massive ice sheets carved radial striations across India, Australia, southern Africa, and South America—places that sit near the equator or subtropics today. Meanwhile, lush Pennsylvanian coal swamps grew along the ancient equator.</p>
                 <div class="pd-jump-btn">
-                  <button type="button" class="pd-btn" onclick="document.getElementById('pd-seafloor-lab').scrollIntoView({behavior:'smooth'})">Launch Seafloor Lab below &darr;</button>
+                  <button type="button" class="pd-btn" data-jump-age="240" data-jump-overlay="climate">Turn on Paleoclimate Belts &uarr;</button>
+                </div>
+              </article>
+
+              <article class="pd-info-card">
+                <figure data-zoomable data-lightbox-group="continental-drift" class="pd-evidence-fig">
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/noaa-seafloor-crust-age.webp" alt="Global NOAA seafloor crust age map showing young red crust at mid-ocean ridges and old blue Jurassic crust at passive margins" loading="lazy" />
+                  <figcaption><strong>Global age of the oceanic lithosphere (NOAA / Müller):</strong> Red bands (0–10 Ma) trace active mid-ocean spreading ridges; green, yellow, and dark blue (150–180 Ma) record the oldest surviving ocean floor—directly confirming Pangaea began splitting in the Jurassic! <small class="pd-credit">NOAA / NCEI &amp; EarthByte &middot; Public domain</small></figcaption>
+                </figure>
+                <p class="pd-card-kicker">Evidence 04 · Seafloor Age &amp; Magnetics</p>
+                <h4>A global conveyor belt dated by magnetic stripes</h4>
+                <p>Unlike continents with 3.8-billion-year-old rocks, ocean basins are young. Symmetrical paleomagnetic reversal bands mirror each other across ridges and give geologists an exact radiometrically calibrated clock for basin opening.</p>
+                <div class="pd-jump-btn">
+                  <button type="button" class="pd-btn" onclick="document.getElementById('pd-seafloor-lab').scrollIntoView({behavior:'smooth'})">Launch Seafloor Magnetometer Lab &darr;</button>
                 </div>
               </article>
             </div>
+
+            <!-- Wide Featured Evidence Figure: USGS Global Plates & Seafloor Stripes -->
+            <div class="pd-evidence-pair">
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/usgs-tectonic-plates-map.webp" alt="USGS global map of Earth's major tectonic plates and boundaries" loading="lazy" />
+                <figcaption><strong>Evidence 05 · Global tectonic mosaic &amp; earthquake belts:</strong> Plotting global earthquake epicenters and active volcanoes outlines the exact interlocking rigid plates mapped here by the USGS. Deep quakes (up to ~700 km) trace subducting slabs plunging back into the mantle. <small class="pd-credit">USGS &middot; Public domain</small></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/seafloor-spreading.svg" alt="Magnetometer anomaly profile directly above symmetrical oceanic crust stripes with thermal subsidence and sediment wedge" loading="lazy" />
+                <figcaption><strong>Magnetometer profile &amp; thermal subsidence:</strong> Ships towing proton magnetometers measure sharp positive (+&Delta;B) and negative (&minus;&Delta;B) anomalies that mirror each other across the ridge crest, while cooling basalt contracts and sinks proportional to &radic;(age). <small class="pd-credit">ClassroomOS original textbook diagram</small></figcaption>
+              </figure>
+            </div>
           </section>
 
-          <!-- ═════════ 3 · Interactive Seafloor Spreading Lab ═════════ -->
+          <!-- ═════════ 4 · Interactive Seafloor Spreading & Magnetometer Lab ═════════ -->
           <section class="pd-section" id="pd-seafloor-lab" aria-labelledby="seafloor-lab-title">
             <div class="pd-section-head">
-              <p class="pd-card-kicker">Section 3 · Interactive Model</p>
-              <h2 id="seafloor-lab-title">Seafloor Spreading &amp; Magnetic Tape Recorder</h2>
-              <p>Adjust the half-spreading rate, click <strong>Flip Magnetic Polarity</strong> to trigger a geomagnetic reversal, and click or drag across the ocean crust to inspect matching crust ages on opposite sides of the ridge.</p>
+              <p class="pd-card-kicker">Section 4 · Interactive Geophysics Model</p>
+              <h2 id="seafloor-lab-title">Seafloor Spreading, Magnetometer Trace &amp; Thermal Subsidence</h2>
+              <p>Compare slow vs. fast spreading ridges, trigger geomagnetic reversals, and drag the core probe to inspect <strong>crust age</strong>, <strong>magnetic polarity</strong>, and <strong>Parsons–Sclater ocean depth</strong> (<em>d</em> = 2.5 + 0.35&radic;<em>t</em> km).</p>
             </div>
 
-            <div class="pd-lab-card">
+            <div class="pd-lab-card" data-present>
               <div class="pd-lab-controls">
                 <label class="pd-field" for="sfRateSlider">
                   <span class="pd-field-row">
@@ -275,32 +382,102 @@
                   <input type="range" id="sfRateSlider" min="1.0" max="10.0" step="0.5" value="3.0" />
                 </label>
 
+                <div class="pd-toolbar-group" role="group" aria-label="Ridge spreading presets">
+                  <button type="button" class="pd-pill-btn" data-sf-preset="1.5" aria-pressed="false">Mid-Atlantic (1.5)</button>
+                  <button type="button" class="pd-pill-btn" data-sf-preset="3.0" aria-pressed="true">S. Atlantic (3.0)</button>
+                  <button type="button" class="pd-pill-btn" data-sf-preset="7.5" aria-pressed="false">E. Pacific Rise (7.5)</button>
+                </div>
+
                 <div class="pd-toolbar-group">
-                  <button type="button" class="pd-btn pd-play-button" id="sfFlipBtn">Flip Magnetic Polarity</button>
+                  <button type="button" class="pd-btn pd-play-button" id="sfFlipBtn">Flip Polarity</button>
                   <button type="button" class="pd-btn pd-pill-btn" id="sfAutoBtn" aria-pressed="true">Auto-Reversals: On</button>
                   <button type="button" class="pd-btn pd-pill-btn" id="sfPauseBtn" aria-pressed="false">Pause Spreading</button>
                 </div>
               </div>
 
               <div class="pd-seafloor-stage">
-                <canvas id="seafloorCanvas" tabindex="0" aria-label="Interactive seafloor spreading cross-section. Click, drag, or use left and right arrow keys to move the core sample probe."></canvas>
+                <canvas id="seafloorCanvas" tabindex="0" aria-label="Interactive seafloor spreading cross-section with live magnetometer curve. Click, drag, or use left and right arrow keys to move the core sample probe."></canvas>
               </div>
 
-              <div class="pd-readout-strip" aria-live="polite">
+              <div class="pd-readout-strip pd-readout-5" aria-live="polite">
                 <div class="pd-stat-box"><span>Core Probe Offset</span><strong id="sfDistance">+280 km</strong></div>
                 <div class="pd-stat-box"><span>Crust Age (Both Flanks)</span><strong id="sfAge">9.3 Ma</strong></div>
                 <div class="pd-stat-box"><span>Total Basin Widening</span><strong id="sfFullRate">6.0 cm/yr</strong></div>
+                <div class="pd-stat-box"><span>Seafloor Depth (Cooling)</span><strong id="sfDepth">3.57 km</strong></div>
                 <div class="pd-stat-box"><span>Locked Magnetic Polarity</span><strong id="sfPolarity">Normal (+)</strong></div>
               </div>
+              <p class="pd-lab-note"><strong>Why does old seafloor sink?</strong> Fresh magma at the ridge crest is hot (~1,200&nbsp;&deg;C) and buoyant, standing ~2.5&nbsp;km below sea level. As basalt moves laterally, it conducts heat into seawater, thickens into denser lithosphere, and subsides roughly proportional to &radic;(age). Below the Curie temperature (~580&nbsp;&deg;C), iron-rich magnetite crystals freeze in alignment with Earth’s prevailing magnetic field.</p>
             </div>
           </section>
 
-          <!-- ═════════ 4 · Drift Speed & Deep Time Calculator ═════════ -->
+          <!-- ═════════ 5 · Earth's Interior & Plate Boundary Atlas ═════════ -->
+          <section class="pd-section" id="pd-interior" aria-labelledby="interior-title">
+            <div class="pd-section-head">
+              <p class="pd-card-kicker">Section 5 · Planetary Architecture &amp; Boundaries</p>
+              <h2 id="interior-title">Inside Earth &amp; The Five Plate Boundary Regimes</h2>
+              <p>Plate tectonics works because Earth’s outer shell divides mechanically—not just chemically—into brittle, rigid <strong>lithospheric plates</strong> sliding atop a warm, ductile <strong>asthenosphere</strong>.</p>
+            </div>
+
+            <div class="pd-evidence-pair">
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/earth-interior-layers.svg" alt="Cutaway Earth interior diagram showing chemical layers versus mechanical layers and upper 700 km zoom column" loading="lazy" />
+                <figcaption><strong>Chemical vs. Mechanical layers (PREM model):</strong> Geologists classify Earth by <em>composition</em> (crust, mantle, core) and by <em>mechanical strength</em> (rigid lithosphere, ductile asthenosphere, stiffer mesosphere, liquid outer core, solid inner core). Notice a single tectonic plate contains both crust and uppermost mantle! <small class="pd-credit">Natural Earth 50m exterior; ClassroomOS diagram</small></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/usgs-plate-boundaries-cross-section.png" alt="Classic USGS cross-section by Jose F. Vigil showing divergent, convergent, transform, and hotspot settings" loading="lazy" />
+                <figcaption><strong>Global cross-section (Jose F. Vigil, USGS):</strong> One panoramic cut reveals how mid-ocean ridges, transform offsets, oceanic subduction trenches, island arcs, continental rifts, and mantle plumes operate as one connected planetary recycling system. <small class="pd-credit">USGS, This Dynamic Earth &middot; Public domain</small></figcaption>
+              </figure>
+            </div>
+
+            <div class="pd-table-wrap">
+              <table class="pd-data-table">
+                <thead>
+                  <tr>
+                    <th>Layer</th>
+                    <th>Classification</th>
+                    <th>Depth Range</th>
+                    <th>Density</th>
+                    <th>Physical State</th>
+                    <th>Composition / Role</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Continental Crust</strong></td><td>Chemical</td><td>0–35 (to 70) km</td><td>2.6–2.8 g/cm&sup3;</td><td>Solid, brittle</td><td>Granitic / felsic (Si, Al, O) — too buoyant to subduct</td></tr>
+                  <tr><td><strong>Oceanic Crust</strong></td><td>Chemical</td><td>0–7 km</td><td>2.9–3.0 g/cm&sup3;</td><td>Solid, brittle</td><td>Basalt &amp; gabbro (Fe, Mg, Si) — recycled at trenches</td></tr>
+                  <tr><td><strong>Lithosphere</strong></td><td>Mechanical</td><td>0–100+ km</td><td>2.7–3.3 g/cm&sup3;</td><td>Rigid plates</td><td>Crust + uppermost mantle lid (~1,300&nbsp;&deg;C base)</td></tr>
+                  <tr><td><strong>Asthenosphere</strong></td><td>Mechanical</td><td>~100–410 km</td><td>3.3–3.6 g/cm&sup3;</td><td>Ductile solid creep</td><td>Hot peridotite (~1–2% melt); low seismic velocity zone</td></tr>
+                  <tr><td><strong>Lower Mantle</strong></td><td>Both</td><td>660–2,890 km</td><td>4.4–5.6 g/cm&sup3;</td><td>Stiff convecting solid</td><td>High-pressure Mg-silicate perovskite (bridgmanite)</td></tr>
+                  <tr><td><strong>Outer Core</strong></td><td>Both</td><td>2,890–5,150 km</td><td>9.9–12.2 g/cm&sup3;</td><td>Liquid (blocks S-waves)</td><td>Molten Fe–Ni alloy — generates Earth’s magnetic field</td></tr>
+                  <tr><td><strong>Inner Core</strong></td><td>Both</td><td>5,150–6,371 km</td><td>12.8–13.1 g/cm&sup3;</td><td>Solid (high pressure)</td><td>Crystalline Fe–Ni alloy (~5,400&nbsp;&deg;C)</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pd-lab-card" style="margin-top:1.1rem;">
+              <p class="pd-card-kicker">Interactive Boundary Atlas</p>
+              <div class="pd-boundary-tabs" role="tablist" aria-label="Select a plate boundary type">
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="true" data-boundary="divergent">Divergent</button>
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="false" data-boundary="convergent-oc">Ocean–Cont.</button>
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="false" data-boundary="convergent-oo">Ocean–Ocean</button>
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="false" data-boundary="convergent-cc">Cont.–Cont.</button>
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="false" data-boundary="transform">Transform</button>
+                <button type="button" class="pd-tab-pill" role="tab" aria-selected="false" data-boundary="hotspot">Hotspot Plume</button>
+              </div>
+              <div id="boundaryDetail" class="pd-boundary-detail" role="tabpanel" aria-live="polite"></div>
+            </div>
+
+            <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig" style="margin-top:1rem;">
+              <img src="../../assets/images/lessons/pangaea-continental-drift/plate-boundaries-triptych.svg" alt="Cross-section diagrams of divergent, oceanic-continental, oceanic-oceanic, continental-continental, and transform boundaries" loading="lazy" />
+              <figcaption><strong>Five tectonic environments side by side:</strong> Compare magma production, crustal thickness, trench depth, and earthquake style across every major plate boundary type. Transform faults (Panel 5) conserve lithosphere overall by connecting offset ridge crests. <small class="pd-credit">ClassroomOS original textbook diagram</small></figcaption>
+            </figure>
+          </section>
+
+          <!-- ═════════ 6 · Drift Speed, Deep Time & Hotspot Calculator ═════════ -->
           <section class="pd-section" id="pd-speed-lab" aria-labelledby="speed-lab-title">
             <div class="pd-section-head">
-              <p class="pd-card-kicker">Section 4 · Deep-Time Scale</p>
+              <p class="pd-card-kicker">Section 6 · Deep-Time Scale &amp; Hotspot Ruler</p>
               <h2 id="speed-lab-title">How Can Fingernail-Speed Motion Move Continents?</h2>
-              <p>Tectonic plates creep at only a few centimeters per year—about as fast as your fingernails grow. Multiply that tiny yearly motion by tens of millions of years to see why oceans open.</p>
+              <p>Tectonic plates creep at only a few centimeters per year—about as fast as your fingernails grow. Multiply that yearly creep by tens of millions of years to see why oceans open, and check the real Hawaiʻi–Emperor hotspot chain below.</p>
             </div>
 
             <div class="pd-lab-card">
@@ -351,41 +528,77 @@
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
 
-          <!-- ═════════ 5 · The Tectonic Engine ═════════ -->
-          <section class="pd-section" id="pd-engine" aria-labelledby="engine-title">
-            <div class="pd-lab-card pd-engine-shell">
-              <p class="pd-card-kicker">Section 5 · The Tectonic Engine</p>
-              <h2 id="engine-title" style="margin:0 0 0.55rem;color:#ffffff;">Why Plates Move: The Physics Behind Wegener’s Idea</h2>
-              <p>In 1912, meteorologist Alfred Wegener assembled compelling fossil, rock, and glacial clues for continental drift. Yet geologists initially rejected his hypothesis because he proposed continents plowed directly through solid ocean basalt powered by lunar tidal forces—a mechanism physicists proved was far too weak.</p>
-              <p>The 1960s discovery of seafloor spreading and plate tectonics revealed the true planetary engine: continents do not plow through oceanic crust; they ride passively atop rigid lithospheric plates moving over Earth’s ductile asthenosphere, driven by three forces:</p>
-
-              <div class="pd-engine-grid">
-                <div class="pd-info-card">
-                  <p class="pd-card-kicker">1. Mantle Convection</p>
-                  <h3>Deep Thermal Engine</h3>
-                  <p>Heat from Earth’s core and radioactive decay drives slow creeping convection cells in the ductile mantle (~1–10 cm/yr), circulating heat toward the surface.</p>
-                </div>
-                <div class="pd-info-card">
-                  <p class="pd-card-kicker">2. Ridge Push</p>
-                  <h3>Gravitational Sliding</h3>
-                  <p>Mid-ocean ridges stand 2–3 km higher than abyssal plains because hot newly formed crust is buoyant. Gravity pushes elevated lithosphere down and outward from ridge crests.</p>
-                </div>
-                <div class="pd-info-card">
-                  <p class="pd-card-kicker">3. Slab Pull (Dominant)</p>
-                  <h3>Sinking Subduction Anchor</h3>
-                  <p>As oceanic lithosphere cools and ages away from ridges, it grows denser than the asthenosphere below. Sinking into subduction trenches, the cold slab pulls the entire plate behind it.</p>
+              <!-- Real USGS Hotspot Speed Verification -->
+              <div class="pd-hotspot-box">
+                <figure data-zoomable data-lightbox-group="continental-drift" class="pd-hotspot-fig">
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/usgs-hawaii-hotspot.webp" alt="USGS seafloor bathymetry showing the Hawaiian–Emperor Seamount Chain bending sharply in the North Pacific" loading="lazy" />
+                  <figcaption><strong>Hawaiʻi–Emperor Seamount Chain (USGS):</strong> The Pacific Plate glides northwest over a nearly fixed mantle plume, leaving progressively older volcanic islands and submerged seamounts. The dramatic elbow bend records a plate direction shift ~47 million years ago. <small class="pd-credit">USGS / NOAA &middot; Public domain</small></figcaption>
+                </figure>
+                <div class="pd-hotspot-calc">
+                  <p class="pd-card-kicker">Check Real Data · Pacific Plate Speed</p>
+                  <label for="hotspotIsland">Compare Kīlauea (0 Ma) to:</label>
+                  <select id="hotspotIsland" class="pd-compare-select" style="width:100%;margin:0.35rem 0 0.65rem;">
+                    <option value="240,2.6">Oʻahu (~240 km, 2.6 Ma)</option>
+                    <option value="519,5.1">Kauaʻi (~519 km, 5.1 Ma)</option>
+                    <option value="2430,27.7" selected>Midway Atoll (~2,430 km, 27.7 Ma)</option>
+                    <option value="3500,47">Chain Elbow Bend (~3,500 km, ~47 Ma)</option>
+                  </select>
+                  <div class="pd-stat-box">
+                    <span>Implied Plate Velocity (<em>v = d &divide; t</em>)</span>
+                    <strong id="hotspotSpeedOut">2,430 km &divide; 27.7 Ma = 8.8 cm/yr</strong>
+                  </div>
+                  <p class="pd-mini-note" style="margin-top:0.55rem;">Notice every island along the chain gives ~7.5–10 cm/yr—matching modern GPS readings of the Pacific Plate!</p>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- ═════════ 6 · Check Your Understanding Quiz ═════════ -->
+          <!-- ═════════ 7 · The Tectonic Engine & Wilson Cycle ═════════ -->
+          <section class="pd-section" id="pd-engine" aria-labelledby="engine-title">
+            <div class="pd-lab-card pd-engine-shell">
+              <p class="pd-card-kicker">Section 7 · Geophysics &amp; Deep Time</p>
+              <h2 id="engine-title" style="margin:0 0 0.55rem;color:#ffffff;">Why Plates Move: Force Balance &amp; The Wilson Cycle</h2>
+              <p>In 1912, Alfred Wegener suggested continents plowed through solid ocean basalt driven by lunar tides and Earth’s equatorial centrifugal bulge (<em>Polflucht</em>). Geophysicist Harold Jeffreys proved those forces were roughly <strong>a million times too weak</strong>. Modern plate tectonics solved the puzzle by measuring real lithospheric buoyancy forces:</p>
+
+              <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig" style="margin:0.85rem 0 1rem;">
+                <img src="../../assets/images/lessons/pangaea-continental-drift/driving-forces-diagram.svg" alt="Cross-section and magnitude comparison chart showing slab pull, ridge push, mantle convection, and Wegener's tidal forces" loading="lazy" />
+                <figcaption><strong>Plate force balance (Forsyth &amp; Uyeda, 1975):</strong> Slab pull (negative buoyancy of cold, sinking oceanic slabs) generates ~3–5 &times; 10&sup1;&sup3; N/m—roughly ten times stronger than ridge push—and dominates plates attached to long subduction trenches like the Pacific, Nazca, and ancient Indian plates. <small class="pd-credit">ClassroomOS original textbook diagram</small></figcaption>
+              </figure>
+
+              <div class="pd-engine-grid">
+                <div class="pd-info-card">
+                  <p class="pd-card-kicker">1. Slab Pull (Dominant)</p>
+                  <h3>Sinking Subduction Anchor</h3>
+                  <p>Old oceanic lithosphere cools and thickens until its average density exceeds the hot asthenosphere below. As it plunges into a subduction trench, mineral phase transitions (basalt &rarr; eclogite) make it even denser, pulling the trailing plate forward.</p>
+                </div>
+                <div class="pd-info-card">
+                  <p class="pd-card-kicker">2. Ridge Push</p>
+                  <h3>Gravitational Sliding</h3>
+                  <p>Mid-ocean ridges stand 2–3 km taller than abyssal plains because hot rising mantle expands beneath them. Gravity gently pushes elevated lithosphere downhill away from the ridge axis (~2–3 &times; 10&sup1;&sup2; N/m).</p>
+                </div>
+                <div class="pd-info-card">
+                  <p class="pd-card-kicker">3. Mantle Convection</p>
+                  <h3>Deep Thermal Heat Engine</h3>
+                  <p>Radioactive decay (U, Th, K) and primordial core heat drive slow solid-state convection (~1–10 cm/yr) throughout the mantle, transporting heat out of Earth while creating plumes, rifts, and trench rollback suction.</p>
+                </div>
+              </div>
+
+              <div style="margin-top:1.35rem;">
+                <p class="pd-card-kicker">Supercontinent Cycle (300–500 Ma)</p>
+                <h3 style="margin:0 0 0.45rem;color:#fff;">The Wilson Cycle: Opening &amp; Closing Entire Oceans</h3>
+                <figure data-zoomable data-lightbox-group="continental-drift" class="pd-overview-fig" style="margin:0.55rem 0 0.85rem;">
+                  <img src="../../assets/images/lessons/pangaea-continental-drift/wilson-cycle-diagram.svg" alt="Six-stage circular diagram of the Wilson supercontinent cycle from continental rifting to collision and suture" loading="lazy" />
+                  <figcaption><strong>The Wilson Cycle:</strong> Pangaea was neither Earth’s first supercontinent nor its last. Earlier supercontinents included <strong>Nuna</strong> (~1.8 Ga), <strong>Rodinia</strong> (~1.0 Ga), and <strong>Pannotia</strong> (~0.6 Ga); models suggest a new supercontinent (Pangaea Proxima, Amasia, or Aurica) in ~200–250 million years. <small class="pd-credit">Named after J. Tuzo Wilson (1966); ClassroomOS diagram</small></figcaption>
+                </figure>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═════════ 8 · Check Your Understanding Quiz ═════════ -->
           <section class="pd-section" id="pd-quiz" aria-labelledby="quiz-title">
             <article class="pd-quiz-card">
-              <p class="pd-card-kicker">Section 6 · Check Your Understanding</p>
+              <p class="pd-card-kicker">Section 8 · Check Your Understanding</p>
               <h2 id="quiz-title" style="margin:0 0 0.35rem;color:#ffffff;">Continental Drift &amp; Plate Tectonics Quiz</h2>
               <p style="margin:0;font-size:0.86rem;color:#b9d4ea;">Test your understanding of Wegener’s evidence, plate driving forces, and seafloor calculations.</p>
 
@@ -446,6 +659,44 @@
                 <button class="pd-btn" id="pd-reset-quiz" type="button">Reset Quiz</button>
               </div>
               <div class="pd-quiz-feedback" id="pd-quiz-result" aria-live="polite"></div>
+
+              <!-- Optional Deep-Dive / Honors Bonus Check -->
+              <details class="pd-bonus-details">
+                <summary>Optional Deep-Dive Challenge (3 Advanced Geophysics Questions)</summary>
+                <div class="pd-quiz-list" style="margin-top:0.85rem;">
+                  <fieldset class="pd-quiz-item">
+                    <legend>Challenge 1: Why does oceanic crust rarely exceed ~200 million years in age, while continental cratons survive for &gt;3 billion years?</legend>
+                    <div class="pd-quiz-options">
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b1" value="erosion" /> Ocean water chemically dissolves basalt in 200 million years</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b1" value="density" /> Cold oceanic lithosphere grows denser than the asthenosphere and subducts, whereas buoyant granite resists subduction</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b1" value="volcanoes" /> Continents stopped experiencing plate motion during the Jurassic</label>
+                    </div>
+                    <p class="pd-quiz-item-note" id="pd-b1-note" hidden></p>
+                  </fieldset>
+                  <fieldset class="pd-quiz-item">
+                    <legend>Challenge 2: Hawaiʻi (0 Ma) sits ~2,400 km southeast of Midway Atoll (~27.7 Ma). Roughly how fast has the Pacific Plate moved over the hotspot?</legend>
+                    <div class="pd-quiz-options">
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b2" value="slow" /> ~0.9 cm/yr</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b2" value="fast" /> ~8.7 cm/yr</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b2" value="extreme" /> ~87 cm/yr</label>
+                    </div>
+                    <p class="pd-quiz-item-note" id="pd-b2-note" hidden></p>
+                  </fieldset>
+                  <fieldset class="pd-quiz-item">
+                    <legend>Challenge 3: What does a Wadati–Benioff zone (earthquakes sloping from 0 to ~700 km deep) directly reveal?</legend>
+                    <div class="pd-quiz-options">
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b3" value="slab" /> A cold, brittle oceanic slab descending deep into the hot mantle beneath a trench</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b3" value="tide" /> Tidal flexing of continental shelf sands</label>
+                      <label class="pd-quiz-opt"><input type="radio" name="pd-b3" value="ridge" /> Shallow tension faults at mid-ocean spreading ridges</label>
+                    </div>
+                    <p class="pd-quiz-item-note" id="pd-b3-note" hidden></p>
+                  </fieldset>
+                </div>
+                <div class="pd-quiz-actions">
+                  <button class="pd-btn pd-play-button" id="pd-check-bonus" type="button">Check Challenge</button>
+                </div>
+                <div class="pd-quiz-feedback" id="pd-bonus-result" aria-live="polite"></div>
+              </details>
             </article>
           </section>
         </main>
@@ -520,15 +771,29 @@
 
           <div class="ll-pane" id="pd-pane-glossary" aria-hidden="true">
             <div class="pd-panel-card">
-              <p class="pd-card-kicker">Key Terms</p>
+              <p class="pd-card-kicker">Key Terms (18)</p>
               <h3>Plate Tectonics Vocabulary</h3>
               <ul class="pd-glossary-list">
-                <li><strong>Pangaea:</strong> Supercontinent uniting most of Earth’s land from ~335 to 175 million years ago.</li>
-                <li><strong>Laurasia &amp; Gondwana:</strong> The northern (North America, Eurasia) and southern (South America, Africa, India, Antarctica, Australia) supercontinent halves after initial rifting.</li>
-                <li><strong>Continental drift:</strong> Wegener’s 1912 insight that continents move slowly across Earth’s surface over geologic time.</li>
-                <li><strong>Plate tectonics:</strong> The unifying theory explaining rigid lithospheric plates moving atop the ductile asthenosphere.</li>
-                <li><strong>Seafloor spreading:</strong> Upwelling magma forms new oceanic crust at mid-ocean ridges, pushing plates apart and recording magnetic reversals.</li>
-                <li><strong>Slab pull:</strong> Cold, dense oceanic crust sinking at subduction zones, acting as the primary pull on tectonic plates.</li>
+                <li><strong>Asthenosphere:</strong> Weak, ductile upper-mantle layer (~100–410 km deep) over which rigid plates glide by solid-state creep.</li>
+                <li><strong>Continental drift:</strong> Wegener’s 1912 hypothesis that continents move across Earth’s surface over geologic time.</li>
+                <li><strong>Craton:</strong> Ancient, stable Precambrian core of continental crust, often &gt;2 billion years old.</li>
+                <li><strong>Curie point (~580&nbsp;&deg;C):</strong> Temperature below which cooling magnetite grains lock in Earth’s magnetic field direction.</li>
+                <li><strong>Divergent boundary:</strong> Plates separating at a mid-ocean ridge or continental rift, creating new basaltic crust.</li>
+                <li><strong>Gondwana:</strong> Southern supercontinent uniting South America, Africa, India, Antarctica, and Australia.</li>
+                <li><strong>Hotspot plume:</strong> Nearly stationary thermal upwelling creating age-progressive volcanic chains such as Hawaiʻi.</li>
+                <li><strong>Isostasy:</strong> Gravitational balance by which buoyant crust “floats” in equilibrium on the denser mantle.</li>
+                <li><strong>Laurasia:</strong> Northern supercontinent uniting North America and Eurasia after Pangaea split.</li>
+                <li><strong>Lithosphere:</strong> Outer rigid shell (crust + uppermost mantle, ~100+ km thick) divided into tectonic plates.</li>
+                <li><strong>Moho (Mohorovičić discontinuity):</strong> Boundary separating crust from denser mantle peridotite (~7 km beneath oceans, ~35–70 km beneath continents).</li>
+                <li><strong>Orogeny:</strong> Mountain-building episode caused by crustal compression during subduction or continental collision.</li>
+                <li><strong>Paleomagnetism:</strong> Ancient magnetic field directions frozen inside iron-bearing rocks as they cool or settle.</li>
+                <li><strong>Pangaea:</strong> Most recent supercontinent (~335–175 Ma) surrounded by the global Panthalassa Ocean.</li>
+                <li><strong>Ridge push:</strong> Gravitational force pushing elevated, hot mid-ocean ridge lithosphere outward down the ridge flank.</li>
+                <li><strong>Seafloor spreading:</strong> Creation of new basaltic crust at mid-ocean ridges while plates diverge and record magnetic reversals.</li>
+                <li><strong>Slab pull:</strong> Dominant driving force caused by cold, dense oceanic lithosphere sinking at subduction trenches.</li>
+                <li><strong>Subduction &amp; Benioff zone:</strong> Recycling of dense oceanic crust into the mantle, producing deep sloping bands of earthquakes (to ~700 km).</li>
+                <li><strong>Transform fault:</strong> Horizontal strike-slip boundary linking offset spreading ridges or trenches (e.g., San Andreas Fault).</li>
+                <li><strong>Wilson cycle:</strong> 300–500 million-year cycle of continental rifting, ocean growth, subduction, and collisional suturing.</li>
               </ul>
             </div>
           </div>
@@ -545,6 +810,7 @@
 
   <script src="../../assets/js/sim-kit.js"></script>
   <script src="../../assets/vendor/d3-geo-runtime.min.js"></script>
+  <script src="../../assets/vendor/d3-geo-projection.min.js"></script>
   <script src="../../assets/js/earth-engine.js"></script>
   <script src="../../assets/js/classroom-animations.js"></script>
   <script type="module" src="../../assets/js/lessons/pangaea-continental-drift.mjs"></script>

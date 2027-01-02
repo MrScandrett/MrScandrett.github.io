@@ -233,3 +233,27 @@ specific creator and source records.
 | longcase.jpg | Christoph Braun | CC0 | https://commons.wikimedia.org/wiki/File:Pendulum_clock_by_Jacob_Kock,_antique_furniture_photography,_IMG_0931_edit.jpg |
 | foucault.jpg | Rsk6400 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Foucault_pendulum_pantheon_paris_2006.jpg |
 | taipei101.jpg | Armand du Plessis | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Taipei_101_Tuned_Mass_Damper_2010.jpg |
+
+---
+
+## Pangaea & Continental Drift lesson (`assets/images/lessons/pangaea-continental-drift/`)
+
+| File | Credit | License | Source |
+|---|---|---|---|
+| usgs-tectonic-plates-map.webp | USGS (*This Dynamic Earth*) | Public domain | https://commons.wikimedia.org/wiki/File:Tectonic_plates.png |
+| usgs-plate-boundaries-cross-section.png | Jose F. Vigil / USGS (*This Dynamic Earth*) | Public domain | https://commons.wikimedia.org/wiki/File:Tectonic_plate_boundaries.png |
+| usgs-snider-wegener-fossils.png | USGS (*This Dynamic Earth*) | Public domain | https://commons.wikimedia.org/wiki/File:Snider-Pellegrini_Wegener_fossil_map.gif |
+| usgs-hawaii-hotspot.webp | USGS / NOAA | Public domain | https://commons.wikimedia.org/wiki/File:Hawaii_hotspot.jpg |
+| noaa-seafloor-crust-age.webp | NOAA / NCEI & Müller et al. | Public domain | https://commons.wikimedia.org/wiki/File:Earth_seafloor_crust_age_1996.gif |
+| alfred-wegener-1924.webp | Wikimedia Commons (ca. 1924–30) | Public domain | https://commons.wikimedia.org/wiki/File:Alfred_Wegener_ca.1924-30.jpg |
+| snider-pellegrini-1858.webp | Antonio Snider-Pellegrini (1858) | Public domain | https://commons.wikimedia.org/wiki/File:Antonio_Snider-Pellegrini_Opening_of_the_Atlantic.jpg |
+| wegener-pangaea-1929.webp | Alfred Wegener (1929) | Public domain | https://commons.wikimedia.org/wiki/File:Alfred_Wegener_Die_Entstehung_der_Kontinente_und_Ozeane_1929.jpg |
+| continental-fit-geology.svg | ClassroomOS (GPlates MULLER2019 geometry) | CC BY 4.0 (data) | `assets/geodata/pangaea/coastlines_240ma_simple.json` |
+| fossil-evidence.svg | ClassroomOS (GPlates MULLER2019 geometry) | CC BY 4.0 (data) | `assets/geodata/pangaea/coastlines_240ma_simple.json` |
+| earth-interior-layers.svg | ClassroomOS (Natural Earth 50m exterior) | CC0 / Public domain | `assets/geodata/world/world-data.js` |
+| seafloor-spreading.svg | ClassroomOS original diagram | CC0 | Generated locally |
+| plate-boundaries-triptych.svg | ClassroomOS original diagram | CC0 | Generated locally |
+| driving-forces-diagram.svg | ClassroomOS original diagram | CC0 | Generated locally |
+| wilson-cycle-diagram.svg | ClassroomOS original diagram | CC0 | Generated locally |
+
+Modern plate boundary & polygon data (`assets/geodata/tectonics/pb2002-*.json`): Peter Bird (2003), *An updated digital model of plate boundaries* (DOI `10.1029/2001GC000252`), converted to GeoJSON by Hugo Ahlenius (Nordpil) & csterling (`https://github.com/fraxen/tectonicplates`), licensed under **ODC-BY v1.0**. See `assets/geodata/tectonics/sources.json` for SHA-256 hashes.

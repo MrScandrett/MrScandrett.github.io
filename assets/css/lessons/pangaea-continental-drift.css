@@ -87,6 +87,15 @@ body {
   justify-content: center;
   gap: 0.4rem;
   margin: 0.45rem auto 0.65rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0.15rem 0;
+}
+
+.pd-section,
+#pd-timelapse {
+  scroll-margin-top: 112px;
 }
 
 .ll-lesson-steps.pd-steps a {
@@ -246,7 +255,7 @@ body {
 .pd-map-card {
   position: relative;
   aspect-ratio: 5 / 3;
-  max-height: calc(100dvh - 220px);
+  max-height: clamp(320px, calc(100dvh - 280px), 560px);
   min-height: 320px;
   width: 100%;
   overflow: hidden;
@@ -793,7 +802,7 @@ body {
   overflow: hidden;
   border: 1px solid rgba(135, 188, 232, 0.25);
   background: #041320;
-  height: 270px;
+  height: 330px;
 }
 
 #seafloorCanvas {
@@ -1220,7 +1229,495 @@ input:focus-visible {
   .pd-map-hint,
   .ll-panel,
   .ll-open-btn,
-  .pd-quiz-actions {
+  .pd-quiz-actions,
+  .pd-era-strip,
+  .pd-boundary-tabs {
     display: none !important;
+  }
+  .pd-evidence-pair,
+  .pd-hotspot-box,
+  .pd-archive-grid,
+  .pd-evidence-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+  .pd-table-wrap {
+    overflow: visible !important;
+  }
+  .pd-data-table {
+    font-size: 0.72rem;
+  }
+}
+
+/* ── Enhanced Plate Views, Compare, Legends & Hover Pill ── */
+.pd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pd-compare-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pd-compare-select {
+  appearance: auto;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 198, 235, 0.28);
+  background: rgba(16, 40, 62, 0.9);
+  color: #e6f3ff;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+
+.pd-compare-select:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.pd-hover-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  background: rgba(4, 17, 29, 0.86);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  color: #bae6fd;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.pd-hover-badge[hidden],
+.pd-probe-plate[hidden] {
+  display: none;
+}
+
+.pd-probe-plate {
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  border-radius: 8px;
+  padding: 0.26rem 0.5rem;
+  margin-bottom: 0.28rem;
+}
+
+.pd-legend-stack {
+  position: absolute;
+  right: 14px;
+  bottom: 42px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.38rem;
+  pointer-events: none;
+}
+
+.pd-legend-stack .pd-fossil-legend {
+  position: static;
+}
+
+.pd-boundary-swatch {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.pd-modern-plates-btn {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.42);
+  color: #fef3c7;
+}
+
+.pd-modern-plates-btn:hover {
+  background: rgba(146, 64, 14, 0.65);
+  border-color: #fde047;
+  color: #fffbeb;
+}
+
+/* ── 4-Era Synchronized Strip ── */
+.pd-era-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.75rem 0 0.35rem;
+}
+
+.pd-era-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.42rem;
+  padding: 0.45rem;
+  border-radius: 14px;
+  border: 1px solid rgba(110, 165, 212, 0.28);
+  background: rgba(5, 20, 34, 0.86);
+  color: #e4f2ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.pd-era-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(125, 211, 252, 0.6);
+  background: rgba(11, 34, 56, 0.92);
+}
+
+.pd-era-card.is-current {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.4);
+  background: rgba(14, 42, 68, 0.94);
+}
+
+.pd-era-mini-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 11 / 6;
+  border-radius: 8px;
+  display: block;
+}
+
+.pd-era-meta {
+  display: grid;
+  gap: 0.08rem;
+  padding: 0 0.18rem 0.1rem;
+}
+
+.pd-era-meta strong {
+  font-size: 0.78rem;
+  color: #ffffff;
+}
+
+.pd-era-meta small {
+  font-size: 0.7rem;
+  color: #a9cbe4;
+}
+
+/* ── Archive Grid, Evidence Pairs & Lab Notes ── */
+.pd-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 1.1rem;
+}
+
+.pd-archive-grid .pd-evidence-fig {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-archive-grid .pd-evidence-fig img {
+  height: 240px;
+  object-fit: cover;
+  object-position: center top;
+  background: #041320;
+}
+
+.pd-evidence-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pd-evidence-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.pd-evidence-pair .pd-overview-fig {
+  margin-bottom: 0;
+}
+
+.pd-readout-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.pd-lab-note {
+  margin: 0.85rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: #c2dcf2;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(9, 28, 46, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+}
+
+/* ── Interior Data Table ── */
+.pd-table-wrap {
+  margin-top: 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(5, 20, 34, 0.88);
+  overflow-x: auto;
+}
+
+.pd-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  color: #d6eaf9;
+}
+
+.pd-data-table th,
+.pd-data-table td {
+  padding: 0.62rem 0.78rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(145, 194, 235, 0.14);
+  vertical-align: top;
+}
+
+.pd-data-table thead th {
+  background: rgba(8, 30, 50, 0.95);
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pd-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pd-data-table tbody tr:hover {
+  background: rgba(24, 58, 90, 0.32);
+}
+
+/* ── Interactive Plate Boundary Regime Explorer ── */
+.pd-boundary-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin: 0.45rem 0 0.95rem;
+}
+
+.pd-tab-pill {
+  appearance: none;
+  border: 1px solid rgba(154, 198, 235, 0.28);
+  background: rgba(14, 36, 58, 0.84);
+  color: #d9edff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.4rem 0.88rem;
+  min-height: 34px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pd-tab-pill:hover {
+  border-color: rgba(125, 211, 252, 0.6);
+  background: rgba(26, 62, 94, 0.92);
+}
+
+.pd-tab-pill[aria-selected="true"] {
+  background: #7dd3fc;
+  border-color: #bae6fd;
+  color: #041826;
+}
+
+.pd-boundary-detail {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(4, 17, 29, 0.84);
+}
+
+.pd-boundary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.9rem;
+  margin-bottom: 0.45rem;
+}
+
+.pd-boundary-head h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  color: #ffffff;
+}
+
+.pd-boundary-sub {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7dd5a0;
+}
+
+.pd-boundary-detail p {
+  margin: 0 0 0.85rem;
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: #c7e0f5;
+}
+
+.pd-boundary-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.pd-boundary-facts > div {
+  padding: 0.55rem 0.68rem;
+  border-radius: 10px;
+  background: rgba(9, 28, 46, 0.78);
+  border: 1px solid rgba(145, 194, 235, 0.14);
+}
+
+.pd-boundary-facts dt {
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #9ec5e3;
+  margin-bottom: 0.18rem;
+}
+
+.pd-boundary-facts dd {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #eff7ff;
+  line-height: 1.4;
+}
+
+/* ── Hotspot Speed Verification Box ── */
+.pd-hotspot-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.15rem;
+  padding-top: 1.05rem;
+  border-top: 1px solid rgba(145, 194, 235, 0.16);
+  align-items: start;
+}
+
+.pd-hotspot-fig {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(140, 190, 240, 0.24);
+  background: rgba(3, 14, 24, 0.72);
+}
+
+.pd-hotspot-fig img {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: zoom-in;
+}
+
+.pd-hotspot-fig figcaption {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.48;
+  color: #cde3f5;
+  background: rgba(4, 16, 28, 0.92);
+}
+
+.pd-hotspot-calc label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #d7ecfd;
+}
+
+/* ── Bonus Deep-Dive Challenge ── */
+.pd-bonus-details {
+  margin-top: 1.25rem;
+  border-top: 1px solid rgba(145, 194, 235, 0.18);
+  padding-top: 0.95rem;
+}
+
+.pd-bonus-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #7dd3fc;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pd-bonus-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.pd-bonus-details summary::before {
+  content: '+';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.pd-bonus-details[open] summary::before {
+  content: '−';
+}
+
+/* ── Extra Responsive Breakpoints ── */
+@media (max-width: 980px) {
+  .pd-era-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-evidence-pair,
+  .pd-hotspot-box,
+  .pd-archive-grid,
+  .pd-evidence-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .pd-readout-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-boundary-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .pd-era-strip,
+  .pd-readout-5,
+  .pd-boundary-facts {
+    grid-template-columns: 1fr;
+  }
+  .pd-legend-stack {
+    right: 8px;
+    bottom: 48px;
+    max-width: calc(100% - 16px);
+  }
+  .pd-hover-badge {
+    display: none !important;
+  }
+  .pd-seafloor-stage {
+    height: 280px;
   }
 }
