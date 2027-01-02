@@ -182,3 +182,11 @@ Both modules are pure and work on an imported score's melody and bass line; `src
   of a double stop on the next string down. Notes under a held melody note, or out of reach, are listed by bar. The melody never changes.
 - Tests: `node --test tests/fake-book-tab-arrange.test.mjs tests/fake-book-violin-condense.test.mjs`. After editing `src/`, run
   `npm run build:engines`.
+
+## Fake Book: when a song is free to use
+
+A melody or lyrics may be stored only when the song is in the U.S. public domain: on January 1 of year Y, everything published in Y − 96 or earlier.
+
+- Go by the copyright date printed on the sheet music, not the year it was written or recorded (It Don't Mean a Thing: written 1931, sheet 1932, free in 2028). Until then it is a `chordsOnly` practice chart.
+- Chart from a scan of the original printing, not a Real Book page or later arrangement, and link that scan in `source`.
+- After changing `data/fake-book.json`, change its `?v=` in `fake-book.html`. Each January, update "The 95-year rule" on that page.
